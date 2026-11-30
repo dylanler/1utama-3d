@@ -1,5 +1,10 @@
 # 1 Utama Shopping Centre 3D — Full-Fidelity Update Log
 
+## Round-25 (In Progress — 100% Storefront Category/Brand Accuracy Audit, Static Geometry Batching & Fast 60 FPS Browser Playability)
+- **Non-Blocking Progressive Boot, Live Loading Bar & 60 FPS Render Pipeline (`index.html`, `src/style.css`, `src/main.js`, `#103`)**: Adding live progress bar inside `#intro-overlay`, streaming GLB humans & Draco Ferrari asynchronously without blocking Frame 1 (`< 1.5s`), defaulting to `High (60 FPS)` hardware-antialiased ACES Filmic rendering with `2048x2048` shadows (`56m` bake threshold), passing `camera.position` to `setActiveFloor`, and exposing `window.__1UTAMA__.getPerfReport()`.
+- **Storefront Brand/Category Accuracy Audit & Texture Caching (`src/graphics/proceduralTextures.js`, `#104`)**: Fixing brand-matching substring collisions and optimizing texture memory/caching across all 282 stores.
+- **Static Geometry Batching (`mergeGeometries`), Spatial Wing Culling & Showcase Deduplication (`src/world/mallArchitecture.js`, `src/world/iconicAttractions.js`, `src/world/traversalSystems.js`, `#104`)**: Deduplicating hero showcase lots (`S319A`, `G311-G312`, `F337-F338`, `S309-S310`, `P289`), batching static meshes by material via `mergeGeometries`, and culling far-away wing interiors (`> 95m`) to slash draw calls below 800 for smooth 60 FPS browser playability.
+
 ## Round-24 (Completed — P0 2F Rainbow Suspension Bridge & Concourse Tree/Foliage Solid-Mass Exclusion Envelope)
 - **P0 2F Rainbow Suspension Bridge & Rainforest Tree/Foliage 3D Exclusion Envelope (`src/world/iconicAttractions.js`, `#96`, `#97`)**:
   - Shifted all tall `broadleafSpots` and `canopyTreeSpots` trunks cleanly into the West (`x = 25.8 .. 30.2`) and East (`x = 45.8 .. 49.8`) open atrium bays (`>= 7.8m` clear of the 2F bridge centerline `x = 38.0`), and lowered the 3 under-bridge canopy clusters to `h = 13.2 .. 13.6` (`crown top y <= 14.4m`, providing a `2.3m` clear vertical air gap below the 2F bridge Warren under-truss at `y = 16.74m`).
