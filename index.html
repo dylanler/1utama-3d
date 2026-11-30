@@ -11,9 +11,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Figtree:wght@400;500;600;700;800;900&family=Jost:wght@400;500;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Serif+JP:wght@600;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Figtree:wght@400;500;600;700;800;900&family=Jost:wght@400;500;600;700;800&family=Montserrat:wght@400;600;700;800&family=Noto+Serif+JP:wght@600;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -67,11 +75,21 @@
             <span>Secret Garden (UR603A) &amp; ASCARO Padel</span>
           </div>
 
+          <div id="boot-progress-wrap" class="boot-progress-wrap" role="status" aria-live="polite">
+            <div class="boot-progress-header">
+              <span id="boot-progress-status" class="boot-progress-status">Initializing 1 Utama 3D renderer...</span>
+              <span id="boot-progress-pct" class="boot-progress-pct">5%</span>
+            </div>
+            <div class="boot-progress-track">
+              <div id="boot-progress-fill" class="boot-progress-fill" style="width: 5%"></div>
+            </div>
+          </div>
+
           <div class="intro-actions">
-            <button id="btn-enter-mall" class="btn-primary">
-              ENTER 1 UTAMA (2F RAINBOW BRIDGE)
+            <button id="btn-enter-mall" class="btn-primary" disabled>
+              LOADING 1 UTAMA 3D...
             </button>
-            <button id="btn-open-map-intro" class="btn-secondary">
+            <button id="btn-open-map-intro" class="btn-secondary" disabled>
               BROWSE OFFICIAL MALL DIRECTORY
             </button>
           </div>
@@ -108,8 +126,8 @@
           <button id="btn-weather" class="hud-chip" title="Cycle Time of Day & Tropical Monsoon (T)">
             <span id="label-weather">PJ Sunny Day</span> <kbd>T</kbd>
           </button>
-          <button id="btn-quality" class="hud-chip" title="Toggle Graphics Preset">
-            <span id="label-quality">Quality: Ultra</span>
+          <button id="btn-quality" class="hud-chip" title="Cycle Graphics Preset: High (60 FPS) / Cinematic Ultra / Performance (Q)">
+            <span id="label-quality">Quality: High (60 FPS)</span> <kbd>Q</kbd>
           </button>
           <button id="btn-audio" class="hud-chip" title="Toggle Spatial Soundscape (V)">
             <span id="label-audio">Audio: On</span> <kbd>V</kbd>

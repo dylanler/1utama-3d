@@ -1,8 +1,100 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOUNDS } from '../data/mallLayout.js';
 import { collapseStaticMeshes } from './batchUtils.js';
+
+function batchGroupLocal(group, excludeObjects = []) {
+  if (!group) return;
+  const excluded = new Set(excludeObjects.filter(Boolean));
+  group.updateWorldMatrix(true, true);
+  const invGroupWorld = group.matrixWorld.clone().invert();
+  const buckets = new Map();
+  const meshesToRemove = [];
+
+  function walk(node) {
+    if (excluded.has(node) || node.userData?.noMerge || node.userData?.animated) return;
+    if (
+      node.isMesh &&
+      !node.isInstancedMesh &&
+      !node.isSkinnedMesh &&
+      node.visible &&
+      node.geometry &&
+      node.geometry.attributes.position &&
+      !Array.isArray(node.material) &&
+      node.material &&
+      !node.material.isShaderMaterial
+    ) {
+      let g = node.geometry.clone();
+      if (g.index) g = g.toNonIndexed();
+      const pos = g.attributes.position;
+      if (pos && pos.count > 0) {
+        let norm = g.attributes.normal;
+        if (!norm) {
+          g.computeVertexNormals();
+          norm = g.attributes.normal;
+        }
+        let uv = g.attributes.uv;
+        if (!uv) {
+          uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
+        }
+        const cleanGeo = new THREE.BufferGeometry();
+        cleanGeo.setAttribute('position', new THREE.BufferAttribute(pos.array.slice(), 3));
+        cleanGeo.setAttribute('normal', new THREE.BufferAttribute(norm.array.slice(), 3));
+        cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uv.array.slice(), 2));
+        g.dispose();
+
+        const relMat = new THREE.Matrix4().multiplyMatrices(invGroupWorld, node.matrixWorld);
+        cleanGeo.applyMatrix4(relMat);
+
+        const key = `${node.material.uuid}_${node.receiveShadow ? 1 : 0}_${node.castShadow ? 1 : 0}_${node.renderOrder || 0}`;
+        let b = buckets.get(key);
+        if (!b) {
+          b = {
+            material: node.material,
+            receiveShadow: node.receiveShadow,
+            castShadow: node.castShadow,
+            renderOrder: node.renderOrder || 0,
+            geos: []
+          };
+          buckets.set(key, b);
+        }
+        b.geos.push(cleanGeo);
+        meshesToRemove.push(node);
+      } else {
+        g.dispose();
+      }
+    }
+    for (let i = 0; i < node.children.length; i++) {
+      walk(node.children[i]);
+    }
+  }
+
+  walk(group);
+
+  for (const mesh of meshesToRemove) {
+    if (mesh.parent) mesh.parent.remove(mesh);
+  }
+
+  for (const b of buckets.values()) {
+    if (b.geos.length === 0) continue;
+    let mergedGeo = null;
+    if (b.geos.length === 1) {
+      mergedGeo = b.geos[0];
+    } else {
+      mergedGeo = mergeGeometries(b.geos, false);
+      for (const g of b.geos) g.dispose();
+    }
+    if (!mergedGeo) continue;
+    mergedGeo.computeBoundingSphere();
+    const mergedMesh = new THREE.Mesh(mergedGeo, b.material);
+    mergedMesh.receiveShadow = b.receiveShadow;
+    mergedMesh.castShadow = b.castShadow;
+    if (b.renderOrder) mergedMesh.renderOrder = b.renderOrder;
+    group.add(mergedMesh);
+  }
+}
 import { createSculptedHumanRig } from './humanRig.js';
 import {
   createRoadAsphaltTexture,
@@ -502,7 +594,7 @@ function createTropicalPlant(scale = 1.0, trunkHeight = 3.2, frondCount = 10, hu
     frond.rotation.y = a;
     frond.rotation.x = isUpper ? -0.24 : 0.10;
     frond.rotation.z = Math.sin(f * 2.3) * 0.14;
-    frond.castShadow = true;
+    frond.castShadow = trunkHeight > 2.5;
     g.add(frond);
   }
 
@@ -514,7 +606,6 @@ function createTropicalPlant(scale = 1.0, trunkHeight = 3.2, frondCount = 10, hu
     fern.position.set(Math.cos(ba) * 0.14 * scale, 0.12 * scale, Math.sin(ba) * 0.14 * scale);
     fern.rotation.y = ba;
     fern.rotation.x = -0.18 + (b % 2) * 0.16;
-    fern.castShadow = true;
     g.add(fern);
   }
 
@@ -911,6 +1002,18 @@ export function buildIconicAttractions(scene, interactables) {
   koiBodyGeo.scale(0.88, 0.74, 1.0);
   const koiPecGeo = new THREE.CircleGeometry(0.115, 8, 0, Math.PI * 0.72);
   koiPecGeo.rotateX(-Math.PI / 2);
+  // Pre-merge left & right pectoral fins into 1 geometry (cuts 56 draw calls every frame!)
+  const koiPecLGeo = koiPecGeo.clone();
+  koiPecLGeo.rotateY(0.65);
+  koiPecLGeo.translate(-0.055, -0.015, 0.08);
+  const koiPecRGeo = koiPecGeo.clone();
+  koiPecRGeo.scale(-1, 1, 1);
+  koiPecRGeo.rotateY(-0.65);
+  koiPecRGeo.translate(0.055, -0.015, 0.08);
+  const koiDualPecGeo = mergeGeometries([koiPecLGeo, koiPecRGeo], false);
+  koiPecLGeo.dispose();
+  koiPecRGeo.dispose();
+
   const koiTailGeo = new THREE.CircleGeometry(0.155, 8, -0.58, 1.16);
   koiTailGeo.rotateY(Math.PI / 2);
   const koiFinMat = new THREE.MeshStandardMaterial({
@@ -920,38 +1023,36 @@ export function buildIconicAttractions(scene, interactables) {
     opacity: 0.74,
     side: THREE.DoubleSide
   });
+  const koiBodyMats = koiColors.map(
+    (cHex) =>
+      new THREE.MeshStandardMaterial({
+        color: cHex,
+        roughness: 0.18,
+        emissive: cHex,
+        emissiveIntensity: 0.38
+      })
+  );
+  const koiSpotGeo = new THREE.SphereGeometry(0.072, 8, 6);
+  const koiSpotRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#dc2626', emissiveIntensity: 0.24, roughness: 0.24 });
+  const koiSpotWhiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.24, roughness: 0.24 });
+  const koiSpotCrimsonMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', emissive: '#ffffff', emissiveIntensity: 0.24, roughness: 0.24 });
 
   for (let i = 0; i < 56; i++) {
     const cHex = koiColors[i % koiColors.length];
-    const kMat = new THREE.MeshStandardMaterial({
-      color: cHex,
-      roughness: 0.18,
-      emissive: cHex,
-      emissiveIntensity: 0.38
-    });
+    const kMat = koiBodyMats[i % koiBodyMats.length];
     const fish = new THREE.Group();
+    fish.userData.noMerge = true;
     const body = new THREE.Mesh(koiBodyGeo, kMat);
     const spot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.072, 8, 6),
-      new THREE.MeshStandardMaterial({
-        color: cHex === '#f8fafc' ? '#dc2626' : i % 2 === 0 ? '#ffffff' : '#b91c1c',
-        emissive: cHex === '#f8fafc' ? '#dc2626' : '#ffffff',
-        emissiveIntensity: 0.24,
-        roughness: 0.24
-      })
+      koiSpotGeo,
+      cHex === '#f8fafc' ? koiSpotRedMat : i % 2 === 0 ? koiSpotWhiteMat : koiSpotCrimsonMat
     );
     spot.scale.set(0.92, 0.56, 1.55);
     spot.position.set(0, 0.038, 0.07);
-    const pecL = new THREE.Mesh(koiPecGeo, koiFinMat);
-    pecL.position.set(-0.055, -0.015, 0.08);
-    pecL.rotation.y = 0.65;
-    const pecR = new THREE.Mesh(koiPecGeo, koiFinMat);
-    pecR.position.set(0.055, -0.015, 0.08);
-    pecR.rotation.y = -0.65;
-    pecR.scale.x = -1;
+    const pecPair = new THREE.Mesh(koiDualPecGeo, koiFinMat);
     const tail = new THREE.Mesh(koiTailGeo, koiFinMat);
     tail.position.z = -0.32;
-    fish.add(body, spot, pecL, pecR, tail);
+    fish.add(body, spot, pecPair, tail);
     fish.scale.setScalar(0.94 + (i % 5) * 0.09);
     const fishY = koiWaterY - 0.055 - (i % 3) * 0.024;
     // School the first 34 Koi densely along the boardwalk-to-goose-island channel (Photo 3!), and distribute the rest across the pond
@@ -1471,7 +1572,6 @@ export function buildIconicAttractions(scene, interactables) {
       b.scale.set(0.75, 0.48, 0.70);
       b.position.set(t.x + Math.cos(ka) * 0.62, koiBedY + 0.24, t.z + Math.sin(ka) * 0.62);
       b.rotation.y = ka;
-      b.castShadow = true;
       b.receiveShadow = true;
       rainforestGroup.add(b);
     }
@@ -2531,6 +2631,9 @@ export function buildIconicAttractions(scene, interactables) {
     rentalGroup.add(shelf, shelfLed);
   }
   const skateCols = ['#f472b6', '#38bdf8', '#facc15', '#c084fc', '#f8fafc', '#fb7185'];
+  const skateBootMats = skateCols.map(
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.12 })
+  );
   const skateBootGeo = new THREE.BoxGeometry(0.22, 0.16, 0.10);
   const skateCuffGeo = new THREE.BoxGeometry(0.11, 0.14, 0.095);
   const skateWheelGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.12, 8);
@@ -2540,7 +2643,7 @@ export function buildIconicAttractions(scene, interactables) {
     const sy = 0.48 + sh * 0.46;
     for (let col = 0; col < 6; col++) {
       const sz = -1.32 + col * 0.52;
-      const bootMat = new THREE.MeshStandardMaterial({ color: skateCols[(sh * 3 + col) % skateCols.length], roughness: 0.28, metalness: 0.12 });
+      const bootMat = skateBootMats[(sh * 3 + col) % skateBootMats.length];
       for (const pairOff of [-0.075, 0.075]) {
         const boot = new THREE.Mesh(skateBootGeo, bootMat);
         boot.position.set(-1.22, sy + 0.08, sz + pairOff);
@@ -2642,10 +2745,11 @@ export function buildIconicAttractions(scene, interactables) {
     new THREE.Color(2.55, 0.32, 1.55),
     new THREE.Color(2.55, 1.45, 0.28)
   ];
+  const eqMats = eqPalette.map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
   for (let b = 0; b < 12; b++) {
     const bz = -0.94 + (b / 11) * 1.88;
     const baseH = 0.36 + (Math.sin(b * 0.9) * 0.5 + 0.5) * 0.30;
-    const eqMat = new THREE.MeshBasicMaterial({ color: eqPalette[b % eqPalette.length], toneMapped: false });
+    const eqMat = eqMats[b % eqMats.length];
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.62, 0.105), eqMat);
     bar.position.set(0, 0.31, bz);
     djEqGroup.add(bar);
@@ -3128,6 +3232,14 @@ export function buildIconicAttractions(scene, interactables) {
           leg.position.set(lx, 0.62, lz);
           tru.add(leg);
         }
+        const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.18, 6), spotBrownMat);
+        horn.position.set(lx * 0.2 + -2.88, 2.70, 0.62);
+        tru.add(horn);
+      }
+      for (const [sx, sy, sz] of [[-3.30, 1.15, 0.18], [-3.88, 1.18, 0.26], [-3.46, 1.76, 0.44], [-3.74, 2.02, 0.52]]) {
+        const spot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 6, 6), spotBrownMat);
+        spot.position.set(sx, sy, sz);
+        tru.add(spot);
       }
       tru.add(gPodium, gTorso, gNeck, gHead);
 
@@ -3224,7 +3336,11 @@ export function buildIconicAttractions(scene, interactables) {
         cushion.position.set(px, 0.68, -0.32);
         hh.add(pillow, cushion);
       }
-      // Vertical Silk & Linen Curtain/Drapery Swatch Cascade + Floral Vase Table on Right Bay
+      // Vertical Silk & Linen Curtain/Drapery Swatch Cascade + Brushed-Brass Rod + Floral Vase Table on Right Bay
+      const curtainRod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.85, 8), brassMat);
+      curtainRod.rotation.z = Math.PI / 2;
+      curtainRod.position.set(1.65, 2.62, -0.78);
+      hh.add(curtainRod);
       for (let d = 0; d < 6; d++) {
         const drape = new THREE.Mesh(
           new THREE.CylinderGeometry(0.11, 0.13, 2.45, 10),
@@ -3329,19 +3445,23 @@ export function buildIconicAttractions(scene, interactables) {
       root.add(ty);
     }
 
-    // R22-4. SEALANTIS SCUBA PRO SHOP & 5F ENTERTAINMENT ZONE DIVE / ARCADE SHOWCASE (LG Promenade P289 x=-1.18, y=0.08, z=11.55)
+    // R22-4. SEALANTIS SCUBA PRO SHOP & 5F ENTERTAINMENT ZONE DIVE / ARCADE SHOWCASE (LG Promenade P289 x=-0.58, y=0.08, z=11.55)
     {
       const scPro = new THREE.Group();
-      scPro.position.set(-1.18, 0.08, 11.55);
+      scPro.position.set(-0.58, 0.08, 11.55);
       scPro.rotation.y = Math.PI;
       const tankYellowMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.24, metalness: 0.35 });
       const tankAlumMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.85 });
       const wetsuitCyanMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.45 });
 
-      // 10 Twin Yellow & Aluminum NITROX Scuba Air Cylinders in Pro-Shop Rack + 6 Hanging Neoprene Wetsuits
+      // 10 Twin Yellow & Aluminum NITROX Scuba Air Cylinders in Pro-Shop Rack + Central Dive Counter + 6 Hanging Neoprene Wetsuits
       const rackFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.4, 0.38), r21DarkMat);
       rackFrame.position.set(-4.2, 1.2, -0.45);
-      scPro.add(rackFrame);
+      const diveCounter = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.88, 0.72), wetsuitCyanMat);
+      diveCounter.position.set(-0.2, 0.44, 0.15);
+      const diveCounterTop = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.06, 0.78), tankAlumMat);
+      diveCounterTop.position.set(-0.2, 0.90, 0.15);
+      scPro.add(rackFrame, diveCounter, diveCounterTop);
       for (let t = 0; t < 10; t++) {
         const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.82, 10), t % 2 === 0 ? tankYellowMat : tankAlumMat);
         cyl.position.set(-6.45 + t * 0.50, 0.62, -0.22);
@@ -3365,7 +3485,8 @@ export function buildIconicAttractions(scene, interactables) {
       ym.position.set(-163.48, 12.08, 21.55);
       ym.rotation.y = Math.PI;
       const pianoBlackMat = new THREE.MeshPhysicalMaterial({ color: '#09090b', roughness: 0.08, metalness: 0.22, clearcoat: 1.0 });
-      // Sculpted 3D Ebony Concert Grand Piano with Raised Lid, Brass Harp & Keyboard on Recital Podium
+      const guitarSpruceMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.28, metalness: 0.08 });
+      // Sculpted 3D Ebony Concert Grand Piano with Raised Lid, Brass Harp, Keyboard & Duet Bench on Recital Podium
       const podium = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.98, 0.16, 24), new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.45 }));
       podium.position.set(-1.6, 0.08, 0.15);
       const pianoBody = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.36, 1.95), pianoBlackMat);
@@ -3377,12 +3498,24 @@ export function buildIconicAttractions(scene, interactables) {
       pianoLid.position.set(-1.25, 1.44, 0.15);
       const keys = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.06, 0.22), r21WhiteMat);
       keys.position.set(-1.6, 0.84, 1.18);
+      const pianoBench = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.48, 0.38), pianoBlackMat);
+      pianoBench.position.set(-1.6, 0.40, 1.62);
       for (const [lx, lz] of [[-2.25, 0.95], [-0.95, 0.95], [-1.6, -0.68]]) {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.72, 8), pianoBlackMat);
         leg.position.set(lx, 0.48, lz);
         ym.add(leg);
       }
-      ym.add(podium, pianoBody, pianoHarp, pianoLid, keys);
+      // Acoustic Guitar Wall Rack on Right Bay of F618
+      for (let gIdx = 0; gIdx < 3; gIdx++) {
+        const gx = 1.4 + gIdx * 0.95;
+        const gBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.10, 14), guitarSpruceMat);
+        gBody.rotation.x = Math.PI / 2;
+        gBody.position.set(gx, 1.28, -0.45);
+        const gNeck = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.04), pianoBlackMat);
+        gNeck.position.set(gx, 1.72, -0.44);
+        ym.add(gBody, gNeck);
+      }
+      ym.add(podium, pianoBody, pianoHarp, pianoLid, keys, pianoBench);
       root.add(ym);
 
       // 2F MACHINES Apple Premium Partner Blonde-Oak Tables & MacBook/iPad Array (x=81.80, y=18.08, z=-24.55)
@@ -4019,7 +4152,6 @@ export function buildIconicAttractions(scene, interactables) {
       for (const sideOff of [-0.36, 0.36]) {
         const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.20, 0.14), parapetCapMat);
         jamb.position.set(lx + sideOff, 1.76, -6.76);
-        jamb.castShadow = true;
         jamb.receiveShadow = true;
         sarangGroup.add(jamb);
       }
@@ -4027,7 +4159,6 @@ export function buildIconicAttractions(scene, interactables) {
         const louver = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.036, 0.14), louverBladeMat);
         louver.position.set(lx, 0.24 + lv * 0.175, -6.74);
         louver.rotation.x = 0.44;
-        louver.castShadow = true;
         louver.receiveShadow = true;
         sarangGroup.add(louver);
       }
@@ -5068,6 +5199,7 @@ export function buildIconicAttractions(scene, interactables) {
 
   // Two Authentic Carved Dark-Timber Malaysian Heritage Bazaar Pavilions flanking Old Wing Centre Court foreground (ZERO plain green boxes!)
   const batikBoltsCols = ['#115e46', '#991b1b', '#1e3a8a', '#b45309', '#6d28d9', '#be185d'];
+  const batikBoltMats = batikBoltsCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }));
   const ceramicJarMat = new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.22, metalness: 0.12 });
   const shelfGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 0.92, 0.46) });
   const shelfBackMat = new THREE.MeshStandardMaterial({ color: '#3b2414', roughness: 0.76 });
@@ -5146,7 +5278,7 @@ export function buildIconicAttractions(scene, interactables) {
           for (let fb = 0; fb < 2; fb++) {
             const bolt = new THREE.Mesh(
               new THREE.BoxGeometry(0.34, 0.09, 0.28),
-              new THREE.MeshStandardMaterial({ color: batikBoltsCols[(sh + it + fb) % batikBoltsCols.length], roughness: 0.72 })
+              batikBoltMats[(sh + it + fb) % batikBoltMats.length]
             );
             bolt.position.set(ix, sy + 0.075 + fb * 0.095, -0.66);
             baz.add(bolt);
@@ -5508,12 +5640,17 @@ export function buildIconicAttractions(scene, interactables) {
 
     // Photo-matched 5F EZ501 Camp5: Mottled light-grey/concrete-beige architectural rock/plywood climbing walls + colorful holds & top-ropes!
     const wallCols = ['#9ea3a8', '#b5b0a6', '#8f969e', '#aca89f'];
+    const wallMats = wallCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0.04 }));
     const holdCols = ['#ef4444', '#facc15', '#ec4899', '#0ea5e9', '#22c55e', '#f97316', '#ffffff'];
+    const holdMats = holdCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.48 }));
+    const climbVolMat = new THREE.MeshStandardMaterial({ color: '#272b33', roughness: 0.78 });
+    const climbRopeYellowMat = new THREE.MeshBasicMaterial({ color: '#facc15' });
+    const climbRopeRedMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
     for (let i = 0; i < 4; i++) {
       const zOff = (i - 1.5) * 2.55;
       const panel = new THREE.Mesh(
         new THREE.BoxGeometry(0.92, 5.7, 2.48),
-        new THREE.MeshStandardMaterial({ color: wallCols[i % wallCols.length], roughness: 0.86, metalness: 0.04 })
+        wallMats[i % wallMats.length]
       );
       panel.position.set(0.35, 3.0, zOff);
       panel.rotation.z = i % 2 === 0 ? -0.14 : 0.09;
@@ -5522,20 +5659,20 @@ export function buildIconicAttractions(scene, interactables) {
       // Matte-charcoal geometric climbing volume + colorful climbing route holds
       const vol = new THREE.Mesh(
         new THREE.ConeGeometry(0.48, 0.68, 4),
-        new THREE.MeshStandardMaterial({ color: '#272b33', roughness: 0.78 })
+        climbVolMat
       );
       vol.rotation.z = -Math.PI / 2;
       vol.position.set(0.84, 2.45 + (i % 2) * 1.15, zOff);
       campGroup.add(vol);
 
-      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 5.1, 6), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#facc15' : '#ef4444' }));
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 5.1, 6), i % 2 === 0 ? climbRopeYellowMat : climbRopeRedMat);
       rope.position.set(1.06, 2.85, zOff);
       campGroup.add(rope);
 
       for (let h = 0; h < 14; h++) {
         const hold = new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.095 + (h % 2) * 0.025, 0),
-          new THREE.MeshStandardMaterial({ color: holdCols[(i * 3 + h) % holdCols.length], roughness: 0.48 })
+          holdMats[(i * 3 + h) % holdMats.length]
         );
         hold.position.set(0.84, 0.65 + h * 0.36, zOff + ((h % 3) - 1) * 0.66 + Math.sin(h) * 0.14);
         campGroup.add(hold);
@@ -5692,6 +5829,15 @@ export function buildIconicAttractions(scene, interactables) {
   // 4F: EZ402 Toy Catcher Detailed UFO Claw Machines + Grounded EZ502 Diva KTV + Detailed EZ503 maimai DX + EVCS457 Bay!
   {
     const plushCols = ['#f43f5e', '#fbbf24', '#34d399', '#a855f7', '#38bdf8', '#fb923c'];
+    const plushMats = plushCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
+    const clawBasePinkMat = new THREE.MeshStandardMaterial({ color: '#ec4899', roughness: 0.26, metalness: 0.14 });
+    const clawBaseDarkMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.26, metalness: 0.14 });
+    const clawRailPinkMat = new THREE.MeshBasicMaterial({ color: '#f472b6' });
+    const clawRailCyanMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+    const joyKnobMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
+    const pushBtnMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
+    const chuteMat = new THREE.MeshStandardMaterial({ color: '#0f172a' });
+    const clawGlassMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false });
     const clawHeaderMat = new THREE.MeshBasicMaterial({ map: createSignBoardTexture('TOY CATCHERS', 'UFO CLAW • PLUSHIES', '#18181b', '#f472b6', '#facc15') });
     const bowPinkMat = new THREE.MeshStandardMaterial({ color: '#ec4899', emissive: '#db2777', emissiveIntensity: 0.25, roughness: 0.28 });
     for (let c = 0; c < 6; c++) {
@@ -5699,7 +5845,7 @@ export function buildIconicAttractions(scene, interactables) {
       claw.position.set(67 + c * 2.35, 30.0, 20.8);
       const base = new THREE.Mesh(
         new THREE.BoxGeometry(1.45, 0.92, 1.18),
-        new THREE.MeshStandardMaterial({ color: c % 2 === 0 ? '#ec4899' : '#18181b', roughness: 0.26, metalness: 0.14 })
+        c % 2 === 0 ? clawBasePinkMat : clawBaseDarkMat
       );
       // Iconic sculpted 3D pink gift-bow topper crowning every Toy Catchers cabinet!
       const bowLoopL = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.055, 8, 16), bowPinkMat);
@@ -5717,22 +5863,22 @@ export function buildIconicAttractions(scene, interactables) {
       ctrlDeck.position.set(0, 0.88, -0.66);
       const joyStick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6), brassMat);
       joyStick.position.set(-0.32, 0.99, -0.70);
-      const joyKnob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+      const joyKnob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), joyKnobMat);
       joyKnob.position.set(-0.32, 1.07, -0.70);
-      const pushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 8), new THREE.MeshBasicMaterial({ color: '#fde047' }));
+      const pushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 8), pushBtnMat);
       pushBtn.position.set(0.05, 0.97, -0.70);
-      const chute = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.08), new THREE.MeshStandardMaterial({ color: '#0f172a' }));
+      const chute = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.08), chuteMat);
       chute.position.set(0.40, 0.34, -0.60);
 
       // LED corner rails framing glass showcase
       for (const rx of [-0.68, 0.68]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.25, 0.05), new THREE.MeshBasicMaterial({ color: c % 2 === 0 ? '#f472b6' : '#38bdf8' }));
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.25, 0.05), c % 2 === 0 ? clawRailPinkMat : clawRailCyanMat);
         rail.position.set(rx, 1.54, -0.58);
         claw.add(rail);
       }
       const glass = new THREE.Mesh(
         new THREE.BoxGeometry(1.36, 1.24, 1.12),
-        new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false })
+        clawGlassMat
       );
       glass.position.y = 1.54;
       const top = new THREE.Mesh(
@@ -5744,7 +5890,7 @@ export function buildIconicAttractions(scene, interactables) {
       for (let pl = 0; pl < 8; pl++) {
         const plush = new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.14 + (pl % 2) * 0.04, 1),
-          new THREE.MeshStandardMaterial({ color: plushCols[(c + pl) % plushCols.length], roughness: 0.75 })
+          plushMats[(c + pl) % plushMats.length]
         );
         plush.position.set(((pl % 4) - 1.5) * 0.26, 1.06 + Math.floor(pl / 4) * 0.20, ((pl % 3) - 1) * 0.25);
         claw.add(plush);
@@ -5890,17 +6036,22 @@ export function buildIconicAttractions(scene, interactables) {
     const maimaiScreenMat = new THREE.MeshBasicMaterial({ map: maimaiTex });
     const maimaiHeaderMat = new THREE.MeshBasicMaterial({ map: createSignBoardTexture('maimai DX PRiSM', 'CROSS FIRE ARCADE', '#0284c7', '#ffffff', '#fde047') });
     const btnWhiteMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+    const maimaiBodyMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.28 });
+    const maimaiStripeBlueMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.3 });
+    const maimaiStripePinkMat = new THREE.MeshStandardMaterial({ color: '#db2777', roughness: 0.3 });
+    const maimaiRingCyanMat = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
+    const maimaiRingPinkMat = new THREE.MeshBasicMaterial({ color: '#e879f9' });
     for (let m = 0; m < 5; m++) {
       const cab = new THREE.Group();
       cab.position.set(141.6 + m * 2.45, 30.0, 20.8);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.28, 1.15), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.28 }));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.28, 1.15), maimaiBodyMat);
       body.position.y = 1.14;
-      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.32, 1.05), new THREE.MeshStandardMaterial({ color: m % 2 === 0 ? '#0284c7' : '#db2777', roughness: 0.3 }));
+      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.32, 1.05), m % 2 === 0 ? maimaiStripeBlueMat : maimaiStripePinkMat);
       sideStripe.position.y = 0.45;
       const screenDisc = new THREE.Mesh(new THREE.CircleGeometry(0.48, 24), maimaiScreenMat);
       screenDisc.position.set(0, 1.38, -0.59);
       screenDisc.rotation.y = Math.PI;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: m % 2 === 0 ? '#22d3ee' : '#e879f9' }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.06, 8, 24), m % 2 === 0 ? maimaiRingCyanMat : maimaiRingPinkMat);
       ring.position.set(0, 1.38, -0.60);
       // 8 Illuminated Physical Touch Buttons around the circular bezel!
       for (let bt = 0; bt < 8; bt++) {
@@ -6246,7 +6397,6 @@ export function buildIconicAttractions(scene, interactables) {
             leaf.position.set(px, baseY + 0.22 + (lf % 3) * 0.14, pz);
             leaf.rotation.set(-0.24 + (lf % 2) * 0.20, ang, Math.sin(idx + lf) * 0.18);
             leaf.scale.setScalar(0.82 + ((idx + lf) % 3) * 0.18);
-            leaf.castShadow = true;
             parent.add(leaf);
           }
         } else if (kind === 1) {
@@ -6260,7 +6410,6 @@ export function buildIconicAttractions(scene, interactables) {
             ear.position.set(px + Math.cos(ang) * 0.12, baseY + stemH + 0.04, pz + Math.sin(ang) * 0.12);
             ear.rotation.set(-0.32 + (lf % 2) * 0.14, ang, 0);
             ear.scale.setScalar(0.82 + (lf % 2) * 0.22);
-            ear.castShadow = true;
             parent.add(stem, ear);
           }
         } else if (kind === 2) {
@@ -6290,7 +6439,6 @@ export function buildIconicAttractions(scene, interactables) {
             frond.position.set(px, baseY + 0.16 + (fn % 2) * 0.08, pz);
             frond.rotation.set(-0.10 + (fn % 3) * 0.18, ang, 0);
             frond.scale.setScalar(0.92 + (fn % 3) * 0.16);
-            frond.castShadow = true;
             parent.add(frond);
           }
         } else if (kind === 4) {
@@ -6323,7 +6471,6 @@ export function buildIconicAttractions(scene, interactables) {
             leaf.position.set(px, baseY + 0.18 + (fn % 2) * 0.08, pz);
             leaf.rotation.set(-0.24, ang, 0);
             leaf.scale.setScalar(0.86 + (fn % 2) * 0.16);
-            leaf.castShadow = true;
             parent.add(leaf);
           }
           if (includePalms && c % 2 === 0 && r === 1) {
@@ -7146,6 +7293,9 @@ export function buildIconicAttractions(scene, interactables) {
 
   // Moving Cars & RapidKL T8xx Feeder Buses
   const carPalette = ['#e2e8f0', '#ef4444', '#3b82f6', '#1e293b', '#f59e0b', '#10b981'];
+  const carChassisMats = carPalette.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.25, metalness: 0.5 }));
+  const busChassisMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.25, metalness: 0.5 });
+  const vehicleCabinMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.15, metalness: 0.4 });
   const trafficVehicles = [];
   const headMat = new THREE.MeshBasicMaterial({ color: '#fef9c3' });
   const tailMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
@@ -7157,12 +7307,13 @@ export function buildIconicAttractions(scene, interactables) {
     const lane = laneConfigs[i % laneConfigs.length];
     const isBus = i % 6 === 0;
     const vGroup = new THREE.Group();
+    vGroup.userData.noMerge = true;
     const w = isBus ? 2.5 : 1.85;
     const h = isBus ? 2.85 : 1.35;
     const l = isBus ? 9.5 : 4.3;
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.58, l), new THREE.MeshStandardMaterial({ color: isBus ? '#0284c7' : carPalette[i % carPalette.length], roughness: 0.25, metalness: 0.5 }));
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.58, l), isBus ? busChassisMat : carChassisMats[i % carChassisMats.length]);
     chassis.position.y = h * 0.34;
-    const cabinMesh = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, h * 0.44, l * (isBus ? 0.94 : 0.54)), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.15, metalness: 0.4 }));
+    const cabinMesh = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, h * 0.44, l * (isBus ? 0.94 : 0.54)), vehicleCabinMat);
     cabinMesh.position.y = h * 0.78;
     const hl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 0.16, 0.08), headMat);
     hl.position.set(0, 0.5, (l * 0.5 + 0.02) * lane.dir);
@@ -7180,16 +7331,21 @@ export function buildIconicAttractions(scene, interactables) {
   exteriorGroup.add(viaductBeam);
 
   const mrtTrain = new THREE.Group();
+  mrtTrain.userData.noMerge = true;
   mrtTrain.position.set(-220, 10.0, 58);
+  const mrtCoachMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.25, metalness: 0.6 });
+  const mrtWinMat = new THREE.MeshBasicMaterial({ color: '#bae6fd' });
+  const mrtStripeMat = new THREE.MeshBasicMaterial({ color: '#2563eb' });
   for (let c = 0; c < 4; c++) {
-    const coach = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.9, 2.85), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.25, metalness: 0.6 }));
+    const coach = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.9, 2.85), mrtCoachMat);
     coach.position.x = c * 16.2;
-    const winBand = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.85, 2.92), new THREE.MeshBasicMaterial({ color: '#bae6fd' }));
+    const winBand = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.85, 2.92), mrtWinMat);
     winBand.position.set(c * 16.2, 0.25, 0);
-    const blueStripe = new THREE.Mesh(new THREE.BoxGeometry(15.55, 0.28, 2.9), new THREE.MeshBasicMaterial({ color: '#2563eb' }));
+    const blueStripe = new THREE.Mesh(new THREE.BoxGeometry(15.55, 0.28, 2.9), mrtStripeMat);
     blueStripe.position.set(c * 16.2, -0.45, 0);
     mrtTrain.add(coach, winBand, blueStripe);
   }
+  batchGroupLocal(mrtTrain);
   exteriorGroup.add(mrtTrain);
 
   // Curtain-Wall Glass Skyscrapers (Golden-Hour Sunset Atmospheric Haze Tint + Subtle Warm Lit Window Strips!)
@@ -7197,20 +7353,37 @@ export function buildIconicAttractions(scene, interactables) {
   const blueCurtain = createSkyscraperCurtainTexture('#8c827c', '#fed7aa');
   const slateCurtain = createSkyscraperCurtainTexture('#94877d', '#fef3c7');
   const dynamicTowerMats = [];
+  const towerMatCache = new Map();
+  const towerCrownMatCache = new Map();
+  const towerMechCapMat = new THREE.MeshStandardMaterial({ color: '#6b5e54', roughness: 0.65 });
 
   function addCurtainTower(x, z, w, h, d, maps, crownHex, stepped = false) {
     const bGroup = new THREE.Group();
     bGroup.position.set(x, -6.5, z);
-    const mat = new THREE.MeshStandardMaterial({
-      color: '#ebd9c6',
-      map: maps.dayMap,
-      emissive: '#ffd59c',
-      emissiveMap: maps.emissiveMap,
-      emissiveIntensity: 0.22,
-      roughness: 0.42,
-      metalness: 0.32
-    });
-    dynamicTowerMats.push({ mat, maps });
+    let mat = towerMatCache.get(maps);
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({
+        color: '#ebd9c6',
+        map: maps.dayMap,
+        emissive: '#ffd59c',
+        emissiveMap: maps.emissiveMap,
+        emissiveIntensity: 0.22,
+        roughness: 0.42,
+        metalness: 0.32
+      });
+      towerMatCache.set(maps, mat);
+      dynamicTowerMats.push({ mat, maps });
+    }
+    let crownMat = towerCrownMatCache.get(crownHex);
+    if (!crownMat) {
+      crownMat = new THREE.MeshStandardMaterial({
+        color: '#5c524a',
+        emissive: crownHex,
+        emissiveIntensity: 0.14,
+        roughness: 0.55
+      });
+      towerCrownMatCache.set(crownHex, crownMat);
+    }
     const mainT = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     mainT.position.y = h * 0.5;
     bGroup.add(mainT);
@@ -7218,15 +7391,15 @@ export function buildIconicAttractions(scene, interactables) {
     if (stepped) {
       const upperT = new THREE.Mesh(new THREE.BoxGeometry(w * 0.68, h * 0.22, d * 0.76), mat);
       upperT.position.y = h + h * 0.11;
-      const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 1.3, d * 0.80), new THREE.MeshStandardMaterial({ color: '#5c524a', emissive: crownHex, emissiveIntensity: 0.14, roughness: 0.55 }));
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 1.3, d * 0.80), crownMat);
       crown.position.y = h * 1.22 + 0.6;
-      const mechCap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.44, 2.2, d * 0.44), new THREE.MeshStandardMaterial({ color: '#6b5e54', roughness: 0.65 }));
+      const mechCap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.44, 2.2, d * 0.44), towerMechCapMat);
       mechCap.position.y = h * 1.22 + 2.2;
       bGroup.add(upperT, crown, mechCap);
     } else {
-      const mechPent = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 3.4, d * 0.56), new THREE.MeshStandardMaterial({ color: '#5c524a', roughness: 0.65 }));
+      const mechPent = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 3.4, d * 0.56), towerMechCapMat);
       mechPent.position.y = h + 1.7;
-      const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.2, d + 0.5), new THREE.MeshStandardMaterial({ color: '#5c524a', emissive: crownHex, emissiveIntensity: 0.14, roughness: 0.55 }));
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.2, d + 0.5), crownMat);
       crown.position.y = h + 0.5;
       bGroup.add(mechPent, crown);
     }
@@ -7393,10 +7566,33 @@ export function buildIconicAttractions(scene, interactables) {
     exteriorGroup.add(klShaft, klPodBot, klPod, klPodTop, klNeedle);
   }
 
-  // Batch static single-material opaque attraction, botanical & skyline meshes by material (~4,000 fewer draw calls/frame!)
+  // Locally batch static sub-meshes inside animated parent groups (stageGroup, floatingOrnaments, aquariumOrbit, tetraSchoolOrbit)
+  for (const fo of floatingOrnaments) {
+    fo.mesh.userData.noMerge = true;
+    batchGroupLocal(fo.mesh);
+  }
+  stageGroup.userData.noMerge = true;
+  batchGroupLocal(
+    stageGroup,
+    floatingOrnaments.map((fo) => fo.mesh)
+  );
+  if (rainforestGroup.userData.aquariumOrbit) {
+    rainforestGroup.userData.aquariumOrbit.userData.noMerge = true;
+    batchGroupLocal(rainforestGroup.userData.aquariumOrbit);
+  }
+  if (rainforestGroup.userData.tetraSchoolOrbit) {
+    rainforestGroup.userData.tetraSchoolOrbit.userData.noMerge = true;
+    batchGroupLocal(rainforestGroup.userData.tetraSchoolOrbit);
+  }
+  carGroup.userData.noMerge = true;
+  surferGroup.userData.noMerge = true;
+  flyerGroup.userData.noMerge = true;
+
+  // Batch static single-material opaque attraction, botanical & skyline meshes by material (~4,500 fewer draw calls/frame!)
+  // Pass carGroup (not turntableGroup) so all 51 static Oval turntable plinth/stanchion/velvet-rope meshes merge into root!
   collapseStaticMeshes(root, [
     stageGroup,
-    turntableGroup,
+    carGroup,
     surferGroup,
     flyerGroup,
     mrtTrain,
@@ -7406,7 +7602,9 @@ export function buildIconicAttractions(scene, interactables) {
     ...bridgePlanks.map((b) => b.mesh),
     ...rollerSkaters.map((s) => s.group),
     ...bowlingBalls.map((b) => b.mesh),
-    ...trafficVehicles.map((v) => v.group)
+    ...trafficVehicles.map((v) => v.group),
+    ...waterfallRippleRings.map((r) => r.mesh),
+    ...waterfallMistPuffs.map((m) => m.mesh)
   ]);
 
   const animatedWaterfallNodes = new Set([

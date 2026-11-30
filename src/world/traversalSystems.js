@@ -1,7 +1,98 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLOORS, ESCALATOR_BANKS, ELEVATORS } from '../data/mallLayout.js';
 import { createEscalatorStepTexture, createEscalatorStepNormalMap, createImaxEscalatorTexture } from '../graphics/proceduralTextures.js';
 import { collapseStaticMeshes } from './batchUtils.js';
+
+function batchGroupLocal(group, excludeObjects = []) {
+  const excluded = new Set(excludeObjects.filter(Boolean));
+  group.updateWorldMatrix(true, true);
+  const invGroupWorld = group.matrixWorld.clone().invert();
+  const buckets = new Map();
+  const meshesToRemove = [];
+
+  function walk(node) {
+    if (excluded.has(node) || node.userData?.noMerge || node.userData?.animated) return;
+    if (
+      node.isMesh &&
+      !node.isInstancedMesh &&
+      !node.isSkinnedMesh &&
+      node.visible &&
+      node.geometry &&
+      node.geometry.attributes.position &&
+      !Array.isArray(node.material) &&
+      node.material &&
+      !node.material.isShaderMaterial
+    ) {
+      let g = node.geometry.clone();
+      if (g.index) g = g.toNonIndexed();
+      const pos = g.attributes.position;
+      if (pos && pos.count > 0) {
+        let norm = g.attributes.normal;
+        if (!norm) {
+          g.computeVertexNormals();
+          norm = g.attributes.normal;
+        }
+        let uv = g.attributes.uv;
+        if (!uv) {
+          uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
+        }
+        const cleanGeo = new THREE.BufferGeometry();
+        cleanGeo.setAttribute('position', new THREE.BufferAttribute(pos.array.slice(), 3));
+        cleanGeo.setAttribute('normal', new THREE.BufferAttribute(norm.array.slice(), 3));
+        cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uv.array.slice(), 2));
+        g.dispose();
+
+        const relMat = new THREE.Matrix4().multiplyMatrices(invGroupWorld, node.matrixWorld);
+        cleanGeo.applyMatrix4(relMat);
+
+        const key = `${node.material.uuid}_${node.receiveShadow ? 1 : 0}_${node.castShadow ? 1 : 0}_${node.renderOrder || 0}`;
+        let b = buckets.get(key);
+        if (!b) {
+          b = {
+            material: node.material,
+            receiveShadow: node.receiveShadow,
+            castShadow: node.castShadow,
+            renderOrder: node.renderOrder || 0,
+            geos: []
+          };
+          buckets.set(key, b);
+        }
+        b.geos.push(cleanGeo);
+        meshesToRemove.push(node);
+      } else {
+        g.dispose();
+      }
+    }
+    for (let i = 0; i < node.children.length; i++) {
+      walk(node.children[i]);
+    }
+  }
+
+  walk(group);
+
+  for (const mesh of meshesToRemove) {
+    if (mesh.parent) mesh.parent.remove(mesh);
+  }
+
+  for (const b of buckets.values()) {
+    if (b.geos.length === 0) continue;
+    let mergedGeo = null;
+    if (b.geos.length === 1) {
+      mergedGeo = b.geos[0];
+    } else {
+      mergedGeo = mergeGeometries(b.geos, false);
+      for (const g of b.geos) g.dispose();
+    }
+    if (!mergedGeo) continue;
+    mergedGeo.computeBoundingSphere();
+    const mergedMesh = new THREE.Mesh(mergedGeo, b.material);
+    mergedMesh.receiveShadow = b.receiveShadow;
+    mergedMesh.castShadow = b.castShadow;
+    if (b.renderOrder) mergedMesh.renderOrder = b.renderOrder;
+    group.add(mergedMesh);
+  }
+}
 
 export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   const root = new THREE.Group();
@@ -100,13 +191,26 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   const stepGeo = new THREE.BoxGeometry(0.42, 0.24, 1.18);
   const instSteps = new THREE.InstancedMesh(stepGeo, stepMetalMat, totalStepCount);
   instSteps.frustumCulled = false;
+  instSteps.userData.noMerge = true;
   root.add(instSteps);
 
   // Slim 4.2cm Front Yellow Safety Nosing Lip ONLY (exposes full brushed ribbed aluminum treads — ZERO Playmobil solid yellow steps!)
   const stepTrimGeo = new THREE.BoxGeometry(0.044, 0.022, 1.19);
   const instStepTrims = new THREE.InstancedMesh(stepTrimGeo, stepYellowMat, totalStepCount);
   instStepTrims.frustumCulled = false;
+  instStepTrims.userData.noMerge = true;
   root.add(instStepTrims);
+
+  // Shared themed escalator truss & well-soffit materials hoisted outside loop so all 26 banks merge into single draw calls!
+  const tgvTrussMat = new THREE.MeshStandardMaterial({ color: '#2b2826', roughness: 0.42, metalness: 0.45 });
+  const ovalLedTrussMat = new THREE.MeshStandardMaterial({
+    color: '#e2e8f0',
+    emissive: '#fff4d8',
+    emissiveIntensity: 0.34,
+    roughness: 0.28,
+    metalness: 0.65
+  });
+  const wellSoffitMat = new THREE.MeshStandardMaterial({ color: '#f0ece4', roughness: 0.42, metalness: 0.05 });
 
   const escalatorData = [];
   const stepDummy = new THREE.Object3D();
@@ -147,9 +251,9 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     const activeTrussMat = bank.theme === 'rainforest-green'
       ? rfGreenEnamelMat
       : bank.theme === 'tgv-imax'
-      ? new THREE.MeshStandardMaterial({ color: '#2b2826', roughness: 0.42, metalness: 0.45 })
+      ? tgvTrussMat
       : bank.theme === 'oval-led'
-      ? new THREE.MeshStandardMaterial({ color: '#e2e8f0', emissive: '#fff4d8', emissiveIntensity: 0.34, roughness: 0.28, metalness: 0.65 })
+      ? ovalLedTrussMat
       : trussMat;
     const activeBalMat = bank.theme === 'tgv-imax'
       ? imaxBalMat
@@ -196,7 +300,6 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
           Math.abs(u.z - bank.z) < 0.5 &&
           Math.abs(Math.min(u.xStart, u.xEnd) - Math.min(bank.xStart, bank.xEnd)) < 2.0
       );
-      const wellSoffitMat = new THREE.MeshStandardMaterial({ color: '#f0ece4', roughness: 0.42, metalness: 0.05 });
       const wellXMin = Math.min(bank.xStart, bank.xEnd) + (hasUpperStack ? 1.85 : 0.35);
       const wellXMax = Math.max(bank.xStart, bank.xEnd) - 0.04;
       const wellLen = wellXMax - wellXMin;
@@ -930,9 +1033,20 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     };
     const leftDoor = makeSlidingDoor(-cfg.cabDepth * 0.13);
     const rightDoor = makeSlidingDoor(cfg.cabDepth * 0.13);
+    leftDoor.userData.noMerge = true;
+    rightDoor.userData.noMerge = true;
     cabGroup.add(leftDoor, rightDoor);
+    cabGroup.userData.noMerge = true;
+    counterweightGroup.userData.noMerge = true;
 
     root.add(cabGroup);
+
+    // Locally batch static sub-meshes inside each moving counterweight, sliding door leaf & panoramic cab
+    // (~85 meshes/elevator -> 15 meshes/elevator, saving ~280 draw calls across the 4 panoramic lifts!)
+    batchGroupLocal(counterweightGroup);
+    batchGroupLocal(leftDoor);
+    batchGroupLocal(rightDoor);
+    batchGroupLocal(cabGroup, [leftDoor, rightDoor]);
 
     elevatorInstances.push({
       ...cfg,

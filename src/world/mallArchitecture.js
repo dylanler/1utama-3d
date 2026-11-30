@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { collapseStaticMeshes } from './batchUtils.js';
 import { createSculptedHumanRig } from './humanRig.js';
 import {
@@ -73,6 +74,182 @@ import {
 } from '../graphics/shaders.js';
 
 const SLAB_THICKNESS = 0.58;
+
+function isBatchableArchMaterial(mat) {
+  if (!mat) return false;
+  if (mat.isShaderMaterial) {
+    if (mat.uniforms?.uTime || mat.uniforms?.tDiffuse || mat.uniforms?.uBackMap) return false;
+    return true;
+  }
+  return !mat.transparent || mat.depthWrite === false;
+}
+
+function extractCleanLocalNonIndexedGeo(srcGeo, localMatrix, start = 0, count = -1) {
+  let g = srcGeo.clone();
+  if (g.index) g = g.toNonIndexed();
+  const pos = g.attributes.position;
+  if (!pos) {
+    g.dispose();
+    return null;
+  }
+  let norm = g.attributes.normal;
+  if (!norm) {
+    g.computeVertexNormals();
+    norm = g.attributes.normal;
+  }
+  let uv = g.attributes.uv;
+  if (!uv) {
+    uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
+  }
+  const totalVerts = pos.count;
+  const s = Math.max(0, start);
+  const c = count < 0 ? totalVerts - s : Math.min(count, totalVerts - s);
+  if (c <= 0) {
+    g.dispose();
+    return null;
+  }
+  const posArr = s === 0 && c === totalVerts ? pos.array.slice() : pos.array.slice(s * 3, (s + c) * 3);
+  const normArr = s === 0 && c === totalVerts ? norm.array.slice() : norm.array.slice(s * 3, (s + c) * 3);
+  const uvArr = s === 0 && c === totalVerts ? uv.array.slice() : uv.array.slice(s * 2, (s + c) * 2);
+  g.dispose();
+
+  const cleanGeo = new THREE.BufferGeometry();
+  cleanGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  cleanGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+  cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  cleanGeo.applyMatrix4(localMatrix);
+  return cleanGeo;
+}
+
+export function batchStaticMeshesByMaterial(rootGroup, excludeObjects = []) {
+  const excluded = new Set(excludeObjects.filter(Boolean));
+  rootGroup.updateMatrixWorld(true);
+  const invRootMat = new THREE.Matrix4().copy(rootGroup.matrixWorld).invert();
+  const localMat = new THREE.Matrix4();
+
+  const singleMeshes = [];
+  const multiMeshes = [];
+
+  function walk(node) {
+    if (excluded.has(node) || node.userData?.noMerge || node.userData?.animated || node.isReflector) return;
+    if (
+      node.isMesh &&
+      !node.isInstancedMesh &&
+      !node.isSkinnedMesh &&
+      node.visible &&
+      node.geometry &&
+      node.geometry.attributes.position
+    ) {
+      if (Array.isArray(node.material)) {
+        if (
+          node.geometry.groups &&
+          node.geometry.groups.length > 0 &&
+          node.material.every(isBatchableArchMaterial)
+        ) {
+          multiMeshes.push(node);
+        }
+      } else if (isBatchableArchMaterial(node.material)) {
+        singleMeshes.push(node);
+      }
+    }
+    for (let i = 0; i < node.children.length; i++) {
+      walk(node.children[i]);
+    }
+  }
+
+  walk(rootGroup);
+
+  const sliceCounts = new Map();
+  const makeKey = (mat, mesh) => `${mat.uuid}_${mesh.receiveShadow ? 1 : 0}_${mesh.castShadow ? 1 : 0}`;
+
+  for (const mesh of singleMeshes) {
+    const key = makeKey(mesh.material, mesh);
+    sliceCounts.set(key, (sliceCounts.get(key) || 0) + 1);
+  }
+  for (const mesh of multiMeshes) {
+    for (const grp of mesh.geometry.groups) {
+      const mat = mesh.material[grp.materialIndex];
+      if (!mat) continue;
+      const key = makeKey(mat, mesh);
+      sliceCounts.set(key, (sliceCounts.get(key) || 0) + 1);
+    }
+  }
+
+  const buckets = new Map();
+  const meshesToRemove = [];
+
+  function getBucket(key, mat, mesh) {
+    let b = buckets.get(key);
+    if (!b) {
+      b = {
+        material: mat,
+        receiveShadow: mesh.receiveShadow,
+        castShadow: mesh.castShadow,
+        geos: []
+      };
+      buckets.set(key, b);
+    }
+    return b;
+  }
+
+  for (const mesh of singleMeshes) {
+    const key = makeKey(mesh.material, mesh);
+    if ((sliceCounts.get(key) || 0) < 2) continue;
+    localMat.multiplyMatrices(invRootMat, mesh.matrixWorld);
+    const cleanGeo = extractCleanLocalNonIndexedGeo(mesh.geometry, localMat);
+    if (cleanGeo) {
+      getBucket(key, mesh.material, mesh).geos.push(cleanGeo);
+      meshesToRemove.push(mesh);
+    }
+  }
+
+  for (const mesh of multiMeshes) {
+    let addedAny = false;
+    localMat.multiplyMatrices(invRootMat, mesh.matrixWorld);
+    for (const grp of mesh.geometry.groups) {
+      const mat = mesh.material[grp.materialIndex];
+      if (!mat) continue;
+      const cleanGeo = extractCleanLocalNonIndexedGeo(mesh.geometry, localMat, grp.start, grp.count);
+      if (cleanGeo) {
+        const key = makeKey(mat, mesh);
+        getBucket(key, mat, mesh).geos.push(cleanGeo);
+        addedAny = true;
+      }
+    }
+    if (addedAny) {
+      meshesToRemove.push(mesh);
+    }
+  }
+
+  for (const mesh of meshesToRemove) {
+    if (mesh.parent) mesh.parent.remove(mesh);
+  }
+
+  let createdMeshes = 0;
+  for (const bucket of buckets.values()) {
+    if (bucket.geos.length === 0) continue;
+    let mergedGeo = null;
+    if (bucket.geos.length === 1) {
+      mergedGeo = bucket.geos[0];
+    } else {
+      mergedGeo = mergeGeometries(bucket.geos, false);
+      for (const g of bucket.geos) g.dispose();
+    }
+    if (!mergedGeo) continue;
+    mergedGeo.computeBoundingSphere();
+    const mergedMesh = new THREE.Mesh(mergedGeo, bucket.material);
+    mergedMesh.receiveShadow = bucket.receiveShadow;
+    mergedMesh.castShadow = bucket.castShadow;
+    if (bucket.material.transparent) {
+      mergedMesh.renderOrder = bucket.material.map ? 1 : 2;
+    }
+    mergedMesh.matrixAutoUpdate = false;
+    rootGroup.add(mergedMesh);
+    createdMeshes++;
+  }
+
+  return { removedCount: meshesToRemove.length, createdCount: createdMeshes };
+}
 
 function rectPath(xMin, xMax, zMin, zMax) {
   const p = new THREE.Path();
@@ -2376,6 +2553,19 @@ export function buildMallArchitecture(scene, interactables) {
     return cachedDivaBackMat;
   };
 
+  const WING_KEYS = ['ue', 'old', 'rainforest', 'oval'];
+  const getWingKeyForX = (x) => (x < -122 ? 'ue' : x < 6 ? 'old' : x < 62 ? 'rainforest' : 'oval');
+  const wingGroups = FLOORS.map(() => {
+    const wg = { ue: new THREE.Group(), old: new THREE.Group(), rainforest: new THREE.Group(), oval: new THREE.Group() };
+    for (const k of WING_KEYS) root.add(wg[k]);
+    return wg;
+  });
+  // Skip duplicate interior furniture inside showcase lots populated by iconicAttractions.js (while keeping clean storefront fascia, glass portals & room shell!)
+  const ICONIC_EXTERNAL_SHOWCASE_LOTS = new Set([
+    'S319A', 'G311-G312', 'F337-F338', 'S309-S310', 'P289',
+    'F618', 'S603-S610', 'S606', 'F602-F603', 'S601', 'F625', 'S101', 'S140', 'S305A', 'S306-S308'
+  ]);
+
   for (const store of STORES) {
     const floor = FLOORS[store.floor];
     if (!floor) continue;
@@ -2384,6 +2574,7 @@ export function buildMallArchitecture(scene, interactables) {
     const fasciaH = prof.fasciaH;
     const depth = 0.56;
     const uName = (store.name || '').toUpperCase();
+    const hasExternalAttractionInterior = ICONIC_EXTERNAL_SHOWCASE_LOTS.has(store.lot);
     const isMrDiy = uName.includes('MR. D.I.Y') || uName.includes('MR.D.I.Y') || uName.includes('MR DIY');
     const isPopMart = uName.includes('POP MART');
     const isTopToy = uName.includes('TOP TOY');
@@ -2450,14 +2641,17 @@ export function buildMallArchitecture(scene, interactables) {
     const isBabyKids = !isBespokeHeroAnchor && !isLego && /MOTHERCARE|CHICCO|BABYLAND|BABYSHOP|HAMLEYS|TOYS["“”']?R["“”']?US|WILFORD|HOBILITY|KEDAI PERMAINAN/.test(uName);
     const isHomeAppliance = !isBespokeHeroAnchor && /DYSON|COWAY|CUCKOO|LE CREUSET|DREAME|\bSIGNATURE\b/.test(uName);
     const isPetStore = !isBespokeHeroAnchor && /\bPLC\b|PET LOVERS|\bPET\b/.test(uName);
-    const isSalonSpa = !isBespokeHeroAnchor && /NUMBER 76|A-SALOON|PEEK-A-BOO|APT SALON|COCODRY|\bSTRIP\b|BROWHAUS|ASTERSPRING|GENTLEMEN['’]?S TONIC|\bSALON\b|NAIL SHOP|VICTORIA FACELIFT|BEAUMEDICA|HONEYPOT|REHAT~REHAT|DR\. KYO|MONSOON-ID/.test(uName);
-    const isTechTelco = !isBespokeHeroAnchor && !isHomeAppliance && !isMassageChair && !isSalonSpa && /MACHINES|\bSWITCH\b|SAMSUNG|XIAOMI|HUAWEI|\bHONOR\b|\bOPPO\b|\bVIVO\b|\bASUS\b|\bROG\b|\bSONY\b|\bBOSE\b|GARMIN|MAXIS|CELCOMDIGI|U MOBILE|YES 5G|FUJIFILM|FOTO SHANGHAI|BEST DENKI|ALL IT|ITONE|REMAX|HARVEY NORMAN|MONTIGO/.test(uName);
+    const isDanceStudio = !isBespokeHeroAnchor && /TUTU TOE|SONATA|DANCE|BALLET/.test(uName);
+    const isMusicRadio = !isBespokeHeroAnchor && !isDanceStudio && /YAMAHA|ON AIR|AFORADIO|KAKISENI|LITTLE ART|LITTLE PALETTE/.test(uName);
+    const isSalonSpa = !isBespokeHeroAnchor && !isDanceStudio && !isMusicRadio && /NUMBER 76|A-SALOON|PEEK-A-BOO|APT SALON|COCODRY|\bSTRIP\b|BROWHAUS|ASTERSPRING|GENTLEMEN['’]?S TONIC|\bSALON\b|NAIL SHOP|VICTORIA FACELIFT|BEAUMEDICA|HONEYPOT|REHAT~REHAT|DR\. KYO|MONSOON-ID/.test(uName);
+    const isTechTelco = !isBespokeHeroAnchor && !isHomeAppliance && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && /MACHINES|\bSWITCH\b|SAMSUNG|XIAOMI|HUAWEI|\bHONOR\b|\bOPPO\b|\bVIVO\b|\bASUS\b|\bROG\b|\bSONY\b|\bBOSE\b|GARMIN|MAXIS|CELCOMDIGI|U MOBILE|YES 5G|FUJIFILM|FOTO SHANGHAI|BEST DENKI|ALL IT|ITONE|REMAX|HARVEY NORMAN|MONTIGO/.test(uName);
+    const isWesternQsr = !isBespokeHeroAnchor && !isFoodDistrict && !isBhc && /BURGER KING|\bKFC\b|TEXAS CHICKEN|SUBWAY|PIZZA HUT|A&W|STUFF['’]?D|CARL['’]?S|SHAKE SHACK|MCDONALD/.test(uName);
     const isBubbleTeaQsr = !isBespokeHeroAnchor && !isFoodDistrict && !isBhc && !isStarbucks && !isHeytea && !isComeTrue && !isZusPastry && !isIppudo && !isModu && !isTehTarik &&
-      /CHAGEE|GONG CHA|TEALIVE|KOI TH|XING FU TANG|BOOST JUICE|LLAOLAO|GODIVA|ROYCE|BASKIN ROBBINS|INSIDE SCOOP|FAMOUS AMOS|AUNTIE ANNE|STUFF['’]?D|SUBWAY|\bKFC\b|TEXAS CHICKEN|PIZZA HUT|BURGER KING|A&W|MIXUE|\bCU\b|VARZO|NYONYA COLORS|WOK HEY|MALATANG/.test(uName);
+      (isWesternQsr || /CHAGEE|GONG CHA|TEALIVE|KOI TH|XING FU TANG|BOOST JUICE|LLAOLAO|GODIVA|ROYCE|BASKIN ROBBINS|INSIDE SCOOP|FAMOUS AMOS|AUNTIE ANNE|MIXUE|\bCU\b|VARZO|NYONYA COLORS|WOK HEY|MALATANG/.test(uName));
     const isBakeryDining = !isBespokeHeroAnchor && !isBubbleTeaQsr && !isZusPastry && !isComeTrue && !isStarbucks && !isHeytea && /LAVENDER|LA BOHEME|BREADTALK|CHÂTERAISÉ|CHATERAISE|SECRET RECIPE/.test(uName);
     const isFullServiceDining = !isBespokeHeroAnchor && !isBubbleTeaQsr && !isFoodDistrict && !isBhc && !isStarbucks && !isHeytea && !isComeTrue && !isZusPastry && !isIppudo && !isModu && !isTehTarik &&
-      (isBakeryDining || /TANYU|HAIDILAO|HAI DI LAO|DIN TAI FUNG|SUSHI ZANMAI|RAKUTEN|NANDO|CHILI|TGI FRIDAYS|ORIENTAL KOPI|MADAM KWAN|PUTIEN|DRAGON-I|YUN NANS|TAI ER|FEI FAN|GO UNIQUE|CHICKEN RICE SHOP|PAO XIANG|KYOCHON/.test(uName));
-    const isApothecaryBeauty = !isBespokeHeroAnchor && !isSephora && !isChanel && !isMelvitaHooga && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && (isNealsYard || isLoccitane || store.style === 'beauty' || /APOTHECARY|CLARINS|LANCÔME|LANCOME|YSL|AESOP|FACE SHOP|SHU UEMURA|BATH & BODY|KIEHL|INNISFREE|BODY SHOP|M·A·C|VICTORIA|BREO|SELECTIV|LANEIGE|SA SA/.test(uName));
+      (isBakeryDining || store.style === 'dining' || store.style === 'japanese' || store.style === 'korean' || store.style === 'kopitiam' || /TANYU|HAIDILAO|HAI DI LAO|DIN TAI FUNG|SUSHI ZANMAI|RAKUTEN|NANDO|CHILI|TGI FRIDAYS|ORIENTAL KOPI|MADAM KWAN|PUTIEN|DRAGON-I|YUN NANS|TAI ER|FEI FAN|GO UNIQUE|CHICKEN RICE SHOP|PAO XIANG|KYOCHON|\bANTE\b|SHABU|SUKI-YA|TONY ROMA|MORGANFIELD|TWO SONS|ITALIANNIES|KENNY ROGERS|DOME|GENKI|ICHIBAN|TONKATSU|YAYOI|MARUGAME|MENYA|HOKKAIDO|MAKII|CANTON-I|OLDTOWN|PAPPARICH|SOUP RESTAURANT|PARADISE DYNASTY|NADEJE|CHEEVIT/.test(uName));
+    const isApothecaryBeauty = !isBespokeHeroAnchor && !isSephora && !isChanel && !isMelvitaHooga && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && (isNealsYard || isLoccitane || store.style === 'beauty' || /APOTHECARY|CLARINS|LANCÔME|LANCOME|YSL|AESOP|FACE SHOP|SHU UEMURA|BATH & BODY|KIEHL|INNISFREE|BODY SHOP|M·A·C|VICTORIA|BREO|SELECTIV|LANEIGE|SA SA/.test(uName));
     const isTrueHandbagLuxury = !isBespokeHeroAnchor && /BONIA|MICHAEL KORS|FURLA|BRAUN BÜFFEL|LONGCHAMP/.test(uName);
     const isMissionQ = uName.includes('MISSION Q');
     const isHarveyNorman = uName.includes('HARVEY NORMAN');
@@ -2544,7 +2738,7 @@ export function buildMallArchitecture(scene, interactables) {
     // ========================================================================
     // 2. TRUE PHYSICAL 3.45m-DEEP 3D RECESSED RETAIL ROOM + PHOTOREALISTIC BRAND BACKWALL ATLAS + BESPOKE 3D FIXTURES!
     // ========================================================================
-    const wallMatInt = isMiniso
+    const wallMatInt = isMiniso || isDanceStudio
       ? minisoPastelMat
       : isZara || isParkson
         ? ivoryStoneMat
@@ -2567,25 +2761,19 @@ export function buildMallArchitecture(scene, interactables) {
                         : prof.facadeType === 'cafe-patisserie' || prof.isLight
                           ? intWallWarmMat
                           : intWallDarkMat;
-    const backAtlasTex = createStoreInteriorBackwallTexture(store);
     const backAtlasMat = getInteriorBackwallMat(store, prof);
-    // Use GPU Raymarched 3D Parallax on hero flagship/atrium/District K storefronts & batched atlas on secondary bays -> LOCKED 60 FPS!
-    const isHeroParallax =
-      /SEPHORA|PARKSON|JAYA GROCER|ZARA|CHANEL|YSL|COACH|MICHAEL KORS|LULULEMON|IPPUDO|FOOD DISTRICT|UNDER ARMOUR|PUMA|OUTSIDE|MINISO|ADIDAS|ORIENTAL KOPI|KYOCHON|PAO XIANG|COME TRUE|STARBUCKS|UNIQLO|NITORI|NEAL|MELVITA|HOOGA|SAMSONITE|ALDO|DEGEM|BONIA|HEYTEA|DIN TAI FUNG|SPEEDO|BHC|MODU|NEXT GEN|NEXTGEN|GAME ON|ROLLERWA|PJPAC|WINDLAB|TEH TARIK|MADAM KWAN|CHILI|CELLINI|TAISHI|MR\. D\.I\.Y|MR\.D\.I\.Y|POP MART|TOP TOY|COFFEE MEETS PASTRY|NIKE/.test(uName);
     const backWallMatFinal = isCamp5
       ? getCamp5ProshopBackwallMat()
       : isToyCatcher
         ? getToyCatcherBackwallMat()
         : isDiva
           ? getDivaKtvBackwallMat()
-          : isHeroParallax
-            ? createParallaxInteriorMaterial(store, backAtlasTex)
-            : backAtlasMat;
+          : backAtlasMat;
     const floorMatInt = isGameOn
       ? gameOnCarpetMat
       : isChanel
         ? intFloorChanelGlossMat
-        : isAdidas || isModu || isOutside || isNitori || isMuji || isMelvitaHooga || prof.facadeType === 'korean-hanok'
+        : isAdidas || isModu || isOutside || isNitori || isMuji || isMelvitaHooga || isDanceStudio || prof.facadeType === 'korean-hanok'
           ? intFloorOakMat
           : isSephora || isZara || isNextGen || isMiniso || isParkson || isHeytea || isUniqlo
             ? intFloorLightMat
@@ -2598,7 +2786,7 @@ export function buildMallArchitecture(scene, interactables) {
       ? intLightCoolMat
       : intLightWarmMat;
 
-    // Recessed 3D Interior Floor (Chanel piano-black granite extends flush through entrance portal!), Ceiling, Parallax Back Wall & Architectural Side Walls!
+    // Recessed 3D Interior Floor (Chanel piano-black granite extends flush through entrance portal!), Ceiling, Brand Back Wall & Architectural Side Walls!
     const floorDepthExtra = isChanel ? 0.92 : 0.62;
     const intFloor = new THREE.Mesh(new THREE.BoxGeometry(innerW + 0.16, 0.08, intD + floorDepthExtra), floorMatInt);
     intFloor.position.set(0, 0.032, -intD * 0.5 + (isChanel ? 0.22 : 0.08));
@@ -2633,7 +2821,9 @@ export function buildMallArchitecture(scene, interactables) {
     // Populate Real 3D Physical Retail Fixtures Inside the Recessed Room!
     const numBays = Math.max(2, Math.min(6, Math.floor((innerW - 1.2) / 3.2)));
     const bayStep = (innerW - 1.2) / numBays;
+    const shellChildCount = g.children.length;
 
+    if (!hasExternalAttractionInterior) {
     if (isSephora) {
       // SEPHORA: Glossy black freestanding beauty island gondolas + anchored illuminated cosmetic shelving framing the luxury beauty atlas backwall!
       for (let b = 0; b < numBays; b++) {
@@ -3295,28 +3485,43 @@ export function buildMallArchitecture(scene, interactables) {
         }
       }
     } else if (isFullServiceDining) {
-      // 6. FULL-SERVICE F&B RESTAURANTS, HOTPOT, GRILLED FISH & BAKERIES (TANYU GRILLED FISH, HAIDILAO, DIN TAI FUNG, SUSHI ZANMAI, RAKUTEN, NANDO'S, CHILI'S, ORIENTAL KOPI, MADAM KWAN'S, PUTIEN, DRAGON-I, LAVENDER, LA BOHEME, BREADTALK):
-      // Open-front dining rooms with upholstered dining booths, set tables with 3D tableware/hotpot burners & warm pendant lanterns above each table, glass pastry/steamer counter at front window & entrance host podium with open menu book & waiting chairs!
+      // 6. FULL-SERVICE F&B RESTAURANTS, HOTPOT, GRILLED FISH, WESTERN GRILLHOUSES & BAKERIES (TANYU, HAIDILAO, DIN TAI FUNG, ANTE, SUSHI ZANMAI, RAKUTEN, NANDO'S, CHILI'S, ORIENTAL KOPI, MADAM KWAN'S, PUTIEN, DRAGON-I, LAVENDER, LA BOHEME, BREADTALK):
       const fgZ = intD > 2.2 ? -1.48 : -0.82;
-      const isHotpotOrGrill = /TANYU|HAIDILAO|HAI DI LAO|FEI FAN|TAI ER|MALATANG/.test(uName);
-      const isSteamerDimSum = /DIN TAI FUNG|DRAGON-I|PUTIEN|PAO XIANG|YUN NANS/.test(uName);
-      const boothColorMat = isHotpotOrGrill ? norenCrimsonMat : isBakeryDining ? smokedOakMat : uName.includes('ORIENTAL') ? emeraldTrimMat : intMerchMats[0];
+      const isHotpotOrGrill = /TANYU|HAIDILAO|HAI DI LAO|FEI FAN|TAI ER|MALATANG|SHABU|SUKI-YA|BEAUTY IN THE POT/.test(uName);
+      const isSteamerDimSum = /DIN TAI FUNG|DRAGON-I|PUTIEN|PAO XIANG|YUN NANS|CANTON-I|PARADISE DYNASTY|SOUP RESTAURANT/.test(uName);
+      const isWesternDining = /\bANTE\b|CHILI|NANDO|TGI FRIDAYS|TONY ROMA|MORGANFIELD|TWO SONS|ITALIANNIES|KENNY ROGERS|DOME/.test(uName);
+      const boothColorMat = isHotpotOrGrill ? norenCrimsonMat : isWesternDining || isBakeryDining ? smokedOakMat : uName.includes('ORIENTAL') ? emeraldTrimMat : intMerchMats[0];
 
-      // Rear Glass Kitchen / Steamer / Pastry Showcase Pass Counter!
+      // Rear Glass Kitchen / Sauce Bar / Chargrill Wine Bar / Steamer / Pastry Showcase Pass Counter!
       const passW = Math.min(innerW * 0.68, 6.8);
       const passBase = new THREE.Mesh(new THREE.BoxGeometry(passW, 0.96, 0.62), isBakeryDining ? creamTileMat : smokedOakMat);
       passBase.position.set(0, 0.50, -intD + 0.52);
       const passTop = new THREE.Mesh(new THREE.BoxGeometry(passW + 0.10, 0.06, 0.70), cafeMarbleMat);
       passTop.position.set(0, 1.00, -intD + 0.52);
-      const passGlass = new THREE.Mesh(new THREE.BoxGeometry(passW - 0.12, 0.68, 0.56), intGlassPhysMat);
-      passGlass.position.set(0, 1.36, -intD + 0.52);
-      g.add(passBase, passTop, passGlass);
+      g.add(passBase, passTop);
+      if (isBakeryDining || isSteamerDimSum) {
+        const passGlass = new THREE.Mesh(new THREE.BoxGeometry(passW - 0.12, 0.68, 0.56), intGlassPhysMat);
+        passGlass.position.set(0, 1.36, -intD + 0.52);
+        g.add(passGlass);
+      }
       for (let st = -2; st <= 2; st++) {
         const sx = st * (passW * 0.18);
         if (isBakeryDining) {
           const pastry = new THREE.Mesh(pastryDomeGeo, intMerchMats[2]);
           pastry.position.set(sx, 1.12, -intD + 0.52);
           g.add(pastry);
+        } else if (isHotpotOrGrill) {
+          // Hotpot Signature Sauce & Condiment Bar (stainless/porcelain sauce bowls & brass ladles — zero dim-sum steamers!)
+          const sauceBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.10, 12), satinWhiteMat);
+          sauceBowl.position.set(sx, 1.08, -intD + 0.52);
+          const sauceFill = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12), st % 2 === 0 ? uniqloRedBoxMat : mrDiyOrangeMat);
+          sauceFill.position.set(sx, 1.12, -intD + 0.52);
+          g.add(sauceBowl, sauceFill);
+        } else if (isWesternDining) {
+          // Western Grillhouse & Wine Bar (vintage wine bottles & brass draft tap — zero dim-sum steamers!)
+          const wineBot = new THREE.Mesh(bottleSmallGeo, st === 0 ? brassGoldMat : emeraldTrimMat);
+          wineBot.position.set(sx, 1.14, -intD + 0.52);
+          g.add(wineBot);
         } else {
           // Stacked Bamboo Xiao Long Bao / Dim Sum Steamer Baskets!
           for (let tier = 0; tier < 3; tier++) {
@@ -3331,14 +3536,14 @@ export function buildMallArchitecture(scene, interactables) {
       for (let b = 0; b < numBays; b++) {
         const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
         if (Math.abs(bx) < 1.35) continue;
-        const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.055, 0.78), isHotpotOrGrill ? obsidianGlossMat : hinokiWoodMat);
+        const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.055, 0.78), isHotpotOrGrill ? obsidianGlossMat : isWesternDining ? smokedOakMat : hinokiWoodMat);
         tblTop.position.set(bx, 0.74, fgZ);
         const tblLeg = new THREE.Mesh(bistroPoleGeo, matteSteelMat);
         tblLeg.position.set(bx, 0.38, fgZ);
         g.add(tblTop, tblLeg);
         addLocalContactShadow(g, bx, fgZ, 1.9, 1.25);
 
-        // Centerpiece on each dining table: Sizzling Grilled-Fish Tray (Tanyu), Dual-Broth Hotpot Cauldron (Haidilao), Bamboo Steamer (Din Tai Fung), or Porcelain Platters!
+        // Centerpiece on each dining table: Sizzling Grilled-Fish Tray (Tanyu), Dual-Broth Hotpot Cauldron (Haidilao), Chargrill Steak Board (ANTE), Bamboo Steamer (Din Tai Fung), or Porcelain Platters!
         if (uName.includes('TANYU') || uName.includes('TAI ER')) {
           const grillTray = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.30), obsidianGlossMat);
           grillTray.position.set(bx, 0.81, fgZ);
@@ -3351,6 +3556,13 @@ export function buildMallArchitecture(scene, interactables) {
           const broth = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.03, 16), uniqloRedBoxMat);
           broth.position.set(bx, 0.87, fgZ);
           g.add(hotpot, broth);
+        } else if (isWesternDining) {
+          const steakBoard = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.035, 0.26), hinokiWoodMat);
+          steakBoard.position.set(bx, 0.785, fgZ);
+          const wineBottle = new THREE.Mesh(bottleSmallGeo, emeraldTrimMat);
+          wineBottle.scale.set(0.75, 0.85, 0.75);
+          wineBottle.position.set(bx + 0.26, 0.88, fgZ - 0.12);
+          g.add(steakBoard, wineBottle);
         } else if (isSteamerDimSum) {
           const basket1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.09, 12), hinokiWoodMat);
           basket1.position.set(bx, 0.81, fgZ);
@@ -3377,15 +3589,24 @@ export function buildMallArchitecture(scene, interactables) {
           g.add(boothSeat, boothBack);
         }
 
-        // Warm Pendant Lantern Suspended Directly Above Each Dining Table!
+        // Warm Pendant Lamp / Lantern Suspended Directly Above Each Dining Table!
         const lCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.76, 6), matteSteelMat);
         lCord.position.set(bx, eaveY - 0.42, fgZ);
-        const lBody = new THREE.Mesh(lanternBodyGeo, isHotpotOrGrill ? lanternGlowRedMat : lanternGlowWarmMat);
-        lBody.scale.set(0.76, 1.15, 0.76);
-        lBody.position.set(bx, eaveY - 0.96, fgZ);
-        const lCap = new THREE.Mesh(lanternCapGeo, brassGoldMat);
-        lCap.position.set(bx, eaveY - 0.72, fgZ);
-        g.add(lCord, lBody, lCap);
+        if (isWesternDining) {
+          const coneShade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 12), brassGoldMat);
+          coneShade.position.set(bx, eaveY - 0.84, fgZ);
+          const warmBulb = new THREE.Mesh(sconceGlobeGeo, lanternGlowWarmMat);
+          warmBulb.scale.setScalar(0.75);
+          warmBulb.position.set(bx, eaveY - 0.94, fgZ);
+          g.add(lCord, coneShade, warmBulb);
+        } else {
+          const lBody = new THREE.Mesh(lanternBodyGeo, isHotpotOrGrill ? lanternGlowRedMat : lanternGlowWarmMat);
+          lBody.scale.set(0.76, 1.15, 0.76);
+          lBody.position.set(bx, eaveY - 0.96, fgZ);
+          const lCap = new THREE.Mesh(lanternCapGeo, brassGoldMat);
+          lCap.position.set(bx, eaveY - 0.72, fgZ);
+          g.add(lCord, lBody, lCap);
+        }
       }
 
       // Entrance Host Podium with Open Menu Book & Waiting Chairs at Front Threshold!
@@ -3787,12 +4008,62 @@ export function buildMallArchitecture(scene, interactables) {
           addLocalContactShadow(g, tx, fgZ, 1.3, 1.2);
         }
       }
+    } else if (isDanceStudio) {
+      // ROUND-25 DANCE & BALLET ACADEMY (TUTU TOE DANCE ACADEMY F620-F622, SONATA):
+      // Full-width illuminated ballet studio mirror wall, horizontal warm-oak wooden ballet barre on brass brackets, pastel acoustic columns & warm-up benches on sprung oak dance floor!
+      const fgZ = intD > 2.2 ? -1.42 : -0.78;
+      const mirrorWall = new THREE.Mesh(new THREE.PlaneGeometry(innerW - 0.8, eaveY - 0.72), intGlassPhysMat);
+      mirrorWall.position.set(0, (eaveY - 0.56) * 0.5 + 0.12, -intD + 0.24);
+      const mirrorGlow = new THREE.Mesh(new THREE.BoxGeometry(innerW - 0.72, 0.06, 0.12), intLightWarmMat);
+      mirrorGlow.position.set(0, eaveY - 0.42, -intD + 0.24);
+      const barreRod = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, innerW - 1.1, 10), hinokiWoodMat);
+      barreRod.rotation.z = Math.PI / 2;
+      barreRod.position.set(0, 0.98, -intD + 0.42);
+      g.add(mirrorWall, mirrorGlow, barreRod);
+      for (let br = -2; br <= 2; br++) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.20), brassGoldMat);
+        bracket.position.set(br * (innerW * 0.18), 0.98, -intD + 0.32);
+        g.add(bracket);
+      }
+      if (intD > 1.35) {
+        for (const side of [-1, 1]) {
+          const bx = side * Math.min(innerW * 0.28, 2.55);
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.38, 0.48), minisoPinkMat);
+          bench.position.set(bx, 0.22, fgZ);
+          const benchBase = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.08, 0.52), hinokiWoodMat);
+          benchBase.position.set(bx, 0.08, fgZ);
+          g.add(bench, benchBase);
+        }
+      }
+    } else if (isMusicRadio) {
+      // ROUND-25 BROADCAST RADIO & PERFORMING ARTS STUDIO (ON AIR 1 • AFORADIO, KAKISENI, LITTLE ART):
+      // Acoustic wood-slat studio wall, glowing ON AIR lightbox & broadcast mixing console desk with boom microphones!
+      const fgZ = intD > 2.2 ? -1.42 : -0.78;
+      for (let b = 0; b < numBays; b++) {
+        const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
+        for (let sl = -2; sl <= 2; sl++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.10, eaveY - 0.44, 0.14), vertOakMat);
+          slat.position.set(bx + sl * 0.34, (eaveY - 0.44) * 0.5 + 0.08, -intD + 0.24);
+          g.add(slat);
+        }
+      }
+      const studioDesk = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.84, 0.72), smokedOakMat);
+      studioDesk.position.set(0, 0.44, fgZ);
+      const mixerBoard = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.08, 0.46), obsidianGlossMat);
+      mixerBoard.position.set(0, 0.90, fgZ);
+      g.add(studioDesk, mixerBoard);
+      for (const mxOff of [-0.58, 0.58]) {
+        const mon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.05), obsidianGlossMat);
+        mon.position.set(mxOff, 1.08, fgZ - 0.14);
+        const micBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.48, 8), matteSteelMat);
+        micBoom.position.set(mxOff * 0.6, 1.12, fgZ + 0.10);
+        g.add(mon, micBoom);
+      }
     } else if (isBubbleTeaQsr) {
-      // ROUND-23 4. BUBBLE TEA, DESSERTS, BAKERIES & QUICK-SERVICE F&B (CHAGEE, GONG CHA, TEALIVE, KOI THÉ, XING FU TANG, BOOST JUICE, LLAOLAO, GODIVA, ROYCE', BASKIN ROBBINS, INSIDE SCOOP, FAMOUS AMOS, AUNTIE ANNE'S, STUFF'D, SUBWAY, KFC, TEXAS CHICKEN, PIZZA HUT, BURGER KING, A&W, MIXUE, CU):
-      // Front marble/oak order & pickup counter with 3D tea-brewer/espresso towers, dual POS screens, glowing overhead menu lightboxes, glass gelato/pastry display vitrine & bistro seating tables!
+      // ROUND-23 / ROUND-25 4. BUBBLE TEA, DESSERTS & WESTERN QSR (CHAGEE, GONG CHA, TEALIVE, KOI THÉ, LLAOLAO, GODIVA vs BURGER KING, KFC, TEXAS CHICKEN, SUBWAY, PIZZA HUT, A&W, STUFF'D):
       const fgZ = intD > 2.2 ? -1.38 : -0.78;
       const isChagee = uName.includes('CHAGEE');
-      const qsrAccentMat = isChagee || uName.includes('KFC') || uName.includes('TEXAS') || uName.includes('MIXUE') || uName.includes('GONG CHA')
+      const qsrAccentMat = isChagee || isWesternQsr || uName.includes('MIXUE') || uName.includes('GONG CHA')
         ? norenCrimsonMat
         : uName.includes('TEALIVE') || uName.includes('CU')
           ? intWallNavyMat
@@ -3804,42 +4075,33 @@ export function buildMallArchitecture(scene, interactables) {
       const menuCols = Math.min(3, Math.max(2, numBays));
       for (let m = 0; m < menuCols; m++) {
         const mx = (m - (menuCols - 1) * 0.5) * Math.min(2.15, (innerW - 1.0) / menuCols);
+        const titleTxt = isWesternQsr
+          ? (m === 0 ? 'FLAME-GRILLED & CRISPY' : m === 1 ? (store.name || 'FRESH GRILL').slice(0, 18) : 'COMBO MEALS & FRIES')
+          : (m === 0 ? 'SIGNATURE SERIES' : m === 1 ? (store.name || 'FRESH MENU').slice(0, 18) : 'COMBOS & DESSERTS');
+        const subTxt = isWesternQsr
+          ? 'SIGNATURE BURGERS • CRISPY CHICKEN • GOLDEN FRIES & SHAKES'
+          : isChagee
+            ? 'BOYA JASMINE GREEN MILK TEA • DA HONG PAO'
+            : 'FRESH BREWED • TOPPINGS • ARTISAN TREATS';
         const menuBox = new THREE.Mesh(
           new THREE.BoxGeometry(1.78, 0.88, 0.08),
           new THREE.MeshBasicMaterial({
-            map: createSignBoardTexture(
-              m === 0 ? 'SIGNATURE SERIES' : m === 1 ? (store.name || 'FRESH MENU').slice(0, 18) : 'COMBOS & DESSERTS',
-              isChagee ? 'BOYA JASMINE GREEN MILK TEA • DA HONG PAO' : 'FRESH BREWED • TOPPINGS • ARTISAN TREATS',
-              store.brandBg || '#7f1d1d',
-              '#ffffff',
-              '#fde047',
-              512,
-              256
-            )
+            map: createSignBoardTexture(titleTxt, subTxt, store.brandBg || '#7f1d1d', '#ffffff', '#fde047', 512, 256)
           })
         );
         menuBox.position.set(mx, eaveY - 0.84, -intD + 0.24);
         g.add(menuBox);
       }
 
-      // Front Marble/Oak Order & Pickup Counter with 3D Tea-Brewer Towers, Dual POS Screens & Glass Gelato/Pastry Display Vitrine!
+      // Front Marble/Oak Order & Pickup Counter!
       const counterW = Math.min(innerW * 0.62, 5.4);
       const counterBase = new THREE.Mesh(new THREE.BoxGeometry(counterW, 0.98, 0.74), isChagee ? hinokiWoodMat : qsrAccentMat);
       counterBase.position.set(0, 0.51, fgZ);
-      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(counterW + 0.10, 0.06, 0.82), cafeMarbleMat);
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(counterW + 0.10, 0.06, 0.82), isWesternQsr ? brushedAlumMat : cafeMarbleMat);
       counterTop.position.set(0, 1.02, fgZ);
       g.add(counterBase, counterTop);
       addLocalContactShadow(g, 0, fgZ, counterW + 0.5, 1.25);
 
-      // 3D Tea-Brewer / Espresso Extraction Towers (Left side of counter)
-      for (let tb = 0; tb < 3; tb++) {
-        const tx = -counterW * 0.34 + tb * 0.28;
-        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.48, 12), isChagee ? brassGoldMat : brushedAlumMat);
-        tower.position.set(tx, 1.28, fgZ - 0.06);
-        const tap = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.10), obsidianGlossMat);
-        tap.position.set(tx, 1.18, fgZ + 0.06);
-        g.add(tower, tap);
-      }
       // Dual Angled POS Touchscreens (Center of counter)
       for (const pxOff of [-0.24, 0.24]) {
         const pos = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.04), obsidianGlossMat);
@@ -3847,19 +4109,42 @@ export function buildMallArchitecture(scene, interactables) {
         pos.rotation.x = -0.34;
         g.add(pos);
       }
-      // Glass Gelato / Pastry Display Vitrine (Right side of counter)
-      const vitW = Math.min(1.45, counterW * 0.34);
-      const vitX = counterW * 0.28;
-      const vitGlass = new THREE.Mesh(new THREE.BoxGeometry(vitW, 0.46, 0.58), intGlassPhysMat);
-      vitGlass.position.set(vitX, 1.28, fgZ + 0.04);
-      const vitCap = new THREE.Mesh(new THREE.BoxGeometry(vitW + 0.04, 0.035, 0.60), brassGoldMat);
-      vitCap.position.set(vitX, 1.52, fgZ + 0.04);
-      g.add(vitGlass, vitCap);
-      for (let gt = -1; gt <= 1; gt++) {
-        const scoop = new THREE.Mesh(pastryDomeGeo, rainbowBandMats[(gt + 4) % rainbowBandMats.length]);
-        scoop.scale.set(0.76, 0.58, 0.76);
-        scoop.position.set(vitX + gt * 0.36, 1.10, fgZ + 0.04);
-        g.add(scoop);
+
+      if (isWesternQsr) {
+        // Western QSR (BURGER KING, KFC, TEXAS CHICKEN, SUBWAY, A&W): 3D Multi-Tap Soda Fountain Dispenser + Stainless Heated Burger & Fries Pass Chute!
+        const sodaTower = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.52, 0.36), brushedAlumMat);
+        sodaTower.position.set(-counterW * 0.32, 1.30, fgZ - 0.04);
+        const sodaHeader = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.38), uniqloRedBoxMat);
+        sodaHeader.position.set(-counterW * 0.32, 1.48, fgZ - 0.04);
+        const fryPass = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.36, 0.52), brushedAlumMat);
+        fryPass.position.set(counterW * 0.28, 1.22, fgZ);
+        const heatGlow = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.44), intLightWarmMat);
+        heatGlow.position.set(counterW * 0.28, 1.38, fgZ);
+        g.add(sodaTower, sodaHeader, fryPass, heatGlow);
+      } else {
+        // 3D Tea-Brewer / Espresso Extraction Towers (Left side of counter)
+        for (let tb = 0; tb < 3; tb++) {
+          const tx = -counterW * 0.34 + tb * 0.28;
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.48, 12), isChagee ? brassGoldMat : brushedAlumMat);
+          tower.position.set(tx, 1.28, fgZ - 0.06);
+          const tap = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.10), obsidianGlossMat);
+          tap.position.set(tx, 1.18, fgZ + 0.06);
+          g.add(tower, tap);
+        }
+        // Glass Gelato / Pastry Display Vitrine (Right side of counter)
+        const vitW = Math.min(1.45, counterW * 0.34);
+        const vitX = counterW * 0.28;
+        const vitGlass = new THREE.Mesh(new THREE.BoxGeometry(vitW, 0.46, 0.58), intGlassPhysMat);
+        vitGlass.position.set(vitX, 1.28, fgZ + 0.04);
+        const vitCap = new THREE.Mesh(new THREE.BoxGeometry(vitW + 0.04, 0.035, 0.60), brassGoldMat);
+        vitCap.position.set(vitX, 1.52, fgZ + 0.04);
+        g.add(vitGlass, vitCap);
+        for (let gt = -1; gt <= 1; gt++) {
+          const scoop = new THREE.Mesh(pastryDomeGeo, rainbowBandMats[(gt + 4) % rainbowBandMats.length]);
+          scoop.scale.set(0.76, 0.58, 0.76);
+          scoop.position.set(vitX + gt * 0.36, 1.10, fgZ + 0.04);
+          g.add(scoop);
+        }
       }
 
       // Flanking Bistro Seating Tables with Chairs!
@@ -5537,6 +5822,26 @@ export function buildMallArchitecture(scene, interactables) {
         }
       }
     }
+    }
+
+    const wingKey = getWingKeyForX(store.x);
+    if (g.children.length > shellChildCount) {
+      const intG = new THREE.Group();
+      intG.position.copy(g.position);
+      intG.rotation.copy(g.rotation);
+      const interiorNodes = g.children.slice(shellChildCount);
+      for (const node of interiorNodes) {
+        g.remove(node);
+        node.traverse((m) => {
+          if (m.isMesh) {
+            m.castShadow = false;
+            m.receiveShadow = false;
+          }
+        });
+        intG.add(node);
+      }
+      wingGroups[store.floor][wingKey].add(intG);
+    }
 
     // Physical Gleaming Ultra-Clear Single-Sided Low-Iron Fresnel Storefront Glass Panes (OMITTED on 100% open glassless portals matching real 1 Utama photos!)
     const doorHalfW = Math.min(2.1, innerW * 0.24);
@@ -5545,7 +5850,7 @@ export function buildMallArchitecture(scene, interactables) {
       isParkson || isAeon || isDecathlon || isGsc || isTgv || isWangsa || isToyCatcher ||
       isJayaGrocer || isGameOn || isModu || isMrt || isUniqlo || isNitori || isMelvitaHooga || isMuji ||
       isFullServiceDining || isPharmacy || isBookstore || isBankAtm || isHomesHarmony || isLululemon || isSealantis || isMassageChair || isTcmHerbal ||
-      isTechTelco || isSalonSpa || isLego || isBabyKids || isHomeAppliance || isPetStore || isBubbleTeaQsr ||
+      isTechTelco || isSalonSpa || isDanceStudio || isMusicRadio || isLego || isBabyKids || isHomeAppliance || isPetStore || isBubbleTeaQsr ||
       isMrDiy || isPopMart || isTopToy || isZusPastry || isSephora ||
       isStarbucks || isHeytea || isMiniso || isIppudo || isBhc ||
       isComeTrue || isAdidas || isFoodDistrict || isRollerwa;
@@ -5771,8 +6076,8 @@ export function buildMallArchitecture(scene, interactables) {
           cove.position.set(0, eaveY - 0.07, 0.40);
           g.add(lintel, cove);
 
-          // 2 Physical 3D Illuminated Showcase Display Plinths flanking wide boutiques (category-authentic 3D merchandise — NEVER torso busts on luggage, footwear, jewellery, optical, salon, or apothecary stores!)
-          if (store.width >= 10.0 && !isChanel && !isZara && !isCoach && !isDiva && !isFullServiceDining && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isTechTelco && !isLego && !isBabyKids && !isHomeAppliance && !isPetStore && !isBubbleTeaQsr) {
+          // 2 Physical 3D Illuminated Showcase Display Plinths flanking wide boutiques (category-authentic 3D merchandise — NEVER torso busts on luggage, footwear, jewellery, optical, salon, dance, or apothecary stores!)
+          if (store.width >= 10.0 && !hasExternalAttractionInterior && !isChanel && !isZara && !isCoach && !isDiva && !isFullServiceDining && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && !isTechTelco && !isLego && !isBabyKids && !isHomeAppliance && !isPetStore && !isBubbleTeaQsr) {
             const mMat = prof.isLight ? mannequinLinenMat : mannequinLightMat;
             for (const side of [-1, 1]) {
               const mx = side * Math.min(halfW - 1.65, 3.35);
@@ -7545,6 +7850,12 @@ export function buildMallArchitecture(scene, interactables) {
       g.add(bladeMount, blade);
     }
 
+    g.traverse((m) => {
+      if (m.isMesh) {
+        m.castShadow = false;
+        m.receiveShadow = false;
+      }
+    });
     root.add(g);
 
     // Register interactive storefront prompt in the concourse walkway directly in front of the store!
@@ -9772,8 +10083,34 @@ export function buildMallArchitecture(scene, interactables) {
     });
   }
 
-  // Batch static single-material opaque architectural & prop meshes by material to cut ~4,200 draw calls down to ~35!
-  collapseStaticMeshes(root, [dustMotes, ...Array.from(floorReflectors.values()).flat()]);
+  // Count static meshes before per-floor / per-wing batching
+  let meshesBefore = 0;
+  root.traverse((obj) => {
+    if (obj.isMesh) meshesBefore++;
+  });
+
+  // Batch each floor's 4 spatial interior wing sub-groups by material for hardware frustum + distance culling!
+  const wingGroupExclusion = [];
+  for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
+    for (const wKey of WING_KEYS) {
+      const wIntGrp = wingGroups[fIdx][wKey];
+      batchStaticMeshesByMaterial(wIntGrp);
+      wingGroupExclusion.push(wIntGrp);
+    }
+  }
+
+  // Batch all outer storefront shells & mall architecture on root into unified material draw calls!
+  batchStaticMeshesByMaterial(root, [
+    dustMotes,
+    ...Array.from(floorReflectors.values()).flat(),
+    ...wingGroupExclusion
+  ]);
+
+  let meshesAfter = 0;
+  root.traverse((obj) => {
+    if (obj.isMesh) meshesAfter++;
+  });
+  root.userData.batchStats = { meshesBefore, meshesAfter };
 
   // Freeze matrices on static architectural meshes (protect SkinnedMesh & Bones for rigged .glb kiosk/concierge staff!)
   root.updateMatrixWorld(true);
@@ -9783,8 +10120,39 @@ export function buildMallArchitecture(scene, interactables) {
     }
   });
 
+  const WING_X_BOUNDS = {
+    ue: { xMin: -198, xMax: -122 },
+    old: { xMin: -122, xMax: 6 },
+    rainforest: { xMin: 6, xMax: 62 },
+    oval: { xMin: 62, xMax: 192 }
+  };
+
   let currentReflectorFloor = -1;
-  function setActiveFloor(floorIdx, reflectionsEnabled = true, forceRender = false) {
+  function setActiveFloor(floorIdx, reflectionsOrQuality = true, forceRender = false, camPos = null) {
+    // Spatial wing & floor interior culling: hide non-adjacent floor interiors (|fIdx - floorIdx| > 1) and far-away wing interiors (> 95m in X on active floor, > 24m on adjacent floor) while keeping all open atrium architecture, storefront shells, bridges, escalators, and balconies visible across floors!
+    for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
+      const floorDiff = Math.abs(fIdx - floorIdx);
+      const wg = wingGroups[fIdx];
+      if (!wg) continue;
+      for (const wKey of WING_KEYS) {
+        const grp = wg[wKey];
+        if (!grp) continue;
+        if (floorDiff > 1) {
+          grp.visible = false;
+        } else if (camPos && typeof camPos.x === 'number') {
+          const wb = WING_X_BOUNDS[wKey];
+          const dx = camPos.x < wb.xMin ? wb.xMin - camPos.x : camPos.x > wb.xMax ? camPos.x - wb.xMax : 0;
+          grp.visible = dx <= (floorDiff === 0 ? 95 : 28);
+        } else {
+          grp.visible = floorDiff === 0;
+        }
+      }
+    }
+
+    const reflectionsEnabled =
+      reflectionsOrQuality === true ||
+      reflectionsOrQuality === 'ultra' ||
+      reflectionsOrQuality === 'cinematic';
     const key = reflectionsEnabled ? floorIdx : -1;
     if (key === currentReflectorFloor) {
       if (forceRender) {

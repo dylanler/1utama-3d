@@ -224,7 +224,7 @@ kbd {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 
 .feature-chips span {
@@ -238,11 +238,77 @@ kbd {
   border-radius: 2px;
 }
 
+/* Progressive Boot Loading Progress Bar (Official 1 Utama Crimson + Gold) */
+.boot-progress-wrap {
+  margin-bottom: 14px;
+  padding: 10px 13px;
+  background: var(--ou-surface-alt);
+  border: 1px solid var(--ou-border);
+  border-left: 3px solid var(--ou-gold);
+  border-radius: 2px;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.boot-progress-wrap.is-ready {
+  border-left-color: #15803d;
+  background: #f4fbf6;
+}
+
+.boot-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.boot-progress-status {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ou-ink);
+  letter-spacing: 0.01em;
+}
+
+.boot-progress-wrap.is-ready .boot-progress-status {
+  color: #166534;
+}
+
+.boot-progress-pct {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ou-crimson);
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.boot-progress-wrap.is-ready .boot-progress-pct {
+  color: #15803d;
+}
+
+.boot-progress-track {
+  width: 100%;
+  height: 7px;
+  background: #e5e7eb;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.boot-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--ou-crimson) 0%, var(--ou-orange-a) 55%, var(--ou-gold) 100%);
+  transition: width 0.22s ease-out, background 0.25s ease;
+}
+
+.boot-progress-wrap.is-ready .boot-progress-fill {
+  background: linear-gradient(90deg, #15803d 0%, #22c55e 65%, var(--ou-gold) 100%);
+}
+
 .intro-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 /* Official 1utama.com.my Sharp Rectangular Crimson Buttons with Gold Hover! */
@@ -257,7 +323,7 @@ kbd {
   padding: 13px 24px;
   border-radius: 0;
   border: none;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
 }
 
 .btn-primary {
@@ -266,10 +332,18 @@ kbd {
   box-shadow: 0 6px 18px rgba(161, 0, 34, 0.25);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--ou-gold);
   color: var(--ou-crimson-btn);
   transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  background: #8c4a50;
+  color: rgba(255, 255, 255, 0.88);
+  box-shadow: none;
+  cursor: wait;
+  opacity: 0.85;
 }
 
 .btn-secondary {
@@ -278,9 +352,14 @@ kbd {
   border: 2px solid var(--ou-crimson);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background: var(--ou-crimson);
   color: #ffffff;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .btn-sm {

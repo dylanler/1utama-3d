@@ -33,21 +33,71 @@ import { PlayerController } from './systems/playerController.js';
 import { MallAudioEngine } from './systems/audioEngine.js';
 
 // ============================================================================
-// 1. RENDERER, SCENE, HDR ATRIUM IBL & PS5 / UE5 POST-PROCESSING PIPELINE
+// 1. PROGRESSIVE NON-BLOCKING BOOT, RENDERER, HDR IBL & 3-TIER RENDER PIPELINE
 // ============================================================================
 (async function boot1Utama() {
-  // Immediately hide Launch Splash & gameplay HUD cleanly on boot or deep-link inspection (?store= / ?shot=)
-  const bootParams = new URLSearchParams(window.location.search);
-  const isDeepLink = Boolean(bootParams.get('store') || bootParams.get('shot'));
+  const bootStartMs = performance.now();
+  let bootMs = 0;
+
+  // Support both ?query and #hash deep-links (?store= / ?shot= / ?kiosk= / ?facility= / ?ultra=1 / ?perf=1)
+  const bootSearchParams = new URLSearchParams(window.location.search);
+  const bootHashRaw = (window.location.hash || '').replace(/^#/, '');
+  const bootHashParams = bootHashRaw && bootHashRaw.includes('=') ? new URLSearchParams(bootHashRaw) : null;
+  const getBootParam = (key) => (bootHashParams && bootHashParams.get(key)) ?? bootSearchParams.get(key);
+  const isDeepLink = Boolean(
+    getBootParam('store') || getBootParam('shot') || getBootParam('kiosk') || getBootParam('facility')
+  );
+  const startUltra = getBootParam('ultra') === '1' || getBootParam('quality') === 'ultra';
+  const startPerf = getBootParam('perf') === '1' || getBootParam('quality') === 'performance';
+
+  const introOverlayEl = document.getElementById('intro-overlay');
+  const enterBtn = document.getElementById('btn-enter-mall');
+  const mapIntroBtn = document.getElementById('btn-open-map-intro');
+  const bootWrapEl = document.getElementById('boot-progress-wrap');
+  const bootFillEl = document.getElementById('boot-progress-fill');
+  const bootPctEl = document.getElementById('boot-progress-pct');
+  const bootStatusEl = document.getElementById('boot-progress-status');
+
+  if (enterBtn) {
+    enterBtn.disabled = true;
+    enterBtn.textContent = 'LOADING 1 UTAMA 3D...';
+  }
+  if (mapIntroBtn) {
+    mapIntroBtn.disabled = true;
+  }
+
   if (isDeepLink) {
-    const introEl = document.getElementById('intro-overlay');
-    if (introEl) introEl.classList.add('hidden');
+    if (introOverlayEl) introOverlayEl.classList.add('hidden');
     document.body.classList.remove('modal-open');
   } else {
     document.body.classList.add('modal-open');
   }
 
-  // Preload ALL authentic brand Google Fonts + real rigged .glb human characters & Mixamo animations in parallel!
+  function setBootProgress(pct, statusText, isReady = false) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (bootFillEl) bootFillEl.style.width = `${clamped}%`;
+    if (bootPctEl) bootPctEl.textContent = `${clamped}%`;
+    if (bootStatusEl) bootStatusEl.textContent = statusText;
+    if (bootWrapEl) bootWrapEl.classList.toggle('is-ready', isReady);
+  }
+
+  const yieldFrame = () =>
+    new Promise((resolve) => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => resolve());
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+
+  setBootProgress(10, 'Initializing WebGL2 renderer & HDR skylight...');
+
+  // Kick off rigged Mixamo human GLB/FBX preload in the background IMMEDIATELY — NEVER blocks Frame 1!
+  const humansReadyPromise = preloadRealisticHumans().catch((err) => {
+    console.warn('[1Utama] Background human preload warning:', err);
+  });
+
+  // Kick off authentic brand Google Fonts with a strict 350ms boot cap (fonts still refresh cleanly)
   const fontPromise =
     document.fonts && typeof document.fonts.load === 'function'
       ? Promise.race([
@@ -71,30 +121,60 @@ import { MallAudioEngine } from './systems/audioEngine.js';
             document.fonts.load('700 48px "Plus Jakarta Sans"'),
             document.fonts.ready
           ]),
-          new Promise((r) => setTimeout(r, 1800))
+          new Promise((r) => setTimeout(r, 350))
         ])
       : Promise.resolve();
-  await Promise.all([
-    fontPromise,
-    Promise.race([preloadRealisticHumans(), new Promise((r) => setTimeout(r, 6500))])
-  ]);
+
+  // 3-Tier Graphics Pipeline: defaults to High (60 FPS) direct hardware-MSAA ACES Filmic rendering!
+  const QUALITY_PRESETS = [
+    {
+      id: 'high',
+      label: 'High (60 FPS)',
+      maxPixelRatio: 1.25,
+      useComposer: false,
+      shadows: true,
+      reflections: false
+    },
+    {
+      id: 'ultra',
+      label: 'Cinematic Ultra',
+      maxPixelRatio: 1.35,
+      useComposer: true,
+      shadows: true,
+      reflections: true
+    },
+    {
+      id: 'performance',
+      label: 'Performance',
+      maxPixelRatio: 1.0,
+      useComposer: false,
+      shadows: false,
+      reflections: false
+    }
+  ];
+
+  let qualityIdx = startUltra ? 1 : startPerf ? 2 : 0;
+  let qualityPreset = QUALITY_PRESETS[qualityIdx];
+  let qualityMode = qualityPreset.id;
+  const getTargetPixelRatio = (preset) =>
+    preset.id === 'performance' ? 1.0 : Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio);
 
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
-  antialias: false,
+  antialias: true,
   powerPreference: 'high-performance',
   stencil: false
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+renderer.setPixelRatio(getTargetPixelRatio(qualityPreset));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-// Bake crisp 4K static directional architectural shadows (refreshed automatically on weather change — ZERO per-frame FPS cost!)
+// Bake crisp 2K static directional architectural shadows (updated ONLY on weather/floor change or >= 56m move — ZERO walk hitches!)
 renderer.shadowMap.autoUpdate = false;
-renderer.shadowMap.needsUpdate = true;
+renderer.shadowMap.needsUpdate = qualityPreset.shadows;
 container.appendChild(renderer.domElement);
 
 setTextureAnisotropy(renderer);
@@ -119,8 +199,8 @@ scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight('#ffefd6', 1.78);
 sunLight.position.set(110, 145, -72);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(4096, 4096);
+sunLight.castShadow = qualityPreset.shadows;
+sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 10;
 sunLight.shadow.camera.far = 420;
 sunLight.shadow.camera.left = -98;
@@ -129,14 +209,19 @@ sunLight.shadow.camera.top = 98;
 sunLight.shadow.camera.bottom = -98;
 sunLight.shadow.bias = -0.00032;
 sunLight.shadow.normalBias = 0.028;
-sunLight.shadow.radius = 4.8;
+sunLight.shadow.radius = 4.0;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
 const sunDirOffset = new THREE.Vector3(110, 145, -72);
 const lastShadowSyncPos = new THREE.Vector3(9999, 0, 9999);
-function syncSunShadowToCamera(cx, cy, cz, force = false) {
-  if (!force && Math.hypot(cx - lastShadowSyncPos.x, cz - lastShadowSyncPos.z) < 24 && Math.abs(cy - lastShadowSyncPos.y) < 10) {
+let lastShadowFloor = -1;
+function syncSunShadowToCamera(cx, cy, cz, force = false, floorIdx = null) {
+  if (!sunLight.castShadow) return;
+  const floorChanged = floorIdx !== null && floorIdx !== lastShadowFloor;
+  const dx = cx - lastShadowSyncPos.x;
+  const dz = cz - lastShadowSyncPos.z;
+  if (!force && !floorChanged && dx * dx + dz * dz < 56 * 56) {
     return;
   }
   const ty = Math.max(0, cy - 2.0);
@@ -145,6 +230,7 @@ function syncSunShadowToCamera(cx, cy, cz, force = false) {
   sunLight.position.set(cx + sunDirOffset.x, ty + sunDirOffset.y, cz + sunDirOffset.z);
   sunLight.updateMatrixWorld();
   lastShadowSyncPos.set(cx, cy, cz);
+  if (floorIdx !== null) lastShadowFloor = floorIdx;
   renderer.shadowMap.needsUpdate = true;
 }
 
@@ -164,78 +250,210 @@ for (const cl of courtLights) {
   scene.add(pl);
 }
 
-// Hardware DepthTexture-Backed HalfFloat EffectComposer (ZERO extra geometry passes for SSAO + Motion Blur!)
-const rtW = Math.floor(window.innerWidth * renderer.getPixelRatio());
-const rtH = Math.floor(window.innerHeight * renderer.getPixelRatio());
-const createDepthRT = () => {
-  const rt = new THREE.WebGLRenderTarget(rtW, rtH, {
+// Lazy DepthTexture-Backed HalfFloat EffectComposer (allocated ONLY in Cinematic Ultra mode — ZERO overhead in High 60 FPS!)
+let weatherIdx = 0;
+let weatherReady = false;
+let isContextLost = false;
+let composer = null;
+let renderPass = null;
+let bloomPass = null;
+let aaaPostPass = null;
+let outputPass = null;
+let smaaPass = null;
+
+function createDepthRT(w, h) {
+  const rt = new THREE.WebGLRenderTarget(w, h, {
     type: THREE.HalfFloatType,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter
   });
-  rt.depthTexture = new THREE.DepthTexture(rtW, rtH);
+  rt.depthTexture = new THREE.DepthTexture(w, h);
   rt.depthTexture.type = THREE.UnsignedIntType;
   rt.depthTexture.format = THREE.DepthFormat;
   return rt;
-};
+}
 
-const composer = new EffectComposer(renderer, createDepthRT());
-composer.renderTarget2 = createDepthRT();
-composer.readBuffer = composer.renderTarget2;
+function ensureUltraComposer() {
+  if (composer) return composer;
+  const pr = renderer.getPixelRatio();
+  const rtW = Math.max(1, Math.floor(window.innerWidth * pr));
+  const rtH = Math.max(1, Math.floor(window.innerHeight * pr));
 
-const renderPass = new RenderPass(scene, camera);
+  composer = new EffectComposer(renderer, createDepthRT(rtW, rtH));
+  composer.renderTarget2 = createDepthRT(rtW, rtH);
+  composer.readBuffer = composer.renderTarget2;
 
-// Half-res Filmic HDR Bloom (high threshold 1.22 -> glowing neon & lanterns only, ZERO bloom on brushed steel railings, ducts, or escalators!)
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
-  0.19,
-  0.42,
-  1.22
+  renderPass = new RenderPass(scene, camera);
+
+  // Half-res Filmic HDR Bloom (high threshold 1.22 -> glowing neon & lanterns only, ZERO bloom on brushed steel railings, ducts, or escalators!)
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
+    0.19,
+    0.42,
+    1.22
+  );
+
+  // Unified Linear-HDR Triple-A Post-Processing Pass (Hardware-Depth SSAO + Subtle Calibrated Motion Blur + Anamorphic Lens Flare + Atmospheric Haze + Filmic Contrast & Grain)
+  aaaPostPass = new ShaderPass(AAAPostProcessShader);
+  aaaPostPass.uniforms.uResolution.value.set(rtW, rtH);
+  aaaPostPass.uniforms.uCameraNear.value = camera.near;
+  aaaPostPass.uniforms.uCameraFar.value = camera.far;
+  aaaPostPass.uniforms.uMotionBlurEnabled.value = 0.35;
+  const origPostRender = aaaPostPass.render.bind(aaaPostPass);
+  aaaPostPass.render = function (ren, writeBuffer, readBuffer, deltaTime, maskActive) {
+    this.uniforms.tDepth.value = readBuffer.depthTexture;
+    origPostRender(ren, writeBuffer, readBuffer, deltaTime, maskActive);
+  };
+
+  outputPass = new OutputPass();
+  smaaPass = new SMAAPass(rtW, rtH);
+
+  composer.addPass(renderPass);
+  composer.addPass(bloomPass);
+  composer.addPass(aaaPostPass);
+  composer.addPass(outputPass);
+  composer.addPass(smaaPass);
+
+  if (weatherReady && WEATHER_PRESETS[weatherIdx]) {
+    const w = WEATHER_PRESETS[weatherIdx];
+    aaaPostPass.uniforms.uFogColor.value.set(w.fogHex);
+    aaaPostPass.uniforms.uFogDensity.value = w.aaaFogDensity ?? 0.0018;
+    aaaPostPass.uniforms.uSunWarmth.value = w.sunWarmth;
+  }
+  return composer;
+}
+
+function disposeUltraComposer() {
+  if (!composer) return;
+  try {
+    if (composer.renderTarget1) {
+      if (composer.renderTarget1.depthTexture) composer.renderTarget1.depthTexture.dispose();
+      composer.renderTarget1.dispose();
+    }
+    if (composer.renderTarget2) {
+      if (composer.renderTarget2.depthTexture) composer.renderTarget2.depthTexture.dispose();
+      composer.renderTarget2.dispose();
+    }
+    if (bloomPass && bloomPass.dispose) bloomPass.dispose();
+    if (smaaPass && smaaPass.dispose) smaaPass.dispose();
+    if (aaaPostPass && aaaPostPass.dispose) aaaPostPass.dispose();
+    if (outputPass && outputPass.dispose) outputPass.dispose();
+  } catch (_) {
+    // Ignore disposal warnings during context loss
+  }
+  composer = null;
+  renderPass = null;
+  bloomPass = null;
+  aaaPostPass = null;
+  outputPass = null;
+  smaaPass = null;
+}
+
+function resizeUltraComposer() {
+  if (!composer) return;
+  const pr = renderer.getPixelRatio();
+  const nw = Math.max(1, Math.floor(window.innerWidth * pr));
+  const nh = Math.max(1, Math.floor(window.innerHeight * pr));
+  composer.setPixelRatio(pr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  if (aaaPostPass) aaaPostPass.uniforms.uResolution.value.set(nw, nh);
+  if (smaaPass) smaaPass.setSize(nw, nh);
+}
+
+function renderSceneFrame() {
+  if (isContextLost) return;
+  if (qualityPreset.useComposer) {
+    ensureUltraComposer().render();
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+let architecture = null;
+let player = null;
+let crowd = null;
+let pendingCrowdClearance = null;
+let lastTime = performance.now();
+
+renderer.domElement.addEventListener(
+  'webglcontextlost',
+  (event) => {
+    event.preventDefault();
+    isContextLost = true;
+    console.warn('[1Utama] WebGL context lost — pausing render loop until restored.');
+    const toastEl = document.getElementById('toast-banner');
+    if (toastEl) {
+      toastEl.textContent = 'WebGL graphics context interrupted — recovering automatically...';
+      toastEl.classList.remove('hidden');
+    }
+  },
+  false
 );
 
-// Unified Linear-HDR Triple-A Post-Processing Pass (Hardware-Depth SSAO + Subtle Calibrated Motion Blur + Anamorphic Lens Flare + Atmospheric Haze + Filmic Contrast & Grain)
-const aaaPostPass = new ShaderPass(AAAPostProcessShader);
-aaaPostPass.uniforms.uResolution.value.set(rtW, rtH);
-aaaPostPass.uniforms.uCameraNear.value = camera.near;
-aaaPostPass.uniforms.uCameraFar.value = camera.far;
-aaaPostPass.uniforms.uMotionBlurEnabled.value = 0.35;
-const origPostRender = aaaPostPass.render.bind(aaaPostPass);
-aaaPostPass.render = function (ren, writeBuffer, readBuffer, deltaTime, maskActive) {
-  this.uniforms.tDepth.value = readBuffer.depthTexture;
-  origPostRender(ren, writeBuffer, readBuffer, deltaTime, maskActive);
-};
+renderer.domElement.addEventListener(
+  'webglcontextrestored',
+  () => {
+    isContextLost = false;
+    console.info('[1Utama] WebGL context restored — rebuilding HDR skylight & shadows.');
+    try {
+      scene.environment = createAtriumPMREM(renderer);
+      if (composer) {
+        disposeUltraComposer();
+        if (qualityPreset.useComposer) ensureUltraComposer();
+      }
+      if (weatherReady) applyWeatherPreset(weatherIdx);
+      if (architecture && player) {
+        architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
+      }
+      if (sunLight.castShadow && player) {
+        syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
+      }
+      lastTime = performance.now();
+      showToast('WebGL graphics restored — welcome back to 1 Utama 3D!');
+    } catch (err) {
+      console.error('[1Utama] WebGL context restore error:', err);
+    }
+  },
+  false
+);
 
-const outputPass = new OutputPass();
-const smaaPass = new SMAAPass(rtW, rtH);
-
-composer.addPass(renderPass);
-composer.addPass(bloomPass);
-composer.addPass(aaaPostPass);
-composer.addPass(outputPass);
-composer.addPass(smaaPass);
-
-let qualityUltra = true;
+// Wait for capped 350ms font window (already overlapped with WebGL2 + PMREM init!)
+await fontPromise;
 
 // ============================================================================
-// 2. BUILD ALL 1 UTAMA WORLD MODULES + GPU PARTICLE VFX ENGINE
+// 2. PROGRESSIVE STAGED WORLD BUILD + GPU PARTICLE VFX ENGINE
 // ============================================================================
 const interactables = [];
 const audio = new MallAudioEngine();
 
-const architecture = buildMallArchitecture(scene, interactables);
+setBootProgress(24, 'Building 7-level mall architecture & 300+ storefronts...');
+await yieldFrame();
+architecture = buildMallArchitecture(scene, interactables);
+
+setBootProgress(58, 'Installing 58 escalators & panoramic glass lifts...');
+await yieldFrame();
 const traversal = buildTraversalSystems(scene, interactables, (lift) => {
   audio.playChime('elevator');
   showToast(`Arrived at ${FLOORS[lift.currentFloor].code} — ${FLOORS[lift.currentFloor].name}`);
 });
+
+setBootProgress(76, 'Crafting The Rainforest, Rainbow Bridge & 1 Utama E...');
+await yieldFrame();
 const attractions = buildIconicAttractions(scene, interactables);
-const crowd = buildCrowdSystem(scene);
+
+// Stream the hero Ferrari 458 Italia Draco GLB asynchronously in the background (NEVER blocks Frame 1!)
+if (attractions.ferrariReady && typeof attractions.ferrariReady.then === 'function') {
+  attractions.ferrariReady.then(() => {
+    if (sunLight.castShadow) renderer.shadowMap.needsUpdate = true;
+  });
+}
+
+setBootProgress(90, 'Starting atmospheric VFX & first-person controller...');
+await yieldFrame();
 const vfx = buildVFXSystem(scene);
 
-// Guarantee the hero Ferrari 458 Italia Draco GLB is decoded & seated on the LG Oval turntable before Frame 1!
-await Promise.race([attractions.ferrariReady, new Promise((r) => setTimeout(r, 4500))]);
-
-const player = new PlayerController(camera, renderer.domElement, traversal, attractions);
-architecture.setActiveFloor(player.floorIndex, qualityUltra);
+player = new PlayerController(camera, renderer.domElement, traversal, attractions);
+architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
 
 // ============================================================================
 // 3. TIME OF DAY & MALAYSIAN TROPICAL MONSOON CONTROLLER
@@ -317,7 +535,6 @@ const WEATHER_PRESETS = [
   }
 ];
 
-let weatherIdx = 0;
 function applyWeatherPreset(idx) {
   weatherIdx = idx % WEATHER_PRESETS.length;
   const w = WEATHER_PRESETS[weatherIdx];
@@ -337,11 +554,13 @@ function applyWeatherPreset(idx) {
   scene.fog.color.set(w.fogHex);
   scene.fog.density = w.fogDensity ?? 0.00036;
   renderer.toneMappingExposure = w.exposure;
-  syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true);
+  syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player ? player.floorIndex : null);
 
-  aaaPostPass.uniforms.uFogColor.value.set(w.fogHex);
-  aaaPostPass.uniforms.uFogDensity.value = w.aaaFogDensity ?? 0.0018;
-  aaaPostPass.uniforms.uSunWarmth.value = w.sunWarmth;
+  if (aaaPostPass) {
+    aaaPostPass.uniforms.uFogColor.value.set(w.fogHex);
+    aaaPostPass.uniforms.uFogDensity.value = w.aaaFogDensity ?? 0.0018;
+    aaaPostPass.uniforms.uSunWarmth.value = w.sunWarmth;
+  }
   vfx.setWeather(weatherIdx);
 
   architecture.skylightMat.uniforms.uSkyTint.value.set(weatherIdx === 1 ? '#b8947c' : w.horizon);
@@ -354,6 +573,7 @@ function applyWeatherPreset(idx) {
 
   document.getElementById('label-weather').textContent = w.name;
 }
+weatherReady = true;
 applyWeatherPreset(0);
 
 // ============================================================================
@@ -966,7 +1186,8 @@ function drawMinimap() {
   mCtx.clearRect(0, 0, W, H);
   mCtx.drawImage(getOrBakeMinimapFloor(player.floorIndex), 0, 0);
 
-  const [px, py] = mapWorldToMini(player.footPos.x, player.footPos.z);
+  const px = ((player.footPos.x + 192) / 376) * W;
+  const py = ((player.footPos.z + 36) / 72) * H;
   const lookAngle = Math.atan2(-Math.cos(player.yaw), -Math.sin(player.yaw));
 
   mCtx.save();
@@ -990,9 +1211,84 @@ function drawMinimap() {
 }
 
 // ============================================================================
-// 7. UI EVENT LISTENERS, PHOTO MODE & MOBILE JOYSTICK
+// 7. UI EVENT LISTENERS, 3-TIER QUALITY PRESETS, PHOTO MODE & MOBILE JOYSTICK
 // ============================================================================
-player.modalOpen = true;
+player.modalOpen = !isDeepLink;
+
+const promptBtn = document.getElementById('interaction-prompt');
+const promptTxt = document.getElementById('interaction-text');
+const floorBadgeEl = document.getElementById('hud-floor-badge');
+const wingEl = document.getElementById('hud-wing');
+const zoneEl = document.getElementById('hud-zone');
+const minimapTitleEl = document.getElementById('minimap-title');
+const buffPillEl = document.getElementById('buff-pill');
+const fpsEl = document.getElementById('fps-counter');
+
+let hudTick = 0;
+let frames = 0;
+let fpsAccum = 0;
+let liveFps = 60;
+let emaFps = 0;
+let prevYaw = player.yaw;
+let prevPitch = player.pitch;
+const prevCamPos = camera.position.clone();
+const smoothMotionVec = new THREE.Vector2(0, 0);
+let smoothRadialBlur = 0;
+let lastFloorCode = '';
+let lastWingText = '';
+let lastWingColor = '';
+let lastZoneText = '';
+let lastPromptText = '';
+let lastPromptVisible = false;
+let lastBuffText = '';
+let lastBuffVisible = false;
+
+function getLiveFps() {
+  if (emaFps > 0) return Math.round(emaFps);
+  return liveFps;
+}
+
+function applyQualityPreset(idxOrId, notify = false) {
+  let nextIdx = qualityIdx;
+  if (typeof idxOrId === 'string') {
+    const found = QUALITY_PRESETS.findIndex((p) => p.id === idxOrId.toLowerCase());
+    if (found >= 0) nextIdx = found;
+  } else if (typeof idxOrId === 'number' && !Number.isNaN(idxOrId)) {
+    nextIdx = ((idxOrId % QUALITY_PRESETS.length) + QUALITY_PRESETS.length) % QUALITY_PRESETS.length;
+  }
+  qualityIdx = nextIdx;
+  qualityPreset = QUALITY_PRESETS[qualityIdx];
+  qualityMode = qualityPreset.id;
+
+  const pr = getTargetPixelRatio(qualityPreset);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  if (qualityPreset.useComposer) {
+    ensureUltraComposer();
+    resizeUltraComposer();
+    prevYaw = player.yaw;
+    prevPitch = player.pitch;
+    prevCamPos.copy(camera.position);
+    smoothMotionVec.set(0, 0);
+    smoothRadialBlur = 0;
+  }
+
+  sunLight.castShadow = qualityPreset.shadows;
+  if (qualityPreset.shadows) {
+    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
+  }
+
+  architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
+
+  const labelQualityEl = document.getElementById('label-quality');
+  if (labelQualityEl) {
+    labelQualityEl.textContent = `Quality: ${qualityPreset.label}`;
+  }
+  if (notify) {
+    showToast(`Graphics Preset: ${qualityPreset.label}`);
+  }
+}
 
 document.getElementById('btn-enter-mall').addEventListener('click', () => {
   closeIntroOverlay();
@@ -1009,15 +1305,7 @@ document.getElementById('btn-weather').addEventListener('click', () => {
 });
 
 document.getElementById('btn-quality').addEventListener('click', () => {
-  qualityUltra = !qualityUltra;
-  const pr = qualityUltra ? Math.min(window.devicePixelRatio || 1, 1.35) : 1;
-  renderer.setPixelRatio(pr);
-  composer.setSize(window.innerWidth, window.innerHeight);
-  aaaPostPass.uniforms.uResolution.value.set(Math.floor(window.innerWidth * pr), Math.floor(window.innerHeight * pr));
-  sunLight.castShadow = qualityUltra;
-  renderer.shadowMap.needsUpdate = true;
-  architecture.setActiveFloor(player.floorIndex, qualityUltra);
-  document.getElementById('label-quality').textContent = `Quality: ${qualityUltra ? 'Ultra' : 'Balanced'}`;
+  applyQualityPreset(qualityIdx + 1, true);
 });
 
 document.getElementById('btn-audio').addEventListener('click', () => {
@@ -1035,8 +1323,7 @@ function setPhotoMode(active) {
 document.getElementById('btn-photo').addEventListener('click', () => setPhotoMode(true));
 document.getElementById('btn-exit-photo').addEventListener('click', () => setPhotoMode(false));
 document.getElementById('btn-snap-photo').addEventListener('click', () => {
-  if (qualityUltra) composer.render();
-  else renderer.render(scene, camera);
+  renderSceneFrame();
   const url = renderer.domElement.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = url;
@@ -1168,18 +1455,21 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
-  const nw = Math.floor(window.innerWidth * renderer.getPixelRatio());
-  const nh = Math.floor(window.innerHeight * renderer.getPixelRatio());
-  aaaPostPass.uniforms.uResolution.value.set(nw, nh);
-  smaaPass.setSize(nw, nh);
+  resizeUltraComposer();
 });
 
 window.__1UTAMA__ = {
   player,
   traversal,
   attractions,
+  crowd: null,
+  crowdReady: null,
+  ferrariReady: attractions.ferrariReady,
   applyWeatherPreset,
+  setQualityMode(mode) {
+    applyQualityPreset(mode, false);
+    return qualityMode;
+  },
   openDirectoryModal,
   closeIntroOverlay,
   setPhotoMode,
@@ -1194,6 +1484,18 @@ window.__1UTAMA__ = {
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures
+    };
+  },
+  getPerfReport() {
+    return {
+      bootMs,
+      fps: getLiveFps(),
+      qualityMode,
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      activeFloor: FLOORS[player.floorIndex] ? FLOORS[player.floorIndex].code : String(player.floorIndex)
     };
   },
   goToShot(levelIndex, shotIndex, opts = {}) {
@@ -1221,14 +1523,21 @@ window.__1UTAMA__ = {
     smoothMotionVec.set(0, 0);
     smoothRadialBlur = 0;
     const zNow = getZoneInfo(player.floorIndex, player.footPos.x, player.footPos.z);
+    lastFloorCode = zNow.floorCode;
+    lastWingText = zNow.wing;
+    lastWingColor = zNow.accent;
+    lastZoneText = zNow.zone;
     floorBadgeEl.textContent = zNow.floorCode;
     wingEl.textContent = zNow.wing;
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = zNow.zone;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(levelIndex, qualityUltra, true);
-    crowd.enforceCameraClearance(camera.position, opts.clearance ?? 5.8);
-    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true);
+    architecture.setActiveFloor(levelIndex, qualityPreset.reflections, true, camera.position);
+    const clearDist = opts.clearance ?? 5.8;
+    pendingCrowdClearance = clearDist;
+    if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
+    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, levelIndex);
+    drawMinimap();
     if (opts.koi) attractions.triggerKoiFeeding(globalElapsed + 0.1);
     if (opts.photo) {
       setPhotoMode(true);
@@ -1264,14 +1573,21 @@ window.__1UTAMA__ = {
     smoothMotionVec.set(0, 0);
     smoothRadialBlur = 0;
     const zNow = getZoneInfo(player.floorIndex, player.footPos.x, player.footPos.z);
+    lastFloorCode = zNow.floorCode;
+    lastWingText = zNow.wing;
+    lastWingColor = zNow.accent;
+    lastZoneText = `${k.lot} • ${k.name}`;
     floorBadgeEl.textContent = zNow.floorCode;
     wingEl.textContent = zNow.wing;
     wingEl.style.color = zNow.accent;
-    zoneEl.textContent = `${k.lot} • ${k.name}`;
+    zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(k.floor, qualityUltra, true);
-    crowd.enforceCameraClearance(camera.position, opts.clearance ?? 10.5);
-    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true);
+    architecture.setActiveFloor(k.floor, qualityPreset.reflections, true, camera.position);
+    const clearDist = opts.clearance ?? 10.5;
+    pendingCrowdClearance = clearDist;
+    if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
+    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, k.floor);
+    drawMinimap();
     if (opts.photo) {
       setPhotoMode(true);
       document.getElementById('photo-overlay').classList.add('hidden');
@@ -1353,14 +1669,21 @@ window.__1UTAMA__ = {
     smoothMotionVec.set(0, 0);
     smoothRadialBlur = 0;
     const zNow = getZoneInfo(player.floorIndex, player.footPos.x, player.footPos.z);
+    lastFloorCode = zNow.floorCode;
+    lastWingText = zNow.wing;
+    lastWingColor = zNow.accent;
+    lastZoneText = `${st.lot} • ${st.name}`;
     floorBadgeEl.textContent = zNow.floorCode;
     wingEl.textContent = zNow.wing;
     wingEl.style.color = zNow.accent;
-    zoneEl.textContent = `${st.lot} • ${st.name}`;
+    zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(st.floor, qualityUltra, true);
-    crowd.enforceCameraClearance(camera.position, opts.clearance ?? 13.5);
-    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true);
+    architecture.setActiveFloor(st.floor, qualityPreset.reflections, true, camera.position);
+    const clearDist = opts.clearance ?? 13.5;
+    pendingCrowdClearance = clearDist;
+    if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
+    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, st.floor);
+    drawMinimap();
     if (opts.photo) {
       setPhotoMode(true);
       document.getElementById('photo-overlay').classList.add('hidden');
@@ -1399,14 +1722,21 @@ window.__1UTAMA__ = {
     smoothMotionVec.set(0, 0);
     smoothRadialBlur = 0;
     const zNow = getZoneInfo(player.floorIndex, player.footPos.x, player.footPos.z);
+    lastFloorCode = zNow.floorCode;
+    lastWingText = zNow.wing;
+    lastWingColor = zNow.accent;
+    lastZoneText = `${fac.lot} • ${fac.name}`;
     floorBadgeEl.textContent = zNow.floorCode;
     wingEl.textContent = zNow.wing;
     wingEl.style.color = zNow.accent;
-    zoneEl.textContent = `${fac.lot} • ${fac.name}`;
+    zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(fac.floor, qualityUltra, true);
-    crowd.enforceCameraClearance(camera.position, opts.clearance ?? 12.0);
-    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true);
+    architecture.setActiveFloor(fac.floor, qualityPreset.reflections, true, camera.position);
+    const clearDist = opts.clearance ?? 12.0;
+    pendingCrowdClearance = clearDist;
+    if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
+    syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, fac.floor);
+    drawMinimap();
     if (opts.photo) {
       setPhotoMode(true);
       document.getElementById('photo-overlay').classList.add('hidden');
@@ -1436,7 +1766,7 @@ window.__1UTAMA__ = {
         else applyWeatherPreset(0);
 
         player.teleportTo(lvl, s.x, s.z, s.yaw, s.pitch ?? -0.02);
-        architecture.setActiveFloor(lvl, qualityUltra);
+        architecture.setActiveFloor(lvl, qualityPreset.reflections, true, camera.position);
 
         if (s.id === 'LG-01') attractions.triggerSurfTrick();
         if (s.id === 'LG-07') attractions.triggerKoiFeeding(globalElapsed);
@@ -1447,9 +1777,11 @@ window.__1UTAMA__ = {
 
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         attractions.update(0.08, globalElapsed + 0.35, player.footPos);
-        crowd.update(0.08, globalElapsed + 0.35);
-        crowd.enforceCameraClearance(camera.position, 4.6);
-        composer.render();
+        if (crowd) {
+          crowd.update(0.08, globalElapsed + 0.35);
+          crowd.enforceCameraClearance(camera.position, 4.6);
+        }
+        renderSceneFrame();
 
         cCtx.clearRect(0, 0, compCanvas.width, compCanvas.height);
         cCtx.drawImage(renderer.domElement, 0, 0);
@@ -1476,47 +1808,38 @@ window.__1UTAMA__ = {
         saved.push({ id: s.id, ok: json.ok });
       }
     }
-    crowd.restoreVisibility();
+    if (crowd) crowd.restoreVisibility();
     applyWeatherPreset(0);
     return saved;
   }
 };
 
 // ============================================================================
-// 8. MAIN GAME & RENDER LOOP
+// 8. MAIN GAME & RENDER LOOP (ZERO PER-FRAME ALLOCATIONS, 15 HZ MINIMAP/HUD)
 // ============================================================================
-let lastTime = performance.now();
-let frames = 0;
-let fpsAccum = 0;
-
-const promptBtn = document.getElementById('interaction-prompt');
-const promptTxt = document.getElementById('interaction-text');
-const floorBadgeEl = document.getElementById('hud-floor-badge');
-const wingEl = document.getElementById('hud-wing');
-const zoneEl = document.getElementById('hud-zone');
-const minimapTitleEl = document.getElementById('minimap-title');
-const buffPillEl = document.getElementById('buff-pill');
-const fpsEl = document.getElementById('fps-counter');
-
-let hudTick = 0;
-let prevYaw = player.yaw;
-let prevPitch = player.pitch;
-const prevCamPos = camera.position.clone();
-const smoothMotionVec = new THREE.Vector2(0, 0);
-let smoothRadialBlur = 0;
-
 function animate(now) {
   requestAnimationFrame(animate);
+  if (isContextLost) {
+    lastTime = now;
+    return;
+  }
 
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const rawDt = (now - lastTime) / 1000;
+  const dt = Math.min(0.05, Math.max(0.0001, rawDt));
   lastTime = now;
   globalElapsed += dt;
 
+  if (rawDt > 0.001 && rawDt < 0.5) {
+    const instFps = 1.0 / rawDt;
+    emaFps = emaFps === 0 ? instFps : emaFps * 0.88 + instFps * 0.12;
+  }
+
   frames++;
   hudTick++;
-  fpsAccum += dt;
+  fpsAccum += rawDt > 0 && rawDt < 1.0 ? rawDt : dt;
   if (fpsAccum >= 0.5) {
-    fpsEl.textContent = `${Math.round(frames / fpsAccum)} FPS`;
+    liveFps = Math.round(frames / fpsAccum);
+    fpsEl.textContent = `${liveFps} FPS`;
     fpsEl.dataset.calls = String(renderer.info.render.calls);
     fpsEl.dataset.triangles = String(renderer.info.render.triangles);
     frames = 0;
@@ -1526,56 +1849,66 @@ function animate(now) {
   skyMat.uniforms.uTime.value = globalElapsed;
   traversal.update(dt);
   player.update(dt, globalElapsed);
-  syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z);
-  architecture.setActiveFloor(player.floorIndex, qualityUltra);
+  syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, false, player.floorIndex);
+  architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, false, camera.position);
   architecture.update(globalElapsed);
   attractions.update(dt, globalElapsed, player.footPos);
-  crowd.update(dt, globalElapsed, camera.position, player.floorIndex);
-  if (photoMode) crowd.enforceCameraClearance(camera.position, 6.2);
+  if (crowd) {
+    crowd.update(dt, globalElapsed, camera.position, player.floorIndex);
+    if (photoMode) crowd.enforceCameraClearance(camera.position, 6.2);
+  }
   vfx.update(dt, globalElapsed);
   audio.updateSpatial(camera.position);
 
-  // Real-time Camera-Velocity Motion Blur driver (automatically zeroes on camera cuts/teleports — ZERO teleport ghosting!)
-  const invDt = dt > 0.001 ? 1.0 / dt : 60.0;
-  let dYaw = player.yaw - prevYaw;
-  if (dYaw > Math.PI) dYaw -= Math.PI * 2;
-  if (dYaw < -Math.PI) dYaw += Math.PI * 2;
-  const dPitch = player.pitch - prevPitch;
-  const moveSpd = camera.position.distanceTo(prevCamPos) * invDt;
-  prevYaw = player.yaw;
-  prevPitch = player.pitch;
-  prevCamPos.copy(camera.position);
+  // Camera-Velocity Motion Blur driver runs ONLY in Cinematic Ultra EffectComposer mode
+  if (qualityPreset.useComposer && aaaPostPass) {
+    const invDt = dt > 0.001 ? 1.0 / dt : 60.0;
+    let dYaw = player.yaw - prevYaw;
+    if (dYaw > Math.PI) dYaw -= Math.PI * 2;
+    if (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    const dPitch = player.pitch - prevPitch;
+    const moveSpd = camera.position.distanceTo(prevCamPos) * invDt;
+    prevYaw = player.yaw;
+    prevPitch = player.pitch;
+    prevCamPos.copy(camera.position);
 
-  const isCameraCut = moveSpd > 16.0 || Math.abs(dYaw) > 0.45 || Math.abs(dPitch) > 0.45;
-  if (isCameraCut) {
-    smoothMotionVec.set(0, 0);
-    smoothRadialBlur = 0;
-  } else {
-    // Subtle, comfortable AAA micro-motion blur (80% toned down — razor-sharp while walking & panning!)
-    const targetMx = THREE.MathUtils.clamp(dYaw * 0.055, -0.0032, 0.0032);
-    const targetMy = THREE.MathUtils.clamp(-dPitch * 0.042, -0.0024, 0.0024);
-    const targetRad = moveSpd > 7.4 ? THREE.MathUtils.clamp((moveSpd - 7.2) * 0.0008, 0, 0.0032) : 0.0;
-    const blend = Math.min(1, dt * 24);
-    smoothMotionVec.x += (targetMx - smoothMotionVec.x) * blend;
-    smoothMotionVec.y += (targetMy - smoothMotionVec.y) * blend;
-    smoothRadialBlur += (targetRad - smoothRadialBlur) * blend;
+    const isCameraCut = moveSpd > 16.0 || Math.abs(dYaw) > 0.45 || Math.abs(dPitch) > 0.45;
+    if (isCameraCut) {
+      smoothMotionVec.set(0, 0);
+      smoothRadialBlur = 0;
+    } else {
+      const targetMx = THREE.MathUtils.clamp(dYaw * 0.055, -0.0032, 0.0032);
+      const targetMy = THREE.MathUtils.clamp(-dPitch * 0.042, -0.0024, 0.0024);
+      const targetRad = moveSpd > 7.4 ? THREE.MathUtils.clamp((moveSpd - 7.2) * 0.0008, 0, 0.0032) : 0.0;
+      const blend = Math.min(1, dt * 24);
+      smoothMotionVec.x += (targetMx - smoothMotionVec.x) * blend;
+      smoothMotionVec.y += (targetMy - smoothMotionVec.y) * blend;
+      smoothRadialBlur += (targetRad - smoothRadialBlur) * blend;
+    }
+
+    aaaPostPass.uniforms.uTime.value = globalElapsed;
+    aaaPostPass.uniforms.uMotionVec.value.copy(smoothMotionVec);
+    aaaPostPass.uniforms.uRadialBlur.value = smoothRadialBlur;
   }
 
-  aaaPostPass.uniforms.uTime.value = globalElapsed;
-  aaaPostPass.uniforms.uMotionVec.value.copy(smoothMotionVec);
-  aaaPostPass.uniforms.uRadialBlur.value = smoothRadialBlur;
-
-  if (hudTick === 1 || hudTick % 2 === 0) {
+  // Throttle HUD, interactable cone-check & vector minimap to every 4th frame (15 Hz) with diff-cached DOM writes!
+  if (hudTick === 1 || hudTick % 4 === 0) {
     let best = null;
     let bestScore = Infinity;
     const lookX = -Math.sin(player.yaw);
     const lookZ = -Math.cos(player.yaw);
-    for (const item of interactables) {
-      if (Math.abs(item.position.y - (player.footPos.y + 1.25)) > 3.4) continue;
-      const dx = item.position.x - camera.position.x;
-      const dz = item.position.z - camera.position.z;
-      const d = Math.hypot(dx, dz);
-      if (d <= item.radius) {
+    const camX = camera.position.x;
+    const camZ = camera.position.z;
+    const playerMidY = player.footPos.y + 1.25;
+    for (let i = 0; i < interactables.length; i++) {
+      const item = interactables[i];
+      if (Math.abs(item.position.y - playerMidY) > 3.4) continue;
+      const dx = item.position.x - camX;
+      const dz = item.position.z - camZ;
+      const distSq = dx * dx + dz * dz;
+      const rad = item.radius;
+      if (distSq <= rad * rad) {
+        const d = Math.sqrt(distSq);
         // Strictly enforce tight forward sight-cone for storefront visit prompts so [E] ONLY prompts the exact store ahead!
         const dirDot = d > 0.2 ? (dx * lookX + dz * lookZ) / d : 1.0;
         if (item.actionType === 'visit-store' && dirDot < 0.45) continue;
@@ -1588,42 +1921,73 @@ function animate(now) {
       }
     }
     activeInteractable = best;
-    if (best && !player.modalOpen) {
-      promptTxt.textContent = best.prompt;
-      promptBtn.classList.remove('hidden');
-    } else {
+    const showPrompt = Boolean(best && !player.modalOpen);
+    if (showPrompt) {
+      if (best.prompt !== lastPromptText) {
+        lastPromptText = best.prompt;
+        promptTxt.textContent = best.prompt;
+      }
+      if (!lastPromptVisible) {
+        lastPromptVisible = true;
+        promptBtn.classList.remove('hidden');
+      }
+    } else if (lastPromptVisible) {
+      lastPromptVisible = false;
       promptBtn.classList.add('hidden');
     }
 
     const zInfo = getZoneInfo(player.floorIndex, player.footPos.x, player.footPos.z);
-    floorBadgeEl.textContent = zInfo.floorCode;
-    wingEl.textContent = zInfo.wing;
-    wingEl.style.color = zInfo.accent;
-    zoneEl.textContent = zInfo.zone;
-    minimapTitleEl.textContent = `LEVEL ${zInfo.floorCode} • LIVE FLOORPLAN`;
+    if (zInfo.floorCode !== lastFloorCode) {
+      lastFloorCode = zInfo.floorCode;
+      floorBadgeEl.textContent = zInfo.floorCode;
+      minimapTitleEl.textContent = `LEVEL ${zInfo.floorCode} • LIVE FLOORPLAN`;
+    }
+    if (zInfo.wing !== lastWingText) {
+      lastWingText = zInfo.wing;
+      wingEl.textContent = zInfo.wing;
+    }
+    if (zInfo.accent !== lastWingColor) {
+      lastWingColor = zInfo.accent;
+      wingEl.style.color = zInfo.accent;
+    }
+    if (zInfo.zone !== lastZoneText) {
+      lastZoneText = zInfo.zone;
+      zoneEl.textContent = zInfo.zone;
+    }
 
-    if (player.speedBoostTimer > 0) {
-      buffPillEl.textContent = `Beutea / Kopitiam Boost (+28% Speed • ${Math.ceil(player.speedBoostTimer)}s)`;
-      buffPillEl.classList.remove('hidden');
-    } else {
+    const hasBoost = player.speedBoostTimer > 0;
+    if (hasBoost) {
+      const nextBuff = `Beutea / Kopitiam Boost (+28% Speed • ${Math.ceil(player.speedBoostTimer)}s)`;
+      if (nextBuff !== lastBuffText) {
+        lastBuffText = nextBuff;
+        buffPillEl.textContent = nextBuff;
+      }
+      if (!lastBuffVisible) {
+        lastBuffVisible = true;
+        buffPillEl.classList.remove('hidden');
+      }
+    } else if (lastBuffVisible) {
+      lastBuffVisible = false;
       buffPillEl.classList.add('hidden');
     }
 
     syncElevatorHUD();
+    drawMinimap();
   }
-  drawMinimap();
 
-  if (qualityUltra) {
-    composer.render();
-  } else {
-    renderer.render(scene, camera);
-  }
+  renderSceneFrame();
 }
 
-// Optional URL query OR zero-reload #hash deep-link support (?shot=L-S / #shot=L-S, #store=LOT, #kiosk=LOT, #facility=LOT, angle=0..2, weather=W, koi=1, photo=1)
+// Optional URL query OR zero-reload #hash deep-link support (?shot=L-S / #shot=L-S, #store=LOT, #kiosk=LOT, #facility=LOT, angle=0..2, weather=W, koi=1, photo=1, ultra=1)
 function applyUrlCameraDeepLink() {
   const hashRaw = (window.location.hash || '').replace(/^#/, '');
   const params = hashRaw && hashRaw.includes('=') ? new URLSearchParams(hashRaw) : new URLSearchParams(window.location.search);
+  const ultraParam = params.get('ultra');
+  if (ultraParam === '1' && qualityMode !== 'ultra') {
+    applyQualityPreset('ultra', false);
+  } else if (params.get('perf') === '1' && qualityMode !== 'performance') {
+    applyQualityPreset('performance', false);
+  }
   const wParam = params.get('weather');
   const weatherOverride = wParam !== null && !Number.isNaN(Number(wParam)) ? Number(wParam) : null;
   if (weatherOverride !== null) {
@@ -1634,21 +1998,21 @@ function applyUrlCameraDeepLink() {
   if (facParam) {
     const angIdx = Math.max(0, Math.min(2, Number(params.get('angle') || 0)));
     window.__1UTAMA__.goToFacility(facParam, angIdx, { photo: photoOpt, weather: weatherOverride });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true); }, 160);
+    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 160);
     return;
   }
   const kioskParam = params.get('kiosk');
   if (kioskParam) {
     const angIdx = Math.max(0, Math.min(2, Number(params.get('angle') || 0)));
     window.__1UTAMA__.goToKiosk(kioskParam, angIdx, { photo: photoOpt, weather: weatherOverride });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true); }, 160);
+    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 160);
     return;
   }
   const storeParam = params.get('store');
   if (storeParam) {
     const angIdx = Math.max(0, Math.min(2, Number(params.get('angle') || 0)));
     window.__1UTAMA__.goToStore(storeParam, angIdx, { photo: photoOpt, weather: weatherOverride });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true); }, 160);
+    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 160);
     return;
   }
   const shotParam = params.get('shot');
@@ -1659,11 +2023,49 @@ function applyUrlCameraDeepLink() {
       weather: weatherOverride,
       koi: params.get('koi') === '1'
     });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true); }, 180);
+    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 180);
   }
 }
-applyUrlCameraDeepLink();
-window.addEventListener('hashchange', applyUrlCameraDeepLink);
 
+// Finalize initial quality preset, deep-link framing & render Frame 1 immediately!
+applyQualityPreset(qualityIdx, false);
+applyUrlCameraDeepLink();
+drawMinimap();
+renderSceneFrame();
+
+bootMs = Math.round(performance.now() - bootStartMs);
+setBootProgress(100, `1 Utama 3D Ready (${(bootMs / 1000).toFixed(2)}s • ${qualityPreset.label})`, true);
+if (enterBtn) {
+  enterBtn.disabled = false;
+  enterBtn.textContent = 'ENTER 1 UTAMA (2F RAINBOW BRIDGE)';
+}
+if (mapIntroBtn) {
+  mapIntroBtn.disabled = false;
+}
+
+window.addEventListener('hashchange', applyUrlCameraDeepLink);
+lastTime = performance.now();
 requestAnimationFrame(animate);
+
+// Build animated Mixamo shoppers asynchronously right after Frame 1 starts rendering (never blocks boot!)
+const crowdReady = Promise.race([
+  humansReadyPromise,
+  new Promise((r) => setTimeout(r, 6500))
+])
+  .then(async () => {
+    await yieldFrame();
+    crowd = buildCrowdSystem(scene);
+    if (pendingCrowdClearance !== null) {
+      crowd.enforceCameraClearance(camera.position, pendingCrowdClearance);
+    } else if (photoMode) {
+      crowd.enforceCameraClearance(camera.position, 6.2);
+    }
+    window.__1UTAMA__.crowd = crowd;
+    return crowd;
+  })
+  .catch((err) => {
+    console.warn('[1Utama] Async crowd build warning:', err);
+    return null;
+  });
+window.__1UTAMA__.crowdReady = crowdReady;
 })();
