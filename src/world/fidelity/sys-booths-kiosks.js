@@ -218,6 +218,16 @@ export function build(ctx) {
   }
 
   function registerKiosk(id, name, lot, sub, floorIdx, x, z) {
+    const lotKey = typeof lot === 'string' ? lot.trim().toUpperCase() : '';
+    const hasExisting = interactables.some((item) => {
+      if (!item || item.actionType !== 'visit-kiosk' || !item.kiosk) return false;
+      if (item.kiosk.floor !== floorIdx) return false;
+      if (lotKey && typeof item.kiosk.lot === 'string' && item.kiosk.lot.trim().toUpperCase() === lotKey) {
+        return true;
+      }
+      return Math.hypot((item.kiosk.x ?? 0) - x, (item.kiosk.z ?? 0) - z) < 5.5;
+    });
+    if (hasExisting) return;
     interactables.push({
       id: `fidelity-kiosk-${id}`,
       position: new THREE.Vector3(x, FLOORS[floorIdx].y + 1.35, z),
