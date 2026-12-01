@@ -16,7 +16,8 @@ import {
   ESCALATOR_BANKS,
   ELEVATORS,
   LEVEL_VERIFICATION_SHOTS,
-  getZoneInfo
+  getZoneInfo,
+  isWalkableOnFloor
 } from './data/mallLayout.js';
 import { setTextureAnisotropy } from './graphics/proceduralTextures.js';
 import {
@@ -1068,8 +1069,36 @@ function renderDirectoryContent() {
         tx = s.x - 6.8;
         tyaw = -Math.PI / 2;
       } else {
-        tz = s.z + 5.2;
-        tyaw = 0;
+        const isSafeStand = (cx, cz) => {
+          const r = 0.35;
+          return (
+            isWalkableOnFloor(s.floor, cx, cz) &&
+            isWalkableOnFloor(s.floor, cx + r, cz) &&
+            isWalkableOnFloor(s.floor, cx - r, cz) &&
+            isWalkableOnFloor(s.floor, cx, cz + r) &&
+            isWalkableOnFloor(s.floor, cx, cz - r)
+          );
+        };
+        const candidates = [
+          [0, 5.2, 0],
+          [0, -5.2, Math.PI],
+          [5.2, 0, Math.PI / 2],
+          [-5.2, 0, -Math.PI / 2],
+          [0, 3.2, 0],
+          [0, -3.2, Math.PI],
+          [3.2, 0, Math.PI / 2],
+          [-3.2, 0, -Math.PI / 2]
+        ];
+        const chosen = candidates.find(([dx, dz]) => isSafeStand(s.x + dx, s.z + dz));
+        if (chosen) {
+          tx = s.x + chosen[0];
+          tz = s.z + chosen[1];
+          tyaw = chosen[2];
+        } else {
+          tx = s.x;
+          tz = s.z;
+          tyaw = 0;
+        }
       }
       closeDirectoryModal();
       closeIntroOverlay();
