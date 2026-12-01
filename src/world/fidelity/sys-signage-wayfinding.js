@@ -1,0 +1,616 @@
+// ============================================================================
+// STAGE 3 FIDELITY WORLD 3D: MALL-WIDE SIGNAGE, WAYFINDING & CEILING BANNERS
+// Photo-matched to 2025 1 Utama Shopping Centre walkthrough:
+//   1. Wing Color-Coded Overhead Hanging Directional Signs (1UE 4-panel staggered,
+//      Old Wing terracotta, Promenade slate-blue, Rainforest green, Highstreet rose,
+//      LUXE G champagne-gold, Oval olive-chartreuse)
+//   2. Iconic Old Wing Backlit "1 UTAMA Wi Fi HOTSPOT" Pill Signs & Green "KELUAR" Exits
+//   3. Uniform Old Wing Maroon Ceiling Tenant Blade Signs & New Wing White Lot Plaques
+//   4. Authentic 2025 Column Wraps (ONESHOP Polka-Dot, ONE CARD Diamond, Decathlon, Tanyu, HLA, Samsung)
+//   5. Photo-Matched Digital Directory Totems (ONECARD Gold/Red Cube Toppers & Slim Silver Oval Totems)
+//   6. Multi-Story Vertical Atrium Banners (Treetop Adventure, Secret Garden, WindLab) & Wall Plaques
+// ============================================================================
+import {
+  createPillWayfindingTexture,
+  createOldWingSignTexture,
+  create1UEPanelTexture,
+  createWifiPillTexture,
+  createKeluarExitTexture,
+  createOldWingMaroonBladeTexture,
+  createLotPlaqueTexture,
+  createColumnWrapTexture,
+  createAtriumBannerFidelityTexture,
+  createTotemScreenTexture,
+  createOneCardCubeFaceTexture,
+  createWallPlaqueTexture
+} from '../../graphics/fidelity/sys-signage-wayfinding.js';
+
+export function build(ctx) {
+  const { THREE, FLOORS, STORES, MALL_FACILITIES, interactables, group } = ctx;
+
+  // Shared hardware & trim materials (batched automatically into minimal draw calls)
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: '#1f2328', roughness: 0.42, metalness: 0.65 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: '#d0d7de', roughness: 0.22, metalness: 0.88 });
+  const matteWhiteMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.35, metalness: 0.12 });
+  const maroonTrimMat = new THREE.MeshStandardMaterial({ color: '#541422', roughness: 0.45, metalness: 0.25 });
+  const greenTrimMat = new THREE.MeshStandardMaterial({ color: '#0d5e57', roughness: 0.4, metalness: 0.2 });
+  const bronzeTrimMat = new THREE.MeshStandardMaterial({ color: '#8c734b', roughness: 0.38, metalness: 0.62 });
+
+  // Shared unit geometries (reused across all instances for low memory & clean batching)
+  const unitRodGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6);
+  const pillBoardGeo = new THREE.BoxGeometry(3.45, 0.72, 0.08);
+  const owBoardGeo = new THREE.BoxGeometry(4.1, 0.76, 0.09);
+  const uePanelGeo = new THREE.BoxGeometry(0.94, 0.66, 0.06);
+  const wifiPillGeo = new THREE.BoxGeometry(1.18, 0.46, 0.09);
+  const keluarGeo = new THREE.BoxGeometry(0.92, 0.34, 0.07);
+  const owBladeGeo = new THREE.BoxGeometry(0.06, 0.42, 1.06);
+  const lotPlaqueGeo = new THREE.BoxGeometry(1.15, 0.26, 0.05);
+  const wallPlaqueGeo = new THREE.BoxGeometry(1.65, 0.56, 0.04);
+
+  const floorCeilY = (fIdx) => (fIdx === 5 ? 36.35 : FLOORS[fIdx].y + 5.38);
+
+  function addTwinRods(x, topOfSignY, ceilY, z, span, rotY, mat = darkMetalMat) {
+    const h = Math.max(0.18, ceilY - topOfSignY);
+    const cy = topOfSignY + h * 0.5;
+    for (const off of [-span, span]) {
+      const rod = new THREE.Mesh(unitRodGeo, mat);
+      rod.scale.set(1, h, 1);
+      rod.position.set(x + Math.cos(rotY) * off, cy, z - Math.sin(rotY) * off);
+      group.add(rod);
+    }
+  }
+
+  function makeSignFaceMat(tex, emissiveIntensity = 0.24) {
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      emissive: '#ffffff',
+      emissiveMap: tex,
+      emissiveIntensity,
+      roughness: 0.38,
+      metalness: 0.06
+    });
+  }
+
+  // ==========================================================================
+  // 1. WING COLOR-CODED OVERHEAD HANGING DIRECTIONAL SIGNS
+  // ==========================================================================
+
+  // 1A. 1 Utama E Staggered 4-Panel Color-Coded Hanging Signs (exact Photo 4!)
+  const ueFloorSpecs = [
+    { f: 0, code: 'LG', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet • Surau', '↑'], p4: ['FlowRider', 'E-Street • P', '↑'] },
+    { f: 1, code: 'GF', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet • Baby', '↑'], p4: ['MRT Pintu B', 'One World Hotel', '→'] },
+    { f: 2, code: '1F', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet', '↑'], p4: ['District K', 'RollerWa • PJPAC', '↑'] },
+    { f: 3, code: '2F', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet', '↑'], p4: ['Escalator', 'WindLab • PJPAC', '↑'] },
+    { f: 4, code: '3F', p1: ['TGV IMAX', 'Old Wing Link', '←'], p2: ['Lift', 'Toilet', '↑'], p4: ['NextGen', 'Sky Walker', '↑'] }
+  ];
+
+  for (const spec of ueFloorSpecs) {
+    const fy = FLOORS[spec.f].y;
+    const ceilY = floorCeilY(spec.f);
+    const baseY = fy + 4.32;
+
+    const mNavy = makeSignFaceMat(create1UEPanelTexture('#252c48', spec.p1[0], spec.p1[1], spec.p1[2], false), 0.18);
+    const mBurg = makeSignFaceMat(create1UEPanelTexture('#7c2228', spec.p2[0], spec.p2[1], spec.p2[2], false), 0.18);
+    const mHub = makeSignFaceMat(create1UEPanelTexture('#232428', spec.code, '', '', true), 0.22);
+    const mOrg = makeSignFaceMat(create1UEPanelTexture('#d45d28', spec.p4[0], spec.p4[1], spec.p4[2], false), 0.22);
+
+    const panels = [
+      { dx: -1.44, dy: -0.14, mat: mNavy },
+      { dx: -0.48, dy: 0.08, mat: mBurg },
+      { dx: 0.48, dy: -0.06, mat: mHub },
+      { dx: 1.44, dy: 0.04, mat: mOrg }
+    ];
+
+    for (const loc of [{ x: -168, z: -11.8 }, { x: -154, z: 11.8 }]) {
+      const rotY = Math.PI / 2;
+      for (const p of panels) {
+        const mesh = new THREE.Mesh(
+          uePanelGeo,
+          [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, p.mat, p.mat]
+        );
+        const px = loc.x + Math.cos(rotY) * p.dx;
+        const pz = loc.z - Math.sin(rotY) * p.dx;
+        const py = baseY + p.dy;
+        mesh.position.set(px, py, pz);
+        mesh.rotation.y = rotY;
+        group.add(mesh);
+
+        const rodH = Math.max(0.2, ceilY - (py + 0.33));
+        const rod = new THREE.Mesh(unitRodGeo, darkMetalMat);
+        rod.scale.set(1, rodH, 1);
+        rod.position.set(px, py + 0.33 + rodH * 0.5, pz);
+        group.add(rod);
+      }
+    }
+  }
+
+  // 1B. Old Wing Terracotta-Maroon Horizontal Hanging Directional Signs (LG–3F)
+  const owFloorLabels = ['LG', 'G', '1', '2', '3'];
+  for (let f = 0; f <= 4; f++) {
+    const fy = FLOORS[f].y;
+    const ceilY = floorCeilY(f);
+    const y = fy + 4.34;
+    const lbl = owFloorLabels[f];
+
+    const texWest = createOldWingSignTexture(
+      lbl,
+      '↖ TGV CINEMAS',
+      '← 1 UTAMA E • MRT',
+      '↑ PROMENADE • OVAL',
+      '→ Restrooms • Lift • Surau'
+    );
+    const texEast = createOldWingSignTexture(
+      lbl,
+      '← CENTRE COURT',
+      '← TGV • 1 UTAMA E',
+      '↑ AEON • 1ST AVENUE',
+      '→ Restrooms • Baby • Lift'
+    );
+    const matWest = makeSignFaceMat(texWest, 0.22);
+    const matEast = makeSignFaceMat(texEast, 0.22);
+
+    const owPlacements = [
+      { x: -102, z: -15.6, mat: matWest },
+      { x: -74, z: 15.6, mat: matWest },
+      { x: -46, z: -15.6, mat: matEast },
+      { x: -46, z: 15.6, mat: matEast }
+    ];
+    for (const p of owPlacements) {
+      const board = new THREE.Mesh(
+        owBoardGeo,
+        [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, p.mat, p.mat]
+      );
+      board.position.set(p.x, y, p.z);
+      board.rotation.y = Math.PI / 2;
+      group.add(board);
+      addTwinRods(p.x, y + 0.38, ceilY, p.z, 1.55, Math.PI / 2, darkMetalMat);
+    }
+  }
+
+  // 1C. Promenade Slate-Blue, Rainforest Green, Highstreet Rose / LUXE G Gold, & Oval Olive Pill Signs
+  const wingPillConfigs = [
+    // Promenade (LG, G, 1F, 2F) — exact Photo 1 slate-blue pill aesthetic!
+    ...[0, 1, 2, 3].flatMap((f) => {
+      const code = FLOORS[f].code;
+      const tex = createPillWayfindingTexture({
+        wingName: 'PROMENADE',
+        floorCode: code,
+        outerHex: '#5d7491',
+        pillHex: '#3c516b',
+        emblem: 'wave',
+        leftText: '← Toilet • Lift',
+        leftSub: '← 1 Utama E • Centre Court',
+        rightText: '↑ Rainforest • Oval',
+        rightSub: '→ One World • MRT'
+      });
+      return [
+        { f, x: -21.5, z: -5.4, rotY: Math.PI / 2, tex },
+        { f, x: -1.5, z: 5.4, rotY: Math.PI / 2, tex }
+      ];
+    }),
+
+    // Rainforest (LG, G, 1F, 2F, 3F) — forest-green pill signs (clear of 2F Rainbow Bridge x=36.2..39.8!)
+    ...[0, 1, 2, 3, 4].flatMap((f) => {
+      const code = FLOORS[f].code;
+      const tex = createPillWayfindingTexture({
+        wingName: 'RAINFOREST',
+        floorCode: code,
+        outerHex: '#2a5c45',
+        pillHex: '#1b3f2f',
+        emblem: 'leaf',
+        leftText: f === 3 ? '← Food District' : '← Koi Pond • Promenade',
+        leftSub: '← Secret Garden Lift',
+        rightText: '↑ Highstreet • Oval',
+        rightSub: '→ Treetop Adventure'
+      });
+      return [
+        { f, x: 27.5, z: -17.2, rotY: Math.PI / 2, tex },
+        { f, x: 48.5, z: 17.2, rotY: Math.PI / 2, tex }
+      ];
+    }),
+
+    // Highstreet (1F, 2F, 3F dusty-rose mauve — exact Photo 7!) & LUXE G (GF champagne-gold!)
+    ...[1, 2, 3, 4].flatMap((f) => {
+      const isLuxe = f === 1;
+      const code = FLOORS[f].code;
+      const tex = createPillWayfindingTexture({
+        wingName: isLuxe ? 'LUXE G' : 'HIGHSTREET',
+        floorCode: code,
+        outerHex: isLuxe ? '#c2ad7c' : '#b06275',
+        pillHex: isLuxe ? '#9a8455' : '#8f4255',
+        darkText: isLuxe,
+        emblem: 'grid',
+        leftText: '← Lift • ATM',
+        leftSub: '← Rainforest • Promenade',
+        rightText: '→ Toilet • Baby',
+        rightSub: f >= 3 ? '↑ GSC 4F • The Oval' : '→ Prayer Room (3F)'
+      });
+      return [
+        { f, x: 76.5, z: -13.2, rotY: Math.PI / 2, tex },
+        { f, x: 93.5, z: 13.2, rotY: Math.PI / 2, tex }
+      ];
+    }),
+
+    // The Oval (LG, G, 1F, 2F, 3F) — exact Photo 6 olive-chartreuse pill aesthetic!
+    ...[0, 1, 2, 3, 4].flatMap((f) => {
+      const code = FLOORS[f].code;
+      const tex = createPillWayfindingTexture({
+        wingName: 'OVAL',
+        floorCode: code,
+        outerHex: '#a6ad32',
+        pillHex: '#5c6618',
+        emblem: 'oval',
+        leftText: '→ Toilet (OKU/Baby)',
+        leftSub: '← Prayer Room (3F)',
+        rightText: '↑ Parkson • Lifts',
+        rightSub: 'Treetop • Secret Garden'
+      });
+      return [
+        { f, x: 125.5, z: -17.0, rotY: Math.PI / 2, tex },
+        { f, x: 150.5, z: 17.0, rotY: Math.PI / 2, tex }
+      ];
+    })
+  ];
+
+  const pillMatCache = new Map();
+  for (const cfg of wingPillConfigs) {
+    let mat = pillMatCache.get(cfg.tex);
+    if (!mat) {
+      mat = makeSignFaceMat(cfg.tex, 0.22);
+      pillMatCache.set(cfg.tex, mat);
+    }
+    const fy = FLOORS[cfg.f].y;
+    const ceilY = floorCeilY(cfg.f);
+    const y = fy + 4.35;
+    const board = new THREE.Mesh(
+      pillBoardGeo,
+      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, mat, mat]
+    );
+    board.position.set(cfg.x, y, cfg.z);
+    board.rotation.y = cfg.rotY;
+    group.add(board);
+    addTwinRods(cfg.x, y + 0.36, ceilY, cfg.z, 1.25, cfg.rotY, chromeMat);
+  }
+
+  // ==========================================================================
+  // 2. ICONIC OLD WING "1 UTAMA Wi Fi HOTSPOT" PILL SIGNS & GREEN "KELUAR" EXITS
+  // ==========================================================================
+  const wifiMat = makeSignFaceMat(createWifiPillTexture(), 0.42);
+  const wifiPlacements = [
+    // Old Wing GF, 1F, 2F corridor centerlines (exact Photo 2 & Photo 3!)
+    ...[1, 2, 3].flatMap((f) => [
+      { f, x: -115, z: -15.6 },
+      { f, x: -88, z: 15.6 },
+      { f, x: -58, z: -15.6 },
+      { f, x: -38, z: 15.6 }
+    ])
+  ];
+  for (const wp of wifiPlacements) {
+    const fy = FLOORS[wp.f].y;
+    const ceilY = floorCeilY(wp.f);
+    const y = fy + 4.42;
+    const sign = new THREE.Mesh(
+      wifiPillGeo,
+      [maroonTrimMat, maroonTrimMat, maroonTrimMat, maroonTrimMat, wifiMat, wifiMat]
+    );
+    sign.position.set(wp.x, y, wp.z);
+    sign.rotation.y = Math.PI / 2;
+    group.add(sign);
+    addTwinRods(wp.x, y + 0.23, ceilY, wp.z, 0.38, Math.PI / 2, chromeMat);
+  }
+
+  // Malaysian Green Illuminated "KELUAR →" Emergency Exit Signs above facility portals & corridors
+  const keluarRightMat = makeSignFaceMat(createKeluarExitTexture('right'), 0.52);
+  const keluarLeftMat = makeSignFaceMat(createKeluarExitTexture('left'), 0.52);
+
+  for (const fac of MALL_FACILITIES) {
+    if (fac.floor > 5) continue;
+    const fy = FLOORS[fac.floor].y;
+    const ceilY = floorCeilY(fac.floor);
+    const y = fy + 4.58;
+    let kx = fac.x;
+    let kz = fac.z;
+    let rotY = 0;
+    if (fac.side === 'S') {
+      kz -= 1.65;
+      rotY = Math.PI;
+    } else if (fac.side === 'N') {
+      kz += 1.65;
+      rotY = 0;
+    } else if (fac.side === 'W') {
+      kx += 1.65;
+      rotY = Math.PI / 2;
+    } else if (fac.side === 'E') {
+      kx -= 1.65;
+      rotY = -Math.PI / 2;
+    }
+    const km = fac.side === 'W' || fac.side === 'N' ? keluarRightMat : keluarLeftMat;
+    const box = new THREE.Mesh(
+      keluarGeo,
+      [greenTrimMat, greenTrimMat, greenTrimMat, greenTrimMat, km, km]
+    );
+    box.position.set(kx, y, kz);
+    box.rotation.y = rotY;
+    group.add(box);
+    addTwinRods(kx, y + 0.17, ceilY, kz, 0.32, rotY, chromeMat);
+  }
+
+  // ==========================================================================
+  // 3. OLD WING MAROON TENANT BLADE SIGNS & NEW WING WHITE LOT-NUMBER PLAQUES
+  // ==========================================================================
+  // Photo 2 shows marching rows of uniform deep-maroon ceiling-hung blade signs
+  // down the Old Wing corridors (~2.0m out from storefront wall, centered on store.x)
+  for (const store of STORES) {
+    if (store.floor < 1 || store.floor > 3) continue; // G, 1F, 2F
+    const fy = FLOORS[store.floor].y;
+    const ceilY = floorCeilY(store.floor);
+
+    if (store.wing === 'Old Wing' && (store.side === 'N' || store.side === 'S') && store.width >= 5.5) {
+      const bz = store.side === 'N' ? store.z + 2.05 : store.z - 2.05;
+      const by = fy + 4.38;
+      const bTex = createOldWingMaroonBladeTexture(store.name, store.lot);
+      const bMat = makeSignFaceMat(bTex, 0.25);
+      const blade = new THREE.Mesh(
+        owBladeGeo,
+        [bMat, bMat, maroonTrimMat, maroonTrimMat, maroonTrimMat, maroonTrimMat]
+      );
+      blade.position.set(store.x, by, bz);
+      group.add(blade);
+      addTwinRods(store.x, by + 0.21, ceilY, bz, 0.36, Math.PI / 2, darkMetalMat);
+    } else if (
+      (store.wing === 'Highstreet' || store.wing === 'The Oval' || store.wing === 'Promenade') &&
+      (store.side === 'N' || store.side === 'S') &&
+      store.lot &&
+      store.width >= 6.5
+    ) {
+      // Sleek white architectural lot-number ceiling plaque on the RIGHT corner of storefront (+halfW - 0.9)
+      // (strictly opposite existing blade sign at -halfW + 0.08 -> ZERO overlap!)
+      const px = store.x + (store.width * 0.5 - 0.95) * (store.side === 'N' ? 1 : -1);
+      const pz = store.side === 'N' ? store.z + 1.15 : store.z - 1.15;
+      const py = fy + 4.78;
+      const cat = store.category === 'food' ? 'RESTORAN' : store.category === 'tech' ? 'ELEKTRONIK' : 'BUTIK';
+      const pTex = createLotPlaqueTexture(store.lot.split('-')[0], cat);
+      const pMat = makeSignFaceMat(pTex, 0.16);
+      const plaque = new THREE.Mesh(
+        lotPlaqueGeo,
+        [matteWhiteMat, matteWhiteMat, matteWhiteMat, matteWhiteMat, pMat, pMat]
+      );
+      plaque.position.set(px, py, pz);
+      group.add(plaque);
+      addTwinRods(px, py + 0.13, ceilY, pz, 0.42, 0, chromeMat);
+    }
+  }
+
+  // ==========================================================================
+  // 4. AUTHENTIC 2025 COLUMN WRAPS (ONESHOP, ONE CARD, DECATHLON, TANYU, HLA, SAMSUNG)
+  // ==========================================================================
+  const colWrapDefs = [
+    // 1UE / Old Wing transition columns (x = -131.6, z = ±10.6, r = 0.44)
+    ...[1, 2, 3].map((f) => ({ x: -131.6, z: -10.6, f, r: 0.468, h: 2.85, yOff: 2.45, variant: 'oneshop-polka' })),
+    ...[1, 2, 3].map((f) => ({ x: -131.6, z: 10.6, f, r: 0.468, h: 2.85, yOff: 2.45, variant: 'onecard-diamond' })),
+
+    // Highstreet void rim columns (x = 70.2, 85.0, 99.8, z = ±6.8, r = 0.48)
+    { x: 70.2, z: -6.8, f: 2, r: 0.51, h: 3.1, yOff: 2.65, variant: 'decathlon' }, // Exact Photo 7!
+    { x: 85.0, z: 6.8, f: 2, r: 0.51, h: 3.1, yOff: 2.65, variant: 'hla' },
+    { x: 99.8, z: -6.8, f: 2, r: 0.51, h: 3.1, yOff: 2.65, variant: 'oneshop-polka' },
+    { x: 70.2, z: 6.8, f: 0, r: 0.51, h: 3.1, yOff: 2.65, variant: 'samsung-s25' },
+    { x: 85.0, z: -6.8, f: 3, r: 0.51, h: 3.1, yOff: 2.65, variant: 'onecard-diamond' }
+  ];
+
+  // 1F Oval South-East LED column upper-2/3 Tanyu wrap (leaves lower vertical LED ribs exposed!)
+  const tanyuAngle = (7.5 / 10) * Math.PI * 2;
+  colWrapDefs.push({
+    x: 138 + Math.cos(tanyuAngle) * 20.4,
+    z: Math.sin(tanyuAngle) * 13.7,
+    f: 2,
+    r: 0.62,
+    h: 2.55,
+    yOff: 3.55,
+    variant: 'tanyu'
+  });
+
+  const wrapMatCache = new Map();
+  for (const cw of colWrapDefs) {
+    let mat = wrapMatCache.get(cw.variant);
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({
+        map: createColumnWrapTexture(cw.variant),
+        roughness: 0.34,
+        metalness: 0.08
+      });
+      wrapMatCache.set(cw.variant, mat);
+    }
+    const sleeve = new THREE.Mesh(
+      new THREE.CylinderGeometry(cw.r, cw.r, cw.h, 20, 1, true),
+      mat
+    );
+    sleeve.position.set(cw.x, FLOORS[cw.f].y + cw.yOff, cw.z);
+    group.add(sleeve);
+  }
+
+  // ==========================================================================
+  // 5. PHOTO-MATCHED VERTICAL HANGING ATRIUM BANNERS
+  // ==========================================================================
+  const fidelityBanners = [
+    // Old Wing Centre Court center pair (clear of existing x=-86,-62 banners; ceilY = 30.0)
+    { x: -74, y: 20.4, z: -9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'treetop-adventure' }, // Exact Photo 3!
+    { x: -74, y: 20.4, z: 9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'secret-garden' },
+    // Highstreet void center pair (clear of existing x=76,94 banners; ceilY = 29.35)
+    { x: 85, y: 21.0, z: -5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'windlab-1ue' },
+    { x: 85, y: 21.0, z: 5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'treetop-adventure' },
+    // GF Rainforest Treetop Adventure weekday pricing banners (seg-06 01:28:03)
+    { x: 26, y: 9.25, z: -13.6, ceilY: 11.38, w: 1.25, h: 2.5, variant: 'treetop-pricing' },
+    { x: 48, y: 9.25, z: -13.6, ceilY: 11.38, w: 1.25, h: 2.5, variant: 'treetop-pricing' }
+  ];
+
+  for (const bn of fidelityBanners) {
+    const tex = createAtriumBannerFidelityTexture(bn.variant);
+    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.44, metalness: 0.05 });
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(bn.w, bn.h, 0.07),
+      [bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, faceMat, faceMat]
+    );
+    mesh.position.set(bn.x, bn.y, bn.z);
+    group.add(mesh);
+
+    const topY = bn.y + bn.h * 0.5;
+    addTwinRods(bn.x, topY, bn.ceilY, bn.z, bn.w * 0.36, 0, chromeMat);
+  }
+
+  // ==========================================================================
+  // 6. PHOTO-MATCHED DIGITAL DIRECTORY TOTEMS & PROMO POSTER STANDS
+  // ==========================================================================
+  const oneCardScreenMat = makeSignFaceMat(createTotemScreenTexture('onecard-dir'), 0.48);
+  const ovalSilverScreenMat = makeSignFaceMat(createTotemScreenTexture('oval-silver-dir'), 0.48);
+  const sportsPlayMat = makeSignFaceMat(createTotemScreenTexture('sports-play-poster'), 0.25);
+  const secretGardenMat = makeSignFaceMat(createTotemScreenTexture('secret-garden-trail'), 0.22);
+
+  const goldCubeMat = makeSignFaceMat(createOneCardCubeFaceTexture('gold'), 0.45);
+  const redCubeMat = makeSignFaceMat(createOneCardCubeFaceTexture('red'), 0.45);
+  const topperCubeMats = [goldCubeMat, redCubeMat, darkMetalMat, darkMetalMat, redCubeMat, goldCubeMat];
+
+  const totemBodyGeo = new THREE.BoxGeometry(0.92, 2.08, 0.22);
+  const totemBaseGeo = new THREE.BoxGeometry(1.08, 0.08, 0.54);
+  const totemScreenGeo = new THREE.PlaneGeometry(0.76, 1.42);
+  const topperCubeGeo = new THREE.BoxGeometry(0.46, 0.46, 0.46);
+  const posterBodyGeo = new THREE.BoxGeometry(0.84, 1.72, 0.12);
+  const posterFaceGeo = new THREE.PlaneGeometry(0.74, 1.38);
+
+  // 6A. ONECARD Matte-Black Interactive Totems with 2-Sided Gold/Crimson Illuminated Topper Cube
+  const oneCardTotems = [
+    { x: -178.5, f: 1, z: -6.5, rotY: 0.4, label: '1 Utama E GF MRT ONECARD Directory' },
+    { x: -124.5, f: 3, z: 14.5, rotY: -0.35, label: '2F Old Wing West ONECARD Directory' },
+    { x: -23.5, f: 2, z: -5.8, rotY: Math.PI / 2, label: '1F Promenade ONECARD Directory' },
+    { x: -46.5, f: 2, z: 14.8, rotY: Math.PI, label: '1F Old Wing Centre Court ONECARD Directory' },
+    { x: 125.0, f: 3, z: -16.8, rotY: 0, label: '2F Oval North ONECARD Directory' }
+  ];
+
+  for (const t of oneCardTotems) {
+    const fy = FLOORS[t.f].y;
+    const tg = new THREE.Group();
+    tg.position.set(t.x, fy, t.z);
+    tg.rotation.y = t.rotY;
+
+    const base = new THREE.Mesh(totemBaseGeo, darkMetalMat);
+    base.position.y = 0.04;
+    const body = new THREE.Mesh(totemBodyGeo, darkMetalMat);
+    body.position.y = 1.12;
+    const scrF = new THREE.Mesh(totemScreenGeo, oneCardScreenMat);
+    scrF.position.set(0, 1.22, 0.115);
+    const scrB = new THREE.Mesh(totemScreenGeo, oneCardScreenMat);
+    scrB.position.set(0, 1.22, -0.115);
+    scrB.rotation.y = Math.PI;
+    const neck = new THREE.Mesh(unitRodGeo, chromeMat);
+    neck.scale.set(2.2, 0.18, 2.2);
+    neck.position.y = 2.24;
+    const cube = new THREE.Mesh(topperCubeGeo, topperCubeMats);
+    cube.position.y = 2.52;
+
+    tg.add(base, body, scrF, scrB, neck, cube);
+    group.add(tg);
+
+    interactables.push({
+      id: `fid-totem-${t.x}-${t.f}`,
+      position: new THREE.Vector3(t.x, fy + 1.3, t.z),
+      radius: 4.5,
+      prompt: `[E] Open ${t.label} & Fast-Travel Map`,
+      actionType: 'open-directory'
+    });
+  }
+
+  // 6B. Slim Brushed-Chrome / Silver-Framed Digital Totems (exact Photo 6!)
+  const silverTotems = [
+    { x: 152.0, f: 2, z: -15.5, rotY: -0.3, label: '1F Oval East Digital Directory' },
+    { x: 138.0, f: 3, z: 16.5, rotY: Math.PI, label: '2F Oval South Digital Directory' },
+    { x: 85.0, f: 2, z: 12.8, rotY: Math.PI, label: '1F Highstreet Digital Directory' },
+    { x: -46.0, f: 3, z: -14.8, rotY: 0, label: '2F Old Wing East Digital Directory' }
+  ];
+
+  for (const st of silverTotems) {
+    const fy = FLOORS[st.f].y;
+    const tg = new THREE.Group();
+    tg.position.set(st.x, fy, st.z);
+    tg.rotation.y = st.rotY;
+
+    const base = new THREE.Mesh(totemBaseGeo, chromeMat);
+    base.position.y = 0.04;
+    const body = new THREE.Mesh(totemBodyGeo, chromeMat);
+    body.position.y = 1.12;
+    const scrF = new THREE.Mesh(totemScreenGeo, ovalSilverScreenMat);
+    scrF.position.set(0, 1.22, 0.115);
+    const scrB = new THREE.Mesh(totemScreenGeo, ovalSilverScreenMat);
+    scrB.position.set(0, 1.22, -0.115);
+    scrB.rotation.y = Math.PI;
+
+    tg.add(base, body, scrF, scrB);
+    group.add(tg);
+
+    interactables.push({
+      id: `fid-silver-${st.x}-${st.f}`,
+      position: new THREE.Vector3(st.x, fy + 1.3, st.z),
+      radius: 4.5,
+      prompt: `[E] Open ${st.label} & Fast-Travel Map`,
+      actionType: 'open-directory'
+    });
+  }
+
+  // 6C. Freestanding Brushed-Steel Promo Poster Stands ("SPORTS & PLAY" + "The SECRET GARDEN Trail")
+  const posterStands = [
+    { x: 153.6, f: 2, z: -15.0, rotY: -0.3, mat: sportsPlayMat }, // Right beside 1F Oval silver totem (Photo 6!)
+    { x: -48.2, f: 2, z: 14.8, rotY: Math.PI, mat: secretGardenMat } // 1F Old Wing Centre Court (seg-04)
+  ];
+  for (const ps of posterStands) {
+    const fy = FLOORS[ps.f].y;
+    const pg = new THREE.Group();
+    pg.position.set(ps.x, fy, ps.z);
+    pg.rotation.y = ps.rotY;
+    const base = new THREE.Mesh(totemBaseGeo, chromeMat);
+    base.scale.set(0.85, 1, 0.85);
+    base.position.y = 0.04;
+    const body = new THREE.Mesh(posterBodyGeo, chromeMat);
+    body.position.y = 0.94;
+    const faceF = new THREE.Mesh(posterFaceGeo, ps.mat);
+    faceF.position.set(0, 1.0, 0.064);
+    const faceB = new THREE.Mesh(posterFaceGeo, ps.mat);
+    faceB.position.set(0, 1.0, -0.064);
+    faceB.rotation.y = Math.PI;
+    pg.add(base, body, faceF, faceB);
+    group.add(pg);
+  }
+
+  // ==========================================================================
+  // 7. ARCHITECTURAL WALL DIRECTIONAL PLAQUES & MRT WELCOME HEADER
+  // ==========================================================================
+  const wallPlaques = [
+    { x: 13.8, f: 2, z: -12.6, yOff: 2.35, rotY: Math.PI / 2, variant: 'rf-1f' },
+    { x: -131.2, f: 2, z: 15.2, yOff: 2.35, rotY: -Math.PI / 2, variant: 'estreet-1ue' },
+    { x: -29.4, f: 3, z: -15.2, yOff: 2.35, rotY: -Math.PI / 2, variant: 'first-ave' },
+    { x: -131.2, f: 3, z: -14.8, yOff: 2.35, rotY: -Math.PI / 2, variant: 'pjpac-stack' },
+    { x: -64.0, f: 1, z: 21.8, yOff: 2.35, rotY: Math.PI, variant: 'water-police' },
+    { x: -182.2, f: 1, z: 0.0, yOff: 4.35, rotY: Math.PI / 2, variant: 'mrt-welcome', scaleX: 2.6, scaleY: 1.55 }
+  ];
+
+  for (const wp of wallPlaques) {
+    const pMat = makeSignFaceMat(createWallPlaqueTexture(wp.variant), 0.24);
+    const mesh = new THREE.Mesh(
+      wallPlaqueGeo,
+      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, pMat, pMat]
+    );
+    mesh.position.set(wp.x, FLOORS[wp.f].y + wp.yOff, wp.z);
+    mesh.rotation.y = wp.rotY;
+    if (wp.scaleX || wp.scaleY) {
+      mesh.scale.set(wp.scaleX || 1, wp.scaleY || 1, 1);
+    }
+    group.add(mesh);
+  }
+
+  // Ensure zero shadow-casting overhead on decorative signage meshes (locked 60 FPS)
+  group.traverse((obj) => {
+    if (obj.isMesh) {
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+    }
+  });
+
+  return { group };
+}
