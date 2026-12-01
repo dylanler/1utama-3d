@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import {
+  brandStyleOverrides,
+  getFidelityFasciaPainter,
+  getFidelityBackwallPainter,
+  getFidelityKioskSignPainter
+} from './fidelity/index.js';
 
 let maxAniso = 4;
 export function setTextureAnisotropy(renderer) {
@@ -2131,7 +2137,28 @@ function drawRoundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+const kioskFidelityCache = new Map();
 export function createKioskSignTexture(kiosk) {
+  const fidelityKiosk = getFidelityKioskSignPainter(kiosk);
+  if (fidelityKiosk) {
+    if (kioskFidelityCache.has(fidelityKiosk.key)) {
+      return kioskFidelityCache.get(fidelityKiosk.key);
+    }
+    const fCanvas = document.createElement('canvas');
+    fCanvas.width = 512;
+    fCanvas.height = 128;
+    const fCtx = fCanvas.getContext('2d');
+    try {
+      if (fidelityKiosk.painter(fCtx, fCanvas.width, fCanvas.height, kiosk) === true) {
+        const tex = finalizeTexture(fCanvas, { srgb: true });
+        kioskFidelityCache.set(fidelityKiosk.key, tex);
+        return tex;
+      }
+    } catch (err) {
+      console.warn(`[Fidelity:graphics] Kiosk sign painter "${fidelityKiosk.key}" failed:`, err);
+    }
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
@@ -2905,6 +2932,42 @@ export function getStoreBrandProfile(store) {
   const uName = (store.name || '').toUpperCase();
   const st = store.style || 'fashion';
   const FONTS = BRAND_FONTS;
+  const cleanTitle = (store.name || '').replace(/\s*\([^)]*\)/g, '').trim();
+
+  // Check additive fidelity brandStyleOverrides BEFORE built-in defaults
+  for (const rule of brandStyleOverrides) {
+    if (!rule) continue;
+    let matched = false;
+    if (rule.match instanceof RegExp) {
+      matched = rule.match.test(uName);
+    } else if (typeof rule.match === 'function') {
+      matched = Boolean(rule.match(store, uName));
+    } else if (typeof rule.match === 'string') {
+      matched = store.id === rule.match || store.lot === rule.match || uName.includes(rule.match.toUpperCase());
+    }
+    if (matched) {
+      return {
+        ...rule,
+        facadeType: rule.facadeType || 'luxury-fashion',
+        fasciaH: rule.fasciaH || 1.26,
+        materialStyle: rule.materialStyle || 'custom-brand',
+        fontFamily: rule.fontFamily || FONTS[rule.font] || FONTS.geometric,
+        weight: rule.weight || '700',
+        italic: Boolean(rule.italic),
+        tracking: rule.tracking ?? 8,
+        displayTitle: rule.displayTitle || rule.title || cleanTitle,
+        subTag: rule.subTag || '',
+        brandKey: rule.brandKey || `fidelity-${(store.lot || '1u').toLowerCase()}`,
+        emblem: rule.emblem || 'geo-bar',
+        bg: rule.bg || store.brandBg || '#18181b',
+        bg2: rule.bg2 || rule.bg || store.brandBg || '#0f1014',
+        fg: rule.fg || store.brandFg || '#ffffff',
+        accent: rule.accent || store.accent || '#d4af37',
+        isLight: Boolean(rule.isLight),
+        interiorKey: rule.interiorKey || ''
+      };
+    }
+  }
 
   if (uName.includes('MR. D.I.Y') || uName.includes('MR.D.I.Y') || uName.includes('MR DIY')) {
     return { facadeType: 'open-market', fasciaH: 1.42, materialStyle: 'mrdiy-black-yellow', fontFamily: FONTS.geometric, weight: '800', italic: false, tracking: 4, displayTitle: 'MR.D.I.Y.', brandKey: 'mr-diy', isLight: false };
@@ -3125,9 +3188,6 @@ export function getStoreBrandProfile(store) {
     return { facadeType: 'cafe-patisserie', fasciaH: 1.26, materialStyle: 'warm-cream-plaster', fontFamily: FONTS.classicSerif, weight: '600', italic: true, tracking: 4, displayTitle: 'Châteraisé', brandKey: 'chateraise', isLight: true };
   }
 
-  // Clean brand-name normalization for multi-tenant slots (strip ugly parenthetical directory tags!)
-  const cleanTitle = (store.name || '').replace(/\s*\([^)]*\)/g, '').trim();
-
   // Match against 100%-coverage STORE_BRAND_STYLES registry (every real 1U tenant across LG..5F!)
   for (const rule of STORE_BRAND_STYLES) {
     if (rule.match.test(uName)) {
@@ -3207,6 +3267,25 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
   ctxE.scale(outW / w, outH / h);
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, w, h);
+
+  const fidelityFascia = getFidelityFasciaPainter(store, prof);
+  if (fidelityFascia) {
+    try {
+      if (fidelityFascia.painter(ctx, w, h, store, prof, ctxE) === true) {
+        const out = {
+          map: finalizeTexture(cA, { srgb: true }),
+          emissiveMap: finalizeTexture(cE, { srgb: true })
+        };
+        fasciaCache.set(store.id, out);
+        return out;
+      }
+    } catch (err) {
+      console.warn(`[Fidelity:graphics] Fascia painter "${fidelityFascia.key}" failed:`, err);
+    }
+    ctx.clearRect(0, 0, w, h);
+    ctxE.fillStyle = '#000000';
+    ctxE.fillRect(0, 0, w, h);
+  }
 
   let fgCol = '#f8fafc';
   let emissiveTextCol = '#ffffff';
@@ -6771,6 +6850,28 @@ export function createStoreInteriorBackwallTexture(store) {
   const uName = (store.name || '').toUpperCase();
   const prof = getStoreBrandProfile(store);
   const st = store.style || 'fashion';
+
+  const fidelityBackwall = getFidelityBackwallPainter(store, prof);
+  if (fidelityBackwall) {
+    const fKey = `fidelity-bw:${fidelityBackwall.key}`;
+    if (interiorBackCache.has(fKey)) return interiorBackCache.get(fKey);
+    const fCanvas = document.createElement('canvas');
+    fCanvas.width = 512;
+    fCanvas.height = 256;
+    const fCtx = fCanvas.getContext('2d');
+    fCtx.scale(0.5, 0.5);
+    try {
+      if (fidelityBackwall.painter(fCtx, 1024, 512, store, prof) === true) {
+        const tex = finalizeTexture(fCanvas, { srgb: true });
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        interiorBackCache.set(fKey, tex);
+        return tex;
+      }
+    } catch (err) {
+      console.warn(`[Fidelity:graphics] Backwall painter "${fidelityBackwall.key}" failed:`, err);
+    }
+  }
 
   let key = prof.isLight ? 'int-apparel-light' : 'int-apparel-dark';
   if (uName.includes('JAYA GROCER') || uName.includes('AEON')) key = 'int-jaya-grocer';

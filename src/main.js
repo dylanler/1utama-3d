@@ -14,8 +14,10 @@ import {
   KIOSKS,
   LANDMARKS,
   ESCALATOR_BANKS,
+  ELEVATORS,
   LEVEL_VERIFICATION_SHOTS,
-  getZoneInfo
+  getZoneInfo,
+  isWalkableOnFloor
 } from './data/mallLayout.js';
 import { setTextureAnisotropy } from './graphics/proceduralTextures.js';
 import {
@@ -24,9 +26,10 @@ import {
   AAAPostProcessShader
 } from './graphics/shaders.js';
 import { buildVFXSystem } from './graphics/vfxSystem.js';
-import { buildMallArchitecture } from './world/mallArchitecture.js';
+import { buildMallArchitecture, batchStaticMeshesByMaterial } from './world/mallArchitecture.js';
 import { buildTraversalSystems } from './world/traversalSystems.js';
 import { buildIconicAttractions } from './world/iconicAttractions.js';
+import { buildWorldFidelityModules } from './world/fidelity/index.js';
 import { buildCrowdSystem } from './world/crowdSystem.js';
 import { preloadRealisticHumans } from './world/humanRig.js';
 import { PlayerController } from './systems/playerController.js';
@@ -440,6 +443,23 @@ const traversal = buildTraversalSystems(scene, interactables, (lift) => {
 setBootProgress(76, 'Crafting The Rainforest, Rainbow Bridge & 1 Utama E...');
 await yieldFrame();
 const attractions = buildIconicAttractions(scene, interactables);
+const fidelity = buildWorldFidelityModules({
+  THREE,
+  scene,
+  interactables,
+  architecture,
+  traversal,
+  attractions,
+  batchStaticMeshesByMaterial,
+  FLOORS,
+  BOUNDS,
+  STORES,
+  KIOSKS,
+  MALL_FACILITIES,
+  LANDMARKS,
+  ESCALATOR_BANKS,
+  ELEVATORS
+});
 
 // Stream the hero Ferrari 458 Italia Draco GLB asynchronously in the background (NEVER blocks Frame 1!)
 if (attractions.ferrariReady && typeof attractions.ferrariReady.then === 'function') {
@@ -454,6 +474,7 @@ const vfx = buildVFXSystem(scene);
 
 player = new PlayerController(camera, renderer.domElement, traversal, attractions);
 architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
+fidelity.setActiveFloor(player.floorIndex);
 
 // ============================================================================
 // 3. TIME OF DAY & MALAYSIAN TROPICAL MONSOON CONTROLLER
@@ -1048,8 +1069,36 @@ function renderDirectoryContent() {
         tx = s.x - 6.8;
         tyaw = -Math.PI / 2;
       } else {
-        tz = s.z + 5.2;
-        tyaw = 0;
+        const isSafeStand = (cx, cz) => {
+          const r = 0.35;
+          return (
+            isWalkableOnFloor(s.floor, cx, cz) &&
+            isWalkableOnFloor(s.floor, cx + r, cz) &&
+            isWalkableOnFloor(s.floor, cx - r, cz) &&
+            isWalkableOnFloor(s.floor, cx, cz + r) &&
+            isWalkableOnFloor(s.floor, cx, cz - r)
+          );
+        };
+        const candidates = [
+          [0, 5.2, 0],
+          [0, -5.2, Math.PI],
+          [5.2, 0, Math.PI / 2],
+          [-5.2, 0, -Math.PI / 2],
+          [0, 3.2, 0],
+          [0, -3.2, Math.PI],
+          [3.2, 0, Math.PI / 2],
+          [-3.2, 0, -Math.PI / 2]
+        ];
+        const chosen = candidates.find(([dx, dz]) => isSafeStand(s.x + dx, s.z + dz));
+        if (chosen) {
+          tx = s.x + chosen[0];
+          tz = s.z + chosen[1];
+          tyaw = chosen[2];
+        } else {
+          tx = s.x;
+          tz = s.z;
+          tyaw = 0;
+        }
       }
       closeDirectoryModal();
       closeIntroOverlay();
@@ -1533,6 +1582,7 @@ window.__1UTAMA__ = {
     zoneEl.textContent = zNow.zone;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(levelIndex, qualityPreset.reflections, true, camera.position);
+    fidelity.setActiveFloor(levelIndex);
     const clearDist = opts.clearance ?? 5.8;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1583,6 +1633,7 @@ window.__1UTAMA__ = {
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(k.floor, qualityPreset.reflections, true, camera.position);
+    fidelity.setActiveFloor(k.floor);
     const clearDist = opts.clearance ?? 10.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1679,6 +1730,7 @@ window.__1UTAMA__ = {
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(st.floor, qualityPreset.reflections, true, camera.position);
+    fidelity.setActiveFloor(st.floor);
     const clearDist = opts.clearance ?? 13.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1732,6 +1784,7 @@ window.__1UTAMA__ = {
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(fac.floor, qualityPreset.reflections, true, camera.position);
+    fidelity.setActiveFloor(fac.floor);
     const clearDist = opts.clearance ?? 12.0;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1767,6 +1820,7 @@ window.__1UTAMA__ = {
 
         player.teleportTo(lvl, s.x, s.z, s.yaw, s.pitch ?? -0.02);
         architecture.setActiveFloor(lvl, qualityPreset.reflections, true, camera.position);
+        fidelity.setActiveFloor(lvl);
 
         if (s.id === 'LG-01') attractions.triggerSurfTrick();
         if (s.id === 'LG-07') attractions.triggerKoiFeeding(globalElapsed);
@@ -1777,6 +1831,7 @@ window.__1UTAMA__ = {
 
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         attractions.update(0.08, globalElapsed + 0.35, player.footPos);
+        fidelity.update(0.08, globalElapsed + 0.35, player.footPos);
         if (crowd) {
           crowd.update(0.08, globalElapsed + 0.35);
           crowd.enforceCameraClearance(camera.position, 4.6);
@@ -1851,8 +1906,10 @@ function animate(now) {
   player.update(dt, globalElapsed);
   syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, false, player.floorIndex);
   architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, false, camera.position);
+  fidelity.setActiveFloor(player.floorIndex);
   architecture.update(globalElapsed);
   attractions.update(dt, globalElapsed, player.footPos);
+  fidelity.update(dt, globalElapsed, player.footPos);
   if (crowd) {
     crowd.update(dt, globalElapsed, camera.position, player.floorIndex);
     if (photoMode) crowd.enforceCameraClearance(camera.position, 6.2);
