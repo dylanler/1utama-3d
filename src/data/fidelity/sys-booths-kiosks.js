@@ -1,0 +1,161 @@
+// ============================================================================
+// Stage 3 Fidelity Data Module: sys-booths-kiosks
+// Photo-matched 2025 walkthrough metadata patches for existing concourse KIOSKS.
+// New concourse booths, kiosks & atrium setups are built directly in
+// src/world/fidelity/sys-booths-kiosks.js (with full custom 3D + interactables)
+// so they never fall through to mallArchitecture's generic newsplus branch.
+// ============================================================================
+
+export const kioskPatches = [
+  // LG
+  {
+    match: { id: 'k-bungkus' },
+    patch: {
+      name: 'BUNGKUS KAW KAW • COCONUT SHAKE',
+      sub: 'Cham, Nasi Lemak & Coconut Shake • Old Wing West Void',
+      color: '#2c3a24',
+      accent: '#fde047'
+    }
+  },
+
+  // GF (G)
+  {
+    match: { id: 'k-photoism' },
+    patch: {
+      name: 'PHOTOISM',
+      sub: 'Korean 4-Cut Self-Photo Studio • Ivy & Fairy-Light Trim',
+      color: '#18181b',
+      accent: '#f8fafc'
+    }
+  },
+  {
+    match: { id: 'k-popmart-robo' },
+    patch: {
+      name: 'POP MART ROBO SHOP',
+      sub: 'Blind-Box Vending & Undulating Rainbow Ribbon Wall • Near Mixue',
+      color: '#facc15',
+      accent: '#111827'
+    }
+  },
+  {
+    match: { id: 'k-cinnabon' },
+    patch: {
+      name: 'CINNABON • WHITTARD OF CHELSEA',
+      sub: 'Bake & Brew Cinnamon Rolls & 1886 Heritage Tea • Opposite Tomei',
+      color: '#1a2b56',
+      accent: '#fde68a'
+    }
+  },
+  {
+    match: { id: 'k-nadeje' },
+    patch: {
+      name: 'NADEJE PATISSERIE',
+      sub: 'Melaka Mille Crêpe & Crimson Velvet Seating Lounge • Opposite AEON',
+      color: '#25267a',
+      accent: '#c8a64c'
+    }
+  },
+  {
+    match: { id: 'k-luxe-pop' },
+    patch: {
+      name: 'BELL & ROSS • TOM FORD • REPLICA',
+      sub: 'LUXE G Luxury Watch & Fragrance Pavilions + Pebble Seating',
+      color: '#111318',
+      accent: '#d4af37'
+    }
+  },
+
+  // 1F (F)
+  {
+    match: { id: 'k-memori' },
+    patch: {
+      name: 'MEMORI 추억',
+      sub: 'Korean 4-Cut Self-Photo Booth & Hollywood Vanity Mirror • 1UE Link',
+      color: '#6d5fa8',
+      accent: '#f472b6'
+    }
+  },
+  {
+    match: { id: 'k-boost' },
+    patch: {
+      name: 'BOOST JUICE BARS',
+      sub: 'Love Life Smoothies & Fresh Juices • Outside AEON 1F',
+      color: '#65a30d',
+      accent: '#bef264'
+    }
+  },
+  {
+    match: { id: 'k-baskin' },
+    patch: {
+      name: 'BASKIN-ROBBINS',
+      sub: '31 Handcrafted Flavours • Purple & Pink LED Canopy • 1F Promenade',
+      color: '#6b21a8',
+      accent: '#ec4899'
+    }
+  },
+  {
+    match: { id: 'k-ogawa' },
+    patch: {
+      name: 'OGAWA WELLNESS PAVILION',
+      sub: 'Massage Chair Showcase Island • 1F Promenade Center',
+      color: '#27272a',
+      accent: '#dc2626'
+    }
+  },
+  {
+    match: { id: 'k-havaianas' },
+    patch: {
+      name: 'HAVAIANAS • LiHO TEA',
+      sub: 'Terracotta-Red Flip-Flop Pavilion & White Perforated Tea Counter',
+      color: '#d84315',
+      accent: '#fef08a'
+    }
+  },
+
+  // 2F (S)
+  {
+    match: { id: 'k-tealive' },
+    patch: {
+      name: 'tealive plus',
+      sub: 'Exclusive Tea Blends • Purple Hexagonal Island & POSITIVITY Sign',
+      color: '#312e81',
+      accent: '#c084fc'
+    }
+  },
+  {
+    match: { id: 'k-mynews2f' },
+    patch: {
+      name: 'HWC COFFEE • SPECIALTY',
+      sub: 'Matte-Black Steel Island • 3 Digital Menu Screens • Opposite Soxworld',
+      color: '#18181b',
+      accent: '#38bdf8'
+    }
+  },
+  {
+    match: { id: 'k-chizu' },
+    patch: {
+      name: 'CHIZU チズ',
+      sub: 'No. 1 Cheese Tea in Malaysia • Morning Deal 30% Off • 2F Promenade',
+      color: '#9a7b56',
+      accent: '#2dd4bf'
+    }
+  },
+  {
+    match: { id: 'k-samsung' },
+    patch: {
+      name: 'SAMSUNG EXPERIENCE',
+      sub: 'Galaxy S25 Ultra • Galaxy AI • SK2A 2F Promenade',
+      color: '#0f172a',
+      accent: '#38bdf8'
+    }
+  },
+  {
+    match: { id: 'k-pokedots' },
+    patch: {
+      name: 'pokédots.',
+      sub: 'Hot-Pink Concourse Island • 2F Promenade East',
+      color: '#ec1878',
+      accent: '#fce7f3'
+    }
+  }
+];
