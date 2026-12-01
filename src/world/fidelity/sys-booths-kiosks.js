@@ -222,10 +222,11 @@ export function build(ctx) {
     const hasExisting = interactables.some((item) => {
       if (!item || item.actionType !== 'visit-kiosk' || !item.kiosk) return false;
       if (item.kiosk.floor !== floorIdx) return false;
-      if (lotKey && typeof item.kiosk.lot === 'string' && item.kiosk.lot.trim().toUpperCase() === lotKey) {
-        return true;
-      }
-      return Math.hypot((item.kiosk.x ?? 0) - x, (item.kiosk.z ?? 0) - z) < 5.5;
+      const dist = Math.hypot((item.kiosk.x ?? 0) - x, (item.kiosk.z ?? 0) - z);
+      const sameLot = Boolean(
+        lotKey && typeof item.kiosk.lot === 'string' && item.kiosk.lot.trim().toUpperCase() === lotKey
+      );
+      return (sameLot && dist < 5.5) || dist < 1.5;
     });
     if (hasExisting) return;
     interactables.push({
