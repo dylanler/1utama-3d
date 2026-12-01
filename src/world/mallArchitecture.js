@@ -9509,7 +9509,7 @@ export function buildMallArchitecture(scene, interactables) {
       header.position.set(0, 2.72, -0.68);
       kg.add(base, oBand, chiller, chGlass, header);
       addStaff(0.75, -0.10, '#ea580c');
-    } else {
+    } else if (k.id === 'k-newsplus') {
       // 13. Photo-matched EK5 NEWSPLUS: Open cinema snacks & grab-and-go newsstand w/ glowing red/white newsplus sign, tiered snack racks & cold drink chiller (ZERO espresso machine!)
       const base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.94, 2.2), satinWhiteMat);
       base.position.y = 0.47;
@@ -9536,6 +9536,25 @@ export function buildMallArchitecture(scene, interactables) {
       header.position.set(0, 2.68, 0.0);
       kg.add(base, redBand, chiller, chGlow, header);
       addStaff(0.15, 0.22, '#dc2626');
+    } else {
+      // Generic branded mall kiosk for additive fidelity kiosks — honors custom k.color, k.accent & signFace
+      const bodyMat = new THREE.MeshStandardMaterial({ color: k.color || '#1e293b', roughness: 0.36, metalness: 0.12 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: k.accent || '#f59e0b', roughness: 0.28, metalness: 0.25 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.98, 2.0), bodyMat);
+      base.position.y = 0.49;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.08, 2.12), cafeMarbleMat);
+      top.position.y = 1.02;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(3.86, 0.10, 2.06), trimMat);
+      band.position.y = 0.92;
+      for (const px of [-1.72, 1.72]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.68, 0.10), brushedAlumMat);
+        post.position.set(px, 1.34, -0.78);
+        kg.add(post);
+      }
+      const header = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.64, 0.34), [bodyMat, bodyMat, trimMat, kioskSoffitMat, signFace, signFace]);
+      header.position.set(0, 2.68, -0.78);
+      kg.add(base, top, band, header);
+      addStaff(0.0, -0.15, k.color || '#1e293b');
     }
 
     root.add(kg);
