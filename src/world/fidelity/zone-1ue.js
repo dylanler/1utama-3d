@@ -260,73 +260,8 @@ export function build(ctx) {
   // =========================================================================
   {
     const yGF = 6.0;
-    // 8-step cream-tiled staircase ascending gently toward West MRT Pintu B portal (x=-179.4..-182.2, z=-3.6..3.6)
-    const stepGeo = new THREE.BoxGeometry(0.36, 0.14, 6.8);
-    const tactileStripGeo = new THREE.BoxGeometry(0.28, 0.015, 6.8);
-    for (let s = 0; s < 8; s++) {
-      const sx = -179.4 - s * 0.34;
-      const sy = yGF + 0.07 + s * 0.12;
-      addMesh(group, stepGeo, whiteMat, sx, sy, 0.0);
-    }
-    // Yellow tactile warning strip at bottom landing
-    addMesh(group, tactileStripGeo, yellowTactileMat, -178.95, yGF + 0.015, 0.0);
-
-    // Twin stainless tubular handrails + center divider rail
-    const railPostGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.96, 8);
-    const railBarGeo = new THREE.CylinderGeometry(0.032, 0.032, 3.15, 8);
-    for (const rz of [-3.3, 0.0, 3.3]) {
-      addMesh(group, railPostGeo, steelMat, -179.4, yGF + 0.55, rz);
-      addMesh(group, railPostGeo, steelMat, -181.9, yGF + 1.42, rz);
-      addMesh(group, railBarGeo, steelMat, -180.65, yGF + 1.48, rz, 0, 0, Math.PI / 2 - 0.33);
-    }
-
-    // Twin glowing green KELUAR exit signs above MRT stairs
-    const keluarGeo = new THREE.BoxGeometry(0.12, 0.34, 1.35);
-    addMesh(group, keluarGeo, [keluarMat, keluarMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat], -181.8, yGF + 4.35, -2.2);
-    addMesh(group, keluarGeo, [keluarMat, keluarMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat], -181.8, yGF + 4.35, 2.2);
-
-    // Full-wall Orange-Gold "1 UTAMA SHOPPING CENTRE" Welcome Mural flanking MRT portal (verified 02:01:39)
-    const muralTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, '#eab308');
-      g.addColorStop(1, '#ea580c');
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#ffffff';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.font = '900 42px "Inter", Arial, sans-serif';
-      c.fillText('1 UTAMA', w * 0.5, h * 0.28);
-      c.font = '800 24px Arial, sans-serif';
-      c.fillText('SHOPPING CENTRE  •  IT’S ALL IN ONE', w * 0.5, h * 0.48);
-      c.fillStyle = '#18181b';
-      c.fillRect(36, h * 0.64, w - 72, 54);
-      c.fillStyle = '#fef08a';
-      c.font = '700 18px Arial, sans-serif';
-      c.fillText('← ONE WORLD HOTEL  •  WINDLAB  •  FLOWRIDER  •  1PAY', w * 0.5, h * 0.64 + 27);
-    });
-    const muralGeo = new THREE.PlaneGeometry(5.6, 2.8);
-    addMesh(group, muralGeo, new THREE.MeshStandardMaterial({ map: muralTex, roughness: 0.35 }), -182.35, yGF + 2.2, -7.8, 0, Math.PI / 2);
-
-    // MRT Bandar Utama Station striped geometric wall art & fare-gate silhouette inside glass portal
-    const mrtArtTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
-      c.fillStyle = '#1e293b';
-      c.fillRect(0, 0, w, h);
-      const stripes = ['#38bdf8', '#2563eb', '#facc15', '#ef4444'];
-      for (let i = 0; i < 4; i++) {
-        c.fillStyle = stripes[i];
-        c.fillRect(0, i * 10, w, 6);
-      }
-      c.fillStyle = '#ffffff';
-      c.font = '900 38px "Inter", Arial, sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText('BANDAR UTAMA STATION', w * 0.5, h * 0.58);
-      c.font = '700 16px Arial, sans-serif';
-      c.fillStyle = '#38bdf8';
-      c.fillText('SBK09 KAJANG LINE  •  PLATFORM 1 & 2  •  PINTU B', w * 0.5, h * 0.86);
-    });
-    addMesh(group, new THREE.PlaneGeometry(7.2, 1.8), new THREE.MeshBasicMaterial({ map: mrtArtTex }), -182.65, yGF + 3.1, 0.0, 0, Math.PI / 2);
+    // Note: MRT Pintu B 8-step staircase, KELUAR signs, welcome murals & station wall art
+    // are rendered by sys-outdoor-views.js to avoid duplicate overlapping geometry.
 
     // Security / Concierge Podium Desk beside Pasar Eatai & MRT stairs (verified 02:02:03)
     const deskBase = new THREE.BoxGeometry(0.75, 1.02, 1.45);
