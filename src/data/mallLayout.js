@@ -2,6 +2,7 @@
 // 1 UTAMA SHOPPING CENTRE (BANDAR UTAMA, PETALING JAYA) — VERIFIED 2025–2026
 // MASTER ARCHITECTURAL LAYOUT, LOT NUMBERING & 160+ WALL-TO-WALL TENANTS
 // ============================================================================
+import { applyDataFidelityPatches } from './fidelity/index.js';
 
 export const FLOORS = [
   {
@@ -1181,3 +1182,5 @@ export const LEVEL_VERIFICATION_SHOTS = {
     aimShot('UR-10', 'Eastern Horizon: KLCC Twin Towers & Merdeka 118 Vista', 162.5, -2.5, 420.0, 4.0, 0.13)
   ]
 };
+
+applyDataFidelityPatches({ STORES, KIOSKS, MALL_FACILITIES, LANDMARKS });

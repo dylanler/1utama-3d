@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { collapseStaticMeshes } from './batchUtils.js';
+import { getFidelityExternalShowcaseLots } from './fidelity/index.js';
 import { createSculptedHumanRig } from './humanRig.js';
 import {
   FLOORS,
@@ -2563,7 +2564,8 @@ export function buildMallArchitecture(scene, interactables) {
   // Skip duplicate interior furniture inside showcase lots populated by iconicAttractions.js (while keeping clean storefront fascia, glass portals & room shell!)
   const ICONIC_EXTERNAL_SHOWCASE_LOTS = new Set([
     'S319A', 'G311-G312', 'F337-F338', 'S309-S310', 'P289',
-    'F618', 'S603-S610', 'S606', 'F602-F603', 'S601', 'F625', 'S101', 'S140', 'S305A', 'S306-S308'
+    'F618', 'S603-S610', 'S606', 'F602-F603', 'S601', 'F625', 'S101', 'S140', 'S305A', 'S306-S308',
+    ...getFidelityExternalShowcaseLots()
   ]);
 
   for (const store of STORES) {
