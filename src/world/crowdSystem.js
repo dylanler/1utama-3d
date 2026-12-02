@@ -235,15 +235,18 @@ export function buildCrowdSystem(scene) {
   }
 
   let animFrame = 0;
+  const _totalLenVec = new THREE.Vector2();
+  const MAX_VISIBLE_SHOPPERS = 14;
+  const MAX_VISIBLE_AMBIENT = 6;
   function update(dt, elapsed, camPos, playerFloor = 1) {
     animFrame++;
     const safeDt = Math.min(dt, 0.05);
-    const totalLenVec = new THREE.Vector2();
     const cx = camPos ? camPos.x : 0;
     const cz = camPos ? camPos.z : 0;
+    let visibleShoppers = 0;
     for (let i = 0; i < shoppers.length; i++) {
       const s = shoppers[i];
-      const dist = totalLenVec.set(s.x2 - s.x1, s.z2 - s.z1).length() || 1;
+      const dist = _totalLenVec.set(s.x2 - s.x1, s.z2 - s.z1).length() || 1;
       s.t += (s.dir * s.speed * safeDt) / dist;
       if (s.t >= 1) {
         s.t = 1;
@@ -263,31 +266,43 @@ export function buildCrowdSystem(scene) {
         const dz = nz - cz;
         manhattan = Math.abs(dx) + Math.abs(dz);
         const floorDiff = Math.abs(s.floor - playerFloor);
-        const isVis = dx * dx + dz * dz >= 17.64 && manhattan <= 46 && (floorDiff === 0 || (floorDiff === 1 && manhattan <= 26));
+        const withinRange =
+          dx * dx + dz * dz >= 17.64 &&
+          manhattan <= 34 &&
+          (floorDiff === 0 || (floorDiff === 1 && manhattan <= 18));
+        const isVis = withinRange && visibleShoppers < MAX_VISIBLE_SHOPPERS;
         s.group.visible = isVis;
         if (!isVis) continue;
+        visibleShoppers++;
       }
 
       s.group.rotation.y = Math.atan2((s.x2 - s.x1) * s.dir, (s.z2 - s.z1) * s.dir);
       if (s.mixer) {
-        // Sync Mixamo stride speed to ground travel speed so feet NEVER skate!
-        // Throttle distant shoppers > 24m to every 2nd frame for locked 60 FPS!
-        if (manhattan <= 24 || (animFrame + i) % 2 === 0) {
-          const stepDt = manhattan <= 24 ? safeDt : safeDt * 2.0;
-          s.mixer.update(stepDt * (s.speed * 0.88));
+        // Throttle distant skinned NPCs for locked 60 FPS
+        const stride = manhattan <= 16 ? 1 : manhattan <= 24 ? 2 : 3;
+        if (stride === 1 || (animFrame + i) % stride === 0) {
+          s.mixer.update(safeDt * stride * (s.speed * 0.88));
         }
       }
     }
 
     if (camPos) {
+      let visibleAmb = 0;
       for (let i = 0; i < ambientMeshes.length; i++) {
         const av = ambientMeshes[i];
         const manhattan = Math.abs(av.group.position.x - cx) + Math.abs(av.group.position.z - cz);
         const floorDiff = Math.abs(av.floor - playerFloor);
-        const isVis = manhattan <= 50 && (floorDiff === 0 || (floorDiff === 1 && manhattan <= 28));
+        const withinRange = manhattan <= 36 && (floorDiff === 0 || (floorDiff === 1 && manhattan <= 18));
+        const isVis = withinRange && visibleAmb < MAX_VISIBLE_AMBIENT;
         av.group.visible = isVis;
-        if (isVis && av.mixer && (manhattan <= 22 || (animFrame + i) % 2 === 0)) {
-          av.mixer.update(manhattan <= 22 ? safeDt : safeDt * 2.0);
+        if (isVis) {
+          visibleAmb++;
+          if (av.mixer) {
+            const stride = manhattan <= 16 ? 1 : 2;
+            if (stride === 1 || (animFrame + i) % stride === 0) {
+              av.mixer.update(safeDt * stride);
+            }
+          }
         }
       }
     }
@@ -295,13 +310,19 @@ export function buildCrowdSystem(scene) {
 
   // Prevents ANY NPC from photobombing close to the lens during QA inspection!
   function enforceCameraClearance(camPos, minDist = 4.6) {
+    let visS = 0;
     for (const s of shoppers) {
       const d = s.group.position.distanceTo(camPos);
-      s.group.visible = d >= minDist && d <= 98;
+      const ok = d >= minDist && d <= 42 && visS < MAX_VISIBLE_SHOPPERS;
+      s.group.visible = ok;
+      if (ok) visS++;
     }
+    let visA = 0;
     for (const av of ambientMeshes) {
       const d = av.group.position.distanceTo(camPos);
-      av.group.visible = d >= minDist && d <= 98;
+      const ok = d >= minDist && d <= 42 && visA < MAX_VISIBLE_AMBIENT;
+      av.group.visible = ok;
+      if (ok) visA++;
     }
   }
 

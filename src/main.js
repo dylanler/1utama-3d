@@ -133,7 +133,8 @@ import { MallAudioEngine } from './systems/audioEngine.js';
     {
       id: 'high',
       label: 'High (60 FPS)',
-      maxPixelRatio: 1.25,
+      maxPixelRatio: 1.0,
+      shadowMapSize: 1024,
       useComposer: false,
       shadows: true,
       reflections: false
@@ -142,6 +143,7 @@ import { MallAudioEngine } from './systems/audioEngine.js';
       id: 'ultra',
       label: 'Cinematic Ultra',
       maxPixelRatio: 1.35,
+      shadowMapSize: 2048,
       useComposer: true,
       shadows: true,
       reflections: true
@@ -149,7 +151,8 @@ import { MallAudioEngine } from './systems/audioEngine.js';
     {
       id: 'performance',
       label: 'Performance',
-      maxPixelRatio: 1.0,
+      maxPixelRatio: 0.85,
+      shadowMapSize: 512,
       useComposer: false,
       shadows: false,
       reflections: false
@@ -160,7 +163,7 @@ import { MallAudioEngine } from './systems/audioEngine.js';
   let qualityPreset = QUALITY_PRESETS[qualityIdx];
   let qualityMode = qualityPreset.id;
   const getTargetPixelRatio = (preset) =>
-    preset.id === 'performance' ? 1.0 : Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio);
+    preset.id === 'performance' ? 0.85 : Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio);
 
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
@@ -174,7 +177,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 // Bake crisp 2K static directional architectural shadows (updated ONLY on weather/floor change or >= 56m move — ZERO walk hitches!)
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = qualityPreset.shadows;
@@ -185,7 +188,7 @@ setTextureAnisotropy(renderer);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2('#c2d4e8', 0.00036);
 
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.12, 920);
+const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.15, 640);
 
 // Custom HDR Architectural Skylight + Warm Boutique IBL Environment (calibrated dynamic range — ZERO whiteout glare!)
 const envTex = createAtriumPMREM(renderer);
@@ -193,7 +196,7 @@ scene.environment = envTex;
 scene.environmentIntensity = 0.60;
 
 const skyMat = createSkyDomeMaterial();
-const skyDome = new THREE.Mesh(new THREE.SphereGeometry(680, 32, 20), skyMat);
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(580, 28, 16), skyMat);
 scene.add(skyDome);
 
 // Warm Malaysian Luxury Daylight Fill + Crisp Directional Sun (bright sunlit 1 Utama ceilings & ivory marble!)
@@ -203,7 +206,7 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight('#ffefd6', 1.78);
 sunLight.position.set(110, 145, -72);
 sunLight.castShadow = qualityPreset.shadows;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(qualityPreset.shadowMapSize || 1024, qualityPreset.shadowMapSize || 1024);
 sunLight.shadow.camera.near = 10;
 sunLight.shadow.camera.far = 420;
 sunLight.shadow.camera.left = -98;
@@ -247,10 +250,18 @@ const courtLights = [
   { x: 86, y: 18, z: 0, color: '#ffd79e', intensity: 17, dist: 74 },     // GF Luxe & Highstreet
   { x: 138, y: 24, z: 0, color: '#ffdc9e', intensity: 24, dist: 96 }     // The Oval Atrium & Parkson Elite
 ];
+const courtPointLights = [];
 for (const cl of courtLights) {
   const pl = new THREE.PointLight(cl.color, cl.intensity, cl.dist, 1.75);
   pl.position.set(cl.x, cl.y, cl.z);
   scene.add(pl);
+  courtPointLights.push({ light: pl, x: cl.x, cutoff: cl.dist + 36 });
+}
+function syncCourtLights(camX) {
+  for (let i = 0; i < courtPointLights.length; i++) {
+    const entry = courtPointLights[i];
+    entry.light.visible = Math.abs(camX - entry.x) <= entry.cutoff;
+  }
 }
 
 // Lazy DepthTexture-Backed HalfFloat EffectComposer (allocated ONLY in Cinematic Ultra mode — ZERO overhead in High 60 FPS!)
@@ -458,7 +469,9 @@ const fidelity = buildWorldFidelityModules({
   MALL_FACILITIES,
   LANDMARKS,
   ESCALATOR_BANKS,
-  ELEVATORS
+  ELEVATORS,
+  initialFloor: 3,
+  eagerAll: false
 });
 
 // Stream the hero Ferrari 458 Italia Draco GLB asynchronously in the background (NEVER blocks Frame 1!)
@@ -474,7 +487,8 @@ const vfx = buildVFXSystem(scene);
 
 player = new PlayerController(camera, renderer.domElement, traversal, attractions);
 architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
-fidelity.setActiveFloor(player.floorIndex);
+attractions.setActiveFloor(player.floorIndex, camera.position, true);
+fidelity.setActiveFloor(player.floorIndex, camera.position, true);
 
 // ============================================================================
 // 3. TIME OF DAY & MALAYSIAN TROPICAL MONSOON CONTROLLER
@@ -1547,6 +1561,35 @@ window.__1UTAMA__ = {
       activeFloor: FLOORS[player.floorIndex] ? FLOORS[player.floorIndex].code : String(player.floorIndex)
     };
   },
+  getSceneBreakdown() {
+    const groups = [
+      ['architecture', architecture?.root],
+      ['traversal', traversal?.root],
+      ['attractions', attractions?.root],
+      ['fidelity', fidelity?.group],
+      ['crowd', crowd?.root]
+    ];
+    const out = {};
+    for (const [label, grp] of groups) {
+      if (!grp) continue;
+      let totalMeshes = 0, visMeshes = 0, totalTris = 0, visTris = 0;
+      const walk = (o, parentVis) => {
+        const v = parentVis && o.visible;
+        if (o.isMesh && o.geometry) {
+          totalMeshes++;
+          const g = o.geometry;
+          const cnt = o.isInstancedMesh ? o.count : 1;
+          const t = (g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0)) * cnt;
+          totalTris += t;
+          if (v) { visMeshes++; visTris += t; }
+        }
+        for (let i = 0; i < o.children.length; i++) walk(o.children[i], v);
+      };
+      walk(grp, true);
+      out[label] = { totalMeshes, visMeshes, totalTris: Math.round(totalTris), visTris: Math.round(visTris) };
+    }
+    return out;
+  },
   goToShot(levelIndex, shotIndex, opts = {}) {
     closeIntroOverlay();
     closeDirectoryModal();
@@ -1582,7 +1625,8 @@ window.__1UTAMA__ = {
     zoneEl.textContent = zNow.zone;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(levelIndex, qualityPreset.reflections, true, camera.position);
-    fidelity.setActiveFloor(levelIndex);
+    attractions.setActiveFloor(levelIndex, camera.position, true);
+    fidelity.setActiveFloor(levelIndex, camera.position, true);
     const clearDist = opts.clearance ?? 5.8;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1633,7 +1677,8 @@ window.__1UTAMA__ = {
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(k.floor, qualityPreset.reflections, true, camera.position);
-    fidelity.setActiveFloor(k.floor);
+    attractions.setActiveFloor(k.floor, camera.position, true);
+    fidelity.setActiveFloor(k.floor, camera.position, true);
     const clearDist = opts.clearance ?? 10.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1730,7 +1775,8 @@ window.__1UTAMA__ = {
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(st.floor, qualityPreset.reflections, true, camera.position);
-    fidelity.setActiveFloor(st.floor);
+    attractions.setActiveFloor(st.floor, camera.position, true);
+    fidelity.setActiveFloor(st.floor, camera.position, true);
     const clearDist = opts.clearance ?? 13.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1784,7 +1830,8 @@ window.__1UTAMA__ = {
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
     architecture.setActiveFloor(fac.floor, qualityPreset.reflections, true, camera.position);
-    fidelity.setActiveFloor(fac.floor);
+    attractions.setActiveFloor(fac.floor, camera.position, true);
+    fidelity.setActiveFloor(fac.floor, camera.position, true);
     const clearDist = opts.clearance ?? 12.0;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1820,7 +1867,8 @@ window.__1UTAMA__ = {
 
         player.teleportTo(lvl, s.x, s.z, s.yaw, s.pitch ?? -0.02);
         architecture.setActiveFloor(lvl, qualityPreset.reflections, true, camera.position);
-        fidelity.setActiveFloor(lvl);
+        attractions.setActiveFloor(lvl, camera.position, true);
+        fidelity.setActiveFloor(lvl, camera.position, true);
 
         if (s.id === 'LG-01') attractions.triggerSurfTrick();
         if (s.id === 'LG-07') attractions.triggerKoiFeeding(globalElapsed);
@@ -1906,7 +1954,9 @@ function animate(now) {
   player.update(dt, globalElapsed);
   syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, false, player.floorIndex);
   architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, false, camera.position);
-  fidelity.setActiveFloor(player.floorIndex);
+  attractions.setActiveFloor(player.floorIndex, camera.position, false);
+  fidelity.setActiveFloor(player.floorIndex, camera.position, false);
+  syncCourtLights(camera.position.x);
   architecture.update(globalElapsed);
   attractions.update(dt, globalElapsed, player.footPos);
   fidelity.update(dt, globalElapsed, player.footPos);
