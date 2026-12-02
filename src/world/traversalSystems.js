@@ -372,7 +372,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
         );
         newelTop.position.set(endInfo.x - endInfo.sign * 0.06, endInfo.y + 0.89, bank.z + zSide);
         const newelCurve = new THREE.Mesh(
-          new THREE.TorusGeometry(0.28, 0.042, 12, 20, Math.PI),
+          new THREE.TorusGeometry(0.28, 0.042, 6, 10, Math.PI),
           bank.theme === 'tgv-imax' ? handrailBurgundyMat : handrailBlackMat
         );
         newelCurve.rotation.z = endInfo.sign < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -1154,10 +1154,15 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     return true;
   }
 
+  let escStepAccum = 0;
   function update(dt) {
-    // Animate all 780 physical 3D staircase escalator steps continuously!
+    // Animate all physical 3D staircase escalator steps at 30 Hz (imperceptible vs 60 Hz, halves matrix upload cost)
     escPhase = (escPhase + dt * 0.085) % 1;
-    syncEscalatorSteps();
+    escStepAccum += dt;
+    if (escStepAccum >= 1 / 30) {
+      escStepAccum = 0;
+      syncEscalatorSteps();
+    }
 
     // Update Panoramic Glass Elevators
     for (const lift of elevatorInstances) {

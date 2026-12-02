@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BOUNDS } from '../data/mallLayout.js';
+import { BOUNDS, FLOORS } from '../data/mallLayout.js';
 import { collapseStaticMeshes } from './batchUtils.js';
 
 function batchGroupLocal(group, excludeObjects = []) {
@@ -7714,16 +7714,20 @@ export function buildIconicAttractions(scene, interactables) {
       bp.mesh.position.y = -0.06 * arch + sway * arch;
     }
 
-    for (const sk of rollerSkaters) {
-      const a = elapsed * 1.15 + sk.phase;
-      sk.group.position.set(Math.cos(a) * 3.8, 0.08, Math.sin(a) * 8.6);
-      sk.group.rotation.y = -a;
-      if (sk.mixer) sk.mixer.update(dt * 1.1);
+    if (rollerwaGroup.visible) {
+      for (const sk of rollerSkaters) {
+        const a = elapsed * 1.15 + sk.phase;
+        sk.group.position.set(Math.cos(a) * 3.8, 0.08, Math.sin(a) * 8.6);
+        sk.group.rotation.y = -a;
+        if (sk.mixer) sk.mixer.update(dt * 1.1);
+      }
     }
 
-    for (const bb of bowlingBalls) {
-      const t = (elapsed * 0.85 + bb.offset) % 1.0;
-      bb.mesh.position.z = -1.9 + t * 3.3;
+    if (!playerPos || playerPos.y >= 22.0) {
+      for (const bb of bowlingBalls) {
+        const t = (elapsed * 0.85 + bb.offset) % 1.0;
+        bb.mesh.position.z = -1.9 + t * 3.3;
+      }
     }
 
     stageGroup.rotation.y = Math.sin(elapsed * 0.25) * 0.08;
@@ -7732,31 +7736,37 @@ export function buildIconicAttractions(scene, interactables) {
       fo.mesh.rotation.y = elapsed * 0.8 + fo.seed;
     }
 
-    carGroup.rotation.y = -2.42 + elapsed * 0.12;
-    const targetDoor = carDoorsOpen ? 1.08 : 0.0;
-    carDoorAngle += (targetDoor - carDoorAngle) * Math.min(1, dt * 4.5);
-    leftDoorPivot.rotation.z = -carDoorAngle;
-    leftDoorPivot.rotation.y = -carDoorAngle * 0.24;
-    rightDoorPivot.rotation.z = -carDoorAngle;
-    rightDoorPivot.rotation.y = carDoorAngle * 0.24;
-
-    if (surfTrickTimer > 0) {
-      surfTrickTimer = Math.max(0, surfTrickTimer - dt);
-      flowWaveMat.uniforms.uBoost.value = surfTrickTimer > 0 ? 1.0 : 0.0;
+    if (!playerPos || Math.abs(playerPos.x - 138) < 85) {
+      carGroup.rotation.y = -2.42 + elapsed * 0.12;
+      const targetDoor = carDoorsOpen ? 1.08 : 0.0;
+      carDoorAngle += (targetDoor - carDoorAngle) * Math.min(1, dt * 4.5);
+      leftDoorPivot.rotation.z = -carDoorAngle;
+      leftDoorPivot.rotation.y = -carDoorAngle * 0.24;
+      rightDoorPivot.rotation.z = -carDoorAngle;
+      rightDoorPivot.rotation.y = carDoorAngle * 0.24;
     }
-    const carveX = Math.sin(elapsed * 1.9) * 3.4;
-    const jumpY = surfTrickTimer > 0 ? Math.sin((surfTrickTimer / 2.6) * Math.PI) * 0.95 : 0;
-    // Surfer & yellow surfboard riding flush on visible front wave face (u ≈ 0.44 -> wave surface y ≈ 0.52m)!
-    surferGroup.position.set(carveX, 0.58 + jumpY, 0.50 + Math.cos(elapsed * 1.3) * 0.42);
-    surferGroup.rotation.x = 0.24;
-    surferGroup.rotation.z = -Math.cos(elapsed * 1.9) * 0.24;
-    surferGroup.rotation.y = surfTrickTimer > 0 ? (1 - surfTrickTimer / 2.6) * Math.PI * 4 : Math.cos(elapsed * 1.9) * 0.35;
 
-    const targetFlyY = windPresets[windPresetIdx].targetH + Math.sin(elapsed * 2.3) * 0.32;
-    flyerGroup.position.y += (targetFlyY - flyerGroup.position.y) * Math.min(1, dt * 2.5);
-    flyerGroup.rotation.y = elapsed * (0.9 * windPresets[windPresetIdx].factor);
-    flyerGroup.position.x = Math.cos(elapsed * 1.7) * 0.45;
-    flyerGroup.position.z = Math.sin(elapsed * 1.7) * 0.45;
+    if (flowRiderGroup.visible) {
+      if (surfTrickTimer > 0) {
+        surfTrickTimer = Math.max(0, surfTrickTimer - dt);
+        flowWaveMat.uniforms.uBoost.value = surfTrickTimer > 0 ? 1.0 : 0.0;
+      }
+      const carveX = Math.sin(elapsed * 1.9) * 3.4;
+      const jumpY = surfTrickTimer > 0 ? Math.sin((surfTrickTimer / 2.6) * Math.PI) * 0.95 : 0;
+      // Surfer & yellow surfboard riding flush on visible front wave face (u ≈ 0.44 -> wave surface y ≈ 0.52m)!
+      surferGroup.position.set(carveX, 0.58 + jumpY, 0.50 + Math.cos(elapsed * 1.3) * 0.42);
+      surferGroup.rotation.x = 0.24;
+      surferGroup.rotation.z = -Math.cos(elapsed * 1.9) * 0.24;
+      surferGroup.rotation.y = surfTrickTimer > 0 ? (1 - surfTrickTimer / 2.6) * Math.PI * 4 : Math.cos(elapsed * 1.9) * 0.35;
+    }
+
+    if (airRiderGroup.visible) {
+      const targetFlyY = windPresets[windPresetIdx].targetH + Math.sin(elapsed * 2.3) * 0.32;
+      flyerGroup.position.y += (targetFlyY - flyerGroup.position.y) * Math.min(1, dt * 2.5);
+      flyerGroup.rotation.y = elapsed * (0.9 * windPresets[windPresetIdx].factor);
+      flyerGroup.position.x = Math.cos(elapsed * 1.7) * 0.45;
+      flyerGroup.position.z = Math.sin(elapsed * 1.7) * 0.45;
+    }
 
     for (const v of trafficVehicles) {
       v.group.position.z += v.dir * v.speed * dt;
@@ -7765,6 +7775,63 @@ export function buildIconicAttractions(scene, interactables) {
     }
     mrtTrain.position.x += 26.0 * dt;
     if (mrtTrain.position.x > 250) mrtTrain.position.x = -270;
+  }
+
+  // Precompute spatial bounds for direct children of attractions.root for fast floor/distance culling
+  root.updateMatrixWorld(true);
+  const cullEntries = [];
+  const _attrBox = new THREE.Box3();
+  for (let i = 0; i < root.children.length; i++) {
+    const ch = root.children[i];
+    if (!ch || ch.isLight) continue;
+    _attrBox.setFromObject(ch);
+    if (_attrBox.isEmpty()) continue;
+    const h = _attrBox.max.y - _attrBox.min.y;
+    const w = _attrBox.max.x - _attrBox.min.x;
+    // Keep giant exterior skyline/roadway/multi-floor atriums always eligible
+    const isHugeExterior = w > 240 || _attrBox.min.x < -210 || _attrBox.max.x > 210 || _attrBox.min.z < -42 || _attrBox.max.z > 42;
+    const isTallMultiFloor = h > 16.0;
+    cullEntries.push({
+      obj: ch,
+      minX: _attrBox.min.x,
+      maxX: _attrBox.max.x,
+      minY: _attrBox.min.y,
+      maxY: _attrBox.max.y,
+      isHugeExterior,
+      isTallMultiFloor
+    });
+  }
+
+  let lastAttrFloor = -1;
+  let lastAttrCamX = 99999;
+  function setActiveFloor(floorIdx, camPos = null, force = false) {
+    const cx = camPos && typeof camPos.x === 'number' ? camPos.x : null;
+    if (!force && floorIdx === lastAttrFloor && cx !== null && Math.abs(cx - lastAttrCamX) < 5.0) {
+      return;
+    }
+    lastAttrFloor = floorIdx;
+    if (cx !== null) lastAttrCamX = cx;
+
+    const floorY = FLOORS[floorIdx] ? FLOORS[floorIdx].y : 6.0;
+    for (let i = 0; i < cullEntries.length; i++) {
+      const e = cullEntries[i];
+      if (e.isHugeExterior) {
+        e.obj.visible = true;
+        continue;
+      }
+      // Vertical check: hide single-floor attractions more than ~9.5m away from current floor
+      const dy = floorY < e.minY ? e.minY - floorY : floorY > e.maxY ? floorY - e.maxY : 0;
+      if (!e.isTallMultiFloor && dy > 9.5) {
+        e.obj.visible = false;
+        continue;
+      }
+      if (cx !== null) {
+        const dx = cx < e.minX ? e.minX - cx : cx > e.maxX ? cx - e.maxX : 0;
+        e.obj.visible = dx <= (e.isTallMultiFloor ? 135 : 98);
+      } else {
+        e.obj.visible = true;
+      }
+    }
   }
 
   return {
@@ -7778,6 +7845,7 @@ export function buildIconicAttractions(scene, interactables) {
     cycleAirRiderSpeed,
     getRainbowBridgeSwayY,
     setSkylineTimeOfDay,
+    setActiveFloor,
     update
   };
 }

@@ -10120,11 +10120,111 @@ export function buildMallArchitecture(scene, interactables) {
     }
   }
 
-  // Batch all outer storefront shells & mall architecture on root into unified material draw calls!
-  batchStaticMeshesByMaterial(root, [
+  // Spatially partition static outer storefront shells & mall architecture on root into (floor, wing) cells
+  // so distant floors (|fIdx - floorIdx| > 1) and distant wings are culled while keeping tall multi-floor
+  // atrium, skylight, and exterior shell meshes always visible!
+  const WING_X_BOUNDS = {
+    ue: { xMin: -198, xMax: -122 },
+    old: { xMin: -122, xMax: 6 },
+    rainforest: { xMin: 6, xMax: 62 },
+    oval: { xMin: 62, xMax: 192 }
+  };
+
+  function classifyShellFloor(y) {
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < FLOORS.length; i++) {
+      const mid = FLOORS[i].y + 2.8;
+      const d = Math.abs(y - mid);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function classifyShellWing(x) {
+    if (x < -122) return 'ue';
+    if (x < 6) return 'old';
+    if (x < 62) return 'rainforest';
+    return 'oval';
+  }
+
+  const shellCells = Array.from({ length: FLOORS.length }, () => ({
+    ue: new THREE.Group(),
+    old: new THREE.Group(),
+    rainforest: new THREE.Group(),
+    oval: new THREE.Group()
+  }));
+  const atriumShellGroup = new THREE.Group();
+  atriumShellGroup.name = 'ArchAtriumShell';
+
+  const rootExclusions = new Set([
     dustMotes,
     ...Array.from(floorReflectors.values()).flat(),
     ...wingGroupExclusion
+  ]);
+
+  root.updateWorldMatrix(true, true);
+  const shellMeshesToPartition = [];
+  function collectShellMeshes(node) {
+    if (rootExclusions.has(node)) return;
+    if (
+      node.isMesh &&
+      !node.isInstancedMesh &&
+      !node.isSkinnedMesh &&
+      node.geometry &&
+      node.geometry.attributes &&
+      node.geometry.attributes.position &&
+      !node.userData?.noMerge &&
+      !node.userData?.animated
+    ) {
+      shellMeshesToPartition.push(node);
+      return;
+    }
+    for (let i = 0; i < node.children.length; i++) {
+      collectShellMeshes(node.children[i]);
+    }
+  }
+  collectShellMeshes(root);
+
+  const tmpBox = new THREE.Box3();
+  const tmpSize = new THREE.Vector3();
+  const tmpCenter = new THREE.Vector3();
+  for (const mesh of shellMeshesToPartition) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    tmpBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+    tmpBox.getSize(tmpSize);
+    tmpBox.getCenter(tmpCenter);
+    const isMultiFloorOrSpanning = tmpSize.y > 9.5 || tmpSize.x > 65 || tmpSize.z > 65;
+    const targetGrp = isMultiFloorOrSpanning
+      ? atriumShellGroup
+      : shellCells[classifyShellFloor(tmpCenter.y)][classifyShellWing(tmpCenter.x)];
+    targetGrp.attach(mesh);
+  }
+
+  const shellCellGroups = [atriumShellGroup];
+  root.add(atriumShellGroup);
+  batchStaticMeshesByMaterial(atriumShellGroup);
+  for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
+    for (const wKey of WING_KEYS) {
+      const cell = shellCells[fIdx][wKey];
+      if (cell.children.length > 0) {
+        cell.name = `ArchShell_F${fIdx}_${wKey}`;
+        root.add(cell);
+        batchStaticMeshesByMaterial(cell);
+        shellCellGroups.push(cell);
+      }
+    }
+  }
+
+  // Batch any remaining unpartitioned static meshes on root
+  batchStaticMeshesByMaterial(root, [
+    dustMotes,
+    ...Array.from(floorReflectors.values()).flat(),
+    ...wingGroupExclusion,
+    ...shellCellGroups
   ]);
 
   let meshesAfter = 0;
@@ -10141,31 +10241,52 @@ export function buildMallArchitecture(scene, interactables) {
     }
   });
 
-  const WING_X_BOUNDS = {
-    ue: { xMin: -198, xMax: -122 },
-    old: { xMin: -122, xMax: 6 },
-    rainforest: { xMin: 6, xMax: 62 },
-    oval: { xMin: 62, xMax: 192 }
-  };
-
   let currentReflectorFloor = -1;
+  let lastCullFloor = -1;
+  let lastCullCamX = Infinity;
   function setActiveFloor(floorIdx, reflectionsOrQuality = true, forceRender = false, camPos = null) {
-    // Spatial wing & floor interior culling: hide non-adjacent floor interiors (|fIdx - floorIdx| > 1) and far-away wing interiors (> 95m in X on active floor, > 24m on adjacent floor) while keeping all open atrium architecture, storefront shells, bridges, escalators, and balconies visible across floors!
-    for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
-      const floorDiff = Math.abs(fIdx - floorIdx);
-      const wg = wingGroups[fIdx];
-      if (!wg) continue;
-      for (const wKey of WING_KEYS) {
-        const grp = wg[wKey];
-        if (!grp) continue;
-        if (floorDiff > 1) {
-          grp.visible = false;
-        } else if (camPos && typeof camPos.x === 'number') {
+    const camX = camPos && typeof camPos.x === 'number' ? camPos.x : null;
+    const needSpatialUpdate =
+      forceRender ||
+      floorIdx !== lastCullFloor ||
+      (camX !== null && Math.abs(camX - lastCullCamX) >= 4.0);
+
+    if (needSpatialUpdate) {
+      lastCullFloor = floorIdx;
+      if (camX !== null) lastCullCamX = camX;
+      // Spatial wing & floor culling for both shop interiors (wingGroups) and outer storefront/corridor shells (shellCells)
+      for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
+        const floorDiff = Math.abs(fIdx - floorIdx);
+        const wg = wingGroups[fIdx];
+        const sc = shellCells[fIdx];
+        for (const wKey of WING_KEYS) {
           const wb = WING_X_BOUNDS[wKey];
-          const dx = camPos.x < wb.xMin ? wb.xMin - camPos.x : camPos.x > wb.xMax ? camPos.x - wb.xMax : 0;
-          grp.visible = dx <= (floorDiff === 0 ? 95 : 28);
-        } else {
-          grp.visible = floorDiff === 0;
+          const dx =
+            camX === null
+              ? 0
+              : camX < wb.xMin
+                ? wb.xMin - camX
+                : camX > wb.xMax
+                  ? camX - wb.xMax
+                  : 0;
+          if (wg && wg[wKey]) {
+            if (floorDiff > 1) {
+              wg[wKey].visible = false;
+            } else if (camX !== null) {
+              wg[wKey].visible = dx <= (floorDiff === 0 ? 45 : 12);
+            } else {
+              wg[wKey].visible = floorDiff === 0;
+            }
+          }
+          if (sc && sc[wKey]) {
+            if (floorDiff > 1) {
+              sc[wKey].visible = false;
+            } else if (camX !== null) {
+              sc[wKey].visible = dx <= (floorDiff === 0 ? 105 : 18);
+            } else {
+              sc[wKey].visible = true;
+            }
+          }
         }
       }
     }
