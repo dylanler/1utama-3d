@@ -1,5 +1,11 @@
 # 1 Utama Shopping Centre 3D — Full-Fidelity Update Log
 
+## Round-28 (In Progress — 2h06m Walkthrough Rewatch Photorealism, Fidelity Module Deduplication, Live Floor Reflections & Fast 60 FPS Boot)
+- **Fidelity Modules Cleanup & Photorealism (`src/world/fidelity/`, `src/graphics/fidelity/`, `src/data/fidelity/`, `#128`)**: Purging all blocking, floating, Z-fighting, and duplicate overlays introduced by the merged Round-26 `fidelity/` modules, fixing the `G116<->G1-SVC` overlap, slashing texture bloat, and restoring real-life exterior/crossings/wayfinding clarity.
+- **Core Architecture, Lighting, Ceilings, Floors & Storefront Photorealism (`src/world/mallArchitecture.js`, `src/graphics/proceduralTextures.js`, `src/data/mallLayout.js`, `#129`)**: Raising planar floor `Reflector` strictly above all inlays (`yTop + 0.024`), upgrading wing-specific tiles, columns, drop ceilings, lighting temperature contrast, and storefront depth across all 8 floors.
+- **Iconic Landmarks, Escalators & Lift Lobbies (`src/world/iconicAttractions.js`, `src/world/traversalSystems.js`, `#129`)**: Upgrading Old Wing granite & 1UE bronze lift portals, escalator soffits/decals, PJPAC skybridge & lobby, 3F 1UE SKYWALKER terrace, Saranghae Bridge, FlowRider bumper tubes, Rainforest mist plumes & aerial roots, Giant Chess, Upper Roof glazed skyline & Secret Garden Lotus Pond.
+- **Fast Browser Boot (`< 2.5s`) & Live 60 FPS Reflections (`src/main.js`, `src/graphics/shaders.js`, `#129`)**: Fixing the `15.6s` boot regression with progressive stage yields, relaxing `MarbleReflectorShader` blue-channel clamp (`0.90 -> 0.98`), and enabling a lightweight 60 FPS active-floor planar reflection pass in default `High (60 FPS)`.
+
 ## Round-26 (Completed — 100% Photo-Matched Mall-Wide Fidelity Across All 8 Zones & 6 Core Subsystems)
 - **Modular Additive Fidelity Architecture (`src/data/fidelity/`, `src/graphics/fidelity/`, `src/world/fidelity/`)**:
   - Wired Vite `import.meta.glob` additive registries across data patches, procedural brand/fascia/backwall/kiosk canvas painters, and per-module `batchStaticMeshesByMaterial` 3D world builders so all 14 domains integrate with zero merge conflicts and clean per-floor lifecycle hooks.
