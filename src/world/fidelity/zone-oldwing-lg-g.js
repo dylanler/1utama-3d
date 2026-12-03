@@ -1,16 +1,11 @@
 // Stage 3 Fidelity World 3D Module — Old Wing Lower Ground (LG) & Ground Floor (G)
 // Photo-matched to 2025 1 Utama Walkthrough (seg-07 & seg-08, 01:43:10–01:55:27)
 
-function createCanvasTex(THREE, w, h, drawFn) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+
+let _owLggTexSeq = 0;
+function createCanvasTex(THREE, w, h, drawFn, key) {
+  return createFidelityCanvasTexture(THREE, key || `ow-lgg-${w}x${h}-${++_owLggTexSeq}`, w, h, drawFn);
 }
 
 export function build(ctx) {
@@ -138,8 +133,8 @@ export function build(ctx) {
   // A. OLD WING GF & LG ARCHITECTURAL FINISHES
   // ============================================================================
 
-  // A1. Continuous Terracotta-Red Hairline Floor Accent Stripes along GF Shopfront Concourses (c1_07.jpg, 01:53:03)
-  const floorStripeGeo = new THREE.BoxGeometry(92.0, 0.008, 0.075);
+  // A1. Single Continuous Terracotta-Red Hairline Floor Accent Stripe along GF Shopfront Concourses (y + 0.008)
+  const floorStripeGeo = new THREE.BoxGeometry(92.0, 0.004, 0.075);
   for (const sz of [-19.4, 19.4]) {
     const stripe = new THREE.Mesh(floorStripeGeo, terracottaStripeMat);
     stripe.position.set(-78.0, 6.008, sz);
@@ -154,168 +149,8 @@ export function build(ctx) {
     strip.position.set(-78.0, 11.16, ez);
     group.add(strip);
   }
-
-  // A3. Retro Yellow/Ochre/Terracotta Polka-Dot Column Wraps (c1_01, c1_03, c1_06, c1_07) + Brushed Stainless Trash Bins
-  const polkaTex = createCanvasTex(THREE, 256, 512, (c, w, h) => {
-    c.fillStyle = '#f8f5ec';
-    c.fillRect(0, 0, w, h);
-    const rings = [
-      { x: 64, y: 80, r1: 54, r2: 32, c1: '#eab308', c2: '#ea580c' },
-      { x: 192, y: 150, r1: 58, r2: 34, c1: '#d97706', c2: '#9a3412' },
-      { x: 72, y: 245, r1: 56, r2: 34, c1: '#ca8a04', c2: '#facc15' },
-      { x: 184, y: 335, r1: 58, r2: 34, c1: '#eab308', c2: '#b91c1c' },
-      { x: 74, y: 425, r1: 54, r2: 32, c1: '#d97706', c2: '#ea580c' }
-    ];
-    for (const rg of rings) {
-      c.fillStyle = rg.c1;
-      c.beginPath();
-      c.arc(rg.x, rg.y, rg.r1, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = rg.c2;
-      c.beginPath();
-      c.arc(rg.x, rg.y, rg.r2, 0, Math.PI * 2);
-      c.fill();
-    }
-    // White ONESHOP.COM.MY badge box on front
-    c.fillStyle = '#ffffff';
-    c.fillRect(28, 205, 200, 92);
-    c.strokeStyle = '#dc2626';
-    c.lineWidth = 4;
-    c.strokeRect(30, 207, 196, 88);
-    c.fillStyle = '#18181b';
-    c.font = '900 22px "Montserrat", sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('ONESHOP.COM.MY', 128, 240);
-    c.fillStyle = '#dc2626';
-    c.font = '700 13px "Plus Jakarta Sans", sans-serif';
-    c.fillText('SHOP 1 UTAMA ONLINE', 128, 272);
-  });
-  const polkaWrapMat = new THREE.MeshStandardMaterial({ map: polkaTex, roughness: 0.34, metalness: 0.08 });
-  const outerColGeo = new THREE.CylinderGeometry(0.46, 0.46, 5.20, 20);
-  const polkaSleeveGeo = new THREE.CylinderGeometry(0.48, 0.48, 2.85, 20, 1, true);
-  const binGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.78, 16);
-  const binRimGeo = new THREE.TorusGeometry(0.21, 0.025, 8, 16);
-
-  // Outer Old Wing GF concourse columns clear of escalators & kiosks
-  const outerColCoords = [
-    [-114.5, -13.2], [-114.5, 13.2],
-    [-33.5, -11.3], [-33.5, 11.3]
-  ];
-  for (const [cx, cz] of outerColCoords) {
-    const shaft = new THREE.Mesh(outerColGeo, chromeMat);
-    shaft.position.set(cx, 6.0 + 2.60, cz);
-    const sleeve = new THREE.Mesh(polkaSleeveGeo, polkaWrapMat);
-    sleeve.position.set(cx, 6.0 + 2.05, cz);
-    group.add(shaft, sleeve);
-
-    // Brushed stainless cylindrical trash bin beside column (c1_03.jpg)
-    const bin = new THREE.Mesh(binGeo, chromeMat);
-    bin.position.set(cx + 0.78, 6.0 + 0.39, cz);
-    const binRim = new THREE.Mesh(binRimGeo, darkCharcoalMat);
-    binRim.rotation.x = Math.PI / 2;
-    binRim.position.set(cx + 0.78, 6.0 + 0.78, cz);
-    group.add(bin, binRim);
-  }
-
-  // A4. Old Wing GF Terracotta-Maroon Storefront Blade Signs (c1_08.jpg)
-  const bladeHangerGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.05, 6);
-  const bladeBoxGeo = new THREE.BoxGeometry(0.08, 0.34, 1.05);
-  const gfBlades = [
-    { x: -118.2, z: -19.6, text: 'UNIQLO' },
-    { x: -106.5, z: -19.6, text: 'URBAN REVIVO' },
-    { x: -88.9, z: -19.6, text: "LEVI'S" },
-    { x: -71.1, z: -19.6, text: 'COTTON ON' },
-    { x: -35.4, z: -19.6, text: 'SKECHERS' },
-    { x: -97.4, z: 19.6, text: 'SEPHORA' },
-    { x: -66.2, z: 19.6, text: 'MUJI' },
-    { x: -45.1, z: 19.6, text: 'CHARLES & KEITH' }
-  ];
-  for (const b of gfBlades) {
-    const bTex = createCanvasTex(THREE, 256, 96, (c, w, h) => {
-      c.fillStyle = '#8b2628';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#ffffff';
-      c.fillRect(10, 14, 24, h - 28);
-      c.font = '800 26px "Montserrat", "Plus Jakarta Sans", sans-serif';
-      c.textAlign = 'left';
-      c.textBaseline = 'middle';
-      c.fillText(b.text, 46, h * 0.52, w - 58);
-    });
-    const faceMat = new THREE.MeshStandardMaterial({
-      map: bTex,
-      emissive: '#ffffff',
-      emissiveMap: bTex,
-      emissiveIntensity: 0.35,
-      roughness: 0.35
-    });
-    const blade = new THREE.Mesh(bladeBoxGeo, [faceMat, faceMat, terracottaMat, terracottaMat, terracottaMat, terracottaMat]);
-    blade.position.set(b.x, 10.15, b.z);
-    const rod = new THREE.Mesh(bladeHangerGeo, chromeMat);
-    rod.position.set(b.x, 10.82, b.z);
-    group.add(blade, rod);
-  }
-
-  // A5. Old Wing GF & LG Overhead Terracotta Hanging Wayfinding Signs (01:51:51, 01:52:27, 01:54:03)
-  const wayfindingSigns = [
-    {
-      x: -105.0, y: 10.45, ceilY: 11.20, z: 0.0, rotY: Math.PI / 2,
-      line1: 'YOU ARE AT CENTRE COURT  •  LEVEL G',
-      line2: '← UNIQLO • SEPHORA • 1UE    |    AEON • PROMENADE →'
-    },
-    {
-      x: -54.0, y: 10.45, ceilY: 11.20, z: -15.5, rotY: Math.PI / 2,
-      line1: 'CENTRE COURT EAST  •  LEVEL G',
-      line2: '← COTTON ON • LEVI’S    |    AEON • SKECHERS • WATER REFILL →'
-    },
-    {
-      x: -74.0, y: 4.45, ceilY: 5.20, z: -14.8, rotY: Math.PI / 2,
-      line1: 'OLD WING LOWER GROUND  •  LEVEL LG',
-      line2: '← ALL IT • MAYBANK • CIMB    |    GUARDIAN • CARING • AEON →'
-    },
-    {
-      x: -74.0, y: 4.45, ceilY: 5.20, z: 14.8, rotY: Math.PI / 2,
-      line1: 'FOOD STREET & SUPERMARKET  •  LEVEL LG',
-      line2: '← KFC • TEXAS CHICKEN    |    FOOD STREET • BAKERIES • AEON →'
-    }
-  ];
-  const waySignGeo = new THREE.BoxGeometry(4.4, 0.58, 0.10);
-  for (const ws of wayfindingSigns) {
-    const wTex = createCanvasTex(THREE, 512, 96, (c, w, h) => {
-      c.fillStyle = '#b85d38';
-      c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#3f2218';
-      c.lineWidth = 6;
-      c.strokeRect(3, 3, w - 6, h - 6);
-      c.fillStyle = '#fef3c7';
-      c.font = '800 19px "Plus Jakarta Sans", sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText(ws.line1, w * 0.5, 30, w - 28);
-      c.fillStyle = '#ffffff';
-      c.font = '700 16px "Plus Jakarta Sans", sans-serif';
-      c.fillText(ws.line2, w * 0.5, 66, w - 28);
-    });
-    const wFaceMat = new THREE.MeshStandardMaterial({
-      map: wTex,
-      emissive: '#ffffff',
-      emissiveMap: wTex,
-      emissiveIntensity: 0.25,
-      roughness: 0.42
-    });
-    const signMesh = new THREE.Mesh(waySignGeo, [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, wFaceMat, wFaceMat]);
-    signMesh.position.set(ws.x, ws.y, ws.z);
-    signMesh.rotation.y = ws.rotY;
-    group.add(signMesh);
-
-    const rodH = ws.ceilY - (ws.y + 0.29);
-    const rodGeo = new THREE.CylinderGeometry(0.018, 0.018, rodH, 6);
-    for (const off of [-1.7, 1.7]) {
-      const r = new THREE.Mesh(rodGeo, chromeMat);
-      r.position.set(ws.x + Math.cos(ws.rotY) * off, ws.y + 0.29 + rodH * 0.5, ws.z - Math.sin(ws.rotY) * off);
-      group.add(r);
-    }
-  }
+  // (Removed floating ONESHOP polka-dot standalone shafts, duplicate maroon tenant blades,
+  //  and duplicate Old Wing hanging signs — core storefronts & sys-signage-wayfinding own them cleanly.)
 
   // ============================================================================
   // B. PHOTO-MATCHED STOREFRONT ARCHITECTURAL HERO DETAILS (GF & LG)
@@ -338,11 +173,11 @@ export function build(ctx) {
       pier.position.set(px, 6.0 + 1.925, 21.62);
       group.add(pier);
     }
-    // Black-and-white graphic Sephora threshold mat on floor
-    const rug = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.012, 1.25), darkCharcoalMat);
-    rug.position.set(-97.36, 6.008, 21.15);
-    const rugInlay = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.015, 0.72), matteWhiteMat);
-    rugInlay.position.set(-97.36, 6.010, 21.15);
+    // Black-and-white graphic Sephora threshold mat on floor (strictly <= y + 0.011, below Reflector +0.022)
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.006, 1.25), darkCharcoalMat);
+    rug.position.set(-97.36, 6.006, 21.15);
+    const rugInlay = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.004, 0.72), matteWhiteMat);
+    rugInlay.position.set(-97.36, 6.009, 21.15);
     group.add(rug, rugInlay);
   }
 
@@ -547,70 +382,7 @@ export function build(ctx) {
   // C. PHOTO-MATCHED GF & LG CONCOURSE KIOSK ENHANCEMENTS & SEATING LOUNGES
   // ============================================================================
 
-  // C1. NADEJE PATISSERIE VELVET SEATING LOUNGE (01:50:39, 01:52:03) — GF East beside k-nadeje (-37, -13.5) -> lounge at (-37, -17.0)
-  {
-    const tblTopGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16);
-    const tblLegGeo = new THREE.CylinderGeometry(0.05, 0.18, 0.72, 10);
-    const chairSeatGeo = new THREE.BoxGeometry(0.56, 0.42, 0.56);
-    const chairBackGeo = new THREE.BoxGeometry(0.56, 0.52, 0.12);
-    const umbPoleGeo = new THREE.CylinderGeometry(0.032, 0.032, 2.45, 8);
-    const umbCanopyGeo = new THREE.ConeGeometry(1.22, 0.42, 8);
-    const stanchionGeo = new THREE.CylinderGeometry(0.025, 0.09, 0.88, 10);
-    const ropeGeo = new THREE.BoxGeometry(2.8, 0.04, 0.04);
-
-    for (const tx of [-39.0, -35.0]) {
-      const tz = -17.1;
-      const top = new THREE.Mesh(tblTopGeo, creamMarbleMat);
-      top.position.set(tx, 6.0 + 0.74, tz);
-      const leg = new THREE.Mesh(tblLegGeo, brassGoldMat);
-      leg.position.set(tx, 6.0 + 0.36, tz);
-      const pole = new THREE.Mesh(umbPoleGeo, brassGoldMat);
-      pole.position.set(tx, 6.0 + 1.225, tz);
-      const canopy = new THREE.Mesh(umbCanopyGeo, nadejeNavyMat);
-      canopy.position.set(tx, 6.0 + 2.52, tz);
-      group.add(top, leg, pole, canopy);
-
-      // Pair of plush crimson-red velvet armchairs
-      for (const side of [-1, 1]) {
-        const seat = new THREE.Mesh(chairSeatGeo, crimsonVelvetMat);
-        seat.position.set(tx + side * 0.78, 6.0 + 0.24, tz);
-        const back = new THREE.Mesh(chairBackGeo, crimsonVelvetMat);
-        back.position.set(tx + side * 1.02, 6.0 + 0.62, tz);
-        back.rotation.y = Math.PI / 2;
-        group.add(seat, back);
-      }
-    }
-    // Chrome stanchions & red velvet perimeter ropes
-    for (const sx of [-40.6, -37.0, -33.4]) {
-      const post = new THREE.Mesh(stanchionGeo, chromeMat);
-      post.position.set(sx, 6.0 + 0.44, -15.8);
-      group.add(post);
-    }
-    const rope = new THREE.Mesh(ropeGeo, crimsonVelvetMat);
-    rope.position.set(-37.0, 6.0 + 0.74, -15.8);
-    rope.scale.x = 2.55;
-    group.add(rope);
-  }
-
-  // C2. GOKUGOKU JUICE KIOSK 3D LIME-BUBBLE PILLAR & RING LIGHT (01:52:03) — GF East at (-37.0, 12.2)
-  {
-    const gx = -37.0;
-    const gz = 12.2;
-    const bubbleCol = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 2.85, 16), gokuYellowMat);
-    bubbleCol.position.set(gx, 6.0 + 1.425, gz);
-    const orbGeo = new THREE.SphereGeometry(0.14, 10, 8);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const orb = new THREE.Mesh(orbGeo, gokuLimeGlowMat);
-      orb.position.set(gx + Math.cos(a) * 0.48, 6.0 + 1.25 + (i % 4) * 0.42, gz + Math.sin(a) * 0.48);
-      group.add(orb);
-    }
-    // Suspended circular chrome ring track light overhead (01:52:03)
-    const ringLight = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.045, 8, 32), chromeMat);
-    ringLight.rotation.x = Math.PI / 2;
-    ringLight.position.set(gx, 6.0 + 3.45, gz);
-    group.add(bubbleCol, ringLight);
-  }
+  // (Removed duplicate Nadeje lounge & GokuGoku bubble pillar that clashed in G-05)
 
   // C3. FAMOUS AMOS BACKLIT COOKIE-TIN CUBBY BACKWALL (c1_01.jpg) — GF West at (-108.0, -7.5)
   {

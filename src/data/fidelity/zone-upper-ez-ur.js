@@ -80,17 +80,5 @@ export const kioskPatches = [
   }
 ];
 
-export const extraKiosks = [
-  {
-    id: 'k-gsc-epop',
-    lot: 'EZ403-K',
-    name: 'GSC e-TICKETING • PLAY PARK',
-    sub: 'Express E-Ticket Kiosk • BIG 4K • 4DX • ScreenX 270°',
-    floor: 5,
-    x: 38.5,
-    z: -15.2,
-    color: '#1c1917',
-    accent: '#facc15',
-    kind: 'popcorn'
-  }
-];
+// Removed duplicate k-gsc-epop kiosk overlapping 4F GSC foyer walkway
+export const extraKiosks = [];

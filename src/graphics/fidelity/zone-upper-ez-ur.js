@@ -539,15 +539,10 @@ export const fasciaPainters = {
   OV301: paintXzqtFascia,
   'OV301-N': paintXzqtFascia,
   OV501: paintStanzoFascia,
-  '3F-LEDGE': paintTheLedgeFascia,
-  EZ403: paintGscFascia,
-  'EZ403-PREST': paintGscFascia
+  '3F-LEDGE': paintTheLedgeFascia
 };
 
 export const backwallPainters = {
-  'ez216a-celeb-n': paintCelebrityFitnessBackwall,
-  'ez216a-celeb-s': paintCelebrityFitnessBackwall,
-  'celebrity-fitness-3f': paintCelebrityFitnessBackwall,
   '3F-LEDGE': paintTheLedgeBackwall,
   OV301: paintXzqtBackwall,
   'OV301-N': paintXzqtBackwall

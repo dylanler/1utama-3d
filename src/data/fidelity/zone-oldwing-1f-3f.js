@@ -246,16 +246,6 @@ export const storePatches = [
       brandFg: '#111827',
       accent: '#facc15'
     }
-  },
-  {
-    match: { lot: 'EZ101-IMAX', floor: 4 },
-    patch: {
-      name: 'MAYBANK IMAX • PAWAGAM TGV CINEMAS',
-      subtitle: 'Yellow Maybank & Electric-Blue IMAX® • Fiery Halo 5-Star Feature Wall',
-      brandBg: '#cfd3d8',
-      brandFg: '#111827',
-      accent: '#38bdf8'
-    }
   }
 ];
 
@@ -273,18 +263,6 @@ export const kioskPatches = [
 ];
 
 export const extraKiosks = [
-  {
-    id: 'k-salon-du-chocolat',
-    lot: 'FK106',
-    name: 'SALON DU CHOCOLAT',
-    sub: 'Triple Chocolate Fountains • Crepes & Waffles • 1F Centre Court',
-    floor: 2,
-    x: -74.0,
-    z: -15.4,
-    color: '#2b1e16',
-    accent: '#d4af37',
-    kind: 'cafe'
-  },
   {
     id: 'k-caudalie-1f',
     lot: 'FK112',

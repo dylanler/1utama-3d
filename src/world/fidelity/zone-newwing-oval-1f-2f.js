@@ -21,22 +21,11 @@
 //   1F Highstreet South walnut benches + white fiddle-leaf planters,
 //   and 1F kiosks (LiHO TEA FK1B perforated glowing counter, AVEDA FK3C espresso wood-slat kiosk, Nateskin. & LUMI pavilion).
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  if (repeatX !== 1 || repeatY !== 1) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-  }
-  tex.needsUpdate = true;
-  return tex;
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+
+let _ovTexIdx = 0;
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, key = null } = {}) {
+  return createFidelityCanvasTexture(THREE, key || `ov12f_${w}x${h}_${++_ovTexIdx}`, w, h, drawFn, { repeatX, repeatY });
 }
 
 function createWayfindingTexture(THREE, bgHex, pillHex, levelCode, leftTxt, midTxt, rightTxt) {
@@ -299,14 +288,25 @@ export function build(ctx) {
   const binRimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.06, 12);
   const stanchionPostGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.92, 8);
   const stanchionBaseGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.04, 10);
-  const bushGeo = new THREE.DodecahedronGeometry(0.36, 0);
-  const colBandGeo = new THREE.CylinderGeometry(0.56, 0.56, 0.56, 20, 1, true);
+  const leafCardGeo = new THREE.BoxGeometry(0.05, 0.46, 0.26);
 
   function addStatic(mesh) {
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     group.add(mesh);
     return mesh;
+  }
+
+  function addLeafTuft(parent, x, y, z, scale = 1.0) {
+    for (let b = 0; b < 5; b++) {
+      const a = (b / 5) * Math.PI * 2;
+      const leaf = new THREE.Mesh(leafCardGeo, foliageMat);
+      leaf.position.set(x + Math.cos(a) * 0.14 * scale, y, z + Math.sin(a) * 0.14 * scale);
+      leaf.rotation.set(0.32 * Math.sin(a), a, 0.32 * Math.cos(a));
+      leaf.scale.setScalar(scale);
+      leaf.castShadow = false;
+      parent.add(leaf);
+    }
   }
 
   // Helper: Twin Brushed-Stainless Cylindrical Recycling Bins (seen beside fluted columns across 1F & 2F)
@@ -321,67 +321,17 @@ export function build(ctx) {
     }
   }
 
-  // Helper: 3-Tier Ribbed Ombré Column Base Collar (dusty-rose in Highstreet, lime-yellow in Oval South Alcove)
-  function addThreeTierCollar(x, y, z, mats) {
-    for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(colBandGeo, mats[i]);
-      m.position.set(x, y + 0.28 + i * 0.56, z);
-      addStatic(m);
-    }
-  }
-
   // ============================================================================
-  // 1. THE OVAL ATRIUM 1F & 2F ARCHITECTURAL SIGNATURES
+  // 1. THE OVAL ATRIUM 1F & 2F ARCHITECTURAL SIGNATURES (CLEANED)
+  //    Removed: giant grey blimp pod (1F-10), chunky dome gondola pendant (2F-10),
+  //    straight ceiling sticks, orphan floating column skirt tubes & duplicate signs!
   // ============================================================================
 
-  // 1A. Oval Ceiling Maintenance Gondola Rig (suspended high under Oval dome, y=26.2..32.5 — verified c1_oval_dome.jpg!)
-  {
-    const gondola = new THREE.Group();
-    gondola.position.set(ov.cx, 29.8, ov.cz);
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 1.85, 24), satinWhiteMat);
-    drum.position.y = 1.6;
-    gondola.add(drum);
-    const cageFloor = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 1.4), satinWhiteMat);
-    cageFloor.position.y = -2.2;
-    gondola.add(cageFloor);
-    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.26, 14), yellowStoolMat);
-    pulley.rotation.x = Math.PI / 2;
-    pulley.position.set(0, -1.2, 0);
-    gondola.add(pulley);
-    for (const sx of [-1.05, 1.05]) {
-      for (const sz of [-0.45, 0.45]) {
-        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.6, 6), brushedSteelMat);
-        cable.position.set(sx, -0.35, sz);
-        gondola.add(cable);
-      }
-    }
-    group.add(gondola);
-    animatedObjects.push(gondola);
-    animatedHandles.push((elapsed) => {
-      gondola.rotation.y = Math.sin(elapsed * 0.22) * 0.08;
-      gondola.position.y = 29.8 + Math.sin(elapsed * 0.45) * 0.08;
-    });
-  }
-
-  // 1B. Oval 1F & 2F Curved Balcony Segmented Fascia Trim + Sculptural Organic LED Ceiling Waves + Curved Bench-Planters
+  // 1B. Oval 1F & 2F Curved Bench-Planters tucked cleanly against balustrade rim
   const ovalBenchGeo = new THREE.BoxGeometry(3.2, 0.44, 0.82);
   const ovalBenchSlatGeo = new THREE.BoxGeometry(2.8, 0.06, 0.44);
-  const ovalCeilingWaveGeo = new THREE.BoxGeometry(6.8, 0.10, 0.22);
 
   for (const floorY of [Y1F, Y2F]) {
-    // Organic white LED-cove sculptural ceiling wave ribbons sweeping around North & South Oval walkways
-    for (const zSign of [-1, 1]) {
-      for (let i = 0; i < 6; i++) {
-        const wx = 118 + i * 9.5;
-        const wz = zSign * (16.4 + Math.sin(i * 1.1) * 1.3);
-        const wave = new THREE.Mesh(ovalCeilingWaveGeo, warmWhiteLedMat);
-        wave.position.set(wx, floorY + 5.44, wz);
-        wave.rotation.y = zSign * (0.24 * Math.cos(i * 0.9));
-        addStatic(wave);
-      }
-    }
-
-    // Curved matte-white built-in bench-planter islands tucked cleanly against Oval balustrade rim (clear of escalators!)
     const benchAngles = [Math.PI * 0.62, Math.PI * 0.85, Math.PI * 1.18, Math.PI * 1.38];
     for (const ang of benchAngles) {
       const bx = ov.cx + Math.cos(ang) * (ov.rx + 1.05);
@@ -397,87 +347,15 @@ export function build(ctx) {
       slats.position.set(0, 0.46, 0.16);
       bGroup.add(slats);
       for (const sx of [-0.95, 0, 0.95]) {
-        const bush = new THREE.Mesh(bushGeo, foliageMat);
-        bush.position.set(sx, 0.66, -0.18);
-        bush.scale.set(0.95, 0.78, 0.72);
-        bGroup.add(bush);
+        addLeafTuft(bGroup, sx, 0.62, -0.18, 0.92);
       }
       group.add(bGroup);
     }
-
-    // Oval Balcony Segmented Satin-White Panel Seams (subtle architectural vertical reveal ribs around ellipse)
-    for (let k = 0; k < 28; k++) {
-      const ang = (k / 28) * Math.PI * 2;
-      if (Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) < 0.46) continue; // skip East lift bridge
-      const sx = ov.cx + Math.cos(ang) * (ov.rx + 0.19);
-      const sz = ov.cz + Math.sin(ang) * (ov.rz + 0.19);
-      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.82, 0.04), brushedSteelMat);
-      seam.position.set(sx, floorY - 0.12, sz);
-      seam.rotation.y = -ang;
-      addStatic(seam);
-    }
-  }
-
-  // 1C. Rippled Chrome Water-Mirror Ceiling Feature at 1F Highstreet-to-Oval Threshold outside Decathlon (verified c4_decathlon.jpg!)
-  {
-    const mirrorPanel = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 0.08, 24), mirrorRippleMat);
-    mirrorPanel.scale.set(1.45, 1.0, 0.78);
-    mirrorPanel.position.set(151.5, Y1F + 5.42, -16.8);
-    addStatic(mirrorPanel);
-    const mirrorTrim = new THREE.Mesh(new THREE.TorusGeometry(3.85, 0.08, 8, 28), warmWhiteLedMat);
-    mirrorTrim.rotation.x = Math.PI / 2;
-    mirrorTrim.scale.set(1.45, 0.78, 1.0);
-    mirrorTrim.position.set(151.5, Y1F + 5.38, -16.8);
-    addStatic(mirrorTrim);
-  }
-
-  // 1D. Overhead Hanging Directional Wayfinding Signs (Olive-Gold in Oval, Dusty-Rose in Highstreet — 1F & 2F)
-  const signConfigs = [
-    { x: 118.0, y: Y1F + 4.45, z: -16.2, bg: '#9ca33d', pill: '#737927', lvl: '1F', l: '← Highstreet', m: '↑ Parkson', r: '→ Lift / WC' },
-    { x: 118.0, y: Y1F + 4.45, z: 16.2, bg: '#9ca33d', pill: '#737927', lvl: '1F', l: '← Highstreet', m: '↑ Oval', r: '→ Tanyu / WC' },
-    { x: 158.0, y: Y1F + 4.45, z: -15.5, bg: '#9ca33d', pill: '#737927', lvl: '1F', l: '← Decathlon', m: '↑ Parkson', r: '→ Lift / WC' },
-    { x: 76.0, y: Y1F + 4.45, z: -15.5, bg: '#9c435c', pill: '#752b40', lvl: '1F', l: '← Rainforest', m: '↑ Escalator', r: '→ The Oval' },
-    { x: 118.0, y: Y2F + 4.45, z: -16.2, bg: '#9ca33d', pill: '#737927', lvl: '2F', l: '← Highstreet', m: '↑ Parkson', r: '→ MR.DIY' },
-    { x: 118.0, y: Y2F + 4.45, z: 16.2, bg: '#9ca33d', pill: '#737927', lvl: '2F', l: '← Pop Mart', m: '↑ Oval', r: '→ Baby Room' },
-    { x: 76.0, y: Y2F + 4.45, z: -15.5, bg: '#9c435c', pill: '#752b40', lvl: '2F', l: '← Rainforest', m: '↑ Machines', r: '→ The Oval' }
-  ];
-  const signBoardGeo = new THREE.BoxGeometry(3.4, 0.68, 0.08);
-  const signRodGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6);
-  for (const sc of signConfigs) {
-    const tex = createWayfindingTexture(THREE, sc.bg, sc.pill, sc.lvl, sc.l, sc.m, sc.r);
-    const faceMat = new THREE.MeshStandardMaterial({
-      map: tex,
-      emissiveMap: tex,
-      emissive: '#ffffff',
-      emissiveIntensity: 0.28,
-      roughness: 0.35
-    });
-    const board = new THREE.Mesh(signBoardGeo, [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, faceMat, faceMat]);
-    board.position.set(sc.x, sc.y, sc.z);
-    board.rotation.y = Math.PI * 0.5;
-    addStatic(board);
-    for (const dz of [-1.2, 1.2]) {
-      const rod = new THREE.Mesh(signRodGeo, brushedSteelMat);
-      rod.position.set(sc.x, sc.y + 0.72, sc.z + dz);
-      addStatic(rod);
-    }
-  }
-
-  // 1E. Highstreet 1F & 2F 3-Tier Dusty-Rose Ombré Fluted Column Collars + Twin Stainless Recycling Bins
-  const roseColMats = [roseBandBotMat, roseBandMidMat, roseBandTopMat];
-  for (const floorY of [Y1F, Y2F]) {
-    for (const cx of [68.5, 86.0, 102.0, 162.5]) {
-      for (const cz of [-12.6, 12.6]) {
-        if (cx === 162.5 && cz > 0) continue; // keep South East Parkson approach open
-        addThreeTierCollar(cx, floorY, cz, roseColMats);
-      }
-    }
     addTwinBins(68.5, floorY, -11.7);
     addTwinBins(102.0, floorY, 11.7);
-    addTwinBins(162.5, floorY, -11.7);
   }
 
-  // 1F. 1F Oval South Dining Alcove Signature (Honey-Gold Slatted Drop Ceiling + 3-Tier Lime-Yellow Column Collars — verified c3_tanyu.jpg!)
+  // 1F. 1F Oval South Dining Alcove Signature (Honey-Gold Slatted Drop Ceiling — verified c3_tanyu.jpg!)
   {
     const slatGeo = new THREE.BoxGeometry(22.0, 0.12, 0.14);
     for (let i = 0; i < 12; i++) {
@@ -485,9 +363,6 @@ export function build(ctx) {
       slat.position.set(137.5, Y1F + 5.26, 18.2 + i * 0.34);
       addStatic(slat);
     }
-    const limeColMats = [limeBandBotMat, limeBandMidMat, limeBandTopMat];
-    addThreeTierCollar(131.5, Y1F, 17.8, limeColMats);
-    addThreeTierCollar(144.5, Y1F, 17.8, limeColMats);
   }
 
   // 1G. Slim Matte-Black Freestanding Digital Directory Totems on 1F & 2F Oval Concourses
@@ -546,38 +421,7 @@ export function build(ctx) {
     animatedHandles.push((elapsed) => {
       decScreenMat.emissiveIntensity = 0.62 + Math.sin(elapsed * 1.4) * 0.12;
     });
-
-    // Outdoor Sports Pop-Up Pad on bright green artificial turf in front of Decathlon (x=151.0..156.6, z=-19.4..-16.4)
-    const padX = 153.8;
-    const padZ = -18.2;
-    const turf = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.04, 3.0), turfMat);
-    turf.position.set(padX, Y1F + 0.02, padZ);
-    addStatic(turf);
-
-    // Pitched dark-navy dome camping tent
-    const tent = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), navyTentMat);
-    tent.scale.set(1.15, 1.05, 0.92);
-    tent.position.set(padX - 1.1, Y1F + 0.04, padZ);
-    addStatic(tent);
-
-    // Black metal soccer rebounder net frame beside tent
-    const netFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.45, 0.06), darkCharcoalMat);
-    netFrameL.position.set(padX + 0.65, Y1F + 0.74, padZ - 0.55);
-    addStatic(netFrameL);
-    const netFrameR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.45, 0.06), darkCharcoalMat);
-    netFrameR.position.set(padX + 2.15, Y1F + 0.74, padZ - 0.55);
-    addStatic(netFrameR);
-    const netFrameTop = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.06, 0.06), darkCharcoalMat);
-    netFrameTop.position.set(padX + 1.4, Y1F + 1.45, padZ - 0.55);
-    addStatic(netFrameTop);
-    const netMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 1.32), clearGlassMat);
-    netMesh.position.set(padX + 1.4, Y1F + 0.74, padZ - 0.55);
-    addStatic(netMesh);
-
-    // White camping folding table
-    const campTable = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.06, 0.65), satinWhiteMat);
-    campTable.position.set(padX + 1.3, Y1F + 0.62, padZ + 0.65);
-    addStatic(campTable);
+    // (Removed duplicate dark-blue Decathlon walkway turf tent clashing in 1F-10!)
   }
 
   // 2B. 1F & 2F PARKSON ELITE (F320 & S320: x=173.0, z=0) — Sparkling LED Mosaic Pilasters (1F) & Charcoal Tiled LED Pier (2F)
@@ -713,10 +557,7 @@ export function build(ctx) {
       pBox.position.set(bx, Y1F + 0.34, 14.8);
       addStatic(pBox);
       for (const dx of [-0.75, 0, 0.75]) {
-        const plant = new THREE.Mesh(bushGeo, foliageMat);
-        plant.position.set(bx + dx, Y1F + 1.05, 14.8);
-        plant.scale.set(0.88, 1.35, 0.85);
-        addStatic(plant);
+        addLeafTuft(group, bx + dx, Y1F + 0.95, 14.8, 1.15);
       }
       const seat = new THREE.Mesh(benchSeatGeo, walnutMat);
       seat.position.set(bx, Y1F + 0.44, 15.42);
@@ -760,24 +601,7 @@ export function build(ctx) {
     }
   }
 
-  // 2I. 2F MR. D.I.Y. (S319: x=159.54, z=-23.2, y=18.0) & HOME'S HARMONY (S319A: x=169.01, z=-23.2, y=18.0)
-  {
-    // MR.DIY iconic central faux-boxwood greenery-clad pillar inside entrance (verified c2_mrdiy_harmony.jpg!)
-    const diyPillar = new THREE.Mesh(new THREE.BoxGeometry(0.96, 3.85, 0.96), foliageMat);
-    diyPillar.position.set(159.54, Y2F + 1.92, -24.4);
-    addStatic(diyPillar);
-    const diyBin = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.82, 1.0), satinWhiteMat);
-    diyBin.position.set(156.8, Y2F + 0.41, -24.1);
-    addStatic(diyBin);
-
-    // Home's Harmony honey-gold fascia lower trim bar + warm bedding display island
-    const hhTrim = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.14, 0.36), goldTrimMat);
-    hhTrim.position.set(169.01, Y2F + 4.02, -22.52);
-    addStatic(hhTrim);
-    const hhBed = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.72, 1.6), satinWhiteMat);
-    hhBed.position.set(169.01, Y2F + 0.36, -24.0);
-    addStatic(hhBed);
-  }
+  // (Removed clashing 2I MR.D.I.Y. pillar & S319A Home's Harmony gold trim/block bed overlay!)
 
   // 2J. 2F NIKE • BATA (S306-S308: x=63.68, z=-23.2, y=18.0) — Black monolithic portal & white dome pendant lamps
   {
@@ -817,41 +641,7 @@ export function build(ctx) {
     }
   }
 
-  // 2L. 1F Highstreet Hero Kiosk Details: LiHO TEA perforated glowing counter (x=64.5, z=0), AVEDA FK3C (x=112.5, z=12.6), Nateskin./LUMI (x=61.5, z=-10.5)
-  {
-    // LiHO TEA glowing perforated dot counter skirt around k-havaianas
-    const dotTex = createPerforatedDotTex(THREE);
-    const dotMat = new THREE.MeshStandardMaterial({
-      map: dotTex,
-      emissiveMap: dotTex,
-      emissive: '#ffffff',
-      emissiveIntensity: 0.45,
-      roughness: 0.3
-    });
-    const lihoFront = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.96, 0.14), dotMat);
-    lihoFront.position.set(64.5, Y1F + 0.48, 1.55);
-    addStatic(lihoFront);
-
-    // AVEDA FK3C dark espresso horizontal wood-slat kiosk monolith + tropical green screen (verified c3_aveda_oval.jpg)
-    const avedaCore = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.2, 1.5), walnutMat);
-    avedaCore.position.set(112.5, Y1F + 1.6, 12.6);
-    addStatic(avedaCore);
-    const avedaScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), foliageMat);
-    avedaScreen.position.set(112.5, Y1F + 2.05, 11.83);
-    avedaScreen.rotation.y = Math.PI;
-    addStatic(avedaScreen);
-
-    // LUMI butter-yellow arched frame beside Nateskin. (verified c4_nateskin_lumi.jpg)
-    const butterMat = new THREE.MeshStandardMaterial({ color: '#e9e19f', roughness: 0.42, metalness: 0.05 });
-    for (const dx of [-1.25, 1.25]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.55, 0.16), butterMat);
-      post.position.set(61.5 + dx, Y1F + 1.28, -10.5);
-      addStatic(post);
-    }
-    const lumiArch = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.24, 0.18), butterMat);
-    lumiArch.position.set(61.5, Y1F + 2.55, -10.5);
-    addStatic(lumiArch);
-  }
+  // (Removed duplicate 2L LiHO TEA, AVEDA & LUMI booths — single-owner kiosks handled cleanly in data/core!)
 
   function update(dt, elapsed) {
     for (let i = 0; i < animatedHandles.length; i++) {

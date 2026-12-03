@@ -12,6 +12,8 @@
 //    transom LED, bronze-and-stone floor medallion inlay, handrail standoffs)
 // ============================================================================
 
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+
 const FLOOR_CODES = ['LG', 'G', '1', '2', '3', '4', 'UR'];
 const FLOOR_BADGES = ['LG', 'GF', '1F', '2F', '3F', '4F', 'UR'];
 
@@ -30,520 +32,369 @@ function toTexture(THREE, canvas, { srgb = true, repeatX = 1, repeatY = 1 } = {}
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
   }
-  tex.anisotropy = 4;
+  tex.anisotropy = 2;
   tex.needsUpdate = true;
   return tex;
 }
 
-function makeCalacattaMarbleTex(THREE) {
-  const c = makeCanvas(256, 512);
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 256, 512);
-  grad.addColorStop(0, '#eef0f3');
-  grad.addColorStop(0.5, '#e5e7eb');
-  grad.addColorStop(1, '#edeff2');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 512);
+function cachedElevTex(THREE, key, w, h, drawFn, opts = {}) {
+  return createFidelityCanvasTexture(THREE, `elev:${key}`, w, h, drawFn, {
+    srgb: opts.srgb ?? true,
+    wrapS: opts.repeatX && opts.repeatX !== 1 ? THREE.RepeatWrapping : undefined,
+    wrapT: opts.repeatY && opts.repeatY !== 1 ? THREE.RepeatWrapping : undefined,
+    repeatX: opts.repeatX ?? 1,
+    repeatY: opts.repeatY ?? 1
+  });
+}
 
-  // Subtle grey diagonal Calacatta veining
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 18; i++) {
-    ctx.beginPath();
-    let x = (i * 47) % 256;
-    let y = (i * 83) % 512;
-    ctx.moveTo(x, y);
-    for (let s = 0; s < 5; s++) {
-      x += 26 + ((i * 19 + s * 13) % 30) - 10;
-      y += 42 + ((i * 29 + s * 17) % 35);
-      ctx.lineTo(x, y);
+function makeCalacattaMarbleTex(THREE) {
+  return cachedElevTex(THREE, 'calacatta', 256, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#eef0f3');
+    grad.addColorStop(0.5, '#e5e7eb');
+    grad.addColorStop(1, '#edeff2');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      ctx.beginPath();
+      let x = (i * 47) % w;
+      let y = (i * 53) % h;
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 5; s++) {
+        x += 22 + ((i * 19 + s * 13) % 24) - 8;
+        y += 24 + ((i * 29 + s * 17) % 20);
+        ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(130,138,148,0.22)' : 'rgba(165,172,182,0.16)';
+      ctx.lineWidth = i % 4 === 0 ? 3.5 : 1.6;
+      ctx.stroke();
     }
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(130,138,148,0.22)' : 'rgba(165,172,182,0.16)';
-    ctx.lineWidth = i % 4 === 0 ? 4.5 : 2.0;
-    ctx.stroke();
-  }
-  // Horizontal marble slab joint lines
-  ctx.strokeStyle = 'rgba(120,126,134,0.28)';
-  ctx.lineWidth = 1.5;
-  for (const jy of [128, 256, 384]) {
-    ctx.beginPath();
-    ctx.moveTo(0, jy);
-    ctx.lineTo(256, jy);
-    ctx.stroke();
-  }
-  return toTexture(THREE, c);
+    ctx.strokeStyle = 'rgba(120,126,134,0.28)';
+    ctx.lineWidth = 1.5;
+    for (const jy of [64, 128, 192]) {
+      ctx.beginPath();
+      ctx.moveTo(0, jy);
+      ctx.lineTo(w, jy);
+      ctx.stroke();
+    }
+  });
 }
 
 function makeNeroMarbleTex(THREE) {
-  const c = makeCanvas(256, 512);
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 256, 512);
-  grad.addColorStop(0, '#181a1e');
-  grad.addColorStop(0.5, '#111317');
-  grad.addColorStop(1, '#1a1c20');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 512);
-
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 14; i++) {
-    ctx.beginPath();
-    let x = (i * 53) % 256;
-    let y = (i * 71) % 512;
-    ctx.moveTo(x, y);
-    for (let s = 0; s < 4; s++) {
-      x += 34 + ((i * 23 + s * 11) % 24) - 8;
-      y += 48 + ((i * 31 + s * 19) % 28);
-      ctx.lineTo(x, y);
+  return cachedElevTex(THREE, 'nero', 256, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#181a1e');
+    grad.addColorStop(0.5, '#111317');
+    grad.addColorStop(1, '#1a1c20');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      ctx.beginPath();
+      let x = (i * 53) % w;
+      let y = (i * 41) % h;
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 4; s++) {
+        x += 28 + ((i * 23 + s * 11) % 20) - 6;
+        y += 28 + ((i * 31 + s * 19) % 18);
+        ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(226,232,240,0.22)' : 'rgba(186,194,205,0.12)';
+      ctx.lineWidth = i % 4 === 0 ? 2.2 : 1.1;
+      ctx.stroke();
     }
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(226,232,240,0.22)' : 'rgba(186,194,205,0.12)';
-    ctx.lineWidth = i % 4 === 0 ? 2.6 : 1.2;
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-  ctx.lineWidth = 1;
-  for (const jy of [170, 340]) {
-    ctx.beginPath();
-    ctx.moveTo(0, jy);
-    ctx.lineTo(256, jy);
-    ctx.stroke();
-  }
-  return toTexture(THREE, c);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    for (const jy of [85, 170]) {
+      ctx.beginPath();
+      ctx.moveTo(0, jy);
+      ctx.lineTo(w, jy);
+      ctx.stroke();
+    }
+  });
 }
 
 function makeCheckeredMosaicTex(THREE) {
-  const c = makeCanvas(256, 256);
-  const ctx = c.getContext('2d');
-  const n = 8;
-  const step = 256 / n;
-  const palette = ['#e8e5df', '#cfc9bf', '#a39f98', '#dedad2'];
-  for (let r = 0; r < n; r++) {
-    for (let col = 0; col < n; col++) {
-      const idx = (r + col) % 2 === 0 ? ((r * 3 + col) % 2 === 0 ? 0 : 3) : ((r + col * 2) % 2 === 0 ? 1 : 2);
-      ctx.fillStyle = palette[idx];
-      ctx.fillRect(col * step, r * step, step, step);
-      ctx.strokeStyle = 'rgba(90,88,84,0.25)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(col * step + 0.5, r * step + 0.5, step - 1, step - 1);
+  return cachedElevTex(THREE, 'mosaic', 256, 256, (ctx, w, h) => {
+    const n = 8;
+    const step = w / n;
+    const palette = ['#e8e5df', '#cfc9bf', '#a39f98', '#dedad2'];
+    for (let r = 0; r < n; r++) {
+      for (let col = 0; col < n; col++) {
+        const idx = (r + col) % 2 === 0 ? ((r * 3 + col) % 2 === 0 ? 0 : 3) : ((r + col * 2) % 2 === 0 ? 1 : 2);
+        ctx.fillStyle = palette[idx];
+        ctx.fillRect(col * step, r * step, step, step);
+        ctx.strokeStyle = 'rgba(90,88,84,0.25)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(col * step + 0.5, r * step + 0.5, step - 1, step - 1);
+      }
     }
-  }
-  return toTexture(THREE, c, { repeatX: 2, repeatY: 3 });
+  }, { repeatX: 2, repeatY: 3 });
 }
 
 function makeOliveGoldGlassTex(THREE) {
-  const c = makeCanvas(256, 512);
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 256, 512);
-  grad.addColorStop(0, '#a6a852');
-  grad.addColorStop(0.45, '#969848');
-  grad.addColorStop(1, '#87893e');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 512);
-
-  // Glossy glass specular sheen band
-  const sheen = ctx.createLinearGradient(0, 0, 256, 180);
-  sheen.addColorStop(0, 'rgba(255,255,235,0.16)');
-  sheen.addColorStop(0.5, 'rgba(255,255,235,0.03)');
-  sheen.addColorStop(1, 'rgba(0,0,0,0.06)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, 256, 512);
-
-  // Crisp architectural back-painted glass panel joints
-  ctx.strokeStyle = 'rgba(60,62,28,0.45)';
-  ctx.lineWidth = 2;
-  for (const jy of [128, 256, 384]) {
+  return cachedElevTex(THREE, 'olive-gold', 256, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#a6a852');
+    grad.addColorStop(0.45, '#969848');
+    grad.addColorStop(1, '#87893e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    const sheen = ctx.createLinearGradient(0, 0, w, 100);
+    sheen.addColorStop(0, 'rgba(255,255,235,0.16)');
+    sheen.addColorStop(0.5, 'rgba(255,255,235,0.03)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.06)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(60,62,28,0.45)';
+    ctx.lineWidth = 2;
+    for (const jy of [64, 128, 192]) {
+      ctx.beginPath();
+      ctx.moveTo(0, jy);
+      ctx.lineTo(w, jy);
+      ctx.stroke();
+    }
     ctx.beginPath();
-    ctx.moveTo(0, jy);
-    ctx.lineTo(256, jy);
+    ctx.moveTo(128, 0);
+    ctx.lineTo(128, h);
     ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.moveTo(128, 0);
-  ctx.lineTo(128, 512);
-  ctx.stroke();
-  return toTexture(THREE, c);
+  });
 }
 
 function makeFlutedOakTex(THREE) {
-  const c = makeCanvas(256, 512);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#5c3e26';
-  ctx.fillRect(0, 0, 256, 512);
-  const slats = 12;
-  const sw = 256 / slats;
-  for (let i = 0; i < slats; i++) {
-    const x = i * sw;
-    const g = ctx.createLinearGradient(x, 0, x + sw, 0);
-    g.addColorStop(0, '#6a492e');
-    g.addColorStop(0.35, '#8c6441');
-    g.addColorStop(0.75, '#7a5535');
-    g.addColorStop(1, '#3d2817');
-    ctx.fillStyle = g;
-    ctx.fillRect(x + 1, 0, sw - 2.5, 512);
-  }
-  return toTexture(THREE, c);
+  return cachedElevTex(THREE, 'fluted-oak', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#5c3e26';
+    ctx.fillRect(0, 0, w, h);
+    const slats = 12;
+    const sw = w / slats;
+    for (let i = 0; i < slats; i++) {
+      const x = i * sw;
+      const g = ctx.createLinearGradient(x, 0, x + sw, 0);
+      g.addColorStop(0, '#6a492e');
+      g.addColorStop(0.35, '#8c6441');
+      g.addColorStop(0.75, '#7a5535');
+      g.addColorStop(1, '#3d2817');
+      ctx.fillStyle = g;
+      ctx.fillRect(x + 1, 0, sw - 2.5, h);
+    }
+  });
 }
 
 function makeKeluarSignTex(THREE) {
-  const c = makeCanvas(256, 96);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#0c8b68';
-  ctx.fillRect(0, 0, 256, 96);
-  ctx.strokeStyle = '#d1fae5';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(5, 5, 246, 86);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 48px "Inter", "Segoe UI", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('KELUAR', 128, 50);
-  return toTexture(THREE, c);
+  return cachedElevTex(THREE, 'keluar', 256, 96, (ctx, w, h) => {
+    ctx.fillStyle = '#0c8b68';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d1fae5';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 48px "Inter", "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('KELUAR', w * 0.5, h * 0.52);
+  });
 }
 
 function makeFloorNumeralTex(THREE, label, { fg = '#c6a24b', bg = null, outline = null } = {}) {
-  const c = makeCanvas(192, 192);
-  const ctx = c.getContext('2d');
-  if (bg) {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 192, 192);
-  } else {
-    ctx.clearRect(0, 0, 192, 192);
-  }
-  if (outline) {
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(10, 10, 172, 172);
-  }
-  ctx.fillStyle = fg;
-  ctx.font = label.length > 1 ? 'bold 94px "Inter", "Segoe UI", Arial, sans-serif' : 'bold 124px "Inter", "Segoe UI", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, 96, 100);
-  return toTexture(THREE, c);
+  return cachedElevTex(THREE, `num:${label}:${fg}:${bg || 'none'}:${outline || 'none'}`, 128, 128, (ctx, w, h) => {
+    if (bg) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+    }
+    if (outline) {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+    }
+    ctx.fillStyle = fg;
+    ctx.font = label.length > 1 ? 'bold 62px "Inter", "Segoe UI", Arial, sans-serif' : 'bold 82px "Inter", "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, w * 0.5, h * 0.53);
+  });
 }
 
 function makeHallCallTex(THREE, { hasUp = true, hasDown = true } = {}) {
-  const c = makeCanvas(128, 320);
-  const ctx = c.getContext('2d');
-  // Brushed stainless gradient
-  const grad = ctx.createLinearGradient(0, 0, 128, 320);
-  grad.addColorStop(0, '#d8dde4');
-  grad.addColorStop(0.5, '#b8c0ca');
-  grad.addColorStop(1, '#cfd5dd');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 320);
-
-  // Hairline horizontal brush lines
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-  ctx.lineWidth = 1;
-  for (let y = 4; y < 320; y += 6) {
-    ctx.beginPath();
-    ctx.moveTo(4, y);
-    ctx.lineTo(124, y);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(4, 4, 120, 312);
-
-  // Small red fire warning strip at top
-  ctx.fillStyle = '#991b1b';
-  ctx.fillRect(18, 20, 92, 26);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 11px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('NO LIFT IN FIRE', 64, 37);
-
-  // Up button circle
-  const drawBtn = (cy, isUp, active) => {
-    ctx.beginPath();
-    ctx.arc(64, cy, 28, 0, Math.PI * 2);
-    ctx.fillStyle = '#1e293b';
-    ctx.fill();
+  return cachedElevTex(THREE, `hall:${hasUp ? 1 : 0}:${hasDown ? 1 : 0}`, 128, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#d8dde4');
+    grad.addColorStop(0.5, '#b8c0ca');
+    grad.addColorStop(1, '#cfd5dd');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 4;
-    ctx.strokeStyle = active ? '#fbbf24' : '#64748b';
-    ctx.stroke();
-    ctx.beginPath();
-    if (isUp) {
-      ctx.moveTo(64, cy - 13);
-      ctx.lineTo(77, cy + 9);
-      ctx.lineTo(51, cy + 9);
-    } else {
-      ctx.moveTo(64, cy + 13);
-      ctx.lineTo(77, cy - 9);
-      ctx.lineTo(51, cy - 9);
-    }
-    ctx.closePath();
-    ctx.fillStyle = active ? '#fde68a' : '#94a3b8';
-    ctx.fill();
-  };
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(14, 14, w - 28, 22);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('NO LIFT IN FIRE', w * 0.5, 29);
 
-  if (hasUp) drawBtn(116, true, true);
-  if (hasDown) drawBtn(196, false, true);
-
-  // Key switch & Braille plate at bottom
-  ctx.beginPath();
-  ctx.arc(64, 262, 10, 0, Math.PI * 2);
-  ctx.fillStyle = '#475569';
-  ctx.fill();
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(62, 256, 4, 12);
-
-  ctx.fillStyle = '#334155';
-  ctx.font = 'bold 12px Arial, sans-serif';
-  ctx.fillText('1 UTAMA', 64, 296);
-  return toTexture(THREE, c);
-}
-
-// Exact 2025 1 Utama E horizontal black-and-burgundy hanging lift directory board
-function make1UEDirectoryBoardTex(THREE, activeFloorIdx) {
-  const c = makeCanvas(512, 128);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#191c23';
-  ctx.fillRect(0, 0, 512, 128);
-
-  const cols = [
-    { x: 0, w: 72, isLogo: true },
-    { x: 72, w: 88, fIdx: 0, code: 'LG', lines: ['FlowRider', 'Car Park', '(B1-B3)'] },
-    { x: 160, w: 88, fIdx: 1, code: 'GF', lines: ['MRT Link', 'One World', 'Hotel'] },
-    { x: 248, w: 84, fIdx: 2, code: '1F', lines: ['District K', 'The Incubator'] },
-    { x: 332, w: 94, fIdx: 3, code: '2F', lines: ['PJPAC | WindLab', 'Saranghae', 'Bridge'] },
-    { x: 426, w: 86, fIdx: 4, code: '3F', lines: ['Look,', 'Sky Walkers'] }
-  ];
-
-  for (const col of cols) {
-    if (col.isLogo) {
-      ctx.fillStyle = '#14171d';
-      ctx.fillRect(col.x, 0, col.w, 128);
-      // Gold 3-stroke E emblem
-      ctx.fillStyle = '#d4af45';
-      ctx.fillRect(20, 32, 32, 7);
-      ctx.fillRect(24, 48, 28, 7);
-      ctx.fillRect(20, 64, 32, 7);
-      ctx.fillStyle = '#e5e7eb';
-      ctx.font = 'bold 10px Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('1 UTAMA E', 36, 94);
-    } else {
-      const isActive = col.fIdx === activeFloorIdx;
-      ctx.fillStyle = isActive ? '#6d1e26' : '#1b1f27';
-      ctx.fillRect(col.x + 1, 2, col.w - 2, 124);
-      // Vertical divider
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(col.x, 12, 1.5, 104);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 26px "Inter", Arial, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(col.code, col.x + 10, 36);
-
-      ctx.fillStyle = isActive ? '#fde68a' : '#cbd5e1';
-      ctx.font = '11px "Inter", Arial, sans-serif';
-      col.lines.forEach((ln, idx) => {
-        ctx.fillText(ln, col.x + 10, 58 + idx * 17);
-      });
-    }
-  }
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, 509, 125);
-  return toTexture(THREE, c);
-}
-
-function makeWingDirectoryPlaqueTex(THREE, title, accentHex, rows, activeFloorIdx) {
-  const c = makeCanvas(256, 384);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#17191f';
-  ctx.fillRect(0, 0, 256, 384);
-
-  // Header band
-  ctx.fillStyle = accentHex;
-  ctx.fillRect(0, 0, 256, 56);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 18px "Inter", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(title, 128, 35);
-
-  const rowH = Math.floor(312 / rows.length);
-  rows.forEach((row, i) => {
-    const ry = 64 + i * rowH;
-    const isAct = row.fIdx === activeFloorIdx;
-    if (isAct) {
-      ctx.fillStyle = 'rgba(212,175,69,0.24)';
-      ctx.fillRect(10, ry, 236, rowH - 4);
-      ctx.fillStyle = '#d4af45';
-      ctx.fillRect(10, ry, 5, rowH - 4);
-    }
-    ctx.fillStyle = isAct ? '#fde68a' : '#f8fafc';
-    ctx.font = 'bold 18px "Inter", Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(row.code, 22, ry + rowH * 0.52);
-
-    ctx.fillStyle = isAct ? '#ffffff' : '#cbd5e1';
-    ctx.font = '13px "Inter", Arial, sans-serif';
-    ctx.fillText(row.desc, 68, ry + rowH * 0.52);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    ctx.fillRect(14, ry + rowH - 3, 228, 1);
+    const drawBtn = (cy, isUp) => {
+      ctx.beginPath();
+      ctx.arc(w * 0.5, cy, 22, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.stroke();
+      ctx.beginPath();
+      if (isUp) {
+        ctx.moveTo(w * 0.5, cy - 10);
+        ctx.lineTo(w * 0.5 + 11, cy + 7);
+        ctx.lineTo(w * 0.5 - 11, cy + 7);
+      } else {
+        ctx.moveTo(w * 0.5, cy + 10);
+        ctx.lineTo(w * 0.5 + 11, cy - 7);
+        ctx.lineTo(w * 0.5 - 11, cy - 7);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#fde68a';
+      ctx.fill();
+    };
+    if (hasUp) drawBtn(94, true);
+    if (hasDown) drawBtn(158, false);
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 11px Arial, sans-serif';
+    ctx.fillText('1 UTAMA', w * 0.5, 232);
   });
+}
 
-  ctx.strokeStyle = '#c6a24b';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, 252, 380);
-  return toTexture(THREE, c);
+// Shared Wing Directory Plaque (1 cached texture per wing instead of 19 per-floor duplicates!)
+function makeWingDirectoryPlaqueTex(THREE, title, accentHex, rows) {
+  return cachedElevTex(THREE, `wing-dir:${title}:${accentHex}`, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#17191f';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, 0, w, 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px "Inter", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, w * 0.5, 26, w - 16);
+
+    const rowH = Math.floor((h - 48) / rows.length);
+    rows.forEach((row, i) => {
+      const ry = 44 + i * rowH;
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 14px "Inter", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(row.code, 16, ry + rowH * 0.55);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px "Inter", Arial, sans-serif';
+      ctx.fillText(row.desc, 54, ry + rowH * 0.55, w - 64);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(12, ry + rowH - 2, w - 24, 1);
+    });
+
+    ctx.strokeStyle = '#c6a24b';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+  });
 }
 
 function makeCabCopFaceplateTex(THREE, minFloor, maxFloor) {
-  const c = makeCanvas(160, 512);
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 160, 512);
-  grad.addColorStop(0, '#cfd5de');
-  grad.addColorStop(0.5, '#adb6c2');
-  grad.addColorStop(1, '#c7ced8');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 160, 512);
+  return cachedElevTex(THREE, `cop:${minFloor}:${maxFloor}`, 128, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#cfd5de');
+    grad.addColorStop(0.5, '#adb6c2');
+    grad.addColorStop(1, '#c7ced8');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#111318';
+    ctx.fillRect(14, 12, w - 28, 34);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 12, w - 28, 34);
 
-  // Dark bezel recess for LED indicator at top
-  ctx.fillStyle = '#111318';
-  ctx.fillRect(18, 22, 124, 66);
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(18, 22, 124, 66);
-
-  // Intercom speaker grille
-  ctx.fillStyle = '#334155';
-  for (let r = 0; r < 3; r++) {
-    for (let col = 0; col < 7; col++) {
+    const floors = [];
+    for (let f = maxFloor; f >= minFloor; f--) floors.push(FLOOR_CODES[f]);
+    floors.forEach((code, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const bx = col === 0 ? 38 : 90;
+      const by = 78 + row * 28;
       ctx.beginPath();
-      ctx.arc(38 + col * 14, 108 + r * 10, 2.2, 0, Math.PI * 2);
+      ctx.arc(bx, by, 11, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e293b';
       ctx.fill();
-    }
-  }
-
-  // Floor buttons (2 columns)
-  const floors = [];
-  for (let f = maxFloor; f >= minFloor; f--) floors.push(FLOOR_CODES[f]);
-  floors.forEach((code, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const bx = col === 0 ? 48 : 112;
-    const by = 164 + row * 48;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fde68a';
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 9px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(code, bx, by + 0.5);
+    });
+    ctx.fillStyle = '#facc15';
     ctx.beginPath();
-    ctx.arc(bx, by, 18, 0, Math.PI * 2);
-    ctx.fillStyle = '#1e293b';
+    ctx.arc(w * 0.5, 224, 11, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#fde68a';
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = code.length > 1 ? 'bold 13px Arial, sans-serif' : 'bold 16px Arial, sans-serif';
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 9px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(code, bx, by + 1);
+    ctx.fillText('1 UTAMA • 1600 KG', w * 0.5, 246);
   });
-
-  // Door Open / Close & Yellow Alarm Bell
-  const drawCtrl = (bx, by, txt, strokeCol, fillCol = '#1e293b') => {
-    ctx.beginPath();
-    ctx.arc(bx, by, 17, 0, Math.PI * 2);
-    ctx.fillStyle = fillCol;
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = strokeCol;
-    ctx.stroke();
-    ctx.fillStyle = fillCol === '#facc15' ? '#111827' : '#ffffff';
-    ctx.font = 'bold 13px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(txt, bx, by + 1);
-  };
-  drawCtrl(48, 392, '◄ ►', '#94a3b8');
-  drawCtrl(112, 392, '► ◄', '#94a3b8');
-  drawCtrl(80, 444, 'BELL', '#fef08a', '#facc15');
-
-  ctx.fillStyle = '#334155';
-  ctx.font = 'bold 11px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('1 UTAMA • 1600 KG', 80, 492);
-
-  ctx.strokeStyle = '#475569';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, 156, 508);
-  return toTexture(THREE, c);
 }
 
 function makeCabCapacityPlaqueTex(THREE, liftName, rows) {
-  const c = makeCanvas(256, 320);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#1b1d22';
-  ctx.fillRect(0, 0, 256, 320);
-  ctx.strokeStyle = '#d4af45';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(4, 4, 248, 312);
-
-  ctx.fillStyle = '#d4af45';
-  ctx.font = 'bold 16px "Inter", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('1 UTAMA SHOPPING CENTRE', 128, 34);
-
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '11px Arial, sans-serif';
-  ctx.fillText(liftName.slice(0, 32), 128, 54);
-
-  ctx.fillStyle = 'rgba(212,175,69,0.22)';
-  ctx.fillRect(18, 66, 220, 34);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = 'bold 13px Arial, sans-serif';
-  ctx.fillText('MAX 24 PERSONS • 1600 KG', 128, 88);
-
-  rows.forEach((r, idx) => {
-    const y = 122 + idx * 24;
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 13px Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(r.code, 22, y);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '12px Arial, sans-serif';
-    ctx.fillText(r.desc, 62, y);
+  return cachedElevTex(THREE, `cap:${liftName}`, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#1b1d22';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d4af45';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = '#d4af45';
+    ctx.font = 'bold 14px "Inter", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('1 UTAMA SHOPPING CENTRE', w * 0.5, 28);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 12px Arial, sans-serif';
+    ctx.fillText('MAX 24 PERSONS • 1600 KG', w * 0.5, 52);
+    rows.forEach((r, idx) => {
+      const y = 78 + idx * 22;
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 12px Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(r.code, 18, y);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px Arial, sans-serif';
+      ctx.fillText(r.desc, 56, y, w - 70);
+    });
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('CCTV IN OPERATION • NO SMOKING', w * 0.5, h - 14);
   });
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('CCTV IN OPERATION • NO SMOKING', 128, 300);
-  return toTexture(THREE, c);
 }
 
 function makeCabFloorMedallionTex(THREE) {
-  const c = makeCanvas(256, 256);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#dad0c0';
-  ctx.fillRect(0, 0, 256, 256);
-  // Outer bronze border
-  ctx.strokeStyle = '#7c5d32';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(14, 14, 228, 228);
-  // Inner dark stone inlay frame
-  ctx.strokeStyle = '#3f3830';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(26, 26, 204, 204);
-  // Center geometric diamond medallion
-  ctx.beginPath();
-  ctx.moveTo(128, 52);
-  ctx.lineTo(204, 128);
-  ctx.lineTo(128, 204);
-  ctx.lineTo(52, 128);
-  ctx.closePath();
-  ctx.fillStyle = '#c8baa4';
-  ctx.fill();
-  ctx.strokeStyle = '#8b6a3a';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(128, 128, 34, 0, Math.PI * 2);
-  ctx.strokeStyle = '#3f3830';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  return toTexture(THREE, c);
+  return cachedElevTex(THREE, 'cab-floor', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#dad0c0';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#7c5d32';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.strokeStyle = '#3f3830';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(26, 26, w - 52, h - 52);
+    ctx.beginPath();
+    ctx.moveTo(128, 52);
+    ctx.lineTo(204, 128);
+    ctx.lineTo(128, 204);
+    ctx.lineTo(52, 128);
+    ctx.closePath();
+    ctx.fillStyle = '#c8baa4';
+    ctx.fill();
+    ctx.strokeStyle = '#8b6a3a';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  });
 }
 
 // Live Red Dot-Matrix LED Floor Indicator (128x64 canvas per elevator, redrawn only on floor/dir change)
@@ -1153,32 +1004,7 @@ export function build(ctx) {
       kFace.rotation.y = Math.PI / 2;
       addStatic(kBox);
       addStatic(kFace);
-
-      // Exact 2025 Suspended Horizontal Dark-Charcoal & Burgundy 1UE Lift Lobby Directory Board!
-      const boardTex = make1UEDirectoryBoardTex(THREE, f);
-      const boardMat = new THREE.MeshBasicMaterial({ map: boardTex });
-      const boardX = doorX + 1.35;
-      const boardY = fy + 4.02;
-
-      const boardBody = new THREE.Mesh(dirBoardGeo, darkBezelMat);
-      boardBody.position.set(boardX, boardY, zC);
-      addStatic(boardBody);
-
-      const boardFront = new THREE.Mesh(dirBoardFaceGeo, boardMat);
-      boardFront.position.set(boardX + 0.048, boardY, zC);
-      boardFront.rotation.y = Math.PI / 2;
-      const boardBack = new THREE.Mesh(dirBoardFaceGeo, boardMat);
-      boardBack.position.set(boardX - 0.048, boardY, zC);
-      boardBack.rotation.y = -Math.PI / 2;
-      addStatic(boardFront);
-      addStatic(boardBack);
-
-      // Twin dark suspension rods rising to ceiling plenum
-      for (const rz of [zC - 1.05, zC + 1.05]) {
-        const rod = new THREE.Mesh(rodGeo, darkBezelMat);
-        rod.position.set(boardX, boardY + 0.72, rz);
-        addStatic(rod);
-      }
+      // (Removed hanging horizontal 1UE lift directory board that clipped into the olive lift header in LG-01 & G-01!)
     }
   }
 

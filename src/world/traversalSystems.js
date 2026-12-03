@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLOORS, ESCALATOR_BANKS, ELEVATORS } from '../data/mallLayout.js';
-import { createEscalatorStepTexture, createEscalatorStepNormalMap, createImaxEscalatorTexture } from '../graphics/proceduralTextures.js';
+import {
+  createEscalatorStepTexture,
+  createEscalatorStepNormalMap,
+  createImaxEscalatorTexture,
+  createEscalatorStandHereTexture,
+  createEscalatorDiagonalSoffitTexture
+} from '../graphics/proceduralTextures.js';
 import { collapseStaticMeshes } from './batchUtils.js';
 
 function batchGroupLocal(group, excludeObjects = []) {
@@ -107,12 +113,12 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   const stepNorm = createEscalatorStepNormalMap();
 
   const stepMetalMat = new THREE.MeshStandardMaterial({
-    color: '#2b323c',
+    color: '#edf2f7',
     map: stepTex,
     normalMap: stepNorm,
-    normalScale: new THREE.Vector2(1.20, 1.20),
+    normalScale: new THREE.Vector2(1.15, 1.15),
     roughness: 0.34,
-    metalness: 0.72,
+    metalness: 0.68,
     envMapIntensity: 1.15
   });
   const stepYellowMat = new THREE.MeshStandardMaterial({
@@ -154,16 +160,16 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   });
   const rfGreenEnamelMat = new THREE.MeshStandardMaterial({
     color: '#14532d',
-    roughness: 0.26,
-    metalness: 0.28,
-    envMapIntensity: 0.95
+    roughness: 0.22,
+    metalness: 0.30,
+    envMapIntensity: 1.05
   });
   const escGlassMat = new THREE.MeshPhysicalMaterial({
-    color: '#cdeee8',
+    color: '#d8f1ee',
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.34,
     roughness: 0.04,
-    metalness: 0.14,
+    metalness: 0.12,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
     envMapIntensity: 2.15,
@@ -171,8 +177,9 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     depthWrite: false
   });
   const escGlassEdgeMat = new THREE.MeshStandardMaterial({ color: '#7cc7ba', roughness: 0.14, metalness: 0.55 });
-  // Subtle warm champagne architectural skirt LEDs (ZERO jagged white stair-stepping!)
+  // Subtle warm champagne architectural skirt LEDs + dedicated warm-amber Promenade skirt LEDs
   const escSkirtLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.96, 0.84, 0.60) });
+  const promAmberLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.08, 0.72, 0.24) });
   const greenBeaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 1.15, 0.56) });
   const amberBeaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 0.76, 0.22) });
   const combPlateMat = new THREE.MeshStandardMaterial({
@@ -183,6 +190,21 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     roughness: 0.22,
     metalness: 0.90,
     envMapIntensity: 1.45
+  });
+
+  // Cached 512x512 Bold Diagonal Black-and-White Graphic Cladding for Oval & Highstreet Criss-Cross Escalators (#161, #166)
+  const ovalDiagSoffitTex = createEscalatorDiagonalSoffitTexture(4, 1);
+
+  // Cached 256x256 Circular "STAND HERE" Footprint Decal for Escalator Comb Landing Plates (#099)
+  const standHereTex = createEscalatorStandHereTexture();
+  const standHereMat = new THREE.MeshStandardMaterial({
+    map: standHereTex,
+    alphaTest: 0.15,
+    roughness: 0.48,
+    metalness: 0.05,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
   });
 
   const STEPS_PER_BANK = 34;
@@ -202,13 +224,21 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   root.add(instStepTrims);
 
   // Shared themed escalator truss & well-soffit materials hoisted outside loop so all 26 banks merge into single draw calls!
+  const gunmetalTrussMat = new THREE.MeshStandardMaterial({
+    color: '#2c323b',
+    roughness: 0.38,
+    metalness: 0.68,
+    envMapIntensity: 1.15
+  });
   const tgvTrussMat = new THREE.MeshStandardMaterial({ color: '#2b2826', roughness: 0.42, metalness: 0.45 });
   const ovalLedTrussMat = new THREE.MeshStandardMaterial({
-    color: '#e2e8f0',
+    color: '#ffffff',
+    map: ovalDiagSoffitTex,
     emissive: '#fff4d8',
-    emissiveIntensity: 0.34,
-    roughness: 0.28,
-    metalness: 0.65
+    emissiveIntensity: 0.06,
+    roughness: 0.30,
+    metalness: 0.26,
+    envMapIntensity: 0.95
   });
   const wellSoffitMat = new THREE.MeshStandardMaterial({ color: '#f0ece4', roughness: 0.42, metalness: 0.05 });
 
@@ -254,12 +284,13 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       ? tgvTrussMat
       : bank.theme === 'oval-led'
       ? ovalLedTrussMat
-      : trussMat;
+      : gunmetalTrussMat;
     const activeBalMat = bank.theme === 'tgv-imax'
       ? imaxBalMat
       : bank.theme === 'rainforest-green'
       ? rfGreenEnamelMat
       : escGlassMat;
+    const activeSkirtLedMat = bank.wing === 'promenade' ? promAmberLedMat : escSkirtLedMat;
 
     // Recessed dark step-chain underbed & architectural under-truss trimmed at the lower end (xStart..xStart+1.85)
     // so ZERO part of an upper escalator's truss or underbed ever pokes below y0 - 0.01 into the well of the floor below!
@@ -337,7 +368,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       setInclinedPos(glassEdge, 0.86, zSide);
       incline.add(glassClamp, glassEdge);
 
-      const skirtLed = new THREE.Mesh(new THREE.BoxGeometry(length - 0.08, 0.036, 0.032), escSkirtLedMat);
+      const skirtLed = new THREE.Mesh(new THREE.BoxGeometry(length - 0.08, 0.036, 0.032), activeSkirtLedMat);
       setInclinedPos(skirtLed, 0.09, zSide * 0.87);
       incline.add(skirtLed);
 
@@ -351,7 +382,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
 
     root.add(g);
 
-    // Horizontal Top & Bottom Grooved Stainless Comb Landing Plates + Yellow Comb Teeth + Curved Handrail Newels!
+    // Horizontal Top & Bottom Grooved Stainless Comb Landing Plates + Yellow Comb Teeth + Flush "STAND HERE" Decals + Transparent Curved Clear-Glass Newels!
     for (const endInfo of [
       { x: bank.xStart - dirSign * 0.56, y: y0, isEntry: bank.direction === 1, sign: -dirSign },
       { x: bank.xEnd + dirSign * 0.56, y: y1, isEntry: bank.direction === -1, sign: dirSign }
@@ -360,12 +391,41 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       plate.position.set(endInfo.x, endInfo.y + 0.015, bank.z);
       const combYellow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.058, bank.width * 0.84), stepYellowMat);
       combYellow.position.set(endInfo.x - endInfo.sign * 0.60, endInfo.y + 0.022, bank.z);
-      root.add(plate, combYellow);
+      const standDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.48), standHereMat);
+      standDecal.rotation.x = -Math.PI / 2;
+      standDecal.rotation.z = endInfo.sign < 0 ? -Math.PI / 2 : Math.PI / 2;
+      standDecal.position.set(endInfo.x + endInfo.sign * 0.16, endInfo.y + 0.043, bank.z);
+      standDecal.castShadow = false;
+      root.add(plate, combYellow, standDecal);
 
-      // Curved semicircular rubber handrail newel loops + stainless newel ends meeting the inclined glass & handrail at xStart/xEnd!
+      // Transparent curved clear-glass newels with semicircular rubber handrail loops (or themed enamel newels on Rainforest/IMAX!)
+      const useGlassNewel = activeBalMat === escGlassMat;
       for (const zSide of [-bank.width * 0.44, bank.width * 0.44]) {
-        const newelBody = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.86, 0.09), trussMat);
-        newelBody.position.set(endInfo.x - endInfo.sign * 0.06, endInfo.y + 0.43, bank.z + zSide);
+        if (useGlassNewel) {
+          // Slim gunmetal/stainless base plinth + brushed stainless top clamp channel
+          const newelBase = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.088), activeTrussMat);
+          newelBase.position.set(endInfo.x - endInfo.sign * 0.03, endInfo.y + 0.07, bank.z + zSide);
+          const newelClamp = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.036, 0.056), trussMat);
+          newelClamp.position.set(endInfo.x - endInfo.sign * 0.05, endInfo.y + 0.155, bank.z + zSide);
+          // Handrail return inlet collar where black rubber loop enters front base plinth
+          const newelInlet = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.092), trussMat);
+          newelInlet.position.set(endInfo.x + endInfo.sign * 0.46, endInfo.y + 0.24, bank.z + zSide);
+          // Crystal-clear tempered glass newel body + curved semicircular glass nose inside C-loop handrail!
+          const newelGlass = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.72, 0.028), escGlassMat);
+          newelGlass.position.set(endInfo.x - endInfo.sign * 0.04, endInfo.y + 0.51, bank.z + zSide);
+          const newelGlassNose = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.245, 0.245, 0.028, 12, 1, false, 0, Math.PI),
+            escGlassMat
+          );
+          newelGlassNose.rotation.x = Math.PI / 2;
+          if (endInfo.sign < 0) newelGlassNose.rotation.y = Math.PI;
+          newelGlassNose.position.set(endInfo.x + endInfo.sign * 0.46, endInfo.y + 0.61, bank.z + zSide);
+          root.add(newelBase, newelClamp, newelInlet, newelGlass, newelGlassNose);
+        } else {
+          const newelBody = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.86, 0.09), activeTrussMat);
+          newelBody.position.set(endInfo.x - endInfo.sign * 0.06, endInfo.y + 0.43, bank.z + zSide);
+          root.add(newelBody);
+        }
         const newelTop = new THREE.Mesh(
           new THREE.BoxGeometry(1.08, 0.075, 0.095),
           bank.theme === 'tgv-imax' ? handrailBurgundyMat : handrailBlackMat
@@ -377,7 +437,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
         );
         newelCurve.rotation.z = endInfo.sign < 0 ? Math.PI / 2 : -Math.PI / 2;
         newelCurve.position.set(endInfo.x + endInfo.sign * 0.46, endInfo.y + 0.61, bank.z + zSide);
-        root.add(newelBody, newelTop, newelCurve);
+        root.add(newelTop, newelCurve);
       }
 
       // Sleek architectural stainless end-cap with zero protruding glowing green dot on rubber handrail!
@@ -521,6 +581,47 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     metalness: 0.86,
     envMapIntensity: 1.15
   });
+  // Old Wing Speckled Grey-and-Black Polished Granite Lift Portal Surround (#057) + Recessed Brushed-Stainless & 1UE Champagne-Bronze Lift Doors (#123)!
+  const oldWingGraniteTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#6c727a';
+    ctx.fillRect(0, 0, 256, 256);
+    const specks = ['#1e2229', '#383e47', '#9aa2ad', '#c4cbd4', '#14171c', '#828a94'];
+    for (let i = 0; i < 2400; i++) {
+      const sx = (i * 73 + (i % 19) * 17) % 256;
+      const sy = (i * 41 + (i % 23) * 29) % 256;
+      const sz = 1 + (i % 3);
+      ctx.fillStyle = specks[i % specks.length];
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.anisotropy = 4;
+    return tex;
+  })();
+  const oldWingGraniteMat = new THREE.MeshStandardMaterial({
+    color: '#cfd4da',
+    map: oldWingGraniteTex,
+    roughness: 0.28,
+    metalness: 0.16,
+    envMapIntensity: 1.05
+  });
+  const brushedStainlessDoorMat = new THREE.MeshStandardMaterial({
+    color: '#c8d2dc',
+    roughness: 0.24,
+    metalness: 0.86,
+    envMapIntensity: 1.35
+  });
+  const champagneBronzeDoorMat = new THREE.MeshStandardMaterial({
+    color: '#b89b72',
+    roughness: 0.25,
+    metalness: 0.80,
+    envMapIntensity: 1.38
+  });
 
   function computeCounterweightY(lift, cabY) {
     const span = Math.max(0.01, lift.maxY - lift.minY);
@@ -538,6 +639,15 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     const totalH = maxY - minY + 4.4;
     const bubbleDir = -cfg.doorDir; // Panoramic curved glass bubble faces OPPOSITE the sliding lobby doors!
     const isOvalTwin = cfg.id === 'oval-lift-north' || cfg.id === 'oval-lift-south';
+    const isOldWingLift = cfg.id === 'oldwing-lift';
+    const is1UELift = cfg.id === '1ue-olive-lift';
+    const portalSurroundMat = isOldWingLift ? oldWingGraniteMat : is1UELift ? champagneBronzeDoorMat : liftSteelMat;
+    const liftDoorPaneMat = is1UELift
+      ? champagneBronzeDoorMat
+      : isOldWingLift
+      ? brushedStainlessDoorMat
+      : liftBubbleGlassMat;
+    const liftDoorStileMat = is1UELift ? champagneBronzeDoorMat : liftSteelMat;
     const shaftRadius = cfg.cabDepth * 0.525; // 1.47m — fits cleanly inside ±1.50m slab cutouts on all 4 lifts!
     const shaftArcCenterX = cfg.x + bubbleDir * 0.02;
     const doorX = cfg.x + cfg.doorDir * (cfg.cabWidth * 0.5);
@@ -677,39 +787,59 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     sideGlassS.position.z = cfg.z + shaftRadius;
     root.add(curvedShaftGlass, sideGlassN, sideGlassS);
 
-    // Hoistway Brushed-Steel Portal Arch & Illuminated Call Button on every served floor!
+    // Hoistway Portal Arch (Old Wing Speckled Granite + Warm Soffit Downlights, 1UE Champagne-Bronze, Oval Brushed Steel) & Call Button on every served floor!
     for (let f = cfg.minFloor; f <= cfg.maxFloor; f++) {
       const fy = FLOORS[f].y;
       const portalGroup = new THREE.Group();
       portalGroup.position.set(doorX, fy, cfg.z);
 
-      const header = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, cfg.cabDepth + 0.18), liftSteelMat);
-      header.position.y = 3.00;
+      const portalDepth = isOldWingLift ? 0.42 : 0.22;
+      const portalXOff = isOldWingLift ? cfg.doorDir * 0.08 : 0;
+      const header = new THREE.Mesh(
+        new THREE.BoxGeometry(portalDepth, isOldWingLift ? 0.42 : 0.34, cfg.cabDepth + (isOldWingLift ? 0.32 : 0.18)),
+        portalSurroundMat
+      );
+      header.position.set(portalXOff, isOldWingLift ? 3.04 : 3.00, 0);
       const headerGlow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, cfg.cabDepth * 0.86), liftGlowRingMat);
       headerGlow.position.y = 2.83;
       // Illuminated Digital LED Floor Indicator Display centered on lift transom header!
-      const ledHousing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.56), skirtDarkMat);
-      ledHousing.position.y = 3.01;
-      const ledReadout = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.34), liftCyanAccentMat);
-      ledReadout.position.y = 3.01;
+      const ledHousing = new THREE.Mesh(new THREE.BoxGeometry(portalDepth + 0.04, 0.18, 0.56), skirtDarkMat);
+      ledHousing.position.set(portalXOff, isOldWingLift ? 3.05 : 3.01, 0);
+      const ledReadout = new THREE.Mesh(new THREE.BoxGeometry(portalDepth + 0.06, 0.08, 0.34), liftCyanAccentMat);
+      ledReadout.position.set(portalXOff, isOldWingLift ? 3.05 : 3.01, 0);
       portalGroup.add(header, headerGlow, ledHousing, ledReadout);
 
-      for (const zSide of [-cfg.cabDepth * 0.37, cfg.cabDepth * 0.37]) {
-        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.08, cfg.cabDepth * 0.22), liftSteelMat);
-        jamb.position.set(0, 1.54, zSide);
+      // Old Wing deep granite portal soffit warm recessed downlights (#057)
+      if (isOldWingLift) {
+        for (const dz of [-0.52, 0.52]) {
+          const dBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.016, 12), cabDownlightBezelMat);
+          dBezel.position.set(portalXOff + cfg.doorDir * 0.10, 2.825, dz);
+          const dLight = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.018, 12), cabWarmLightMat);
+          dLight.position.set(portalXOff + cfg.doorDir * 0.10, 2.822, dz);
+          portalGroup.add(dBezel, dLight);
+        }
+      }
+
+      for (const zSide of [-cfg.cabDepth * (isOldWingLift ? 0.39 : 0.37), cfg.cabDepth * (isOldWingLift ? 0.39 : 0.37)]) {
+        const jamb = new THREE.Mesh(
+          new THREE.BoxGeometry(portalDepth, isOldWingLift ? 3.24 : 3.08, cfg.cabDepth * (isOldWingLift ? 0.26 : 0.22)),
+          portalSurroundMat
+        );
+        jamb.position.set(portalXOff, isOldWingLift ? 1.62 : 1.54, zSide);
         portalGroup.add(jamb);
       }
 
-      // Framed tempered-glass hoistway landing doors on floors where cab isn't currently docked (so shaft NEVER looks like an unfinished open hole!)
+      // Hoistway landing doors on non-docked floors: recessed brushed-stainless (Old Wing), brushed champagne-bronze (1UE), or framed glass (Oval/Rainforest)!
       if (f !== cfg.initialFloor) {
-        const doorPaneL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.74, cfg.cabDepth * 0.26), liftBubbleGlassMat);
-        doorPaneL.position.set(0, 1.40, -cfg.cabDepth * 0.13);
+        const doorRecessX = isOldWingLift ? -cfg.doorDir * 0.07 : 0;
+        const doorPaneL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.74, cfg.cabDepth * 0.26), liftDoorPaneMat);
+        doorPaneL.position.set(doorRecessX, 1.40, -cfg.cabDepth * 0.13);
         const doorPaneR = doorPaneL.clone();
         doorPaneR.position.z = cfg.cabDepth * 0.13;
-        const doorSeam = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.76, 0.04), liftSteelMat);
-        doorSeam.position.set(0, 1.40, 0);
-        const doorStileL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.76, 0.06), liftSteelMat);
-        doorStileL.position.set(0, 1.40, -cfg.cabDepth * 0.26);
+        const doorSeam = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.76, 0.032), skirtDarkMat);
+        doorSeam.position.set(doorRecessX, 1.40, 0);
+        const doorStileL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.76, 0.06), liftDoorStileMat);
+        doorStileL.position.set(doorRecessX, 1.40, -cfg.cabDepth * 0.26);
         const doorStileR = doorStileL.clone();
         doorStileR.position.z = cfg.cabDepth * 0.26;
         portalGroup.add(doorPaneL, doorPaneR, doorSeam, doorStileL, doorStileR);
@@ -717,9 +847,9 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
 
       // Brushed-Steel Hall Call Button Pillar with Glowing Directional Call Halo
       const callHousing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.16), liftSteelMat);
-      callHousing.position.set(cfg.doorDir * 0.11, 1.18, cfg.cabDepth * 0.55);
+      callHousing.position.set(portalXOff + cfg.doorDir * (portalDepth * 0.5 + 0.02), 1.18, cfg.cabDepth * 0.56);
       const callBtn = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.08), liftCyanAccentMat);
-      callBtn.position.set(cfg.doorDir * 0.12, 1.18, cfg.cabDepth * 0.55);
+      callBtn.position.set(portalXOff + cfg.doorDir * (portalDepth * 0.5 + 0.03), 1.18, cfg.cabDepth * 0.56);
       portalGroup.add(callHousing, callBtn);
 
       root.add(portalGroup);
@@ -1016,17 +1146,17 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     bubbleMesh.renderOrder = 1;
     cabGroup.add(bubbleMesh);
 
-    // Framed Brushed-Stainless & Crystal-Glass Center-Parting Automatic Sliding Cab Doors (tuck cleanly inside shaftRadius when open — zero protrusion outside shaft!)
+    // Framed Wing-Matched Center-Parting Automatic Sliding Cab Doors (tuck cleanly inside shaftRadius when open — zero protrusion outside shaft!)
     const makeSlidingDoor = (zInit) => {
       const dg = new THREE.Group();
       dg.position.set(-cfg.cabWidth * 0.48, 1.38, zInit);
-      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.66, cfg.cabDepth * 0.26), liftBubbleGlassMat);
-      pane.renderOrder = 1;
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, cfg.cabDepth * 0.27), liftSteelMat);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.66, cfg.cabDepth * 0.26), liftDoorPaneMat);
+      if (liftDoorPaneMat === liftBubbleGlassMat) pane.renderOrder = 1;
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, cfg.cabDepth * 0.27), liftDoorStileMat);
       topRail.position.y = 1.30;
-      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, cfg.cabDepth * 0.27), liftSteelMat);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, cfg.cabDepth * 0.27), liftDoorStileMat);
       botRail.position.y = -1.30;
-      const innerStile = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.68, 0.05), liftSteelMat);
+      const innerStile = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.68, 0.05), liftDoorStileMat);
       innerStile.position.z = zInit < 0 ? cfg.cabDepth * 0.125 : -cfg.cabDepth * 0.125;
       dg.add(pane, topRail, botRail, innerStile);
       return dg;

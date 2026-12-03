@@ -262,57 +262,131 @@ export function createMarbleFloorMaps({
 }
 
 /**
- * Authentic 1 Utama District K (1UE) Glossy Cream-White Stone Floor Dotted with Vivid Red, Orange & Cobalt-Blue Square Accent Tiles!
+ * Authentic 1 Utama District K (1UE) Glossy Off-White/Ivory 600mm Porcelain Floor
+ * Dotted ONLY at Alternating Tile Corners with Crisp 14%-Width 45°-Rotated Diamond Cabochons!
  */
+const cachedDistrictKMaps = new Map();
 export function createDistrictKFloorMaps(repeatX = 0.14, repeatY = 0.14) {
-  const size = 1024;
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedDistrictKMaps.has(cacheKey)) return cachedDistrictKMaps.get(cacheKey);
+
+  const size = 512;
   const tiles = 8;
-  const step = size / tiles;
+  const step = size / tiles; // 64px per 600mm porcelain tile
+
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
   const ctxA = cA.getContext('2d');
-  ctxA.fillStyle = '#f0ece4';
-  ctxA.fillRect(0, 0, size, size);
 
-  const accents = ['#d63636', '#e06224', '#2658c8', '#228be6'];
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  // Pale warm-taupe recessed porcelain grout underlay
+  ctxA.fillStyle = '#ccc5b8';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(212,212,212)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  const ivories = ['#f3f0e8', '#efeae0', '#f5f2ea', '#ebe6dc'];
   for (let gx = 0; gx < tiles; gx++) {
     for (let gy = 0; gy < tiles; gy++) {
       const x0 = gx * step;
       const y0 = gy * step;
-      const h = hash2(gx + 5, gy + 17);
-      if (h > 0.91) {
-        ctxA.fillStyle = accents[(gx * 3 + gy * 5) % accents.length];
-      } else {
-        ctxA.fillStyle = (gx + gy) % 2 === 0 ? '#f3efe8' : '#eae4da';
+      const h = hash2(gx + 5.3, gy + 17.7);
+      ctxA.fillStyle = ivories[Math.floor(h * ivories.length) % ivories.length];
+      ctxA.fillRect(x0 + 1, y0 + 1, step - 2, step - 2);
+
+      // Subtle glossy porcelain micro-sheen & fine stone mineral variation
+      const grad = ctxA.createLinearGradient(x0, y0, x0 + step, y0 + step);
+      grad.addColorStop(0, 'rgba(255,255,255,0.10)');
+      grad.addColorStop(1, 'rgba(130,120,104,0.06)');
+      ctxA.fillStyle = grad;
+      ctxA.fillRect(x0 + 1, y0 + 1, step - 2, step - 2);
+
+      for (let s = 0; s < 5; s++) {
+        const sx = x0 + 4 + hash2(gx * 11 + s, gy * 7 + 1) * (step - 8);
+        const sy = y0 + 4 + hash2(gx * 7 + 3, gy * 13 + s) * (step - 8);
+        ctxA.fillStyle = s % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(148,138,122,0.09)';
+        ctxA.fillRect(sx, sy, 2, 2);
       }
-      ctxA.fillRect(x0 + 2, y0 + 2, step - 4, step - 4);
-      ctxA.strokeStyle = 'rgba(130, 122, 110, 0.24)';
-      ctxA.lineWidth = 3;
-      ctxA.strokeRect(x0 + 2, y0 + 2, step - 4, step - 4);
+
+      // Glossy low-roughness porcelain tile body with subtle per-tile gloss variation
+      const rVal = Math.floor(30 + h * 12);
+      ctxR.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+      ctxR.fillRect(x0 + 1.5, y0 + 1.5, step - 3, step - 3);
+
+      // Delicate micro-bevel around each 600mm porcelain tile
+      ctxN.fillStyle = 'rgb(110,128,248)';
+      ctxN.fillRect(x0 + 1, y0 + 1, 2, step - 2);
+      ctxN.fillStyle = 'rgb(146,128,248)';
+      ctxN.fillRect(x0 + step - 3, y0 + 1, 2, step - 2);
+      ctxN.fillStyle = 'rgb(128,110,248)';
+      ctxN.fillRect(x0 + 1, y0 + 1, step - 2, 2);
+      ctxN.fillStyle = 'rgb(128,146,248)';
+      ctxN.fillRect(x0 + 1, y0 + step - 3, step - 2, 2);
     }
   }
-  const cR = document.createElement('canvas');
-  cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
-  ctxR.fillStyle = 'rgb(44,44,44)';
-  ctxR.fillRect(0, 0, size, size);
-  ctxR.strokeStyle = 'rgb(215,215,215)';
-  ctxR.lineWidth = 5;
-  for (let i = 0; i <= tiles; i++) {
-    const p = i * step;
-    ctxR.beginPath();
-    ctxR.moveTo(p, 0);
-    ctxR.lineTo(p, size);
-    ctxR.moveTo(0, p);
-    ctxR.lineTo(size, p);
-    ctxR.stroke();
+
+  // Authentic 1UE alternating-corner 14%-width 45°-rotated diamond cabochons (seamlessly wrapped across edges!)
+  const cabochons = ['#1e3a5f', '#d4a024', '#c95434', '#2b7a8c'];
+  const side = step * 0.145; // ~9.3px square rotated 45° (14.5% of tile width)
+  const half = side * 0.5;
+  for (let vx = 0; vx <= tiles; vx++) {
+    for (let vy = 0; vy <= tiles; vy++) {
+      const wx = vx % tiles;
+      const wy = vy % tiles;
+      if ((wx + wy) % 2 !== 0) continue;
+      const cx = vx * step;
+      const cy = vy * step;
+      const col = cabochons[(wx * 3 + wy * 5) % cabochons.length];
+
+      ctxA.save();
+      ctxA.translate(cx, cy);
+      ctxA.rotate(Math.PI / 4);
+      ctxA.fillStyle = '#b9b1a3';
+      ctxA.fillRect(-half - 1.1, -half - 1.1, side + 2.2, side + 2.2);
+      ctxA.fillStyle = col;
+      ctxA.fillRect(-half, -half, side, side);
+      ctxA.fillStyle = 'rgba(255,255,255,0.16)';
+      ctxA.fillRect(-half, -half, side * 0.48, side * 0.48);
+      ctxA.restore();
+
+      ctxR.save();
+      ctxR.translate(cx, cy);
+      ctxR.rotate(Math.PI / 4);
+      ctxR.fillStyle = 'rgb(205,205,205)';
+      ctxR.fillRect(-half - 1.1, -half - 1.1, side + 2.2, side + 2.2);
+      ctxR.fillStyle = 'rgb(52,52,52)';
+      ctxR.fillRect(-half, -half, side, side);
+      ctxR.restore();
+
+      ctxN.save();
+      ctxN.translate(cx, cy);
+      ctxN.rotate(Math.PI / 4);
+      ctxN.strokeStyle = 'rgb(104,104,242)';
+      ctxN.lineWidth = 1.6;
+      ctxN.strokeRect(-half, -half, side, side);
+      ctxN.restore();
+    }
   }
-  return {
+
+  const maps = {
     map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
-    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY })
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
   };
+  cachedDistrictKMaps.set(cacheKey, maps);
+  return maps;
 }
 
+const cachedCeilingSoffitMaps = new Map();
 export function createCeilingSoffitMaps({
   baseHex = '#d5dce4',
   lightHex = '#ffebc0',
@@ -320,7 +394,10 @@ export function createCeilingSoffitMaps({
   repeatX = 0.06,
   repeatY = 0.06
 } = {}) {
-  const size = 1024;
+  const cacheKey = `${baseHex}|${lightHex}|${baffleWood ? 1 : 0}|${repeatX}|${repeatY}`;
+  if (cachedCeilingSoffitMaps.has(cacheKey)) return cachedCeilingSoffitMaps.get(cacheKey);
+
+  const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
   const ctx = cA.getContext('2d');
@@ -340,7 +417,7 @@ export function createCeilingSoffitMaps({
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
   const ctxR = cR.getContext('2d');
-  ctxR.fillStyle = 'rgb(176,176,176)';
+  ctxR.fillStyle = 'rgb(184,184,184)';
   ctxR.fillRect(0, 0, size, size);
 
   ctx.fillStyle = baseHex;
@@ -348,113 +425,189 @@ export function createCeilingSoffitMaps({
 
   if (baffleWood) {
     // Authentic 1 Utama New Wing linear warm oak acoustic timber baffles with clean recessed linear light troughs!
-    for (let y = 0; y < size; y += 32) {
+    for (let y = 0; y < size; y += 16) {
       const shade = 0.90 + hash2(y, 3.1) * 0.20;
       ctx.fillStyle = `rgb(${Math.floor(156 * shade)},${Math.floor(108 * shade)},${Math.floor(66 * shade)})`;
-      ctx.fillRect(0, y, size, 18);
+      ctx.fillRect(0, y, size, 9);
       ctx.fillStyle = `rgb(${Math.floor(188 * shade)},${Math.floor(136 * shade)},${Math.floor(88 * shade)})`;
-      ctx.fillRect(0, y + 2, size, 3);
-      ctx.fillStyle = '#221811';
-      ctx.fillRect(0, y + 18, size, 14);
-      ctxN.fillStyle = 'rgb(128,88,238)';
-      ctxN.fillRect(0, y, size, 4);
-      ctxN.fillStyle = 'rgb(128,168,238)';
-      ctxN.fillRect(0, y + 15, size, 4);
-      ctxR.fillStyle = 'rgb(128,128,128)';
-      ctxR.fillRect(0, y, size, 18);
-      ctxR.fillStyle = 'rgb(235,235,235)';
-      ctxR.fillRect(0, y + 18, size, 14);
+      ctx.fillRect(0, y + 1, size, 1.5);
+      ctx.fillStyle = '#1d150f';
+      ctx.fillRect(0, y + 9, size, 7);
+
+      ctxN.fillStyle = 'rgb(128,86,238)';
+      ctxN.fillRect(0, y, size, 2);
+      ctxN.fillStyle = 'rgb(128,170,238)';
+      ctxN.fillRect(0, y + 7, size, 2);
+
+      ctxR.fillStyle = 'rgb(122,122,122)';
+      ctxR.fillRect(0, y, size, 9);
+      ctxR.fillStyle = 'rgb(238,238,238)';
+      ctxR.fillRect(0, y + 9, size, 7);
     }
-    for (const ly of [256, 768]) {
+    for (const ly of [128, 384]) {
       ctx.fillStyle = '#fff8e6';
-      ctx.fillRect(0, ly - 6, size, 12);
-      const lg = ctxE.createLinearGradient(0, ly - 32, 0, ly + 32);
+      ctx.fillRect(0, ly - 3, size, 6);
+      const lg = ctxE.createLinearGradient(0, ly - 18, 0, ly + 18);
       lg.addColorStop(0, 'rgba(0,0,0,0)');
       lg.addColorStop(0.5, lightHex);
       lg.addColorStop(1, 'rgba(0,0,0,0)');
       ctxE.fillStyle = lg;
-      ctxE.fillRect(0, ly - 32, size, 64);
+      ctxE.fillRect(0, ly - 18, size, 36);
     }
+    // Subtle dark linear HVAC return slot between baffle runs
+    ctx.fillStyle = '#15181e';
+    ctx.fillRect(0, 253, size, 6);
   } else {
-    // Authentic Real 1 Utama Luxury Bright Architectural Plaster Coffered Soffit + Continuous Recessed Indirect Cove Channels (ZERO casino polka-dots!)
-    const coffer = 512;
-    for (let gx = 0; gx < 2; gx++) {
-      for (let gy = 0; gy < 2; gy++) {
-        const x0 = gx * coffer;
-        const y0 = gy * coffer;
-        // Subtle recessed brushed aluminum shadow-gap border
-        ctx.fillStyle = 'rgba(28, 36, 48, 0.22)';
-        ctx.fillRect(x0, y0, coffer, coffer);
-        ctx.fillStyle = baseHex;
-        ctx.fillRect(x0 + 10, y0 + 10, coffer - 20, coffer - 20);
-        // Clean recessed inner architectural coffer tray with soft warm indirect perimeter glow!
-        ctx.fillStyle = 'rgba(255, 250, 240, 0.28)';
-        ctx.fillRect(x0 + 48, y0 + 48, coffer - 96, coffer - 96);
-        ctx.strokeStyle = 'rgba(30, 41, 59, 0.16)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(x0 + 48, y0 + 48, coffer - 96, coffer - 96);
+    // Authentic Real 1 Utama Multi-Tier Smooth Drywall Coffers + Parallel Linear Charcoal HVAC Slot Diffusers
+    // + Paired Twin-Gimbal Black-Baffle Round Downlight Cans + Tiny Recessed Sprinkler Heads (ZERO blocky 2x2 glowing squares!)
 
-        // Soft recessed warm linear cove lip along inner coffer edges
-        ctxE.strokeStyle = 'rgba(255, 236, 198, 0.52)';
-        ctxE.lineWidth = 10;
-        ctxE.strokeRect(x0 + 54, y0 + 54, coffer - 108, coffer - 108);
+    // 1. Subtle architectural drywall gypsum plaster grain (smooth & matte)
+    for (let i = 0; i < 180; i++) {
+      const gx = hash2(i, 1.7) * size;
+      const gy = hash2(i, 9.3) * size;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(60,55,48,0.035)';
+      ctx.fillRect(gx, gy, 18, 12);
+    }
 
-        ctxN.fillStyle = 'rgb(96,128,242)';
-        ctxN.fillRect(x0 + 48, y0 + 48, 6, coffer - 96);
-        ctxN.fillStyle = 'rgb(160,128,242)';
-        ctxN.fillRect(x0 + coffer - 54, y0 + 48, 6, coffer - 96);
-        ctxN.fillStyle = 'rgb(128,96,242)';
-        ctxN.fillRect(x0 + 48, y0 + 48, coffer - 96, 6);
-        ctxN.fillStyle = 'rgb(128,160,242)';
-        ctxN.fillRect(x0 + 48, y0 + coffer - 54, coffer - 96, 6);
+    // 2. Smooth stepped longitudinal multi-tier architectural drywall coffer tray with soft recessed cove shadow gradients
+    // Outer dropped soffit bands (y: 0..66, 446..512) -> Mid recessed shelf (66..118, 394..446) -> Upper vaulted drywall center (118..394)
+    ctx.fillStyle = 'rgba(255, 252, 246, 0.22)';
+    ctx.fillRect(0, 66, size, 380);
+    ctx.fillStyle = 'rgba(255, 254, 250, 0.16)';
+    ctx.fillRect(0, 118, size, 276);
+
+    // Soft indirect shadow gradients along the stepped drywall tiers (gives true 3D depth without boxy square outlines!)
+    const drawSoftTierShadow = (yEdge, dir) => {
+      const g = ctx.createLinearGradient(0, yEdge, 0, yEdge + dir * 28);
+      g.addColorStop(0, 'rgba(32, 38, 48, 0.18)');
+      g.addColorStop(0.35, 'rgba(32, 38, 48, 0.06)');
+      g.addColorStop(1, 'rgba(32, 38, 48, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, dir > 0 ? yEdge : yEdge - 28, size, 28);
+
+      // Subtle architectural gypsum corner bead normal step
+      ctxN.fillStyle = dir > 0 ? 'rgb(128,158,242)' : 'rgb(128,98,242)';
+      ctxN.fillRect(0, yEdge - 2, size, 4);
+    };
+    drawSoftTierShadow(66, 1);
+    drawSoftTierShadow(446, -1);
+    drawSoftTierShadow(118, 1);
+    drawSoftTierShadow(394, -1);
+
+    // Gentle continuous recessed warm indirect cove LED wash tucked inside the upper coffer lip
+    for (const [cy, dir] of [[68, 1], [444, -1]]) {
+      const cg = ctxE.createLinearGradient(0, cy, 0, cy + dir * 32);
+      cg.addColorStop(0, lightHex);
+      cg.addColorStop(0.32, 'rgba(255, 236, 198, 0.36)');
+      cg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctxE.fillStyle = cg;
+      ctxE.fillRect(0, dir > 0 ? cy : cy - 32, size, 32);
+    }
+
+    // 3. Parallel dark-charcoal linear architectural HVAC slot diffusers (twin-slot continuous air-conditioning runners)
+    const drawLinearHvacDiffuser = (yCenter, dual = true) => {
+      const totalH = dual ? 10 : 5;
+      const yTop = yCenter - totalH * 0.5;
+      ctx.fillStyle = '#d2cec6';
+      ctx.fillRect(0, yTop - 2, size, totalH + 4);
+      ctx.fillStyle = '#181c24';
+      ctx.fillRect(0, yTop, size, totalH);
+      if (dual) {
+        // Slim brushed aluminum center airflow divider vane
+        ctx.fillStyle = '#6c7482';
+        ctx.fillRect(0, yCenter - 1, size, 2);
+      }
+      ctxR.fillStyle = 'rgb(236,236,236)';
+      ctxR.fillRect(0, yTop, size, totalH);
+      ctxN.fillStyle = 'rgb(128,82,238)';
+      ctxN.fillRect(0, yTop - 1, size, 2);
+      ctxN.fillStyle = 'rgb(128,174,238)';
+      ctxN.fillRect(0, yTop + totalH - 1, size, 2);
+    };
+    drawLinearHvacDiffuser(30, true);
+    drawLinearHvacDiffuser(482, true);
+    drawLinearHvacDiffuser(256, false);
+
+    // 4. Paired twin-gimbal black-baffle round recessed architectural downlight cans (realistic pairs, ZERO white polka blobs!)
+    const twinPairs = [
+      [116, 180], [372, 180],
+      [116, 332], [372, 332]
+    ];
+    for (const [px, py] of twinPairs) {
+      // Flush matte-white twin architectural mounting plate
+      ctx.fillStyle = 'rgba(24, 30, 40, 0.16)';
+      ctx.fillRect(px - 15, py - 12, 54, 24);
+      ctx.fillStyle = '#ece8e0';
+      ctx.fillRect(px - 14, py - 11, 52, 22);
+      ctxR.fillStyle = 'rgb(148,148,148)';
+      ctxR.fillRect(px - 14, py - 11, 52, 22);
+
+      for (const cx of [px, px + 24]) {
+        // Recessed deep black anti-glare conical baffle
+        ctx.fillStyle = '#161a22';
+        ctx.beginPath();
+        ctx.arc(cx, py, 8.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Inner dark metallic reflector step
+        ctx.strokeStyle = '#333b48';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, py, 6.0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Crisp warm-white focused gimbal LED optic core
+        ctx.fillStyle = '#fff9eb';
+        ctx.beginPath();
+        ctx.arc(cx, py, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctxR.fillStyle = 'rgb(225,225,225)';
+        ctxR.beginPath();
+        ctxR.arc(cx, py, 8.2, 0, Math.PI * 2);
+        ctxR.fill();
+
+        // Controlled warm emissive lens glow (tight optical beam, zero oversized white disc!)
+        const dg = ctxE.createRadialGradient(cx, py, 1, cx, py, 19);
+        dg.addColorStop(0, '#ffffff');
+        dg.addColorStop(0.24, '#fff2cf');
+        dg.addColorStop(0.55, 'rgba(255, 226, 168, 0.34)');
+        dg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctxE.fillStyle = dg;
+        ctxE.beginPath();
+        ctxE.arc(cx, py, 19, 0, Math.PI * 2);
+        ctxE.fill();
       }
     }
 
-    // Sleek continuous linear recessed architectural light channel + black HVAC shadow slot
-    ctx.fillStyle = '#333b48';
-    ctx.fillRect(0, 502, size, 20);
-    ctx.fillStyle = '#fff9eb';
-    ctx.fillRect(0, 508, size, 8);
-    const stripG = ctxE.createLinearGradient(0, 490, 0, 534);
-    stripG.addColorStop(0, 'rgba(0,0,0,0)');
-    stripG.addColorStop(0.5, lightHex);
-    stripG.addColorStop(1, 'rgba(0,0,0,0)');
-    ctxE.fillStyle = stripG;
-    ctxE.fillRect(0, 490, size, 44);
-
-    // Luminous architectural recessed LED downlights (warm champagne bezel + blazing warm-white emissive core — ZERO dark gray rings!)
-    const spots = [
-      [256, 256], [768, 256],
-      [256, 768], [768, 768]
+    // 5. Tiny recessed brushed-chrome fire-sprinkler heads spaced across the drywall field
+    const sprinklers = [
+      [256, 146], [256, 366],
+      [44, 212], [468, 212],
+      [44, 300], [468, 300]
     ];
-    for (const [sx, sy] of spots) {
-      ctx.fillStyle = '#aba193';
+    for (const [sx, sy] of sprinklers) {
+      ctx.fillStyle = '#b4bcc6';
       ctx.beginPath();
-      ctx.arc(sx, sy, 13, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 3.0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#262c36';
       ctx.beginPath();
-      ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 1.3, 0, Math.PI * 2);
       ctx.fill();
-
-      const g = ctxE.createRadialGradient(sx, sy, 2, sx, sy, 44);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.28, '#fff2cc');
-      g.addColorStop(0.62, 'rgba(255, 224, 162, 0.42)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctxE.fillStyle = g;
-      ctxE.beginPath();
-      ctxE.arc(sx, sy, 44, 0, Math.PI * 2);
-      ctxE.fill();
+      ctxR.fillStyle = 'rgb(76,76,76)';
+      ctxR.beginPath();
+      ctxR.arc(sx, sy, 3.0, 0, Math.PI * 2);
+      ctxR.fill();
     }
   }
 
-  return {
+  const maps = {
     map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
     emissiveMap: finalizeTexture(cE, { srgb: true, repeatX, repeatY }),
     normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY }),
     roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY })
   };
+  cachedCeilingSoffitMaps.set(cacheKey, maps);
+  return maps;
 }
 
 /**
@@ -991,57 +1144,217 @@ export function createPerforatedNetTexture(tapeColor = '#ffffff') {
   return finalizeTexture(c, { srgb: true, repeatX: 8, repeatY: 1 });
 }
 
+let cachedEscalatorStepTex = null;
 export function createEscalatorStepTexture() {
+  if (cachedEscalatorStepTex) return cachedEscalatorStepTex;
+  const size = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
-  // High-contrast machined brushed silver-aluminum grooved Hitachi step cleats!
-  ctx.fillStyle = '#5c6674';
-  ctx.fillRect(0, 0, 512, 512);
-  for (let x = 0; x < 512; x += 8) {
-    ctx.fillStyle = '#dce4ee';
-    ctx.fillRect(x, 0, 3.5, 512);
-    ctx.fillStyle = '#8b96a6';
-    ctx.fillRect(x + 3.5, 0, 1.5, 512);
-    ctx.fillStyle = '#1f2530';
-    ctx.fillRect(x + 5, 0, 3, 512);
-  }
-  // Subtle metallic wear gleam across center foot traffic band
-  const sheen = ctx.createLinearGradient(0, 0, 512, 0);
-  sheen.addColorStop(0, 'rgba(0,0,0,0.18)');
-  sheen.addColorStop(0.5, 'rgba(255,255,255,0.16)');
-  sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, 512, 512);
 
-  // Crisp 3-sided safety yellow demarcation cleats
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(0, 0, 22, 512);
-  ctx.fillRect(490, 0, 22, 512);
-  ctx.fillRect(0, 0, 512, 22);
-  ctx.fillRect(0, 490, 512, 22);
-  return finalizeTexture(canvas, { srgb: true, repeatX: 1, repeatY: 1 });
+  // Dark-ribbed anodized aluminum Hitachi/Schindler escalator cleats running along travel axis X (canvas horizontal)
+  ctx.fillStyle = '#252b34';
+  ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < size; y += 8) {
+    // Deep recessed charcoal cleat channel
+    ctx.fillStyle = '#12161d';
+    ctx.fillRect(0, y, size, 3);
+    // Dark anodized aluminum cleat flank
+    ctx.fillStyle = '#333b48';
+    ctx.fillRect(0, y + 3, size, 1.5);
+    // Machined brushed aluminum cleat crest
+    ctx.fillStyle = '#8b96a8';
+    ctx.fillRect(0, y + 4.5, size, 2.2);
+    // Crisp specular ridge highlight
+    ctx.fillStyle = '#bcc6d6';
+    ctx.fillRect(0, y + 6.7, size, 1.3);
+  }
+
+  // Subtle foot-traffic wear gleam across center standing corridor (y: 112..400)
+  const sheen = ctx.createLinearGradient(0, 0, 0, size);
+  sheen.addColorStop(0, 'rgba(0,0,0,0.20)');
+  sheen.addColorStop(0.24, 'rgba(255,255,255,0.06)');
+  sheen.addColorStop(0.5, 'rgba(255,255,255,0.16)');
+  sheen.addColorStop(0.76, 'rgba(255,255,255,0.06)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.20)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, size, size);
+
+  // Crisp 3-sided canary-yellow safety demarcation borders (left skirt y=0..32, right skirt y=480..512, AND front nosing lip x=0..34!)
+  const borderSide = 32;
+  const borderFront = 34;
+
+  // Inner recessed trim shadow separating yellow molded inserts from aluminum cleats
+  ctx.fillStyle = '#14181f';
+  ctx.fillRect(0, borderSide, size, 3);
+  ctx.fillRect(0, size - borderSide - 3, size, 3);
+  ctx.fillRect(borderFront, borderSide, 3, size - borderSide * 2);
+
+  // Vivid canary-yellow demarcation borders
+  ctx.fillStyle = '#ffe01b';
+  ctx.fillRect(0, 0, size, borderSide);                      // Left skirt edge
+  ctx.fillRect(0, size - borderSide, size, borderSide);      // Right skirt edge
+  ctx.fillRect(0, 0, borderFront, size);                     // Front nosing lip (-X)
+
+  // Molded anti-slip rib grooves continuing across all 3 yellow safety borders for photorealistic detail
+  ctx.fillStyle = 'rgba(98, 70, 0, 0.36)';
+  for (let y = 0; y < size; y += 8) {
+    if (y < borderSide || y >= size - borderSide) {
+      ctx.fillRect(0, y, size, 2.5);
+    } else {
+      ctx.fillRect(0, y, borderFront, 2.5);
+    }
+  }
+  // Subtle bright lip highlight along extreme front nosing edge
+  ctx.fillStyle = '#fff176';
+  ctx.fillRect(0, 0, 5, size);
+
+  cachedEscalatorStepTex = finalizeTexture(canvas, { srgb: true, repeatX: 1, repeatY: 1 });
+  return cachedEscalatorStepTex;
 }
 
+let cachedEscalatorStepNormTex = null;
 export function createEscalatorStepNormalMap() {
+  if (cachedEscalatorStepNormTex) return cachedEscalatorStepNormTex;
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = 'rgb(128,128,255)';
   ctx.fillRect(0, 0, 256, 256);
-  for (let x = 0; x < 256; x += 4) {
-    ctx.fillStyle = 'rgb(52,128,235)';
-    ctx.fillRect(x, 0, 1, 256);
+  // Horizontal travel-axis groove normals matching createEscalatorStepTexture()
+  for (let y = 0; y < 256; y += 4) {
+    ctx.fillStyle = 'rgb(128,52,235)';
+    ctx.fillRect(0, y, 256, 1);
     ctx.fillStyle = 'rgb(128,128,255)';
-    ctx.fillRect(x + 1, 0, 1, 256);
-    ctx.fillStyle = 'rgb(204,128,235)';
-    ctx.fillRect(x + 2, 0, 1, 256);
+    ctx.fillRect(0, y + 1, 256, 1);
+    ctx.fillStyle = 'rgb(128,204,235)';
+    ctx.fillRect(0, y + 2, 256, 1);
     ctx.fillStyle = 'rgb(128,128,210)';
-    ctx.fillRect(x + 3, 0, 1, 256);
+    ctx.fillRect(0, y + 3, 256, 1);
   }
-  return finalizeTexture(canvas, { srgb: false, repeatX: 1, repeatY: 1 });
+  cachedEscalatorStepNormTex = finalizeTexture(canvas, { srgb: false, repeatX: 1, repeatY: 1 });
+  return cachedEscalatorStepNormTex;
+}
+
+let cachedEscalatorStandHereTex = null;
+export function createEscalatorStandHereTexture() {
+  if (cachedEscalatorStandHereTex) return cachedEscalatorStandHereTex;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+
+  // Outer canary-yellow safety ring + high-contrast matte-black circular disc
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 120, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#15181e';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 108, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 98, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Iconic paired yellow shoe/footprint silhouettes centered side-by-side
+  const drawShoe = (sx, flip = 1) => {
+    ctx.save();
+    ctx.translate(sx, cy + 4);
+    ctx.fillStyle = '#facc15';
+    // Forefoot sole
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 15, 26, flip * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    // Heel pad
+    ctx.beginPath();
+    ctx.ellipse(flip * 2, 26, 12, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Subtle dark tread arch cut
+    ctx.fillStyle = '#15181e';
+    ctx.fillRect(-16, 8, 32, 6);
+    ctx.restore();
+  };
+  drawShoe(cx - 26, -1);
+  drawShoe(cx + 26, 1);
+
+  // Crisp bold safety typography
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fde047';
+  ctx.font = '900 22px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.fillText('STAND HERE', cx, 52);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 14px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.fillText('HOLD HANDRAIL', cx, 206);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  tex.needsUpdate = true;
+  cachedEscalatorStandHereTex = tex;
+  return tex;
+}
+
+const cachedEscDiagSoffitTex = new Map();
+export function createEscalatorDiagonalSoffitTexture(repeatX = 4, repeatY = 1) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedEscDiagSoffitTex.has(cacheKey)) return cachedEscDiagSoffitTex.get(cacheKey);
+
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  // Crisp bold diagonal black-and-white architectural stripe cladding (100% seamless period=128 on 512x512!)
+  ctx.fillStyle = '#f2f4f8';
+  ctx.fillRect(0, 0, size, size);
+
+  const stripeW = 64; // 64px black + 64px white = 128px diagonal period
+  ctx.fillStyle = '#181c23';
+  for (let offset = -size; offset < size * 2; offset += stripeW * 2) {
+    ctx.beginPath();
+    ctx.moveTo(offset, 0);
+    ctx.lineTo(offset + stripeW, 0);
+    ctx.lineTo(offset + stripeW - size, size);
+    ctx.lineTo(offset - size, size);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Subtle architectural brushed aluminum panel sheen & crisp hairline seam
+  const sheen = ctx.createLinearGradient(0, 0, 0, size);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.08)');
+  sheen.addColorStop(0.5, 'rgba(0,0,0,0.03)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0.06)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.strokeStyle = 'rgba(100, 110, 125, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.5);
+  ctx.lineTo(size, size * 0.5);
+  ctx.stroke();
+
+  const tex = finalizeTexture(canvas, { srgb: true, repeatX, repeatY });
+  cachedEscDiagSoffitTex.set(cacheKey, tex);
+  return tex;
 }
 
 /**
@@ -10790,47 +11103,145 @@ export function createRainforestGlassGridTexture() {
   return tex;
 }
 
-let cachedRfTerracottaTex = null;
-export function createRainforestTerracottaFloorTexture() {
-  if (cachedRfTerracottaTex) return cachedRfTerracottaTex;
-  const w = 512;
-  const h = 512;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
+const cachedRfTerracottaMaps = new Map();
+/**
+ * Authentic 1 Utama GF Rainforest Floor Maps:
+ * Orthogonal grid-aligned terracotta-orange/salmon-brick quarry tiles framed by cool grey-granite bands (#8e9094)!
+ */
+export function createRainforestTerracottaFloorMaps(repeatX = 0.14, repeatY = 0.14) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedRfTerracottaMaps.has(cacheKey)) return cachedRfTerracottaMaps.get(cacheKey);
 
-  // Authentic GF Rainforest diagonal terracotta tile + beige limestone border grid (#352, #383!)
-  ctx.fillStyle = '#c9b99e';
-  ctx.fillRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.rotate(Math.PI / 4);
-  const cell = 148;
-  for (let gx = -4; gx <= 4; gx++) {
-    for (let gy = -4; gy <= 4; gy++) {
-      const x0 = gx * cell;
-      const y0 = gy * cell;
-      ctx.fillStyle = '#b97856';
-      ctx.fillRect(x0 + 16, y0 + 16, cell - 32, cell - 32);
-      // 3x3 sub-tiles inside each terracotta square
-      ctx.strokeStyle = 'rgba(92, 54, 34, 0.35)';
-      ctx.lineWidth = 2;
-      const sub = (cell - 32) / 3;
-      for (let k = 1; k < 3; k++) {
-        ctx.beginPath();
-        ctx.moveTo(x0 + 16 + k * sub, y0 + 16);
-        ctx.lineTo(x0 + 16 + k * sub, y0 + cell - 16);
-        ctx.moveTo(x0 + 16, y0 + 16 + k * sub);
-        ctx.lineTo(x0 + cell - 16, y0 + 16 + k * sub);
-        ctx.stroke();
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d');
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  // Base cool grey-granite framing bands (#8e9094) with speckled mineral grain
+  ctxA.fillStyle = '#8e9094';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(76,76,76)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  // Subtle granite mineral speckles across the grey-granite framing bands
+  for (let i = 0; i < 900; i++) {
+    const gx = hash2(i, 2.3) * size;
+    const gy = hash2(i, 7.1) * size;
+    const gShade = i % 3 === 0 ? 'rgba(225,228,234,0.22)' : i % 3 === 1 ? 'rgba(58,61,66,0.24)' : 'rgba(115,118,124,0.20)';
+    ctxA.fillStyle = gShade;
+    ctxA.fillRect(gx, gy, 2, 2);
+  }
+
+  // Orthogonal 2x2 macro bays (256px each) with 30px cool grey-granite framing borders (15px half-band per side)
+  const bays = 2;
+  const baySize = size / bays; // 256px
+  const bandHalf = 16; // 32px full cool grey-granite framing band between adjacent terracotta fields!
+  const innerSize = baySize - bandHalf * 2; // 224px
+  const subCount = 4; // 4x4 orthogonal salmon-brick terracotta quarry tiles inside each granite-framed bay (56px each)
+  const subStep = innerSize / subCount;
+  const clayPalette = ['#c5724b', '#bc6842', '#ce7c55', '#b4623e', '#c9764e', '#bf6c46'];
+
+  // Orthogonal granite slab cross-joints along framing bands
+  ctxA.strokeStyle = 'rgba(52, 55, 62, 0.36)';
+  ctxA.lineWidth = 2;
+  ctxR.strokeStyle = 'rgb(208,208,208)';
+  ctxR.lineWidth = 2.5;
+  for (let i = 0; i <= bays; i++) {
+    const p = i * baySize;
+    ctxA.beginPath();
+    ctxA.moveTo(p, 0); ctxA.lineTo(p, size);
+    ctxA.moveTo(0, p); ctxA.lineTo(size, p);
+    ctxA.stroke();
+    ctxR.beginPath();
+    ctxR.moveTo(p, 0); ctxR.lineTo(p, size);
+    ctxR.moveTo(0, p); ctxR.lineTo(size, p);
+    ctxR.stroke();
+  }
+
+  for (let bx = 0; bx < bays; bx++) {
+    for (let by = 0; by < bays; by++) {
+      const ix0 = bx * baySize + bandHalf;
+      const iy0 = by * baySize + bandHalf;
+
+      // Dark grey recessed mortar frame between granite band and terracotta inlay field
+      ctxA.fillStyle = '#5c5854';
+      ctxA.fillRect(ix0 - 2, iy0 - 2, innerSize + 4, innerSize + 4);
+      ctxR.fillStyle = 'rgb(218,218,218)';
+      ctxR.fillRect(ix0 - 2, iy0 - 2, innerSize + 4, innerSize + 4);
+
+      // Granite-to-terracotta transition normal step
+      ctxN.fillStyle = 'rgb(96,128,242)';
+      ctxN.fillRect(ix0 - 2, iy0 - 2, 3, innerSize + 4);
+      ctxN.fillStyle = 'rgb(160,128,242)';
+      ctxN.fillRect(ix0 + innerSize - 1, iy0 - 2, 3, innerSize + 4);
+      ctxN.fillStyle = 'rgb(128,96,242)';
+      ctxN.fillRect(ix0 - 2, iy0 - 2, innerSize + 4, 3);
+      ctxN.fillStyle = 'rgb(128,160,242)';
+      ctxN.fillRect(ix0 - 2, iy0 + innerSize - 1, innerSize + 4, 3);
+
+      // Orthogonal terracotta-orange / salmon-brick sub-tiles
+      for (let tx = 0; tx < subCount; tx++) {
+        for (let ty = 0; ty < subCount; ty++) {
+          const sx = ix0 + tx * subStep;
+          const sy = iy0 + ty * subStep;
+          const h = hash2(bx * 17 + tx * 3.1, by * 23 + ty * 5.7);
+          ctxA.fillStyle = clayPalette[Math.floor(h * clayPalette.length) % clayPalette.length];
+          ctxA.fillRect(sx + 1.5, sy + 1.5, subStep - 3, subStep - 3);
+
+          // Kiln-fired clay tonal wash + subtle earthy mineral speckles
+          const tg = ctxA.createLinearGradient(sx, sy, sx + subStep, sy + subStep);
+          tg.addColorStop(0, 'rgba(255,228,205,0.12)');
+          tg.addColorStop(1, 'rgba(84,38,18,0.10)');
+          ctxA.fillStyle = tg;
+          ctxA.fillRect(sx + 1.5, sy + 1.5, subStep - 3, subStep - 3);
+
+          for (let k = 0; k < 4; k++) {
+            const fx = sx + 5 + hash2(tx * 13 + k + bx * 5, ty * 7 + by * 3) * (subStep - 10);
+            const fy = sy + 5 + hash2(tx * 7 + by * 5, ty * 11 + k + bx * 3) * (subStep - 10);
+            ctxA.fillStyle = k % 2 === 0 ? 'rgba(92,42,20,0.14)' : 'rgba(248,206,178,0.14)';
+            ctxA.fillRect(fx, fy, 2.5, 2.5);
+          }
+
+          // Satin-honed quarry terracotta roughness (realistic warm clay sheen, NOT plastic!)
+          const rClay = Math.floor(88 + h * 26);
+          ctxR.fillStyle = `rgb(${rClay},${rClay},${rClay})`;
+          ctxR.fillRect(sx + 2, sy + 2, subStep - 4, subStep - 4);
+
+          // Crisp tile-edge bevels in normal map
+          ctxN.fillStyle = 'rgb(106,128,246)';
+          ctxN.fillRect(sx + 1.5, sy + 1.5, 2, subStep - 3);
+          ctxN.fillStyle = 'rgb(150,128,246)';
+          ctxN.fillRect(sx + subStep - 3.5, sy + 1.5, 2, subStep - 3);
+          ctxN.fillStyle = 'rgb(128,106,246)';
+          ctxN.fillRect(sx + 1.5, sy + 1.5, subStep - 3, 2);
+          ctxN.fillStyle = 'rgb(128,150,246)';
+          ctxN.fillRect(sx + 1.5, sy + subStep - 3.5, subStep - 3, 2);
+        }
       }
     }
   }
-  ctx.restore();
-  const tex = finalizeTexture(c, { repeatX: 0.125, repeatY: 0.125, srgb: true });
-  cachedRfTerracottaTex = tex;
-  return tex;
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedRfTerracottaMaps.set(cacheKey, maps);
+  return maps;
+}
+
+export function createRainforestTerracottaFloorTexture() {
+  return createRainforestTerracottaFloorMaps(0.125, 0.125).map;
 }
 
 let cachedImaxEscTex = null;
@@ -11140,4 +11551,549 @@ export function createCentreCourtCheckeredColumnTexture() {
   const tex = finalizeTexture(c, { srgb: true });
   cachedCcColumnTex = tex;
   return tex;
+}
+
+// ============================================================================
+// ROUND-28 AUTHENTIC ZONE PBR MATERIAL MAP FACTORIES (512x512, CACHED)
+// ============================================================================
+
+const cachedRfBalconyPlasterMaps = new Map();
+/**
+ * Weathered Warm Sandstone / Terracotta Plaster Maps (#ba7e5d) with Horizontal Architectural Formwork Seams
+ * for 1 Utama Rainforest Atrium Curved Balcony Facades!
+ */
+export function createRainforestBalconyPlasterMaps(repeatX = 1, repeatY = 1) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedRfBalconyPlasterMaps.has(cacheKey)) return cachedRfBalconyPlasterMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d');
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  // Rich weathered sandstone-terracotta plaster base (#ba7e5d)
+  ctxA.fillStyle = '#ba7e5d';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(196,196,196)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  // Organic mineral trowel mottling & warm tropical patina clouds
+  const mottles = ['#c68b69', '#aa6d4e', '#b47756', '#cc9575', '#9d6244'];
+  for (let i = 0; i < 260; i++) {
+    const mx = hash2(i, 1.9) * size;
+    const my = hash2(i, 6.7) * size;
+    const rx = 18 + hash2(i, 3.1) * 44;
+    const ry = 10 + hash2(i, 8.3) * 24;
+    ctxA.fillStyle = mottles[i % mottles.length];
+    ctxA.globalAlpha = 0.12 + hash2(i, 4.5) * 0.10;
+    ctxA.beginPath();
+    ctxA.ellipse(mx, my, rx, ry, (hash2(i, 2.2) - 0.5) * 0.6, 0, Math.PI * 2);
+    ctxA.fill();
+
+    const rv = Math.floor(178 + hash2(i, 9.1) * 38);
+    ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+    ctxR.globalAlpha = 0.22;
+    ctxR.beginPath();
+    ctxR.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
+    ctxR.fill();
+  }
+  ctxA.globalAlpha = 1.0;
+  ctxR.globalAlpha = 1.0;
+
+  // Fine sand-aggregate stucco grain
+  for (let i = 0; i < 1100; i++) {
+    const sx = hash2(i, 5.3) * size;
+    const sy = hash2(i, 11.7) * size;
+    ctxA.fillStyle = i % 2 === 0 ? 'rgba(248,220,198,0.14)' : 'rgba(72,38,22,0.14)';
+    ctxA.fillRect(sx, sy, 2, 2);
+    ctxN.fillStyle = i % 2 === 0 ? 'rgb(142,136,248)' : 'rgb(114,120,248)';
+    ctxN.fillRect(sx, sy, 2, 2);
+  }
+
+  // Subtle vertical weathered tropical rain patina washes beneath coping seams
+  for (let i = 0; i < 24; i++) {
+    const px = hash2(i, 14.3) * size;
+    const pw = 10 + hash2(i, 19.1) * 26;
+    const g = ctxA.createLinearGradient(px, 0, px, size);
+    g.addColorStop(0, 'rgba(68,40,26,0.11)');
+    g.addColorStop(0.45, 'rgba(68,40,26,0.03)');
+    g.addColorStop(1, 'rgba(68,40,26,0.09)');
+    ctxA.fillStyle = g;
+    ctxA.fillRect(px, 0, pw, size);
+  }
+
+  // Crisp horizontal architectural formwork / drip-groove reveal seams every 128px
+  for (let y = 0; y < size; y += 128) {
+    ctxA.fillStyle = 'rgba(62, 34, 20, 0.42)';
+    ctxA.fillRect(0, y, size, 4);
+    ctxA.fillStyle = 'rgba(246, 212, 186, 0.22)';
+    ctxA.fillRect(0, y + 4, size, 2.5);
+
+    ctxR.fillStyle = 'rgb(232,232,232)';
+    ctxR.fillRect(0, y, size, 4);
+
+    ctxN.fillStyle = 'rgb(128,84,238)';
+    ctxN.fillRect(0, y, size, 2);
+    ctxN.fillStyle = 'rgb(128,172,238)';
+    ctxN.fillRect(0, y + 2, size, 3);
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedRfBalconyPlasterMaps.set(cacheKey, maps);
+  return maps;
+}
+
+const cachedVerticalWalnutBattenMaps = new Map();
+/**
+ * Authentic GF / 2F Rainforest Vertical Walnut Timber-Slat Batten Column Maps
+ * with Deep Dark Vertical Shadow Grooves & Rich Wood Grain!
+ */
+export function createVerticalWalnutBattenMaps(repeatX = 2, repeatY = 2) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedVerticalWalnutBattenMaps.has(cacheKey)) return cachedVerticalWalnutBattenMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d');
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  // Deep matte dark architectural shadow-groove backing behind slats
+  ctxA.fillStyle = '#110b07';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(242,242,242)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,235)';
+  ctxN.fillRect(0, 0, size, size);
+
+  const slats = 16; // 32px pitch: 22px walnut timber batten + 10px deep dark shadow groove
+  const pitch = size / slats;
+  const slatW = 22;
+  const walnutBase = ['#633f26', '#724a2d', '#583720', '#7b5234', '#694429'];
+
+  for (let i = 0; i < slats; i++) {
+    const x0 = i * pitch;
+    const h = hash2(i, 4.7);
+    ctxA.fillStyle = walnutBase[i % walnutBase.length];
+    ctxA.fillRect(x0, 0, slatW, size);
+
+    // Cylindrical side-shading & warm chamfer gleam on each vertical batten
+    const sg = ctxA.createLinearGradient(x0, 0, x0 + slatW, 0);
+    sg.addColorStop(0, 'rgba(18,10,5,0.42)');
+    sg.addColorStop(0.16, 'rgba(255,214,174,0.16)');
+    sg.addColorStop(0.55, 'rgba(255,220,185,0.05)');
+    sg.addColorStop(0.86, 'rgba(22,12,6,0.22)');
+    sg.addColorStop(1, 'rgba(12,7,4,0.52)');
+    ctxA.fillStyle = sg;
+    ctxA.fillRect(x0, 0, slatW, size);
+
+    // Fine vertical walnut grain streaks along slat height
+    for (let g = 0; g < 7; g++) {
+      const gx = x0 + 2 + hash2(i * 11 + g, 2.3) * (slatW - 4);
+      ctxA.fillStyle = g % 2 === 0 ? 'rgba(34,18,8,0.24)' : 'rgba(196,142,96,0.12)';
+      ctxA.fillRect(gx, 0, 1.4, size);
+    }
+
+    // Satin oiled timber roughness
+    const rVal = Math.floor(104 + h * 26);
+    ctxR.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+    ctxR.fillRect(x0 + 1, 0, slatW - 2, size);
+
+    // Bold left & right vertical edge bevels in normal map so directional light sculpts each slat!
+    ctxN.fillStyle = 'rgb(128,128,255)';
+    ctxN.fillRect(x0 + 3, 0, slatW - 6, size);
+    ctxN.fillStyle = 'rgb(44,128,236)';
+    ctxN.fillRect(x0, 0, 3, size);
+    ctxN.fillStyle = 'rgb(212,128,236)';
+    ctxN.fillRect(x0 + slatW - 3, 0, 3, size);
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedVerticalWalnutBattenMaps.set(cacheKey, maps);
+  return maps;
+}
+
+const cachedHoneyOakPlankMaps = new Map();
+/**
+ * Authentic 2F New Wing / Kids / Promenade Warm Honey-Oak Wood-Plank Walkway Floor Maps!
+ */
+export function createHoneyOakPlankFloorMaps(repeatX = 0.22, repeatY = 0.22) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedHoneyOakPlankMaps.has(cacheKey)) return cachedHoneyOakPlankMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d');
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  // Plank V-groove seam underlay
+  ctxA.fillStyle = '#75502c';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(206,206,206)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  const rows = 8; // 64px wide architectural oak planks
+  const rowH = size / rows;
+  const oakTones = ['#c7955b', '#bc894f', '#d0a067', '#b58148', '#c39055', '#cc9b61'];
+
+  for (let r = 0; r < rows; r++) {
+    const y0 = r * rowH;
+    // Staggered running-bond butt joint (1 joint per row, seamlessly wrapping in X)
+    const jointX = Math.floor(hash2(r, 9.7) * 420) + 46;
+    const segs = [
+      { x: 0, w: jointX, seed: r * 2 },
+      { x: jointX, w: size - jointX, seed: r * 2 + 1 }
+    ];
+
+    for (const seg of segs) {
+      const h = hash2(seg.seed, 3.3);
+      ctxA.fillStyle = oakTones[Math.floor(h * oakTones.length) % oakTones.length];
+      ctxA.fillRect(seg.x + 1, y0 + 1, seg.w - 2, rowH - 2);
+
+      // Subtle warm honey-oak longitudinal grain & soft satin sheen
+      for (let g = 0; g < 14; g++) {
+        const gy = y0 + 3 + hash2(seg.seed * 17 + g, 5.1) * (rowH - 6);
+        const gh = 1 + hash2(seg.seed * 7 + g, 8.9) * 2.2;
+        ctxA.fillStyle = g % 3 === 0 ? 'rgba(116,72,30,0.16)' : g % 3 === 1 ? 'rgba(246,216,168,0.15)' : 'rgba(92,56,22,0.10)';
+        ctxA.fillRect(seg.x + 1, gy, seg.w - 2, gh);
+      }
+
+      // Commercial satin-lacquered timber roughness
+      const rVal = Math.floor(66 + h * 24);
+      ctxR.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+      ctxR.fillRect(seg.x + 1.5, y0 + 1.5, seg.w - 3, rowH - 3);
+    }
+
+    // Crisp horizontal V-bevel normal + vertical end butt-joint seam
+    ctxN.fillStyle = 'rgb(128,100,244)';
+    ctxN.fillRect(0, y0 + 1, size, 2);
+    ctxN.fillStyle = 'rgb(128,156,244)';
+    ctxN.fillRect(0, y0 + rowH - 3, size, 2);
+    ctxN.fillStyle = 'rgb(102,128,244)';
+    ctxN.fillRect(jointX - 2, y0 + 1, 2, rowH - 2);
+    ctxN.fillStyle = 'rgb(154,128,244)';
+    ctxN.fillRect(jointX, y0 + 1, 2, rowH - 2);
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedHoneyOakPlankMaps.set(cacheKey, maps);
+  return maps;
+}
+
+const cachedHerringboneRunnerMaps = new Map();
+/**
+ * Authentic 2F New Wing / Promenade Seamless 45°-Interlocking Oak Herringbone Runner Floor Maps!
+ */
+export function createHerringboneRunnerMaps(repeatX = 0.24, repeatY = 0.24) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedHerringboneRunnerMaps.has(cacheKey)) return cachedHerringboneRunnerMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d');
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  ctxA.fillStyle = '#6c4926';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(204,204,204)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  // Seamless periodic chevron-herringbone grid: 4 columns (128px each, halfW=64px) x 16 rows (pitchY=32px)
+  const cols = 4;
+  const colW = size / cols; // 128px
+  const halfW = colW * 0.5; // 64px
+  const rowsPerTile = 16;
+  const pitchY = size / rowsPerTile; // 32px
+  const tones = ['#c59258', '#b57f46', '#cfa06a', '#ab763e', '#be8b50', '#c9975e'];
+
+  const drawParquetStrip = (x0, y0, x1, y1, x2, y2, x3, y3, toneIdx, roughVal, normTint) => {
+    ctxA.fillStyle = tones[toneIdx % tones.length];
+    ctxA.beginPath();
+    ctxA.moveTo(x0, y0); ctxA.lineTo(x1, y1); ctxA.lineTo(x2, y2); ctxA.lineTo(x3, y3);
+    ctxA.closePath();
+    ctxA.fill();
+    ctxA.strokeStyle = 'rgba(72, 46, 22, 0.42)';
+    ctxA.lineWidth = 1.6;
+    ctxA.stroke();
+
+    // Subtle directional grain highlight line along parquet center axis
+    ctxA.strokeStyle = toneIdx % 2 === 0 ? 'rgba(255,228,184,0.18)' : 'rgba(84,48,18,0.16)';
+    ctxA.lineWidth = 2.0;
+    ctxA.beginPath();
+    ctxA.moveTo((x0 + x3) * 0.5, (y0 + y3) * 0.5);
+    ctxA.lineTo((x1 + x2) * 0.5, (y1 + y2) * 0.5);
+    ctxA.stroke();
+
+    ctxR.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
+    ctxR.beginPath();
+    ctxR.moveTo(x0, y0); ctxR.lineTo(x1, y1); ctxR.lineTo(x2, y2); ctxR.lineTo(x3, y3);
+    ctxR.closePath();
+    ctxR.fill();
+    ctxR.strokeStyle = 'rgb(204,204,204)';
+    ctxR.lineWidth = 1.8;
+    ctxR.stroke();
+
+    ctxN.fillStyle = normTint;
+    ctxN.beginPath();
+    ctxN.moveTo(x0, y0); ctxN.lineTo(x1, y1); ctxN.lineTo(x2, y2); ctxN.lineTo(x3, y3);
+    ctxN.closePath();
+    ctxN.fill();
+    ctxN.strokeStyle = 'rgb(98,108,236)';
+    ctxN.lineWidth = 1.6;
+    ctxN.stroke();
+  };
+
+  for (let c = 0; c < cols; c++) {
+    const xL = c * colW;
+    const xM = xL + halfW;
+    const xR = xL + colW;
+    // Draw rows -3..rowsPerTile+2 using wrapped row index so top & bottom edges stitch pixel-for-pixel!
+    for (let r = -3; r <= rowsPerTile + 2; r++) {
+      const wr = ((r % rowsPerTile) + rowsPerTile) % rowsPerTile;
+      const y = r * pitchY;
+      const hL = hash2(c * 7 + 1, wr * 13 + 3);
+      const hR = hash2(c * 11 + 5, wr * 17 + 7);
+      // Left ascending 45° strip
+      drawParquetStrip(
+        xL, y + halfW,
+        xM, y,
+        xM, y + pitchY,
+        xL, y + halfW + pitchY,
+        Math.floor(hL * tones.length),
+        Math.floor(68 + hL * 26),
+        'rgb(122,126,253)'
+      );
+      // Right descending 45° strip
+      drawParquetStrip(
+        xM, y,
+        xR, y + halfW,
+        xR, y + halfW + pitchY,
+        xM, y + pitchY,
+        Math.floor(hR * tones.length),
+        Math.floor(70 + hR * 26),
+        'rgb(134,126,253)'
+      );
+    }
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedHerringboneRunnerMaps.set(cacheKey, maps);
+  return maps;
+}
+
+const cachedSatinWalnutInlayMaps = new Map();
+/**
+ * Authentic LUXE G / GF Oval Curved Satin Walnut-Teak Floor Ribbon Inlay Maps
+ * with Subtle Champagne-Bronze Micro-Pinstripe Accents!
+ */
+export function createSatinWalnutInlayMaps(repeatX = 0.20, repeatY = 0.20) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedSatinWalnutInlayMaps.has(cacheKey)) return cachedSatinWalnutInlayMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d');
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  ctxA.fillStyle = '#331e10';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(185,185,185)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  const strips = 8; // 64px sleek satin walnut architectural ribbon planks
+  const stripH = size / strips;
+  const walnutPalette = ['#573822', '#4c301c', '#613f27', '#51331e', '#5c3b24'];
+
+  for (let i = 0; i < strips; i++) {
+    const y0 = i * stripH;
+    const h = hash2(i, 6.1);
+    ctxA.fillStyle = walnutPalette[i % walnutPalette.length];
+    ctxA.fillRect(0, y0 + 1, size, stripH - 2);
+
+    // Silky longitudinal straight Burmese-walnut grain streaks
+    for (let g = 0; g < 16; g++) {
+      const gy = y0 + 2 + hash2(i * 19 + g, 3.7) * (stripH - 4);
+      ctxA.fillStyle = g % 2 === 0 ? 'rgba(26,14,7,0.22)' : 'rgba(182,130,88,0.12)';
+      ctxA.fillRect(0, gy, size, 1.4);
+    }
+
+    // Subtle champagne-bronze architectural inlay pinstripe every 4 strips
+    if (i === 0 || i === 4) {
+      ctxA.fillStyle = 'rgba(204, 176, 120, 0.42)';
+      ctxA.fillRect(0, y0, size, 2.2);
+      ctxR.fillStyle = 'rgb(42,42,42)';
+      ctxR.fillRect(0, y0, size, 2.2);
+    }
+
+    // Silky commercial satin-gloss finish
+    const rVal = Math.floor(52 + h * 22);
+    ctxR.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+    ctxR.fillRect(0, y0 + 2, size, stripH - 4);
+
+    // Subtle micro-seam bevels
+    ctxN.fillStyle = 'rgb(128,108,248)';
+    ctxN.fillRect(0, y0 + 1, size, 1.5);
+    ctxN.fillStyle = 'rgb(128,148,248)';
+    ctxN.fillRect(0, y0 + stripH - 2.5, size, 1.5);
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedSatinWalnutInlayMaps.set(cacheKey, maps);
+  return maps;
+}
+
+const cachedBrushedTitaniumMaps = new Map();
+/**
+ * Authentic LUXE G Full-Span Brushed Champagne-Titanium Architectural Column & Wall Panel Maps
+ * with Subtle Anisotropic Brushing & Sleek Vertical Shadow-Gap Reveal Seams!
+ */
+export function createBrushedTitaniumPanelMaps(repeatX = 2, repeatY = 1) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedBrushedTitaniumMaps.has(cacheKey)) return cachedBrushedTitaniumMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d');
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d');
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d');
+
+  // Warm luxury champagne-titanium metallic base gradient across panels
+  const baseG = ctxA.createLinearGradient(0, 0, size, 0);
+  baseG.addColorStop(0, '#cfc3b1');
+  baseG.addColorStop(0.25, '#ded4c4');
+  baseG.addColorStop(0.5, '#c7b9a5');
+  baseG.addColorStop(0.75, '#dad0bf');
+  baseG.addColorStop(1, '#cfc3b1');
+  ctxA.fillStyle = baseG;
+  ctxA.fillRect(0, 0, size, size);
+
+  ctxR.fillStyle = 'rgb(58,58,58)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  // Ultra-fine anisotropic horizontal hairline brushed-titanium streaks
+  for (let y = 0; y < size; y += 2) {
+    const h = hash2(y, 11.3);
+    ctxA.fillStyle = h > 0.5 ? `rgba(255,250,242,${(h - 0.5) * 0.16})` : `rgba(88,76,62,${(0.5 - h) * 0.14})`;
+    ctxA.fillRect(0, y, size, 1.2);
+    const rv = Math.floor(46 + h * 26);
+    ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+    ctxR.fillRect(0, y, size, 1.5);
+  }
+
+  // 4 sleek vertical architectural champagne-titanium panel seams (128px pitch)
+  const panels = 4;
+  const panelW = size / panels;
+  for (let p = 0; p < panels; p++) {
+    const x = p * panelW;
+    // Slight per-panel subtle metallic reflectance shift
+    const shift = (p % 2 === 0) ? 'rgba(255,252,246,0.05)' : 'rgba(72,62,48,0.05)';
+    ctxA.fillStyle = shift;
+    ctxA.fillRect(x + 3, 0, panelW - 6, size);
+
+    // Crisp 3px dark-bronze architectural vertical shadow-gap reveal + specular chamfer edge
+    ctxA.fillStyle = '#3b3329';
+    ctxA.fillRect(x, 0, 3, size);
+    ctxA.fillStyle = 'rgba(248, 242, 232, 0.42)';
+    ctxA.fillRect(x + 3, 0, 1.5, size);
+
+    ctxR.fillStyle = 'rgb(192,192,192)';
+    ctxR.fillRect(x, 0, 3, size);
+
+    ctxN.fillStyle = 'rgb(68,128,242)';
+    ctxN.fillRect(x, 0, 2, size);
+    ctxN.fillStyle = 'rgb(188,128,242)';
+    ctxN.fillRect(x + 2, 0, 2, size);
+  }
+
+  // Subtle horizontal transom architectural hairline at mid-span (y = 256)
+  ctxA.fillStyle = 'rgba(64, 54, 42, 0.28)';
+  ctxA.fillRect(0, 255, size, 2);
+  ctxN.fillStyle = 'rgb(128,96,246)';
+  ctxN.fillRect(0, 255, size, 1);
+  ctxN.fillStyle = 'rgb(128,160,246)';
+  ctxN.fillRect(0, 256, size, 1);
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedBrushedTitaniumMaps.set(cacheKey, maps);
+  return maps;
 }

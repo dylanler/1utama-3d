@@ -1,26 +1,14 @@
 // ============================================================================
 // STAGE 3 FIDELITY 3D WORLD MODULE — NEW WING & HIGHSTREET (LG & G)
-// Photo-matched against 2025 1 Utama Walkthrough (01:24:10–01:39:35)
+// Photo-matched against 2025 1 Utama Walkthrough (Cleaned & VRAM-capped)
 // ============================================================================
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 
-export const externalShowcaseLots = [];
+export const externalShowcaseLots = ['G314'];
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  if (repeatX !== 1 || repeatY !== 1) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-  }
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
+let _nwlgTexIdx = 0;
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, key = null } = {}) {
+  return createFidelityCanvasTexture(THREE, key || `nwlg_${w}x${h}_${++_nwlgTexIdx}`, w, h, drawFn, { repeatX, repeatY, srgb });
 }
 
 export function build(ctx) {
@@ -38,7 +26,7 @@ export function build(ctx) {
   const brushedGoldMat = new THREE.MeshStandardMaterial({ color: '#c5a552', roughness: 0.28, metalness: 0.78 });
   const warmOakMat = new THREE.MeshStandardMaterial({ color: '#b89464', roughness: 0.58, metalness: 0.05 });
   const darkTimberMat = new THREE.MeshStandardMaterial({ color: '#4c3422', roughness: 0.65, metalness: 0.04 });
-  const periwinkleRingMat = new THREE.MeshStandardMaterial({ color: '#7e87a8', roughness: 0.52, metalness: 0.08 });
+  const periwinkleRingMat = new THREE.MeshStandardMaterial({ color: '#4c525c', roughness: 0.52, metalness: 0.10 });
   const creamFlutedMat = new THREE.MeshStandardMaterial({ color: '#e8dfc8', roughness: 0.58, metalness: 0.04 });
   const foliageMat = new THREE.MeshStandardMaterial({ color: '#2d6a3e', roughness: 0.72, metalness: 0.02 });
   const foliageLightMat = new THREE.MeshStandardMaterial({ color: '#409152', roughness: 0.70, metalness: 0.02 });
@@ -60,7 +48,6 @@ export function build(ctx) {
   // Shared Geometries
   const sphereGlobeGeo = new THREE.SphereGeometry(0.24, 14, 12);
   const stemGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.52, 8);
-  const foliageBallGeo = new THREE.DodecahedronGeometry(0.32, 1);
 
   const addStatic = (mesh) => {
     mesh.castShadow = false;
@@ -102,11 +89,11 @@ export function build(ctx) {
   ]) {
     const runner = new THREE.Mesh(new THREE.PlaneGeometry(rw, rd), lgRunnerMat);
     runner.rotation.x = -Math.PI / 2;
-    runner.position.set(rx, lgY + 0.018, rz);
+    runner.position.set(rx, lgY + 0.010, rz);
     addStatic(runner);
   }
 
-  // 1B. LG Concentric Periwinkle-Blue Sculpted Ceiling Rings & Milk-Glass Globe Pendants (Frame 13)
+  // 1B. LG Concentric Dark Slate-Charcoal Sculpted Ceiling Rings & Milk-Glass Globe Pendants
   const ringGeos = [
     new THREE.TorusGeometry(1.18, 0.055, 8, 28),
     new THREE.TorusGeometry(0.84, 0.050, 8, 24),
@@ -140,35 +127,9 @@ export function build(ctx) {
     }
   }
 
-  // 1C. LG Highstreet/Rainforest Escalator LED Pin-Dot Underside Soffit Cladding (Frame 12)
-  const pinDotTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
-    c.fillStyle = '#4e5258';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#ffffff';
-    for (let y = 12; y < h; y += 20) {
-      for (let x = 16; x < w; x += 28) {
-        c.beginPath();
-        c.arc(x, y, 4.2, 0, Math.PI * 2);
-        c.fill();
-      }
-    }
-  }, { repeatX: 3, repeatY: 1 });
-  const pinDotMat = new THREE.MeshStandardMaterial({
-    map: pinDotTex,
-    emissive: '#e2e8f0',
-    emissiveMap: pinDotTex,
-    emissiveIntensity: 0.75,
-    roughness: 0.35,
-    metalness: 0.45
-  });
-  for (const ez of [-16.8, 16.8]) {
-    const soffit = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.12, 1.55), pinDotMat);
-    soffit.position.set(62.75, lgY + 2.55, ez);
-    soffit.rotation.z = Math.atan2(6.0, 10.5);
-    addStatic(soffit);
-  }
+  // (Removed 1C Highstreet pin-dot soffit wrongly put on Rainforest green escalator!)
 
-  // 1D. LG Mirrored-Stainless Digital Promo Totem ("SHOP & UNBOX SURPRISE", Frame 13)
+  // 1D. LG Razor-Slim Mirrored-Stainless Digital Promo Totem ("SHOP & UNBOX SURPRISE", Frame 13)
   const totemScreenTex = makeCanvasTex(THREE, 256, 512, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#6d28d9');
@@ -334,76 +295,64 @@ export function build(ctx) {
 
   // ==========================================================================
   // PART 2: GF NEW WING — LUXE G & THE OVAL (y = 6.0)
+  // Cleaned: Removed floating 3.4m ceiling slabs, blocking REPLICA/pergola/pebble
+  // blobs in G-09, and conflicting Parkson G320 / Zara G319 overlays!
   // ==========================================================================
 
-  // 2A. LUXE G Floating Square White Gypsum Ceiling Coffer Pads + Warm LED Cove (Frames 01, 02, 05, 09, 10, 11)
-  const cofferPadGeo = new THREE.BoxGeometry(3.4, 0.14, 3.4);
-  const cofferGlowGeo = new THREE.BoxGeometry(3.56, 0.05, 3.56);
-  const downlightGeo = new THREE.BoxGeometry(0.28, 0.04, 0.14);
-  for (const cz of [-15.2, 15.2]) {
-    for (let cx = 66.0; cx <= 114.0; cx += 8.0) {
-      const glow = new THREE.Mesh(cofferGlowGeo, warmLedMat);
-      glow.position.set(cx, gfY + 5.34, cz);
-      addStatic(glow);
-      const pad = new THREE.Mesh(cofferPadGeo, matteWhiteMat);
-      pad.position.set(cx, gfY + 5.24, cz);
-      addStatic(pad);
-      for (const dx of [-0.26, 0.26]) {
-        const dl = new THREE.Mesh(downlightGeo, matteBlackMat);
-        dl.position.set(cx + dx, gfY + 5.16, cz);
-        addStatic(dl);
-      }
-    }
-  }
-
-  // 2B. LUXE G Champagne-Gold Overhead Hanging Directional Signs (Exact Frame 11!)
-  const luxeSignTex = makeCanvasTex(THREE, 512, 144, (c, w, h) => {
-    c.fillStyle = '#8b7b56';
+  // 2B. LUXE G Matte Dark Espresso/Black & Satin Champagne-Gold Overhead Hanging Sign (never overlaps KELUAR!)
+  const luxeSignTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+    c.fillStyle = '#1d1c1a';
     c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#18181b';
-    c.lineWidth = 10;
-    c.strokeRect(5, 5, w - 10, h - 10);
-    // Left LUXE G badge
-    c.fillStyle = '#18181b';
-    c.font = '700 22px Georgia, serif';
-    c.textAlign = 'center';
-    c.fillText('LUXE', 58, 44);
-    c.font = '300 66px "Helvetica Neue", Arial, sans-serif';
-    c.fillText('G', 58, 112);
+    // Satin champagne-gold bezel frame
+    c.strokeStyle = '#c9a85c';
+    c.lineWidth = 8;
+    c.strokeRect(4, 4, w - 8, h - 8);
+    // Subtle gold vertical divider after LUXE G badge
+    c.fillStyle = 'rgba(201,168,92,0.55)';
+    c.fillRect(108, 16, 2, h - 32);
 
-    // Three horizontal direction rows with crisp thin white dividers
+    // Left satin champagne-gold LUXE G badge
+    c.fillStyle = '#d4b56a';
+    c.font = '700 20px Georgia, serif';
+    c.textAlign = 'center';
+    c.fillText('LUXE', 56, 38);
+    c.font = '300 58px "Helvetica Neue", Arial, sans-serif';
+    c.fillText('G', 56, 98);
+
+    // Three horizontal direction rows with thin champagne-gold dividers
     const rows = [
       '←  Toilet        Lift',
       '↑  Valet Parking    Main Entrance    Central Park',
       '→  Taxi Stand       E-Hailing Lounge'
     ];
-    c.fillStyle = '#ffffff';
-    c.font = '600 18px "Helvetica Neue", Arial, sans-serif';
+    c.fillStyle = '#f8f5ee';
+    c.font = '600 17px "Helvetica Neue", Arial, sans-serif';
     c.textAlign = 'left';
     for (let i = 0; i < 3; i++) {
-      const y = 38 + i * 40;
-      c.fillText(rows[i], 116, y);
+      const y = 34 + i * 36;
+      c.fillText(rows[i], 122, y, w - 140);
       if (i < 2) {
-        c.fillStyle = 'rgba(255,255,255,0.55)';
-        c.fillRect(114, y + 12, w - 134, 1.5);
-        c.fillStyle = '#ffffff';
+        c.fillStyle = 'rgba(201,168,92,0.45)';
+        c.fillRect(120, y + 11, w - 138, 1.5);
+        c.fillStyle = '#f8f5ee';
       }
     }
-  });
+  }, { key: 'luxeg_espresso_gold_sign' });
   const luxeSignMat = new THREE.MeshStandardMaterial({
     map: luxeSignTex,
     emissive: '#fef3c7',
     emissiveMap: luxeSignTex,
-    emissiveIntensity: 0.25,
-    roughness: 0.32
+    emissiveIntensity: 0.28,
+    roughness: 0.28
   });
-  const signRodGeo = new THREE.BoxGeometry(0.06, 0.92, 0.06);
-  for (const [sx, sz] of [[79.6, 15.2], [94.0, -15.2]]) {
+  const signRodGeo = new THREE.BoxGeometry(0.05, 0.92, 0.05);
+  // Placed cleanly clear of KELUAR at x=79.6!
+  for (const [sx, sz] of [[86.5, 15.2], [96.0, -15.2]]) {
     const board = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.88, 0.12),
-      [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, luxeSignMat, luxeSignMat]
+      new THREE.BoxGeometry(3.2, 0.80, 0.10),
+      [brushedGoldMat, brushedGoldMat, brushedGoldMat, brushedGoldMat, luxeSignMat, luxeSignMat]
     );
-    board.position.set(sx, gfY + 4.30, sz);
+    board.position.set(sx, gfY + 4.34, sz);
     addStatic(board);
     for (const dx of [-1.25, 1.25]) {
       const rod = new THREE.Mesh(signRodGeo, matteBlackMat);
@@ -412,199 +361,59 @@ export function build(ctx) {
     }
   }
 
-  // 2C. Maison Margiela PARIS — REPLICA All-White Fragrance Pavilion (Frame 05! x=73.5, z=0)
-  const replicaSignTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
-    c.fillStyle = '#f8f8f6';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#18181b';
-    c.font = '600 28px Georgia, serif';
-    c.textAlign = 'center';
-    c.fillText('Maison Margiela', w * 0.5, 44);
-    c.font = '500 16px "Helvetica Neue", Arial, sans-serif';
-    c.fillText('PARIS', w * 0.5, 68);
-    c.font = '700 34px "Courier New", monospace';
-    c.fillText('REPLICA', w * 0.5, 108);
-  });
-  const replicaSignMat = new THREE.MeshStandardMaterial({
-    map: replicaSignTex,
-    emissive: '#ffffff',
-    emissiveMap: replicaSignTex,
-    emissiveIntensity: 0.35,
-    roughness: 0.25
-  });
-  const repG = new THREE.Group();
-  repG.position.set(73.5, gfY, 0.0);
-  const repDeck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 3.0), glossWhiteMat);
-  repDeck.position.y = 0.04;
-  const repHeader = new THREE.Mesh(
-    new THREE.BoxGeometry(4.2, 0.62, 2.6),
-    [replicaSignMat, replicaSignMat, matteWhiteMat, coolLedMat, replicaSignMat, replicaSignMat]
-  );
-  repHeader.position.y = 2.95;
-  for (const [px, pz] of [[-1.95, -1.15], [1.95, -1.15], [-1.95, 1.15], [1.95, 1.15]]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.7, 0.18), glossWhiteMat);
-    col.position.set(px, 1.38, pz);
-    repG.add(col);
-  }
-  // White terraced perfume plinth & translucent apothecary bottles
-  const repCounter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.96, 1.1), glossWhiteMat);
-  repCounter.position.y = 0.52;
-  repG.add(repDeck, repHeader, repCounter);
-  const bottleGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.22, 10);
-  for (let b = -3; b <= 3; b++) {
-    const btl = new THREE.Mesh(bottleGeo, b % 2 === 0 ? glassVitrineMat : warmLedMat);
-    btl.position.set(b * 0.32, 1.11, 0);
-    repG.add(btl);
-  }
-  group.add(repG);
+  // 2H. DENZA Luxury EV Showroom (G314, x=139.58, z=23.2, w=13.4): Clean glass vitrine + 3D Denza D9 MPV!
+  {
+    const denzaBackdropTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+      c.fillStyle = '#121620';
+      c.fillRect(0, 0, w, h);
+      // Glowing white geometric DENZA droplet emblem
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 7;
+      c.beginPath();
+      c.moveTo(w * 0.5, 36);
+      c.bezierCurveTo(w * 0.5 + 48, 86, w * 0.5 + 42, 134, w * 0.5, 146);
+      c.bezierCurveTo(w * 0.5 - 42, 134, w * 0.5 - 48, 86, w * 0.5, 36);
+      c.stroke();
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      c.font = '600 44px "Helvetica Neue", Arial, sans-serif';
+      c.fillText('D E N Z A', w * 0.5, 196);
+      c.fillStyle = '#93c5fd';
+      c.font = '500 18px "Helvetica Neue", Arial, sans-serif';
+      c.fillText('BYD LUXURY EV  •  D9 FLAGSHIP MPV', w * 0.5, 232);
+    }, { key: 'denza_g314_backdrop' });
+    const denzaWallMat = new THREE.MeshStandardMaterial({
+      map: denzaBackdropTex,
+      emissive: '#ffffff',
+      emissiveMap: denzaBackdropTex,
+      emissiveIntensity: 0.35,
+      roughness: 0.32
+    });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(12.8, 4.1), denzaWallMat);
+    backWall.position.set(139.58, gfY + 2.05, 28.4);
+    backWall.rotation.y = Math.PI;
+    addStatic(backWall);
 
-  // 2D. Matte-Black Square Steel Pop-Up Pergola Frame (Frames 05 & 10! x=95.5, z=0)
-  const pergX = 95.5;
-  for (const [px, pz] of [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.05, 0.12), matteBlackMat);
-    post.position.set(pergX + px, gfY + 1.525, pz);
-    addStatic(post);
-  }
-  for (const pz of [-1.45, 1.45]) {
-    const beamX = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.14, 0.14), matteBlackMat);
-    beamX.position.set(pergX, gfY + 3.05, pz);
-    addStatic(beamX);
-  }
-  for (const px of [-1.75, 1.75]) {
-    const beamZ = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.02), matteBlackMat);
-    beamZ.position.set(pergX + px, gfY + 3.05, 0);
-    addStatic(beamZ);
-  }
+    // Showroom terrazzo floor pad strictly inside lot G314 (z=23.3..28.5, y + 0.010)
+    const showFloor = new THREE.Mesh(new THREE.PlaneGeometry(13.0, 5.2), matteWhiteMat);
+    showFloor.rotation.x = -Math.PI / 2;
+    showFloor.position.set(139.58, gfY + 0.010, 25.9);
+    addStatic(showFloor);
 
-  // 2E. Glossy White & Glossy Black Organic Pebble Seating Pods + Curved White Planter Columns (Frames 05 & 10!)
-  const pebbleGeo = new THREE.SphereGeometry(0.66, 18, 12);
-  const planterColGeo = new THREE.CylinderGeometry(0.42, 0.56, 1.05, 18);
-  for (const cx of [67.2, 100.8]) {
-    // White pebble pod
-    const pebW = new THREE.Mesh(pebbleGeo, glossWhiteMat);
-    pebW.scale.set(1.5, 0.44, 0.95);
-    pebW.position.set(cx - 0.85, gfY + 0.28, 0.35);
-    addStatic(pebW);
-    // Black pebble pod
-    const pebB = new THREE.Mesh(pebbleGeo, glossBlackMat);
-    pebB.scale.set(1.35, 0.44, 0.92);
-    pebB.position.set(cx + 0.85, gfY + 0.28, -0.35);
-    addStatic(pebB);
-    // Integrated curved white planter column + lush green foliage
-    const planter = new THREE.Mesh(planterColGeo, glossWhiteMat);
-    planter.position.set(cx, gfY + 0.525, 0);
-    addStatic(planter);
-    for (let f = 0; f < 4; f++) {
-      const a = (f / 4) * Math.PI * 2;
-      const leaf = new THREE.Mesh(foliageBallGeo, f % 2 === 0 ? foliageMat : foliageLightMat);
-      leaf.position.set(cx + Math.cos(a) * 0.24, gfY + 1.24 + (f % 2) * 0.14, Math.sin(a) * 0.24);
-      addStatic(leaf);
+    // Frameless glass showroom portal mullions flanking open central bay
+    for (const mx of [133.1, 136.4, 142.8, 146.1]) {
+      const mul = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.0, 0.12), matteBlackMat);
+      mul.position.set(mx, gfY + 2.0, 23.25);
+      addStatic(mul);
+    }
+    for (const gx of [134.75, 144.45]) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.9), glassVitrineMat);
+      pane.position.set(gx, gfY + 1.98, 23.25);
+      pane.rotation.y = Math.PI;
+      addStatic(pane);
     }
   }
 
-  // 2F. PARKSON ELITE GF (G320, x=173.0, z=0, Frame 06): Gold-Mosaic Columns + DIOR & SK-II Cosmetic Islands!
-  const goldMosaicTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
-    c.fillStyle = '#c8b678';
-    c.fillRect(0, 0, w, h);
-    for (let y = 8; y < h; y += 22) {
-      for (let x = 8; x < w; x += 22) {
-        c.fillStyle = (x + y) % 44 === 0 ? '#fffbeb' : '#e5d59c';
-        c.fillRect(x, y, 12, 12);
-      }
-    }
-  }, { repeatX: 1, repeatY: 2 });
-  const goldMosaicMat = new THREE.MeshStandardMaterial({
-    map: goldMosaicTex,
-    emissive: '#fef3c7',
-    emissiveMap: goldMosaicTex,
-    emissiveIntensity: 0.22,
-    roughness: 0.28,
-    metalness: 0.55
-  });
-  for (const pz of [-9.5, 9.5]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(1.15, 5.15, 1.15), goldMosaicMat);
-    col.position.set(175.8, gfY + 2.575, pz);
-    addStatic(col);
-  }
-  // DIOR Cosmetic Island Counter (Frame 06, x=175.2, z=-4.5)
-  const diorSignTex = makeCanvasTex(THREE, 256, 64, (c, w, h) => {
-    c.fillStyle = '#111114';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#ffffff';
-    c.font = '700 40px Didot, Georgia, serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('DIOR', w * 0.5, h * 0.52);
-  });
-  const diorSignMat = new THREE.MeshStandardMaterial({ map: diorSignTex, emissive: '#ffffff', emissiveMap: diorSignTex, emissiveIntensity: 0.45 });
-  const diorBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.98, 2.2), glossWhiteMat);
-  diorBase.position.set(175.6, gfY + 0.49, -4.6);
-  const diorTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 2.4), diorSignMat);
-  diorTop.position.set(175.6, gfY + 2.95, -4.6);
-  addStatic(diorBase);
-  addStatic(diorTop);
-
-  // SK-II Crimson Cosmetic Island Counter (Frame 06, x=175.6, z=+4.6)
-  const sk2SignTex = makeCanvasTex(THREE, 256, 64, (c, w, h) => {
-    c.fillStyle = '#7f1d1d';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#ffffff';
-    c.font = '700 38px Georgia, serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('SK-II', w * 0.5, h * 0.52);
-  });
-  const sk2SignMat = new THREE.MeshStandardMaterial({ map: sk2SignTex, emissive: '#fecaca', emissiveMap: sk2SignTex, emissiveIntensity: 0.38 });
-  const sk2Base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.98, 2.2), crimsonMat);
-  sk2Base.position.set(175.6, gfY + 0.49, 4.6);
-  const sk2Top = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 2.4), sk2SignMat);
-  sk2Top.position.set(175.6, gfY + 2.95, 4.6);
-  addStatic(sk2Base);
-  addStatic(sk2Top);
-
-  // 2G. ZARA GF (G319, x=158.72, z=-23.2, Frame 07): Huge Warm Ivory Backlit ZARA Panel + Glass Mannequin Vitrine!
-  const zaraPanelTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
-    c.fillStyle = '#f8f6ea';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#111111';
-    c.font = '700 96px Didot, "Times New Roman", Georgia, serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('ZARA', w * 0.5, h * 0.52);
-  });
-  const zaraPanelMat = new THREE.MeshStandardMaterial({
-    map: zaraPanelTex,
-    emissive: '#fefce8',
-    emissiveMap: zaraPanelTex,
-    emissiveIntensity: 0.55,
-    roughness: 0.25
-  });
-  const zaraPanel = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.1, 0.14), zaraPanelMat);
-  zaraPanel.position.set(149.2, gfY + 1.85, -22.92);
-  addStatic(zaraPanel);
-
-  // Minimalist glass mannequin vitrine beside the backlit panel (Frame 07)
-  const zaraGlass = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.1, 0.08), glassVitrineMat);
-  zaraGlass.position.set(156.2, gfY + 1.85, -22.88);
-  addStatic(zaraGlass);
-  const mannequinTorsoGeo = new THREE.CylinderGeometry(0.18, 0.14, 0.72, 10);
-  const mannequinHeadGeo = new THREE.SphereGeometry(0.11, 10, 8);
-  for (const mx of [154.0, 156.2, 158.4]) {
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.18, 12), matteWhiteMat);
-    ped.position.set(mx, gfY + 0.09, -23.6);
-    const torso = new THREE.Mesh(mannequinTorsoGeo, glossWhiteMat);
-    torso.position.set(mx, gfY + 1.18, -23.6);
-    const head = new THREE.Mesh(mannequinHeadGeo, glossWhiteMat);
-    head.position.set(mx, gfY + 1.68, -23.6);
-    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.85, 8), matteBlackMat);
-    legs.position.set(mx, gfY + 0.55, -23.6);
-    addStatic(ped);
-    addStatic(torso);
-    addStatic(head);
-    addStatic(legs);
-  }
-
-  // 2H. DENZA Luxury EV Showroom (G314, x=139.58, z=23.2, Frame 08): 3D Midnight-Blue DENZA D9 MPV + Marble Desk!
   const denzaCar = new THREE.Group();
   denzaCar.position.set(140.2, gfY, 25.4);
   denzaCar.rotation.y = Math.PI + 0.22; // angled toward GF Oval concourse!

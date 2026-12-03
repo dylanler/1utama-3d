@@ -16,25 +16,27 @@ import {
   create1UEPanelTexture,
   createWifiPillTexture,
   createKeluarExitTexture,
-  createOldWingMaroonBladeTexture,
-  createLotPlaqueTexture,
   createColumnWrapTexture,
   createAtriumBannerFidelityTexture,
   createTotemScreenTexture,
   createOneCardCubeFaceTexture,
-  createWallPlaqueTexture
+  createWallPlaqueTexture,
+  createHighstreetLecternTexture,
+  createFireHoseReelTexture
 } from '../../graphics/fidelity/sys-signage-wayfinding.js';
 
 export function build(ctx) {
-  const { THREE, FLOORS, STORES, MALL_FACILITIES, interactables, group } = ctx;
+  const { THREE, FLOORS, MALL_FACILITIES, interactables, group } = ctx;
 
   // Shared hardware & trim materials (batched automatically into minimal draw calls)
   const darkMetalMat = new THREE.MeshStandardMaterial({ color: '#1f2328', roughness: 0.42, metalness: 0.65 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: '#d0d7de', roughness: 0.22, metalness: 0.88 });
+  const mirrorChromeMat = new THREE.MeshStandardMaterial({ color: '#e6ecf2', roughness: 0.08, metalness: 0.96, envMapIntensity: 1.35 });
   const matteWhiteMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.35, metalness: 0.12 });
   const maroonTrimMat = new THREE.MeshStandardMaterial({ color: '#541422', roughness: 0.45, metalness: 0.25 });
   const greenTrimMat = new THREE.MeshStandardMaterial({ color: '#0d5e57', roughness: 0.4, metalness: 0.2 });
   const bronzeTrimMat = new THREE.MeshStandardMaterial({ color: '#8c734b', roughness: 0.38, metalness: 0.62 });
+  const fireRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.30, metalness: 0.35 });
 
   // Shared unit geometries (reused across all instances for low memory & clean batching)
   const unitRodGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6);
@@ -43,8 +45,6 @@ export function build(ctx) {
   const uePanelGeo = new THREE.BoxGeometry(0.94, 0.66, 0.06);
   const wifiPillGeo = new THREE.BoxGeometry(1.18, 0.46, 0.09);
   const keluarGeo = new THREE.BoxGeometry(0.92, 0.34, 0.07);
-  const owBladeGeo = new THREE.BoxGeometry(0.06, 0.42, 1.06);
-  const lotPlaqueGeo = new THREE.BoxGeometry(1.15, 0.26, 0.05);
   const wallPlaqueGeo = new THREE.BoxGeometry(1.65, 0.56, 0.04);
 
   const floorCeilY = (fIdx) => (fIdx === 5 ? 36.35 : FLOORS[fIdx].y + 5.38);
@@ -101,7 +101,8 @@ export function build(ctx) {
       { dx: 1.44, dy: 0.04, mat: mOrg }
     ];
 
-    for (const loc of [{ x: -168, z: -11.8 }, { x: -154, z: 11.8 }]) {
+    // ONE clean staggered 4-panel sign per floor (strictly clear of GF LED halo rings & 3F HOLOGATE VR!)
+    for (const loc of [{ x: -158.0, z: 11.6 }]) {
       const rotY = Math.PI / 2;
       for (const p of panels) {
         const mesh = new THREE.Mesh(
@@ -124,7 +125,7 @@ export function build(ctx) {
     }
   }
 
-  // 1B. Old Wing Terracotta-Maroon Horizontal Hanging Directional Signs (LG–3F)
+  // 1B. Old Wing Terracotta-Maroon Horizontal Hanging Directional Signs (LG–3F, 2 clean non-stacked intersections/floor)
   const owFloorLabels = ['LG', 'G', '1', '2', '3'];
   for (let f = 0; f <= 4; f++) {
     const fy = FLOORS[f].y;
@@ -151,8 +152,6 @@ export function build(ctx) {
 
     const owPlacements = [
       { x: -102, z: -15.6, mat: matWest },
-      { x: -74, z: 15.6, mat: matWest },
-      { x: -46, z: -15.6, mat: matEast },
       { x: -46, z: 15.6, mat: matEast }
     ];
     for (const p of owPlacements) {
@@ -167,9 +166,10 @@ export function build(ctx) {
     }
   }
 
-  // 1C. Promenade Slate-Blue, Rainforest Green, Highstreet Rose / LUXE G Gold, & Oval Olive Pill Signs
+  // 1C. Promenade Slate-Blue, Rainforest Green, Highstreet Rose & Oval Olive Pill Signs
+  //     (Single clean sign per intersection; GF LUXE G owned exclusively by zone-newwing-lg-g.js!)
   const wingPillConfigs = [
-    // Promenade (LG, G, 1F, 2F) — exact Photo 1 slate-blue pill aesthetic!
+    // Promenade (LG, G, 1F, 2F) — ONE clean centered sign per floor, strictly clear of columns at x=-21.2, z=±4.1!
     ...[0, 1, 2, 3].flatMap((f) => {
       const code = FLOORS[f].code;
       const tex = createPillWayfindingTexture({
@@ -183,10 +183,7 @@ export function build(ctx) {
         rightText: '↑ Rainforest • Oval',
         rightSub: '→ One World • MRT'
       });
-      return [
-        { f, x: -21.5, z: -5.4, rotY: Math.PI / 2, tex },
-        { f, x: -1.5, z: 5.4, rotY: Math.PI / 2, tex }
-      ];
+      return [{ f, x: -19.2, z: 0.0, rotY: Math.PI / 2, tex }];
     }),
 
     // Rainforest (LG, G, 1F, 2F, 3F) — forest-green pill signs (clear of 2F Rainbow Bridge x=36.2..39.8!)
@@ -209,16 +206,15 @@ export function build(ctx) {
       ];
     }),
 
-    // Highstreet (1F, 2F, 3F dusty-rose mauve — exact Photo 7!) & LUXE G (GF champagne-gold!)
-    ...[1, 2, 3, 4].flatMap((f) => {
-      const isLuxe = f === 1;
+    // Highstreet (1F, 2F, 3F dusty-rose mauve — GF LUXE G skipped here so zone-newwing-lg-g owns it exclusively!)
+    ...[2, 3, 4].flatMap((f) => {
       const code = FLOORS[f].code;
       const tex = createPillWayfindingTexture({
-        wingName: isLuxe ? 'LUXE G' : 'HIGHSTREET',
+        wingName: 'HIGHSTREET',
         floorCode: code,
-        outerHex: isLuxe ? '#c2ad7c' : '#b06275',
-        pillHex: isLuxe ? '#9a8455' : '#8f4255',
-        darkText: isLuxe,
+        outerHex: '#b06275',
+        pillHex: '#8f4255',
+        darkText: false,
         emblem: 'grid',
         leftText: '← Lift • ATM',
         leftSub: '← Rainforest • Promenade',
@@ -324,6 +320,8 @@ export function build(ctx) {
       kx -= 1.65;
       rotY = -Math.PI / 2;
     }
+    if (fac.floor === 1 && kx > 70 && kx < 105 && Math.abs(kz) > 11.5) continue; // Keep GF LUXE G hanging signs clear of KELUAR!
+    if (kx < -173 && kz > 10) continue; // 1UE lift lobby mounts flush KELUAR on lift header
     const km = fac.side === 'W' || fac.side === 'N' ? keluarRightMat : keluarLeftMat;
     const box = new THREE.Mesh(
       keluarGeo,
@@ -335,66 +333,24 @@ export function build(ctx) {
     addTwinRods(kx, y + 0.17, ceilY, kz, 0.32, rotY, chromeMat);
   }
 
-  // ==========================================================================
-  // 3. OLD WING MAROON TENANT BLADE SIGNS & NEW WING WHITE LOT-NUMBER PLAQUES
-  // ==========================================================================
-  // Photo 2 shows marching rows of uniform deep-maroon ceiling-hung blade signs
-  // down the Old Wing corridors (~2.0m out from storefront wall, centered on store.x)
-  for (const store of STORES) {
-    if (store.floor < 1 || store.floor > 3) continue; // G, 1F, 2F
-    const fy = FLOORS[store.floor].y;
-    const ceilY = floorCeilY(store.floor);
-
-    if (store.wing === 'Old Wing' && (store.side === 'N' || store.side === 'S') && store.width >= 5.5) {
-      const bz = store.side === 'N' ? store.z + 2.05 : store.z - 2.05;
-      const by = fy + 4.38;
-      const bTex = createOldWingMaroonBladeTexture(store.name, store.lot);
-      const bMat = makeSignFaceMat(bTex, 0.25);
-      const blade = new THREE.Mesh(
-        owBladeGeo,
-        [bMat, bMat, maroonTrimMat, maroonTrimMat, maroonTrimMat, maroonTrimMat]
-      );
-      blade.position.set(store.x, by, bz);
-      group.add(blade);
-      addTwinRods(store.x, by + 0.21, ceilY, bz, 0.36, Math.PI / 2, darkMetalMat);
-    } else if (
-      (store.wing === 'Highstreet' || store.wing === 'The Oval' || store.wing === 'Promenade') &&
-      (store.side === 'N' || store.side === 'S') &&
-      store.lot &&
-      store.width >= 6.5
-    ) {
-      // Sleek white architectural lot-number ceiling plaque on the RIGHT corner of storefront (+halfW - 0.9)
-      // (strictly opposite existing blade sign at -halfW + 0.08 -> ZERO overlap!)
-      const px = store.x + (store.width * 0.5 - 0.95) * (store.side === 'N' ? 1 : -1);
-      const pz = store.side === 'N' ? store.z + 1.15 : store.z - 1.15;
-      const py = fy + 4.78;
-      const cat = store.category === 'food' ? 'RESTORAN' : store.category === 'tech' ? 'ELEKTRONIK' : 'BUTIK';
-      const pTex = createLotPlaqueTexture(store.lot.split('-')[0], cat);
-      const pMat = makeSignFaceMat(pTex, 0.16);
-      const plaque = new THREE.Mesh(
-        lotPlaqueGeo,
-        [matteWhiteMat, matteWhiteMat, matteWhiteMat, matteWhiteMat, pMat, pMat]
-      );
-      plaque.position.set(px, py, pz);
-      group.add(plaque);
-      addTwinRods(px, py + 0.13, ceilY, pz, 0.42, 0, chromeMat);
-    }
-  }
+  // (Section 3 per-store blade signs & lot plaques removed: core storefronts own tenant blades cleanly,
+  //  preventing double blade signs in 1F-03 and eliminating ~300+ redundant canvas textures!)
 
   // ==========================================================================
   // 4. AUTHENTIC 2025 COLUMN WRAPS (ONESHOP, ONE CARD, DECATHLON, TANYU, HLA, SAMSUNG)
+  //    Highstreet wraps raised to y=1.65..4.60 so fluted dusty-rose lower bases stay visible!
   // ==========================================================================
   const colWrapDefs = [
     // 1UE / Old Wing transition columns (x = -131.6, z = ±10.6, r = 0.44)
-    ...[1, 2, 3].map((f) => ({ x: -131.6, z: -10.6, f, r: 0.468, h: 2.85, yOff: 2.45, variant: 'oneshop-polka' })),
-    ...[1, 2, 3].map((f) => ({ x: -131.6, z: 10.6, f, r: 0.468, h: 2.85, yOff: 2.45, variant: 'onecard-diamond' })),
+    ...[1, 2, 3].map((f) => ({ x: -131.6, z: -10.6, f, r: 0.468, h: 2.85, yOff: 2.65, variant: 'oneshop-polka' })),
+    ...[1, 2, 3].map((f) => ({ x: -131.6, z: 10.6, f, r: 0.468, h: 2.85, yOff: 2.65, variant: 'onecard-diamond' })),
 
-    // Highstreet void rim columns (x = 70.2, 85.0, 99.8, z = ±6.8, r = 0.48)
-    { x: 70.2, z: -6.8, f: 2, r: 0.51, h: 3.1, yOff: 2.65, variant: 'decathlon' }, // Exact Photo 7!
-    { x: 85.0, z: 6.8, f: 2, r: 0.51, h: 3.1, yOff: 2.65, variant: 'hla' },
-    { x: 99.8, z: -6.8, f: 2, r: 0.51, h: 3.1, yOff: 2.65, variant: 'oneshop-polka' },
-    { x: 70.2, z: 6.8, f: 0, r: 0.51, h: 3.1, yOff: 2.65, variant: 'samsung-s25' },
-    { x: 85.0, z: -6.8, f: 3, r: 0.51, h: 3.1, yOff: 2.65, variant: 'onecard-diamond' }
+    // Highstreet void rim columns (raised upper-shaft wraps exposing fluted dusty-rose base bands!)
+    { x: 70.2, z: -6.8, f: 2, r: 0.54, h: 2.95, yOff: 3.12, variant: 'decathlon' },
+    { x: 85.0, z: 6.8, f: 2, r: 0.54, h: 2.95, yOff: 3.12, variant: 'hla' },
+    { x: 99.8, z: -6.8, f: 2, r: 0.54, h: 2.95, yOff: 3.12, variant: 'oneshop-polka' },
+    { x: 70.2, z: 6.8, f: 0, r: 0.54, h: 2.95, yOff: 3.12, variant: 'samsung-s25' },
+    { x: 85.0, z: -6.8, f: 3, r: 0.54, h: 2.95, yOff: 3.12, variant: 'onecard-diamond' }
   ];
 
   // 1F Oval South-East LED column upper-2/3 Tanyu wrap (leaves lower vertical LED ribs exposed!)
@@ -518,8 +474,13 @@ export function build(ctx) {
     });
   }
 
-  // 6B. Slim Brushed-Chrome / Silver-Framed Digital Totems (exact Photo 6!)
+  // 6B. Razor-Thin (10cm) Mirrored-Chrome Ad & Directory Totems (LUXE G + Oval + Highstreet)
+  const slimChromeBodyGeo = new THREE.BoxGeometry(0.85, 2.10, 0.10);
+  const slimChromeBaseGeo = new THREE.BoxGeometry(0.96, 0.06, 0.40);
+  const slimChromeScreenGeo = new THREE.PlaneGeometry(0.75, 1.84);
   const silverTotems = [
+    { x: 73.5, f: 1, z: -13.2, rotY: 0.12, label: 'LUXE G West Mirrored-Chrome Ad Totem' },
+    { x: 102.5, f: 1, z: 13.2, rotY: Math.PI - 0.12, label: 'LUXE G East Mirrored-Chrome Ad Totem' },
     { x: 152.0, f: 2, z: -15.5, rotY: -0.3, label: '1F Oval East Digital Directory' },
     { x: 138.0, f: 3, z: 16.5, rotY: Math.PI, label: '2F Oval South Digital Directory' },
     { x: 85.0, f: 2, z: 12.8, rotY: Math.PI, label: '1F Highstreet Digital Directory' },
@@ -532,14 +493,14 @@ export function build(ctx) {
     tg.position.set(st.x, fy, st.z);
     tg.rotation.y = st.rotY;
 
-    const base = new THREE.Mesh(totemBaseGeo, chromeMat);
-    base.position.y = 0.04;
-    const body = new THREE.Mesh(totemBodyGeo, chromeMat);
-    body.position.y = 1.12;
-    const scrF = new THREE.Mesh(totemScreenGeo, ovalSilverScreenMat);
-    scrF.position.set(0, 1.22, 0.115);
-    const scrB = new THREE.Mesh(totemScreenGeo, ovalSilverScreenMat);
-    scrB.position.set(0, 1.22, -0.115);
+    const base = new THREE.Mesh(slimChromeBaseGeo, mirrorChromeMat);
+    base.position.y = 0.03;
+    const body = new THREE.Mesh(slimChromeBodyGeo, mirrorChromeMat);
+    body.position.y = 1.11;
+    const scrF = new THREE.Mesh(slimChromeScreenGeo, ovalSilverScreenMat);
+    scrF.position.set(0, 1.12, 0.054);
+    const scrB = new THREE.Mesh(slimChromeScreenGeo, ovalSilverScreenMat);
+    scrB.position.set(0, 1.12, -0.054);
     scrB.rotation.y = Math.PI;
 
     tg.add(base, body, scrF, scrB);
@@ -552,6 +513,47 @@ export function build(ctx) {
       prompt: `[E] Open ${st.label} & Fast-Travel Map`,
       actionType: 'open-directory'
     });
+  }
+
+  // 6D. 4 Sloped Matte-Black Lectern Touchscreen Directories on 1F Highstreet (#128!)
+  {
+    const lecternScreenMat = makeSignFaceMat(createHighstreetLecternTexture(), 0.52);
+    const lecBaseGeo = new THREE.BoxGeometry(0.68, 0.06, 0.56);
+    const lecPedGeo = new THREE.BoxGeometry(0.32, 0.96, 0.24);
+    const lecHeadGeo = new THREE.BoxGeometry(0.74, 0.08, 0.54);
+    const lecFaceGeo = new THREE.PlaneGeometry(0.64, 0.44);
+    const hsLecterns = [
+      { x: 75.0, z: -8.6, rotY: 0, label: '1F Highstreet NW Touchscreen Lectern' },
+      { x: 92.5, z: -8.6, rotY: 0, label: '1F Highstreet NE Touchscreen Lectern' },
+      { x: 75.0, z: 8.6, rotY: Math.PI, label: '1F Highstreet SW Touchscreen Lectern' },
+      { x: 92.5, z: 8.6, rotY: Math.PI, label: '1F Highstreet SE Touchscreen Lectern' }
+    ];
+    const f1Y = FLOORS[2].y;
+    for (const lc of hsLecterns) {
+      const lg = new THREE.Group();
+      lg.position.set(lc.x, f1Y, lc.z);
+      lg.rotation.y = lc.rotY;
+      const base = new THREE.Mesh(lecBaseGeo, darkMetalMat);
+      base.position.y = 0.03;
+      const ped = new THREE.Mesh(lecPedGeo, darkMetalMat);
+      ped.position.y = 0.52;
+      const head = new THREE.Mesh(lecHeadGeo, darkMetalMat);
+      head.position.set(0, 1.04, 0.04);
+      head.rotation.x = 0.58; // ~33 deg ergonomic reading slope
+      const screen = new THREE.Mesh(lecFaceGeo, lecternScreenMat);
+      screen.position.set(0, 1.084, 0.064);
+      screen.rotation.x = -Math.PI / 2 + 0.58;
+      lg.add(base, ped, head, screen);
+      group.add(lg);
+
+      interactables.push({
+        id: `fid-lectern-${lc.x}-${lc.z}`,
+        position: new THREE.Vector3(lc.x, f1Y + 1.1, lc.z),
+        radius: 4.0,
+        prompt: `[E] Use ${lc.label}`,
+        actionType: 'open-directory'
+      });
+    }
   }
 
   // 6C. Freestanding Brushed-Steel Promo Poster Stands ("SPORTS & PLAY" + "The SECRET GARDEN Trail")
@@ -602,6 +604,75 @@ export function build(ctx) {
       mesh.scale.set(wp.scaleX || 1, wp.scaleY || 1, 1);
     }
     group.add(mesh);
+  }
+
+  // ==========================================================================
+  // 8. BATCHED CORRIDOR SAFETY PROPS: FLUSH FIRE HOSE REEL CABINETS + TWIN BINS
+  //    (All castShadow=false & shared geometries/materials for 1-2 draw calls!)
+  // ==========================================================================
+  {
+    const fhrMat = new THREE.MeshStandardMaterial({
+      map: createFireHoseReelTexture(),
+      roughness: 0.38,
+      metalness: 0.15
+    });
+    const fhrBoxGeo = new THREE.BoxGeometry(0.66, 1.22, 0.14);
+    const fhrFaceGeo = new THREE.PlaneGeometry(0.62, 1.18);
+    const bellGeo = new THREE.CylinderGeometry(0.085, 0.095, 0.055, 12);
+    const binCylGeo = new THREE.CylinderGeometry(0.19, 0.18, 0.74, 12);
+    const binTopGeo = new THREE.TorusGeometry(0.18, 0.022, 6, 12);
+
+    const fhrSpots = [
+      { f: 1, x: -129.6, z: -15.5, rotY: Math.PI / 2 },
+      { f: 1, x: -29.8, z: 18.2, rotY: -Math.PI / 2 },
+      { f: 1, x: 64.5, z: -19.2, rotY: 0 },
+      { f: 1, x: 112.5, z: 19.2, rotY: Math.PI },
+      { f: 2, x: -129.6, z: 15.5, rotY: Math.PI / 2 },
+      { f: 2, x: -29.8, z: -18.2, rotY: -Math.PI / 2 },
+      { f: 2, x: 64.5, z: 19.2, rotY: Math.PI },
+      { f: 2, x: 112.5, z: -19.2, rotY: 0 },
+      { f: 3, x: -129.6, z: -15.5, rotY: Math.PI / 2 },
+      { f: 3, x: 112.5, z: 19.2, rotY: Math.PI }
+    ];
+
+    for (const sp of fhrSpots) {
+      const fy = FLOORS[sp.f].y;
+      const fg = new THREE.Group();
+      fg.position.set(sp.x, fy, sp.z);
+      fg.rotation.y = sp.rotY;
+      const cab = new THREE.Mesh(fhrBoxGeo, matteWhiteMat);
+      cab.position.set(0, 1.15, 0.07);
+      const face = new THREE.Mesh(fhrFaceGeo, fhrMat);
+      face.position.set(0, 1.15, 0.145);
+      const bell = new THREE.Mesh(bellGeo, fireRedMat);
+      bell.rotation.x = Math.PI / 2;
+      bell.position.set(0, 1.98, 0.04);
+      fg.add(cab, face, bell);
+      group.add(fg);
+    }
+
+    const twinBinSpots = [
+      { f: 1, x: -115.2, z: -13.2 },
+      { f: 1, x: -33.2, z: 11.4 },
+      { f: 1, x: 70.2, z: -11.4 },
+      { f: 1, x: 99.8, z: 11.4 },
+      { f: 2, x: -115.2, z: 13.2 },
+      { f: 2, x: 70.2, z: 11.4 },
+      { f: 2, x: 99.8, z: -11.4 },
+      { f: 3, x: 70.2, z: -11.4 }
+    ];
+
+    for (const bs of twinBinSpots) {
+      const fy = FLOORS[bs.f].y;
+      for (const ox of [-0.24, 0.24]) {
+        const cyl = new THREE.Mesh(binCylGeo, chromeMat);
+        cyl.position.set(bs.x + ox, fy + 0.37, bs.z);
+        const rim = new THREE.Mesh(binTopGeo, darkMetalMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(bs.x + ox, fy + 0.74, bs.z);
+        group.add(cyl, rim);
+      }
+    }
   }
 
   // Ensure zero shadow-casting overhead on decorative signage meshes (locked 60 FPS)

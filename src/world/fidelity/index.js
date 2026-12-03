@@ -81,8 +81,7 @@ function isBatchableMat(mat) {
 }
 
 function extractCleanGeo(THREE, srcGeo, matrixWorld, start = 0, count = -1) {
-  let g = srcGeo.clone();
-  if (g.index) g = g.toNonIndexed();
+  let g = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo.clone();
 
   const pos = g.attributes.position;
   if (!pos) {
@@ -107,15 +106,16 @@ function extractCleanGeo(THREE, srcGeo, matrixWorld, start = 0, count = -1) {
     return null;
   }
 
-  const posArr = s === 0 && c === totalVerts ? pos.array.slice() : pos.array.slice(s * 3, (s + c) * 3);
-  const normArr = s === 0 && c === totalVerts ? norm.array.slice() : norm.array.slice(s * 3, (s + c) * 3);
-  const uvArr = s === 0 && c === totalVerts ? uv.array.slice() : uv.array.slice(s * 2, (s + c) * 2);
-  g.dispose();
+  const fullSlice = s === 0 && c === totalVerts;
+  const posArr = fullSlice ? pos.array : pos.array.slice(s * 3, (s + c) * 3);
+  const normArr = fullSlice ? norm.array : norm.array.slice(s * 3, (s + c) * 3);
+  const uvArr = fullSlice ? uv.array : uv.array.slice(s * 2, (s + c) * 2);
 
   const cleanGeo = new THREE.BufferGeometry();
   cleanGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
   cleanGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
   cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  if (!fullSlice) g.dispose();
   cleanGeo.applyMatrix4(matrixWorld);
   return cleanGeo;
 }
@@ -143,25 +143,30 @@ export function buildWorldFidelityModules(ctx) {
   exteriorCell.matrixAutoUpdate = false;
   rootGroup.add(exteriorCell);
 
-  // Shared untextured material deduplication pool across all 14 fidelity modules
+  // Shared material deduplication pool (both untextured & identically-textured) across all 14 fidelity modules
   const materialPool = new Map();
+  const TEX_SLOTS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'bumpMap'];
   function canonicalizeMaterial(mat) {
     if (!mat || mat.isShaderMaterial) return mat;
 
-    // Cap texture anisotropy for lower bandwidth / faster sampling
-    if (mat.map && mat.map.anisotropy > 2) mat.map.anisotropy = 2;
-
-    const hasMaps = Boolean(
-      mat.map || mat.normalMap || mat.roughnessMap || mat.metalnessMap ||
-      mat.emissiveMap || mat.alphaMap || mat.aoMap || mat.bumpMap
-    );
-    if (hasMaps) return mat;
+    // Cap texture anisotropy across every map slot for lower bandwidth / faster sampling
+    let hasUnsupportedMaps = false;
+    for (let i = 0; i < TEX_SLOTS.length; i++) {
+      const t = mat[TEX_SLOTS[i]];
+      if (t) {
+        if (t.anisotropy > 2) t.anisotropy = 2;
+        if (i >= 2) hasUnsupportedMaps = true;
+      }
+    }
+    if (hasUnsupportedMaps) return mat;
 
     // Convert non-transmissive MeshPhysicalMaterial to lighter MeshStandardMaterial
     let targetMat = mat;
     if (mat.isMeshPhysicalMaterial && !(mat.transmission > 0) && !(mat.iridescence > 0)) {
       targetMat = new THREE.MeshStandardMaterial({
         color: mat.color ? mat.color.clone() : 0xffffff,
+        map: mat.map || null,
+        emissiveMap: mat.emissiveMap || null,
         roughness: mat.roughness ?? 0.5,
         metalness: mat.metalness ?? 0.0,
         emissive: mat.emissive ? mat.emissive.clone() : 0x000000,
@@ -183,13 +188,16 @@ export function buildWorldFidelityModules(ctx) {
           : null;
     if (!typeTag) return targetMat;
 
+    const mapId = targetMat.map ? targetMat.map.uuid : '';
+    const emMapId = targetMat.emissiveMap ? targetMat.emissiveMap.uuid : '';
     const col = targetMat.color ? targetMat.color.getHexString() : 'ffffff';
     const em = targetMat.emissive ? targetMat.emissive.getHexString() : '000000';
     const r = Math.round((targetMat.roughness ?? 0.5) * 20);
     const m = Math.round((targetMat.metalness ?? 0.0) * 20);
     const ei = Math.round((targetMat.emissiveIntensity ?? 1.0) * 10);
     const op = Math.round((targetMat.opacity ?? 1.0) * 20);
-    const key = `${typeTag}|${col}|${em}|${r}|${m}|${ei}|${targetMat.transparent ? 1 : 0}|${op}|${targetMat.side}|${targetMat.depthWrite ? 1 : 0}|${targetMat.flatShading ? 1 : 0}`;
+    const tm = targetMat.toneMapped === false ? 0 : 1;
+    const key = `${typeTag}|${mapId}|${emMapId}|${col}|${em}|${r}|${m}|${ei}|${targetMat.transparent ? 1 : 0}|${op}|${targetMat.side}|${targetMat.depthWrite ? 1 : 0}|${targetMat.flatShading ? 1 : 0}|${tm}`;
 
     let pooled = materialPool.get(key);
     if (!pooled) {
@@ -355,6 +363,17 @@ export function buildWorldFidelityModules(ctx) {
         });
 
       if (hasRemaining) {
+        // Force castShadow = false on all remaining animated/leftover indoor props
+        moduleGroup.traverse((o) => {
+          if (o.isMesh || o.isInstancedMesh) {
+            o.castShadow = false;
+            if (Array.isArray(o.material)) {
+              o.material = o.material.map(canonicalizeMaterial);
+            } else if (o.material) {
+              o.material = canonicalizeMaterial(o.material);
+            }
+          }
+        });
         rootGroup.add(moduleGroup);
         animatedGroups.push({ group: moduleGroup, hint });
       }
@@ -409,13 +428,14 @@ export function buildWorldFidelityModules(ctx) {
       }
     }
 
-    // Exterior skyline / entrances visible on UR rooftop or near mall exterior portals
+    // Exterior skyline / entrances / highway views visible on UR rooftop, Promenade link windows, or near portals
     exteriorCell.visible =
       floorIdx === 6 ||
       cx === null ||
       cx < -138 ||
       cx > 122 ||
-      Math.abs(cz || 0) > 13.5;
+      (cx >= -32 && cx <= 16) ||
+      Math.abs(cz || 0) > 12.0;
 
     // Cull animated/leftover module roots by floor & wing range
     for (let i = 0; i < animatedGroups.length; i++) {
@@ -485,7 +505,15 @@ export function buildWorldFidelityModules(ctx) {
   function startStreaming() {
     if (streamDone) return;
     let idx = 0;
+    const nowFn = typeof performance !== 'undefined' && performance.now ? () => performance.now() : () => Date.now();
     const step = () => {
+      const sliceStart = nowFn();
+      // Process modules within a 14ms frame-safe budget via macrotask yield (immune to 1 Hz headless rAF throttling!)
+      while (idx < deferredModules.length) {
+        const [path, mod] = deferredModules[idx++];
+        ingestModule(path, mod);
+        if (nowFn() - sliceStart >= 14) break;
+      }
       if (idx >= deferredModules.length) {
         streamDone = true;
         if (activeFloor >= 0) {
@@ -494,27 +522,17 @@ export function buildWorldFidelityModules(ctx) {
         resolveReady();
         return;
       }
-      const [path, mod] = deferredModules[idx++];
-      ingestModule(path, mod);
       if (activeFloor >= 0) {
         applySpatialCulling(activeFloor, lastCullCamX < 90000 ? { x: lastCullCamX, z: lastCullCamZ } : null, true);
       }
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(step);
-      } else {
-        setTimeout(step, 16);
-      }
+      setTimeout(step, 4);
     };
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(step);
-    } else {
-      setTimeout(step, 16);
-    }
+    setTimeout(step, 0);
   }
 
   // Auto-kick background streaming right after current call stack yields
   if (!streamDone) {
-    setTimeout(startStreaming, 50);
+    setTimeout(startStreaming, 16);
   }
 
   function update(dt, elapsed, playerPos) {

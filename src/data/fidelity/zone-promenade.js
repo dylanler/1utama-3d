@@ -173,17 +173,5 @@ export const extraKiosks = [
     color: '#b84225',
     accent: '#f59e0b',
     kind: 'cafe'
-  },
-  {
-    id: 'k-eureka-prom',
-    lot: 'SK26',
-    name: 'EUREKA SNACK BAR',
-    sub: 'Timber-Slatted Gourmet Popcorn Island • 2F Promenade West',
-    floor: 3,
-    x: -22.5,
-    z: -6.2,
-    color: '#78350f',
-    accent: '#facc15',
-    kind: 'popcorn'
   }
 ];

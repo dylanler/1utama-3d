@@ -137,16 +137,6 @@ export const brandStyleOverrides = [
     isLight: false
   },
   {
-    match: (store) => store.lot === 'S319A',
-    brandKey: 'nw2f-homes-harmony',
-    facadeType: 'luxury-fashion',
-    fasciaH: 1.34,
-    bg: '#111114',
-    fg: '#ffffff',
-    accent: '#d4a843',
-    isLight: false
-  },
-  {
     match: (store) => store.lot === 'S333',
     brandKey: 'nw2f-popmart',
     facadeType: 'entertainment-marquee',
@@ -621,28 +611,6 @@ export const fasciaPainters = {
     return true;
   },
 
-  // 2F HOME'S HARMONY (S319A): Matte jet-black fascia + white spaced serif HARMONY + warm honey-gold trim bar!
-  S319A(ctx, w, h, store, prof, ctxE) {
-    ctx.fillStyle = '#111114';
-    ctx.fillRect(0, 0, w, h);
-    // Warm honey-gold lower trim bar (verified c2_mrdiy_harmony.jpg!)
-    ctx.fillStyle = '#c9a14a';
-    ctx.fillRect(0, h - 22, w, 22);
-
-    const draw = (c, col) => {
-      c.save();
-      c.fillStyle = col;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.font = '700 84px "Georgia", "Times New Roman", serif';
-      c.fillText('H A R M O N Y', w * 0.5, h * 0.46);
-      c.restore();
-    };
-    draw(ctx, '#ffffff');
-    if (ctxE) draw(ctxE, '#ffffff');
-    return true;
-  },
-
   // 2F NIKE • BATA (S306-S308): Left 68% monolithic black Nike + Swoosh; Right 32% crisp white Bata red script
   'S306-S308'(ctx, w, h, store, prof, ctxE) {
     const splitX = w * 0.68;
@@ -890,47 +858,6 @@ export const backwallPainters = {
           ctx.fillRect(startX + c * 56, 110 + r * 72, 42, 54);
         }
       }
-    }
-    return true;
-  },
-
-  // 2F HOME'S HARMONY backwall: bright warm bedding gallery + red/blue SALE 70% banners!
-  S319A(ctx, w, h) {
-    ctx.fillStyle = '#f5f0e6';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#d4b886';
-    ctx.fillRect(0, 0, w, 58);
-
-    // Red & royal-blue SALE UP TO 70% hanging banners (verified c2_mrdiy_harmony.jpg!)
-    const banners = [
-      { x: 90, col: '#dc2626', t1: 'SALE', t2: '' },
-      { x: 340, col: '#2563eb', t1: 'SALE', t2: '70%' },
-      { x: 600, col: '#dc2626', t1: 'SALE', t2: '' },
-      { x: 810, col: '#2563eb', t1: 'SALE', t2: '70%' }
-    ];
-    for (const b of banners) {
-      ctx.fillStyle = b.col;
-      ctx.fillRect(b.x, 70, 128, 116);
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.font = '900 34px "Inter", Arial, sans-serif';
-      ctx.fillText(b.t1, b.x + 64, 118);
-      if (b.t2) {
-        ctx.fillStyle = '#fde047';
-        ctx.font = '900 38px "Inter", Arial, sans-serif';
-        ctx.fillText(b.t2, b.x + 64, 162);
-      }
-    }
-    // Folded bedding/towel shelves below
-    for (let x = 60; x < w - 60; x += 150) {
-      ctx.fillStyle = '#e7dfd1';
-      ctx.fillRect(x, 240, 124, 240);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x + 12, 264, 100, 38);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x + 12, 324, 100, 38);
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(x + 12, 384, 100, 38);
     }
     return true;
   },

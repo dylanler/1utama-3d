@@ -783,31 +783,6 @@ export const backwallPainters = {
       ctx.strokeRect(60 + c * 150, 200, 125, 220);
     }
     return true;
-  },
-
-  S216A: (ctx, w, h) => {
-    // Celebrity Fitness corrugated white wall + glowing purple LED diagonals
-    ctx.fillStyle = '#e5e7eb';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#d1d5db';
-    for (let x = 0; x < w; x += 22) {
-      ctx.fillRect(x, 0, 8, h);
-    }
-    ctx.fillStyle = '#18181b';
-    ctx.fillRect(0, 0, w, 90);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 46px "Montserrat", "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('TRIBE LEADERS • START TRAINING TODAY', w * 0.5, 58);
-    ctx.strokeStyle = '#a855f7';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.moveTo(80, 140);
-    ctx.lineTo(w - 80, h - 60);
-    ctx.moveTo(w - 80, 140);
-    ctx.lineTo(80, h - 60);
-    ctx.stroke();
-    return true;
   }
 };
 

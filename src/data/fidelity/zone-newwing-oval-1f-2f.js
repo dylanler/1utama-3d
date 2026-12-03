@@ -132,15 +132,6 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'S319A', floor: 3 },
-    patch: {
-      brandBg: '#111114',
-      brandFg: '#ffffff',
-      accent: '#d4a843',
-      subtitle: 'Matte-Black White-Serif HARMONY Fascia & Honey-Gold Trim • Luxury Bedding'
-    }
-  },
-  {
     match: { lot: 'S309-S310', floor: 3 },
     patch: {
       brandBg: '#1f2126',

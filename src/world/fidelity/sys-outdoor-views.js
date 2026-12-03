@@ -1,15 +1,14 @@
 // ============================================================================
-// FIDELITY WORLD 3D MODULE: sys-outdoor-views
-// Outdoor Views, Entrances & Surrounding Skyline for 1 Utama 3D
-// - MRT Bandar Utama (Pintu B) 8-step portal, covered skywalk & Kajang Line viaduct
-// - GF LUXE Main Entrance & Exterior Valet Porte-Cochere + Central Park rain trees
-// - Authentic 2025 Exterior Mall Facade Cladding (Old Wing mustard-ochre stripes,
-//   1UE concrete + yellow stripe + bronze diagonal fins + towering pylon monolith,
-//   New Wing limestone/bronze curtain bands + seafoam chevron louver fins)
-// - One World Hotel resort pool deck, 1 First Avenue / KPMG / 1 Powerhouse crowns,
-//   2F First Avenue steel truss skybridge, Bandar Utama terraced housing &
-//   Lebuh Bandar Utama boulevard greenery/monuments
-// - UR Secret Garden panoramic rooftop horizon overlooks & brass binoculars
+// FIDELITY WORLD 3D MODULE: sys-outdoor-views (Elevated Real-Life Edition)
+// - Deep 3D MRT Bandar Utama (Pintu B) Station Diorama behind sliding glass doors
+//   (pastel-pink stair walls, steel-blue piers, dark granite floor + yellow tactile
+//    guide strip, slatted silver ceiling + LED tubes, Platform 1/2 LCD arrival boards)
+// - Iconic 1 Utama Exterior Architecture (curved silver barrel-vault entrance canopies,
+//   golden-ochre grooved corner tower w/ red/gold "1" emblem & AEON/Harvey Norman/UNIQLO
+//   stack, curved ochre/cream/terracotta rotunda drum, carpark ivy, bollards,
+//   cobblestone pavers & cylindrical MRT viaduct piers + rain trees at Old Wing NE)
+// - Lebuh Bandar Utama precast concrete block retaining wall & ribbed steel bridge underside
+// - Zero duplicate seafoam louver fins colliding with 1F Tutu Toe / Giant Chess!
 // ============================================================================
 import {
   createOldWingExteriorCladdingTexture,
@@ -22,7 +21,13 @@ import {
   create1UtamaWelcomeMuralTexture,
   createOutdoorSignTexture,
   createSunwayBillboardTexture,
-  createSkylineCompassPlaqueTexture
+  createSkylineCompassPlaqueTexture,
+  createMrtArrivalLcdTexture,
+  createMrtWayfindingSignTexture,
+  createOchreTowerAnchorStackTexture,
+  createRotundaBandedDrumTexture,
+  createHighwayRetainingWallTexture,
+  createCobblestonePaverTexture
 } from '../../graphics/fidelity/sys-outdoor-views.js';
 
 export function build(ctx) {
@@ -37,22 +42,34 @@ export function build(ctx) {
   const concreteLightMat = new THREE.MeshStandardMaterial({ color: '#c4c7ca', roughness: 0.82, metalness: 0.05 });
   const concreteMidMat = new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.86, metalness: 0.05 });
   const concreteDarkMat = new THREE.MeshStandardMaterial({ color: '#5c6470', roughness: 0.88, metalness: 0.06 });
+  const darkGraniteMat = new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.34, metalness: 0.14 });
   const acousticBarrierMat = new THREE.MeshStandardMaterial({ color: '#9aa3ad', roughness: 0.62, metalness: 0.32 });
-  const steelBlueMat = new THREE.MeshStandardMaterial({ color: '#738ca6', roughness: 0.44, metalness: 0.38 });
+  const steelBlueMat = new THREE.MeshStandardMaterial({ color: '#5a82a6', roughness: 0.42, metalness: 0.36 });
+  const pastelPinkWallMat = new THREE.MeshStandardMaterial({ color: '#e8c5cf', roughness: 0.62, metalness: 0.03 });
+  const goldenOchreMat = new THREE.MeshStandardMaterial({ color: '#d49530', roughness: 0.56, metalness: 0.10 });
+  const ochreGrooveMat = new THREE.MeshStandardMaterial({ color: '#9e6b1e', roughness: 0.68, metalness: 0.08 });
   const steelDarkMat = new THREE.MeshStandardMaterial({ color: '#272c34', roughness: 0.42, metalness: 0.68 });
-  const brushedSteelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.82 });
+  const brushedSteelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.24, metalness: 0.84 });
+  const silverAluminumMat = new THREE.MeshStandardMaterial({ color: '#dce2e8', roughness: 0.22, metalness: 0.88, side: THREE.DoubleSide });
   const bronzeArchMat = new THREE.MeshStandardMaterial({ color: '#4a3d31', roughness: 0.34, metalness: 0.68 });
   const finBronzeMat = new THREE.MeshStandardMaterial({ color: '#9a6c4c', roughness: 0.46, metalness: 0.42 });
   const brassGoldMat = new THREE.MeshStandardMaterial({ color: '#c8a44d', roughness: 0.28, metalness: 0.78 });
   const limestoneMat = new THREE.MeshStandardMaterial({ color: '#e6dfd2', roughness: 0.64, metalness: 0.04 });
   const creamTileMat = new THREE.MeshStandardMaterial({ color: '#ebe4d6', roughness: 0.36, metalness: 0.04 });
-  const tactileYellowMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.56, metalness: 0.06 });
-  const seafoamFinMat = new THREE.MeshStandardMaterial({
-    color: '#78a898',
-    roughness: 0.28,
+  const tactileYellowMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.48, metalness: 0.06 });
+  const bollardRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.36, metalness: 0.25 });
+  const clearSlidingGlassMat = new THREE.MeshStandardMaterial({
+    color: '#d8eef8',
+    roughness: 0.08,
     metalness: 0.18,
     transparent: true,
-    opacity: 0.84
+    opacity: 0.28
+  });
+  const frostedStripeMat = new THREE.MeshStandardMaterial({
+    color: '#f8fafc',
+    roughness: 0.42,
+    transparent: true,
+    opacity: 0.72
   });
   const polycarbCanopyMat = new THREE.MeshStandardMaterial({
     color: '#d8e8f5',
@@ -70,6 +87,7 @@ export function build(ctx) {
     opacity: 0.58
   });
   const warmLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.12, 0.78) });
+  const coolLedTubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.28, 1.38, 1.48) });
   const keluarGreenMat = new THREE.MeshBasicMaterial({ color: '#10b981' });
   const beaconRedMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
 
@@ -84,7 +102,7 @@ export function build(ctx) {
   const burgundyUmbrellaMat = new THREE.MeshStandardMaterial({ color: '#8b2635', roughness: 0.74, metalness: 0.04, side: THREE.DoubleSide });
   const whiteLoungerMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.58, metalness: 0.04 });
 
-  // Shared geometries for instanced/repeated props
+  // Shared geometries for repeated props
   const palmTrunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1.0, 7);
   const rainCanopyGeo = new THREE.IcosahedronGeometry(1.0, 1);
   const palmFrondGeo = new THREE.BoxGeometry(0.42, 0.06, 2.6);
@@ -133,13 +151,41 @@ export function build(ctx) {
     }
   }
 
+  // Helper: True Curved Silver-Aluminum Barrel-Vault Cantilevered Canopy (#122 item 6!)
+  function addBarrelVaultCanopy(cx, cy, cz, spanW, depth, facingSign) {
+    // Main curved silver aluminum barrel vault roof shell
+    const vaultR = depth * 0.55;
+    const vaultGeo = new THREE.CylinderGeometry(vaultR, vaultR, spanW, 14, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
+    addMesh(vaultGeo, silverAluminumMat, cx, cy - 0.35, cz, 0, 0, Math.PI * 0.5, 0.46, 1, 1);
+    // Outer leading edge brushed-aluminum fascia beam
+    addMesh(new THREE.BoxGeometry(spanW + 0.4, 0.24, 0.28), brushedSteelMat, cx, cy - 0.24, cz + facingSign * (depth * 0.5));
+    // Transverse curved structural aluminum ribs & angled tension tie-rods
+    const ribGeo = new THREE.TorusGeometry(vaultR, 0.08, 6, 14, Math.PI * 0.84);
+    const ribCount = Math.max(3, Math.round(spanW / 4.2));
+    for (let i = 0; i <= ribCount; i++) {
+      const rx = cx - spanW * 0.48 + (i / ribCount) * (spanW * 0.96);
+      addMesh(ribGeo, steelDarkMat, rx, cy - 0.35, cz, 0, Math.PI * 0.5, Math.PI * 0.08, 1, 0.46, 1);
+      addMesh(
+        new THREE.CylinderGeometry(0.048, 0.048, depth * 1.05, 6),
+        brushedSteelMat,
+        rx,
+        cy + 1.35,
+        cz - facingSign * (depth * 0.08),
+        facingSign * 0.46,
+        0,
+        0
+      );
+    }
+    // Recessed soffit LED strip
+    addMesh(new THREE.BoxGeometry(spanW - 0.6, 0.06, 0.14), warmLedMat, cx, cy + 0.12, cz);
+  }
+
   function addBinocularsStand(x, y, z, yaw, plaqueHeading, plaqueLines) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
     group.add(g);
 
-    // Tapered brushed-brass pedestal + dual eyepieces
     addMesh(new THREE.CylinderGeometry(0.18, 0.26, 0.12, 12), steelDarkMat, 0, 0.06, 0, 0, 0, 0, 1, 1, 1, g);
     addMesh(new THREE.CylinderGeometry(0.055, 0.095, 1.24, 10), brassGoldMat, 0, 0.72, 0, 0, 0, 0, 1, 1, 1, g);
     addMesh(new THREE.BoxGeometry(0.28, 0.12, 0.22), steelDarkMat, 0, 1.36, 0, 0, 0, 0, 1, 1, 1, g);
@@ -147,7 +193,6 @@ export function build(ctx) {
       addMesh(new THREE.CylinderGeometry(0.055, 0.042, 0.42, 10), brassGoldMat, bx, 1.44, 0.04, Math.PI * 0.5, 0, 0, 1, 1, 1, g);
     }
 
-    // Companion angled engraved horizon compass plaque facing the viewer (-Z local)
     const pTex = createSkylineCompassPlaqueTexture(plaqueHeading, plaqueLines);
     const pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.36, metalness: 0.32 });
     const pHolder = new THREE.Group();
@@ -160,29 +205,36 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // SECTION A: MRT BANDAR UTAMA (PINTU B) PORTAL, SKYWALK & KAJANG LINE VIADUCT
+  // SECTION A: DEEP 3D MRT BANDAR UTAMA (PINTU B) STATION DIORAMA & VIADUCT
+  //            (#122 item 5 & #128!)
   // ==========================================================================
   {
     const GF_Y = 6.0;
 
-    // A1. Interior 1UE GF Pintu B 8-step cream-tiled staircase + handrails + tactile paving
-    // Portal sits at x = -183.2, z = 0, facing +X into 1UE GF (walkXMin = -182.2)
+    // A1. 1UE GF Pintu B 8-step cream-tiled staircase + pastel-pink stair walls + handrails
     const stepCount = 8;
     const stepW = 5.4;
     const stepRun = 0.25;
     const stepRise = 0.11;
     const stairStartX = -181.05;
+    const topLandingY = GF_Y + stepCount * stepRise; // 6.88
+
     for (let i = 0; i < stepCount; i++) {
       const h = (i + 1) * stepRise;
       const sx = stairStartX - i * stepRun - stepRun * 0.5;
       addMesh(new THREE.BoxGeometry(stepRun + 0.02, h, stepW), creamTileMat, sx, GF_Y + h * 0.5, 0);
-      // Dark anti-slip nosing strip
-      addMesh(new THREE.BoxGeometry(0.04, 0.025, stepW - 0.06), steelDarkMat, sx + stepRun * 0.48, GF_Y + h + 0.005, 0);
+      addMesh(new THREE.BoxGeometry(0.04, 0.022, stepW - 0.06), steelDarkMat, sx + stepRun * 0.48, GF_Y + h + 0.004, 0);
     }
-    // Yellow tactile warning paving strip at bottom landing
-    addMesh(new THREE.BoxGeometry(0.42, 0.025, stepW), tactileYellowMat, stairStartX + 0.28, GF_Y + 0.015, 0);
+    // Yellow tactile warning strip at bottom landing (strictly GF_Y + 0.008, below Reflector +0.022)
+    addMesh(new THREE.BoxGeometry(0.42, 0.006, stepW), tactileYellowMat, stairStartX + 0.28, GF_Y + 0.008, 0);
 
-    // 3 Brushed stainless-steel tubular handrails (left, center, right)
+    // Pastel-pink stair vestibule side walls flanking the 8-step stairs (#122 item 5!)
+    for (const wz of [-2.95, 2.95]) {
+      addMesh(new THREE.BoxGeometry(2.55, 5.1, 0.26), pastelPinkWallMat, -182.2, GF_Y + 2.55, wz);
+      addMesh(new THREE.BoxGeometry(2.58, 0.16, 0.30), brushedSteelMat, -182.2, GF_Y + 0.08, wz);
+    }
+
+    // 3 Brushed stainless-steel tubular handrails
     const railLen = Math.hypot(stepCount * stepRun, stepCount * stepRise);
     const railSlope = Math.atan2(stepCount * stepRise, stepCount * stepRun);
     const railMidX = stairStartX - stepCount * stepRun * 0.5;
@@ -190,16 +242,92 @@ export function build(ctx) {
     for (const rz of [-2.55, 0, 2.55]) {
       addMesh(new THREE.CylinderGeometry(0.028, 0.028, railLen + 0.2, 8), brushedSteelMat, railMidX, railMidY, rz, 0, 0, Math.PI * 0.5 - railSlope);
       addMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.94, 8), brushedSteelMat, stairStartX - 0.06, GF_Y + 0.47, rz);
-      addMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.94, 8), brushedSteelMat, stairStartX - stepCount * stepRun + 0.08, GF_Y + stepCount * stepRise + 0.47, rz);
+      addMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.94, 8), brushedSteelMat, stairStartX - stepCount * stepRun + 0.08, topLandingY + 0.47, rz);
     }
 
-    // Twin glowing green KELUAR exit signs above the Pintu B portal
+    // Automatic Brushed-Aluminum Sliding Glass Doors at top of stairs (x = -183.35)
+    addMesh(new THREE.BoxGeometry(0.24, 0.44, 6.2), brushedSteelMat, -183.35, topLandingY + 2.92, 0); // Sensor header
+    addMesh(new THREE.BoxGeometry(0.16, 1.75, 6.2), silverAluminumMat, -183.35, topLandingY + 4.02, 0); // Louvered transom
+    for (const dz of [-2.65, -1.35, 1.35, 2.65]) {
+      addMesh(new THREE.BoxGeometry(0.10, 2.74, 0.10), brushedSteelMat, -183.35, topLandingY + 1.37, dz);
+    }
+    // 4 transparent sliding glass door leaves + twin frosted safety stripes
+    for (const leafZ of [-2.0, -0.72, 0.72, 2.0]) {
+      addMesh(new THREE.BoxGeometry(0.04, 2.68, 1.24), clearSlidingGlassMat, -183.35, topLandingY + 1.34, leafZ);
+      addMesh(new THREE.BoxGeometry(0.048, 0.09, 1.22), frostedStripeMat, -183.35, topLandingY + 1.48, leafZ);
+      addMesh(new THREE.BoxGeometry(0.048, 0.09, 1.22), frostedStripeMat, -183.35, topLandingY + 0.98, leafZ);
+    }
+
+    // Deep 3D MRT Station Concourse Diorama behind sliding doors (x = -183.4..-192.2, z = -6.2..+6.2)
+    // Dark speckled granite floor + continuous bright yellow tactile guide strip
+    addMesh(new THREE.BoxGeometry(9.2, 0.24, 12.6), darkGraniteMat, -187.8, topLandingY - 0.12, 0);
+    addMesh(new THREE.BoxGeometry(8.6, 0.012, 0.34), tactileYellowMat, -187.7, topLandingY + 0.008, 0);
+    // Flanking pastel-pink lower concourse walls & signature steel-blue piers (#5a82a6)
+    for (const side of [-1, 1]) {
+      addMesh(new THREE.BoxGeometry(9.2, 4.9, 0.24), pastelPinkWallMat, -187.8, topLandingY + 2.45, side * 6.18);
+      for (const px of [-185.4, -188.6, -191.2]) {
+        addMesh(new THREE.BoxGeometry(0.68, 4.8, 0.68), steelBlueMat, px, topLandingY + 2.4, side * 3.85);
+        addMesh(new THREE.BoxGeometry(0.76, 0.14, 0.76), brushedSteelMat, px, topLandingY + 0.07, side * 3.85);
+      }
+    }
+    // Angled silver-aluminum slatted ceiling with continuous cool-white LED tubes
+    addMesh(new THREE.BoxGeometry(9.2, 0.18, 12.6), steelDarkMat, -187.8, topLandingY + 4.82, 0);
+    for (let sx = -183.8; sx >= -191.8; sx -= 0.72) {
+      addMesh(new THREE.BoxGeometry(0.14, 0.24, 12.0), silverAluminumMat, sx, topLandingY + 4.42, 0, 0, 0, 0.18);
+    }
+    for (const tz of [-2.2, 0, 2.2]) {
+      addMesh(new THREE.BoxGeometry(8.4, 0.07, 0.10), coolLedTubeMat, -187.8, topLandingY + 4.18, tz);
+    }
+
+    // Hanging blue LCD Train Arrival Board (Platform 1 KAJANG / Platform 2 KWASA DAMANSARA)
+    const lcdTex = createMrtArrivalLcdTexture();
+    const lcdMat = new THREE.MeshStandardMaterial({
+      map: lcdTex,
+      emissive: '#ffffff',
+      emissiveMap: lcdTex,
+      emissiveIntensity: 0.75,
+      roughness: 0.18
+    });
+    addMesh(new THREE.BoxGeometry(0.14, 0.96, 3.15), steelDarkMat, -186.2, topLandingY + 3.22, 0);
+    addMesh(new THREE.PlaneGeometry(3.02, 0.86), lcdMat, -186.12, topLandingY + 3.22, 0, 0, Math.PI * 0.5, 0);
+    for (const rz of [-1.25, 1.25]) {
+      addMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 6), brushedSteelMat, -186.2, topLandingY + 4.05, rz);
+    }
+
+    // Bilingual MRT Wayfinding Header inside vestibule
+    const wfTex = createMrtWayfindingSignTexture();
+    const wfMat = new THREE.MeshStandardMaterial({
+      map: wfTex,
+      emissive: '#ffffff',
+      emissiveMap: wfTex,
+      emissiveIntensity: 0.42,
+      roughness: 0.3
+    });
+    addMesh(new THREE.BoxGeometry(0.12, 0.58, 3.25), steelDarkMat, -184.25, topLandingY + 3.45, 0);
+    addMesh(new THREE.PlaneGeometry(3.15, 0.52), wfMat, -184.18, topLandingY + 3.45, 0, 0, Math.PI * 0.5, 0);
+
+    // 4 Stainless Automatic MRT Fare Gates inside concourse on dark granite floor
+    for (const fz of [-2.4, -0.8, 0.8, 2.4]) {
+      addMesh(new THREE.BoxGeometry(1.35, 1.02, 0.24), brushedSteelMat, -187.4, topLandingY + 0.51, fz);
+      addMesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), keluarGreenMat, -186.72, topLandingY + 0.92, fz);
+    }
+
+    // Deep back concourse BANDAR UTAMA STATION striped geometric wall art (x = -192.1)
+    const mrtArtTex = createMrtStationWallArtTexture();
+    const mrtArtMat = new THREE.MeshStandardMaterial({
+      map: mrtArtTex,
+      emissive: '#ffffff',
+      emissiveMap: mrtArtTex,
+      emissiveIntensity: 0.34,
+      roughness: 0.38
+    });
+    addMesh(new THREE.PlaneGeometry(11.6, 4.6), mrtArtMat, -192.15, topLandingY + 2.35, 0, 0, Math.PI * 0.5, 0);
+
+    // Twin glowing green KELUAR exit signs & flanking Orange-Gold Welcome Murals on 1UE side
     for (const kz of [-2.4, 2.4]) {
       addMesh(new THREE.BoxGeometry(0.14, 0.34, 0.95), steelDarkMat, -182.85, GF_Y + 4.72, kz);
       addMesh(new THREE.PlaneGeometry(0.84, 0.24), keluarGreenMat, -182.77, GF_Y + 4.72, kz, 0, Math.PI * 0.5, 0);
     }
-
-    // Orange-gold "1 UTAMA SHOPPING CENTRE" Welcome Murals flanking the portal (verified 02:01:39)
     const welcomeTex = create1UtamaWelcomeMuralTexture();
     const welcomeMat = new THREE.MeshStandardMaterial({
       map: welcomeTex,
@@ -213,24 +341,8 @@ export function build(ctx) {
       addMesh(new THREE.PlaneGeometry(6.4, 3.1), welcomeMat, -182.77, GF_Y + 2.35, wz, 0, Math.PI * 0.5, 0);
     }
 
-    // Recessed MRT Bandar Utama Station striped geometric wall art & automatic fare gates visible inside portal
-    const mrtArtTex = createMrtStationWallArtTexture();
-    const mrtArtMat = new THREE.MeshStandardMaterial({
-      map: mrtArtTex,
-      emissive: '#ffffff',
-      emissiveMap: mrtArtTex,
-      emissiveIntensity: 0.32,
-      roughness: 0.38
-    });
-    addMesh(new THREE.PlaneGeometry(11.4, 4.5), mrtArtMat, -184.98, GF_Y + 2.75, 0, 0, Math.PI * 0.5, 0);
-    // 4 Stainless automatic MRT fare gates silhouetted inside the glass vestibule
-    for (const fz of [-2.4, -0.8, 0.8, 2.4]) {
-      addMesh(new THREE.BoxGeometry(1.1, 1.02, 0.22), brushedSteelMat, -184.2, GF_Y + 0.56, fz);
-      addMesh(new THREE.BoxGeometry(0.12, 0.14, 0.14), keluarGreenMat, -183.68, GF_Y + 0.94, fz);
-    }
-
     // A2. Exterior Elevated Covered MRT Skywalk Bridge (1UE West -> MRT Station at x=-196, z=58)
-    const skyStart = new THREE.Vector3(-187.8, 8.8, 0);
+    const skyStart = new THREE.Vector3(-192.0, 8.8, 0);
     const skyEnd = new THREE.Vector3(-196.0, 9.2, 54.5);
     const skyMid = skyStart.clone().add(skyEnd).multiplyScalar(0.5);
     const skyLen = skyStart.distanceTo(skyEnd);
@@ -240,7 +352,6 @@ export function build(ctx) {
     skyG.rotation.y = skyYaw;
     group.add(skyG);
 
-    // Bridge floor deck + steel-blue side parapets + ribbed translucent polycarbonate arched roof
     addMesh(new THREE.BoxGeometry(4.8, 0.52, skyLen), concreteLightMat, 0, -0.26, 0, 0, 0, 0, 1, 1, 1, skyG);
     for (const sx of [-2.28, 2.28]) {
       addMesh(new THREE.BoxGeometry(0.24, 1.35, skyLen), steelBlueMat, sx, 0.68, 0, 0, 0, 0, 1, 1, 1, skyG);
@@ -248,7 +359,6 @@ export function build(ctx) {
     }
     const roofArc = new THREE.CylinderGeometry(2.6, 2.6, skyLen, 12, 1, true, -Math.PI * 0.5, Math.PI);
     addMesh(roofArc, polycarbCanopyMat, 0, 3.15, 0, Math.PI * 0.5, 0, 0, 1, 1, 0.42, skyG);
-    // Transverse steel portal ribs & support piers under skywalk
     for (let zOff = -skyLen * 0.45; zOff <= skyLen * 0.45; zOff += 5.5) {
       addMesh(new THREE.BoxGeometry(5.05, 0.16, 0.22), steelDarkMat, 0, 3.2, zOff, 0, 0, 0, 1, 1, 1, skyG);
       for (const sx of [-2.35, 2.35]) {
@@ -259,32 +369,29 @@ export function build(ctx) {
       addMesh(new THREE.CylinderGeometry(0.55, 0.65, 15.6, 10), concreteMidMat, 0, -8.0, pz, 0, 0, 0, 1, 1, 1, skyG);
     }
 
-    // A3. MRT Kajang Line Elevated Viaduct Upgrade along z = 58 (Flared Concrete Y-Piers + Noise Barriers)
+    // A3. MRT Kajang Line Elevated Viaduct Upgrade along z = 58
     const pierShaftGeo = new THREE.BoxGeometry(2.1, 11.4, 2.2);
     const pierArmGeo = new THREE.BoxGeometry(1.8, 3.6, 1.4);
     const pierCapGeo = new THREE.BoxGeometry(2.6, 1.1, 7.2);
     for (let px = -248; px <= 200; px += 28) {
-      if (px > -24 && px < 8) continue; // Keep Lebuh Bandar Utama 6-lane carriageway clear
+      if (px > -24 && px < 8) continue;
       addMesh(pierShaftGeo, concreteLightMat, px, -0.8, 58);
       addMesh(pierArmGeo, concreteLightMat, px, 5.8, 56.2, -0.45, 0, 0);
       addMesh(pierArmGeo, concreteLightMat, px, 5.8, 59.8, 0.45, 0, 0);
       addMesh(pierCapGeo, concreteMidMat, px, 7.2, 58);
     }
-    // Twin portal piers straddling Lebuh Bandar Utama
     for (const px of [-26.5, 10.5]) {
       addMesh(pierShaftGeo, concreteLightMat, px, -0.8, 58);
       addMesh(pierCapGeo, concreteMidMat, px, 7.2, 58);
     }
-    // Corrugated grey acoustic noise barriers flanking both sides of the Kajang Line viaduct (verified 00:00:00, 01:10:09)
     for (const bz of [54.85, 61.15]) {
       addMesh(new THREE.BoxGeometry(490, 2.1, 0.24), acousticBarrierMat, -20, 9.8, bz);
       addMesh(new THREE.BoxGeometry(490, 0.35, 0.28), concreteLightMat, -20, 8.65, bz);
     }
 
-    // A4. MRT Bandar Utama (SBK09) Elevated Station Structure at x = -196, z = 58
+    // A4. MRT Bandar Utama (KG09) Elevated Station Structure at x = -196, z = 58
     const stX = -196;
     const stZ = 58;
-    // Station concourse box + curved silver roof canopy + platform lift shafts
     addMesh(new THREE.BoxGeometry(72, 4.8, 13.5), steelBlueMat, stX, 11.4, stZ);
     addMesh(new THREE.BoxGeometry(74, 0.65, 15.2), brushedSteelMat, stX, 14.2, stZ);
     const stRoof = new THREE.CylinderGeometry(8.6, 8.6, 76, 16, 1, true, -Math.PI * 0.5, Math.PI);
@@ -306,48 +413,45 @@ export function build(ctx) {
     const GF_Y = 6.0;
     const vx = 79.6;
 
-    // B1. Interior GF LUXE Entrance Architectural Trim & Valet Concierge Podium (x=79.6, z=23.2, facing -Z)
     addMesh(new THREE.BoxGeometry(11.4, 0.22, 0.24), brassGoldMat, vx, GF_Y + 5.08, 22.88);
     for (const bx of [vx - 5.2, vx + 5.2]) {
       addMesh(new THREE.BoxGeometry(0.18, 5.1, 0.22), brassGoldMat, bx, GF_Y + 2.55, 22.88);
-      // Warm-LED architectural bollard flanking entrance
       addMesh(new THREE.CylinderGeometry(0.14, 0.16, 0.96, 12), bronzeArchMat, bx, GF_Y + 0.48, 22.25);
       addMesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 12), warmLedMat, bx, GF_Y + 0.86, 22.25);
     }
-    // Sleek matte-bronze & brass Valet Concierge podium tucked neatly to west flank
     addMesh(new THREE.BoxGeometry(1.15, 1.08, 0.62), bronzeArchMat, vx - 4.15, GF_Y + 0.54, 21.95);
     addMesh(new THREE.BoxGeometry(1.22, 0.08, 0.68), brassGoldMat, vx - 4.15, GF_Y + 1.10, 21.95);
 
-    // B2. Exterior Grand LUXE G Valet Porte-Cochere (z = 27.8 .. 43.5, y = -6.5 .. 12.2)
-    // Cantilevered bronze & champagne-gold porte-cochere roof
+    // Exterior Grand LUXE G Valet Porte-Cochere
     addMesh(new THREE.BoxGeometry(24.0, 0.95, 12.5), bronzeArchMat, vx, 11.4, 34.0);
     addMesh(new THREE.BoxGeometry(24.3, 0.24, 12.8), brassGoldMat, vx, 10.92, 34.0);
-    // Glowing recessed warm soffit downlights under porte-cochere
     for (let dx = vx - 9.0; dx <= vx + 9.0; dx += 4.5) {
       for (const dz of [30.8, 36.8]) {
         addMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 10), warmLedMat, dx, 10.86, dz);
       }
     }
-    // 4 Honed-limestone grand porte-cochere structural piers down to exterior ground (-6.5)
     for (const px of [vx - 9.8, vx - 3.6, vx + 3.6, vx + 9.8]) {
       addMesh(new THREE.BoxGeometry(1.35, 17.6, 1.35), limestoneMat, px, 2.3, 38.6);
       addMesh(new THREE.BoxGeometry(1.48, 0.35, 1.48), brassGoldMat, px, 10.65, 38.6);
     }
-    // Illuminated LUXE G Valet Porte-Cochere Fascia Sign facing South (+Z)
     const valetSignTex = createOutdoorSignTexture('1 UTAMA  •  LUXE G', 'MAIN ENTRANCE  •  VALET PARKING  •  CENTRAL PARK', '#1c1814', '#ffffff', '#d4af37');
     const valetSignMat = new THREE.MeshStandardMaterial({ map: valetSignTex, emissive: '#ffffff', emissiveMap: valetSignTex, emissiveIntensity: 0.34, roughness: 0.28 });
     addMesh(new THREE.PlaneGeometry(14.0, 1.8), valetSignMat, vx, 11.4, 40.42);
 
-    // Curved granite drop-off apron & 2 parked luxury valet SUVs
-    addMesh(new THREE.BoxGeometry(42.0, 0.24, 18.0), concreteLightMat, vx, -6.38, 36.5);
+    // Interlocking cobblestone drop-off pavers + yellow/red safety bollards
+    const cobbleMat = new THREE.MeshStandardMaterial({ map: createCobblestonePaverTexture(), roughness: 0.78, metalness: 0.04 });
+    addMesh(new THREE.BoxGeometry(42.0, 0.24, 18.0), cobbleMat, vx, -6.38, 36.5);
     addMesh(new THREE.BoxGeometry(40.0, 0.14, 11.0), concreteDarkMat, vx, -6.22, 37.5);
+    for (let bx = vx - 14.0; bx <= vx + 14.0; bx += 3.5) {
+      addMesh(new THREE.CylinderGeometry(0.09, 0.10, 0.85, 8), Math.abs(bx) % 7 < 3.5 ? tactileYellowMat : bollardRedMat, bx, -5.82, 31.4);
+    }
+
     for (const [cx, cz, col] of [[vx - 4.8, 36.2, '#18181b'], [vx + 6.2, 36.6, '#cbd5e1']]) {
       const carMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.22, metalness: 0.65 });
       addMesh(new THREE.BoxGeometry(4.6, 1.05, 2.05), carMat, cx, -5.55, cz);
       addMesh(new THREE.BoxGeometry(2.6, 0.72, 1.82), steelDarkMat, cx - 0.2, -4.72, cz);
     }
 
-    // Lush Central Park Tropical Rain Trees & Royal Palms flanking South New Wing Forecourt
     const centralParkTrees = [
       [34, 42, 1.25, false], [46, 46, 1.15, true], [56, 43, 1.3, false],
       [66, 47, 1.1, true], [92, 46, 1.2, true], [104, 43, 1.35, false],
@@ -360,7 +464,7 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // SECTION C: AUTHENTIC 2025 EXTERIOR MALL FACADE CLADDING & 1UE PYLON MONOLITH
+  // SECTION C: ICONIC 1 UTAMA EXTERIOR ARCHITECTURE & FACADE CLADDING (#122 #6)
   // ==========================================================================
   {
     const oldWingTex = createOldWingExteriorCladdingTexture();
@@ -369,66 +473,108 @@ export function build(ctx) {
     const ueExtMat = new THREE.MeshStandardMaterial({ map: ueExtTex, roughness: 0.68, metalness: 0.12 });
     const newWingExtTex = createNewWingExteriorCladdingTexture();
     const newWingExtMat = new THREE.MeshStandardMaterial({ map: newWingExtTex, roughness: 0.52, metalness: 0.24 });
+    const cobbleMat = new THREE.MeshStandardMaterial({ map: createCobblestonePaverTexture(), roughness: 0.80, metalness: 0.04 });
 
-    // C1. Old Wing Mustard-Ochre Horizontally Striped Exterior Cladding (x: -128.2..-26.8, z: ±26.85)
-    // Offset +0.36m outward from wallBackMat (z=±26.4) -> ZERO Z-fighting & ZERO interior overlap!
+    // C1. Old Wing Mustard-Ochre Horizontally Striped Exterior Cladding
     const owH = 36.8;
     const owMidY = -6.5 + owH * 0.5;
     addMesh(new THREE.BoxGeometry(101.6, owH, 0.24), oldWingExtMat, -77.5, owMidY, 26.85);
     addMesh(new THREE.BoxGeometry(101.6, owH, 0.24), oldWingExtMat, -77.5, owMidY, -26.85);
-    // Old Wing West & East end exterior cladding
     addMesh(new THREE.BoxGeometry(0.24, owH, 53.8), oldWingExtMat, -128.25, owMidY, 0);
     addMesh(new THREE.BoxGeometry(0.24, owH, 53.8), oldWingExtMat, -26.85, owMidY, 0);
 
-    // Bold Magenta-Pink Vertical AEON Exterior Signs & Red-and-Yellow "1" Rooftop Emblems (verified 00:27:03)
+    // Golden-Ochre (#d49530) Horizontal-Grooved Corner Tower w/ Red/Gold "1" Emblem + AEON/Harvey Norman/UNIQLO Stack!
+    const anchorStackTex = createOchreTowerAnchorStackTexture();
+    const anchorStackMat = new THREE.MeshStandardMaterial({
+      map: anchorStackTex,
+      emissive: '#ffffff',
+      emissiveMap: anchorStackTex,
+      emissiveIntensity: 0.22,
+      roughness: 0.34
+    });
+    const emblemTex = createOneUtamaEmblemTexture();
+    const emblemMat = new THREE.MeshStandardMaterial({
+      map: emblemTex,
+      transparent: true,
+      emissive: '#ffffff',
+      emissiveMap: emblemTex,
+      emissiveIntensity: 0.28,
+      roughness: 0.32,
+      side: THREE.DoubleSide
+    });
+
+    for (const [tx, tz, faceRot] of [[-29.5, 28.4, 0], [-125.5, -28.4, Math.PI]]) {
+      addMesh(new THREE.BoxGeometry(9.6, 38.4, 3.6), goldenOchreMat, tx, 12.7, tz);
+      // Horizontal architectural reveal grooves across the golden-ochre tower
+      for (let gy = -2.0; gy <= 30.0; gy += 3.2) {
+        addMesh(new THREE.BoxGeometry(9.8, 0.22, 3.8), ochreGrooveMat, tx, gy, tz);
+      }
+      // Recessed white vertical AEON / Harvey Norman / UNIQLO stack directly below red/gold "1" emblem
+      const frontZ = tz + (faceRot === 0 ? 1.86 : -1.86);
+      addMesh(new THREE.PlaneGeometry(5.6, 13.6), anchorStackMat, tx, 16.5, frontZ, 0, faceRot, 0);
+      addMesh(new THREE.PlaneGeometry(5.2, 5.2), emblemMat, tx, 27.6, frontZ + (faceRot === 0 ? 0.08 : -0.08), 0, faceRot, 0);
+      // Cascading green carpark ledge ivy drapes flanking tower
+      for (const iy of [4.5, 11.0]) {
+        addMesh(rainCanopyGeo, foliageDeepMat, tx + 5.6, iy, tz, 0, 0, 0, 2.2, 1.3, 1.4);
+        addMesh(rainCanopyGeo, foliageBrightMat, tx - 5.6, iy - 0.5, tz, 0, 0.5, 0, 2.0, 1.2, 1.3);
+      }
+    }
+
+    // Curved Alternating Ochre/Cream/Terracotta Banded Rotunda Drum at SW Corner (-126.5, z=27.2)
+    const rotundaMat = new THREE.MeshStandardMaterial({ map: createRotundaBandedDrumTexture(), roughness: 0.58, metalness: 0.06 });
+    addMesh(new THREE.CylinderGeometry(6.4, 6.4, 34.5, 22), rotundaMat, -126.5, 10.75, 27.2);
+    addMesh(new THREE.CylinderGeometry(6.75, 6.75, 0.65, 22), brushedSteelMat, -126.5, 28.1, 27.2);
+    // Cascading greenery encircling open rotunda planter ledges
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 1.4 - 0.2;
+      addMesh(rainCanopyGeo, a % 2 === 0 ? foliageMidMat : foliageDeepMat, -126.5 + Math.cos(ang) * 6.5, 7.2, 27.2 + Math.sin(ang) * 6.5, 0, 0, 0, 1.8, 1.1, 1.6);
+    }
+
+    // Bold Magenta-Pink Vertical AEON Exterior Signs & Rooftop "1" Emblems
     const aeonTex = createAeonExteriorSignTexture();
     const aeonMat = new THREE.MeshStandardMaterial({ map: aeonTex, emissive: '#ffffff', emissiveMap: aeonTex, emissiveIntensity: 0.28, roughness: 0.34 });
-    const emblemTex = createOneUtamaEmblemTexture();
-    const emblemMat = new THREE.MeshStandardMaterial({ map: emblemTex, transparent: true, emissive: '#ffffff', emissiveMap: emblemTex, emissiveIntensity: 0.24, roughness: 0.32, side: THREE.DoubleSide });
-
-    // NW Corner (visible from 2F Saranghae Bridge & UR Secret Garden!) and SW Corner
     addMesh(new THREE.BoxGeometry(0.42, 11.0, 5.6), steelDarkMat, -128.55, 19.5, -18.5);
     addMesh(new THREE.PlaneGeometry(5.2, 10.6), aeonMat, -128.78, 19.5, -18.5, 0, -Math.PI * 0.5, 0);
-    addMesh(new THREE.BoxGeometry(5.6, 11.0, 0.42), steelDarkMat, -121.0, 19.5, 27.15);
-    addMesh(new THREE.PlaneGeometry(5.2, 10.6), aeonMat, -121.0, 19.5, 27.38);
 
-    // Iconic Circular Red-and-Yellow "1" Emblems mounted on Old Wing parapet corners
-    for (const [ex, ez, ry] of [[-124.5, -26.8, Math.PI], [-124.5, 26.8, 0], [-30.0, 26.8, 0]]) {
-      addMesh(new THREE.CylinderGeometry(0.18, 0.18, 3.2, 8), steelDarkMat, ex, 31.6, ez);
-      addMesh(new THREE.PlaneGeometry(4.6, 4.6), emblemMat, ex, 33.4, ez + (ry === 0 ? 0.2 : -0.2), 0, ry, 0);
-    }
-
-    // Old Wing South-West & Centre Court Curved Silver Glass-and-Steel Cantilevered Canopies (verified 01:41:45, 01:48:15)
-    for (const [cx, cw, cy] of [[-112.0, 18.0, 10.2], [-74.0, 22.0, 10.8]]) {
-      addMesh(new THREE.BoxGeometry(cw, 0.32, 6.2), polycarbCanopyMat, cx, cy, 30.1, 0.08, 0, 0);
-      addMesh(new THREE.BoxGeometry(cw + 0.4, 0.24, 0.32), brushedSteelMat, cx, cy - 0.22, 33.15);
-      // Angled tension tie-rods anchoring canopy to exterior facade
-      for (let rx = cx - cw * 0.42; rx <= cx + cw * 0.42; rx += 4.2) {
-        addMesh(new THREE.CylinderGeometry(0.05, 0.05, 6.8, 6), brushedSteelMat, rx, cy + 1.45, 29.8, 0.48, 0, 0);
+    // True Curved Silver-Aluminum Barrel-Vault Cantilevered Entrance Canopies + Cobblestone Pavers + Bollards!
+    for (const [cx, cw, cy] of [[-110.0, 18.0, 10.4], [-74.0, 22.0, 10.8]]) {
+      addBarrelVaultCanopy(cx, cy, 30.2, cw, 6.6, 1);
+      addMesh(new THREE.BoxGeometry(cw + 4.0, 0.20, 9.5), cobbleMat, cx, -6.40, 32.0);
+      for (let bx = cx - cw * 0.44; bx <= cx + cw * 0.44; bx += 2.8) {
+        addMesh(new THREE.CylinderGeometry(0.09, 0.10, 0.85, 8), Math.round(bx) % 2 === 0 ? tactileYellowMat : bollardRedMat, bx, -5.85, 35.6);
       }
-      // Landscaped exterior planter beds flanking entrance forecourt
       for (const s of [-1, 1]) {
-        addMesh(new THREE.BoxGeometry(4.2, 0.85, 2.2), concreteLightMat, cx + s * (cw * 0.44), -6.05, 31.5);
-        addMesh(rainCanopyGeo, foliageMidMat, cx + s * (cw * 0.44), -5.0, 31.5, 0, 0, 0, 2.0, 0.9, 1.1);
+        addMesh(new THREE.BoxGeometry(4.2, 0.85, 2.2), concreteLightMat, cx + s * (cw * 0.46), -6.05, 31.5);
+        addMesh(rainCanopyGeo, foliageMidMat, cx + s * (cw * 0.46), -5.0, 31.5, 0, 0, 0, 2.0, 0.9, 1.1);
       }
     }
-    // Old Wing North-East E-Hailing / Taxi Drop-Off Cantilevered Silver Awning (verified 01:51:35)
-    addMesh(new THREE.BoxGeometry(18.0, 0.28, 4.8), brushedSteelMat, -36.0, 9.6, -29.3, -0.06, 0, 0);
 
-    // C2. 1 Utama E Exterior Cladding + Angled Bronze/Copper Diagonal Facade Fins (verified 00:00:00, 00:25:03, 00:27:03)
+    // Old Wing NE Yellow-Curb Drop-Off: Barrel-Vault Canopy + Cobblestone Apron + Bollards + Cylindrical MRT Viaduct Piers & Rain Trees!
+    addBarrelVaultCanopy(-36.0, 10.0, -29.8, 18.0, 5.8, -1);
+    addMesh(new THREE.BoxGeometry(24.0, 0.20, 11.0), cobbleMat, -36.0, -6.40, -32.2);
+    addMesh(new THREE.BoxGeometry(24.0, 0.18, 0.35), tactileYellowMat, -36.0, -6.28, -37.2); // Yellow drop-off curb
+    for (let bx = -44.0; bx <= -28.0; bx += 3.2) {
+      addMesh(new THREE.CylinderGeometry(0.09, 0.10, 0.84, 8), Math.round(bx) % 2 === 0 ? tactileYellowMat : bollardRedMat, bx, -5.85, -35.8);
+    }
+    // Cylindrical concrete viaduct piers & tropical rain trees outside Old Wing NE drop-off
+    for (const px of [-48.0, -34.0, -20.0]) {
+      addMesh(new THREE.CylinderGeometry(0.95, 1.05, 13.5, 14), concreteLightMat, px, 0.25, -43.5);
+      addMesh(new THREE.BoxGeometry(3.4, 1.0, 3.2), concreteMidMat, px, 7.2, -43.5);
+    }
+    for (const [tx, tz, sc] of [[-52, -39, 1.15], [-40, -45, 1.25], [-26, -42, 1.1], [-58, -34, 1.2]]) {
+      addTropicalTree(tx, -6.5, tz, sc, false);
+    }
+
+    // C2. 1 Utama E Exterior Cladding + Angled Bronze/Copper Diagonal Facade Fins
     const ueH = 36.5;
     const ueMidY = -6.5 + ueH * 0.5;
-    // South wall (full span)
     addMesh(new THREE.BoxGeometry(59.6, ueH, 0.24), ueExtMat, -158.0, ueMidY, 24.85);
-    // West wall (leaving opening for MRT Skywalk at z=-3..+3, y=6..12)
     addMesh(new THREE.BoxGeometry(0.24, ueH, 21.6), ueExtMat, -187.85, ueMidY, -14.0);
     addMesh(new THREE.BoxGeometry(0.24, ueH, 21.6), ueExtMat, -187.85, ueMidY, 14.0);
     addMesh(new THREE.BoxGeometry(0.24, 17.5, 6.4), ueExtMat, -187.85, 21.25, 0);
-    // North wall (split cleanly around 2F Saranghae Bridge doorway x=-146..-135!)
     addMesh(new THREE.BoxGeometry(41.8, ueH, 0.24), ueExtMat, -166.9, ueMidY, -24.85);
     addMesh(new THREE.BoxGeometry(6.8, ueH, 0.24), ueExtMat, -131.6, ueMidY, -24.85);
 
-    // Angled Bronze/Copper-Brown Diagonal Architectural Facade Fins on 1UE South & North-West
     const finGeo = new THREE.BoxGeometry(0.32, 22.0, 1.45);
     for (let fx = -184; fx <= -132; fx += 4.2) {
       addMesh(finGeo, finBronzeMat, fx, 16.5, 25.55, 0, 0, 0.16);
@@ -437,7 +583,7 @@ export function build(ctx) {
       addMesh(finGeo, finBronzeMat, fx, 16.5, -25.55, 0, 0, -0.16);
     }
 
-    // Towering Angled Off-White 1 Utama E Exterior Pylon Monolith (x=-194.5, z=28.5, 38m tall — verified 00:00:00)
+    // Towering Angled Off-White 1 Utama E Exterior Pylon Monolith
     const pylonTex = create1UEPylonTexture();
     const pylonFaceMat = new THREE.MeshStandardMaterial({ map: pylonTex, emissive: '#ffffff', emissiveMap: pylonTex, emissiveIntensity: 0.16, roughness: 0.42 });
     const pylonG = new THREE.Group();
@@ -448,18 +594,36 @@ export function build(ctx) {
     addMesh(new THREE.PlaneGeometry(6.1, 36.8), pylonFaceMat, 0, 19.0, 1.14, 0, 0, -0.04, 1, 1, 1, pylonG);
     addMesh(new THREE.PlaneGeometry(6.1, 36.8), pylonFaceMat, 0, 19.0, -1.14, 0, Math.PI, 0.04, 1, 1, 1, pylonG);
 
-    // C3. New Wing Warm Limestone & Bronze Ribbon-Glass Exterior Cladding (x: 11..177.6, z: ±27.85)
+    // C3. New Wing Warm Limestone & Bronze Ribbon-Glass Exterior Cladding
     const nwH = 42.8;
     const nwMidY = -6.5 + nwH * 0.5;
     addMesh(new THREE.BoxGeometry(166.8, nwH, 0.24), newWingExtMat, 94.3, nwMidY, 27.85);
     addMesh(new THREE.BoxGeometry(166.8, nwH, 0.24), newWingExtMat, 94.3, nwMidY, -27.85);
     addMesh(new THREE.BoxGeometry(0.24, nwH, 55.8), newWingExtMat, 177.65, nwMidY, 0);
+    // (Removed duplicate seafoam chevron louver fins at x=-129.2 that blocked 1F Tutu Toe & collided with Giant Chess!)
 
-    // Seafoam-Green Chevron-Angled Architectural Glass Louver Fins at 1UE/Old Wing Courtyard Edge (verified 02:05:39)
-    const chevronFinGeo = new THREE.BoxGeometry(1.15, 9.2, 0.18);
-    for (let fz = 14.5; fz <= 23.5; fz += 1.8) {
-      addMesh(chevronFinGeo, seafoamFinMat, -129.2, 13.5, fz, 0, 0.22, 0.18);
-      addMesh(chevronFinGeo, seafoamFinMat, -129.2, 22.4, fz, 0, 0.22, -0.18);
+    // C4. 1UE-to-Promenade Lebuh Bandar Utama Highway Cut: Precast Concrete Block Retaining Walls & Ribbed Bridge Underside (#124 item 11!)
+    const retainingMat = new THREE.MeshStandardMaterial({
+      map: createHighwayRetainingWallTexture(),
+      roughness: 0.84,
+      metalness: 0.05
+    });
+    for (const [zMid, zLen] of [[-28.5, 34.0], [28.5, 34.0]]) {
+      for (const rx of [-25.6, 9.6]) {
+        // Textured precast block retaining wall lining both sides of Lebuh Bandar Utama cut
+        addMesh(new THREE.BoxGeometry(1.1, 8.8, zLen), retainingMat, rx, -2.1, zMid);
+        // Precast coping cap + dark-steel highway safety rail
+        addMesh(new THREE.BoxGeometry(1.35, 0.36, zLen + 0.2), concreteLightMat, rx, 2.48, zMid);
+        addMesh(new THREE.BoxGeometry(0.14, 0.95, zLen), steelDarkMat, rx + (rx < 0 ? 0.45 : -0.45), 3.12, zMid);
+      }
+    }
+    // Ribbed dark-steel bridge underside cladding & structural I-beam girders beneath Promenade Link Bridge (x=-26..+10)
+    addMesh(new THREE.BoxGeometry(36.2, 0.26, 19.6), steelDarkMat, -8.0, -0.42, 0);
+    for (let gx = -24.5; gx <= 8.5; gx += 3.3) {
+      addMesh(new THREE.BoxGeometry(0.28, 0.56, 19.4), concreteDarkMat, gx, -0.78, 0);
+    }
+    for (const gz of [-9.4, -4.7, 0, 4.7, 9.4]) {
+      addMesh(new THREE.BoxGeometry(36.0, 0.24, 0.22), brushedSteelMat, -8.0, -0.62, gz);
     }
   }
 
@@ -467,12 +631,9 @@ export function build(ctx) {
   // SECTION D: ONE WORLD HOTEL RESORT POOL, FIRST AVE / KPMG / BANDAR UTAMA SKYLINE
   // ==========================================================================
   {
-    // D1. One World Hotel Elevated Resort Pool Deck (adjacent to existing tower at x=-12, z=-88, podium top y=17.5)
     const owhX = -12;
     const poolY = 17.65;
-    // Extended south resort deck terrace (z = -71..-55)
     addMesh(new THREE.BoxGeometry(56.0, 24.1, 16.0), limestoneMat, owhX, 5.55, -63.0);
-    // Shimmering turquoise resort swimming pool basin + animated water plane
     addMesh(new THREE.BoxGeometry(27.2, 0.35, 9.6), creamTileMat, owhX + 6.0, poolY + 0.08, -62.5);
     const poolWaterMat = new THREE.MeshStandardMaterial({
       color: '#06b6d4',
@@ -488,12 +649,10 @@ export function build(ctx) {
     group.add(poolWaterMesh);
     animatedObjects.push(poolWaterMesh);
 
-    // Sculpted Terracotta-Brown Rock / Elephant Waterslide Feature on West Pool Deck (verified 00:26:39)
     addMesh(rainCanopyGeo, terracottaRockMat, owhX - 15.5, poolY + 2.2, -62.5, 0.2, 0.4, 0, 5.2, 2.8, 3.8);
     addMesh(rainCanopyGeo, terracottaRockMat, owhX - 12.2, poolY + 1.4, -61.8, -0.1, 1.1, 0, 3.4, 1.9, 2.6);
     addMesh(new THREE.BoxGeometry(5.5, 0.25, 1.2), steelBlueMat, owhX - 10.0, poolY + 1.4, -62.2, 0, 0, -0.38);
 
-    // 6 Burgundy-Red Resort Patio Umbrellas & Sun Loungers (verified 00:26:39)
     for (let i = 0; i < 6; i++) {
       const ux = owhX - 6.0 + i * 5.2;
       const uz = i % 2 === 0 ? -56.8 : -68.2;
@@ -501,16 +660,13 @@ export function build(ctx) {
       addMesh(umbrellaConeGeo, burgundyUmbrellaMat, ux, poolY + 2.35, uz);
       addMesh(new THREE.BoxGeometry(0.75, 0.26, 1.95), whiteLoungerMat, ux + 0.9, poolY + 0.16, uz);
     }
-    // Resort royal palms framing One World Hotel pool terrace
     for (const px of [owhX - 24, owhX - 19, owhX - 6, owhX + 16, owhX + 23]) {
       addTropicalTree(px, poolY, -56.4, 0.92, true);
     }
-    // Off-white horizontal precast window-hood cornice ledges wrapping One World Hotel main shaft
     for (let cy = 26; cy <= 74; cy += 8) {
       addMesh(new THREE.BoxGeometry(49.2, 0.55, 25.2), limestoneMat, owhX, cy, -88);
     }
 
-    // D2. Illuminated Rooftop Crown Signs on 1 First Avenue, KPMG / Plaza IBM & 1 Powerhouse
     const crownSpecs = [
       { x: 48, y: 103.5, z: 79.4, w: 24, h: 4.4, title: '1 FIRST AVENUE', sub: 'BANDAR UTAMA CORPORATE TOWER', bg: '#0f172a', fg: '#ffffff', ac: '#38bdf8' },
       { x: -62, y: 73.2, z: 73.4, w: 22, h: 4.2, title: 'KPMG  •  PLAZA IBM', sub: '8 FIRST AVENUE • BANDAR UTAMA', bg: '#1e3a8a', fg: '#ffffff', ac: '#fde047' },
@@ -523,12 +679,11 @@ export function build(ctx) {
       addMesh(new THREE.PlaneGeometry(cs.w, cs.h), sMat, cs.x, cs.y, cs.z - 0.36, 0, Math.PI, 0);
     }
 
-    // Pulsing Red Aviation Warning Beacons on Bandar Utama Towers & Merdeka 118
     const beaconCoords = [
-      [48, 108.5, 92],     // 1 First Avenue
-      [-62, 76.2, 86],     // KPMG Tower
-      [-12, 95.5, -88],    // One World Hotel
-      [465, 269.0, 390]    // Merdeka 118 Spire Tip
+      [48, 108.5, 92],
+      [-62, 76.2, 86],
+      [-12, 95.5, -88],
+      [465, 269.0, 390]
     ];
     const beaconGeo = new THREE.SphereGeometry(0.65, 8, 8);
     for (const [bx, by, bz] of beaconCoords) {
@@ -540,11 +695,9 @@ export function build(ctx) {
       beacons.push(bm);
     }
 
-    // D3. 2F First Avenue Diagonal Steel-Truss Skybridge (Old Wing SE -> 1 First Avenue — verified 00:15:48)
+    // 2F First Avenue Diagonal Steel-Truss Skybridge
     const faStart = new THREE.Vector3(-30.0, 18.0, 27.0);
-    const faEnd = new THREE.Vector3(36.0, 80.0, 18.0);
-    // Connect horizontally at y=18.0 from (-30, 18, 27) to (36, 18, 80)
-    faEnd.set(36.0, 18.0, 80.0);
+    const faEnd = new THREE.Vector3(36.0, 18.0, 80.0);
     const faMid = faStart.clone().add(faEnd).multiplyScalar(0.5);
     const faLen = faStart.distanceTo(faEnd);
     const faYaw = Math.atan2(faEnd.x - faStart.x, faEnd.z - faStart.z);
@@ -557,23 +710,20 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(5.4, 0.45, faLen), concreteMidMat, 0, 4.15, 0, 0, 0, 0, 1, 1, 1, faG);
     for (const sx of [-2.45, 2.45]) {
       addMesh(new THREE.BoxGeometry(0.14, 3.85, faLen), tealGlassMat, sx, 1.95, 0, 0, 0, 0, 1, 1, 1, faG);
-      // Exterior diagonal steel Warren truss chords
       for (let tz = -faLen * 0.46; tz <= faLen * 0.46; tz += 5.0) {
         addMesh(new THREE.BoxGeometry(0.18, 4.1, 0.18), steelDarkMat, sx * 1.04, 1.95, tz, 0, 0, 0, 1, 1, 1, faG);
         addMesh(new THREE.BoxGeometry(0.14, 5.8, 0.14), steelDarkMat, sx * 1.04, 1.95, tz + 2.5, 0.85, 0, 0, 1, 1, 1, faG);
       }
     }
-    // Bridge mid-span concrete support pier (strictly outside Lebuh Bandar Utama carriageway)
     addMesh(new THREE.CylinderGeometry(0.75, 0.9, 24.5, 10), concreteMidMat, 0, -12.4, 12.0, 0, 0, 0, 1, 1, 1, faG);
 
-    // D4. Bandar Utama Terraced Housing & Greenery Foreground (East/SE before KL Skyline — verified 00:26:03)
+    // Bandar Utama Terraced Housing & Greenery Foreground
     const houseBodyGeo = new THREE.BoxGeometry(10.5, 6.2, 7.2);
     const houseRoofGeo = new THREE.ConeGeometry(7.2, 2.8, 4);
     for (let row = 0; row < 6; row++) {
       for (let col = 0; col < 7; col++) {
         const hx = 202 + row * 22 + (col % 2) * 5;
         const hz = -86 + col * 42 + (row % 2) * 9;
-        // Skip direct overlap with existing low-rise pjTowers around x=225..235
         if (hx > 210 && hx < 252 && hz > -75 && hz < 48) continue;
         addMesh(houseBodyGeo, houseWallMat, hx, -3.4, hz);
         addMesh(houseRoofGeo, terracottaRoofMat, hx, 1.1, hz, 0, Math.PI * 0.25, 0, 1.05, 1, 0.78);
@@ -583,8 +733,7 @@ export function build(ctx) {
       }
     }
 
-    // D5. Lebuh Bandar Utama Boulevard Landscaped Median, Streetlights, BANDAR UTAMA Monument & Billboard
-    // Raised central median strictly outside mall footprint (z = -185..-34 and z = 34..185)
+    // Lebuh Bandar Utama Boulevard Landscaped Median, Streetlights, BANDAR UTAMA Monument & Billboard
     for (const [zStart, zEnd] of [[-185, -34], [34, 185]]) {
       const mLen = zEnd - zStart;
       const mMid = (zStart + zEnd) * 0.5;
@@ -592,7 +741,6 @@ export function build(ctx) {
       addMesh(new THREE.BoxGeometry(1.7, 0.14, mLen - 1.0), foliageDeepMat, -8.0, -6.14, mMid);
       for (let mz = zStart + 8; mz <= zEnd - 8; mz += 22) {
         addTropicalTree(-8.0, -6.1, mz, 0.95, true);
-        // Twin-arm silver boulevard streetlamp
         const lz = mz + 11;
         if (lz < zEnd - 4) {
           addMesh(new THREE.CylinderGeometry(0.09, 0.14, 9.2, 8), brushedSteelMat, -8.0, -1.7, lz);
@@ -603,13 +751,11 @@ export function build(ctx) {
       }
     }
 
-    // Warm Beige-Stone "BANDAR UTAMA" Ground-Level Monument Wall at MRT Intersection (verified 00:00:00)
     const buMonTex = createOutdoorSignTexture('BANDAR UTAMA', 'PETALING JAYA  •  SELANGOR', '#d8cdb8', '#3b3024', '#b45309');
     const buMonMat = new THREE.MeshStandardMaterial({ map: buMonTex, roughness: 0.72 });
     addMesh(new THREE.BoxGeometry(14.5, 3.8, 1.4), limestoneMat, -29.0, -4.6, 48.0, 0, 0.35, 0);
     addMesh(new THREE.PlaneGeometry(13.6, 3.2), buMonMat, -28.75, -4.5, 48.72, 0, 0.35, 0);
 
-    // Red-and-White Sunway International Schools Roadside Billboard (verified 00:00:00)
     const sunwayTex = createSunwayBillboardTexture();
     const sunwayMat = new THREE.MeshStandardMaterial({ map: sunwayTex, emissive: '#ffffff', emissiveMap: sunwayTex, emissiveIntensity: 0.2, roughness: 0.42 });
     addMesh(new THREE.CylinderGeometry(0.42, 0.52, 14.0, 10), steelDarkMat, -35.0, 0.5, 74.0);
@@ -623,7 +769,6 @@ export function build(ctx) {
   {
     const UR_Y = 37.0;
 
-    // E1. South Bandar Utama / MRT / KPMG / LUXE Valet Panoramic Overlook (hugging south parapet z=28.3)
     addBinocularsStand(
       92.0,
       UR_Y,
@@ -633,7 +778,6 @@ export function build(ctx) {
       '← 1 First Avenue Corporate Tower\n↓ LUXE G Valet & Central Park\n↓ MRT Bandar Utama (KG09) Viaduct\n→ KPMG Tower & Plaza IBM'
     );
 
-    // E2. West One World Hotel / Old Wing / 1UE Panoramic Overlook (hugging west parapet x=15.2)
     addBinocularsStand(
       15.2,
       UR_Y,
@@ -643,7 +787,6 @@ export function build(ctx) {
       '↗ One World Hotel & Resort Pool\n← Old Wing 1995 Heritage Skylight\n← 1 Utama E & Iconic Pylon\n↙ MRT Kajang Line Skywalk'
     );
 
-    // E3. East KL Skyline Engraved 360° Compass Plaque complementing existing East Deck binoculars
     const eastPlaqueTex = createSkylineCompassPlaqueTexture(
       'EAST VISTA • KL SKYLINE',
       '↗ Petronas Twin Towers (KLCC)\n→ Menara KL (KL Tower)\n↘ Merdeka 118 Mega-Spire\n↓ Bandar Utama Hills & Terraces'
@@ -657,7 +800,6 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(1.48, 0.76, 0.07), bronzeArchMat, 0, 0, 0, -0.45, 0, 0, 1, 1, 1, eastHolder);
     addMesh(new THREE.PlaneGeometry(1.38, 0.68), eastPlaqueMat, 0, 0.018, 0.042, -0.45, 0, 0, 1, 1, 1, eastHolder);
 
-    // E4. Subtle Architectural Bronze-Capped Glass Wind-Baffle Screens flanking South & West Viewing Bays
     for (const wx of [87.5, 98.5]) {
       addMesh(new THREE.BoxGeometry(2.6, 1.55, 0.08), tealGlassMat, wx, UR_Y + 0.78, 28.9);
       addMesh(new THREE.BoxGeometry(2.68, 0.08, 0.14), bronzeArchMat, wx, UR_Y + 1.56, 28.9);
@@ -668,7 +810,6 @@ export function build(ctx) {
     }
   }
 
-  // Subtle animation: One World Hotel pool shimmer + skyline aviation warning beacon pulses
   function update(_dt, elapsed) {
     if (poolWaterMesh && poolWaterMesh.material) {
       poolWaterMesh.material.emissiveIntensity = 0.2 + Math.sin(elapsed * 2.1) * 0.06;

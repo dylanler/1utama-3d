@@ -86,12 +86,52 @@ import { MallAudioEngine } from './systems/audioEngine.js';
 
   const yieldFrame = () =>
     new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
       if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => resolve());
-      } else {
-        setTimeout(resolve, 0);
+        requestAnimationFrame(finish);
       }
+      setTimeout(finish, 32);
     });
+
+  function resolveInitialFloorFromUrl() {
+    const shotParam = getBootParam('shot');
+    if (shotParam && /^\d+-\d+$/.test(shotParam)) {
+      const lvl = Number(shotParam.split('-')[0]);
+      if (lvl >= 0 && lvl < FLOORS.length) return lvl;
+    }
+    const storeParam = getBootParam('store');
+    if (storeParam) {
+      const q = storeParam.toLowerCase();
+      const st =
+        STORES.find((item) => item.id.toLowerCase() === q || item.lot.toLowerCase() === q) ||
+        STORES.find((item) => item.lot.toLowerCase().split(/[-/]/).includes(q) || item.name.toLowerCase().includes(q));
+      if (st && typeof st.floor === 'number') return st.floor;
+    }
+    const kioskParam = getBootParam('kiosk');
+    if (kioskParam) {
+      const q = kioskParam.toLowerCase();
+      const k =
+        KIOSKS.find((item) => item.id.toLowerCase() === q || item.lot.toLowerCase() === q) ||
+        KIOSKS.find((item) => item.lot.toLowerCase().split(/[-/]/).includes(q) || item.name.toLowerCase().includes(q));
+      if (k && typeof k.floor === 'number') return k.floor;
+    }
+    const facParam = getBootParam('facility');
+    if (facParam) {
+      const q = facParam.toLowerCase();
+      const f =
+        MALL_FACILITIES.find((item) => item.id.toLowerCase() === q || item.lot.toLowerCase() === q) ||
+        MALL_FACILITIES.find((item) => item.name.toLowerCase().includes(q));
+      if (f && typeof f.floor === 'number') return f.floor;
+    }
+    return 3; // Default 2F Rainbow Bridge
+  }
+  const initialFloorIdx = resolveInitialFloorFromUrl();
+  const bootStages = {};
 
   setBootProgress(10, 'Initializing WebGL2 renderer & HDR skylight...');
 
@@ -100,7 +140,7 @@ import { MallAudioEngine } from './systems/audioEngine.js';
     console.warn('[1Utama] Background human preload warning:', err);
   });
 
-  // Kick off authentic brand Google Fonts with a strict 350ms boot cap (fonts still refresh cleanly)
+  // Kick off authentic brand Google Fonts with a strict 280ms boot cap (fonts still refresh cleanly)
   const fontPromise =
     document.fonts && typeof document.fonts.load === 'function'
       ? Promise.race([
@@ -124,20 +164,22 @@ import { MallAudioEngine } from './systems/audioEngine.js';
             document.fonts.load('700 48px "Plus Jakarta Sans"'),
             document.fonts.ready
           ]),
-          new Promise((r) => setTimeout(r, 350))
+          new Promise((r) => setTimeout(r, 280))
         ])
       : Promise.resolve();
 
-  // 3-Tier Graphics Pipeline: defaults to High (60 FPS) direct hardware-MSAA ACES Filmic rendering!
+  // 3-Tier Graphics Pipeline: defaults to High (60 FPS) direct hardware-MSAA ACES Filmic + lightweight 60 FPS planar floor reflections!
   const QUALITY_PRESETS = [
     {
       id: 'high',
       label: 'High (60 FPS)',
-      maxPixelRatio: 1.0,
+      maxPixelRatio: 1.15,
       shadowMapSize: 1024,
       useComposer: false,
       shadows: true,
-      reflections: false
+      reflections: true,
+      reflectionInterval: 3,
+      reflectionFar: 78
     },
     {
       id: 'ultra',
@@ -146,16 +188,20 @@ import { MallAudioEngine } from './systems/audioEngine.js';
       shadowMapSize: 2048,
       useComposer: true,
       shadows: true,
-      reflections: true
+      reflections: true,
+      reflectionInterval: 2,
+      reflectionFar: 92
     },
     {
       id: 'performance',
       label: 'Performance',
-      maxPixelRatio: 0.85,
+      maxPixelRatio: 0.9,
       shadowMapSize: 512,
       useComposer: false,
       shadows: false,
-      reflections: false
+      reflections: false,
+      reflectionInterval: 0,
+      reflectionFar: 0
     }
   ];
 
@@ -163,7 +209,7 @@ import { MallAudioEngine } from './systems/audioEngine.js';
   let qualityPreset = QUALITY_PRESETS[qualityIdx];
   let qualityMode = qualityPreset.id;
   const getTargetPixelRatio = (preset) =>
-    preset.id === 'performance' ? 0.85 : Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio);
+    preset.id === 'performance' ? 0.9 : Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio);
 
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
@@ -388,6 +434,73 @@ let player = null;
 let crowd = null;
 let pendingCrowdClearance = null;
 let lastTime = performance.now();
+const floorReflectorMeshes = [];
+
+function configurePlanarReflectors(archRoot) {
+  floorReflectorMeshes.length = 0;
+  if (!archRoot) return;
+  archRoot.traverse((obj) => {
+    if (!obj || !obj.isReflector) return;
+    floorReflectorMeshes.push(obj);
+
+    // Ensure crisp 512x512 planar reflection target without bloating VRAM
+    if (typeof obj.getRenderTarget === 'function') {
+      const rt = obj.getRenderTarget();
+      if (rt && (rt.width !== 512 || rt.height !== 512)) {
+        rt.setSize(512, 512);
+      }
+    }
+
+    // Ensure reflections blend cleanly OVER transparent floor inlays (renderOrder 1..2) with full ACES/sRGB tone mapping
+    obj.renderOrder = 3;
+    if (obj.material) {
+      obj.material.toneMapped = true;
+      obj.material.depthWrite = false;
+    }
+
+    if (!obj.userData._perfReflectorWrapped && typeof obj.onBeforeRender === 'function') {
+      obj.userData._perfReflectorWrapped = true;
+      const innerBeforeRender = obj.onBeforeRender;
+      let perfTick = 0;
+      obj.onBeforeRender = function (ren, sc, cam, geo, mat, grp) {
+        if (!qualityPreset.reflections) return;
+        perfTick++;
+        const interval = qualityPreset.reflectionInterval || 3;
+        const forced = Boolean(obj.userData.forceNextRender);
+        if (!forced && perfTick % interval !== 0) return;
+
+        // Guarantee inner mallArchitecture handler executes on this scheduled frame
+        obj.userData.forceNextRender = true;
+        const prevFar = cam.far;
+        const targetFar = qualityPreset.reflectionFar || 78;
+        if (cam.far > targetFar) {
+          cam.far = targetFar;
+          cam.updateProjectionMatrix();
+        }
+
+        // Preserve main-pass shadow bake flags so reflection pass never triggers or consumes shadow baking
+        const prevShadowAuto = ren.shadowMap.autoUpdate;
+        const prevShadowNeeds = ren.shadowMap.needsUpdate;
+        ren.shadowMap.autoUpdate = false;
+        ren.shadowMap.needsUpdate = false;
+        innerBeforeRender.call(this, ren, sc, cam, geo, mat, grp);
+        ren.shadowMap.autoUpdate = prevShadowAuto;
+        ren.shadowMap.needsUpdate = prevShadowNeeds;
+
+        if (cam.far !== prevFar) {
+          cam.far = prevFar;
+          cam.updateProjectionMatrix();
+        }
+      };
+    }
+  });
+}
+
+function forceRefreshReflectors() {
+  for (let i = 0; i < floorReflectorMeshes.length; i++) {
+    floorReflectorMeshes[i].userData.forceNextRender = true;
+  }
+}
 
 renderer.domElement.addEventListener(
   'webglcontextlost',
@@ -419,6 +532,7 @@ renderer.domElement.addEventListener(
       if (architecture && player) {
         architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
       }
+      forceRefreshReflectors();
       if (sunLight.castShadow && player) {
         syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
       }
@@ -431,8 +545,9 @@ renderer.domElement.addEventListener(
   false
 );
 
-// Wait for capped 350ms font window (already overlapped with WebGL2 + PMREM init!)
+// Wait for capped 280ms font window (already overlapped with WebGL2 + PMREM init!)
 await fontPromise;
+bootStages.rendererMs = Math.round(performance.now() - bootStartMs);
 
 // ============================================================================
 // 2. PROGRESSIVE STAGED WORLD BUILD + GPU PARTICLE VFX ENGINE
@@ -442,18 +557,29 @@ const audio = new MallAudioEngine();
 
 setBootProgress(24, 'Building 7-level mall architecture & 300+ storefronts...');
 await yieldFrame();
+let stageT0 = performance.now();
 architecture = buildMallArchitecture(scene, interactables);
+configurePlanarReflectors(architecture.root);
+bootStages.archMs = Math.round(performance.now() - stageT0);
 
-setBootProgress(58, 'Installing 58 escalators & panoramic glass lifts...');
+setBootProgress(52, 'Installing 58 escalators & panoramic glass lifts...');
 await yieldFrame();
+stageT0 = performance.now();
 const traversal = buildTraversalSystems(scene, interactables, (lift) => {
   audio.playChime('elevator');
   showToast(`Arrived at ${FLOORS[lift.currentFloor].code} — ${FLOORS[lift.currentFloor].name}`);
 });
+bootStages.traversalMs = Math.round(performance.now() - stageT0);
 
-setBootProgress(76, 'Crafting The Rainforest, Rainbow Bridge & 1 Utama E...');
+setBootProgress(66, 'Crafting The Rainforest, Rainbow Bridge & 1 Utama E...');
 await yieldFrame();
+stageT0 = performance.now();
 const attractions = buildIconicAttractions(scene, interactables);
+bootStages.attractionsMs = Math.round(performance.now() - stageT0);
+
+setBootProgress(80, 'Streaming real-life signage, skybridges & concourse details...');
+await yieldFrame();
+stageT0 = performance.now();
 const fidelity = buildWorldFidelityModules({
   THREE,
   scene,
@@ -470,25 +596,26 @@ const fidelity = buildWorldFidelityModules({
   LANDMARKS,
   ESCALATOR_BANKS,
   ELEVATORS,
-  initialFloor: 3,
+  initialFloor: initialFloorIdx,
   eagerAll: false
 });
+bootStages.fidelityMs = Math.round(performance.now() - stageT0);
 
 // Stream the hero Ferrari 458 Italia Draco GLB asynchronously in the background (NEVER blocks Frame 1!)
 if (attractions.ferrariReady && typeof attractions.ferrariReady.then === 'function') {
   attractions.ferrariReady.then(() => {
     if (sunLight.castShadow) renderer.shadowMap.needsUpdate = true;
+    forceRefreshReflectors();
   });
 }
 
-setBootProgress(90, 'Starting atmospheric VFX & first-person controller...');
+setBootProgress(92, 'Starting atmospheric VFX & first-person controller...');
 await yieldFrame();
+stageT0 = performance.now();
 const vfx = buildVFXSystem(scene);
 
 player = new PlayerController(camera, renderer.domElement, traversal, attractions);
-architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
-attractions.setActiveFloor(player.floorIndex, camera.position, true);
-fidelity.setActiveFloor(player.floorIndex, camera.position, true);
+bootStages.vfxPlayerMs = Math.round(performance.now() - stageT0);
 
 // ============================================================================
 // 3. TIME OF DAY & MALAYSIAN TROPICAL MONSOON CONTROLLER
@@ -605,6 +732,7 @@ function applyWeatherPreset(idx) {
     gm.uniforms.uIntensity.value = w.godRay;
   }
   attractions.setSkylineTimeOfDay(weatherIdx);
+  forceRefreshReflectors();
 
   document.getElementById('label-weather').textContent = w.name;
 }
@@ -1324,8 +1452,10 @@ function applyQualityPreset(idxOrId, notify = false) {
   qualityMode = qualityPreset.id;
 
   const pr = getTargetPixelRatio(qualityPreset);
-  renderer.setPixelRatio(pr);
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) {
+    renderer.setPixelRatio(pr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
 
   if (qualityPreset.useComposer) {
     ensureUltraComposer();
@@ -1337,12 +1467,23 @@ function applyQualityPreset(idxOrId, notify = false) {
     smoothRadialBlur = 0;
   }
 
+  const targetShadowSz = qualityPreset.shadowMapSize || 1024;
+  if (sunLight.shadow.mapSize.width !== targetShadowSz || sunLight.shadow.mapSize.height !== targetShadowSz) {
+    sunLight.shadow.mapSize.set(targetShadowSz, targetShadowSz);
+    if (sunLight.shadow.map) {
+      sunLight.shadow.map.dispose();
+      sunLight.shadow.map = null;
+    }
+  }
   sunLight.castShadow = qualityPreset.shadows;
   if (qualityPreset.shadows) {
     syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
   }
 
   architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
+  if (qualityPreset.reflections) {
+    forceRefreshReflectors();
+  }
 
   const labelQualityEl = document.getElementById('label-quality');
   if (labelQualityEl) {
@@ -1525,6 +1666,8 @@ window.__1UTAMA__ = {
   player,
   traversal,
   attractions,
+  fidelity,
+  fidelityReady: fidelity ? fidelity.whenReady : Promise.resolve(),
   crowd: null,
   crowdReady: null,
   ferrariReady: attractions.ferrariReady,
@@ -1560,6 +1703,9 @@ window.__1UTAMA__ = {
       textures: renderer.info.memory.textures,
       activeFloor: FLOORS[player.floorIndex] ? FLOORS[player.floorIndex].code : String(player.floorIndex)
     };
+  },
+  getBootBreakdown() {
+    return { bootMs, ...bootStages };
   },
   getSceneBreakdown() {
     const groups = [
@@ -1627,6 +1773,8 @@ window.__1UTAMA__ = {
     architecture.setActiveFloor(levelIndex, qualityPreset.reflections, true, camera.position);
     attractions.setActiveFloor(levelIndex, camera.position, true);
     fidelity.setActiveFloor(levelIndex, camera.position, true);
+    syncCourtLights(camera.position.x);
+    forceRefreshReflectors();
     const clearDist = opts.clearance ?? 5.8;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1679,6 +1827,8 @@ window.__1UTAMA__ = {
     architecture.setActiveFloor(k.floor, qualityPreset.reflections, true, camera.position);
     attractions.setActiveFloor(k.floor, camera.position, true);
     fidelity.setActiveFloor(k.floor, camera.position, true);
+    syncCourtLights(camera.position.x);
+    forceRefreshReflectors();
     const clearDist = opts.clearance ?? 10.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1777,6 +1927,8 @@ window.__1UTAMA__ = {
     architecture.setActiveFloor(st.floor, qualityPreset.reflections, true, camera.position);
     attractions.setActiveFloor(st.floor, camera.position, true);
     fidelity.setActiveFloor(st.floor, camera.position, true);
+    syncCourtLights(camera.position.x);
+    forceRefreshReflectors();
     const clearDist = opts.clearance ?? 13.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1832,6 +1984,8 @@ window.__1UTAMA__ = {
     architecture.setActiveFloor(fac.floor, qualityPreset.reflections, true, camera.position);
     attractions.setActiveFloor(fac.floor, camera.position, true);
     fidelity.setActiveFloor(fac.floor, camera.position, true);
+    syncCourtLights(camera.position.x);
+    forceRefreshReflectors();
     const clearDist = opts.clearance ?? 12.0;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -2137,8 +2291,15 @@ function applyUrlCameraDeepLink() {
 // Finalize initial quality preset, deep-link framing & render Frame 1 immediately!
 applyQualityPreset(qualityIdx, false);
 applyUrlCameraDeepLink();
+architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
+attractions.setActiveFloor(player.floorIndex, camera.position, true);
+fidelity.setActiveFloor(player.floorIndex, camera.position, true);
+syncCourtLights(camera.position.x);
 drawMinimap();
+
+const frame1T0 = performance.now();
 renderSceneFrame();
+bootStages.firstFrameMs = Math.round(performance.now() - frame1T0);
 
 bootMs = Math.round(performance.now() - bootStartMs);
 setBootProgress(100, `1 Utama 3D Ready (${(bootMs / 1000).toFixed(2)}s • ${qualityPreset.label})`, true);

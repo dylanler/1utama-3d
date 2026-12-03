@@ -1,20 +1,13 @@
 // ============================================================================
 // FIDELITY WORLD 3D MODULE — zone-upper-ez-ur
 // Scope: 3F New Wing & Sportszone (y=24), 4F-5F Entertainment Zone (y=30),
-//        UR Upper Roof (y=37)
-// All static meshes share geometries/materials for batchStaticMeshesByMaterial.
+//        UR Upper Roof (y=37) — Cleaned & VRAM-optimized
 // ============================================================================
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 
-function makeCanvasTexture(THREE, width, height, drawFn) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  drawFn(ctx, width, height);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
+let _uzTexIdx = 0;
+function makeCanvasTexture(THREE, width, height, drawFn, key = null) {
+  return createFidelityCanvasTexture(THREE, key || `uz_${width}x${height}_${++_uzTexIdx}`, width, height, drawFn);
 }
 
 function drawPillBoard(ctx, w, h, { bg = '#111827', border = '#facc15', title = '', subtitle = '', accent = '#facc15', lines = [] }) {
@@ -24,25 +17,26 @@ function drawPillBoard(ctx, w, h, { bg = '#111827', border = '#facc15', title = 
   ctx.lineWidth = 6;
   ctx.strokeRect(8, 8, w - 16, h - 16);
 
+  const maxW = w - 36;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = accent;
-  ctx.font = `900 ${Math.round(h * 0.20)}px "Montserrat", "Arial Black", sans-serif`;
-  ctx.fillText(title, w * 0.5, lines.length ? h * 0.22 : h * 0.40);
+  ctx.font = `900 ${Math.round(h * 0.18)}px "Montserrat", "Arial Black", sans-serif`;
+  ctx.fillText(title, w * 0.5, lines.length ? h * 0.22 : h * 0.40, maxW);
 
   if (subtitle) {
     ctx.fillStyle = '#e2e8f0';
-    ctx.font = `600 ${Math.round(h * 0.11)}px "Montserrat", sans-serif`;
-    ctx.fillText(subtitle, w * 0.5, lines.length ? h * 0.37 : h * 0.70);
+    ctx.font = `600 ${Math.round(h * 0.10)}px "Montserrat", sans-serif`;
+    ctx.fillText(subtitle, w * 0.5, lines.length ? h * 0.37 : h * 0.70, maxW);
   }
 
   if (lines.length) {
-    ctx.font = `700 ${Math.round(h * 0.095)}px "Montserrat", sans-serif`;
+    ctx.font = `700 ${Math.round(h * 0.088)}px "Montserrat", sans-serif`;
     const startY = h * 0.53;
     const step = (h * 0.40) / Math.max(lines.length, 1);
     for (let i = 0; i < lines.length; i++) {
       ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#cbd5e1';
-      ctx.fillText(lines[i], w * 0.5, startY + i * step);
+      ctx.fillText(lines[i], w * 0.5, startY + i * step, maxW);
     }
   }
 }
@@ -88,78 +82,13 @@ export function build(ctx) {
   // ==========================================================================
   const Y3F = 24.0;
 
-  // 1A. Celebrity Fitness EZ216A (2025 Video 00:05:36: intersecting white LED ceiling bars +
-  //     purple-and-white corrugated "TRIBE LEADERS" portal blades + animated pulse header)
+  // 1A. Celebrity Fitness EZ216A — Subtle purple studio glass header pulse strip only
+  // (Removed floating white ceiling X-bars & TRIBE LEADERS window stickers that blocked 3F-06!)
   {
     const celebGroup = new THREE.Group();
     celebGroup.position.set(-8.0, Y3F, 0);
-
-    // Intersecting diagonal white LED light bars along 3F Sportszone ceiling (y = +4.65m)
-    const ledBarGeo = new THREE.BoxGeometry(4.6, 0.07, 0.10);
-    for (let i = 0; i < 6; i++) {
-      const bx = -13.5 + i * 5.4;
-      const barA = new THREE.Mesh(ledBarGeo, whiteLedMat);
-      barA.position.set(bx, 4.65, 0);
-      barA.rotation.y = 0.52;
-      barA.castShadow = false;
-
-      const barB = new THREE.Mesh(ledBarGeo, whiteLedMat);
-      barB.position.set(bx, 4.65, 0);
-      barB.rotation.y = -0.52;
-      barB.castShadow = false;
-      celebGroup.add(barA, barB);
-    }
-
-    // Flanking vertical white corrugated "TRIBE LEADERS" blades at East/West studio portals
-    const tribeTex = makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
-      c.fillStyle = '#f4f4f5';
-      c.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 12) {
-        c.fillStyle = 'rgba(0,0,0,0.08)';
-        c.fillRect(x, 0, 4, h);
-      }
-      c.fillStyle = '#7e22ce';
-      c.fillRect(0, 0, w, 68);
-      c.fillStyle = '#ffffff';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.font = '900 26px "Montserrat", sans-serif';
-      c.fillText('EZ216A', w * 0.5, 35);
-
-      c.fillStyle = '#18181b';
-      c.font = '900 34px "Montserrat", sans-serif';
-      c.fillText('TRIBE', w * 0.5, 165);
-      c.fillText('LEADERS', w * 0.5, 208);
-
-      c.fillStyle = '#a855f7';
-      c.fillRect(36, 246, w - 72, 6);
-
-      c.fillStyle = '#27272a';
-      c.font = '800 22px "Montserrat", sans-serif';
-      c.fillText('START', w * 0.5, 298);
-      c.fillText('TRAINING', w * 0.5, 330);
-      c.fillText('TODAY', w * 0.5, 362);
-
-      c.fillStyle = '#18181b';
-      c.fillRect(0, h - 64, w, 64);
-      c.fillStyle = '#c084fc';
-      c.font = '800 18px "Montserrat", sans-serif';
-      c.fillText('CELEBRITY FITNESS', w * 0.5, h - 32);
-    });
-    const tribeMat = new THREE.MeshStandardMaterial({ map: tribeTex, roughness: 0.45 });
-    const bladeGeo = new THREE.BoxGeometry(1.4, 3.6, 0.16);
-    for (const bx of [-16.5, 16.5]) {
-      for (const bz of [-9.4, 9.4]) {
-        const blade = new THREE.Mesh(bladeGeo, [charcoalMat, charcoalMat, charcoalMat, charcoalMat, tribeMat, tribeMat]);
-        blade.position.set(bx, 1.8, bz);
-        blade.castShadow = false;
-        celebGroup.add(blade);
-      }
-    }
-
-    // Animated purple studio pulse strip along North/South studio glass headers
     const celebPulseMat = new THREE.MeshBasicMaterial({ color: '#a855f7' });
-    const pulseGeo = new THREE.BoxGeometry(34.0, 0.08, 0.08);
+    const pulseGeo = new THREE.BoxGeometry(34.0, 0.06, 0.06);
     for (const bz of [-9.75, 9.75]) {
       const strip = new THREE.Mesh(pulseGeo, celebPulseMat);
       strip.position.set(0, 3.72, bz);
@@ -283,174 +212,18 @@ export function build(ctx) {
     group.add(csGroup);
   }
 
-  // 1D. 3F/4F/5F Oval Upper Gallery Vertical Banners (XZQT 3F, CELLINI 4F, STANZO 5F — verified 00:40:51, 01:31:51)
-  {
-    const xzqtBannerTex = makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
-      c.fillStyle = '#111114';
-      c.fillRect(0, 0, w, h);
-      c.strokeStyle = 'rgba(255,255,255,0.22)';
-      c.lineWidth = 4;
-      c.strokeRect(10, 10, w - 20, h - 20);
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillStyle = '#ffffff';
-      c.font = '700 56px "Cormorant Garamond", Georgia, serif';
-      c.fillText('XZQT', w * 0.5, 118);
-      c.fillStyle = '#d4d4d8';
-      c.font = 'italic 500 22px "Cormorant Garamond", Georgia, serif';
-      c.fillText('Where Design', w * 0.5, 196);
-      c.fillText('Matters...', w * 0.5, 228);
-      c.fillStyle = '#dc2626';
-      c.fillRect(28, 310, w - 56, 118);
-      c.fillStyle = '#ffffff';
-      c.font = '900 48px "Montserrat", sans-serif';
-      c.fillText('SALE', w * 0.5, 368);
-      c.fillStyle = '#94a3b8';
-      c.font = '600 18px "Montserrat", sans-serif';
-      c.fillText('OV301 • 3F OVAL', w * 0.5, 466);
-    });
-    const xzqtBannerMat = new THREE.MeshBasicMaterial({ map: xzqtBannerTex, side: THREE.DoubleSide });
-    const bannerGeo = new THREE.PlaneGeometry(1.55, 3.25);
-
-    // Placed cleanly along 3F Oval North glass gallery clear of oval-rim escalators (x=132.4..143.6)
-    for (const bx of [122.0, 128.5, 155.5, 163.5]) {
-      const b = new THREE.Mesh(bannerGeo, xzqtBannerMat);
-      b.position.set(bx, Y3F + 2.75, -22.35);
-      group.add(b);
-    }
-
-    // 5F Stanzo illuminated spaced lowercase "s t a n z o" feature rail along East Oval gallery (y=33.8)
-    const stanzoRailTex = makeCanvasTexture(THREE, 512, 128, (c, w, h) => {
-      c.fillStyle = '#0f1117';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#ffffff';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.font = '300 68px "Montserrat", sans-serif';
-      c.fillText('s  t  a  n  z  o', w * 0.5, h * 0.52);
-    });
-    const stanzoRail = new THREE.Mesh(
-      new THREE.PlaneGeometry(14.0, 1.55),
-      new THREE.MeshBasicMaterial({ map: stanzoRailTex })
-    );
-    stanzoRail.rotation.y = -Math.PI / 2;
-    stanzoRail.position.set(171.6, 33.8, 8.5);
-    group.add(stanzoRail);
-  }
+  // (Removed 1D Oval banners & duplicate stretched s t a n z o rail, and 2A clashing GSC showtime/ScreenX/4DX/PlayPark overlays!)
 
   // ==========================================================================
   // 2. 4F–5F ENTERTAINMENT ZONE (y = 30.0)
   // ==========================================================================
   const Y4F = 30.0;
 
-  // 2A. GSC 15-Screen Cinema (EZ403): Overhead Digital Showtime Marquee + Format Pillars + PlayPark Arch
-  {
-    const gscGroup = new THREE.Group();
-    gscGroup.position.set(0, Y4F, 0);
-
-    // Overhead Digital Showtime Board suspended above EZ403 North foyer (x=42, z=-20.8)
-    const showtimeTex = makeCanvasTexture(THREE, 512, 256, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#141416',
-        border: '#facc15',
-        title: 'GSC 1 UTAMA • NOW SHOWING',
-        subtitle: '15 HALLS  •  EZ403  •  ENTERTAINMENT ZONE',
-        accent: '#fde047',
-        lines: [
-          'HALL 01  BIG 4K LASER     14:30  •  17:15  •  20:00',
-          'HALL 05  4DX MOTION       15:00  •  18:10  •  21:20',
-          'HALL 08  SCREENX 270°     14:45  •  17:45  •  20:45',
-          'PRESTIGE VIP DINING       16:00  •  19:30  •  22:15'
-        ]
-      });
-    });
-    const showFrame = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.05, 0.24), goldMat);
-    showFrame.position.set(42.0, 4.35, -20.8);
-    const showFace = new THREE.Mesh(new THREE.PlaneGeometry(6.48, 1.80), new THREE.MeshBasicMaterial({ map: showtimeTex }));
-    showFace.position.set(42.0, 4.35, -20.66);
-    for (const rx of [39.2, 44.8]) {
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), charcoalMat);
-      rod.position.set(rx, 5.65, -20.8);
-      gscGroup.add(rod);
-    }
-    gscGroup.add(showFrame, showFace);
-
-    // 3 Backlit GSC Format Feature Pillars (BIG 4K, ScreenX 270°, 4DX) clear of foyer kiosks
-    const formatDefs = [
-      { x: 24.5, title: 'BIG 4K', sub: 'DOLBY ATMOS', col: '#facc15' },
-      { x: 48.0, title: 'SCREENX', sub: '270° PANORAMIC', col: '#38bdf8' },
-      { x: 68.5, title: '4DX', sub: 'MOTION & FX', col: '#fb923c' }
-    ];
-    for (const fd of formatDefs) {
-      const tex = makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
-        drawPillBoard(c, w, h, {
-          bg: '#18181b',
-          border: fd.col,
-          title: fd.title,
-          subtitle: fd.sub,
-          accent: fd.col,
-          lines: ['GSC 1 UTAMA', 'EXPERIENCE', 'NEXT-GEN', 'CINEMA', 'EZ403']
-        });
-      });
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.2, 0.28), charcoalMat);
-      pillar.position.set(fd.x, 1.6, -21.8);
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 2.65), new THREE.MeshBasicMaterial({ map: tex }));
-      face.position.set(fd.x, 1.72, -21.65);
-      gscGroup.add(pillar, face);
-    }
-
-    // GSC PlayPark & Prestige Lounge Entry Arch at x=88.0, z=-21.4
-    const playArchTex = makeCanvasTexture(THREE, 512, 128, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#0c4a6e',
-        border: '#facc15',
-        title: 'GSC PLAYPARK & PRESTIGE',
-        subtitle: 'FAMILY CINEMA LOUNGE  •  VIP RECLINER SUITES',
-        accent: '#fde047'
-      });
-    });
-    for (const px of [84.2, 91.8]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.6, 0.32), cedarMat);
-      post.position.set(px, 1.8, -21.4);
-      gscGroup.add(post);
-    }
-    const playHeader = new THREE.Mesh(
-      new THREE.BoxGeometry(8.2, 0.96, 0.36),
-      [goldMat, goldMat, goldMat, goldMat, new THREE.MeshBasicMaterial({ map: playArchTex }), goldMat]
-    );
-    playHeader.position.set(88.0, 3.85, -21.4);
-    gscGroup.add(playHeader);
-
-    group.add(gscGroup);
-  }
-
-  // 2B. EZ401 Wangsa Bowl: Overhead Cosmic Scoring Consoles + Ball-Return Rack & Shoe Rental Counter
+  // 2B. EZ401 Wangsa Bowl: Shoe Rental & Ball-Return Counter + Cosmic Lane LED
+  // (Removed duplicate floating STRIKE X • 214 scoreboards & slicing hanger rods!)
   {
     const bowlAdd = new THREE.Group();
     bowlAdd.position.set(0, Y4F, 0);
-
-    const scoreTex = makeCanvasTexture(THREE, 256, 128, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#0f172a',
-        border: '#38bdf8',
-        title: 'STRIKE  X  •  214',
-        subtitle: 'FRAME 10  •  COSMIC BOWL',
-        accent: '#38bdf8'
-      });
-    });
-    const scoreFaceMat = new THREE.MeshBasicMaterial({ map: scoreTex });
-    const scoreBoxGeo = new THREE.BoxGeometry(1.65, 0.82, 0.14);
-    const hangerGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.8, 6);
-
-    for (let i = 0; i < 4; i++) {
-      const sx = 31.8 + i * 2.8;
-      const mon = new THREE.Mesh(scoreBoxGeo, [charcoalMat, charcoalMat, charcoalMat, charcoalMat, scoreFaceMat, scoreFaceMat]);
-      mon.position.set(sx, 3.35, 18.8);
-      mon.rotation.x = 0.22;
-      const rod = new THREE.Mesh(hangerGeo, steelMat);
-      rod.position.set(sx, 4.65, 18.8);
-      bowlAdd.add(mon, rod);
-    }
 
     // Shoe Rental & Ball-Return Counter at x=27.2, z=20.4 (cleanly West of lanes at x=30.2..41.8)
     const shoeDesk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.02, 1.0), charcoalMat);
@@ -538,29 +311,10 @@ export function build(ctx) {
     group.add(tcGroup);
   }
 
-  // 2D. EZ501 Camp5 Climbing: Grade Totem + Eat Well Café Espresso Cart + Sports & Play Directory
+  // 2D. EZ501 Camp5 Climbing: Eat Well Café Espresso Cart (removed clipped Camp5 totem!)
   {
     const campAdd = new THREE.Group();
     campAdd.position.set(0, Y4F, 0);
-
-    // Route-Grade Totem at x=14.4, z=-6.5 (cleanly clear of Rainforest lift at x=17.5, z=0)
-    const gradeTex = makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#14161a',
-        border: '#bef264',
-        title: 'CAMP5 EZ501',
-        subtitle: '24M PANORAMIC LEAD WALL',
-        accent: '#bef264',
-        lines: ['BOULDERING   V0 – V10', 'TOP-ROPE     5a – 7b', 'LEAD WALL    6a – 8b+', 'AUTO-BELAY   OPEN DAILY', 'GEAR RENTAL  AT PROSHOP']
-      });
-    });
-    const totem = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.25, 0.24), charcoalMat);
-    totem.position.set(14.6, 1.125, -6.5);
-    totem.rotation.y = Math.PI / 2;
-    const totemFace = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.92), new THREE.MeshBasicMaterial({ map: gradeTex }));
-    totemFace.rotation.y = Math.PI / 2;
-    totemFace.position.set(14.74, 1.16, -6.5);
-    campAdd.add(totem, totemFace);
 
     // Eat Well Café Birch-Plywood Espresso Bar Cart at x=15.6, z=8.5 (South of lift, clear of walkway)
     const cafeBase = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.05, 3.2), birchMat);
@@ -577,7 +331,7 @@ export function build(ctx) {
         subtitle: 'SMOOTHIES • ESPRESSO • PROTEIN BOWLS • CAMP5',
         accent: '#bef264'
       });
-    });
+    }, 'uz_eatwell');
     const cafeHeader = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.58), new THREE.MeshBasicMaterial({ map: cafeTex }));
     cafeHeader.rotation.y = Math.PI / 2;
     cafeHeader.position.set(16.26, 2.38, 8.5);
@@ -587,131 +341,30 @@ export function build(ctx) {
       campAdd.add(post);
     }
     campAdd.add(cafeBase, cafeTop, cafeCanopy, cafeHeader);
-
-    // Sports & Play Hub Directory Stand (verified 01:20:39) at x=24.5, z=-15.2
-    const spTex = makeCanvasTexture(THREE, 256, 384, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#0f172a',
-        border: '#38bdf8',
-        title: 'SPORTS & PLAY',
-        subtitle: '1 UTAMA ACTIVE HUB',
-        accent: '#38bdf8',
-        lines: ['CAMP5 CLIMBING (EZ501)', 'WANGSA BOWL (EZ401)', 'ASCARO PADEL (UR601)', 'PADANG FUTSAL (UR602)', 'BASEBALL CAGE (UR603)']
-      });
-    });
-    const spStand = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.7, 0.14), steelMat);
-    spStand.position.set(24.5, 0.85, -15.2);
-    const spFace = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 1.12), new THREE.MeshBasicMaterial({ map: spTex }));
-    spFace.position.set(24.5, 1.04, -15.12);
-    campAdd.add(spStand, spFace);
-
     group.add(campAdd);
   }
 
-  // 2E. EZ502 Diva Karaoke: Grand Crystal Drop Chandelier + VIP Red-Carpet Stanchions & Room Directory
+  // 2E. EZ502 Diva Karaoke: Subtle crimson entrance carpet only (y + 0.009)
+  // (Removed chandelier overlapping Diva SIGNATURE sign & clipped VIP SU... standee!)
   {
     const divaAdd = new THREE.Group();
     divaAdd.position.set(0, Y4F, 0);
-
-    // Multi-tier Champagne-Gold Crystal Chandelier above Diva Signature reception desk (x=123.5, z=19.4)
-    const chandGroup = new THREE.Group();
-    chandGroup.position.set(123.5, 4.15, 19.4);
-    const ringRadii = [0.95, 0.68, 0.40];
-    for (let r = 0; r < ringRadii.length; r++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(ringRadii[r], 0.032, 8, 28), goldMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = -r * 0.28;
-      const glow = new THREE.Mesh(new THREE.TorusGeometry(ringRadii[r] - 0.03, 0.024, 6, 24), warmFairyMat);
-      glow.rotation.x = Math.PI / 2;
-      glow.position.y = -r * 0.28 - 0.04;
-      chandGroup.add(ring, glow);
-    }
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.2, 8), goldMat);
-    stem.position.y = 0.6;
-    chandGroup.add(stem);
-    divaAdd.add(chandGroup);
-    animatedObjects.push(chandGroup);
-    divaAdd.userData.chandelier = chandGroup;
-
-    // VIP Suite Directory Pylon & Red-Carpet Stanchions at x=117.5, z=20.4 (West of Diva lobby)
-    const vipTex = makeCanvasTexture(THREE, 256, 384, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#261722',
-        border: '#f5c76e',
-        title: 'DIVA VIP SUITES',
-        subtitle: 'EZ502 • CONCERT SOUND',
-        accent: '#f5c76e',
-        lines: ['VVIP CONCERT SUITE', 'ROYAL PARTY SUITE', 'K-POP & MANDOPOP', 'PRIVATE BAR SERVICE', 'WALK-IN WELCOME']
-      });
-    });
-    const vipStand = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.85, 0.22), goldMat);
-    vipStand.position.set(117.5, 0.925, 20.4);
-    const vipFace = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 1.24), new THREE.MeshBasicMaterial({ map: vipTex }));
-    vipFace.rotation.y = Math.PI;
-    vipFace.position.set(117.5, 1.08, 20.28);
-
-    const carpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 1.6), crimsonVelvetMat);
-    carpet.position.set(123.5, 0.015, 18.4);
-    divaAdd.add(vipStand, vipFace, carpet);
-
+    const carpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.016, 1.6), crimsonVelvetMat);
+    carpet.position.set(123.5, 0.008, 18.4);
+    divaAdd.add(carpet);
     group.add(divaAdd);
   }
 
-  // 2F. EZ503 Cross Fire Arcade: 2 Taiko no Tatsujin Drum Cabinets + Pulsing Floor Neon Strip
+  // 2F. EZ503 Cross Fire Arcade: Rotating neon accent ring on East portal
+  // (Removed clipped AIKO NO TATSUJI cabinets!)
   {
     const cfAdd = new THREE.Group();
     cfAdd.position.set(0, Y4F, 0);
-
-    const taikoTex = makeCanvasTexture(THREE, 256, 128, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#dc2626',
-        border: '#fde047',
-        title: 'TAIKO NO TATSUJIN',
-        subtitle: 'CROSS FIRE ARCADE • EZ503',
-        accent: '#ffffff'
-      });
-    });
-    const taikoMarqueeMat = new THREE.MeshBasicMaterial({ map: taikoTex });
-    const taikoBodyMat = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.34 });
-    const taikoFaceMat = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.55 });
-    const taikoRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.32 });
-    const taikoBlueMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.32 });
-
-    // Placed cleanly at x=137.2 & x=139.2, z=20.9 (West of maimai DX at x=141.6)
-    for (const tx of [137.2, 139.2]) {
-      const cab = new THREE.Group();
-      cab.position.set(tx, 0, 20.9);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.42, 2.05, 0.92), taikoBodyMat);
-      body.position.y = 1.025;
-      const screen = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.68, 0.08), cyanLedMat);
-      screen.position.set(0, 1.48, -0.46);
-      const marquee = new THREE.Mesh(
-        new THREE.BoxGeometry(1.46, 0.36, 0.24),
-        [taikoRedMat, taikoRedMat, taikoRedMat, taikoRedMat, taikoMarqueeMat, taikoMarqueeMat]
-      );
-      marquee.position.set(0, 2.24, -0.34);
-
-      // Twin Taiko drums protruding in front
-      for (const [dx, rimMat] of [[-0.32, taikoRedMat], [0.32, taikoBlueMat]]) {
-        const drumRim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 14), rimMat);
-        drumRim.rotation.x = Math.PI * 0.38;
-        drumRim.position.set(dx, 0.88, -0.68);
-        const drumHead = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.17, 14), taikoFaceMat);
-        drumHead.rotation.x = Math.PI * 0.38;
-        drumHead.position.set(dx, 0.88, -0.68);
-        cab.add(drumRim, drumHead);
-      }
-      cab.add(body, screen, marquee);
-      cfAdd.add(cab);
-    }
-
-    // Animated rotating neon accent ring on Cross Fire East portal (x=155.6, y=3.35, z=21.48)
     const spinRing = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.035, 8, 28), orangeLedMat);
     spinRing.position.set(155.6, 3.35, 21.46);
     cfAdd.add(spinRing);
     animatedObjects.push(spinRing);
     cfAdd.userData.spinRing = spinRing;
-
     group.add(cfAdd);
   }
 
@@ -726,12 +379,12 @@ export function build(ctx) {
     const sgAdd = new THREE.Group();
     sgAdd.position.set(0, YUR, 0);
 
-    // 4 Angled Bronze Botanical Species Information Lecterns
+    // 4 Angled Bronze Botanical Species Information Lecterns (100% on solid UR terrace outside Rainforest void!)
     const lecternSpecs = [
-      { x: 26.5, z: -12.5, rotY: 0.4, title: 'NEPENTHES', sub: 'TROPICAL PITCHER PLANT • BORNEO' },
+      { x: 24.5, z: -15.5, rotY: 0.4, title: 'NEPENTHES', sub: 'TROPICAL PITCHER PLANT • BORNEO' },
       { x: 38.0, z: -18.5, rotY: 0, title: 'RARE ORCHIDS', sub: '500+ EXOTIC ROOFTOP SPECIES' },
-      { x: 48.0, z: -11.5, rotY: -0.5, title: 'BIO-CHAR SOIL', sub: 'SUSTAINABLE ROOFTOP ECOSYSTEM' },
-      { x: 46.0, z: 8.5, rotY: Math.PI, title: 'RAINFOREST CANOPY', sub: 'UR603A • SE ASIA LARGEST ROOF GARDEN' }
+      { x: 52.5, z: -15.5, rotY: -0.5, title: 'BIO-CHAR SOIL', sub: 'SUSTAINABLE ROOFTOP ECOSYSTEM' },
+      { x: 48.0, z: 16.5, rotY: Math.PI, title: 'RAINFOREST CANOPY', sub: 'UR603A • SE ASIA LARGEST ROOF GARDEN' }
     ];
     const postGeo = new THREE.CylinderGeometry(0.045, 0.055, 1.02, 8);
     const plaqueFrameGeo = new THREE.BoxGeometry(0.76, 0.06, 0.48);
@@ -765,16 +418,22 @@ export function build(ctx) {
     const archPostGeo = new THREE.BoxGeometry(0.22, 3.3, 0.22);
     const archBeamGeo = new THREE.BoxGeometry(0.26, 0.22, 5.2);
     const bulbGeo = new THREE.SphereGeometry(0.065, 6, 6);
-    const vineGeo = new THREE.DodecahedronGeometry(0.28, 0);
+    const vineCardGeo = new THREE.PlaneGeometry(0.38, 0.56);
+    const vineCardMat = new THREE.MeshStandardMaterial({ color: '#2c6e3b', roughness: 0.72, side: THREE.DoubleSide });
 
     for (const ax of [32.0, 45.0]) {
       for (const az of [-19.2, -14.4]) {
         const p = new THREE.Mesh(archPostGeo, cedarMat);
         p.position.set(ax, 1.65, az);
-        const vine = new THREE.Mesh(vineGeo, foliageMat);
-        vine.position.set(ax, 2.75, az);
-        vine.castShadow = false;
-        sgAdd.add(p, vine);
+        sgAdd.add(p);
+        for (let v = 0; v < 4; v++) {
+          const ang = (v / 4) * Math.PI * 2;
+          const leaf = new THREE.Mesh(vineCardGeo, vineCardMat);
+          leaf.position.set(ax + Math.cos(ang) * 0.14, 2.75 + (v % 2) * 0.14, az + Math.sin(ang) * 0.14);
+          leaf.rotation.set(0.28, ang, 0.15);
+          leaf.castShadow = false;
+          sgAdd.add(leaf);
+        }
       }
       const beam = new THREE.Mesh(archBeamGeo, cedarMat);
       beam.position.set(ax, 3.35, -16.8);
@@ -887,44 +546,12 @@ export function build(ctx) {
     group.add(sportsAdd);
   }
 
-  // 3C. UR601 ASCARO Padel Pro-Shop Rental Kiosk + Animated Padel Rally Ball + Sunset String Lights + KL Skyline Viewfinder
+  // 3C. UR601 ASCARO Padel Animated Rally Ball + Sunset String Lights + KL Skyline Viewfinder
+  // (Removed clipped orange ASCARO PAD kiosk at UR-06 right edge!)
   let padelRallyBall = null;
   {
     const ascaroAdd = new THREE.Group();
     ascaroAdd.position.set(0, YUR, 0);
-
-    // ASCARO Check-In & Racket Rental Pavilion at x=120.0, z=-14.0 (clear of escalators, archway & Oval dome)
-    const kioskG = new THREE.Group();
-    kioskG.position.set(120.0, 0, -14.0);
-    const kBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.05, 1.4), terracottaMat);
-    kBase.position.y = 0.525;
-    const kTop = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.09, 1.56), travertineMat);
-    kTop.position.y = 1.09;
-    const kRoof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 1.9), cedarMat);
-    kRoof.position.y = 2.85;
-    for (const px of [-1.65, 1.65]) {
-      for (const pz of [-0.65, 0.65]) {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8), whiteMat);
-        p.position.set(px, 1.4, pz);
-        kioskG.add(p);
-      }
-    }
-    const ascaroTex = makeCanvasTexture(THREE, 512, 128, (c, w, h) => {
-      drawPillBoard(c, w, h, {
-        bg: '#431407',
-        border: '#38bdf8',
-        title: 'ASCARO PADEL • CHECK-IN',
-        subtitle: 'RACKET RENTAL • BALLS • COURT BOOKING • UR601',
-        accent: '#fef3c7'
-      });
-    });
-    const kSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.62), new THREE.MeshBasicMaterial({ map: ascaroTex }));
-    kSign.position.set(0, 2.55, 0.96);
-    const kSignBack = kSign.clone();
-    kSignBack.rotation.y = Math.PI;
-    kSignBack.position.z = -0.96;
-    kioskG.add(kBase, kTop, kRoof, kSign, kSignBack);
-    ascaroAdd.add(kioskG);
 
     // Animated Padel Rally Ball gently arcing across Court 1 (x=133, z=-21.5)
     padelRallyBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), goldLedMat);

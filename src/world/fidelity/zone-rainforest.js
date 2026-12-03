@@ -3,16 +3,11 @@
 // Strictly additive via src/world/fidelity/index.js — zero edits to mallArchitecture.js / iconicAttractions.js.
 // Maintains strict clearance around 2F Rainbow Suspension Bridge (x = 38.0 ± 3.8m, y = 15.6..26.5m) & all walkways/escalators.
 
-function makeCanvasTex(THREE, w, h, drawFn) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+
+let _rfTexSeq = 0;
+function makeCanvasTex(THREE, w, h, drawFn, key) {
+  return createFidelityCanvasTexture(THREE, key || `rf-${w}x${h}-${++_rfTexSeq}`, w, h, drawFn);
 }
 
 export function build(ctx) {
@@ -126,36 +121,9 @@ export function build(ctx) {
     group.add(arbG);
   }
 
-  // 1B. Treetop Adventure NE Canopy Bay Pole + Overhead Truss Catwalk (strictly east of x=43.0, zero bridge conflict!)
+  // 1B. Hanging Treetop Adventure pricing banners & Wall-mounted AED Cabinet
+  //     (Floating white plaster discs & truss catwalk removed — iconicAttractions owns Treetop Adventure poles cleanly.)
   {
-    const poleH = 9.4;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, poleH, 12), mustardPoleMat);
-    pole.position.set(48.8, GF_Y + poleH * 0.5 - 0.3, -9.6);
-    group.add(pole);
-    for (const py of [11.6, 14.6]) {
-      const plat = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.08, 16), whitePlasterMat);
-      plat.position.set(48.8, py, -9.6);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.024, 6, 16), mustardPoleMat);
-      rim.rotation.x = Math.PI / 2;
-      rim.position.set(48.8, py + 0.04, -9.6);
-      group.add(plat, rim);
-    }
-    // Galvanized overhead truss catwalk beam extending east toward Rainforest balcony (x = 45.2..50.6, z = -9.6, y = 14.65)
-    const catwalkLen = 5.4;
-    const railGeo = new THREE.BoxGeometry(catwalkLen, 0.06, 0.06);
-    for (const rz of [-0.36, 0.36]) {
-      const rBot = new THREE.Mesh(railGeo, galvTrussMat);
-      rBot.position.set(47.9, 14.65, -9.6 + rz);
-      const rTop = new THREE.Mesh(railGeo, galvTrussMat);
-      rTop.position.set(47.9, 15.65, -9.6 + rz);
-      group.add(rBot, rTop);
-    }
-    const zipLine = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 6.2, 6), galvTrussMat);
-    zipLine.rotation.z = Math.PI / 2;
-    zipLine.position.set(47.6, 16.05, -9.6);
-    group.add(zipLine);
-
-    // Hanging Treetop Adventure pricing banners near GF bamboo check-in hut (x=20.6, z=-10.8, video 01:28:03)
     const bannerTex = makeCanvasTex(THREE, 256, 512, (c, w, h) => {
       c.fillStyle = '#15803d';
       c.fillRect(0, 0, w, h);
@@ -354,53 +322,9 @@ export function build(ctx) {
   }
 
   // ============================================================================
-  // 2. LG RAINFOREST (y = 0.0): DIGITAL PROMO TOTEM, ARAPAIMA AQUARIUM LECTERN &
-  //    RISING BUBBLES, FISH & CO. NAUTICAL ACCENTS, LG BANDED FLOOR RUNNER
+  // 2. LG RAINFOREST (y = 0.0): ARAPAIMA AQUARIUM LECTERN & RISING BUBBLES
+  //    (Duplicate LG promo totem, Fish & Co. lifebuoy & LG runner removed — zone-newwing-lg-g owns them)
   // ============================================================================
-
-  // 2A. Freestanding Mirrored-Stainless LG Digital Promo Totem (video 01:39:03)
-  {
-    const totemTex = makeCanvasTex(THREE, 256, 512, (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#0f172a');
-      g.addColorStop(0.5, '#1e3a8a');
-      g.addColorStop(1, '#0c4a6e');
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#facc15';
-      c.fillRect(20, 32, w - 40, 46);
-      c.font = '900 20px "Inter", sans-serif';
-      c.fillStyle = '#0f172a';
-      c.textAlign = 'center';
-      c.fillText('1 UTAMA • LG', w * 0.5, 62);
-      c.font = '900 32px "Montserrat", sans-serif';
-      c.fillStyle = '#ffffff';
-      c.fillText('SHOP &', w * 0.5, 170);
-      c.fillText('UNBOX', w * 0.5, 212);
-      c.fillStyle = '#38bdf8';
-      c.fillText('SURPRISE', w * 0.5, 256);
-      c.font = '600 15px "Inter", sans-serif';
-      c.fillStyle = '#e2e8f0';
-      c.fillText('RAINFOREST • HIGHSTREET', w * 0.5, 320);
-      c.fillText('EARN UPOINTS WITH 1PAY', w * 0.5, 348);
-      c.fillStyle = '#22c55e';
-      c.fillRect(46, 396, w - 92, 42);
-      c.font = '800 16px "Inter", sans-serif';
-      c.fillStyle = '#ffffff';
-      c.fillText('DIRECTORY  •  MAP', w * 0.5, 422);
-    });
-    totemScreenMat = new THREE.MeshBasicMaterial({ map: totemTex });
-    const totemBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.84, 2.24, 0.20),
-      [brushedSteelMat, brushedSteelMat, brushedSteelMat, brushedSteelMat, totemScreenMat, totemScreenMat]
-    );
-    totemBody.position.set(29.0, LG_Y + 1.18, 15.8);
-    totemBody.rotation.y = Math.PI * 0.5;
-    const totemBase = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.10, 0.44), darkCharcoalMat);
-    totemBase.position.set(29.0, LG_Y + 0.05, 15.8);
-    totemBase.rotation.y = Math.PI * 0.5;
-    group.add(totemBody, totemBase);
-  }
 
   // 2B. LG Giant Arapaima Aquarium Species Lectern & Animated Rising Micro-Bubbles (x=46.5, z=-4.5)
   {
@@ -457,52 +381,9 @@ export function build(ctx) {
     }
   }
 
-  // 2C. LG350 Fish & Co. 3D Nautical Lifebuoy & Ship Lantern Sconces (x=30.5, z=22.9, video 01:39:03)
-  {
-    const buoyGroup = new THREE.Group();
-    buoyGroup.position.set(26.4, LG_Y + 2.45, 22.82);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.09, 10, 20), orangeBuoyMat);
-    buoyGroup.add(ring);
-    const bandGeo = new THREE.BoxGeometry(0.11, 0.20, 0.20);
-    for (let b = 0; b < 4; b++) {
-      const a = (b / 4) * Math.PI * 2;
-      const band = new THREE.Mesh(bandGeo, whiteBuoyMat);
-      band.position.set(Math.cos(a) * 0.34, Math.sin(a) * 0.34, 0);
-      band.rotation.z = a;
-      buoyGroup.add(band);
-    }
-    group.add(buoyGroup);
-  }
-
-  // 2D. LG New Wing Matte Banded Concourse Floor Runner Strip (video 01:39:03)
-  {
-    const runnerTex = makeCanvasTex(THREE, 256, 128, (c, w, h) => {
-      c.fillStyle = '#e2e2e0';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#4b5056';
-      c.fillRect(0, 12, w, 14);
-      c.fillRect(0, h - 26, w, 14);
-      c.fillStyle = '#9ca3af';
-      c.fillRect(0, 34, w, 60);
-      c.fillStyle = '#d4d6d8';
-      for (let x = 0; x < w; x += 32) {
-        c.fillRect(x, 34, 14, 60);
-      }
-    });
-    runnerTex.wrapS = runnerTex.wrapT = THREE.RepeatWrapping;
-    runnerTex.repeat.set(14, 1);
-    const runner = new THREE.Mesh(
-      new THREE.PlaneGeometry(40.0, 2.2),
-      new THREE.MeshStandardMaterial({ map: runnerTex, roughness: 0.72, metalness: 0.04 })
-    );
-    runner.rotation.x = -Math.PI / 2;
-    runner.position.set(35.5, LG_Y + 0.016, 14.2);
-    group.add(runner);
-  }
-
   // ============================================================================
-  // 3. 1F RAINFOREST (y = 12.0): WALL PLAQUE, PLANTER BENCHES, BURGUNDY WING SIGN,
-  //    STARBUCKS WAVE-SLAT CANOPY & NANDO'S PATIO RAIL (video 00:51:39–01:16:21)
+  // 3. 1F RAINFOREST (y = 12.0): WALL PLAQUE, PLANTER BENCHES & STARBUCKS CANOPY
+  //    (Duplicate Fish & Co. buoy, LG runner & 1F hanging sign removed)
   // ============================================================================
 
   // 3A. "1st Floor Rainforest" Dark-Brown Architectural Wall Plaque (video 00:51:51)
@@ -519,7 +400,7 @@ export function build(ctx) {
       c.font = '500 24px "Inter", sans-serif';
       c.fillStyle = '#e5ddd2';
       c.fillText('Rainforest', 24, 90);
-    });
+    }, 'rf-1f-plaque');
     const plaque = new THREE.Mesh(
       new THREE.BoxGeometry(1.18, 0.56, 0.05),
       [darkWalnutMat, darkWalnutMat, darkWalnutMat, darkWalnutMat, new THREE.MeshBasicMaterial({ map: plaqueTex }), darkWalnutMat]
@@ -529,49 +410,13 @@ export function build(ctx) {
     group.add(plaque);
   }
 
-  // 3B. 1F Rainforest -> Highstreet Burgundy Hanging Wing Directional Sign (video 01:16:21)
-  {
-    const dirTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
-      c.fillStyle = '#881337';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#581c2c';
-      c.fillRect(0, 0, 124, h);
-      c.font = '900 32px "Inter", sans-serif';
-      c.fillStyle = '#ffffff';
-      c.textAlign = 'center';
-      c.fillText('1F', 62, 56);
-      c.font = '700 14px "Inter", sans-serif';
-      c.fillStyle = '#fda4af';
-      c.fillText('RAINFOREST', 62, 86);
-      c.font = '700 22px "Inter", sans-serif';
-      c.textAlign = 'left';
-      c.fillStyle = '#ffffff';
-      c.fillText('← PROMENADE   |   HIGHSTREET & OVAL →', 144, 52);
-      c.font = '600 16px "Inter", sans-serif';
-      c.fillStyle = '#fecdd3';
-      c.fillText('RESTROOMS  •  LIFT LOBBY  •  THE OVAL', 144, 88);
-    });
-    const signBox = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.68, 0.09),
-      [burgundyMat, burgundyMat, burgundyMat, burgundyMat, new THREE.MeshBasicMaterial({ map: dirTex }), new THREE.MeshBasicMaterial({ map: dirTex })]
-    );
-    signBox.position.set(18.6, F1_Y + 4.35, 0.0);
-    signBox.rotation.y = Math.PI * 0.5;
-    const rodGeo = new THREE.CylinderGeometry(0.016, 0.016, 1.35, 6);
-    for (const rz of [-1.2, 1.2]) {
-      const rod = new THREE.Mesh(rodGeo, brushedSteelMat);
-      rod.position.set(18.6, F1_Y + 5.28, rz);
-      group.add(rod);
-    }
-    group.add(signBox);
-  }
-
-  // 3C. 1F Rainforest Low White-and-Wood Rectangular Concourse Planter Benches (video 00:51:39, 01:16:09)
+  // 3C. 1F Rainforest Low White-and-Wood Rectangular Concourse Planter Benches (broad-leaf foliage cards)
   {
     const benchBaseGeo = new THREE.BoxGeometry(2.6, 0.44, 0.96);
     const benchSeatGeo = new THREE.BoxGeometry(1.75, 0.06, 0.98);
     const planterBoxGeo = new THREE.BoxGeometry(0.84, 0.52, 0.96);
-    const ficusCrownGeo = new THREE.DodecahedronGeometry(0.46, 1);
+    const leafBladeGeo = new THREE.PlaneGeometry(0.32, 0.68);
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#226b38', roughness: 0.68, side: THREE.DoubleSide });
     const ficusTrunkGeo = new THREE.CylinderGeometry(0.04, 0.055, 0.95, 7);
 
     for (const [bx, bz] of [[21.8, 15.6], [28.4, 15.6]]) {
@@ -583,9 +428,14 @@ export function build(ctx) {
       planter.position.set(bx + 0.88, F1_Y + 0.26, bz);
       const trunk = new THREE.Mesh(ficusTrunkGeo, warmWoodSlatMat);
       trunk.position.set(bx + 0.88, F1_Y + 0.96, bz);
-      const crown = new THREE.Mesh(ficusCrownGeo, foliageGreenMat);
-      crown.position.set(bx + 0.88, F1_Y + 1.56, bz);
-      group.add(base, seat, planter, trunk, crown);
+      group.add(base, seat, planter, trunk);
+      for (let li = 0; li < 6; li++) {
+        const ang = (li / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(leafBladeGeo, leafMat);
+        leaf.position.set(bx + 0.88 + Math.cos(ang) * 0.18, F1_Y + 1.48 + (li % 2) * 0.14, bz + Math.sin(ang) * 0.18);
+        leaf.rotation.set(0.35, ang, 0.18);
+        group.add(leaf);
+      }
     }
   }
 
@@ -607,28 +457,8 @@ export function build(ctx) {
   //    WOOD-SLAT LED COLUMNS & ESCALATOR GLASS-CURTAIN MULLIONS
   // ============================================================================
 
-  // 4A. 2F Rainforest Bridge-Edge "FOOD DISTRICT" Matte Black Fascia + Red/White Chevron Window Panel (bridge_05.jpg!)
-  // Placed at x = 28.5..33.8, z = 12.92 — strictly outside the 2F Suspension Bridge clearance (x = 34.2..41.8)!
+  // 4A. 2F Rainforest Suspension Bridge Portal Jambs (duplicate FOOD DISTRICT fascia removed for 2F-07 cleanliness)
   {
-    const fdBridgeTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
-      c.fillStyle = '#111216';
-      c.fillRect(0, 0, w, h);
-      c.font = '800 54px "Montserrat", "Inter", sans-serif';
-      c.fillStyle = '#ffffff';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText('FOOD DISTRICT', w * 0.5, h * 0.52);
-    });
-    const fdFascia = new THREE.Mesh(
-      new THREE.BoxGeometry(5.6, 0.78, 0.18),
-      [
-        darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat,
-        darkCharcoalMat, new THREE.MeshBasicMaterial({ map: fdBridgeTex })
-      ]
-    );
-    fdFascia.position.set(30.6, F2_Y + 3.45, 13.05);
-    group.add(fdFascia);
-
     // Dark-charcoal perforated lattice bridge portal jambs flanking bridge entries at z = ±13.0 (bridge_05.jpg!)
     const jambGeo = new THREE.BoxGeometry(0.46, 3.6, 0.24);
     for (const sz of [-13.05, 13.05]) {
@@ -733,24 +563,7 @@ export function build(ctx) {
     }
   }
 
-  // 4E. Rainforest East Escalator Dark-Teal Steel-Mullion Glass Curtain Frame (x=57.5..68.0, z=±15.35, video 00:03:24)
-  {
-    const mullionGeo = new THREE.BoxGeometry(0.12, 18.0, 0.12);
-    const transomGeo = new THREE.BoxGeometry(10.6, 0.10, 0.12);
-    for (const sz of [-15.35, 15.35]) {
-      for (let i = 0; i <= 5; i++) {
-        const mx = 57.5 + i * 2.1;
-        const mul = new THREE.Mesh(mullionGeo, darkTealSteelMat);
-        mul.position.set(mx, GF_Y + 9.0, sz);
-        group.add(mul);
-      }
-      for (const ty of [GF_Y + 3.0, F1_Y, F1_Y + 3.0, F2_Y, F2_Y + 3.0, F3_Y]) {
-        const tr = new THREE.Mesh(transomGeo, darkTealSteelMat);
-        tr.position.set(62.75, ty, sz);
-        group.add(tr);
-      }
-    }
-  }
+  // (Removed 18m tall teal steel-mullion curtain frame that sliced across G-07 walkway sightline)
 
   // ============================================================================
   // 5. 3F RAINFOREST (y = 24.0): CANOPY ECO-WALKWAY TEAK BENCHES & BOTANICAL SIGNAGE

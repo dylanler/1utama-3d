@@ -267,18 +267,6 @@ export const kioskPatches = [
 
 export const extraKiosks = [
   {
-    id: 'k-gokugoku-gf',
-    lot: 'GK101B',
-    name: 'GOKUGOKU',
-    sub: 'Watermelon Soda & Fresh Fruit Juice Bar • Opposite Nadeje',
-    floor: 1,
-    x: -37.0,
-    z: 12.2,
-    color: '#d4d925',
-    accent: '#15803d',
-    kind: 'cafe'
-  },
-  {
     id: 'k-famous-amos-gf',
     lot: 'GK105',
     name: 'FAMOUS AMOS',
@@ -289,34 +277,9 @@ export const extraKiosks = [
     color: '#d97c36',
     accent: '#581c87',
     kind: 'bakery'
-  },
-  {
-    id: 'k-coconut-shake-lg',
-    lot: 'LGK106',
-    name: 'MR. COCONUT SHAKE',
-    sub: 'Fresh Blended Coconut Shake • Next to Bungkus Kaw Kaw',
-    floor: 0,
-    x: -80.5,
-    z: 2.5,
-    color: '#f8fafc',
-    accent: '#22c55e',
-    kind: 'cafe'
   }
 ];
 
-export const extraFacilities = [
-  {
-    id: 'fac-ow-gf-water-police',
-    facilityType: 'service-plaque',
-    zoneColor: '#b85d38',
-    name: 'WATER REFILL STATION & AUXILIARY POLICE',
-    subtitle: 'Old Wing GF East Corridor • Free Filtered Water & Mall Security',
-    lot: 'G1-SVC',
-    floor: 1,
-    wing: 'Old Wing',
-    x: -48.5,
-    z: -20.6,
-    width: 2.4,
-    side: 'N'
-  }
-];
+// Removed fac-ow-gf-water-police (G1-SVC) from MALL_FACILITIES to eliminate the G116<->G1-SVC
+// overlap pillar inside Haidilao (represented cleanly by the flush wall plaque in sys-signage-wayfinding.js).
+export const extraFacilities = [];

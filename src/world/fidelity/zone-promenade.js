@@ -7,65 +7,15 @@
 // railing standoffs, and hero storefront/kiosk 3D architectural features.
 // ============================================================================
 
-function makeCanvasTexture(THREE, w, h, drawFn) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 
-function makePromenadeSignTexture(THREE, { badge, leftText, centerText, rightText, bg = '#486284', pill = '#2f4563' }) {
-  return makeCanvasTexture(THREE, 512, 128, (ctx, w, h) => {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
-
-    // Left Promenade level badge pill
-    ctx.fillStyle = pill;
-    ctx.beginPath();
-    ctx.roundRect(14, 16, 118, h - 32, 12);
-    ctx.fill();
-    ctx.fillStyle = '#93c5fd';
-    ctx.font = '700 16px "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('PROMENADE', 73, 44);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 32px "Montserrat", "Inter", sans-serif';
-    ctx.fillText(badge, 73, 82);
-
-    // Right directional pill container
-    ctx.fillStyle = pill;
-    ctx.beginPath();
-    ctx.roundRect(144, 16, w - 158, h - 32, 12);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 20px "Inter", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(leftText, 160, 44);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '600 18px "Inter", sans-serif';
-    ctx.fillText(centerText, 160, 82);
-
-    if (rightText) {
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 19px "Inter", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(rightText, w - 26, 64);
-    }
-  });
+let _promTexSeq = 0;
+function makeCanvasTexture(THREE, w, h, drawFn, key) {
+  return createFidelityCanvasTexture(THREE, key || `prom-${w}x${h}-${++_promTexSeq}`, w, h, drawFn);
 }
 
 function makeBladeTexture(THREE, { bg, fg, accent, line1, line2, vertical = false }) {
+  const key = `prom-blade-${bg}-${fg}-${line1 || ''}-${line2 || ''}-${vertical ? 'v' : 'h'}`;
   return makeCanvasTexture(THREE, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
@@ -93,7 +43,7 @@ function makeBladeTexture(THREE, { bg, fg, accent, line1, line2, vertical = fals
         ctx.fillText(line2, w * 0.5, h * 0.72);
       }
     }
-  });
+  }, key);
 }
 
 export function build(ctx) {
@@ -119,7 +69,7 @@ export function build(ctx) {
     roughness: 0.12,
     metalness: 0.08
   });
-  const slateBlueRingMat = new THREE.MeshStandardMaterial({ color: '#7e87a8', roughness: 0.46, metalness: 0.08 });
+  const slateBlueRingMat = new THREE.MeshStandardMaterial({ color: '#4c525c', roughness: 0.46, metalness: 0.08 });
   const roseCollarMat = new THREE.MeshStandardMaterial({ color: '#c97b8e', roughness: 0.44, metalness: 0.06 });
   const warmOakMat = new THREE.MeshStandardMaterial({ color: '#a87c4f', roughness: 0.55, metalness: 0.05 });
   const darkWalnutMat = new THREE.MeshStandardMaterial({ color: '#4a3220', roughness: 0.58, metalness: 0.05 });
@@ -148,21 +98,11 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 1. 2F PROMENADE SKYLIGHT VOID, CLERESTORY & LOUVERED STOREFRONT SOFFITS
-  //    Verified in 2f_02.jpg, 2f_05.jpg, 2f_07.jpg, 2f_09.jpg, 2f_12.jpg
+  // 1. 2F PROMENADE SKYLIGHT CLERESTORY & LOUVERED STOREFRONT SOFFITS
+  //    (Transverse ceiling cross-beams removed to prevent piercing signs/columns)
   // ==========================================================================
   {
     const ceilY = 23.38;
-    // Transverse white plaster architectural beams across the 2F Promenade skylight bay
-    const beamGeo = new THREE.BoxGeometry(1.15, 0.56, 10.6);
-    const downlightGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 10);
-    for (const bx of [-24.5, -18.0, -11.5, -5.0, 1.5, 8.0]) {
-      addMesh(beamGeo, whitePlasterMat, bx, ceilY, 0);
-      // Warm circular recessed downlights under each transverse beam
-      for (const bz of [-3.4, 0, 3.4]) {
-        addMesh(downlightGeo, warmLedMat, bx, ceilY - 0.29, bz);
-      }
-    }
 
     // Overhead daylight skylight glass panels + dark clerestory mullions above 2F Promenade void
     const skylightPaneGeo = new THREE.BoxGeometry(5.2, 0.08, 7.6);
@@ -232,42 +172,8 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 3. SCULPTED FLUTED COLUMN RIBS & COLLAR RINGS (GF, 1F, 2F)
-  //    Matches columns at x: [-21.2, -7.5, 5.5], z: [-4.1, 4.1]
-  // ==========================================================================
-  {
-    const ribGeo = new THREE.BoxGeometry(0.036, 4.95, 0.036);
-    const collarGeo = new THREE.TorusGeometry(0.45, 0.035, 8, 20);
-    const roseBandGeo = new THREE.CylinderGeometry(0.448, 0.448, 0.36, 18);
-
-    for (const fIdx of [1, 2, 3]) {
-      const y = fIdx * 6.0;
-      for (const px of [-21.2, -7.5, 5.5]) {
-        for (const pz of [-4.1, 4.1]) {
-          // 12 vertical fluting ribs wrapping the column shaft
-          for (let r = 0; r < 12; r++) {
-            const ang = (r / 12) * Math.PI * 2;
-            const rx = px + Math.cos(ang) * 0.425;
-            const rz = pz + Math.sin(ang) * 0.425;
-            addMesh(ribGeo, whitePlasterMat, rx, y + 2.75, rz, 0, -ang, 0);
-          }
-          // Dark metal ceiling ring + brushed chrome band transition rings
-          addMesh(collarGeo, matteBlackMat, px, y + 5.26, pz, Math.PI / 2, 0, 0);
-          addMesh(collarGeo, chromeMat, px, y + 1.28, pz, Math.PI / 2, 0, 0);
-          addMesh(collarGeo, chromeMat, px, y + 0.06, pz, Math.PI / 2, 0, 0);
-
-          // 1F Promenade dusty-rose ribbed collar accent (seg-05 verified!)
-          if (fIdx === 2) {
-            addMesh(roseBandGeo, roseCollarMat, px, y + 1.06, pz);
-          }
-        }
-      }
-    }
-  }
-
-  // ==========================================================================
   // 4. LG PROMENADE SIGNATURE CEILING SCULPTED RINGS + GLOBE PENDANTS & RUNNER
-  //    Verified 01:39:03–01:40:15 (slate-blue circular rings + white globes!)
+  //    (Chunky column rib fins & duplicate hanging signs removed; inlays at y+0.010)
   // ==========================================================================
   {
     const outerRingGeo = new THREE.TorusGeometry(2.15, 0.22, 10, 28);
@@ -288,7 +194,7 @@ export function build(ctx) {
       }
     }
 
-    // Flush LG geometric banded central floor runner (clear of escalator x:-16.5..-6.5)
+    // Flush LG geometric banded central floor runner (strictly y + 0.010, below Reflector +0.022)
     const runnerTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => {
       c.fillStyle = '#e2e2e0';
       c.fillRect(0, 0, w, h);
@@ -302,18 +208,17 @@ export function build(ctx) {
       for (let x = 0; x < w; x += 64) {
         c.fillRect(x, 76, 58, h - 152);
       }
-    });
+    }, 'promenade-lg-runner');
     runnerTex.wrapS = THREE.RepeatWrapping;
     runnerTex.wrapT = THREE.ClampToEdgeWrapping;
     runnerTex.repeat.set(4, 1);
     const runnerMat = new THREE.MeshStandardMaterial({ map: runnerTex, roughness: 0.42, metalness: 0.06 });
-    addMesh(new THREE.PlaneGeometry(8.5, 3.2), runnerMat, -22.8, 0.016, 0, -Math.PI / 2, 0, 0);
-    addMesh(new THREE.PlaneGeometry(14.0, 3.2), runnerMat, 3.0, 0.016, 0, -Math.PI / 2, 0, 0);
+    addMesh(new THREE.PlaneGeometry(8.5, 3.2), runnerMat, -22.8, 0.010, 0, -Math.PI / 2, 0, 0);
+    addMesh(new THREE.PlaneGeometry(14.0, 3.2), runnerMat, 3.0, 0.010, 0, -Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
-  // 5. GF PROMENADE RETRO TERRACOTTA DIAMOND LOZENGE FLOOR INLAYS
-  //    Verified 01:40:51–01:43:03 (#9b6d5a diamonds framed by #a6a090 borders)
+  // 5. GF PROMENADE RETRO TERRACOTTA DIAMOND LOZENGE FLOOR INLAYS (y + 0.010)
   // ==========================================================================
   {
     const gfFloorTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => {
@@ -330,79 +235,13 @@ export function build(ctx) {
       c.strokeStyle = '#d6cfc2';
       c.lineWidth = 6;
       c.stroke();
-    });
+    }, 'promenade-gf-terracotta');
     gfFloorTex.wrapS = THREE.RepeatWrapping;
     gfFloorTex.wrapT = THREE.RepeatWrapping;
     gfFloorTex.repeat.set(3, 2);
     const gfFloorMat = new THREE.MeshStandardMaterial({ map: gfFloorTex, roughness: 0.32, metalness: 0.08 });
-    addMesh(new THREE.PlaneGeometry(8.2, 4.4), gfFloorMat, -22.8, 6.016, 0, -Math.PI / 2, 0, 0);
-    addMesh(new THREE.PlaneGeometry(13.5, 4.4), gfFloorMat, 3.2, 6.016, 0, -Math.PI / 2, 0, 0);
-  }
-
-  // ==========================================================================
-  // 6. AUTHENTIC SLATE-BLUE PROMENADE HANGING DIRECTIONAL SIGNS (LG, GF, 1F, 2F)
-  //    Verified 00:05:12, 00:06:48, 00:53:15, 01:40:51, 01:55:27
-  // ==========================================================================
-  {
-    const signConfigs = [
-      {
-        x: -20.0, y: 4.55, ceilY: 5.35, z: 0,
-        badge: 'LG', bg: '#3e587c', pill: '#293e5c',
-        leftText: '← OLD WING • AEON', centerText: '↑ SEALANTIS DIVE', rightText: 'RAINFOREST →'
-      },
-      {
-        x: 3.0, y: 4.55, ceilY: 5.35, z: 0,
-        badge: 'LG', bg: '#3e587c', pill: '#293e5c',
-        leftText: '← WOK HEY • BEE CHENG HIANG', centerText: '↑ ESCALATOR TO GF', rightText: 'HIGHSTREET →'
-      },
-      {
-        x: -20.5, y: 10.55, ceilY: 11.35, z: 0,
-        badge: 'G', bg: '#2a4d82', pill: '#1d365e',
-        leftText: '← CENTRE COURT • UNIQLO', centerText: '↑ ONE WORLD • MRT', rightText: 'RAINFOREST →'
-      },
-      {
-        x: 3.0, y: 10.55, ceilY: 11.35, z: 0,
-        badge: 'G', bg: '#2a4d82', pill: '#1d365e',
-        leftText: '← PUTIEN • LAVENDER', centerText: '↑ TAI ER • ROYCE’', rightText: 'LUXE G • OVAL →'
-      },
-      {
-        x: -19.5, y: 16.55, ceilY: 17.35, z: 0,
-        badge: '1F', bg: '#506a87', pill: '#364b63',
-        leftText: '← CENTRE COURT • CU', centerText: '↑ TOILET • ESCALATOR', rightText: 'HIGHSTREET →'
-      },
-      {
-        x: -19.5, y: 22.45, ceilY: 23.35, z: 0,
-        badge: '2F', bg: '#546b87', pill: '#384c66',
-        leftText: '← 1 UTAMA E • PJPAC', centerText: '↑ TOILET • CHIZU', rightText: 'FOOD DISTRICT →'
-      },
-      {
-        x: 8.2, y: 22.45, ceilY: 23.35, z: 0,
-        badge: '2F', bg: '#546b87', pill: '#384c66',
-        leftText: '← SAMSUNG • RES|TOE|RUN', centerText: '↑ CELEBRITY FITNESS', rightText: 'RAINBOW BRIDGE →'
-      }
-    ];
-
-    const signGeo = new THREE.BoxGeometry(0.12, 0.72, 3.25);
-    for (const cfg of signConfigs) {
-      const tex = makePromenadeSignTexture(THREE, cfg);
-      const faceMat = new THREE.MeshStandardMaterial({
-        map: tex,
-        emissive: '#ffffff',
-        emissiveMap: tex,
-        emissiveIntensity: 0.32,
-        roughness: 0.35
-      });
-      const mats = [faceMat, faceMat, matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat];
-      const board = new THREE.Mesh(signGeo, mats);
-      board.position.set(cfg.x, cfg.y, cfg.z);
-      board.castShadow = false;
-      group.add(board);
-
-      const rodH = Math.max(0.25, cfg.ceilY - (cfg.y + 0.36));
-      const rodGeo = new THREE.CylinderGeometry(0.022, 0.022, rodH, 6);
-      addMesh(rodGeo, chromeMat, cfg.x, cfg.y + 0.36 + rodH * 0.5, cfg.z - 1.2);
-      addMesh(rodGeo, chromeMat, cfg.x, cfg.y + 0.36 + rodH * 0.5, cfg.z + 1.2);
-    }
+    addMesh(new THREE.PlaneGeometry(8.2, 4.4), gfFloorMat, -22.8, 6.010, 0, -Math.PI / 2, 0, 0);
+    addMesh(new THREE.PlaneGeometry(13.5, 4.4), gfFloorMat, 3.2, 6.010, 0, -Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
@@ -656,11 +495,9 @@ export function build(ctx) {
     group.add(disc);
   }
 
-  // 8N. Celebrity Fitness (S216A, North x=+6.46, z=-9.55) — Intersecting glowing purple LED bars! (2f_02.jpg)
+  // 8N. Celebrity Fitness (S216A, North x=+6.46, z=-9.55) — sleek purple fascia LED bar
   {
     addMesh(new THREE.BoxGeometry(9.0, 0.12, 0.18), purpleGlowMat, 6.46, 21.82, -9.52);
-    addMesh(new THREE.BoxGeometry(3.6, 0.08, 0.08), purpleGlowMat, 6.46, 22.95, -8.35, 0, 0.42, 0);
-    addMesh(new THREE.BoxGeometry(3.6, 0.08, 0.08), coolLedMat, 6.46, 22.95, -8.35, 0, -0.42, 0);
   }
 
   // 8O. Lung Ngen Claypot Coffee (k-lung-ngen at x=-1.5, y=18.0, z=6.2) — Overhead black steel gantry + lantern (2f_05.jpg!)

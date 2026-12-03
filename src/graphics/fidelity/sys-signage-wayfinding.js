@@ -3,23 +3,10 @@
 // Photo-matched to 2025 1 Utama Shopping Centre walkthrough (all textures <= 512px)
 // ============================================================================
 import * as THREE from 'three';
-
-const _texCache = new Map();
+import { createFidelityCanvasTexture } from './index.js';
 
 function cachedCanvasTex(key, w, h, drawFn, opts = {}) {
-  if (_texCache.has(key)) return _texCache.get(key);
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  if (opts.wrapS) tex.wrapS = opts.wrapS;
-  if (opts.wrapT) tex.wrapT = opts.wrapT;
-  _texCache.set(key, tex);
-  return tex;
+  return createFidelityCanvasTexture(THREE, `sig:${key}`, w, h, drawFn, opts);
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -899,5 +886,95 @@ export function createWallPlaqueTexture(variant) {
       ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText('IT\'S ALL IN ONE • WINDLAB • FLOWRIDER • 1PAY', w / 2, 88, w - 28);
     }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 9. 1F HIGHSTREET SLOPED TOUCHSCREEN LECTERN & CORRIDOR FIRE HOSE CABINET
+// ---------------------------------------------------------------------------
+export function createHighstreetLecternTexture() {
+  return cachedCanvasTex('hs-lectern-ui', 256, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#b06275';
+    ctx.fillRect(0, 0, w, 46);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 17px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('1F HIGHSTREET DIRECTORY', w / 2, 24, w - 16);
+
+    // Stylized interactive floorplan schematic
+    ctx.fillStyle = '#172033';
+    ctx.fillRect(14, 58, w - 28, 114);
+    ctx.strokeStyle = '#e2c48c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(24, 72, w - 48, 86);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(w * 0.5, 115, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('YOU ARE HERE • HIGHSTREET', w / 2, 144);
+
+    // Quick-tap pills
+    const pills = ['STORES', 'DINING', 'RESTROOMS', 'PARKING'];
+    pills.forEach((lbl, idx) => {
+      const px = 14 + (idx % 2) * 116;
+      const py = 184 + Math.floor(idx / 2) * 32;
+      ctx.fillStyle = idx === 0 ? '#b06275' : '#334155';
+      roundRect(ctx, px, py, 108, 24, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(lbl, px + 54, py + 12);
+    });
+  });
+}
+
+export function createFireHoseReelTexture() {
+  return cachedCanvasTex('corridor-fhr', 128, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#f3f4f6';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#9ca3af';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+
+    // Signature Malaysian crimson Fire Hose Reel header band
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(10, 12, w - 20, 48);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 15px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('FIRE HOSE', w / 2, 28);
+    ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('REEL', w / 2, 46);
+
+    // Recessed door seam + red circular reel icon
+    ctx.strokeStyle = '#d1d5db';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(12, 70, w - 24, h - 84);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(w / 2, 146, 26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(w / 2, 146, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Recessed chrome handle slot
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(w - 24, 134, 6, 28);
+    ctx.fillStyle = '#991b1b';
+    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('BOMBA • KEEP CLEAR', w / 2, h - 24);
   });
 }

@@ -114,7 +114,8 @@ export function createAtriumPMREM(renderer) {
 
 /**
  * 0B. PS5 / UE5 Anisotropic Wet-Polished Marble Real-Time Planar Reflector Shader
- * 7-tap vertical anisotropic reflection elongation + Schlick Fresnel grazing + marble vein roughness modulation!
+ * Anisotropic vertical reflection elongation + crisp Schlick Fresnel grazing + marble tile polish variation!
+ * Supports both direct hardware-MSAA ACES rendering (High 60 FPS) and linear-HDR EffectComposer (Cinematic Ultra).
  */
 export const MarbleReflectorShader = {
   name: 'MarbleReflectorShader',
@@ -122,7 +123,7 @@ export const MarbleReflectorShader = {
     color: { value: null },
     tDiffuse: { value: null },
     textureMatrix: { value: null },
-    uOpacity: { value: 0.36 }
+    uOpacity: { value: 0.44 }
   },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix;
@@ -147,45 +148,50 @@ export const MarbleReflectorShader = {
     void main() {
       vec2 proj = vUv.xy / max(vUv.w, 0.0001);
 
+      // Architectural 1.2m marble slab seam masking & per-tile micro-tilt variation (computed BEFORE sampling!)
+      vec2 tileId = floor(vWorldPos.xz * 0.82);
+      vec2 tileF = fract(vWorldPos.xz * 0.82);
+      float tileHash = fract(sin(dot(tileId, vec2(127.1, 311.7))) * 43758.5453);
+      float tileTilt = (tileHash - 0.5) * 0.0018;
+
       // Subtle stone micro-undulation & marble polish variation (breaks up flat mirror CG look!)
       float polishVar = fbm(vWorldPos.xz * 0.28);
-      vec2 distort = (vec2(noise2D(vWorldPos.xz * 1.4), noise2D(vWorldPos.xz * 1.4 + 19.3)) - 0.5) * 0.0022;
-      proj += distort;
+      vec2 distort = (vec2(noise2D(vWorldPos.xz * 1.4), noise2D(vWorldPos.xz * 1.4 + 19.3)) - 0.5) * 0.0018;
+      proj = clamp(proj + distort + vec2(tileTilt, -tileTilt * 0.75), 0.002, 0.998);
 
-      // 7-tap crisp anisotropic vertically-streaked polished marble reflection!
-      float bx = 0.0010 * (0.75 + 0.45 * polishVar);
-      float by = 0.0024 * (0.75 + 0.45 * polishVar);
-      vec3 refl = texture2D(tDiffuse, proj).rgb * 0.34;
-      refl += texture2D(tDiffuse, proj + vec2(0.0,  by)).rgb * 0.16;
-      refl += texture2D(tDiffuse, proj + vec2(0.0, -by)).rgb * 0.16;
-      refl += texture2D(tDiffuse, proj + vec2( bx,  by * 0.5)).rgb * 0.085;
-      refl += texture2D(tDiffuse, proj + vec2(-bx,  by * 0.5)).rgb * 0.085;
-      refl += texture2D(tDiffuse, proj + vec2( bx, -by * 0.5)).rgb * 0.085;
-      refl += texture2D(tDiffuse, proj + vec2(-bx, -by * 0.5)).rgb * 0.085;
+      // Fast 5-tap crisp anisotropic vertically-streaked polished marble reflection (29% lighter fragment pass!)
+      float bx = 0.0009 * (0.75 + 0.40 * polishVar);
+      float by = 0.0022 * (0.75 + 0.45 * polishVar);
+      vec3 refl = texture2D(tDiffuse, proj).rgb * 0.40;
+      refl += texture2D(tDiffuse, clamp(proj + vec2(0.0,  by), 0.002, 0.998)).rgb * 0.18;
+      refl += texture2D(tDiffuse, clamp(proj + vec2(0.0, -by), 0.002, 0.998)).rgb * 0.18;
+      refl += texture2D(tDiffuse, clamp(proj + vec2( bx,  by * 0.35), 0.002, 0.998)).rgb * 0.12;
+      refl += texture2D(tDiffuse, clamp(proj + vec2(-bx, -by * 0.35), 0.002, 0.998)).rgb * 0.12;
 
-      // Warm authentic 1 Utama Crema Marfil polished marble reflection (unified seamlessly across sunlit Oval & shaded concourses!)
-      float warmCap = max(refl.r, refl.g) * 0.90 + 0.012;
-      refl.b = min(refl.b, warmCap);
-      refl *= color * 1.26;
-      refl = refl / (vec3(1.0) + refl * 0.24);
+      // Relaxed blue-channel cap (0.98) so white Calacatta marble & 1UE daylight porcelain reflect crisp cool daylight + bright storefronts!
+      float coolCap = max(refl.r, refl.g) * 0.98 + 0.024;
+      refl.b = min(refl.b, coolCap);
+      refl *= mix(vec3(1.0), color, 0.55) * 1.24;
+      refl = refl / (vec3(1.0) + refl * 0.18);
 
-      // Subtle architectural 2m travertine slab seam masking & per-tile micro-roughness breakup (breaks up wet ice-rink look!)
-      vec2 tileId = floor(vWorldPos.xz * 0.5);
-      vec2 tileF = fract(vWorldPos.xz * 0.5);
-      float tileHash = fract(sin(dot(tileId, vec2(127.1, 311.7))) * 43758.5453);
-      float tileTilt = (tileHash - 0.5) * 0.0022;
-      proj += vec2(tileTilt, -tileTilt * 0.8);
-      float groutMask = smoothstep(0.008, 0.026, tileF.x) * smoothstep(0.008, 0.026, 1.0 - tileF.x)
-                      * smoothstep(0.008, 0.026, tileF.y) * smoothstep(0.008, 0.026, 1.0 - tileF.y);
+      float groutMask = smoothstep(0.006, 0.020, tileF.x) * smoothstep(0.006, 0.020, 1.0 - tileF.x)
+                      * smoothstep(0.006, 0.020, tileF.y) * smoothstep(0.006, 0.020, 1.0 - tileF.y);
 
-      // True Schlick Fresnel grazing curve with natural foot-traffic satin variation across marble slabs!
+      // Enhanced Schlick Fresnel grazing curve: crisp inlays underfoot, vivid mirror-marble sheen down the concourse!
       vec3 viewDir = normalize(cameraPosition - vWorldPos);
       float ndotv = max(viewDir.y, 0.0);
-      float fresnel = mix(0.32, 0.92, pow(1.0 - ndotv, 2.05));
-      float tilePolish = 0.78 + 0.28 * tileHash + 0.14 * polishVar;
+      float fresnel = mix(0.24, 0.98, pow(1.0 - ndotv, 2.30));
+      float tilePolish = 0.80 + 0.24 * tileHash + 0.14 * polishVar;
 
-      float alpha = clamp(uOpacity * fresnel * groutMask * tilePolish, 0.10, 0.54);
+      // Specular luminance lift so overhead skylights, Oval light pillars & glowing storefronts shimmer naturally across marble!
+      float reflLuma = dot(refl, vec3(0.2126, 0.7152, 0.0722));
+      float highlightLift = smoothstep(0.45, 1.35, reflLuma) * 0.16;
+
+      float alpha = clamp((uOpacity * fresnel + highlightLift * fresnel) * groutMask * tilePolish, 0.08, 0.62);
       gl_FragColor = vec4(refl, alpha);
+
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }
   `
 };
@@ -855,6 +861,7 @@ export function createWaterfallMaterial() {
 
 /**
  * 5. FlowRider 1 Utama E Perpetual Surf Wave Shader
+ * High-velocity 32 km/h sheet-wave stream filaments + bright curling aerated whitewater foam crests!
  */
 export function createFlowRiderWaveMaterial() {
   return new THREE.ShaderMaterial({
@@ -869,8 +876,9 @@ export function createFlowRiderWaveMaterial() {
       void main() {
         vUv = uv;
         vec3 p = position;
-        float crest = exp(-pow((uv.y - 0.68) * 5.5, 2.0)) * 0.18;
-        p.y += crest + sin(uv.x * 18.0 + uTime * 11.0) * 0.015;
+        float crest = exp(-pow((uv.y - 0.70) * 5.0, 2.0)) * 0.24;
+        float chop = sin(uv.x * 22.0 + uTime * 13.0) * 0.020 + cos(uv.y * 16.0 - uTime * 15.0) * 0.012;
+        p.y += crest + chop;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }
     `,
@@ -881,21 +889,48 @@ export function createFlowRiderWaveMaterial() {
       varying vec2 vUv;
 
       void main() {
-        float speed = 4.2 + uBoost * 2.5;
-        vec2 uvFlow = vec2(vUv.x * 8.0, vUv.y * 4.5 - uTime * speed);
+        float speed = 4.6 + uBoost * 2.8;
+        vec2 uvFlow = vec2(vUv.x * 8.5, vUv.y * 4.2 - uTime * speed);
         float sheet = fbm(uvFlow);
-        float fine = noise2D(vec2(vUv.x * 26.0, vUv.y * 12.0 - uTime * speed * 1.6));
+        float streaks = fbm(vec2(vUv.x * 18.0, vUv.y * 2.4 - uTime * speed * 1.45));
+        float bubbles = noise2D(vec2(vUv.x * 36.0, vUv.y * 16.0 - uTime * speed * 2.0));
 
-        vec3 vinylBlue = vec3(0.02, 0.36, 0.78);
-        vec3 turquoise = vec3(0.06, 0.76, 0.94);
-        vec3 spray = vec3(0.96, 0.99, 1.0);
+        vec3 vinylBlue = vec3(0.02, 0.34, 0.76);
+        vec3 turquoise = vec3(0.08, 0.80, 0.98);
+        vec3 brightAqua = vec3(0.45, 0.94, 1.0);
+        vec3 whiteFoam = vec3(1.06, 1.09, 1.12);
 
-        float crestFoam = exp(-pow((vUv.y - 0.72) * 5.2, 2.0));
-        float laneDivider = exp(-pow((vUv.x - 0.5) * 45.0, 2.0)) * 0.35;
+        // Curling aerated whitewater roller crest across upper wave lip + bottom jet-nozzle wash!
+        float crestWave = vUv.y - (0.72 + (sheet - 0.5) * 0.075);
+        float crestBand = exp(-pow(crestWave * 5.6, 2.0));
+        float curlFoam = smoothstep(0.26, 0.72, crestBand * 1.15 + bubbles * 0.34 * crestBand);
+        float upperBreak = smoothstep(0.68, 0.96, vUv.y) * (0.42 + 0.58 * bubbles);
+        float nozzleWash = exp(-vUv.y * 5.8) * (0.42 + 0.58 * bubbles);
+        float streamRibbons = smoothstep(0.58, 0.86, streaks) * 0.42;
+        float laneDivider = exp(-pow((vUv.x - 0.5) * 44.0, 2.0)) * 0.30;
 
-        vec3 col = mix(vinylBlue, turquoise, sheet);
-        col = mix(col, spray, clamp(fine * 0.45 + crestFoam * 0.80 + laneDivider, 0.0, 1.0));
+        vec3 col = mix(vinylBlue, turquoise, smoothstep(0.18, 0.82, sheet));
+        col = mix(col, brightAqua, clamp(streamRibbons + bubbles * 0.24, 0.0, 0.75));
+
+        float foamMask = clamp(
+          curlFoam * 0.95 +
+          upperBreak * 0.65 +
+          nozzleWash * 0.62 +
+          streamRibbons * 0.48 +
+          bubbles * 0.28 +
+          laneDivider,
+          0.0,
+          1.0
+        );
+        col = mix(col, whiteFoam, foamMask);
+
+        // Crisp overhead 1UE stadium-light specular sparkle on wet sheet wave!
+        float glint = smoothstep(0.80, 0.96, bubbles * sheet * 1.55) * (0.35 + 0.65 * crestBand);
+        col += vec3(0.32, 0.36, 0.40) * glint;
+
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   });

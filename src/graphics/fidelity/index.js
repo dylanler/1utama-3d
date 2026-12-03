@@ -61,3 +61,84 @@ export function getFidelityKioskSignPainter(kiosk) {
   }
   return null;
 }
+
+// ============================================================================
+// SHARED FIDELITY CANVAS TEXTURE CACHE (VRAM-capped <= 512x256 / 256x256)
+// Prevents duplicate textures across all fidelity modules and keeps boot fast.
+// ============================================================================
+const _fidelityTexCache = new Map();
+
+export function clampFidelityTexDims(w, h) {
+  let cw = Math.max(32, Math.round(w));
+  let ch = Math.max(32, Math.round(h));
+  if (cw === ch) {
+    if (cw > 256) {
+      cw = 256;
+      ch = 256;
+    }
+  } else if (cw > ch) {
+    if (cw > 512) {
+      ch = Math.max(32, Math.round((ch * 512) / cw));
+      cw = 512;
+    }
+    if (ch > 256) {
+      cw = Math.max(32, Math.round((cw * 256) / ch));
+      ch = 256;
+    }
+  } else {
+    // Portrait textures capped at 256x256 (or 128x256) to prevent tall 512px bloat
+    if (ch > 256) {
+      cw = Math.max(32, Math.round((cw * 256) / ch));
+      ch = 256;
+    }
+    if (cw > 256) {
+      ch = Math.max(32, Math.round((ch * 256) / cw));
+      cw = 256;
+    }
+  }
+  return [cw, ch];
+}
+
+export function createFidelityCanvasTexture(
+  THREE,
+  key,
+  w,
+  h,
+  drawFn,
+  { repeatX = 1, repeatY = 1, srgb = true, wrapS = null, wrapT = null } = {}
+) {
+  if (key && _fidelityTexCache.has(key)) {
+    return _fidelityTexCache.get(key);
+  }
+  const [cw, ch] = clampFidelityTexDims(w, h);
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  // Scale drawing coordinate space seamlessly so existing drawFn(ctx, w, h) logic works unchanged!
+  if (cw !== w || ch !== h) {
+    ctx.save();
+    ctx.scale(cw / w, ch / h);
+    drawFn(ctx, w, h);
+    ctx.restore();
+  } else {
+    drawFn(ctx, w, h);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 2;
+  if (wrapS) tex.wrapS = wrapS;
+  if (wrapT) tex.wrapT = wrapT;
+  if (repeatX !== 1 || repeatY !== 1) {
+    tex.wrapS = wrapS || THREE.RepeatWrapping;
+    tex.wrapT = wrapT || THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+  }
+  tex.needsUpdate = true;
+  if (key) _fidelityTexCache.set(key, tex);
+  return tex;
+}
+
+export function getFidelityTextureCacheSize() {
+  return _fidelityTexCache.size;
+}

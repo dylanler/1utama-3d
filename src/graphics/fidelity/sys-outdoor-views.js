@@ -1,80 +1,62 @@
 // ============================================================================
-// FIDELITY GRAPHICS MODULE: sys-outdoor-views
-// Photo-Matched Procedural Canvas Textures (<= 512px) for Outdoor Views,
-// Entrances, Exterior Facades, MRT Bandar Utama & Bandar Utama / KL Skyline
+// FIDELITY GRAPHICS MODULE: sys-outdoor-views (Cached, <= 512x256 / 256x256)
+// Photo-Matched Procedural Canvas Textures for:
+//  - MRT Bandar Utama Pintu B Station Diorama (LCD arrival board, wayfinding, wall art)
+//  - Iconic 1 Utama Exterior Architecture (ochre tower, AEON/Harvey Norman/UNIQLO stack,
+//    banded rotunda drum, cobblestone pavers, Old Wing / 1UE / New Wing cladding)
+//  - Lebuh Bandar Utama Precast Retaining Wall & Bandar Utama / KL Skyline Plaques
 // ============================================================================
 import * as THREE from 'three';
+import { createFidelityCanvasTexture } from './index.js';
 
-function makeCanvasTexture(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-  if (repeatX !== 1 || repeatY !== 1) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-  }
-  tex.anisotropy = 4;
-  return tex;
+function makeCanvasTexture(key, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
+  return createFidelityCanvasTexture(THREE, `out:${key}`, w, h, drawFn, {
+    srgb,
+    wrapS: repeatX !== 1 ? THREE.RepeatWrapping : undefined,
+    wrapT: repeatY !== 1 ? THREE.RepeatWrapping : undefined,
+    repeatX,
+    repeatY
+  });
 }
 
-// 1. Old Wing Mustard-Ochre Horizontally Striped Exterior Cladding (Verified 00:26:39, 01:41:45, 01:45:20)
+// 1. Old Wing Mustard-Ochre Horizontally Striped Exterior Cladding
 export function createOldWingExteriorCladdingTexture() {
   return makeCanvasTexture(
-    512,
-    512,
+    'ow-cladding',
+    256,
+    256,
     (ctx, w, h) => {
-      // Base matte mustard-ochre architectural cladding
       ctx.fillStyle = '#b69747';
       ctx.fillRect(0, 0, w, h);
-
-      // Authentic horizontal cream-yellow & muted warm-grey bands
       const bands = [
-        { y: 0, bh: 44, col: '#c4c8cc' },     // Corrugated metal parapet fascia
-        { y: 44, bh: 14, col: '#8c9096' },    // Shadow reveal
-        { y: 58, bh: 56, col: '#b59645' },    // Mustard-ochre
-        { y: 114, bh: 28, col: '#e3d58c' },   // Pale cream accent stripe
-        { y: 142, bh: 92, col: '#b89a4a' },   // Mustard-ochre main panel
-        { y: 234, bh: 26, col: '#e5d892' },   // Pale cream stripe
-        { y: 260, bh: 88, col: '#ae9042' },   // Deeper ochre band
-        { y: 348, bh: 22, col: '#9a9e9e' },   // Muted architectural grey band
-        { y: 370, bh: 28, col: '#e6d994' },   // Canary-cream stripe
-        { y: 398, bh: 114, col: '#b69747' }   // Lower ochre wall
+        { y: 0, bh: 22, col: '#c4c8cc' },
+        { y: 22, bh: 7, col: '#8c9096' },
+        { y: 29, bh: 28, col: '#b59645' },
+        { y: 57, bh: 14, col: '#e3d58c' },
+        { y: 71, bh: 46, col: '#b89a4a' },
+        { y: 117, bh: 13, col: '#e5d892' },
+        { y: 130, bh: 44, col: '#ae9042' },
+        { y: 174, bh: 11, col: '#9a9e9e' },
+        { y: 185, bh: 14, col: '#e6d994' },
+        { y: 199, bh: 57, col: '#b69747' }
       ];
       for (const b of bands) {
         ctx.fillStyle = b.col;
         ctx.fillRect(0, b.y, w, b.bh);
       }
-
-      // Subtle vertical metal-panel expansion seams
       ctx.strokeStyle = 'rgba(55, 48, 32, 0.22)';
-      ctx.lineWidth = 2;
-      for (let x = 0; x <= w; x += 64) {
+      ctx.lineWidth = 1.5;
+      for (let x = 0; x <= w; x += 32) {
         ctx.beginPath();
-        ctx.moveTo(x, 44);
+        ctx.moveTo(x, 22);
         ctx.lineTo(x, h);
         ctx.stroke();
       }
-      // Subtle horizontal panel joints
       ctx.strokeStyle = 'rgba(40, 35, 22, 0.16)';
-      ctx.lineWidth = 1.5;
-      for (let y = 58; y < h; y += 56) {
+      for (let y = 29; y < h; y += 28) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-      // Fine corrugated ribs on top parapet fascia
-      ctx.strokeStyle = 'rgba(90, 96, 104, 0.28)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < w; x += 6) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, 44);
         ctx.stroke();
       }
     },
@@ -82,42 +64,37 @@ export function createOldWingExteriorCladdingTexture() {
   );
 }
 
-// 2. 1 Utama E Exterior Architectural Concrete + Horizontal Yellow Stripe (Verified 00:00:00)
+// 2. 1 Utama E Exterior Architectural Concrete + Horizontal Yellow Stripe
 export function create1UEExteriorCladdingTexture() {
   return makeCanvasTexture(
-    512,
-    512,
+    '1ue-cladding',
+    256,
+    256,
     (ctx, w, h) => {
       ctx.fillStyle = '#aeb3b8';
       ctx.fillRect(0, 0, w, h);
-
-      // Subtle precast concrete panel grid
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 4; c++) {
           const v = ((r * 13 + c * 7) % 5) * 2 - 4;
           ctx.fillStyle = `rgb(${172 + v}, ${177 + v}, ${182 + v})`;
-          ctx.fillRect(c * 128 + 2, r * 64 + 2, 124, 60);
+          ctx.fillRect(c * 64 + 1, r * 32 + 1, 62, 30);
         }
       }
-
-      // Signature horizontal yellow accent band (00:00:00)
       ctx.fillStyle = '#e5c158';
-      ctx.fillRect(0, 152, w, 24);
+      ctx.fillRect(0, 76, w, 12);
       ctx.fillStyle = '#c4a038';
-      ctx.fillRect(0, 176, w, 5);
-
-      // Recessed dark-tinted horizontal ribbon windows
-      for (const wy of [210, 330]) {
+      ctx.fillRect(0, 88, w, 3);
+      for (const wy of [105, 165]) {
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(24, wy, w - 48, 54);
+        ctx.fillRect(12, wy, w - 24, 27);
         ctx.fillStyle = 'rgba(148, 197, 232, 0.28)';
-        ctx.fillRect(28, wy + 4, w - 56, 18);
+        ctx.fillRect(14, wy + 2, w - 28, 9);
         ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 3;
-        for (let mx = 24; mx <= w - 24; mx += 78) {
+        ctx.lineWidth = 2;
+        for (let mx = 12; mx <= w - 12; mx += 39) {
           ctx.beginPath();
           ctx.moveTo(mx, wy);
-          ctx.lineTo(mx, wy + 54);
+          ctx.lineTo(mx, wy + 27);
           ctx.stroke();
         }
       }
@@ -129,148 +106,95 @@ export function create1UEExteriorCladdingTexture() {
 // 3. New Wing Warm Limestone & Bronze Horizontal Ribbon Glass Exterior
 export function createNewWingExteriorCladdingTexture() {
   return makeCanvasTexture(
-    512,
-    512,
+    'nw-cladding',
+    256,
+    256,
     (ctx, w, h) => {
       ctx.fillStyle = '#dfd8ca';
       ctx.fillRect(0, 0, w, h);
-
-      // Stepped architectural limestone spandrel bands + bronze-mullioned glazing
-      const tiers = [62, 166, 270, 374];
-      for (const ty of tiers) {
-        // Dark bronze spandrel trim
+      for (const ty of [31, 83, 135, 187]) {
         ctx.fillStyle = '#4a4035';
-        ctx.fillRect(0, ty - 8, w, 8);
-        // Reflective tinted architectural glass band
-        const g = ctx.createLinearGradient(0, ty, 0, ty + 56);
+        ctx.fillRect(0, ty - 4, w, 4);
+        const g = ctx.createLinearGradient(0, ty, 0, ty + 28);
         g.addColorStop(0, '#2c3d4f');
         g.addColorStop(0.45, '#4b657c');
         g.addColorStop(1, '#1e2c3a');
         ctx.fillStyle = g;
-        ctx.fillRect(0, ty, w, 56);
-        // Vertical bronze mullions
+        ctx.fillRect(0, ty, w, 28);
         ctx.fillStyle = '#5c4e3e';
-        for (let x = 0; x < w; x += 64) {
-          ctx.fillRect(x, ty, 5, 56);
+        for (let x = 0; x < w; x += 32) {
+          ctx.fillRect(x, ty, 3, 28);
         }
-        // Champagne-gold horizontal sill trim
         ctx.fillStyle = '#bfa165';
-        ctx.fillRect(0, ty + 56, w, 6);
-      }
-
-      // Subtle limestone joint lines
-      ctx.strokeStyle = 'rgba(105, 92, 74, 0.18)';
-      ctx.lineWidth = 1.5;
-      for (let x = 0; x <= w; x += 64) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
+        ctx.fillRect(0, ty + 28, w, 3);
       }
     },
     { repeatX: 6, repeatY: 1 }
   );
 }
 
-// 4. Towering 1 Utama E Off-White Exterior Pylon Monolith (Verified 00:00:00)
+// 4. Towering 1 Utama E Off-White Exterior Pylon Monolith
 export function create1UEPylonTexture() {
-  return makeCanvasTexture(256, 512, (ctx, w, h) => {
+  return makeCanvasTexture('1ue-pylon', 128, 256, (ctx, w, h) => {
     const bg = ctx.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#eef0f2');
     bg.addColorStop(1, '#dce0e4');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
-
-    // Subtle vertical architectural shadow edge
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.08)';
-    ctx.fillRect(w - 18, 0, 18, h);
-
-    // Sculpted Golden 3-Stroke "E" Emblem at top
     ctx.fillStyle = '#c89b3c';
-    ctx.fillRect(62, 34, 132, 20);
-    ctx.fillRect(62, 68, 108, 20);
-    ctx.fillRect(62, 102, 132, 20);
-    ctx.fillStyle = '#f2d06b';
-    ctx.fillRect(62, 34, 132, 5);
-    ctx.fillRect(62, 68, 108, 5);
-    ctx.fillRect(62, 102, 132, 5);
-
-    // Magenta-Pink "1 UTAMA" header
+    ctx.fillRect(31, 17, 66, 10);
+    ctx.fillRect(31, 34, 54, 10);
+    ctx.fillRect(31, 51, 66, 10);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#c81d77';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('1 UTAMA', w * 0.5, 168);
-
-    // Divider line
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(42, 184, w - 84, 3);
-
-    // "DISTRICT 지구 K" (with pink K)
+    ctx.font = 'bold 17px sans-serif';
+    ctx.fillText('1 UTAMA', w * 0.5, 84);
     ctx.fillStyle = '#1e293b';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('DISTRICT', w * 0.5, 224);
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('DISTRICT', w * 0.5, 112);
     ctx.fillStyle = '#ec4899';
-    ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('K', w * 0.5 + 48, 268);
+    ctx.font = 'bold 21px sans-serif';
+    ctx.fillText('K', w * 0.5 + 24, 134);
     ctx.fillStyle = '#334155';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('지구', w * 0.5 - 24, 264);
-
-    // Divider
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(42, 286, w - 84, 2);
-
-    // WINDLAB INDOOR SKYDIVING
-    ctx.fillStyle = '#0369a1';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('WINDLAB', w * 0.5, 330);
-    ctx.fillStyle = '#475569';
     ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('INDOOR SKYDIVING', w * 0.5, 350);
-
-    // Divider
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(42, 370, w - 84, 2);
-
-    // FLOWRIDER surf the waves
-    ctx.fillStyle = '#0284c7';
-    ctx.font = 'italic bold 25px sans-serif';
-    ctx.fillText('FLOWRIDER', w * 0.5, 412);
-    ctx.fillStyle = '#0f766e';
-    ctx.font = 'italic 15px sans-serif';
-    ctx.fillText('surf the waves', w * 0.5, 434);
-
-    // Base plinth band
+    ctx.fillText('지구', w * 0.5 - 12, 132);
+    ctx.fillStyle = '#0369a1';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('WINDLAB', w * 0.5, 165);
     ctx.fillStyle = '#475569';
-    ctx.fillRect(0, h - 38, w, 38);
+    ctx.font = 'bold 7px sans-serif';
+    ctx.fillText('INDOOR SKYDIVING', w * 0.5, 176);
+    ctx.fillStyle = '#0284c7';
+    ctx.font = 'italic bold 12px sans-serif';
+    ctx.fillText('FLOWRIDER', w * 0.5, 206);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, h - 19, w, 19);
   });
 }
 
-// 5. Magenta-Pink Vertical AEON Exterior Sign (Verified 00:27:03)
+// 5. Magenta-Pink Vertical AEON Exterior Sign
 export function createAeonExteriorSignTexture() {
-  return makeCanvasTexture(256, 512, (ctx, w, h) => {
+  return makeCanvasTexture('aeon-ext', 128, 256, (ctx, w, h) => {
     ctx.fillStyle = '#9c2569';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#d9468f';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-
+    ctx.lineWidth = 4;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 74px sans-serif';
+    ctx.font = 'bold 37px sans-serif';
     ctx.fillText('ÆON', w * 0.5, h * 0.44);
-    ctx.font = 'bold 24px sans-serif';
+    ctx.font = 'bold 12px sans-serif';
     ctx.fillStyle = '#fce7f3';
     ctx.fillText('BANDAR UTAMA', w * 0.5, h * 0.58);
   });
 }
 
-// 6. Iconic Red-and-Yellow "1" (1 Utama) Rooftop Emblem (Verified 00:27:03, 01:42:05)
+// 6. Iconic Red-and-Yellow "1" (1 Utama) Rooftop Emblem
 export function createOneUtamaEmblemTexture() {
-  return makeCanvasTexture(256, 256, (ctx, w, h) => {
+  return makeCanvasTexture('1u-emblem', 256, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    // Warm golden-yellow disc
     ctx.fillStyle = '#eab308';
     ctx.beginPath();
     ctx.arc(128, 128, 114, 0, Math.PI * 2);
@@ -278,8 +202,6 @@ export function createOneUtamaEmblemTexture() {
     ctx.strokeStyle = '#fef08a';
     ctx.lineWidth = 8;
     ctx.stroke();
-
-    // Bold crimson "1"
     ctx.fillStyle = '#b91c1c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -288,13 +210,11 @@ export function createOneUtamaEmblemTexture() {
   });
 }
 
-// 7. MRT Bandar Utama Striped Geometric "BANDAR UTAMA STATION" Wall Art (Verified 02:00:39)
+// 7. MRT Bandar Utama Striped Geometric "BANDAR UTAMA STATION" Wall Art
 export function createMrtStationWallArtTexture() {
-  return makeCanvasTexture(512, 256, (ctx, w, h) => {
+  return makeCanvasTexture('mrt-wall-art', 512, 256, (ctx, w, h) => {
     ctx.fillStyle = '#e5e7eb';
     ctx.fillRect(0, 0, w, h);
-
-    // Signature diagonal/horizontal Kajang Line emerald & steel-blue geometric stripes
     const stripes = ['#0f766e', '#14b8a6', '#2563eb', '#60a5fa', '#facc15', '#334155'];
     for (let i = 0; i < 18; i++) {
       ctx.fillStyle = stripes[i % stripes.length];
@@ -302,24 +222,18 @@ export function createMrtStationWallArtTexture() {
       ctx.fillRect(i * 30, 0, 18, h);
     }
     ctx.globalAlpha = 1.0;
-
-    // Dark slate center banner
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(26, 56, w - 52, 122);
     ctx.fillStyle = '#0ea5e9';
     ctx.fillRect(26, 56, w - 52, 8);
     ctx.fillStyle = '#10b981';
     ctx.fillRect(26, 170, w - 52, 8);
-
-    // Station Code Badge SBK09 / KG09
     ctx.fillStyle = '#059669';
     ctx.fillRect(42, 78, 92, 42);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = 'bold 24px sans-serif';
     ctx.fillText('KG09', 88, 107);
-
-    // Station Title
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 30px sans-serif';
@@ -327,16 +241,12 @@ export function createMrtStationWallArtTexture() {
     ctx.fillStyle = '#93c5fd';
     ctx.font = 'bold 18px sans-serif';
     ctx.fillText('MRT KAJANG LINE  •  PINTU B', 150, 140);
-
-    // Red digital LED clock readout at top right (verified 02:00:39)
     ctx.fillStyle = '#09090b';
     ctx.fillRect(w - 134, 14, 108, 32);
     ctx.fillStyle = '#ef4444';
     ctx.textAlign = 'center';
     ctx.font = 'bold 20px monospace';
     ctx.fillText('14:28', w - 80, 37);
-
-    // Jalur Gemilang subtle ribbon accent along bottom
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(0, h - 18, w, 6);
     ctx.fillStyle = '#ffffff';
@@ -346,17 +256,15 @@ export function createMrtStationWallArtTexture() {
   });
 }
 
-// 8. Orange-Gold "1 UTAMA SHOPPING CENTRE" Welcome Mural at MRT Pintu B Entry (Verified 02:01:39)
+// 8. Orange-Gold "1 UTAMA SHOPPING CENTRE" Welcome Mural at MRT Pintu B Entry
 export function create1UtamaWelcomeMuralTexture() {
-  return makeCanvasTexture(512, 256, (ctx, w, h) => {
+  return makeCanvasTexture('1u-welcome-mural', 512, 256, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
     g.addColorStop(0, '#eab308');
     g.addColorStop(0.55, '#f59e0b');
     g.addColorStop(1, '#ea580c');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-
-    // Subtle diagonal light rays
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -365,8 +273,6 @@ export function create1UtamaWelcomeMuralTexture() {
     ctx.lineTo(0, h);
     ctx.closePath();
     ctx.fill();
-
-    // Red-and-yellow circular "1" emblem on left
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
     ctx.arc(82, 128, 52, 0, Math.PI * 2);
@@ -376,8 +282,6 @@ export function create1UtamaWelcomeMuralTexture() {
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 74px serif';
     ctx.fillText('1', 82, 134);
-
-    // Headline text
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px sans-serif';
@@ -388,8 +292,6 @@ export function create1UtamaWelcomeMuralTexture() {
     ctx.font = 'italic 15px sans-serif';
     ctx.fillStyle = '#fef3c7';
     ctx.fillText("It's all in one  •  Welcome from MRT Pintu B", 154, 162);
-
-    // Attraction strip along bottom
     ctx.fillStyle = 'rgba(24, 24, 27, 0.72)';
     ctx.fillRect(0, h - 42, w, 42);
     ctx.fillStyle = '#fde68a';
@@ -399,38 +301,34 @@ export function create1UtamaWelcomeMuralTexture() {
   });
 }
 
-// 9. Crisp Horizontal Architectural Signboard Texture (Tower Crowns, Monument Wall, Porte-Cochere)
+// 9. Crisp Horizontal Architectural Signboard Texture
 export function createOutdoorSignTexture(title, subtitle, bgHex, fgHex, accentHex) {
-  return makeCanvasTexture(512, 128, (ctx, w, h) => {
+  return makeCanvasTexture(`sign:${title}:${subtitle}:${bgHex}`, 512, 128, (ctx, w, h) => {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, w, h);
-
     ctx.fillStyle = accentHex;
     ctx.fillRect(0, 0, w, 8);
     ctx.fillRect(0, h - 8, w, 8);
-
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = fgHex;
-    ctx.font = subtitle ? 'bold 40px sans-serif' : 'bold 48px sans-serif';
-    ctx.fillText(title, w * 0.5, subtitle ? 50 : 64);
-
+    ctx.font = subtitle ? 'bold 38px sans-serif' : 'bold 46px sans-serif';
+    ctx.fillText(title, w * 0.5, subtitle ? 50 : 64, w - 28);
     if (subtitle) {
       ctx.fillStyle = accentHex;
       ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(subtitle, w * 0.5, 94);
+      ctx.fillText(subtitle, w * 0.5, 94, w - 28);
     }
   });
 }
 
-// 10. Sunway International Schools Roadside Billboard (Verified 00:00:00)
+// 10. Sunway International Schools Roadside Billboard
 export function createSunwayBillboardTexture() {
-  return makeCanvasTexture(512, 256, (ctx, w, h) => {
+  return makeCanvasTexture('sunway-billboard', 512, 256, (ctx, w, h) => {
     ctx.fillStyle = '#b91c1c';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, h - 76, w, 76);
-
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px sans-serif';
@@ -440,7 +338,6 @@ export function createSunwayBillboardTexture() {
     ctx.fillStyle = '#fde047';
     ctx.font = 'bold 20px sans-serif';
     ctx.fillText('BANDAR UTAMA CAMPUS', w * 0.5, 152);
-
     ctx.fillStyle = '#b91c1c';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('SEE YOU ON CAMPUS', w * 0.5, h - 30);
@@ -449,18 +346,15 @@ export function createSunwayBillboardTexture() {
 
 // 11. UR Secret Garden 360° Engraved Brass Skyline Horizon Plaque
 export function createSkylineCompassPlaqueTexture(heading, landmarksText) {
-  return makeCanvasTexture(512, 256, (ctx, w, h) => {
+  return makeCanvasTexture(`compass:${heading}`, 512, 256, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
     g.addColorStop(0, '#272018');
     g.addColorStop(1, '#1a1510');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-
     ctx.strokeStyle = '#d4af37';
     ctx.lineWidth = 6;
     ctx.strokeRect(10, 10, w - 20, h - 20);
-
-    // Compass rose icon on left
     ctx.strokeStyle = '#e6c665';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -474,20 +368,228 @@ export function createSkylineCompassPlaqueTexture(heading, landmarksText) {
     ctx.lineTo(64, 128);
     ctx.closePath();
     ctx.fill();
-
     ctx.textAlign = 'left';
     ctx.fillStyle = '#fde68a';
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillText(heading, 128, 66);
-
+    ctx.fillText(heading, 128, 66, 360);
     ctx.fillStyle = '#d4af37';
     ctx.fillRect(128, 82, 344, 2);
-
     ctx.fillStyle = '#f8fafc';
     ctx.font = '18px sans-serif';
     const lines = landmarksText.split('\n');
     lines.forEach((line, idx) => {
-      ctx.fillText(line, 128, 118 + idx * 34);
+      ctx.fillText(line, 128, 118 + idx * 34, 360);
     });
   });
+}
+
+// 12. MRT Bandar Utama Hanging Blue LCD Train Arrival Board (#122 item 5!)
+export function createMrtArrivalLcdTexture() {
+  return makeCanvasTexture('mrt-lcd-arrival', 512, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#0c2340';
+    ctx.fillRect(0, 0, w, h);
+    // Header bar
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(0, 0, w, 34);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('KG09  BANDAR UTAMA  •  KAJANG LINE', 16, 17);
+    ctx.fillStyle = '#fde047';
+    ctx.textAlign = 'right';
+    ctx.fillText('NEXT TRAIN', w - 16, 17);
+
+    // Platform 1 row
+    ctx.fillStyle = '#103460';
+    ctx.fillRect(10, 44, w - 20, 46);
+    ctx.fillStyle = '#38bdf8';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('PLATFORM 1', 22, 67);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText('KAJANG', 142, 67);
+    ctx.fillStyle = '#4ade80';
+    ctx.textAlign = 'right';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('2 min', w - 24, 67);
+
+    // Platform 2 row
+    ctx.fillStyle = '#103460';
+    ctx.fillRect(10, 100, w - 20, 46);
+    ctx.fillStyle = '#38bdf8';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('PLATFORM 2', 22, 123);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('KWASA DAMANSARA', 142, 123);
+    ctx.fillStyle = '#fde047';
+    ctx.textAlign = 'right';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('4 min', w - 24, 123);
+  });
+}
+
+// 13. Bilingual Grey/White MRT Vestibule Wayfinding Board
+export function createMrtWayfindingSignTexture() {
+  return makeCanvasTexture('mrt-wayfinding', 512, 112, (ctx, w, h) => {
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(0, 0, 88, h);
+    ctx.fillStyle = '#111827';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 32px sans-serif';
+    ctx.fillText('B', 44, 46);
+    ctx.font = '700 13px sans-serif';
+    ctx.fillText('PINTU', 44, 82);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('Keluar / Way Out  →  1 Utama', 106, 42, w - 120);
+    ctx.fillStyle = '#d1d5db';
+    ctx.font = '600 17px sans-serif';
+    ctx.fillText('← Platform 1 & 2  •  MRT Park & Ride', 106, 80, w - 120);
+  });
+}
+
+// 14. Recessed White Vertical Anchor-Tenant Stack: AEON / Harvey Norman / UNIQLO (#122 item 6!)
+export function createOchreTowerAnchorStackTexture() {
+  return makeCanvasTexture('ochre-anchor-stack', 128, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+
+    // Top: AEON magenta
+    ctx.fillStyle = '#a21caf';
+    ctx.fillRect(10, 12, w - 20, 66);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 30px sans-serif';
+    ctx.fillText('ÆON', w * 0.5, 45);
+
+    // Middle: Harvey Norman deep navy + yellow underline
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(10, 92, w - 20, 66);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 16px sans-serif';
+    ctx.fillText('Harvey', w * 0.5, 114);
+    ctx.fillText('Norman', w * 0.5, 134);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(22, 148, w - 44, 4);
+
+    // Bottom: UNIQLO twin crimson squares
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(16, 174, 44, 54);
+    ctx.fillRect(68, 174, 44, 54);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 13px sans-serif';
+    ctx.fillText('UNI', 38, 193);
+    ctx.fillText('QLO', 38, 212);
+    ctx.fillText('ユニ', 90, 193);
+    ctx.fillText('クロ', 90, 212);
+  });
+}
+
+// 15. Curved Alternating Ochre / Cream / Terracotta Banded Rotunda Drum Texture (#122 item 6!)
+export function createRotundaBandedDrumTexture() {
+  return makeCanvasTexture(
+    'rotunda-drum',
+    256,
+    256,
+    (ctx, w, h) => {
+      const bands = [
+        { y: 0, bh: 28, col: '#d49530' },
+        { y: 28, bh: 18, col: '#f2eadc' },
+        { y: 46, bh: 32, col: '#b95338' },
+        { y: 78, bh: 20, col: '#f2eadc' },
+        { y: 98, bh: 38, col: '#d49530' },
+        { y: 136, bh: 18, col: '#e8dec9' },
+        { y: 154, bh: 34, col: '#b95338' },
+        { y: 188, bh: 22, col: '#f2eadc' },
+        { y: 210, bh: 46, col: '#c98828' }
+      ];
+      for (const b of bands) {
+        ctx.fillStyle = b.col;
+        ctx.fillRect(0, b.y, w, b.bh);
+        ctx.fillStyle = 'rgba(40,28,16,0.22)';
+        ctx.fillRect(0, b.y + b.bh - 3, w, 3);
+      }
+      ctx.strokeStyle = 'rgba(55, 40, 24, 0.18)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < w; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+    },
+    { repeatX: 3, repeatY: 1 }
+  );
+}
+
+// 16. Textured Precast-Concrete Block Retaining Wall (Lebuh Bandar Utama cut, #124 item 11!)
+export function createHighwayRetainingWallTexture() {
+  return makeCanvasTexture(
+    'hwy-retaining',
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#9aa1a8';
+      ctx.fillRect(0, 0, w, h);
+      const rows = 8;
+      const cols = 4;
+      const rh = h / rows;
+      const cw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const shift = (r % 2) * (cw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const v = ((r * 17 + (c + 2) * 11) % 7) * 3 - 9;
+          ctx.fillStyle = `rgb(${152 + v}, ${156 + v}, ${160 + v})`;
+          ctx.fillRect(c * cw + shift + 2, r * rh + 2, cw - 4, rh - 4);
+          ctx.strokeStyle = 'rgba(45, 50, 56, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(c * cw + shift + 1, r * rh + 1, cw - 2, rh - 2);
+        }
+      }
+      // Subtle weathering streaks from top coping
+      const grad = ctx.createLinearGradient(0, 0, 0, h * 0.35);
+      grad.addColorStop(0, 'rgba(35, 40, 45, 0.34)');
+      grad.addColorStop(1, 'rgba(35, 40, 45, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h * 0.35);
+    },
+    { repeatX: 6, repeatY: 2 }
+  );
+}
+
+// 17. Interlocking Grey Cobblestone Drop-Off Pavers (#122 item 6!)
+export function createCobblestonePaverTexture() {
+  return makeCanvasTexture(
+    'cobble-paver',
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#6b7280';
+      ctx.fillRect(0, 0, w, h);
+      const bw = 32;
+      const bh = 16;
+      for (let r = 0; r < h / bh; r++) {
+        const off = (r % 2) * (bw * 0.5);
+        for (let c = -1; c <= w / bw; c++) {
+          const shade = 128 + ((r * 19 + (c + 3) * 13) % 5) * 10;
+          ctx.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade + 5})`;
+          ctx.fillRect(c * bw + off + 1.5, r * bh + 1.5, bw - 3, bh - 3);
+        }
+      }
+    },
+    { repeatX: 8, repeatY: 4 }
+  );
 }

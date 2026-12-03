@@ -99,6 +99,8 @@ export const BOUNDS = {
   rooftop: { xMin: 12, xMax: 178, zMin: -30, zMax: 30, walkZ: 28.0, walkXMin: 14.0, walkXMax: 175.5 },
 
   centreCourtVoid: { xMin: -98, xMax: -50, zMin: -10.5, zMax: 10.5 },
+  // 1 Utama E Open-to-Sky Giant Chess Courtyard Void on 1F..3F (encloses GF Giant Chessboard at x=-139, z=11.4 while clearing 1F k-farmfresh at x=-133.4, z=8.2!)
+  chessCourtyardVoid: { xMin: -142.8, xMax: -135.2, zMin: 7.4, zMax: 15.2 },
   promenadeVoid: { xMin: 0.4, xMax: 5.8, zMin: -2.6, zMax: 2.6 },
   rainforestVoid: { xMin: 20, xMax: 56, zMin: -13.0, zMax: 13.0 },
   koiPond: { xMin: 23, xMax: 53, zMin: -10.2, zMax: 10.2 },
@@ -255,6 +257,8 @@ export function isAtriumVoid(floorIdx, x, z) {
   if (floorIdx >= 2 && floorIdx <= 4) {
     const cc = BOUNDS.centreCourtVoid;
     if (x > cc.xMin && x < cc.xMax && z > cc.zMin && z < cc.zMax) return true;
+    const cv = BOUNDS.chessCourtyardVoid;
+    if (x > cv.xMin && x < cv.xMax && z > cv.zMin && z < cv.zMax) return true;
   }
   // VERIFIED 2025 WALKTHROUGH (#030, #203, #279, #413): Promenade has open central atrium void on 1F & 2F (floorIdx 2..3)!
   if (floorIdx >= 2 && floorIdx <= 3) {

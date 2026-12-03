@@ -10,6 +10,8 @@
 //   7. The Oval North Concourse Paired Rim (LG–3F)
 // ============================================================================
 
+import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+
 const WING_META = {
   ue: {
     label: '1 UTAMA E',
@@ -49,96 +51,46 @@ const WING_META = {
   }
 };
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const c = canvas.getContext('2d');
-  drawFn(c, w, h);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = repeatX > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-  tex.wrapT = repeatY > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-  if (repeatX !== 1 || repeatY !== 1) tex.repeat.set(repeatX, repeatY);
-  if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
+let _escTexSeq = 0;
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, key } = {}) {
+  const texKey = key || `esc-${w}x${h}-${repeatX}x${repeatY}-${++_escTexSeq}`;
+  return createFidelityCanvasTexture(THREE, texKey, w, h, drawFn, {
+    srgb,
+    wrapS: repeatX > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
+    wrapT: repeatY > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
+    repeatX,
+    repeatY
+  });
 }
 
-// 1. Highstreet / Parkson Perforated Dark-Aluminum LED Pin-Dot Soffit (verified 01:38:39, 00:50:39)
-function createHighstreetLedSoffitTextures(THREE) {
-  const albedo = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
-    c.fillStyle = '#484d54';
+// 1 & 2. Highstreet & Oval Rim Bold Diagonal Black-and-White Architectural Stripe Soffit (#125 item 4 & #128!)
+function createDiagonalBwSoffitTexture(THREE) {
+  return makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+    c.fillStyle = '#f4f5f7';
     c.fillRect(0, 0, w, h);
 
-    // Subtle brushed aluminum panel seam lines
-    c.strokeStyle = 'rgba(20,24,28,0.55)';
-    c.lineWidth = 2;
-    for (let x = 0; x <= w; x += 64) {
+    // High-contrast 45° diagonal obsidian-charcoal architectural stripes
+    c.fillStyle = '#181a1f';
+    const stripeW = 46;
+    const period = 92;
+    for (let x = -h - period; x < w + h + period; x += period) {
       c.beginPath();
-      c.moveTo(x, 0);
-      c.lineTo(x, h);
-      c.stroke();
-    }
-    c.strokeStyle = 'rgba(255,255,255,0.06)';
-    for (let y = 0; y <= h; y += 64) {
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(w, y);
-      c.stroke();
+      c.moveTo(x, h);
+      c.lineTo(x + stripeW, h);
+      c.lineTo(x + stripeW + h, 0);
+      c.lineTo(x + h, 0);
+      c.closePath();
+      c.fill();
     }
 
-    // 8 parallel rows of twin white LED pin-dot perforations
-    for (let row = 0; row < 8; row++) {
-      const y = 16 + row * 32;
-      for (let col = 0; col < 32; col++) {
-        const x = 8 + col * 16;
-        c.fillStyle = '#f8fafc';
-        c.fillRect(x - 3, y - 2, 6, 4);
-      }
-    }
-  }, { repeatX: 4, repeatY: 1 });
-
-  const emissive = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
-    c.fillStyle = '#000000';
-    c.fillRect(0, 0, w, h);
-    for (let row = 0; row < 8; row++) {
-      const y = 16 + row * 32;
-      for (let col = 0; col < 32; col++) {
-        const x = 8 + col * 16;
-        c.fillStyle = '#fff9eb';
-        c.fillRect(x - 3, y - 2, 6, 4);
-      }
-    }
-  }, { repeatX: 4, repeatY: 1, srgb: false });
-
-  return { albedo, emissive };
-}
-
-// 2. Oval Rim Perforated Polka-Dot Acoustic / LED Soffit (verified 01:17:38, 01:31:51)
-function createOvalPerforatedSoffitTexture(THREE) {
-  return makeCanvasTex(THREE, 256, 256, (c, w, h) => {
-    c.fillStyle = '#dfe3e8';
-    c.fillRect(0, 0, w, h);
-    c.strokeStyle = 'rgba(100,110,120,0.28)';
-    c.lineWidth = 2;
-    c.strokeRect(2, 2, w - 4, h - 4);
-
-    // Dense staggered perforation dots
-    c.fillStyle = '#7b838d';
-    for (let y = 12; y < h; y += 16) {
-      const offset = ((y / 16) % 2) * 8;
-      for (let x = 8 + offset; x < w; x += 16) {
-        c.beginPath();
-        c.arc(x, y, 2.6, 0, Math.PI * 2);
-        c.fill();
-      }
-    }
-    // Subtle recessed linear light bars along edges
+    // Crisp dark architectural trim & slim warm-white linear edge LED coves
+    c.fillStyle = '#23262c';
+    c.fillRect(0, 0, w, 12);
+    c.fillRect(0, h - 12, w, 12);
     c.fillStyle = '#fff9ec';
-    c.fillRect(0, 10, w, 6);
-    c.fillRect(0, h - 16, w, 6);
-  }, { repeatX: 5, repeatY: 1 });
+    c.fillRect(0, 12, w, 6);
+    c.fillRect(0, h - 18, w, 6);
+  }, { repeatX: 4, repeatY: 1, key: 'esc-diag-bw-soffit' });
 }
 
 // 3. TGV Cinemas IMAX Diamond-Spotlight Charcoal Soffit (verified 00:08:24–00:08:48)
@@ -167,7 +119,7 @@ function createTgvDiamondSoffitTextures(THREE) {
         c.fill();
       }
     }
-  }, { repeatX: 2, repeatY: 1 });
+  }, { repeatX: 2, repeatY: 1, key: 'esc-tgv-soffit-albedo' });
 
   const emissive = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
     c.fillStyle = '#000000';
@@ -185,7 +137,7 @@ function createTgvDiamondSoffitTextures(THREE) {
         c.fill();
       }
     }
-  }, { repeatX: 2, repeatY: 1, srgb: false });
+  }, { repeatX: 2, repeatY: 1, srgb: false, key: 'esc-tgv-soffit-emissive' });
 
   return { albedo, emissive };
 }
@@ -195,29 +147,23 @@ function createTgvNewelWrapTexture(THREE) {
   return makeCanvasTex(THREE, 256, 256, (c, w, h) => {
     c.fillStyle = '#f8fafc';
     c.fillRect(0, 0, w, h);
-    // Subtle crimson top & bottom trim bars
     c.fillStyle = '#991b1b';
     c.fillRect(0, 0, w, 14);
     c.fillRect(0, h - 18, w, 18);
-
-    // Bold TGV script-inspired logo mark
     c.fillStyle = '#dc2626';
     c.font = 'italic 900 76px Georgia, serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText('TGV', w * 0.5, h * 0.42);
-
     c.fillStyle = '#1e293b';
     c.font = '700 22px system-ui, sans-serif';
     c.fillText('CINEMAS', w * 0.5, h * 0.64);
-
-    // Blue IMAX badge strip
     c.fillStyle = '#0284c7';
     c.fillRect(36, h * 0.74, w - 72, 28);
     c.fillStyle = '#ffffff';
     c.font = '800 16px system-ui, sans-serif';
     c.fillText('3F • MAYBANK IMAX', w * 0.5, h * 0.74 + 14);
-  });
+  }, { key: 'esc-tgv-newel' });
 }
 
 // 5. TGV IMAX Royal-Blue Exterior Glass Balustrade Decal (verified 00:08:24, 00:20:51)
@@ -229,8 +175,6 @@ function createImaxGlassDecalTexture(THREE) {
     g.addColorStop(1, '#091a3f');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-
-    // Subtle diagonal light streaks
     c.strokeStyle = 'rgba(147,197,253,0.22)';
     c.lineWidth = 3;
     for (let x = -40; x < w + 40; x += 48) {
@@ -239,103 +183,18 @@ function createImaxGlassDecalTexture(THREE) {
       c.lineTo(x + 56, 0);
       c.stroke();
     }
-
     c.fillStyle = '#ffffff';
     c.font = '800 32px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText('EXPERIENCE IT IN IMAX', w * 0.5, h * 0.52);
-
     c.fillStyle = '#38bdf8';
     c.fillRect(0, 0, w, 5);
     c.fillRect(0, h - 5, w, 5);
-  });
+  }, { key: 'esc-imax-glass' });
 }
 
-// 6. The Oval Rim Full-Length Themed Balustrade Vinyl Wraps (verified 01:17:38, 00:40:51)
-function createOvalRimWrapTexture(THREE, floorIdx) {
-  const configs = [
-    {
-      bg1: '#0c3547',
-      bg2: '#155e75',
-      accent: '#38bdf8',
-      title: 'FLOWRIDER',
-      sub: 'SURFING SPORT IN THE CITY',
-      loc: 'LG E-STREET'
-    },
-    {
-      bg1: '#144528',
-      bg2: '#1e6b3a',
-      accent: '#86efac',
-      title: 'HIGH ROPE COURSE',
-      sub: 'YOUR ADVENTURE STARTS HERE',
-      loc: 'GF RAINFOREST'
-    },
-    {
-      bg1: '#1c1e22',
-      bg2: '#5c4d1f',
-      accent: '#facc15',
-      title: 'WINDLAB',
-      sub: "INDOOR SKYDIVING • Let's FLY",
-      loc: 'SECOND FLOOR 1 UTAMA E'
-    },
-    {
-      bg1: '#525b66',
-      bg2: '#94a3b8',
-      accent: '#fde68a',
-      title: 'THE OVAL',
-      sub: '3F ENTERTAINMENT • DINING • PARKSON',
-      loc: 'NEW WING'
-    }
-  ];
-  const cfg = configs[Math.min(Math.max(0, floorIdx), configs.length - 1)];
-  return makeCanvasTex(THREE, 512, 128, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, cfg.bg1);
-    g.addColorStop(0.55, cfg.bg2);
-    g.addColorStop(1, cfg.bg1);
-    c.fillStyle = g;
-    c.fillRect(0, 0, w, h);
-
-    // Decorative diagonal graphic bands
-    c.fillStyle = 'rgba(255,255,255,0.08)';
-    c.beginPath();
-    c.moveTo(0, h);
-    c.lineTo(130, 0);
-    c.lineTo(190, 0);
-    c.lineTo(60, h);
-    c.closePath();
-    c.fill();
-
-    // Accent strip
-    c.fillStyle = cfg.accent;
-    c.fillRect(0, 0, w, 6);
-    c.fillRect(0, h - 6, w, 6);
-
-    // Main title
-    c.fillStyle = '#ffffff';
-    c.font = '900 30px system-ui, sans-serif';
-    c.textAlign = 'left';
-    c.textBaseline = 'middle';
-    c.fillText(cfg.title, 26, h * 0.42);
-
-    // Subtitle
-    c.fillStyle = cfg.accent;
-    c.font = '700 15px system-ui, sans-serif';
-    c.fillText(cfg.sub, 26, h * 0.74);
-
-    // Right location pill
-    c.fillStyle = 'rgba(0,0,0,0.45)';
-    c.fillRect(w - 178, 30, 158, 68);
-    c.strokeStyle = cfg.accent;
-    c.lineWidth = 2;
-    c.strokeRect(w - 178, 30, 158, 68);
-    c.fillStyle = '#ffffff';
-    c.font = '800 14px system-ui, sans-serif';
-    c.textAlign = 'center';
-    c.fillText(cfg.loc, w - 99, h * 0.52);
-  });
-}
+// (Removed opaque Oval Rim vinyl wraps & protruding landing tactile pad texture)
 
 // 7. Yellow Escalator Safety Caution Decal (verified prom_1f.jpg, 01:57:15)
 function createSafetyDecalTexture(THREE, isRainforest = false) {
@@ -375,33 +234,7 @@ function createSafetyDecalTexture(THREE, isRainforest = false) {
       c.font = '800 12px system-ui, sans-serif';
       c.fillText(lbl, cx, cy);
     }
-  });
-}
-
-// 8. Landing Yellow Tactile & Footprint Warning Strip (verified 01:57:15)
-function createLandingTactileTexture(THREE) {
-  return makeCanvasTex(THREE, 256, 128, (c, w, h) => {
-    c.fillStyle = '#facc15';
-    c.fillRect(0, 0, w, h);
-    // Tactile dome rows
-    c.fillStyle = '#ca8a04';
-    for (let y = 14; y < h; y += 22) {
-      for (let x = 14; x < w; x += 22) {
-        c.beginPath();
-        c.arc(x, y, 5, 0, Math.PI * 2);
-        c.fill();
-      }
-    }
-    // Center dark border strips + twin footprints pointing along X (pedestrian walk direction)
-    c.fillStyle = 'rgba(17,24,39,0.85)';
-    c.fillRect(0, 0, 10, h);
-    c.fillRect(w - 10, 0, 10, h);
-    c.fillStyle = '#111827';
-    c.beginPath();
-    c.ellipse(w * 0.5, h * 0.36, 36, 11, 0, 0, Math.PI * 2);
-    c.ellipse(w * 0.5, h * 0.64, 36, 11, 0, 0, Math.PI * 2);
-    c.fill();
-  });
+  }, { key: `esc-safety-${isRainforest ? 'rf' : 'std'}` });
 }
 
 // 9. Pinch-Guard Triangular Warning Deflector (verified 01:40:27)
@@ -423,75 +256,62 @@ function createPinchGuardTexture(THREE) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText('!', w * 0.5, h * 0.62);
-  });
+  }, { key: 'esc-pinch-guard' });
 }
 
-// 10. Wing-Color-Coded Vertical Floor-Indicator Safety Bollard (verified prom_1f.jpg, 01:23:51, 01:50:51)
-function createBollardFaceTexture(THREE, wing, floorCode) {
+// 10. Wing-Color-Coded Vertical Safety Bollard (1 shared texture per wing -> 6 total!)
+function createBollardFaceTexture(THREE, wing) {
   const meta = WING_META[wing] || WING_META.old;
-  return makeCanvasTex(THREE, 128, 512, (c, w, h) => {
-    // Matte-black lower shaft
+  return makeCanvasTex(THREE, 128, 256, (c, w, h) => {
     c.fillStyle = '#181a1f';
     c.fillRect(0, 0, w, h);
-
-    // Wing-colored top floor badge block
     c.fillStyle = meta.headerHex;
-    c.fillRect(0, 0, w, 178);
+    c.fillRect(0, 0, w, 90);
     c.fillStyle = meta.accentHex;
-    c.fillRect(0, 172, w, 6);
-
-    // Large crisp floor code
+    c.fillRect(0, 86, w, 4);
     c.fillStyle = meta.textHex;
-    c.font = '900 72px system-ui, sans-serif';
+    c.font = '900 22px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(floorCode, w * 0.5, 76);
-
-    // Wing label
-    c.font = '800 15px system-ui, sans-serif';
-    c.fillText(meta.label, w * 0.5, 144);
-
-    // Crimson AWAS CAUTION band
+    c.fillText('1 UTAMA', w * 0.5, 36);
+    c.font = '800 13px system-ui, sans-serif';
+    c.fillText(meta.label, w * 0.5, 68, w - 10);
     c.fillStyle = '#dc2626';
-    c.fillRect(8, 192, w - 16, 44);
+    c.fillRect(6, 98, w - 12, 24);
     c.fillStyle = '#ffffff';
-    c.font = '900 17px system-ui, sans-serif';
-    c.fillText('AWAS', w * 0.5, 207);
-    c.font = '700 12px system-ui, sans-serif';
-    c.fillText('CAUTION', w * 0.5, 226);
-
-    // 4 stacked blue circular safety pictograms
+    c.font = '900 11px system-ui, sans-serif';
+    c.fillText('AWAS • CAUTION', w * 0.5, 110, w - 16);
     const icons = ['HOLD', 'STEP', 'CHILD', 'SAFE'];
     for (let i = 0; i < 4; i++) {
-      const cy = 276 + i * 56;
+      const cy = 142 + i * 28;
       c.fillStyle = '#1d4ed8';
       c.beginPath();
-      c.arc(w * 0.5, cy, 22, 0, Math.PI * 2);
+      c.arc(w * 0.5, cy, 11, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = '#ffffff';
-      c.lineWidth = 2.5;
+      c.lineWidth = 1.5;
       c.stroke();
       c.fillStyle = '#ffffff';
-      c.font = '800 11px system-ui, sans-serif';
+      c.font = '800 7px system-ui, sans-serif';
       c.fillText(icons[i], w * 0.5, cy);
     }
-  });
+  }, { key: `esc-bollard:${wing}` });
 }
 
-// 11. Escalator-Well Collar Directional Plaque
-function createWellPlaqueTexture(THREE, wing, arrow, targetCode) {
-  const meta = WING_META[wing] || WING_META.old;
+// 11. Escalator-Well Collar Directional Plaque (2 shared textures: UP / DOWN!)
+function createWellPlaqueTexture(THREE, arrow) {
+  const isUp = arrow === '↑';
   return makeCanvasTex(THREE, 256, 64, (c, w, h) => {
-    c.fillStyle = meta.headerHex;
+    c.fillStyle = '#1f2937';
     c.fillRect(0, 0, w, h);
-    c.fillStyle = meta.accentHex;
+    c.fillStyle = isUp ? '#4ade80' : '#facc15';
     c.fillRect(0, h - 6, w, 6);
     c.fillStyle = '#ffffff';
-    c.font = '900 26px system-ui, sans-serif';
+    c.font = '900 24px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(`${arrow}  TO ${targetCode}  •  ${meta.label}`, w * 0.5, h * 0.46);
-  });
+    c.fillText(isUp ? '↑  ESCALATOR  •  UP' : '↓  ESCALATOR  •  DOWN', w * 0.5, h * 0.46, w - 16);
+  }, { key: `esc-well:${isUp ? 'up' : 'dn'}` });
 }
 
 // 12. Promenade Paired Stainless Waste / Recycling Bin Front Decal (verified prom_1f.jpg)
@@ -510,7 +330,7 @@ function createBinLabelTexture(THREE, isRecycling) {
     c.beginPath();
     c.arc(w * 0.5, 168, 28, 0, Math.PI * 2);
     c.stroke();
-  });
+  }, { key: `esc-bin:${isRecycling ? 'rec' : 'wst'}` });
 }
 
 export function build(ctx) {
@@ -603,21 +423,11 @@ export function build(ctx) {
     metalness: 0.05
   });
 
-  // Textured materials
-  const hsLedTex = createHighstreetLedSoffitTextures(THREE);
-  const hsLedSoffitMat = new THREE.MeshStandardMaterial({
-    map: hsLedTex.albedo,
-    emissive: '#fff7e0',
-    emissiveMap: hsLedTex.emissive,
-    emissiveIntensity: 0.92,
-    roughness: 0.36,
-    metalness: 0.58
-  });
-
-  const ovalPerfSoffitMat = new THREE.MeshStandardMaterial({
-    map: createOvalPerforatedSoffitTexture(THREE),
-    roughness: 0.42,
-    metalness: 0.35
+  // Textured materials (diagonal B&W architectural soffit for Highstreet & Oval Rim)
+  const diagBwSoffitMat = new THREE.MeshStandardMaterial({
+    map: createDiagonalBwSoffitTexture(THREE),
+    roughness: 0.34,
+    metalness: 0.24
   });
 
   const tgvSoffitTex = createTgvDiamondSoffitTextures(THREE);
@@ -644,15 +454,6 @@ export function build(ctx) {
     metalness: 0.18
   });
 
-  const ovalRimWrapMats = [0, 1, 2, 3].map(
-    (fIdx) =>
-      new THREE.MeshStandardMaterial({
-        map: createOvalRimWrapTexture(THREE, fIdx),
-        roughness: 0.32,
-        metalness: 0.14
-      })
-  );
-
   const yellowSafetyDecalMat = new THREE.MeshStandardMaterial({
     map: createSafetyDecalTexture(THREE, false),
     roughness: 0.34,
@@ -663,12 +464,6 @@ export function build(ctx) {
     map: createSafetyDecalTexture(THREE, true),
     roughness: 0.34,
     metalness: 0.08
-  });
-
-  const landingTactileMat = new THREE.MeshStandardMaterial({
-    map: createLandingTactileTexture(THREE),
-    roughness: 0.52,
-    metalness: 0.05
   });
 
   const pinchGuardMat = new THREE.MeshStandardMaterial({
@@ -689,33 +484,31 @@ export function build(ctx) {
     metalness: 0.1
   });
 
-  // Cached per-(wing, floorCode) bollard & well-plaque materials
+  // Cached per-wing bollard & directional well-plaque materials
   const bollardMatCache = new Map();
-  function getBollardFaceMat(wing, floorCode) {
-    const key = `${wing}:${floorCode}`;
-    let m = bollardMatCache.get(key);
+  function getBollardFaceMat(wing) {
+    let m = bollardMatCache.get(wing);
     if (!m) {
       m = new THREE.MeshStandardMaterial({
-        map: createBollardFaceTexture(THREE, wing, floorCode),
+        map: createBollardFaceTexture(THREE, wing),
         roughness: 0.32,
         metalness: 0.18
       });
-      bollardMatCache.set(key, m);
+      bollardMatCache.set(wing, m);
     }
     return m;
   }
 
   const plaqueMatCache = new Map();
-  function getWellPlaqueMat(wing, arrow, targetCode) {
-    const key = `${wing}:${arrow}:${targetCode}`;
-    let m = plaqueMatCache.get(key);
+  function getWellPlaqueMat(arrow) {
+    let m = plaqueMatCache.get(arrow);
     if (!m) {
       m = new THREE.MeshStandardMaterial({
-        map: createWellPlaqueTexture(THREE, wing, arrow, targetCode),
+        map: createWellPlaqueTexture(THREE, arrow),
         roughness: 0.34,
         metalness: 0.14
       });
-      plaqueMatCache.set(key, m);
+      plaqueMatCache.set(arrow, m);
     }
     return m;
   }
@@ -726,14 +519,13 @@ export function build(ctx) {
   const downlightBezelGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.022, 12);
   const downlightLensGeo = new THREE.CylinderGeometry(0.082, 0.082, 0.026, 12);
   const spigotPostGeo = new THREE.BoxGeometry(0.055, 0.16, 0.068);
-  const safetyDecalGeo = new THREE.BoxGeometry(0.56, 0.44, 0.010);
+  const safetyDecalGeo = new THREE.BoxGeometry(0.26, 0.20, 0.008);
   const tgvNewelWrapGeo = new THREE.BoxGeometry(0.94, 0.72, 0.012);
   const bollardBodyGeo = new THREE.BoxGeometry(0.16, 1.06, 0.14);
   const bollardCapGeo = new THREE.BoxGeometry(0.18, 0.035, 0.16);
   const bollardFaceGeo = new THREE.PlaneGeometry(0.135, 1.00);
   const combSideLineGeo = new THREE.BoxGeometry(1.32, 0.008, 0.045);
-  const tactileStripGeo = new THREE.BoxGeometry(0.32, 0.008, 1.24);
-  const landingMatGeo = new THREE.BoxGeometry(0.46, 0.006, 1.32);
+  const landingMatGeo = new THREE.BoxGeometry(0.46, 0.005, 1.32);
   const pinchGuardGeo = new THREE.BoxGeometry(0.24, 0.24, 0.016);
   const wellPlaqueGeo = new THREE.BoxGeometry(1.48, 0.34, 0.024);
   const owMedallionGeo = new THREE.BoxGeometry(0.14, 0.14, 0.024);
@@ -801,13 +593,12 @@ export function build(ctx) {
     const dLSoffit = (-soffitH + (soffitThick * 0.5) * cosA + 0.025) / Math.max(0.25, sinA);
     const soffitLen = Math.max(0.5, length - dLSoffit - 0.06);
 
-    const activeSoffitMat = isHighstreet
-      ? hsLedSoffitMat
-      : isOvalRim
-      ? ovalPerfSoffitMat
-      : isTgv
-      ? tgvDiamondSoffitMat
-      : brushedStainlessMat;
+    const activeSoffitMat =
+      isHighstreet || isOvalRim
+        ? diagBwSoffitMat
+        : isTgv
+        ? tgvDiamondSoffitMat
+        : brushedStainlessMat;
 
     const soffitMesh = new THREE.Mesh(
       new THREE.BoxGeometry(soffitLen, soffitThick, bank.width * 0.88),
@@ -834,14 +625,13 @@ export function build(ctx) {
       }
     }
 
-    // --- B. OUTER TRUSS SIDE CLADDING (Satin silver on Oval Rim, Sage-green on RF) ---
-    if (isOvalRim || isRf) {
+    // --- B. OUTER TRUSS SIDE CLADDING (Satin silver on Oval Rim ONLY — Rainforest glossy forest-green owned by traversalSystems) ---
+    if (isOvalRim) {
       const dLTruss = (0.48 + 0.19 * cosA - 0.01) / Math.max(0.25, sinA);
       const sidePanelLen = Math.max(0.5, length - dLTruss - 0.04);
-      const sideMat = isOvalRim ? satinSilverCladMat : rfSageGreenMat;
       const sideGeo = new THREE.BoxGeometry(sidePanelLen, 0.36, 0.016);
       for (const zSign of [-1, 1]) {
-        const panel = new THREE.Mesh(sideGeo, sideMat);
+        const panel = new THREE.Mesh(sideGeo, satinSilverCladMat);
         setInclinedPos(panel, -0.48, zSign * (bank.width * 0.45 + 0.012), dLTruss * 0.5);
         panel.castShadow = false;
         incline.add(panel);
@@ -894,17 +684,8 @@ export function build(ctx) {
       }
     }
 
-    // --- D. FULL-LENGTH THEMED BALUSTRADE VINYL WRAPS (Oval Rim & TGV IMAX) ---
-    if (isOvalRim) {
-      // Mount on atrium-facing (+z) outer glass face of the inner bank (z=-16.2) and outer face of z=-19.0
-      const wrapMat = ovalRimWrapMats[Math.min(bank.lowerFloor, ovalRimWrapMats.length - 1)];
-      const wrapGeo = new THREE.BoxGeometry(length - 0.24, 0.72 * cosA, 0.010);
-      const zFace = bank.z > -17.5 ? bank.width * 0.44 + 0.024 : -(bank.width * 0.44 + 0.024);
-      const wrap = new THREE.Mesh(wrapGeo, wrapMat);
-      setInclinedPos(wrap, 0.45, zFace);
-      wrap.castShadow = false;
-      incline.add(wrap);
-    } else if (isTgv) {
+    // --- D. TGV IMAX EXTERIOR GLASS DECAL (Opaque Oval Rim vinyl billboards removed to preserve clear glass!) ---
+    if (isTgv) {
       // Royal-blue EXPERIENCE IT IN IMAX vinyl wraps on both outer glass balustrades
       const wrapGeo = new THREE.BoxGeometry(length - 0.26, 0.68 * cosA, 0.010);
       for (const zSign of [-1, 1]) {
@@ -945,38 +726,35 @@ export function build(ctx) {
         addMesh(group, combSideLineGeo, yellowSafetyMat, ld.xPlate, ld.y + 0.043, bank.z + zSign * (bank.width * 0.42));
       }
 
-      // Yellow tactile warning & footprint strip flush on floor just outside comb plate
-      addMesh(group, tactileStripGeo, landingTactileMat, ld.xTactile, ld.y + 0.008, bank.z);
+      // (Removed protruding yellow-dot tactile pads beside comb plates — fixes 4F-06!)
 
-      // Promenade dark-grey recessed entrance mat behind tactile strip (verified prom_1f.jpg)
+      // Promenade dark-grey recessed entrance mat behind comb plate (strictly y + 0.008)
       if (isPromenade) {
-        addMesh(group, landingMatGeo, darkMatFloorMat, ld.xTactile + ld.sign * 0.40, ld.y + 0.005, bank.z);
+        addMesh(group, landingMatGeo, darkMatFloorMat, ld.xTactile + ld.sign * 0.36, ld.y + 0.008, bank.z);
       }
 
-      // TGV 2F bottom landing thin red safety floor line (verified 00:11:12)
+      // TGV 2F bottom landing thin red safety floor line (strictly y + 0.008)
       if (isTgv && ld.isBottom) {
         addMesh(
           group,
-          new THREE.BoxGeometry(0.10, 0.009, bank.width * 0.96),
+          new THREE.BoxGeometry(0.10, 0.004, bank.width * 0.96),
           redSafetyLineMat,
           ld.xTactile - dirSign * 0.24,
-          ld.y + 0.009,
+          ld.y + 0.008,
           bank.z
         );
       }
 
-      // Safety caution decals on lower/upper newel panels
+      // Compact safety caution decals mounted low on opaque newel plinth (keeps curved clear glass unobstructed!)
       const newelCenterX = ld.xPlate - ld.sign * 0.06;
       const decalMat = isRf ? rfSafetyDecalMat : yellowSafetyDecalMat;
       for (const zSign of [-1, 1]) {
         const zNewel = bank.z + zSign * bank.width * 0.44;
-        // Inner face caution decal
-        addMesh(group, safetyDecalGeo, decalMat, newelCenterX, ld.y + 0.44, zNewel - zSign * 0.052);
-        // Outer face: TGV white curved logo wrap at 2F bottom landing, else sage-green or caution decal
+        addMesh(group, safetyDecalGeo, decalMat, newelCenterX, ld.y + 0.24, zNewel - zSign * 0.052);
         if (isTgv && ld.isBottom) {
           addMesh(group, tgvNewelWrapGeo, tgvNewelWrapMat, newelCenterX, ld.y + 0.44, zNewel + zSign * 0.054);
         } else if (isRf) {
-          addMesh(group, safetyDecalGeo, rfSafetyDecalMat, newelCenterX, ld.y + 0.44, zNewel + zSign * 0.052);
+          addMesh(group, safetyDecalGeo, rfSafetyDecalMat, newelCenterX, ld.y + 0.24, zNewel + zSign * 0.052);
         }
       }
 
@@ -1077,8 +855,7 @@ export function build(ctx) {
     // 2. Escalator-well collar directional plaque on outer side of upper well collar
     if (wellXMax - wellXMin > 2.0) {
       const arrow = bank.direction === 1 ? '↑' : '↓';
-      const targetCode = bank.direction === 1 ? upperFloorObj.code : lowerFloorObj.code;
-      const plaqueMat = getWellPlaqueMat(bank.wing, arrow, targetCode);
+      const plaqueMat = getWellPlaqueMat(arrow);
       const outerWellZSign = bank.z >= 0 ? 1 : -1;
       addMesh(
         group,
@@ -1109,12 +886,12 @@ export function build(ctx) {
     }
   }
 
-  // Subtle live emissive shimmer on the Highstreet perforated LED pin-dot soffits & rail LEDs
+  // Subtle live emissive shimmer on the Highstreet gold skirt LEDs & TGV diamond soffit
   // (zero per-frame geometry transforms -> 100% static batching preserved!)
   return {
     group,
     update(_dt, elapsed) {
-      hsLedSoffitMat.emissiveIntensity = 0.86 + Math.sin(elapsed * 1.4) * 0.09;
+      goldSkirtLedMat.emissiveIntensity = 0.78 + Math.sin(elapsed * 1.4) * 0.08;
       tgvDiamondSoffitMat.emissiveIntensity = 0.84 + Math.sin(elapsed * 1.9) * 0.08;
     }
   };
