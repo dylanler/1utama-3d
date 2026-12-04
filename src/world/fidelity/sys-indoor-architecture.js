@@ -186,34 +186,39 @@ export function build(ctx) {
     metalness: 0.02
   });
   const hsSlateBlueMat = new THREE.MeshStandardMaterial({
-    color: '#5c6978',
+    color: '#445263',
+    roughness: 0.42,
+    metalness: 0.14
+  });
+  const hsSlateMidMat = new THREE.MeshStandardMaterial({
+    color: '#5a6a7d',
     roughness: 0.44,
-    metalness: 0.12
+    metalness: 0.10
   });
   const hsSlateLightMat = new THREE.MeshStandardMaterial({
-    color: '#788696',
+    color: '#7a8a9c',
     roughness: 0.46,
     metalness: 0.08
   });
   const hsRibbedAcousticMat = new THREE.MeshStandardMaterial({
     map: hsRibbedTex,
-    roughness: 0.58,
+    roughness: 0.56,
     metalness: 0.04
   });
   const oculusMat = new THREE.MeshStandardMaterial({
     map: oculusTex,
-    emissive: '#fff6da',
+    emissive: '#fff8e0',
     emissiveMap: oculusTex,
-    emissiveIntensity: 1.18,
+    emissiveIntensity: 1.38,
     transparent: true,
-    roughness: 0.22,
+    roughness: 0.20,
     side: THREE.DoubleSide
   });
   const treetopBannerMat = new THREE.MeshStandardMaterial({
     map: treetopBannerTex,
     emissive: '#fef9c3',
     emissiveMap: treetopBannerTex,
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 0.24,
     roughness: 0.42,
     metalness: 0.04,
     side: THREE.DoubleSide
@@ -222,54 +227,62 @@ export function build(ctx) {
   const animatedObjects = [];
 
   // ==========================================================================
-  // B3. 1F Highstreet Signature Slate-Blue Concentric Stepped Oval Ceiling Medallions,
-  //     Ribbed Cream-Beige Acoustic Panel w/ Curved Slate-Blue Trim & Milk-Glass Globe Pendants (POV-28!)
+  // B3. 1F Highstreet Signature 5-Ring Stepped Dark Slate-Blue Concentric Oval Ceiling Medallions,
+  //     Finely-Ribbed Cream-Beige Ceiling w/ Bold Rounded Dark Slate-Blue Curved Bulkhead Fascia & Milk-Glass Globe Pendants (POV-28!)
   // ==========================================================================
   {
     const cy = FLOORS[2].y + 5.26;
-    const acousticPadGeo = new THREE.BoxGeometry(54.0, 0.10, 4.4);
-    const slateTrimEdgeGeo = new THREE.BoxGeometry(54.4, 0.18, 0.28);
+    const acousticPadGeo = new THREE.BoxGeometry(58.0, 0.10, 4.65);
+    const bulkheadFlatGeo = new THREE.BoxGeometry(58.4, 0.26, 0.34);
+    const bulkheadRoundGeo = new THREE.CylinderGeometry(0.17, 0.17, 58.4, 12);
+    // 5 deeply stepped concentric slate-blue & cream oval medallion rings!
     const ringSpecs = [
-      { r: 2.08, tube: 0.11, dy: -0.07, mat: hsSlateBlueMat },
-      { r: 1.62, tube: 0.095, dy: -0.03, mat: whiteGypsumMat },
-      { r: 1.20, tube: 0.085, dy: 0.00, mat: hsSlateLightMat },
-      { r: 0.80, tube: 0.075, dy: 0.02, mat: whiteGypsumMat }
+      { r: 2.38, tube: 0.125, dy: -0.14, mat: hsSlateBlueMat },
+      { r: 1.94, tube: 0.110, dy: -0.09, mat: whiteGypsumMat },
+      { r: 1.52, tube: 0.100, dy: -0.04, mat: hsSlateMidMat },
+      { r: 1.12, tube: 0.090, dy: 0.00, mat: hsSlateLightMat },
+      { r: 0.74, tube: 0.075, dy: 0.03, mat: whiteGypsumMat }
     ];
-    const ringGeos = ringSpecs.map((rs) => new THREE.TorusGeometry(rs.r, rs.tube, 8, 32));
-    const coreGlowGeo = new THREE.CircleGeometry(0.68, 22);
-    const dropRodGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.62, 6);
-    const globeGeo = new THREE.SphereGeometry(0.28, 14, 12);
+    const ringGeos = ringSpecs.map((rs) => new THREE.TorusGeometry(rs.r, rs.tube, 10, 36));
+    const coreGlowGeo = new THREE.CircleGeometry(0.66, 24);
+    const dropRodGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.60, 6);
+    const globeGeo = new THREE.SphereGeometry(0.30, 16, 12);
 
     for (const cz of [-11.5, 11.5]) {
-      // Full-span 1F Highstreet ribbed cream-beige acoustic ceiling strip + matte slate-blue flanking cove rails!
+      // Full-span 1F Highstreet finely-ribbed cream-beige acoustic ceiling + bold rounded dark slate-blue curved bulkhead fascia!
       const pad = new THREE.Mesh(acousticPadGeo, hsRibbedAcousticMat);
-      pad.position.set(85.0, cy, cz);
+      pad.position.set(84.0, cy, cz);
       pad.castShadow = false;
-      const trimIn = new THREE.Mesh(slateTrimEdgeGeo, hsSlateBlueMat);
-      trimIn.position.set(85.0, cy - 0.06, cz - Math.sign(cz) * 2.28);
-      trimIn.castShadow = false;
-      const trimOut = new THREE.Mesh(slateTrimEdgeGeo, hsSlateBlueMat);
-      trimOut.position.set(85.0, cy - 0.06, cz + Math.sign(cz) * 2.28);
-      trimOut.castShadow = false;
-      group.add(pad, trimIn, trimOut);
+      group.add(pad);
+      for (const side of [-1, 1]) {
+        const bz = cz + side * 2.42;
+        const bhFlat = new THREE.Mesh(bulkheadFlatGeo, hsSlateBlueMat);
+        bhFlat.position.set(84.0, cy - 0.10, bz);
+        bhFlat.castShadow = false;
+        const bhRound = new THREE.Mesh(bulkheadRoundGeo, hsSlateBlueMat);
+        bhRound.rotation.z = Math.PI / 2;
+        bhRound.position.set(84.0, cy - 0.18, bz - side * 0.08);
+        bhRound.castShadow = false;
+        group.add(bhFlat, bhRound);
+      }
 
-      // 7 Concentric Stepped Slate-Blue Oval Ceiling Medallions + Glowing Milk-Glass Spherical Globe Pendants!
-      for (const gx of [62.2, 69.8, 77.4, 85.0, 92.6, 100.2, 107.8]) {
+      // 6 Sculpted 5-Ring Stepped Dark Slate-Blue Concentric Oval Ceiling Medallions + Glowing Milk-Glass Spherical Globe Pendants!
+      for (const gx of [61.5, 70.5, 79.5, 88.5, 97.5, 106.5]) {
         for (let ri = 0; ri < ringSpecs.length; ri++) {
           const rs = ringSpecs[ri];
           const ring = new THREE.Mesh(ringGeos[ri], rs.mat);
           ring.rotation.x = Math.PI / 2;
-          ring.scale.set(1.26, 0.80, 1.0);
+          ring.scale.set(1.28, 0.80, 1.0);
           ring.position.set(gx, cy + rs.dy, cz);
           ring.castShadow = false;
           group.add(ring);
         }
         const coreGlow = new THREE.Mesh(coreGlowGeo, globePendantMat);
         coreGlow.rotation.x = Math.PI / 2;
-        coreGlow.scale.set(1.26, 0.80, 1.0);
-        coreGlow.position.set(gx, cy - 0.06, cz);
+        coreGlow.scale.set(1.28, 0.80, 1.0);
+        coreGlow.position.set(gx, cy - 0.03, cz);
         const rod = new THREE.Mesh(dropRodGeo, chromeMat);
-        rod.position.set(gx, cy - 0.36, cz);
+        rod.position.set(gx, cy - 0.34, cz);
         rod.castShadow = false;
         const globe = new THREE.Mesh(globeGeo, globePendantMat);
         globe.position.set(gx, cy - 0.78, cz);

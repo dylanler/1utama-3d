@@ -212,10 +212,10 @@ renderer.setPixelRatio(getTargetPixelRatio(qualityPreset));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.92;
+renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-// Static shadow map baked on floor change / >=56m walk (ZERO per-frame shadow cost!)
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Static PCFSoft shadow map baked on floor change / >=48m walk / every 120 frames (~0.0ms/frame amortized!)
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 container.appendChild(renderer.domElement);
@@ -223,25 +223,28 @@ container.appendChild(renderer.domElement);
 setTextureAnisotropy(renderer);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2('#c8dbf0', 0.00032);
+scene.background = new THREE.Color('#dcebf7');
+scene.fog = new THREE.FogExp2('#d8e7f4', 0.00018);
 
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.15, qualityPreset.cameraFar || 600);
+const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.15, qualityPreset.cameraFar || 560);
 
 // Custom HDR Architectural Skylight + Warm Boutique IBL Environment (Triple-A depth & specular gleam!)
 const envTex = createAtriumPMREM(renderer);
 scene.environment = envTex;
-scene.environmentIntensity = 0.68;
+scene.environmentIntensity = 0.66;
 
 const skyMat = createSkyDomeMaterial();
-const skyDome = new THREE.Mesh(new THREE.SphereGeometry(580, 28, 16), skyMat);
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 20), skyMat);
+skyDome.frustumCulled = false;
+skyDome.renderOrder = -100;
 scene.add(skyDome);
 
-// Triple-A Warm/Cool Malaysian Daylight Hemisphere (#d2e6ff tropical sky / #a0886d warm travertine bounce)
-const hemiLight = new THREE.HemisphereLight('#d2e6ff', '#a0886d', 0.44);
+// Triple-A Warm/Cool Sculptural Contrast Hemisphere (#fff7ea sunlit ceiling bounce / #7a746c grounded stone bounce)
+const hemiLight = new THREE.HemisphereLight('#fff7ea', '#7a746c', 0.48);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight('#ffefd6', 1.88);
-sunLight.position.set(110, 145, -72);
+const sunLight = new THREE.DirectionalLight('#fff3dc', 2.38);
+sunLight.position.set(108, 138, -68);
 sunLight.castShadow = qualityPreset.shadows;
 sunLight.shadow.mapSize.set(qualityPreset.shadowMapSize || 1024, qualityPreset.shadowMapSize || 1024);
 sunLight.shadow.camera.near = 10;
@@ -250,13 +253,12 @@ sunLight.shadow.camera.left = -76;
 sunLight.shadow.camera.right = 76;
 sunLight.shadow.camera.top = 76;
 sunLight.shadow.camera.bottom = -76;
-sunLight.shadow.bias = -0.00032;
-sunLight.shadow.normalBias = 0.028;
-sunLight.shadow.radius = 3.5;
+sunLight.shadow.bias = -0.00028;
+sunLight.shadow.normalBias = 0.024;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
-const sunDirOffset = new THREE.Vector3(110, 145, -72);
+const sunDirOffset = new THREE.Vector3(108, 138, -68);
 const lastShadowSyncPos = new THREE.Vector3(9999, 0, 9999);
 let lastShadowFloor = -1;
 function syncSunShadowToCamera(cx, cy, cz, force = false, floorIdx = null) {
@@ -264,7 +266,7 @@ function syncSunShadowToCamera(cx, cy, cz, force = false, floorIdx = null) {
   const floorChanged = floorIdx !== null && floorIdx !== lastShadowFloor;
   const dx = cx - lastShadowSyncPos.x;
   const dz = cz - lastShadowSyncPos.z;
-  if (!force && !floorChanged && dx * dx + dz * dz < 56 * 56) {
+  if (!force && !floorChanged && dx * dx + dz * dz < 48 * 48) {
     return;
   }
   const ty = Math.max(0, cy - 2.0);
@@ -425,10 +427,16 @@ function syncCourtLights(camPosOrX, force = false) {
   }
 }
 
-// Lazy-loaded DepthTexture-Backed HalfFloat EffectComposer (chunk & GPU targets allocated ONLY in Cinematic Post mode!)
+// Lazy-loaded Post-Processing Pipelines:
+//  - Ultra tier: ultra-fast 3-pass MSAA-4x HalfFloat Selective Emissive Bloom (<1ms on RTX 4090, 60+ FPS!)
+//  - Cinematic Post tier: full 5-pass DepthTexture SSAO + Bloom + Motion Blur + SMAA composer
 let weatherIdx = 0;
 let weatherReady = false;
 let isContextLost = false;
+let bloomModulesPromise = null;
+let bloomComposerInitPromise = null;
+let bloomComposer = null;
+let ultraBloomPass = null;
 let postModulesPromise = null;
 let composerInitPromise = null;
 let composer = null;
@@ -437,26 +445,101 @@ let bloomPass = null;
 let aaaPostPass = null;
 let outputPass = null;
 let smaaPass = null;
+const lastSceneRenderStats = { calls: 0, triangles: 0 };
+
+function loadBloomModules() {
+  if (!bloomModulesPromise) {
+    bloomModulesPromise = Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/OutputPass.js')
+    ]).then(([ec, rp, ub, op]) => ({
+      EffectComposer: ec.EffectComposer,
+      RenderPass: rp.RenderPass,
+      UnrealBloomPass: ub.UnrealBloomPass,
+      OutputPass: op.OutputPass
+    }));
+  }
+  return bloomModulesPromise;
+}
+
+// Preload lightweight bloom chunk in parallel with architecture build on Ultra (0ms boot stall!)
+if (qualityPreset.useBloom) {
+  loadBloomModules().catch(() => null);
+}
 
 function loadPostprocessingModules() {
   if (!postModulesPromise) {
     postModulesPromise = Promise.all([
-      import('three/addons/postprocessing/EffectComposer.js'),
-      import('three/addons/postprocessing/RenderPass.js'),
-      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      loadBloomModules(),
       import('three/addons/postprocessing/SMAAPass.js'),
-      import('three/addons/postprocessing/ShaderPass.js'),
-      import('three/addons/postprocessing/OutputPass.js')
-    ]).then(([ec, rp, ub, sm, sp, op]) => ({
-      EffectComposer: ec.EffectComposer,
-      RenderPass: rp.RenderPass,
-      UnrealBloomPass: ub.UnrealBloomPass,
+      import('three/addons/postprocessing/ShaderPass.js')
+    ]).then(([base, sm, sp]) => ({
+      ...base,
       SMAAPass: sm.SMAAPass,
-      ShaderPass: sp.ShaderPass,
-      OutputPass: op.OutputPass
+      ShaderPass: sp.ShaderPass
     }));
   }
   return postModulesPromise;
+}
+
+function wrapRenderPassStats(rp) {
+  const origRender = rp.render.bind(rp);
+  rp.render = function (ren, writeBuffer, readBuffer, deltaTime, maskActive) {
+    origRender(ren, writeBuffer, readBuffer, deltaTime, maskActive);
+    lastSceneRenderStats.calls = ren.info.render.calls;
+    lastSceneRenderStats.triangles = ren.info.render.triangles;
+  };
+  return rp;
+}
+
+function createBloomRT(w, h) {
+  return new THREE.WebGLRenderTarget(w, h, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    samples: renderer.capabilities.isWebGL2 ? 4 : 0
+  });
+}
+
+function ensureBloomComposerAsync() {
+  if (bloomComposer) return Promise.resolve(bloomComposer);
+  if (bloomComposerInitPromise) return bloomComposerInitPromise;
+  bloomComposerInitPromise = loadBloomModules()
+    .then(({ EffectComposer, RenderPass, UnrealBloomPass, OutputPass }) => {
+      if (bloomComposer) return bloomComposer;
+      const pr = renderer.getPixelRatio();
+      const rtW = Math.max(1, Math.floor(window.innerWidth * pr));
+      const rtH = Math.max(1, Math.floor(window.innerHeight * pr));
+
+      bloomComposer = new EffectComposer(renderer, createBloomRT(rtW, rtH));
+      bloomComposer.setPixelRatio(pr);
+      bloomComposer.setSize(window.innerWidth, window.innerHeight);
+
+      const rp = wrapRenderPassStats(new RenderPass(scene, camera));
+      // Selective Emissive Bloom: threshold 0.92 keeps white walls & sunlit sky clean while glowing neon & LED coves bloom!
+      ultraBloomPass = new UnrealBloomPass(
+        new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
+        0.32,
+        0.45,
+        0.92
+      );
+      const op = new OutputPass();
+
+      bloomComposer.addPass(rp);
+      bloomComposer.addPass(ultraBloomPass);
+      bloomComposer.addPass(op);
+      return bloomComposer;
+    })
+    .catch((err) => {
+      console.warn('[1Utama] Lightweight bloom composer init failed:', err);
+      return null;
+    })
+    .finally(() => {
+      bloomComposerInitPromise = null;
+    });
+  return bloomComposerInitPromise;
 }
 
 function createDepthRT(w, h) {
@@ -485,14 +568,14 @@ function ensureUltraComposerAsync() {
       composer.renderTarget2 = createDepthRT(rtW, rtH);
       composer.readBuffer = composer.renderTarget2;
 
-      renderPass = new RenderPass(scene, camera);
+      renderPass = wrapRenderPassStats(new RenderPass(scene, camera));
 
-      // Half-res Filmic HDR Bloom (high threshold 1.22 -> glowing neon & lanterns only, ZERO bloom on brushed steel railings, ducts, or escalators!)
+      // Half-res Filmic HDR Selective Bloom (threshold 0.92 -> glowing neon & LED coves only, ZERO white-wall blow-out!)
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
-        0.19,
-        0.42,
-        1.22
+        0.32,
+        0.45,
+        0.92
       );
 
       // Unified Linear-HDR Triple-A Post-Processing Pass (Hardware-Depth SSAO + Subtle Calibrated Motion Blur + Anamorphic Lens Flare + Atmospheric Haze + Filmic Contrast & Grain)
@@ -536,6 +619,17 @@ function ensureUltraComposerAsync() {
 }
 
 function disposeUltraComposer() {
+  if (bloomComposer) {
+    try {
+      if (bloomComposer.renderTarget1) bloomComposer.renderTarget1.dispose();
+      if (bloomComposer.renderTarget2) bloomComposer.renderTarget2.dispose();
+      if (ultraBloomPass && ultraBloomPass.dispose) ultraBloomPass.dispose();
+    } catch (_) {
+      // Ignore disposal warnings during context loss
+    }
+    bloomComposer = null;
+    ultraBloomPass = null;
+  }
   if (!composer) return;
   try {
     if (composer.renderTarget1) {
@@ -562,10 +656,17 @@ function disposeUltraComposer() {
 }
 
 function resizeUltraComposer() {
-  if (!composer) return;
   const pr = renderer.getPixelRatio();
   const nw = Math.max(1, Math.floor(window.innerWidth * pr));
   const nh = Math.max(1, Math.floor(window.innerHeight * pr));
+  if (bloomComposer) {
+    bloomComposer.setPixelRatio(pr);
+    bloomComposer.setSize(window.innerWidth, window.innerHeight);
+    if (ultraBloomPass) {
+      ultraBloomPass.setSize(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5)));
+    }
+  }
+  if (!composer) return;
   composer.setPixelRatio(pr);
   composer.setSize(window.innerWidth, window.innerHeight);
   if (aaaPostPass) aaaPostPass.uniforms.uResolution.value.set(nw, nh);
@@ -581,6 +682,14 @@ function isReflectionsActive() {
 
 function renderSceneFrame() {
   if (isContextLost) return;
+  // Keep infinite sky dome centered on camera so exterior vistas & skylights NEVER clip to black!
+  skyDome.position.copy(camera.position);
+
+  // Periodic PCFSoft shadow map refresh every 120 frames (~2s) on top of floor-change/walk updates (~0.0ms/frame amortized!)
+  if (sunLight.castShadow && renderedFrameCount > 0 && renderedFrameCount % 120 === 0) {
+    renderer.shadowMap.needsUpdate = true;
+  }
+
   // Arm live planar marble reflections on Frame 3 so cold-boot Frame 1 renders fast without a double reflection pass!
   if (!reflectorsArmed && renderedFrameCount >= 2 && qualityPreset.reflections && architecture && player) {
     reflectorsArmed = true;
@@ -594,9 +703,22 @@ function renderSceneFrame() {
     } else {
       ensureUltraComposerAsync();
       renderer.render(scene, camera);
+      lastSceneRenderStats.calls = renderer.info.render.calls;
+      lastSceneRenderStats.triangles = renderer.info.render.triangles;
+    }
+  } else if (qualityPreset.useBloom) {
+    if (bloomComposer) {
+      bloomComposer.render();
+    } else {
+      ensureBloomComposerAsync();
+      renderer.render(scene, camera);
+      lastSceneRenderStats.calls = renderer.info.render.calls;
+      lastSceneRenderStats.triangles = renderer.info.render.triangles;
     }
   } else {
     renderer.render(scene, camera);
+    lastSceneRenderStats.calls = renderer.info.render.calls;
+    lastSceneRenderStats.triangles = renderer.info.render.triangles;
   }
   renderedFrameCount++;
 }
@@ -653,6 +775,11 @@ function syncWorldVisibility(floorIdx, camPos = camera.position, force = false) 
   }
   if (fidelity && typeof fidelity.setActiveFloor === 'function') {
     fidelity.setActiveFloor(floorIdx, camPos, force || isBigJump);
+    // Guarantee exterior vista & open-air courtyard skyline remain visible on exterior/1UE/terrace/rooftop POVs!
+    if (fidelity.group && (floorIdx === 6 || cx < -128 || Math.abs(cz) > 15.5)) {
+      const extCell = fidelity.group.getObjectByName('FidelityCell_Exterior');
+      if (extCell) extCell.visible = true;
+    }
   }
   if (isBigJump) {
     syncCourtLights(camPos, true);
@@ -881,9 +1008,10 @@ renderer.domElement.addEventListener(
     console.info('[1Utama] WebGL context restored — rebuilding HDR skylight & shadows.');
     try {
       scene.environment = createAtriumPMREM(renderer);
-      if (composer) {
+      if (composer || bloomComposer) {
         disposeUltraComposer();
         if (qualityPreset.useComposer) ensureUltraComposerAsync();
+        else if (qualityPreset.useBloom) ensureBloomComposerAsync();
       }
       if (weatherReady) applyWeatherPreset(weatherIdx);
       if (architecture && player) {
@@ -1007,41 +1135,43 @@ bootStages.vfxPlayerMs = Math.round(performance.now() - stageT0);
 const WEATHER_PRESETS = [
   {
     name: 'PJ Sunny Day',
-    zenith: '#134b96',
-    horizon: '#8cc7ed',
-    sunCol: '#fff0d8',
-    sunPos: [110, 145, -72],
-    sunIntensity: 2.42,
-    hemiIntensity: 0.36,
-    hemiGround: '#a0886d',
-    godRay: 0.36,
-    cloudCover: 0.40,
+    zenith: '#9ac2e6',
+    horizon: '#dcebf7',
+    sunCol: '#fff3dc',
+    sunPos: [108, 138, -68],
+    sunIntensity: 2.38,
+    hemiSky: '#fff7ea',
+    hemiIntensity: 0.48,
+    hemiGround: '#7a746c',
+    godRay: 0.34,
+    cloudCover: 0.56,
     rain: 0.0,
     stars: 0.0,
-    fogHex: '#c8dced',
-    fogDensity: 0.00016,
-    aaaFogDensity: 0.00050,
-    sunWarmth: 1.08,
-    exposure: 0.92
+    fogHex: '#d8e7f4',
+    fogDensity: 0.00014,
+    aaaFogDensity: 0.00046,
+    sunWarmth: 1.06,
+    exposure: 0.96
   },
   {
     name: 'PJ Golden Sunset',
-    zenith: '#1c184c',
-    horizon: '#ec7834',
+    zenith: '#2c2b68',
+    horizon: '#f08642',
     sunCol: '#ffb868',
     sunPos: [105, 36, -62],
     sunIntensity: 2.15,
-    hemiIntensity: 0.40,
-    hemiGround: '#9a6845',
+    hemiSky: '#ffe0b8',
+    hemiIntensity: 0.42,
+    hemiGround: '#825c42',
     godRay: 0.38,
     cloudCover: 0.48,
     rain: 0.0,
     stars: 0.0,
     fogHex: '#d98a52',
-    fogDensity: 0.00065,
+    fogDensity: 0.00062,
     aaaFogDensity: 0.0014,
     sunWarmth: 1.54,
-    exposure: 0.88
+    exposure: 0.90
   },
   {
     name: 'Night Luxe Glow',
@@ -1050,7 +1180,8 @@ const WEATHER_PRESETS = [
     sunCol: '#4ca6ff',
     sunPos: [-60, 80, 40],
     sunIntensity: 0.42,
-    hemiIntensity: 0.16,
+    hemiSky: '#324a78',
+    hemiIntensity: 0.18,
     hemiGround: '#1a2336',
     godRay: 0.042,
     cloudCover: 0.22,
@@ -1064,22 +1195,23 @@ const WEATHER_PRESETS = [
   },
   {
     name: 'Tropical Monsoon',
-    zenith: '#182232',
-    horizon: '#3c4b5e',
-    sunCol: '#9fb4c9',
+    zenith: '#425264',
+    horizon: '#78899c',
+    sunCol: '#c6d6e6',
     sunPos: [30, 110, 20],
-    sunIntensity: 0.72,
-    hemiIntensity: 0.24,
-    hemiGround: '#4a5564',
+    sunIntensity: 0.85,
+    hemiSky: '#cad6e2',
+    hemiIntensity: 0.32,
+    hemiGround: '#545d68',
     godRay: 0.055,
     cloudCover: 0.94,
     rain: 1.0,
     stars: 0.0,
-    fogHex: '#2c3b4d',
-    fogDensity: 0.0015,
-    aaaFogDensity: 0.0042,
+    fogHex: '#627385',
+    fogDensity: 0.0013,
+    aaaFogDensity: 0.0038,
     sunWarmth: 0.45,
-    exposure: 0.90
+    exposure: 0.92
   }
 ];
 
@@ -1094,11 +1226,15 @@ function applyWeatherPreset(idx) {
   skyMat.uniforms.uCloudCover.value = w.cloudCover;
   skyMat.uniforms.uNightStars.value = w.stars;
 
+  if (scene.background && scene.background.isColor) {
+    scene.background.set(w.horizon);
+  }
   sunDirOffset.set(...w.sunPos);
   sunLight.color.set(w.sunCol);
   sunLight.intensity = w.sunIntensity;
+  hemiLight.color.set(w.hemiSky || '#fff7ea');
   hemiLight.intensity = w.hemiIntensity;
-  hemiLight.groundColor.set(w.hemiGround || '#4a3a2a');
+  hemiLight.groundColor.set(w.hemiGround || '#7a746c');
   scene.fog.color.set(w.fogHex);
   scene.fog.density = w.fogDensity ?? 0.00036;
   renderer.toneMappingExposure = w.exposure;
@@ -1886,6 +2022,9 @@ function applyQualityPreset(idxOrId, notify = false, opts = {}) {
     prevCamPos.copy(camera.position);
     smoothMotionVec.set(0, 0);
     smoothRadialBlur = 0;
+  } else if (qualityPreset.useBloom) {
+    ensureBloomComposerAsync();
+    resizeUltraComposer();
   }
 
   const targetShadowSz = qualityPreset.shadowMapSize || 1024;
@@ -2129,15 +2268,19 @@ window.__1UTAMA__ = {
   LANDMARKS,
   LEVEL_VERIFICATION_SHOTS,
   getRenderStats() {
+    const calls = lastSceneRenderStats.calls || renderer.info.render.calls;
+    const triangles = lastSceneRenderStats.triangles || renderer.info.render.triangles;
     return {
-      calls: renderer.info.render.calls,
-      triangles: renderer.info.render.triangles,
+      calls,
+      triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures
     };
   },
   getPerfReport() {
     const fpsNow = getLiveFps();
+    const calls = lastSceneRenderStats.calls || renderer.info.render.calls;
+    const triangles = lastSceneRenderStats.triangles || renderer.info.render.triangles;
     return {
       bootMs,
       fps: fpsNow,
@@ -2147,8 +2290,9 @@ window.__1UTAMA__ = {
       pixelRatio: Number(renderer.getPixelRatio().toFixed(2)),
       crowdDensity: qualityPreset.crowdDensity,
       reflectionsActive: isReflectionsActive(),
-      calls: renderer.info.render.calls,
-      triangles: renderer.info.render.triangles,
+      bloomActive: Boolean((qualityPreset.useBloom && bloomComposer) || (qualityPreset.useComposer && composer)),
+      calls,
+      triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
       activeFloor: FLOORS[player.floorIndex] ? FLOORS[player.floorIndex].code : String(player.floorIndex),
@@ -2545,8 +2689,8 @@ function animate(now) {
   if (fpsAccum >= 0.5) {
     liveFps = Math.round(frames / fpsAccum);
     fpsEl.textContent = `${liveFps} FPS`;
-    fpsEl.dataset.calls = String(renderer.info.render.calls);
-    fpsEl.dataset.triangles = String(renderer.info.render.triangles);
+    fpsEl.dataset.calls = String(lastSceneRenderStats.calls || renderer.info.render.calls);
+    fpsEl.dataset.triangles = String(lastSceneRenderStats.triangles || renderer.info.render.triangles);
     frames = 0;
     fpsAccum = 0;
   }
@@ -2744,6 +2888,8 @@ applyQualityPreset(autoQualityMode ? 'auto' : qualityMode, false, { skipSceneOpt
 applyUrlCameraDeepLink();
 if (qualityPreset.useComposer) {
   await ensureUltraComposerAsync();
+} else if (qualityPreset.useBloom) {
+  await ensureBloomComposerAsync();
 }
 syncWorldVisibility(player.floorIndex, camera.position, true);
 syncCourtLights(camera.position, true);

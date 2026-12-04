@@ -726,6 +726,9 @@ export function build(ctx) {
     const isOldWing = bank.wing === 'old';
     const isPromenade = bank.wing === 'promenade';
 
+    // Defensive Phase 3A guard: never emit South-side Rainforest green escalator overlays into POV-27 / POV-28
+    if (isRf && bank.z > 0 && (bank.lowerFloor === 1 || bank.lowerFloor === 2)) continue;
+
     const bankGroup = new THREE.Group();
     bankGroup.position.set(cx, cy, bank.z);
     group.add(bankGroup);
@@ -1052,58 +1055,8 @@ export function build(ctx) {
     }
   }
 
-  // ==========================================================================
-  // 2. POV-18 HERO: 3F OLD WING TGV MAYBANK IMAX FOYER BRANDED CRIMSON/GLASS
-  //    ESCALATOR BALUSTRADE NEWEL PAIR (cleanly framing lower foreground of POV-18
-  //    cam: x=-116.5, y=25.65, z=-12.5, yaw=-0.9109 without blocking wall behind!)
-  // ==========================================================================
-  {
-    const y3F = FLOORS[4]?.y ?? 24.0;
-    const tgvEntry = new THREE.Group();
-    tgvEntry.position.set(-112.4, y3F, -15.7);
-    // Local +Z faces directly toward POV-18 camera (-116.5, -12.5)
-    tgvEntry.rotation.y = -0.9109;
-
-    const tgvRailBlackMat = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.20, metalness: 0.28 });
-    const combDeckGeo = new THREE.BoxGeometry(1.78, 0.03, 1.95);
-
-    // Brushed-aluminum escalator arrival comb-plate & crimson neon floor reflection strip
-    const combDeck = new THREE.Mesh(combDeckGeo, brushedStainlessMat);
-    combDeck.position.set(0, 0.015, 0);
-    const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.85), tgvRedLedMat);
-    floorGlow.rotation.x = -Math.PI / 2;
-    floorGlow.position.set(0, 0.034, 0);
-    tgvEntry.add(combDeck, floorGlow);
-
-    for (const [sideX, yawAng, faceMat] of [
-      [-1.42, 0.22, tgvNewelCrimsonMat],
-      [1.42, -0.22, tgvNewelWrapMat]
-    ]) {
-      const wingGrp = new THREE.Group();
-      wingGrp.position.set(sideX, 0, 0);
-      wingGrp.rotation.y = yawAng;
-
-      // Wide sculpted curved TGV branded glass balustrade shield facing POV-18 (+Z)
-      const shieldBody = new THREE.Mesh(
-        new THREE.BoxGeometry(1.18, 0.92, 0.16),
-        [charcoalMetalMat, charcoalMetalMat, charcoalMetalMat, charcoalMetalMat, faceMat, faceMat]
-      );
-      shieldBody.position.set(0, 0.48, 0);
-      // Rounded curved black rubber moving handrail cap arching smoothly across top of TGV balustrade!
-      const railArch = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.045, 10, 24, Math.PI), tgvRailBlackMat);
-      railArch.position.set(0, 0.48, 0);
-      railArch.scale.set(1.06, 0.88, 1.8);
-      // Brushed stainless vertical trim bezel & crimson under-rail neon glow
-      const chromeTrim = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.05, 0.18), brushedStainlessMat);
-      chromeTrim.position.set(0, 0.04, 0);
-      const redGlow = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.04, 0.04), tgvRedLedMat);
-      redGlow.position.set(0, 0.93, 0.09);
-
-      wingGrp.add(shieldBody, railArch, chromeTrim, redGlow);
-      tgvEntry.add(wingGrp);
-    }
-    group.add(tgvEntry);
-  }
+  // (Section 2 PURGED Phase 3A: Removed fake POV-18 floor box stubs & pink floor plate at (-112.4, y3F, -15.7)
+  //  so 3F TGV foyer marble floor is 100% clean for pov-18-hero.js; real tgv-imax bank wraps remain active above!)
 
   // Subtle live emissive shimmer on the Highstreet gold skirt LEDs & TGV diamond soffit
   // (zero per-frame geometry transforms -> 100% static batching preserved!)

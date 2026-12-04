@@ -99,49 +99,62 @@ export function build(ctx) {
 
   // ==========================================================================
   // 1. PROMENADE LG–2F BRIGHT WHITE RECESSED CEILINGS, CONTINUOUS LED COVES,
-  //    DARK HORIZONTAL RIBBED SIDE LOUVERS & 2F ELEVATED CLERESTORY DAYLIGHT WINDOWS!
+  //    TRANSVERSE DARK-METAL SHOPFRONT SOFFIT LOUVERS & 2F VAULTED CLERESTORY DAYLIGHT ATRIUM!
   // ==========================================================================
   {
     const ceilY = 23.38;
 
-    // 2F Promenade Elevated White Plaster Clerestory Lightwell + Tall Dark-Mullioned Daylight Windows (POV-22!)
-    const skylightPaneGeo = new THREE.BoxGeometry(5.2, 0.08, 7.8);
-    const mullionLongGeo = new THREE.BoxGeometry(36.0, 0.14, 0.14);
+    // 2F/3F Promenade Raised Vaulted Clerestory Daylight Atrium (y=25.5..29.35 above the open central 3F void x=-24..+6.5, z=-4.2..+4.2 — POV-22 & 3F-06!)
+    const clerTopY = 29.35;
+    const skylightPaneGeo = new THREE.BoxGeometry(5.2, 0.08, 8.6);
+    const mullionLongGeo = new THREE.BoxGeometry(31.0, 0.14, 0.14);
     for (const sx of [-21.25, -14.75, -8.25, -1.75, 4.75]) {
-      addMesh(skylightPaneGeo, daylightGlassMat, sx, ceilY + 1.18, 0);
+      addMesh(skylightPaneGeo, daylightGlassMat, sx, clerTopY, 0);
     }
-    for (const mz of [-3.9, -1.3, 1.3, 3.9]) {
-      addMesh(mullionLongGeo, matteBlackMat, -8.0, ceilY + 1.12, mz);
+    for (const mz of [-4.2, -1.4, 1.4, 4.2]) {
+      addMesh(mullionLongGeo, matteBlackMat, -8.75, clerTopY - 0.08, mz);
     }
-    // Tall frosted-daylight horizontal clerestory side windows + dark steel mullions lining both sides of 2F ceiling cove!
-    const clerWallGeo = new THREE.BoxGeometry(36.0, 1.24, 0.14);
-    const clerGlassGeo = new THREE.PlaneGeometry(34.5, 0.96);
-    const clerMullVGeo = new THREE.BoxGeometry(0.08, 1.04, 0.14);
-    const clerMullHGeo = new THREE.BoxGeometry(34.6, 0.07, 0.14);
+    // Bold white transverse concrete roof beams spanning across the vaulted clerestory atrium every 4.5m!
+    const transBeamGeo = new THREE.BoxGeometry(0.46, 0.56, 8.8);
+    for (let bx = -24.0; bx <= 6.5; bx += 4.5) {
+      addMesh(transBeamGeo, whitePlasterMat, bx, clerTopY - 0.34, 0);
+    }
+    // Upper double-tier dark-mullioned clerestory daylight windows lining North & South rims above 3F glass balustrades (z = ±4.28, y = 25.6..29.2)!
+    const clerGlassGeo = new THREE.PlaneGeometry(30.4, 3.45);
+    const clerMullVGeo = new THREE.BoxGeometry(0.085, 3.55, 0.14);
+    const clerMullHGeo = new THREE.BoxGeometry(30.6, 0.085, 0.14);
     for (const side of [-1, 1]) {
-      const cz = side * 4.25;
-      // Clean white plaster soffit apron framing clerestory recess
-      addMesh(new THREE.BoxGeometry(38.0, 0.14, 2.85), whitePlasterMat, -8.0, ceilY - 0.06, side * 5.85);
-      addMesh(clerWallGeo, whitePlasterMat, -8.0, ceilY + 0.56, cz + side * 0.12);
-      addMesh(clerGlassGeo, daylightGlassMat, -8.0, ceilY + 0.56, cz, 0, side > 0 ? Math.PI : 0, 0);
-      addMesh(clerMullHGeo, matteBlackMat, -8.0, ceilY + 0.08, cz);
-      addMesh(clerMullHGeo, matteBlackMat, -8.0, ceilY + 0.56, cz);
-      addMesh(clerMullHGeo, matteBlackMat, -8.0, ceilY + 1.04, cz);
-      for (let mx = -24.5; mx <= 8.5; mx += 2.2) {
-        addMesh(clerMullVGeo, matteBlackMat, mx, ceilY + 0.56, cz);
+      const cz = side * 4.28;
+      addMesh(new THREE.BoxGeometry(38.0, 0.16, 2.85), whitePlasterMat, -8.0, ceilY - 0.06, side * 5.85);
+      addMesh(clerGlassGeo, daylightGlassMat, -8.75, 27.42, cz, 0, side > 0 ? Math.PI : 0, 0);
+      for (const hy of [25.68, 26.85, 28.02, 29.18]) {
+        addMesh(clerMullHGeo, matteBlackMat, -8.75, hy, cz);
+      }
+      for (let mx = -24.0; mx <= 6.5; mx += 2.2) {
+        addMesh(clerMullVGeo, matteBlackMat, mx, 27.42, cz);
       }
     }
 
-    // Continuous crisp linear white LED cove strips + dark horizontal ribbed storefront side soffit louvers across ALL Promenade floors (LG, G, 1F, 2F)!
+    // LG Promenade (POV-19): Lowered central white recessed plaster ceiling (~3.85m) with bright warm-white LED coves over connector!
+    const lgLowCeilY = 3.92;
+    addMesh(new THREE.BoxGeometry(13.5, 0.14, 10.6), whitePlasterMat, -22.2, lgLowCeilY, 0);
+    for (const side of [-1, 1]) {
+      addMesh(new THREE.BoxGeometry(13.5, 0.08, 0.16), warmLedMat, -22.2, lgLowCeilY - 0.10, side * 5.15);
+    }
+
+    // Continuous linear white LED cove strips + TRANSVERSE (crosswise) dark-metal shopfront soffit slats across LG, G, 1F, 2F Promenade (POV-19..22!)
     const ledStripGeo = new THREE.BoxGeometry(38.0, 0.07, 0.14);
-    const louverBackGeo = new THREE.BoxGeometry(38.0, 0.06, 2.35);
-    const louverRailGeo = new THREE.BoxGeometry(38.0, 0.075, 0.09);
-    for (const floorCeilY of [5.34, 11.34, 17.34, ceilY]) {
+    const louverBackGeo = new THREE.BoxGeometry(38.0, 0.06, 2.75);
+    const transSlatGeo = new THREE.BoxGeometry(0.08, 0.09, 2.65);
+    for (const [fIdxP, floorCeilY] of [[0, 4.18], [1, 11.34], [2, 17.34], [3, ceilY]]) {
       for (const side of [-1, 1]) {
-        addMesh(ledStripGeo, coolLedMat, -8.0, floorCeilY - 0.10, side * 4.95);
-        addMesh(louverBackGeo, matteBlackMat, -8.0, floorCeilY - 0.07, side * 8.35);
-        for (let i = 0; i < 6; i++) {
-          addMesh(louverRailGeo, darkLouverMat, -8.0, floorCeilY - 0.14, side * (7.30 + i * 0.41));
+        if (fIdxP > 0) {
+          addMesh(ledStripGeo, coolLedMat, -8.0, floorCeilY - 0.10, side * 4.95);
+        }
+        addMesh(louverBackGeo, matteBlackMat, -8.0, floorCeilY - 0.05, side * 8.25);
+        // Transverse dark-metal louvers running crosswise (along Z) every 0.44m along X (matches POV-21 & POV-22!)
+        for (let sx = -26.8; sx <= 10.6; sx += 0.44) {
+          addMesh(transSlatGeo, darkLouverMat, sx, floorCeilY - 0.12, side * 8.25);
         }
       }
     }
@@ -197,8 +210,9 @@ export function build(ctx) {
     const rampGreyMat = new THREE.MeshStandardMaterial({ color: '#7a8088', roughness: 0.56, metalness: 0.08 });
     const rampCapMat = new THREE.MeshStandardMaterial({ color: '#c8ccd2', roughness: 0.42, metalness: 0.12 });
     const rampSoilMat = new THREE.MeshStandardMaterial({ color: '#2b2218', roughness: 0.94 });
-    const foliageLightMat = new THREE.MeshStandardMaterial({ color: '#4c8e45', roughness: 0.68, metalness: 0.02 });
-    const shrubGeo = new THREE.DodecahedronGeometry(0.24, 1);
+    const foliageLightMat = new THREE.MeshStandardMaterial({ color: '#4c8e45', roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide });
+    const foliageLeafMat = new THREE.MeshStandardMaterial({ color: '#2b6637', roughness: 0.70, metalness: 0.02, side: THREE.DoubleSide });
+    const bladeGeo = new THREE.PlaneGeometry(0.18, 0.46);
     const binBodyGeo = new THREE.CylinderGeometry(0.22, 0.20, 0.78, 12);
     const binRimGeo = new THREE.TorusGeometry(0.21, 0.024, 8, 14);
 
@@ -216,11 +230,22 @@ export function build(ctx) {
         addMesh(new THREE.BoxGeometry(0.04, 0.04, 0.14), chromeMat, sx, 0.96, pz + (pz < 0 ? 0.29 : -0.29));
         addMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 6), chromeMat, sx, 0.85, pz + (pz < 0 ? 0.24 : -0.24));
       }
-      // Dense layered lush foliage running neatly along the planter trough
-      for (let i = 0; i < 11; i++) {
-        const fx = cx - len * 0.44 + (i / 10) * (len * 0.88);
-        const sMesh = addMesh(shrubGeo, i % 2 === 0 ? foliageMat : foliageLightMat, fx, 0.92 + (i % 2) * 0.05, pz + ((i % 3) - 1) * 0.06);
-        sMesh.scale.set(1.15, 0.78 + (i % 3) * 0.14, 0.95);
+      // Dense layered multi-blade leafy tropical plant tufts (replaces smooth green ball blobs!)
+      for (let i = 0; i < 14; i++) {
+        const fx = cx - len * 0.46 + (i / 13) * (len * 0.92);
+        for (let b = 0; b < 5; b++) {
+          const ang = (b / 5) * Math.PI * 2 + i * 0.55;
+          addMesh(
+            bladeGeo,
+            (i + b) % 2 === 0 ? foliageLeafMat : foliageLightMat,
+            fx + Math.cos(ang) * 0.08,
+            0.94 + (b % 2) * 0.05,
+            pz + Math.sin(ang) * 0.08,
+            0.34,
+            ang,
+            0.14
+          );
+        }
       }
     }
     // Stainless cylindrical bin anchored cleanly beside the west entrance of the LG planter ramp (POV-19!)

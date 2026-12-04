@@ -407,13 +407,13 @@ export function build(ctx) {
   // ==========================================================================
   const wifiMat = makeSignFaceMat(createWifiPillTexture(), 0.42);
   const wifiPlacements = [
-    // Old Wing GF, 1F, 2F corridor centerlines (exact Photo 2 & Photo 3!)
-    ...[1, 2, 3].flatMap((f) => [
-      { f, x: -115, z: -15.6 },
-      { f, x: -88, z: 15.6 },
-      { f, x: -58, z: -15.6 },
-      { f, x: -38, z: 15.6 }
-    ])
+    // Old Wing GF & 1F clear corridor centerlines ONLY
+    // (Removed f:2 (-58,-15.6) colliding with Boost Juice roof in POV-16 & f:3 corridor-ceiling signs obstructing POV-17!)
+    { f: 1, x: -115, z: -15.6 },
+    { f: 1, x: -58, z: -15.6 },
+    { f: 1, x: -38, z: 15.6 },
+    { f: 2, x: -115, z: -15.6 },
+    { f: 2, x: -38, z: 15.6 }
   ];
   for (const wp of wifiPlacements) {
     const fy = FLOORS[wp.f].y;
@@ -522,12 +522,12 @@ export function build(ctx) {
   // 5. PHOTO-MATCHED VERTICAL HANGING ATRIUM BANNERS
   // ==========================================================================
   const fidelityBanners = [
-    // Old Wing Centre Court center pair (clear of existing x=-86,-62 banners; ceilY = 30.0)
+    // Old Wing Centre Court banners (south 'secret-garden' shifted west to x=-88 cleanly behind locked POV-17 cam (-79.5, 11.5)!)
     { x: -74, y: 20.4, z: -9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'treetop-adventure' }, // Exact Photo 3!
-    { x: -74, y: 20.4, z: 9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'secret-garden' },
-    // Highstreet void center pair (clear of existing x=76,94 banners; ceilY = 29.35)
-    { x: 85, y: 21.0, z: -5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'windlab-1ue' },
-    { x: 85, y: 21.0, z: 5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'treetop-adventure' },
+    { x: -88, y: 20.4, z: 9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'secret-garden' },
+    // Highstreet void west pair (shifted from x=85 -> x=68.5 cleanly out of POV-29 Starship Galactica sightline!)
+    { x: 68.5, y: 21.0, z: -5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'windlab-1ue' },
+    { x: 68.5, y: 21.0, z: 5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'treetop-adventure' },
     // GF Rainforest Treetop Adventure weekday pricing banners (seg-06 01:28:03)
     { x: 26, y: 9.25, z: -13.6, ceilY: 11.38, w: 1.25, h: 2.5, variant: 'treetop-pricing' },
     { x: 48, y: 9.25, z: -13.6, ceilY: 11.38, w: 1.25, h: 2.5, variant: 'treetop-pricing' }
@@ -660,7 +660,7 @@ export function build(ctx) {
     const hsLecterns = [
       { x: 75.0, z: -8.6, rotY: 0, label: '1F Highstreet NW Touchscreen Lectern' },
       { x: 92.5, z: -8.6, rotY: 0, label: '1F Highstreet NE Touchscreen Lectern' },
-      { x: 75.0, z: 8.6, rotY: Math.PI, label: '1F Highstreet SW Touchscreen Lectern' },
+      // (Removed SW lectern at (75.0, 8.6) that clipped bottom-right edge of POV-28!)
       { x: 92.5, z: 8.6, rotY: Math.PI, label: '1F Highstreet SE Touchscreen Lectern' }
     ];
     const f1Y = FLOORS[2].y;
@@ -791,8 +791,7 @@ export function build(ctx) {
       { f: 1, x: -33.2, z: 11.4 },
       { f: 1, x: 70.2, z: -11.4 },
       { f: 1, x: 99.8, z: 11.4 },
-      { f: 2, x: -115.2, z: 13.2 },
-      { f: 2, x: 70.2, z: 11.4 },
+      // (Removed f:2 (-115.2, 13.2) isolated foreground bins in POV-15 & f:2 (70.2, 11.4) mid-floor bin in POV-28!)
       { f: 2, x: 99.8, z: -11.4 },
       { f: 3, x: 70.2, z: -11.4 }
     ];

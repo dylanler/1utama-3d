@@ -1282,12 +1282,12 @@ function getSkinnedBajuKurungGeometry(skeleton, fullLength = false) {
       ]
     : [
         [1.175, 0.098, 0.078, 0.058], // tucked snugly inside Wolf3D_Outfit_Top waist!
-        [1.140, 0.124, 0.098, 0.052],
-        [1.080, 0.158, 0.122, 0.037],
-        [1.020, 0.180, 0.128, 0.030],
-        [0.950, 0.196, 0.126, 0.028],
-        [0.860, 0.210, 0.128, 0.034],
-        [0.750, 0.218, 0.130, 0.036]  // graceful mid-thigh Baju Kurung Moden tunic hem!
+        [1.140, 0.126, 0.100, 0.052],
+        [1.080, 0.162, 0.125, 0.037],
+        [1.020, 0.186, 0.132, 0.030],
+        [0.950, 0.206, 0.134, 0.028],
+        [0.860, 0.220, 0.138, 0.034],
+        [0.750, 0.228, 0.142, 0.036]  // graceful mid-thigh Baju Kurung Moden tunic hem (zero hip-hem graze!)
       ];
 
   const smoothstep = (e0, e1, x) => {
@@ -1545,20 +1545,22 @@ function createDrinkCupGeometries() {
 }
 
 /**
- * Sculpted Fitted Uniqlo-Style Crossbody Crescent Sling Bag (modeled in Spine2-bone meters).
- * Fitted tightly along exact shoulder-to-ribcage spline (x = -0.115 over outer shoulder, well clear of neck/chin!)
- * with a curved crescent pouch flush against the front chest (ZERO hovering slab, ZERO chin poke!).
+ * Sculpted Fitted Uniqlo-Style Crossbody Crescent Sling Bag (parameterized per model chestFrontZ & chestBackZ).
+ * Routes strictly outside both chest front AND thick-hoody back (zero splinter clipping through David's back!)
+ * and over outer right shoulder (x = -0.118m, zero chin/neck poke!).
  */
-function createCrossbodySlingGeometry() {
+function createCrossbodySlingGeometry(frontZ = 0.142, backZ = -0.078) {
+  const fz = frontZ + 0.004;
+  const bz = backZ - 0.016;
   const strapCurve = new THREE.CatmullRomCurve3(
     [
-      new THREE.Vector3(-0.114,  0.108,  0.018), // outer right collarbone/shoulder (11.4cm clear of neck!)
-      new THREE.Vector3(-0.072,  0.042,  0.126), // flush upper-right chest
-      new THREE.Vector3( 0.022, -0.052,  0.138), // center-left mid chest (crescent pouch anchor)
-      new THREE.Vector3( 0.132, -0.145,  0.068), // wraps neatly below left armpit
-      new THREE.Vector3( 0.102, -0.135, -0.070), // left lower back
-      new THREE.Vector3(-0.018, -0.024, -0.080), // flush mid back
-      new THREE.Vector3(-0.104,  0.064, -0.066)  // back up over right shoulder
+      new THREE.Vector3(-0.118,  0.106,  0.016),          // outer right collarbone/shoulder (11.8cm clear of neck!)
+      new THREE.Vector3(-0.074,  0.042,  fz * 0.90),      // flush upper-right chest
+      new THREE.Vector3( 0.022, -0.052,  fz),             // center-left mid chest (crescent pouch anchor)
+      new THREE.Vector3( 0.142, -0.145,  fz * 0.45),      // wraps neatly below left armpit
+      new THREE.Vector3( 0.114, -0.136,  bz * 0.92),      // left lower back (clears thick hoody!)
+      new THREE.Vector3(-0.018, -0.024,  bz),             // flush mid back (clears thick hoody!)
+      new THREE.Vector3(-0.108,  0.064,  bz * 0.88)       // back up over right shoulder
     ],
     true
   );
@@ -1572,19 +1574,27 @@ function createCrossbodySlingGeometry() {
     const x = pp.getX(i);
     const y = pp.getY(i);
     const z = pp.getZ(i);
-    // Gentle banana/crescent upward arc + subtle inward wrap to hug torso curvature!
     pp.setY(i, y + x * x * 2.2);
     pp.setZ(i, z - x * x * 1.4);
   }
   pouch.computeVertexNormals();
   pouch.rotateZ(-0.58);
   pouch.rotateX(-0.08);
-  pouch.translate(0.026, -0.056, 0.142);
+  pouch.translate(0.026, -0.056, fz + 0.004);
 
   const merged = mergeCleanGeos([strap, pouch]);
   strap.dispose();
   pouch.dispose();
   return merged;
+}
+
+function getCrossbodySlingGeometry(chestFrontZ = 0.142, chestBackZ = -0.078) {
+  const ex = initSharedExtras();
+  const key = `sling_${chestFrontZ.toFixed(3)}_${chestBackZ.toFixed(3)}`;
+  if (ex.geoCache.has(key)) return ex.geoCache.get(key);
+  const geo = createCrossbodySlingGeometry(chestFrontZ, chestBackZ);
+  ex.geoCache.set(key, geo);
+  return geo;
 }
 
 /**
@@ -1712,14 +1722,16 @@ function initSharedExtras() {
     lanyardRibbonGeo,
     lanyardBadgeGeo,
 
-    // Ground contact shadow + fabrics + legacy sports props
-    shadowGeo: new THREE.CircleGeometry(0.46, 20),
+    // Ground contact shadow (positioned at y=0.026, renderOrder=4 cleanly ABOVE y+0.022 planar floor reflectors!)
+    shadowGeo: new THREE.CircleGeometry(0.44, 20),
     shadowMat: new THREE.MeshBasicMaterial({
       map: createNpcShadowTexture(),
       transparent: true,
+      opacity: 0.72,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -1
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
     }),
     matteFabricTex: createMatteFabricTexture(),
     handleMat: new THREE.MeshStandardMaterial({ color: '#1e2430', roughness: 0.65 }),
@@ -1821,10 +1833,10 @@ function normalizeBoneName(name) {
     .trim();
 }
 
-const Q_TUCK_IDLE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.20);
-const Q_TUCK_WALK_M_L = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.21);
-const Q_TUCK_WALK_M_R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.14);
-const Q_TUCK_WALK_F = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.16);
+const Q_TUCK_IDLE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.12);
+const Q_TUCK_WALK_M_L = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.08);
+const Q_TUCK_WALK_M_R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.07);
+const Q_TUCK_WALK_F = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.12);
 
 function buildRetargetedClip(rawClip, clipName, qRestHips, validBoneSet) {
   if (!rawClip) return null;
@@ -2323,14 +2335,13 @@ function attachMalaysianCulturalWear({
   if (!sitting && !prop && spine2Bone) {
     if (profile.wearAccessory === 'sling' && !profile.hasTudung) {
       const slingAnchor = makeBoneAnchor(spine2Bone, 0, 0, 0);
-      const zScale = Math.max(0.94, Math.min(1.28, chestFrontZ / 0.144));
-      slingAnchor.scale.set(b2m, b2m, b2m * zScale);
-      const sling = new THREE.Mesh(ex.slingGeo, ex.slingMats[Math.abs(seed) % ex.slingMats.length]);
+      const slingGeo = getCrossbodySlingGeometry(chestFrontZ, chestBackZ);
+      const sling = new THREE.Mesh(slingGeo, ex.slingMats[Math.abs(seed) % ex.slingMats.length]);
       sling.castShadow = false;
       sling.receiveShadow = true;
       slingAnchor.add(sling);
     } else if (profile.wearAccessory === 'backpack') {
-      const bpAnchor = makeBoneAnchor(spine2Bone, 0, 0.01, chestBackZ - 0.008);
+      const bpAnchor = makeBoneAnchor(spine2Bone, 0, 0.01, chestBackZ - 0.018);
       const bp = new THREE.Mesh(ex.backpackGeo, ex.backpackMats[Math.abs(seed) % ex.backpackMats.length]);
       bp.castShadow = false;
       bp.receiveShadow = true;
@@ -2390,9 +2401,12 @@ function buildProceduralFallbackRig(seed, profile, { allowBag, sitting, idlePose
   const ex = initSharedExtras();
   const g = new THREE.Group();
 
+  // Soft grounded radial AO contact shadow disc directly beneath every NPC's shoes
+  // Positioned at y=0.026 (renderOrder=4) cleanly ABOVE y+0.022 planar floor reflectors so marble never washes it out!
   const footShadow = new THREE.Mesh(ex.shadowGeo, ex.shadowMat);
   footShadow.rotation.x = -Math.PI / 2;
-  footShadow.position.y = 0.015;
+  footShadow.position.y = 0.026;
+  footShadow.renderOrder = 4;
   g.add(footShadow);
 
   const skinMat = new THREE.MeshStandardMaterial({
@@ -2596,9 +2610,12 @@ export function createSculptedHumanRig(
   const g = new THREE.Group();
 
   // Soft grounded radial contact shadow disc directly beneath every NPC's shoes (zero floating feet!)
+  // Soft grounded radial AO contact shadow disc directly beneath every NPC's shoes
+  // Positioned at y=0.026 (renderOrder=4) cleanly ABOVE y+0.022 planar floor reflectors so marble never washes it out!
   const footShadow = new THREE.Mesh(ex.shadowGeo, ex.shadowMat);
   footShadow.rotation.x = -Math.PI / 2;
-  footShadow.position.y = 0.015;
+  footShadow.position.y = 0.026;
+  footShadow.renderOrder = 4;
   g.add(footShadow);
 
   const tmplIdx = Math.abs(profile.modelIdx ?? seed) % preloadedTemplates.length;

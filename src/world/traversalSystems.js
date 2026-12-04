@@ -288,9 +288,27 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     color: '#ffffff',
     map: ovalWhiteSlatSoffitTex,
     emissive: '#fff8eb',
-    emissiveIntensity: 0.62,
-    roughness: 0.34,
-    metalness: 0.08
+    emissiveIntensity: 0.72,
+    roughness: 0.30,
+    metalness: 0.06
+  });
+  const ovalWhiteCladMat = new THREE.MeshStandardMaterial({
+    color: '#f4f2ec',
+    roughness: 0.24,
+    metalness: 0.12,
+    envMapIntensity: 0.95
+  });
+  const ovalFramelessGlassMat = new THREE.MeshPhysicalMaterial({
+    color: '#eaf6f8',
+    transparent: true,
+    opacity: 0.20,
+    roughness: 0.03,
+    metalness: 0.08,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 1.95,
+    side: THREE.DoubleSide,
+    depthWrite: false
   });
 
   // Cached 256x256 Circular "STAND HERE" Footprint Decal for Escalator Comb Landing Plates (#099)
@@ -410,19 +428,24 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       mesh.position.set(dirSign * (H * sinA + xShift), H * cosA, zPos);
     };
 
-    const activeTrussMat = bank.theme === 'rainforest-green'
+    const isOvalBank = bank.theme === 'oval-led';
+    const isRainforestBank = bank.theme === 'rainforest-green';
+    const isTgvBank = bank.theme === 'tgv-imax';
+    const activeTrussMat = isRainforestBank
       ? rfGreenEnamelMat
-      : bank.theme === 'tgv-imax'
+      : isTgvBank
       ? tgvTrussMat
-      : bank.theme === 'oval-led'
-      ? ovalLedTrussMat
+      : isOvalBank
+      ? (bank.lowerFloor === 1 ? ovalWhiteCladMat : ovalLedTrussMat)
       : gunmetalTrussMat;
-    const activeBalMat = bank.theme === 'tgv-imax'
+    const activeBalMat = isTgvBank
       ? imaxBalMat
-      : bank.theme === 'rainforest-green'
+      : isRainforestBank
       ? rfGreenEnamelMat
+      : isOvalBank
+      ? ovalFramelessGlassMat
       : escGlassMat;
-    const activeSkirtLedMat = bank.theme === 'tgv-imax'
+    const activeSkirtLedMat = isTgvBank
       ? tgvCrimsonLedMat
       : bank.wing === 'promenade'
       ? promAmberLedMat
@@ -443,23 +466,33 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     setInclinedPos(truss, -0.48, 0, dLTruss * 0.5);
     incline.add(truss);
 
-    // Oval illuminated white-slatted soffit panel hugging underside of truss (POV-30, POV-31)
-    if (bank.theme === 'oval-led') {
+    // Oval illuminated warm-white slatted soffit panel + smooth curved white outer side cladding on G->1F (POV-30, POV-31)
+    if (isOvalBank) {
       const soffitGlow = new THREE.Mesh(
-        new THREE.BoxGeometry(length - dLTruss - 0.18, 0.04, bank.width * 0.82),
+        new THREE.BoxGeometry(length - dLTruss - 0.18, 0.045, bank.width * 0.84),
         ovalSoffitGlowMat
       );
       setInclinedPos(soffitGlow, -0.69, 0, dLTruss * 0.5);
       incline.add(soffitGlow);
+      if (bank.lowerFloor === 1) {
+        for (const zSign of [-1, 1]) {
+          const whiteSideClad = new THREE.Mesh(
+            new THREE.BoxGeometry(length - dLTruss - 0.08, 0.44, 0.045),
+            ovalWhiteCladMat
+          );
+          setInclinedPos(whiteSideClad, -0.46, zSign * (bank.width * 0.465), dLTruss * 0.5);
+          incline.add(whiteSideClad);
+        }
+      }
     }
 
     // Oval North Concourse green / WINDLAB branded outer side cladding wrap facing South into Oval atrium (POV-30, POV-31)
-    if (bank.wing === 'oval-rim' && bank.lowerFloor >= 1 && bank.lowerFloor <= 2 && bank.direction === 1) {
+    if (bank.wing === 'oval-rim' && bank.lowerFloor === 2 && bank.direction === 1) {
       const wrapPanel = new THREE.Mesh(
-        new THREE.BoxGeometry(length - dLTruss - 0.12, 0.72, 0.04),
+        new THREE.BoxGeometry(length - dLTruss - 0.12, 0.68, 0.036),
         windlabEscWrapMat
       );
-      setInclinedPos(wrapPanel, -0.24, bank.width * 0.48, dLTruss * 0.5);
+      setInclinedPos(wrapPanel, -0.26, bank.width * 0.48, dLTruss * 0.5);
       incline.add(wrapPanel);
     }
 
@@ -471,12 +504,15 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     lowerTrussFoot.position.set(bank.xStart + dirSign * 0.88, y0 + 0.14, bank.z);
     zoneRoot.add(lowerTrussFoot);
 
-    // Upper horizontal machine-head truss soffit return seated 100% flush with ceiling coffer (y = y1 - 0.605..y1 - 0.02)!
+    // Upper horizontal machine-head truss soffit return seated 100% flush inside ceiling slab (Rainforest trimmed so ZERO green truss pokes into 1F Highstreet ceiling in POV-28!)
+    const headH = isRainforestBank ? 0.30 : 0.585;
+    const headLen = isRainforestBank ? 1.02 : 1.36;
+    const headY = isRainforestBank ? y1 - 0.17 : y1 - 0.3125;
     const upperTrussHead = new THREE.Mesh(
-      new THREE.BoxGeometry(1.36, 0.585, bank.width * 0.92),
+      new THREE.BoxGeometry(headLen, headH, bank.width * 0.90),
       activeTrussMat
     );
-    upperTrussHead.position.set(bank.xEnd + dirSign * 0.48, y1 - 0.3125, bank.z);
+    upperTrussHead.position.set(bank.xEnd + dirSign * (isRainforestBank ? 0.28 : 0.48), headY, bank.z);
     zoneRoot.add(upperTrussHead);
 
     // Seal the side well-collar soffit seam flush with the 1.36m (z = ±0.68) ceiling well opening, respecting hasUpperStack!
@@ -491,46 +527,55 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       const wellXMax = Math.max(bank.xStart, bank.xEnd) - 0.04;
       const wellLen = wellXMax - wellXMin;
       const wellCenterX = (wellXMin + wellXMax) * 0.5;
+      const collarMat = isTgvBank ? tgvTrussMat : wellSoffitMat;
       for (const zSign of [-1, 1]) {
         const sideClosure = new THREE.Mesh(
-          new THREE.BoxGeometry(wellLen, 0.585, 0.06),
-          wellSoffitMat
+          new THREE.BoxGeometry(wellLen, isRainforestBank ? 0.32 : 0.585, 0.06),
+          collarMat
         );
-        sideClosure.position.set(wellCenterX, y1 - 0.3125, bank.z + zSign * 0.66);
+        sideClosure.position.set(wellCenterX, isRainforestBank ? y1 - 0.18 : y1 - 0.3125, bank.z + zSign * 0.66);
         zoneRoot.add(sideClosure);
+        if (isTgvBank) {
+          // Crisp crimson LED floor-well perimeter rim framing 2F->3F TGV descending escalator opening (POV-18!)
+          const tgvWellLed = new THREE.Mesh(new THREE.BoxGeometry(wellLen, 0.04, 0.04), tgvCrimsonLedMat);
+          tgvWellLed.position.set(wellCenterX, y1 + 0.04, bank.z + zSign * 0.68);
+          zoneRoot.add(tgvWellLed);
+        }
       }
     }
 
-    // Glass/Themed side balustrades + skirt guards + warm 3000K skirt LEDs + black moving rubber handrails
-    // All aligned to identical span (length + 0.04) and vertical-height-compensated localX so rail NEVER protrudes past glass!
+    // Glass/Themed side balustrades + slim brushed-stainless clamp + skirt LEDs + handrails (frameless ultra-slim on Oval!)
     const balSpan = length + 0.04;
     const dLSkirt = (0.06 + 0.15 * cosA) / Math.max(0.25, sinA);
     for (const zSide of [-bank.width * 0.44, bank.width * 0.44]) {
       const skirt = new THREE.Mesh(
-        new THREE.BoxGeometry(balSpan - dLSkirt, 0.30, 0.08),
-        bank.theme === 'rainforest-green' ? activeTrussMat : skirtDarkMat
+        new THREE.BoxGeometry(balSpan - dLSkirt, isOvalBank ? 0.20 : 0.30, isOvalBank ? 0.055 : 0.08),
+        isRainforestBank ? activeTrussMat : isOvalBank ? ovalWhiteCladMat : skirtDarkMat
       );
-      setInclinedPos(skirt, -0.06, zSide * 0.92, dLSkirt * 0.5);
+      setInclinedPos(skirt, isOvalBank ? -0.10 : -0.06, zSide * 0.92, dLSkirt * 0.5);
       incline.add(skirt);
 
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(balSpan, 0.84 * cosA, 0.032), activeBalMat);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(balSpan, 0.84 * cosA, isOvalBank ? 0.022 : 0.032), activeBalMat);
       setInclinedPos(glass, 0.45, zSide);
       incline.add(glass);
 
-      // Tempered glass green architectural top-edge highlight + brushed stainless clamp channel
-      const glassClamp = new THREE.Mesh(new THREE.BoxGeometry(balSpan, 0.04, 0.052), trussMat);
-      setInclinedPos(glassClamp, 0.04, zSide);
-      const glassEdge = new THREE.Mesh(new THREE.BoxGeometry(balSpan, 0.024, 0.038), escGlassEdgeMat);
-      setInclinedPos(glassEdge, 0.86, zSide);
-      incline.add(glassClamp, glassEdge);
+      // Slim brushed-stainless glass shoe (skip chunky top grey bar on frameless Oval escalators!)
+      const glassClamp = new THREE.Mesh(new THREE.BoxGeometry(balSpan, isOvalBank ? 0.024 : 0.04, isOvalBank ? 0.036 : 0.052), trussMat);
+      setInclinedPos(glassClamp, 0.03, zSide);
+      incline.add(glassClamp);
+      if (!isOvalBank) {
+        const glassEdge = new THREE.Mesh(new THREE.BoxGeometry(balSpan, 0.024, 0.038), escGlassEdgeMat);
+        setInclinedPos(glassEdge, 0.86, zSide);
+        incline.add(glassEdge);
+      }
 
-      const skirtLed = new THREE.Mesh(new THREE.BoxGeometry(length - 0.08, 0.036, 0.032), activeSkirtLedMat);
-      setInclinedPos(skirtLed, 0.09, zSide * 0.87);
+      const skirtLed = new THREE.Mesh(new THREE.BoxGeometry(length - 0.08, 0.032, 0.028), activeSkirtLedMat);
+      setInclinedPos(skirtLed, 0.08, zSide * 0.87);
       incline.add(skirtLed);
 
       const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(balSpan, 0.075, 0.095),
-        bank.theme === 'tgv-imax' ? handrailBurgundyMat : handrailBlackMat
+        new THREE.BoxGeometry(balSpan, isOvalBank ? 0.058 : 0.075, isOvalBank ? 0.078 : 0.095),
+        isTgvBank ? handrailBurgundyMat : handrailBlackMat
       );
       setInclinedPos(rail, 0.89, zSide);
       incline.add(rail);
@@ -555,23 +600,22 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       zoneRoot.add(plate, combYellow, standDecal);
 
       // Transparent curved clear-glass newels with semicircular rubber handrail loops (or themed enamel newels on Rainforest/IMAX!)
-      const useGlassNewel = activeBalMat === escGlassMat;
+      const useGlassNewel = activeBalMat === escGlassMat || activeBalMat === ovalFramelessGlassMat;
+      const newelGlassMat = isOvalBank ? ovalFramelessGlassMat : escGlassMat;
       for (const zSide of [-bank.width * 0.44, bank.width * 0.44]) {
         if (useGlassNewel) {
-          // Slim gunmetal/stainless base plinth + brushed stainless top clamp channel
-          const newelBase = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.088), activeTrussMat);
-          newelBase.position.set(endInfo.x - endInfo.sign * 0.03, endInfo.y + 0.07, bank.z + zSide);
-          const newelClamp = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.036, 0.056), trussMat);
-          newelClamp.position.set(endInfo.x - endInfo.sign * 0.05, endInfo.y + 0.155, bank.z + zSide);
-          // Handrail return inlet collar where black rubber loop enters front base plinth
-          const newelInlet = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.092), trussMat);
-          newelInlet.position.set(endInfo.x + endInfo.sign * 0.46, endInfo.y + 0.24, bank.z + zSide);
-          // Crystal-clear tempered glass newel body + curved semicircular glass nose inside C-loop handrail!
-          const newelGlass = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.72, 0.028), escGlassMat);
-          newelGlass.position.set(endInfo.x - endInfo.sign * 0.04, endInfo.y + 0.51, bank.z + zSide);
+          // Slim brushed-stainless base plinth + top clamp channel
+          const newelBase = new THREE.Mesh(new THREE.BoxGeometry(1.12, isOvalBank ? 0.09 : 0.14, isOvalBank ? 0.068 : 0.088), isOvalBank ? trussMat : activeTrussMat);
+          newelBase.position.set(endInfo.x - endInfo.sign * 0.03, endInfo.y + (isOvalBank ? 0.045 : 0.07), bank.z + zSide);
+          const newelClamp = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.028, 0.046), trussMat);
+          newelClamp.position.set(endInfo.x - endInfo.sign * 0.05, endInfo.y + (isOvalBank ? 0.105 : 0.155), bank.z + zSide);
+          const newelInlet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.082), trussMat);
+          newelInlet.position.set(endInfo.x + endInfo.sign * 0.46, endInfo.y + 0.22, bank.z + zSide);
+          const newelGlass = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.74, 0.024), newelGlassMat);
+          newelGlass.position.set(endInfo.x - endInfo.sign * 0.04, endInfo.y + 0.50, bank.z + zSide);
           const newelGlassNose = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.245, 0.245, 0.028, 12, 1, false, 0, Math.PI),
-            escGlassMat
+            new THREE.CylinderGeometry(0.245, 0.245, 0.024, 12, 1, false, 0, Math.PI),
+            newelGlassMat
           );
           newelGlassNose.rotation.x = Math.PI / 2;
           if (endInfo.sign < 0) newelGlassNose.rotation.y = Math.PI;

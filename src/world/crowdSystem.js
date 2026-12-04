@@ -213,9 +213,9 @@ const PATROL_ROUTES = [
   { floor: 1, x1: 145, z1: -16.8, x2: 157, z2: -16.8, count: 3 },
   { floor: 1, x1: 70, z1: 15.6, x2: 155, z2: 15.6, count: 12 },
 
-  // 1F: District K / Rollerwa, Old Wing (clear of Boost Juice at -58.5,-15.5!), Promenade, Highstreet, Oval
-  { floor: 2, x1: -164, z1: -3.8, x2: -152, z2: -3.8, count: 4 },
-  { floor: 2, x1: -162, z1: 7.2, x2: -148.5, z2: 7.2, count: 4 },
+  // 1F: District K / Rollerwa (strictly clear of RollerWa stanchion apron x=-165 & Game On!), Old Wing, Promenade, Highstreet, Oval
+  { floor: 2, x1: -158.2, z1: -2.6, x2: -149.2, z2: -2.6, count: 3, narrow: true },
+  { floor: 2, x1: -158.0, z1: 5.8, x2: -148.8, z2: 5.8, count: 3, narrow: true },
   { floor: 2, x1: -118, z1: -18.2, x2: -64, z2: -18.2, count: 7 },
   { floor: 2, x1: -118, z1: 16.8, x2: -48, z2: 16.8, count: 8 },
   { floor: 2, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
@@ -223,8 +223,8 @@ const PATROL_ROUTES = [
   { floor: 2, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
   { floor: 2, x1: 70, z1: 16.4, x2: 154, z2: 16.4, count: 9 },
 
-  // 2F: WINDLAB/NextGen, Old Wing (clear of llaollao -52.5,-14.8 & 2f-mytukar -56,14.8!), Promenade, 2F Rainbow Bridge, Highstreet, Oval (clear of oval-col-f3-2!)
-  { floor: 3, x1: -166, z1: 5.4, x2: -148, z2: 5.4, count: 5 },
+  // 2F: PJPAC diagonal sunlit glass corridor (aligned strictly along centerline, >= 1.9m clear of right curtain-wall mullions!), Old Wing, Promenade, 2F Rainbow Bridge, Highstreet, Oval
+  { floor: 3, x1: -154.6, z1: 7.4, x2: -161.8, z2: 1.1, count: 4, narrow: true },
   { floor: 3, x1: -118, z1: -17.6, x2: -58, z2: -17.6, count: 7 },
   { floor: 3, x1: -118, z1: 17.8, x2: -48, z2: 17.8, count: 8 },
   { floor: 3, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
@@ -235,8 +235,8 @@ const PATROL_ROUTES = [
   { floor: 3, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
   { floor: 3, x1: 70, z1: 16.8, x2: 154, z2: 16.8, count: 9 },
 
-  // 3F: NextGen T601, TGV IMAX (clear of TGV Banpresto kiosk at -87,-15.2!), Celebrity Fitness, Ledge, XZQT
-  { floor: 4, x1: -166, z1: 5.4, x2: -148, z2: 5.4, count: 5 },
+  // 3F: PJPAC diagonal purple arched tunnel (aligned strictly along centerline, clear of glass wall & benches!), TGV IMAX, Celebrity Fitness, Ledge, XZQT
+  { floor: 4, x1: -156.8, z1: 5.9, x2: -166.8, z2: -0.2, count: 4, narrow: true },
   { floor: 4, x1: -118, z1: -18.2, x2: -92, z2: -18.2, count: 4 },
   { floor: 4, x1: -80, z1: -17.4, x2: -48, z2: -17.4, count: 5 },
   { floor: 4, x1: -116, z1: 16.4, x2: -48, z2: 16.4, count: 6 },
@@ -315,9 +315,9 @@ const AMBIENT_VISITORS = [
   // LG-08 Rainforest Arapaima Aquarium admirers
   { floor: 0, x: 51.0, z: -8.5, rotY: -2.4, prefCulture: 'pj_smart_casual' },
   { floor: 0, x: 46.8, z: -9.6, rotY: Math.PI, prefCulture: 'tudung_modest' },
-  // 1F-01 Rollerwa outside spectators
-  { floor: 2, x: -164.8, z: -2.2, rotY: -1.6, prefCulture: 'pj_smart_casual' },
-  { floor: 2, x: -165.0, z: 4.5, rotY: -1.5, prefCulture: 'tudung_modest' },
+  // 1F-01 Rollerwa outside spectators (cleanly east of RollerWa dark apron & red queue stanchions — ZERO stanchion overlap!)
+  { floor: 2, x: -156.2, z: -1.8, rotY: -1.6, prefCulture: 'pj_smart_casual' },
+  { floor: 2, x: -156.8, z: 4.8, rotY: -1.5, prefCulture: 'tudung_modest' },
   // 2F-10 Pop Mart & TOP TOY Oval shoppers
   { floor: 3, x: 147.5, z: -18.5, rotY: Math.PI, prefCulture: 'tudung_modest' },
   { floor: 3, x: 156.5, z: -18.2, rotY: -2.6, prefCulture: 'pj_smart_casual' },
@@ -382,7 +382,7 @@ export function buildCrowdSystem(scene) {
     const latX = -dirZ;
     const latZ = dirX;
     const allowBag = route.floor !== 6;
-    const isNarrowBridge = route.floor === 3 && Math.abs(route.x1 - 38) < 2.0;
+    const isNarrowBridge = Boolean(route.narrow) || (route.floor === 3 && Math.abs(route.x1 - 38) < 2.0);
 
     let c = 0;
     while (c < route.count) {

@@ -804,6 +804,48 @@ export function build(ctx) {
           }
         }
 
+        // Architectural warm-ivory plaster & champagne-gold perimeter ceiling fascia collar framing the exact
+        // 1F slab lift cutout (rectPath 158.7..161.8, z=-3.9..+3.9) so no raw ceiling hole shows in POV-32!
+        const collarY = fy + 5.38;
+        const goldRevealY = fy + 5.22;
+        const ledCoveY = fy + 5.31;
+        const collarWEGeo = new THREE.BoxGeometry(0.24, 0.28, 8.28);
+        const collarNSGeo = new THREE.BoxGeometry(3.10, 0.28, 0.24);
+        for (const cx of [158.58, 161.92]) {
+          const bar = new THREE.Mesh(collarWEGeo, ivoryMarbleMat);
+          bar.position.set(cx, collarY, 0);
+          addStatic(bar);
+        }
+        for (const cz of [-4.02, 4.02]) {
+          const bar = new THREE.Mesh(collarNSGeo, ivoryMarbleMat);
+          bar.position.set(160.25, collarY, cz);
+          addStatic(bar);
+        }
+        const goldWEGeo = new THREE.BoxGeometry(0.06, 0.045, 7.92);
+        const goldNSGeo = new THREE.BoxGeometry(3.10, 0.045, 0.06);
+        for (const gx of [158.67, 161.83]) {
+          const gStrip = new THREE.Mesh(goldWEGeo, brushedGoldMat);
+          gStrip.position.set(gx, goldRevealY, 0);
+          addStatic(gStrip);
+        }
+        for (const gz of [-3.93, 3.93]) {
+          const gStrip = new THREE.Mesh(goldNSGeo, brushedGoldMat);
+          gStrip.position.set(160.25, goldRevealY, gz);
+          addStatic(gStrip);
+        }
+        const coveWEGeo = new THREE.BoxGeometry(0.025, 0.03, 7.72);
+        const coveNSGeo = new THREE.BoxGeometry(3.04, 0.03, 0.025);
+        for (const lx of [158.715, 161.785]) {
+          const led = new THREE.Mesh(coveWEGeo, warmLedStripMat);
+          led.position.set(lx, ledCoveY, 0);
+          addStatic(led);
+        }
+        for (const lz of [-3.885, 3.885]) {
+          const led = new THREE.Mesh(coveNSGeo, warmLedStripMat);
+          led.position.set(160.25, ledCoveY, lz);
+          addStatic(led);
+        }
+
         // Checkered mosaic lobby mat on floor
         const apron = new THREE.Mesh(mosaicApronGeo, mosaicFloorMat);
         apron.rotation.x = -Math.PI / 2;

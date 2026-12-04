@@ -773,16 +773,19 @@ function buildCollisionRegistry() {
         addAABB(f, -136.2, -130.8, -36.0, -BOUNDS.ueWing.walkZ, 'walls', 'saranghae-east-rail');
         addAABB(f, -184.0, -130.8, -38.0, -34.2, 'walls', 'saranghae-north-rail');
       } else if (f === 4) {
-        // 3F SKYWALKER Terrace doorway open at x ∈ [-171.2, -163.8]
+        // 3F 1UE North wall has TWO sunlit open walk-out decks:
+        //  (A) West emerald-turf SKYWALKER terrace: doorway x ∈ [-171.2, -163.8], deck x ∈ [-172.4, -162.6], z ∈ [-35.2, -24.2]
+        //  (B) East cantilevered laminated-glass SKYWALKER skywalk over 2F Saranghae (mallArchitecture.js:1567-1604):
+        //      open doorway & glass deck x ∈ [-146.5, -135.0], z ∈ [-27.28, -19.4] (keeps POV-12 (-140.8, -26.75) 100% clear!)
         addAABB(f, -184.0, -171.2, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-west-3f');
-        addAABB(f, -163.8, -130.8, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-east-3f');
-        // SKYWALKER terrace exterior void/railing blocks (deck x=-172.8..-162.2, z=-35.8..-24.2)
         addAABB(f, -184.0, -172.4, -38.0, -24.2, 'walls', 'skywalker-west-rail');
-        addAABB(f, -162.6, -130.8, -38.0, -24.2, 'walls', 'skywalker-east-rail');
-        addAABB(f, -184.0, -130.8, -38.0, -35.2, 'walls', 'skywalker-north-rail');
-        // Doorway passage jambs through North storefront block z=-24.2..-19.4
-        addAABB(f, -172.4, -171.2, -24.2, -BOUNDS.ueWing.walkZ, 'walls', 'skywalker-jamb-w');
-        addAABB(f, -163.8, -162.6, -24.2, -BOUNDS.ueWing.walkZ, 'walls', 'skywalker-jamb-e');
+        addAABB(f, -184.0, -162.6, -38.0, -35.2, 'walls', 'skywalker-north-rail');
+        // Mid solid block between West terrace & East cantilevered glass skywalk (forms terrace East rail & skywalk West rail!)
+        addAABB(f, -163.8, -146.5, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-mid-3f');
+        addAABB(f, -162.6, -146.5, -38.0, -24.2, 'walls', 'skywalk-glass-west-rail');
+        // Cantilevered 3F glass skywalk North balustrade (z = -27.28) & East balustrade / storefront wall (x = -135.0)
+        addAABB(f, -146.5, -135.0, -38.0, -27.28, 'walls', 'skywalk-glass-north-rail');
+        addAABB(f, -135.0, -130.8, -38.0, -BOUNDS.ueWing.walkZ, 'walls', 'skywalk-glass-east-rail');
       } else {
         addAABB(f, -184.0, -130.8, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-storefronts');
       }

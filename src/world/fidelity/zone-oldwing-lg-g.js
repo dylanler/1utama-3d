@@ -156,7 +156,8 @@ export function build(ctx) {
   // B. PHOTO-MATCHED STOREFRONT ARCHITECTURAL HERO DETAILS (GF & LG)
   // ============================================================================
 
-  // B1. SEPHORA (G139C, x=-97.36, z=22.2, side='S', y=6.0): Iconic Horizontal Black-and-White Zebra Piers + Threshold + Backlit Dr.Jart+ Skincare Displays + Projecting Black "LOVE & CO." Blade Sign (POV-14!)
+  // B1. SEPHORA (G139C, x=-97.36, z=22.2, side='S', y=6.0): Iconic Horizontal Black-and-White Zebra Piers + Threshold
+  //     (Removed flat 2D drJartBox board & colliding LOVE & CO. blade sign under STARBUCKS RESERVE for clean POV-14!)
   {
     const zebraTex = createCanvasTex(THREE, 128, 512, (c, w, h) => {
       const stripes = 14;
@@ -173,79 +174,6 @@ export function build(ctx) {
       pier.position.set(px, 6.0 + 1.925, 21.62);
       group.add(pier);
     }
-    // Bright backlit "Dr.Jart+" skincare fixture displays glowing inside Sephora entry (POV-14!)
-    const drJartCanvas = document.createElement('canvas');
-    drJartCanvas.width = 512;
-    drJartCanvas.height = 512;
-    const djCtx = drJartCanvas.getContext('2d');
-    djCtx.fillStyle = '#f8fafc';
-    djCtx.fillRect(0, 0, 512, 512);
-    djCtx.fillStyle = '#0ea5e9';
-    djCtx.fillRect(0, 0, 512, 92);
-    djCtx.fillStyle = '#ffffff';
-    djCtx.textAlign = 'center';
-    djCtx.textBaseline = 'middle';
-    djCtx.font = '900 44px "Inter", Arial, sans-serif';
-    djCtx.fillText('Dr.Jart+', 256, 48);
-    // Illuminated pastel skincare shelf rows
-    const shelfCols = ['#bae6fd', '#fde047', '#bbf7d0', '#fbcfe8'];
-    for (let r = 0; r < 4; r++) {
-      const sy = 122 + r * 92;
-      djCtx.fillStyle = '#e2e8f0';
-      djCtx.fillRect(28, sy + 64, 456, 10);
-      for (let b = 0; b < 6; b++) {
-        djCtx.fillStyle = shelfCols[(r + b) % shelfCols.length];
-        djCtx.fillRect(46 + b * 72, sy + 14, 48, 50);
-      }
-    }
-    const drJartTex = new THREE.CanvasTexture(drJartCanvas);
-    if (THREE.SRGBColorSpace) drJartTex.colorSpace = THREE.SRGBColorSpace;
-    const drJartMat = new THREE.MeshStandardMaterial({
-      map: drJartTex,
-      emissive: '#ffffff',
-      emissiveMap: drJartTex,
-      emissiveIntensity: 0.65,
-      roughness: 0.22
-    });
-    const drJartBox = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.75, 0.28), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, drJartMat, drJartMat]);
-    drJartBox.position.set(-93.2, 6.0 + 1.55, 22.85);
-    group.add(drJartBox);
-
-    // Projecting Matte-Black "LOVE & CO." Blade Sign framing Sephora vista cleanly down POV-14 corridor!
-    const loveCanvas = document.createElement('canvas');
-    loveCanvas.width = 512;
-    loveCanvas.height = 160;
-    const lCtx = loveCanvas.getContext('2d');
-    lCtx.fillStyle = '#111215';
-    lCtx.fillRect(0, 0, 512, 160);
-    lCtx.strokeStyle = '#d4af37';
-    lCtx.lineWidth = 6;
-    lCtx.strokeRect(8, 8, 496, 144);
-    lCtx.fillStyle = '#ffffff';
-    lCtx.textAlign = 'center';
-    lCtx.textBaseline = 'middle';
-    lCtx.font = '800 58px Georgia, serif';
-    lCtx.fillText('LOVE & CO.', 256, 76);
-    lCtx.fillStyle = '#e5c158';
-    lCtx.font = '700 22px "Inter", Arial, sans-serif';
-    lCtx.fillText('BESPOKE JEWELLERY', 256, 124);
-    const loveTex = new THREE.CanvasTexture(loveCanvas);
-    if (THREE.SRGBColorSpace) loveTex.colorSpace = THREE.SRGBColorSpace;
-    const loveMat = new THREE.MeshStandardMaterial({
-      map: loveTex,
-      emissive: '#ffffff',
-      emissiveMap: loveTex,
-      emissiveIntensity: 0.44,
-      roughness: 0.28
-    });
-    const loveBlade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.10, 0.56, 1.85),
-      [loveMat, loveMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat]
-    );
-    loveBlade.position.set(-85.5, 6.0 + 3.78, 20.45);
-    const loveBracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 1.15), darkCharcoalMat);
-    loveBracket.position.set(-85.5, 6.0 + 3.78, 21.65);
-    group.add(loveBlade, loveBracket);
 
     // Black-and-white graphic Sephora threshold mat on floor (strictly <= y + 0.011, below Reflector +0.022)
     const rug = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.006, 1.25), darkCharcoalMat);

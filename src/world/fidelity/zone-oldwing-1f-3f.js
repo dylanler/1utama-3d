@@ -104,6 +104,11 @@ export function build(ctx) {
     group.add(mesh);
     return mesh;
   };
+  const addStaticAt = (geo, mat, x, y, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    return addStatic(m);
+  };
 
   // ---- Shared Materials (minimizes draw calls via batchStaticMeshesByMaterial!) ----
   const satinWhiteMat = new THREE.MeshStandardMaterial({ color: '#f4f2ec', roughness: 0.38, metalness: 0.06 });
@@ -175,33 +180,8 @@ export function build(ctx) {
       addStatic(line);
     }
 
-    // Built-in white planter-benches with walnut slatted seating along Centre Court railing
-    for (const bx of [-90.5, -57.0]) {
-      for (const side of [-1, 1]) {
-        const bz = side * 11.55;
-        const base = new THREE.Mesh(benchBaseGeo, satinWhiteMat);
-        base.position.set(bx, fy + 0.22, bz);
-        addStatic(base);
-        const seat = new THREE.Mesh(benchSeatGeo, darkWalnutMat);
-        seat.position.set(bx, fy + 0.48, bz);
-        addStatic(seat);
-        const back = new THREE.Mesh(benchBackGeo, darkWalnutMat);
-        back.position.set(bx, fy + 0.68, bz - side * 0.34);
-        addStatic(back);
-
-        // Potted broad-leaf ficus planter box on one end of each bench (crossed leaf blades, zero dodecahedrons)
-        const pBox = new THREE.Mesh(planterBoxGeo, satinWhiteMat);
-        pBox.position.set(bx + 2.38, fy + 0.28, bz);
-        addStatic(pBox);
-        for (let b = 0; b < 5; b++) {
-          const ang = (b / 5) * Math.PI * 2;
-          const blade = new THREE.Mesh(leafBladeGeo, foliageMat);
-          blade.position.set(bx + 2.38 + Math.cos(ang) * 0.14, fy + 0.78, bz + Math.sin(ang) * 0.14);
-          blade.rotation.set(0.28 * Math.sin(ang), ang, 0.28 * Math.cos(ang));
-          addStatic(blade);
-        }
-      }
-    }
+    // (Removed primitive 2-slab brown benches & 5-flat-green-slab white-box planters along 1F/2F Centre Court
+    //  railings that degraded bottom-left foreground of POV-17!)
   }
 
   // ==========================================================================
@@ -351,9 +331,9 @@ export function build(ctx) {
       for (let ri = 0; ri < 3; ri++) {
         const rx = -45.6 + ri * 3.4;
         const rz = -23.0;
-        addStatic(Object.assign(new THREE.Mesh(rackBarGeo, stainlessMat), { position: new THREE.Vector3(rx, fy + 1.55, rz) }));
-        addStatic(Object.assign(new THREE.Mesh(rackLegGeo, stainlessMat), { position: new THREE.Vector3(rx - 1.05, fy + 0.78, rz) }));
-        addStatic(Object.assign(new THREE.Mesh(rackLegGeo, stainlessMat), { position: new THREE.Vector3(rx + 1.05, fy + 0.78, rz) }));
+        addStaticAt(rackBarGeo, stainlessMat, rx, fy + 1.55, rz);
+        addStaticAt(rackLegGeo, stainlessMat, rx - 1.05, fy + 0.78, rz);
+        addStaticAt(rackLegGeo, stainlessMat, rx + 1.05, fy + 0.78, rz);
         for (let gIdx = -3; gIdx <= 3; gIdx++) {
           const gm = new THREE.Mesh(garmentGeo, luggageMats[(ri + gIdx + 5) % luggageMats.length]);
           gm.position.set(rx + gIdx * 0.24, fy + 1.14, rz);
@@ -433,10 +413,10 @@ export function build(ctx) {
         addStatic(endRail);
       }
       // Bed base + plush lavender-grey duvet + folded throw blanket + 4 plump pillows
-      addStatic(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(bedW - 0.06, 0.34, bedL - 0.06), bedFrameMat), { position: new THREE.Vector3(hx, fy + 0.24, bedZ) }));
-      addStatic(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(bedW - 0.02, 0.28, bedL - 0.08), lavenderLinenMat), { position: new THREE.Vector3(hx, fy + 0.54, bedZ) }));
-      addStatic(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(bedW + 0.04, 0.14, 0.82), softGreyThrowMat), { position: new THREE.Vector3(hx, fy + 0.68, bedZ - 0.42) }));
-      addStatic(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(bedW - 0.08, 0.72, 0.08), darkWalnutMat), { position: new THREE.Vector3(hx, fy + 0.86, bedZ + bedL * 0.46) }));
+      addStaticAt(new THREE.BoxGeometry(bedW - 0.06, 0.34, bedL - 0.06), bedFrameMat, hx, fy + 0.24, bedZ);
+      addStaticAt(new THREE.BoxGeometry(bedW - 0.02, 0.28, bedL - 0.08), lavenderLinenMat, hx, fy + 0.54, bedZ);
+      addStaticAt(new THREE.BoxGeometry(bedW + 0.04, 0.14, 0.82), softGreyThrowMat, hx, fy + 0.68, bedZ - 0.42);
+      addStaticAt(new THREE.BoxGeometry(bedW - 0.08, 0.72, 0.08), darkWalnutMat, hx, fy + 0.86, bedZ + bedL * 0.46);
       for (const px of [-0.46, 0.46]) {
         const pilBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.36, 0.24), pillowWhiteMat);
         pilBack.position.set(hx + px, fy + 0.84, bedZ + 0.76);
@@ -455,8 +435,8 @@ export function build(ctx) {
         addStatic(shelfBack);
         for (let sh = 0; sh < 4; sh++) {
           const sy = fy + 0.52 + sh * 0.58;
-          addStatic(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.045, 0.38), warmOakMat), { position: new THREE.Vector3(hx + sx, sy, 24.98) }));
-          addStatic(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.025, 0.05), hyggeWarmGlowMat), { position: new THREE.Vector3(hx + sx, sy - 0.03, 25.06) }));
+          addStaticAt(new THREE.BoxGeometry(1.14, 0.045, 0.38), warmOakMat, hx + sx, sy, 24.98);
+          addStaticAt(new THREE.BoxGeometry(1.06, 0.025, 0.05), hyggeWarmGlowMat, hx + sx, sy - 0.03, 25.06);
         }
       }
 

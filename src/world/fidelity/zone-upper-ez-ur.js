@@ -212,263 +212,82 @@ export function build(ctx) {
     group.add(csGroup);
   }
 
-  // 1D. The Oval 3F–5F Stacked Glass-Curtain Showrooms (3F XZQT, 4F CELLINI, 5F stanzo)
-  //     & Iconic Suspended Circular White Overhead Dome Maintenance Hoist / Gondola Drum (POV-31!)
-  //     Uses noMerge=true on the upper Oval atrium group so 5F stanzo + dome hoist cables (y=30..38)
-  //     never get split into fIdx=6 and culled when viewing POV-31 from 3F (floorIdx=4)!
-  const ovalHoistRef = { group: null };
+  // 1D. Centered Circular White Overhead Oval Dome Maintenance Hoist / Gondola Drum (POV-31!)
+  //     Phase 3A: Purged 4x tiled CELLINI & duplicated XZQT arc-bay overlays + off-center clipped hoistGrp /
+  //     stray dark trackRing so upper Oval perimeter is spotless for pov-31-hero.js.
+  //     Placed cleanly at true Oval skylight apex (138.0, 34.2, 0.0) with noMerge=true so it stays visible
+  //     from 2F (floorIdx=3), 3F (4), 4F (5), and UR (6)!
   {
     const ov = ctx.BOUNDS?.ovalVoid || { cx: 138, cz: 0, rx: 19.5, rz: 12.8 };
-    const upperOvalGrp = new THREE.Group();
-    upperOvalGrp.name = 'OvalUpperShowroomsAndHoist';
-    upperOvalGrp.userData.noMerge = true;
-
-    const hoistWhiteMat = new THREE.MeshStandardMaterial({ color: '#f1f3f6', roughness: 0.34, metalness: 0.14 });
-    const hoistRimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.62 });
-    const hoistCableMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.26, metalness: 0.85 });
-    const curtainMullionMat = new THREE.MeshStandardMaterial({ color: '#1e2026', roughness: 0.36, metalness: 0.55 });
-    const curtainGlassMat = new THREE.MeshStandardMaterial({
-      color: '#e0f2fe',
-      transparent: true,
-      opacity: 0.20,
-      roughness: 0.08,
-      metalness: 0.18,
-      depthWrite: false
-    });
-    const warmShowroomBackMat = new THREE.MeshStandardMaterial({
-      color: '#f5efe4',
-      emissive: '#fde68a',
-      emissiveIntensity: 0.26,
-      roughness: 0.58
-    });
-    const warmShowroomCeilMat = new THREE.MeshBasicMaterial({ color: '#fff8e7' });
-    const sofaCreamMat = new THREE.MeshStandardMaterial({ color: '#e5ddd0', roughness: 0.68 });
-    const sofaCognacMat = new THREE.MeshStandardMaterial({ color: '#9a542c', roughness: 0.48 });
-    const sofaSlateMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.62 });
-    const fasciaDarkMat = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.35, metalness: 0.25 });
-
-    // --- A. Suspended Circular White Overhead Dome Maintenance Hoist / Gondola Drum ---
-    // Positioned at (153.4, 31.4, -6.2) cleanly inside the Oval skylight ellipse and framed
-    // dead upper-center of POV-31 (cam: 145.2, 25.65, -16.5, yaw: -2.3496) beneath the glass dome!
-    const hx = 153.4;
-    const hy = 31.4;
-    const hz = -6.2;
     const hoistGrp = new THREE.Group();
-    hoistGrp.position.set(hx, hy, hz);
+    hoistGrp.name = 'OvalApexMaintenanceHoist';
+    hoistGrp.position.set(ov.cx, 34.2, ov.cz);
     hoistGrp.userData.noMerge = true;
 
-    // Main circular white cylindrical hoist drum (open-top maintenance basket + ribbed collar)
-    const drumOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.88, 1.56, 32, 1, true), hoistWhiteMat);
-    drumOuter.material = hoistWhiteMat.clone();
-    drumOuter.material.side = THREE.DoubleSide;
-    const drumBottom = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.82, 0.18, 32), hoistWhiteMat);
-    drumBottom.position.y = -0.78;
-    const drumTopRing = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.075, 10, 32), hoistRimMat);
+    const hoistWhiteMat = new THREE.MeshStandardMaterial({
+      color: '#f3f5f8',
+      roughness: 0.34,
+      metalness: 0.12,
+      side: THREE.DoubleSide
+    });
+    const hoistRimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.26, metalness: 0.68 });
+    const hoistCableMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.28, metalness: 0.85 });
+    const hoistAccentMat = new THREE.MeshStandardMaterial({ color: '#e5a00d', roughness: 0.38, metalness: 0.25 });
+
+    // Sculpted circular white cylindrical maintenance drum centered beneath the 6-storey Oval skylight dome
+    const drumOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.18, 1.38, 36, 1, true), hoistWhiteMat);
+    const drumBottom = new THREE.Mesh(new THREE.CylinderGeometry(2.18, 2.10, 0.16, 36), hoistWhiteMat);
+    drumBottom.position.y = -0.69;
+    const drumHub = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.64, 0.24, 24), hoistRimMat);
+    drumHub.position.y = -0.82;
+    const drumTopRing = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.068, 10, 36), hoistRimMat);
     drumTopRing.rotation.x = Math.PI / 2;
-    drumTopRing.position.y = 0.78;
-    const drumMidBand = new THREE.Mesh(new THREE.TorusGeometry(1.94, 0.042, 8, 32), charcoalMat);
+    drumTopRing.position.y = 0.69;
+    const drumMidBand = new THREE.Mesh(new THREE.TorusGeometry(2.26, 0.032, 8, 36), charcoalMat);
     drumMidBand.rotation.x = Math.PI / 2;
-    drumMidBand.position.y = 0.12;
-    const drumBotRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.065, 10, 32), hoistRimMat);
+    drumMidBand.position.y = 0.04;
+    const drumBotRing = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.058, 10, 36), hoistRimMat);
     drumBotRing.rotation.x = Math.PI / 2;
-    drumBotRing.position.y = -0.84;
+    drumBotRing.position.y = -0.74;
 
-    // Upper safety guardrail ring & 8 stanchions above the white drum
-    const guardRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.032, 8, 32), hoistRimMat);
+    // Open brushed-steel upper safety guardrail ring + 8 slim stanchions + compact central winch pulley hub
+    const guardRing = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.028, 8, 36), hoistRimMat);
     guardRing.rotation.x = Math.PI / 2;
-    guardRing.position.y = 1.48;
-    hoistGrp.add(drumOuter, drumBottom, drumTopRing, drumMidBand, drumBotRing, guardRing);
+    guardRing.position.y = 1.36;
+    const winchBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.34, 16), hoistAccentMat);
+    winchBody.position.y = 0.24;
+    const yokeRing = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.042, 8, 28), hoistRimMat);
+    yokeRing.rotation.x = Math.PI / 2;
+    yokeRing.position.y = 2.18;
+    hoistGrp.add(drumOuter, drumBottom, drumHub, drumTopRing, drumMidBand, drumBotRing, guardRing, winchBody, yokeRing);
 
-    const stGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.76, 6);
-    const workLightGeo = new THREE.CircleGeometry(0.11, 10);
+    const stGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.68, 6);
+    const workLightGeo = new THREE.CircleGeometry(0.095, 10);
+    const cableGeo = new THREE.CylinderGeometry(0.018, 0.018, 3.8, 6);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const st = new THREE.Mesh(stGeo, hoistRimMat);
-      st.position.set(Math.cos(a) * 1.86, 1.12, Math.sin(a) * 1.86);
+      st.position.set(Math.cos(a) * 2.16, 1.02, Math.sin(a) * 2.16);
       hoistGrp.add(st);
 
-      // Subtle warm maintenance work-light lenses on underside of drum
-      const wl = new THREE.Mesh(workLightGeo, warmFairyMat);
-      wl.rotation.x = Math.PI / 2;
-      wl.position.set(Math.cos(a) * 1.38, -0.88, Math.sin(a) * 1.38);
-      hoistGrp.add(wl);
-    }
+      // Subtle warm recessed inspection lenses on underside of drum
+      if (i % 2 === 0 || i % 2 === 1) {
+        const wl = new THREE.Mesh(workLightGeo, warmFairyMat);
+        wl.rotation.x = Math.PI / 2;
+        wl.position.set(Math.cos(a) * 1.48, -0.79, Math.sin(a) * 1.48);
+        hoistGrp.add(wl);
+      }
 
-    // Top circular steel suspension yoke + 4 angled spreader struts + 8 tension cables rising to dome trusses
-    const yokeRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.055, 8, 24), hoistRimMat);
-    yokeRing.rotation.x = Math.PI / 2;
-    yokeRing.position.y = 2.45;
-    hoistGrp.add(yokeRing);
-
-    const cableGeo = new THREE.CylinderGeometry(0.022, 0.022, 5.4, 6);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
+      // Clean radial steel tension suspension cables rising smoothly up to dome skylight trusses (no stray bracket!)
       const cable = new THREE.Mesh(cableGeo, hoistCableMat);
-      cable.position.set(Math.cos(a) * 1.65, 3.65, Math.sin(a) * 1.65);
-      cable.rotation.z = Math.cos(a) * 0.14;
-      cable.rotation.x = -Math.sin(a) * 0.14;
+      cable.position.set(Math.cos(a) * 1.55, 2.55, Math.sin(a) * 1.55);
+      cable.rotation.z = Math.cos(a) * 0.22;
+      cable.rotation.x = -Math.sin(a) * 0.22;
       hoistGrp.add(cable);
     }
-    // Overhead circular gantry trolley beam attached beneath skylight dome
-    const trackRing = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.07, 8, 32), hoistRimMat);
-    trackRing.rotation.x = Math.PI / 2;
-    trackRing.position.y = 5.45;
-    hoistGrp.add(trackRing);
 
-    // Secondary central dome-apex suspension drum at Oval center (138, 34.4, 0) linked by horizontal tension rods
-    const apexDrum = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.25, 1.25, 32, 1, true), drumOuter.material);
-    apexDrum.position.set(ov.cx - hx, 34.6 - hy, ov.cz - hz);
-    const apexBot = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.20, 0.14, 32), hoistWhiteMat);
-    apexBot.position.set(ov.cx - hx, 33.95 - hy, ov.cz - hz);
-    hoistGrp.add(apexDrum, apexBot);
-
-    upperOvalGrp.add(hoistGrp);
-    ovalHoistRef.group = hoistGrp;
+    group.add(hoistGrp);
     animatedObjects.push(hoistGrp);
-
-    // --- B. Stacked Full-Height Glass-Curtain Showrooms: 3F XZQT, 4F CELLINI, 5F stanzo ---
-    function makeShowroomFasciaMat(brand, sub, style) {
-      const tex = makeCanvasTexture(THREE, 512, 128, (c, w, h) => {
-        c.fillStyle = style.bg;
-        c.fillRect(0, 0, w, h);
-        c.fillStyle = style.line;
-        c.fillRect(0, 0, w, 6);
-        c.fillRect(0, h - 6, w, 6);
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillStyle = style.fg;
-        c.font = style.font;
-        c.fillText(brand, w * 0.5, sub ? h * 0.44 : h * 0.52, w - 36);
-        if (sub) {
-          c.fillStyle = style.subCol;
-          c.font = '600 18px "Montserrat", Arial, sans-serif';
-          c.fillText(sub, w * 0.5, h * 0.78, w - 40);
-        }
-      }, `ov_show_${brand.replace(/\s+/g, '')}`);
-      return new THREE.MeshStandardMaterial({
-        map: tex,
-        emissive: '#ffffff',
-        emissiveMap: tex,
-        emissiveIntensity: 0.78,
-        roughness: 0.25
-      });
-    }
-
-    const xzqtFasciaMat = makeShowroomFasciaMat('X Z Q T', 'WHERE DESIGN MATTERS  •  3F ITALIAN LIVING', {
-      bg: '#101216', line: '#d4af37', fg: '#ffffff', subCol: '#fde68a',
-      font: '900 54px "Montserrat", "Arial Black", sans-serif'
-    });
-    const celliniFasciaMat = makeShowroomFasciaMat('C E L L I N I', 'CONTEMPORARY ITALIAN FURNITURE  •  4F', {
-      bg: '#0f131a', line: '#e2e8f0', fg: '#ffffff', subCol: '#bae6fd',
-      font: '800 50px Georgia, serif'
-    });
-    const stanzoFasciaMat = makeShowroomFasciaMat('s  t  a  n  z  o', 'AVANT-GARDE LUXURY INTERIORS  •  5F', {
-      bg: '#121318', line: '#fbbf24', fg: '#ffffff', subCol: '#fde68a',
-      font: '400 56px "Montserrat", "Helvetica Neue", sans-serif'
-    });
-
-    // Helper: curved-arc luxury glass-curtain showroom gallery bay around Oval East-South & East-North
-    // Set at rx+3.2 / rz+3.2 so 4F/5F balconies stay 100% walkable AND 100% visible above 3F ceiling in POV-31!
-    function buildShowroomArcTier(yBase, tierH, fasciaMat, sofaMat, { includeNorthEast = true, includeSouthEast = true } = {}) {
-      const bayAngles = [];
-      if (includeNorthEast) bayAngles.push(-0.62, -0.38);
-      if (includeSouthEast) bayAngles.push(0.36, 0.64, 0.94, 1.24);
-      const rX = ov.rx + 3.2;
-      const rZ = ov.rz + 3.2;
-
-      for (let bi = 0; bi < bayAngles.length; bi++) {
-        const ang = bayAngles[bi];
-        const bx = ov.cx + Math.cos(ang) * rX;
-        const bz = ov.cz + Math.sin(ang) * rZ;
-        const nx = -Math.cos(ang) / rX;
-        const nz = -Math.sin(ang) / rZ;
-        const yaw = Math.atan2(nx, nz);
-
-        const bay = new THREE.Group();
-        bay.position.set(bx, yBase, bz);
-        bay.rotation.y = yaw;
-        bay.userData.noMerge = true;
-
-        const bayW = 5.8;
-        const bayD = 2.6;
-        // White architectural slab balcony fascia lip beneath showroom
-        const slabLip = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.3, 0.34, 0.38), hoistWhiteMat);
-        slabLip.position.set(0, 0.10, 0.32);
-        // Illuminated interior backwall + warm ceiling wash + recessed showroom floor
-        const backW = new THREE.Mesh(new THREE.PlaneGeometry(bayW, tierH - 0.85), warmShowroomBackMat);
-        backW.position.set(0, (tierH - 0.85) * 0.5 + 0.15, -bayD);
-        const ceilP = new THREE.Mesh(new THREE.PlaneGeometry(bayW, bayD), warmShowroomCeilMat);
-        ceilP.rotation.x = Math.PI / 2;
-        ceilP.position.set(0, tierH - 0.72, -bayD * 0.5);
-        const floorP = new THREE.Mesh(new THREE.BoxGeometry(bayW, 0.08, bayD + 0.2), travertineMat);
-        floorP.position.set(0, 0.04, -bayD * 0.5);
-
-        // Full-height dark-mullioned glass curtain wall
-        const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 0.16, tierH - 0.96), curtainGlassMat);
-        glassPane.position.set(0, (tierH - 0.96) * 0.5 + 0.22, 0.06);
-        bay.add(slabLip, backW, ceilP, floorP, glassPane);
-
-        for (const mx of [-bayW * 0.5, -bayW * 0.17, bayW * 0.17, bayW * 0.5]) {
-          const mul = new THREE.Mesh(new THREE.BoxGeometry(0.085, tierH - 0.82, 0.14), curtainMullionMat);
-          mul.position.set(mx, (tierH - 0.82) * 0.5 + 0.15, 0.08);
-          bay.add(mul);
-        }
-
-        // Bold glowing upper brand fascia header cleanly facing Oval atrium!
-        const fasciaBox = new THREE.Mesh(
-          new THREE.BoxGeometry(bayW + 0.14, 0.78, 0.24),
-          [fasciaDarkMat, fasciaDarkMat, fasciaDarkMat, fasciaDarkMat, fasciaMat, fasciaDarkMat]
-        );
-        fasciaBox.position.set(0, tierH - 0.36, 0.14);
-        bay.add(fasciaBox);
-
-        // Designer furniture vignette inside every bay (modular sofa + marble coffee table + warm glowing floor lamp!)
-        const sofaB = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.44, 0.92), sofaMat);
-        sofaB.position.set(-0.35, 0.28, -1.55);
-        const sofaBk = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.56, 0.22), sofaMat);
-        sofaBk.position.set(-0.35, 0.64, -1.92);
-        const table = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.32, 0.66), whiteMat);
-        table.position.set(-0.35, 0.22, -0.68);
-        const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 1.72, 6), goldMat);
-        lampStem.position.set(1.45, 0.90, -1.45);
-        const lampGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), warmFairyMat);
-        lampGlobe.position.set(1.45, 1.82, -1.45);
-        bay.add(sofaB, sofaBk, table, lampStem, lampGlobe);
-
-        upperOvalGrp.add(bay);
-      }
-    }
-
-    // 4F CELLINI (y = 30.0..34.0) & 5F stanzo (y = 34.1..38.0) stacked right along the upper Oval curtain!
-    buildShowroomArcTier(30.0, 4.0, celliniFasciaMat, sofaCognacMat, { includeNorthEast: true, includeSouthEast: true });
-    buildShowroomArcTier(34.1, 3.9, stanzoFasciaMat, sofaSlateMat, { includeNorthEast: true, includeSouthEast: true });
-
-    // 3F XZQT enhanced glowing fascia + illuminated designer furniture bays facing -X along East wall (x=171.6)
-    // and South-East 3F Oval rim fascia so 3F XZQT reads unmistakably beneath 4F CELLINI & 5F stanzo!
-    for (const xzZ of [-12.5, 8.5, 15.8]) {
-      const xzFascia = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.86, 7.6),
-        [fasciaDarkMat, xzqtFasciaMat, fasciaDarkMat, fasciaDarkMat, fasciaDarkMat, fasciaDarkMat]
-      );
-      xzFascia.position.set(171.25, Y3F + 4.35, xzZ);
-      upperOvalGrp.add(xzFascia);
-    }
-    // 3F XZQT South-East curved balcony fascia facing directly toward POV-31!
-    for (const ang of [0.58, 0.96]) {
-      const bx = ov.cx + Math.cos(ang) * (ov.rx + 3.2);
-      const bz = ov.cz + Math.sin(ang) * (ov.rz + 3.2);
-      const nx = -Math.cos(ang) / (ov.rx + 3.2);
-      const nz = -Math.sin(ang) / (ov.rz + 3.2);
-      const xzBaySign = new THREE.Mesh(
-        new THREE.BoxGeometry(5.6, 0.78, 0.22),
-        [fasciaDarkMat, fasciaDarkMat, fasciaDarkMat, fasciaDarkMat, xzqtFasciaMat, fasciaDarkMat]
-      );
-      xzBaySign.position.set(bx, Y3F + 4.55, bz);
-      xzBaySign.rotation.y = Math.atan2(nx, nz);
-      upperOvalGrp.add(xzBaySign);
-    }
-
-    group.add(upperOvalGrp);
   }
 
   // ==========================================================================

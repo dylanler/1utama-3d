@@ -12,6 +12,9 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/');
+          if (norm.includes('/node_modules/three/examples/jsm/') && (norm.includes('SMAA') || norm.includes('ShaderPass'))) {
+            return 'postprocessing-smaa';
+          }
           if (
             norm.includes('/node_modules/three/examples/jsm/postprocessing/') ||
             norm.includes('/node_modules/three/examples/jsm/shaders/')

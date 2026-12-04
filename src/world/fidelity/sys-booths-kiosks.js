@@ -275,24 +275,11 @@ export function build(ctx) {
     mvG.add(mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16), M.chrome, 0, 1.38, 0.10, Math.PI / 2, 0, 0));
     group.add(mvG);
 
-    // 14) 1F Promenade East — VANZO Luxury Car-Diffuser Pavilion (relocated cleanly out of POV-21 (-25.8,-5.8) sightline!)
-    const vzG = new THREE.Group();
-    vzG.position.set(-2.4, fy, -6.4);
-    vzG.add(mesh(new THREE.BoxGeometry(3.8, 0.08, 2.2), M.matteBlack, 0, 0.04, 0));
-    vzG.add(mesh(new THREE.BoxGeometry(3.1, 0.94, 1.25), M.matteBlack, 0, 0.51, 0));
-    vzG.add(mesh(new THREE.BoxGeometry(3.2, 0.07, 1.32), M.glossWhite, 0, 1.01, 0));
-    for (const px of [-1.72, 1.72]) {
-      for (const pz of [-0.95, 0.95]) {
-        vzG.add(mesh(new THREE.BoxGeometry(0.08, 2.65, 0.08), M.brassGold, px, 1.36, pz));
-      }
-    }
-    const vzSign = makeSignMat('VANZO', 'SMART CAR DIFFUSER • LUXURY FRAGRANCE', '#111317', '#ffffff', '#cfa648');
-    vzG.add(mesh(new THREE.BoxGeometry(3.75, 0.52, 2.15), [vzSign, vzSign, M.matteBlack, M.warmLed, vzSign, vzSign], 0, 2.92, 0));
-    group.add(vzG);
-    registerKiosk('1f-vanzo', 'VANZO FRAGRANCE', 'FK9', 'Black & Gold Smart Car Diffuser Pavilion', 2, -2.4, -6.4);
+    // (Removed non-existent obstructing VANZO walkway pavilion from 1F Promenade for clean POV-21!)
 
     // 15) POV-16 HERO: 1F Old Wing BOOST JUICE BARS (k-boost at x=-58.5, z=-15.5)
-    //     Vibrant lime-green wrap ("the way you feel • LOVE LIFE") + 3 angled illuminated digital menu screens!
+    //     Vibrant lime-green wrap ("BOOST JUICE BARS • the way you feel • LOVE LIFE") with clean unclipped margins!
+    //     (Purged flat dark-green overhanging menu stick boards for clean POV-16!)
     {
       const bjG = new THREE.Group();
       bjG.position.set(-58.5, fy, -15.5);
@@ -317,7 +304,7 @@ export function build(ctx) {
         return tex;
       };
 
-      // Vibrant lime-green Boost counter wrap texture ("BOOST JUICE BARS • the way you feel")
+      // Vibrant lime-green Boost counter wrap texture with generous side margins (zero text clipping!)
       const boostWrapTex = makeCrispCanvas(512, 256, (g, w, h) => {
         const gr = g.createLinearGradient(0, 0, w, h);
         gr.addColorStop(0, '#84cc16');
@@ -325,22 +312,21 @@ export function build(ctx) {
         gr.addColorStop(1, '#4d7c0f');
         g.fillStyle = gr;
         g.fillRect(0, 0, w, h);
-        // Playful berry/mango fruit splash circles
         g.fillStyle = 'rgba(254, 240, 138, 0.28)';
-        g.beginPath(); g.arc(82, 188, 66, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(236, 72, 153, 0.26)';
-        g.beginPath(); g.arc(432, 72, 62, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(82, 188, 62, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(236, 72, 153, 0.24)';
+        g.beginPath(); g.arc(432, 72, 58, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#ffffff';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = 'italic 900 76px "Inter", Arial, sans-serif';
-        g.fillText('boost', w * 0.5, 96);
+        g.font = 'italic 900 66px "Inter", Arial, sans-serif';
+        g.fillText('BOOST', w * 0.5, 86, w - 72);
         g.fillStyle = '#fef08a';
-        g.font = '800 32px "Inter", Arial, sans-serif';
-        g.fillText('JUICE BARS', w * 0.5, 156);
+        g.font = '800 30px "Inter", Arial, sans-serif';
+        g.fillText('JUICE BARS', w * 0.5, 146, w - 72);
         g.fillStyle = '#ffffff';
-        g.font = 'italic 700 28px Georgia, serif';
-        g.fillText('the way you feel  •  LOVE LIFE', w * 0.5, 212);
+        g.font = 'italic 700 24px Georgia, serif';
+        g.fillText('the way you feel  •  LOVE LIFE', w * 0.5, 206, w - 64);
       });
       const boostWrapMat = new THREE.MeshStandardMaterial({
         map: boostWrapTex,
@@ -350,13 +336,13 @@ export function build(ctx) {
         roughness: 0.26
       });
 
-      // Wrap all 4 sides cleanly 6cm proud of k-boost's 4.4x2.3 counter base so lime-green wrap pops from EVERY angle (especially POV-16 west side!)
+      // Wrap all 4 sides cleanly proud of k-boost's counter base so lime-green wrap pops cleanly from POV-16!
       bjG.add(mesh(new THREE.BoxGeometry(4.56, 1.00, 0.06), boostWrapMat, 0, 0.52, 1.20));
       bjG.add(mesh(new THREE.BoxGeometry(4.56, 1.00, 0.06), boostWrapMat, 0, 0.52, -1.20));
       bjG.add(mesh(new THREE.BoxGeometry(0.06, 1.00, 2.46), boostWrapMat, -2.28, 0.52, 0));
       bjG.add(mesh(new THREE.BoxGeometry(0.06, 1.00, 2.46), boostWrapMat, 2.28, 0.52, 0));
 
-      // Vibrant lime-green canopy fascia header + glowing side fascia facing West into POV-16!
+      // Vibrant lime-green canopy fascia header with generous horizontal margins (zero clipping!)
       const boostGantryTex = makeCrispCanvas(512, 128, (g, w, h) => {
         g.fillStyle = '#65a30d';
         g.fillRect(0, 0, w, h);
@@ -365,11 +351,11 @@ export function build(ctx) {
         g.fillStyle = '#ffffff';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = 'italic 900 56px "Inter", Arial, sans-serif';
-        g.fillText('boost  JUICE BARS', w * 0.5, 54);
+        g.font = 'italic 900 44px "Inter", Arial, sans-serif';
+        g.fillText('BOOST JUICE BARS', w * 0.5, 50, w - 76);
         g.fillStyle = '#ecfccb';
-        g.font = '700 22px "Inter", Arial, sans-serif';
-        g.fillText('THE WAY YOU FEEL  •  FRESH SMOOTHIES', w * 0.5, 98);
+        g.font = '700 20px "Inter", Arial, sans-serif';
+        g.fillText('the way you feel  •  FRESH SMOOTHIES', w * 0.5, 96, w - 76);
       });
       const boostGantryMat = new THREE.MeshStandardMaterial({
         map: boostGantryTex,
@@ -380,45 +366,8 @@ export function build(ctx) {
       });
       bjG.add(mesh(new THREE.BoxGeometry(4.64, 0.66, 0.26), [limeMat, limeMat, brightLimeMat, M.warmLed, boostGantryMat, boostGantryMat], 0, 2.86, 1.12));
       bjG.add(mesh(new THREE.BoxGeometry(4.64, 0.66, 0.26), [limeMat, limeMat, brightLimeMat, M.warmLed, boostGantryMat, boostGantryMat], 0, 2.86, -1.12));
-      // West & East end-cap glowing lime-green headers facing straight toward POV-16 (-69.5, -14.2)!
       bjG.add(mesh(new THREE.BoxGeometry(0.24, 0.66, 2.48), [boostGantryMat, boostGantryMat, brightLimeMat, M.warmLed, limeMat, limeMat], -2.22, 2.86, 0));
       bjG.add(mesh(new THREE.BoxGeometry(0.24, 0.66, 2.48), [boostGantryMat, boostGantryMat, brightLimeMat, M.warmLed, limeMat, limeMat], 2.22, 2.86, 0));
-
-      // 3 Angled Illuminated Digital Smoothie Menu TV Screens suspended beneath the west & front lime gantry!
-      const boostMenuTex = makeCrispCanvas(256, 192, (g, w, h) => {
-        g.fillStyle = '#14532d';
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#84cc16';
-        g.fillRect(0, 0, w, 38);
-        g.fillStyle = '#111827';
-        g.textAlign = 'center';
-        g.font = '900 20px "Inter", Arial, sans-serif';
-        g.fillText('MOST POPULAR', w * 0.5, 25);
-        const rows = [
-          ['MANGO MAGIC', 'RM 13.5'],
-          ['ALL BERRY BANG', 'RM 13.5'],
-          ['KING WILLIAM CHOC', 'RM 14.5'],
-          ['GREEN TEA MANGO', 'RM 14.0']
-        ];
-        g.textAlign = 'left';
-        rows.forEach(([nm, pr], idx) => {
-          g.fillStyle = '#ffffff';
-          g.font = '700 16px "Inter", Arial, sans-serif';
-          g.fillText(nm, 12, 68 + idx * 32);
-          g.fillStyle = '#fef08a';
-          g.textAlign = 'right';
-          g.fillText(pr, w - 12, 68 + idx * 32);
-          g.textAlign = 'left';
-        });
-      });
-      const boostMenuMat = new THREE.MeshBasicMaterial({ map: boostMenuTex });
-      // 2 angled menu TVs facing West directly into POV-16 + 2 facing South!
-      for (const mz of [-0.58, 0.58]) {
-        bjG.add(mesh(new THREE.BoxGeometry(0.08, 0.62, 0.96), [boostMenuMat, boostMenuMat, M.matteBlack, M.matteBlack, M.matteBlack, M.matteBlack], -2.26, 2.24, mz, 0, 0, 0.24));
-      }
-      for (const mx of [-0.95, 0.95]) {
-        bjG.add(mesh(new THREE.BoxGeometry(1.12, 0.62, 0.08), [M.matteBlack, M.matteBlack, M.matteBlack, M.matteBlack, boostMenuMat, boostMenuMat], mx, 2.24, 1.16, 0.24, 0, 0));
-      }
       group.add(bjG);
     }
 

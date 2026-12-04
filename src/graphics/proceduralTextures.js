@@ -2680,7 +2680,7 @@ export function createKioskSignTexture(kiosk) {
 function _createKioskSignTextureRaw(kiosk) {
   const kid = (kiosk.id || '').toLowerCase();
   const kName = (kiosk.name || '').toUpperCase();
-  const fidelityKiosk = kid === 'k-boost' ? null : getFidelityKioskSignPainter(kiosk);
+  const fidelityKiosk = (kid === 'k-boost' || kid === 'k-samsung') ? null : getFidelityKioskSignPainter(kiosk);
   if (fidelityKiosk) {
     if (kioskFidelityCache.has(fidelityKiosk.key)) {
       return kioskFidelityCache.get(fidelityKiosk.key);
@@ -2944,61 +2944,58 @@ function _createKioskSignTextureRaw(kiosk) {
   }
 
   if (kid === 'k-boost' || kName.includes('BOOST')) {
-    // Photo-matched POV-16 Boost Juice Bars: Vibrant lime-green kiosk wrap + bold colorful BOOST + 'the way you feel' + menu screens!
+    // Photo-matched POV-16 Boost Juice Bars: Vibrant lime-green kiosk wrap + bold colorful BOOST + generous safe margins (ZERO text clipping!)
     const bg = ctx.createLinearGradient(0, 0, 512, 128);
     bg.addColorStop(0, '#78cc18');
     bg.addColorStop(0.55, '#65b312');
     bg.addColorStop(1, '#4f960b');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 128);
-    // Crisp bright lime top & bottom accent bands
     ctx.fillStyle = '#bef264';
-    ctx.fillRect(0, 0, 512, 7);
+    ctx.fillRect(0, 0, 512, 6);
     ctx.fillStyle = '#14532d';
-    ctx.fillRect(0, 118, 512, 10);
+    ctx.fillRect(0, 120, 512, 8);
 
-    // Left illuminated digital smoothie menu screen preview
+    // Left illuminated smoothie menu preview (safely inset 22px from left edge)
     ctx.fillStyle = '#111827';
-    ctx.fillRect(14, 16, 110, 94);
+    ctx.fillRect(22, 16, 102, 94);
     ctx.fillStyle = '#fef08a';
-    ctx.fillRect(20, 22, 98, 20);
+    ctx.fillRect(27, 21, 92, 18);
     ctx.fillStyle = '#14532d';
-    ctx.font = '800 11px "Jost", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SMOOTHIES & JUICE', 69, 36);
+    fillAutoFitText(ctx, 'SMOOTHIES', 73, 34, 84, 11, '800', '"Jost", sans-serif', 1);
     const drinkCols = ['#f97316', '#ec4899', '#facc15', '#84cc16'];
     for (let d = 0; d < 4; d++) {
       ctx.fillStyle = drinkCols[d];
-      ctx.fillRect(22 + d * 24, 52, 18, 42);
+      ctx.fillRect(30 + d * 22, 50, 16, 44);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(24 + d * 24, 48, 14, 5);
+      ctx.fillRect(32 + d * 22, 46, 12, 5);
     }
 
-    // Center-right colorful outlined BOOST JUICE BARS logotype
+    // Center-right BOOST JUICE BARS with wide safe margins (x=140..484 -> width 344px)
     const letters = [
-      ['B', '#ef4444', -92, -0.07],
-      ['O', '#f97316', -44, 0.05],
-      ['O', '#eab308', 4, -0.05],
-      ['S', '#06b6d4', 52, 0.06],
-      ['T', '#8b5cf6', 98, -0.06]
+      ['B', '#ef4444', -80, -0.06],
+      ['O', '#f97316', -40, 0.05],
+      ['O', '#eab308', 0, -0.05],
+      ['S', '#06b6d4', 40, 0.06],
+      ['T', '#8b5cf6', 80, -0.06]
     ];
     ctx.textAlign = 'center';
-    ctx.font = '900 62px "Jost", "Arial Black", sans-serif';
+    ctx.font = '900 54px "Jost", "Arial Black", sans-serif';
     ctx.lineJoin = 'round';
     for (const [ch, col, dx, rot] of letters) {
       ctx.save();
-      ctx.translate(314 + dx, 74);
+      ctx.translate(312 + dx, 68);
       ctx.rotate(rot);
       ctx.strokeStyle = col;
-      ctx.lineWidth = 10;
+      ctx.lineWidth = 9;
       ctx.strokeText(ch, 0, 0);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(ch, 0, 0);
       ctx.restore();
     }
     ctx.fillStyle = '#fefce8';
-    ctx.font = '800 15px "Jost", sans-serif';
-    ctx.fillText('JUICE BARS  •  LOVE LIFE  •  THE WAY YOU FEEL', 314, 108);
+    fillAutoFitText(ctx, 'BOOST JUICE BARS  •  the way you feel', 312, 104, 336, 15, '800', '"Jost", sans-serif', 1);
     return finalizeTexture(canvas, { srgb: true });
   }
 
@@ -3114,24 +3111,24 @@ function _createKioskSignTextureRaw(kiosk) {
   }
 
   if (kid === 'k-samsung' || kName.includes('SAMSUNG')) {
-    // Samsung: Silver gantry + glowing white SAMSUNG
-    const bg = ctx.createLinearGradient(0, 0, 512, 0);
-    bg.addColorStop(0, '#c8cfd8');
-    bg.addColorStop(0.5, '#e5e9ef');
-    bg.addColorStop(1, '#c5ccd6');
-    ctx.fillStyle = bg;
+    // Photo-matched POV-22 2F Promenade: Crisp white-framed gantry header 'SK 2A KEDAI ALAT TELEKOMUNIKASI | SAMSUNG' w/ bright backlit white channel-letter SAMSUNG!
+    ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = '#181c24';
+    ctx.fillRect(10, 32, 492, 86);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(10, 32, 492, 86);
     ctx.fillStyle = '#1e293b';
-    ctx.font = '700 11px "Jost", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('SK 2A KEDAI ALAT TELEKOMUNIKASI', 16, 22);
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'SK 2A  KEDAI ALAT TELEKOMUNIKASI  |  SAMSUNG', 256, 22, 476, 13, '800', '"Jost", sans-serif', 2);
 
     ctx.save();
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
-    ctx.shadowBlur = 4;
-    ctx.fillStyle = '#0f2557';
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    fillAutoFitText(ctx, 'SAMSUNG', 256, 90, 340, 58, '800', '"Jost", sans-serif', 8);
+    fillAutoFitText(ctx, 'SAMSUNG', 256, 94, 340, 56, '800', '"Jost", sans-serif', 12);
     ctx.restore();
     return finalizeTexture(canvas, { srgb: true });
   }
@@ -3337,13 +3334,28 @@ const BLOCKED_DUAL_BRAND_FIDELITY_KEYS = new Set([
   'pr-restoerun', 'S212',
   'pr-itsu', 'S213A',
   'pr-celeb-fit', 'S216A',
-  'rf-converse-nb', 'S303A-S303B'
+  'rf-converse-nb', 'S303A-S303B',
+  // Round-29 Phase 3A: Supersede legacy fidelity fascias with photo-matched AAA single-brand fascias (POV-13..28)!
+  'pr-wok-hey', 'LG210',
+  'pr-bee-cheng-hiang', 'LG211A',
+  'ow-g108-cotton-on', 'G108-G109',
+  'ow-g102a-urban-revivo', 'G102A',
+  'ow-g139c-sephora', 'G139C',
+  'nw-ms-gf', 'G332-G339',
+  'G330', 'G309',
+  'rf-nandos', 'F351',
+  'rf-starbucks-1f', 'F352'
 ]);
 
-// Round-29 Phase 2: Supersede sparse/2D fidelity backwalls with deep-perspective AAA interiors (POV-17 Toys"R"Us, POV-32 Parkson Elite)!
+// Round-29 Phase 2/3A: Supersede sparse/2D fidelity backwalls with deep-perspective AAA interiors!
 const SUPERSEDED_FIDELITY_BACKWALL_KEYS = new Set([
   'S140',
-  'G320'
+  'G320',
+  'G139C',
+  'LG211A',
+  'OV301',
+  'OV301-N',
+  'S333'
 ]);
 
 export const STORE_BRAND_STYLES = [
@@ -3351,10 +3363,10 @@ export const STORE_BRAND_STYLES = [
   { match: /NITORI/, brandKey: 'nitori', facadeType: 'minimalist-tech', fasciaH: 1.38, materialStyle: 'nitori-teal', bg: '#0d9488', bg2: '#0f766e', fg: '#ffffff', accent: '#5eead4', isLight: false, font: 'geometric', weight: '800', tracking: 8, title: 'NITORI', subTag: 'ニトリ • JAPAN HOME FURNISHINGS', emblem: 'nitori-sq', interiorKey: 'int-nitori' },
   { match: /^IORA\b|\bIORA\b/, brandKey: 'iora', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'iora-alabaster', bg: '#f5efe6', bg2: '#eae1d3', fg: '#181512', accent: '#9c7c52', isLight: true, font: 'didone', weight: '600', tracking: 20, title: 'iORA', subTag: 'CONTEMPORARY WOMEN', emblem: 'geo-bar', interiorKey: 'int-apparel-light' },
   { match: /\bMELVITA\b/, brandKey: 'melvita', facadeType: 'luxury-fashion', fasciaH: 1.28, materialStyle: 'melvita-provence', bg: '#f6eed8', bg2: '#ede1c4', fg: '#14532d', accent: '#eab308', isLight: true, font: 'classicSerif', weight: '700', tracking: 8, title: 'Melvita', subTag: 'ORGANIC BEAUTY • FRANCE', emblem: 'leaf', interiorKey: 'int-melvita' },
-  { match: /\bHOOGA\b/, brandKey: 'hooga', facadeType: 'minimalist-tech', fasciaH: 1.30, materialStyle: 'hooga-nordic', bg: '#363432', bg2: '#262423', fg: '#f8f4ec', accent: '#d6cfc2', isLight: false, font: 'classicSerif', weight: '700', tracking: 14, title: 'HOOGA', subTag: 'SCANDINAVIAN HOME LIVING', emblem: 'geo-bar', interiorKey: 'int-hooga' },
+  { match: /\bHOOGA\b/, brandKey: 'hooga', facadeType: 'minimalist-tech', fasciaH: 1.30, materialStyle: 'hooga-nordic', bg: '#3b291d', bg2: '#261a12', fg: '#ffffff', accent: '#d6cfc2', isLight: false, font: 'geometric', weight: '600', tracking: 24, title: 'HOOGA', subTag: '', emblem: 'geo-bar', interiorKey: 'int-hooga' },
   { match: /NEAL['’]?S YARD/, brandKey: 'neals-yard', facadeType: 'luxury-fashion', fasciaH: 1.28, materialStyle: 'neals-cobalt', bg: '#163a70', bg2: '#0f2952', fg: '#ffffff', accent: '#93c5fd', isLight: false, font: 'classicSerif', weight: '700', tracking: 8, title: "NEAL'S YARD REMEDIES", subTag: 'COVENT GARDEN • ORGANIC APOTHECARY', emblem: 'cobalt-tree', interiorKey: 'int-neals-yard' },
   { match: /GIORDANO/, brandKey: 'giordano', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'giordano-slate', bg: '#1a2232', bg2: '#111722', fg: '#ffffff', accent: '#ef4444', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'GIORDANO', subTag: 'WORLD WITHOUT STRANGERS', emblem: 'red-box', interiorKey: 'int-apparel-dark' },
-  { match: /\bALDO\b/, brandKey: 'aldo', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'aldo-ivory', bg: '#f6f2ec', bg2: '#ebe3d7', fg: '#181512', accent: '#18181b', isLight: true, font: 'geometric', weight: '800', tracking: 14, title: 'ALDO', subTag: 'MONTREAL • FOOTWEAR & HANDBAGS', emblem: 'shoe', interiorKey: 'int-footwear' },
+  { match: /\bALDO\b/, brandKey: 'aldo', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'aldo-black', bg: '#111216', bg2: '#08090c', fg: '#ffffff', accent: '#e4e4e7', isLight: false, font: 'geometric', weight: '800', tracking: 16, title: 'ALDO', subTag: '', emblem: 'shoe', interiorKey: 'int-footwear' },
   { match: /NAELOFAR/, brandKey: 'naelofar', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'naelofar-blush', bg: '#f5e6e8', bg2: '#ebd5d9', fg: '#5c232c', accent: '#c99383', isLight: true, font: 'classicSerif', weight: '700', tracking: 12, title: 'NAELOFAR', subTag: 'MODEST HIJAB COUTURE', emblem: 'heart', interiorKey: 'int-apparel-light' },
   { match: /SAMSONITE/, brandKey: 'samsonite', facadeType: 'luxury-fashion', fasciaH: 1.28, materialStyle: 'samsonite-navy', bg: '#102a4e', bg2: '#091830', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '700', tracking: 10, title: 'Samsonite', subTag: 'LUXURY TRAVEL LUGGAGE', emblem: 'suitcase', interiorKey: 'int-luggage' },
   { match: /\bTOMAZ\b/, brandKey: 'tomaz', facadeType: 'luxury-fashion', fasciaH: 1.26, materialStyle: 'tomaz-espresso', bg: '#211c17', bg2: '#13100d', fg: '#ffffff', accent: '#d4af37', isLight: false, font: 'classicSerif', weight: '700', tracking: 14, title: 'TOMAZ', subTag: 'HERITAGE SHOES & SUITS', emblem: 'crown', interiorKey: 'int-footwear' },
@@ -3372,7 +3384,7 @@ export const STORE_BRAND_STYLES = [
   { match: /\bGEOX\b/, brandKey: 'geox', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1c1d22', bg2: '#111216', fg: '#ffffff', accent: '#dc2626', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'GEOX', subTag: 'ITALIAN BREATHABLE FOOTWEAR', emblem: 'shoe', interiorKey: 'int-footwear' },
   { match: /SKECHERS/, brandKey: 'skechers', facadeType: 'sports-industrial', fasciaH: 1.32, materialStyle: 'custom-brand', bg: '#0c234b', bg2: '#071632', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'condensed', weight: '800', tracking: 10, title: 'SKECHERS', subTag: 'SLIP-INS • PERFORMANCE FOOTWEAR', emblem: 'bolt', interiorKey: 'int-footwear' },
   { match: /FOOT LOCKER/, brandKey: 'foot-locker', facadeType: 'sports-industrial', fasciaH: 1.32, materialStyle: 'custom-brand', bg: '#111216', bg2: '#08090c', fg: '#ffffff', accent: '#ef4444', isLight: false, font: 'condensed', weight: '900', tracking: 8, title: 'Foot Locker', subTag: 'SNEAKER CULTURE • GLOBAL DROPS', emblem: 'stripe-bar', interiorKey: 'int-footwear' },
-  { match: /RES\|TOE\|RUN/, brandKey: 'res-toe-run', facadeType: 'sports-industrial', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#b91c1c', bg2: '#881313', fg: '#ffffff', accent: '#f8fafc', isLight: false, font: 'geometric', weight: '800', tracking: 6, title: 'Res|Toe|Run', subTag: 'CURATED GLOBAL FOOTWEAR', emblem: 'shoe', interiorKey: 'int-res-toe-run' },
+  { match: /RES\|TOE\|RUN/, brandKey: 'res-toe-run', facadeType: 'sports-industrial', fasciaH: 1.28, materialStyle: 'res-toe-run-burgundy', bg: '#881337', bg2: '#5c0c24', fg: '#ffffff', accent: '#ffffff', isLight: false, font: 'geometric', weight: '800', tracking: 6, title: 'Res|Toe|Run', subTag: 'KEDAI KASUT', emblem: 'shoe', interiorKey: 'int-res-toe-run' },
   { match: /\bSHINS\b/, brandKey: 'shins', facadeType: 'luxury-fashion', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#9f1239', bg2: '#700c27', fg: '#ffffff', accent: '#fbcfe8', isLight: false, font: 'geometric', weight: '800', tracking: 12, title: 'SHINS', subTag: 'WORLD OF BEAUTY & HAIRCARE', emblem: 'heart', interiorKey: 'int-beauty-cosmetics' },
   { match: /FIPPER/, brandKey: 'fipper', facadeType: 'sports-industrial', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#166534', bg2: '#14532d', fg: '#fef08a', accent: '#facc15', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'fipper', subTag: 'NATURAL RUBBER FOOTWEAR', emblem: 'leaf', interiorKey: 'int-footwear' },
   { match: /LI-NING/, brandKey: 'li-ning', facadeType: 'sports-industrial', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#b91c1c', bg2: '#7f1d1d', fg: '#ffffff', accent: '#fef08a', isLight: false, font: 'condensed', weight: '900', tracking: 10, title: 'LI-NING', subTag: 'ANYTHING IS POSSIBLE • BADMINTON', emblem: 'bolt', interiorKey: 'int-sports' },
@@ -3428,9 +3440,9 @@ export const STORE_BRAND_STYLES = [
   { match: /BUTTONSCARVES/, brandKey: 'buttonscarves', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#f5f0ea', bg2: '#e8dfd4', fg: '#1c1814', accent: '#b4944e', isLight: true, font: 'didone', weight: '700', tracking: 14, title: 'BUTTONSCARVES', subTag: 'LUXURY MODEST SCARVES & LIFESTYLE', emblem: 'monogram-circ', interiorKey: 'int-apparel-light' },
   { match: /\bMANGO\b/, brandKey: 'mango', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#141418', bg2: '#09090b', fg: '#ffffff', accent: '#d4d4d8', isLight: false, font: 'geometric', weight: '600', tracking: 24, title: 'MANGO', subTag: 'BARCELONA', emblem: 'geo-bar', interiorKey: 'int-apparel-dark' },
   { match: /PULL&BEAR/, brandKey: 'pull-bear', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#1e293b', bg2: '#0f172a', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'condensed', weight: '800', tracking: 12, title: 'PULL&BEAR', subTag: 'URBAN STREETWEAR', emblem: 'geo-bar', interiorKey: 'int-apparel-dark' },
-  { match: /COTTON ON/, brandKey: 'cotton-on', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#222226', bg2: '#141418', fg: '#ffffff', accent: '#f4f4f5', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'COTTON:ON', subTag: 'AUSTRALIA • EVERYDAY DENIM', emblem: 'monogram-circ', interiorKey: 'int-apparel-dark' },
+  { match: /COTTON ON/, brandKey: 'cotton-on', facadeType: 'luxury-fashion', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#dc2626', bg2: '#b91c1c', fg: '#ffffff', accent: '#ffffff', isLight: false, font: 'geometric', weight: '900', tracking: 12, title: 'COTTON:ON', subTag: '', emblem: 'monogram-circ', interiorKey: 'int-cotton-on' },
   { match: /LEVI['’]?S/, brandKey: 'levis', facadeType: 'luxury-fashion', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#b91c1c', bg2: '#991b1b', fg: '#ffffff', accent: '#fecaca', isLight: false, font: 'condensed', weight: '900', tracking: 8, title: "Levi's", subTag: '501 ORIGINAL DENIM • TAILOR SHOP', emblem: 'red-box', interiorKey: 'int-apparel-dark' },
-  { match: /URBAN REVIVO/, brandKey: 'urban-revivo', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#f4f4f6', bg2: '#e4e6eb', fg: '#111111', accent: '#52525b', isLight: true, font: 'geometric', weight: '700', tracking: 16, title: 'URBAN REVIVO', subTag: 'UR RUNWAY FLAGSHIP', emblem: 'monogram-sq', interiorKey: 'int-apparel-light' },
+  { match: /URBAN REVIVO/, brandKey: 'urban-revivo', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#0e0f12', bg2: '#07080a', fg: '#ffffff', accent: '#d4d4d8', isLight: false, font: 'geometric', weight: '700', tracking: 18, title: 'URBAN REVIVO', subTag: '', emblem: 'monogram-sq', interiorKey: 'int-urban-revivo' },
   { match: /\bHLA\b/, brandKey: 'hla', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#111827', bg2: '#090d16', fg: '#ffffff', accent: '#94a3b8', isLight: false, font: 'geometric', weight: '800', tracking: 16, title: 'HLA CONCEPT STORE', subTag: 'MODERN MENSWEAR', emblem: 'monogram-sq', interiorKey: 'int-apparel-dark' },
   { match: /BENJAMIN BARKER/, brandKey: 'benjamin-barker', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#201c19', bg2: '#120f0d', fg: '#fde68a', accent: '#d4af37', isLight: false, font: 'didone', weight: '700', tracking: 12, title: 'BENJAMIN BARKER', subTag: 'BESPOKE HERITAGE MENSWEAR', emblem: 'crown', interiorKey: 'int-apparel-dark' },
   { match: /\bG2000\b/, brandKey: 'g2000', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1f242c', bg2: '#111419', fg: '#ffffff', accent: '#94a3b8', isLight: false, font: 'geometric', weight: '800', tracking: 16, title: 'G2000', subTag: 'MODERN WORKWEAR & TAILORING', emblem: 'geo-bar', interiorKey: 'int-apparel-dark' },
@@ -3444,11 +3456,11 @@ export const STORE_BRAND_STYLES = [
   { match: /BABYSHOP/, brandKey: 'babyshop', facadeType: 'entertainment-marquee', fasciaH: 1.32, materialStyle: 'custom-brand', bg: '#fefce8', bg2: '#fef3c7', fg: '#a16207', accent: '#eab308', isLight: true, font: 'geometric', weight: '800', tracking: 8, title: 'babyshop', subTag: 'BABY APPAREL • STROLLERS & NURSERY', emblem: 'star', interiorKey: 'int-toys-bright' },
   { match: /SACOOR/, brandKey: 'sacoor', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#163168', bg2: '#0d2047', fg: '#ffffff', accent: '#93c5fd', isLight: false, font: 'classicSerif', weight: '700', tracking: 14, title: 'SACOOR BLUE', subTag: 'LISBON • TAILORED MENSWEAR', emblem: 'crown', interiorKey: 'int-apparel-dark' },
   { match: /POLO RALPH LAUREN/, brandKey: 'polo-rl', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#0c2340', bg2: '#061426', fg: '#fde68a', accent: '#d4af37', isLight: false, font: 'classicSerif', weight: '700', tracking: 14, title: 'POLO RALPH LAUREN', subTag: 'NEW YORK', emblem: 'crown', interiorKey: 'int-apparel-dark' },
-  { match: /MICHAEL KORS/, brandKey: 'michael-kors', facadeType: 'luxury-fashion', fasciaH: 1.20, materialStyle: 'custom-brand', bg: '#efe8dc', bg2: '#e1d7c6', fg: '#181512', accent: '#b4944e', isLight: true, font: 'geometric', weight: '600', tracking: 18, title: 'MICHAEL KORS', subTag: 'JET SET LUXURY', emblem: 'monogram-circ', interiorKey: 'int-apparel-light' },
+  { match: /MICHAEL KORS/, brandKey: 'michael-kors', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'ivory-limestone', bg: '#f2ece1', bg2: '#e4dac9', fg: '#ffffff', accent: '#d4af5e', isLight: true, font: 'geometric', weight: '700', tracking: 20, title: 'MICHAEL KORS', subTag: '', emblem: 'monogram-circ', interiorKey: 'int-michael-kors' },
   { match: /OUTPOZT/, brandKey: 'outpozt', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1b1d26', bg2: '#10121a', fg: '#ffffff', accent: '#f59e0b', isLight: false, font: 'condensed', weight: '800', tracking: 12, title: 'OUTPOZT', subTag: 'MULTI-BRAND CONCEPT STORE', emblem: 'star', interiorKey: 'int-apparel-dark' },
   { match: /SEMIR/, brandKey: 'semir', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1e293b', bg2: '#0f172a', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'SEMIR', subTag: 'YOUTH EVERYDAY FASHION', emblem: 'monogram-sq', interiorKey: 'int-apparel-dark' },
   { match: /QUIKSILVER/, brandKey: 'quiksilver', facadeType: 'sports-industrial', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#0c4a6e', bg2: '#072f48', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'condensed', weight: '900', tracking: 10, title: 'QUIKSILVER', subTag: 'SURF • BOARDWEAR • ACTIVE', emblem: 'wave', interiorKey: 'int-sports' },
-  { match: /XIXILI/, brandKey: 'xixili', facadeType: 'luxury-fashion', fasciaH: 1.20, materialStyle: 'custom-brand', bg: '#500724', bg2: '#380419', fg: '#fce7f3', accent: '#f472b6', isLight: false, font: 'didone', weight: '700', tracking: 16, title: 'XIXILI', subTag: 'DESIGNER LINGERIE', emblem: 'heart', interiorKey: 'int-apparel-dark' },
+  { match: /XIXILI/, brandKey: 'xixili', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1b1c20', bg2: '#101114', fg: '#f8f5ef', accent: '#d4af5e', isLight: false, font: 'didone', weight: '700', tracking: 18, title: 'XIXILI', subTag: '', emblem: 'geo-bar', interiorKey: 'int-xixili' },
   { match: /LA SENZA/, brandKey: 'la-senza', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#831843', bg2: '#4c0519', fg: '#ffffff', accent: '#fb7185', isLight: false, font: 'classicSerif', weight: '700', italic: true, tracking: 8, title: 'La Senza', subTag: 'LINGERIE & LOUNGEWEAR', emblem: 'heart', interiorKey: 'int-apparel-dark' },
   { match: /WACOAL/, brandKey: 'wacoal', facadeType: 'luxury-fashion', fasciaH: 1.20, materialStyle: 'custom-brand', bg: '#701a45', bg2: '#4c0f2e', fg: '#fce7f3', accent: '#f472b6', isLight: false, font: 'classicSerif', weight: '700', tracking: 12, title: 'Wacoal', subTag: 'JAPANESE INTIMATE APPAREL', emblem: 'heart', interiorKey: 'int-apparel-dark' },
   { match: /STYLE BY BEGA/, brandKey: 'style-by-bega', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#efe8dc', bg2: '#e2d8c7', fg: '#1c1814', accent: '#b4944e', isLight: true, font: 'didone', weight: '700', tracking: 12, title: 'STYLE BY BEGA', subTag: 'CONTEMPORARY WOMEN’S FASHION', emblem: 'diamond', interiorKey: 'int-apparel-light' },
@@ -3489,9 +3501,12 @@ export const STORE_BRAND_STYLES = [
   { match: /SPEEDO/, brandKey: 'speedo', facadeType: 'sports-industrial', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#0f172a', bg2: '#090e1a', fg: '#ffffff', accent: '#ef4444', isLight: false, font: 'condensed', weight: '800', italic: true, tracking: 10, title: 'speedo', subTag: 'PERFORMANCE SWIMWEAR', emblem: 'wave', interiorKey: 'int-sports' },
   { match: /RIP CURL|SUN PARADISE/, brandKey: 'rip-curl', facadeType: 'sports-industrial', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#0e7490', bg2: '#084c61', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'condensed', weight: '800', tracking: 10, title: '', subTag: 'SURF • SWIM • AQUATICS', emblem: 'wave', interiorKey: 'int-sports' },
   { match: /THE NORTH FACE/, brandKey: 'north-face', facadeType: 'sports-industrial', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#18181b', bg2: '#0c0c0f', fg: '#ffffff', accent: '#ef4444', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'THE NORTH FACE', subTag: 'NEVER STOP EXPLORING', emblem: 'stripe-bar', interiorKey: 'int-outside' },
-  { match: /TANGOO/, brandKey: 'tangoo', facadeType: 'sports-industrial', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#18181b', bg2: '#0c0c0f', fg: '#ffffff', accent: '#f97316', isLight: false, font: 'geometric', weight: '800', tracking: 12, title: 'TANGOO', subTag: 'ACTIVEWEAR & LIFESTYLE', emblem: 'bolt', interiorKey: 'int-sports' },
+  { match: /TANGOO/, brandKey: 'tangoo', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#f8f5ef', bg2: '#eae3d6', fg: '#18181b', accent: '#18181b', isLight: true, font: 'geometric', weight: '800', tracking: 16, title: 'TANGOO', subTag: 'CONTEMPORARY FASHION BOUTIQUE', emblem: 'geo-bar', interiorKey: 'int-tangoo' },
 
   // --- TECH, ELECTRONICS & HOME LIVING ---
+  { match: /\bHP\b/, brandKey: 'hp-store', facadeType: 'minimalist-tech', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#0096d6', bg2: '#0077b3', fg: '#ffffff', accent: '#bae6fd', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'hp  EXPERIENCE STORE', subTag: 'LAPTOPS • PAVILION • OMEN GAMING', emblem: 'monogram-circ', interiorKey: 'int-hp-store' },
+  { match: /\bVIVO\b/, brandKey: 'vivo-store', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#f8fafc', bg2: '#e8eef5', fg: '#2563eb', accent: '#3b82f6', isLight: true, font: 'geometric', weight: '800', tracking: 16, title: 'vivo', subTag: 'FLAGSHIP EXPERIENCE STORE', emblem: 'ring', interiorKey: 'int-vivo-store' },
+  { match: /36 CHINESE/, brandKey: 'chinese-36', facadeType: 'modern-bistro', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#15803d', bg2: '#14532d', fg: '#fef08a', accent: '#eab308', isLight: false, font: 'cjkSerif', weight: '800', tracking: 8, title: '36 CHINESE CUISINE', subTag: 'CLASSIC CANTONESE & DIM SUM', emblem: 'kanji-seal', interiorKey: 'int-chinese-36' },
   { match: /HARVEY NORMAN/, brandKey: 'harvey-norman', facadeType: 'minimalist-tech', fasciaH: 1.34, materialStyle: 'harvey-norman-red-blue', bg: '#1c1917', bg2: '#0f0d0c', fg: '#ffffff', accent: '#dc2626', isLight: false, font: 'geometric', weight: '800', tracking: 8, title: 'Harvey Norman', subTag: 'ELECTRICAL • COMPUTERS • FURNITURE', emblem: 'red-box', interiorKey: 'int-tech' },
   { match: /SAMSUNG/, brandKey: 'samsung', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'samsung-obsidian-cobalt', bg: '#0b1021', bg2: '#060913', fg: '#ffffff', accent: '#1428a0', isLight: false, font: 'geometric', weight: '800', tracking: 12, title: 'SAMSUNG', subTag: 'EXPERIENCE STORE • GALAXY AI', emblem: 'ring', interiorKey: 'int-tech' },
   { match: /DAISO/, brandKey: 'daiso', facadeType: 'open-market', fasciaH: 1.32, materialStyle: 'daiso-magenta', bg: '#d6006e', bg2: '#a80055', fg: '#ffffff', accent: '#fbcfe8', isLight: false, font: 'geometric', weight: '900', tracking: 10, title: 'DAISO JAPAN', subTag: '100-YEN LIFESTYLE VARIETY STORE', emblem: 'stripe-bar', interiorKey: 'int-nitori' },
@@ -3546,7 +3561,7 @@ export const STORE_BRAND_STYLES = [
   { match: /SEALANTIS/, brandKey: 'sealantis', facadeType: 'sports-industrial', fasciaH: 1.34, materialStyle: 'custom-brand', bg: '#0c4a6e', bg2: '#072f48', fg: '#e0f2fe', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'SEALANTIS DIVE CENTRE', subTag: 'PADI 5★ INDOOR SCUBA POOL', emblem: 'wave', interiorKey: 'int-sealantis' },
 
   // --- DINING, JAPANESE, KOREAN, CAFÉS & BAKERIES ---
-  { match: /NANDO['’]?S/, brandKey: 'nandos', facadeType: 'modern-bistro', fasciaH: 1.36, materialStyle: 'custom-brand', bg: '#1f1814', bg2: '#120d0a', fg: '#ffffff', accent: '#ef4444', isLight: false, font: 'classicSerif', weight: '800', tracking: 8, title: "Nando's", subTag: 'FLAME-GRILLED PERI-PERI CHICKEN', emblem: 'flame', interiorKey: 'int-western-dining' },
+  { match: /NANDO['’]?S/, brandKey: 'nandos', facadeType: 'modern-bistro', fasciaH: 1.34, materialStyle: 'nandos-black-timber', bg: '#141210', bg2: '#0b0a09', fg: '#ef4444', accent: '#dc2626', isLight: false, font: 'classicSerif', weight: '800', italic: true, tracking: 4, title: "Nando's", subTag: '', emblem: 'flame', interiorKey: 'int-western-dining' },
   { match: /SHAKE SHACK/, brandKey: 'shake-shack', facadeType: 'modern-bistro', fasciaH: 1.36, materialStyle: 'custom-brand', bg: '#18181b', bg2: '#0c0c0f', fg: '#ffffff', accent: '#22c55e', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'SHAKE SHACK', subTag: 'SHACKBURGER • CRINKLE FRIES • CONCRETES', emblem: 'flame', interiorKey: 'int-western-qsr' },
   { match: /\bKFC\b/, brandKey: 'kfc', facadeType: 'modern-bistro', fasciaH: 1.34, materialStyle: 'custom-brand', bg: '#dc2626', bg2: '#991b1b', fg: '#ffffff', accent: '#ffffff', isLight: false, font: 'condensed', weight: '900', italic: true, tracking: 8, title: 'KFC', subTag: 'ORIGINAL RECIPE & HOT & SPICY', emblem: 'stripe-bar', interiorKey: 'int-western-qsr' },
   { match: /TEXAS CHICKEN/, brandKey: 'texas-chicken', facadeType: 'modern-bistro', fasciaH: 1.34, materialStyle: 'custom-brand', bg: '#991b1b', bg2: '#7f1d1d', fg: '#fef08a', accent: '#facc15', isLight: false, font: 'condensed', weight: '900', tracking: 8, title: 'TEXAS CHICKEN', subTag: 'CRUNCHY CHICKEN & HONEY BISCUITS', emblem: 'star', interiorKey: 'int-western-qsr' },
@@ -3688,7 +3703,19 @@ export function getStoreBrandProfile(store) {
     return { facadeType: 'modern-bistro', fasciaH: 1.40, materialStyle: 'crimson-lacquer', fontFamily: FONTS.cjkSerif, weight: '800', italic: false, tracking: 6, displayTitle: '海底捞 HAIDILAO', brandKey: 'haidilao', isLight: false };
   }
   if (uName.includes('STARBUCKS')) {
-    return { facadeType: 'cafe-patisserie', fasciaH: 1.32, materialStyle: 'starbucks-charcoal-stone', fontFamily: FONTS.geometric, weight: '600', italic: false, tracking: 14, displayTitle: 'STARBUCKS RESERVE', brandKey: 'starbucks-reserve', isLight: false };
+    const isReserve = uName.includes('RESERVE');
+    return {
+      facadeType: 'cafe-patisserie',
+      fasciaH: 1.32,
+      materialStyle: 'starbucks-charcoal-stone',
+      fontFamily: FONTS.geometric,
+      weight: isReserve ? '600' : '700',
+      italic: false,
+      tracking: isReserve ? 14 : 16,
+      displayTitle: isReserve ? 'STARBUCKS RESERVE' : 'STARBUCKS',
+      brandKey: isReserve ? 'starbucks-reserve' : 'starbucks-classic',
+      isLight: false
+    };
   }
   if (uName.includes('UNDER ARMOUR')) {
     return { facadeType: 'sports-industrial', fasciaH: 1.32, materialStyle: 'ua-black-red', fontFamily: FONTS.geometric, weight: '700', italic: false, tracking: 10, displayTitle: 'UNDER ARMOUR', brandKey: 'under-armour', isLight: false };
@@ -4189,11 +4216,14 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       break;
     }
     case 'ms-pure-white': {
-      ctx.fillStyle = '#f8fafc';
+      // Photo-matched POV-27 M&S / MARKS & SPENCER: Bright cream-white corner flagship fascia!
+      ctx.fillStyle = '#faf8f4';
       ctx.fillRect(0, 0, w, h);
-      ctxE.fillStyle = 'rgba(248, 250, 252, 0.36)';
+      ctxE.fillStyle = 'rgba(250, 248, 244, 0.42)';
       ctxE.fillRect(0, 0, w, h);
-      fgCol = '#0f172a';
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, h - 4, w, 4);
+      fgCol = '#111114';
       drawEmissive = false;
       break;
     }
@@ -4508,17 +4538,57 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       break;
     }
     case 'starbucks-charcoal-stone': {
-      // Photo-matched 1 Utama G139B-G139D STARBUCKS RESERVE: Clean dark charcoal-slate stone panel fascia!
+      // Photo-matched POV-28 1F Highstreet & GF STARBUCKS: Dark timber upper fascia + signature glowing perforated brass pin-light lower soffit band!
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#2a2e33');
-      bg.addColorStop(0.5, '#343940');
-      bg.addColorStop(1, '#23272c');
+      bg.addColorStop(0, '#231d19');
+      bg.addColorStop(0.72, '#1a1512');
+      bg.addColorStop(1, '#3b2b1d');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#b48a5a';
-      ctx.fillRect(0, h - 5, w, 5);
-      fgCol = '#f8f3ea';
-      emissiveTextCol = '#fff6e4';
+      // Warm perforated brass pin-light soffit strip along bottom 26px
+      ctx.fillStyle = '#5c4228';
+      ctx.fillRect(0, h - 26, w, 26);
+      for (let px = 14; px < w - 8; px += 22) {
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(px, h - 13, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctxE.fillStyle = '#fcd34d';
+        ctxE.beginPath();
+        ctxE.arc(px, h - 13, 3.0, 0, Math.PI * 2);
+        ctxE.fill();
+      }
+      fgCol = '#ffffff';
+      emissiveTextCol = '#ffffff';
+      break;
+    }
+    case 'nandos-black-timber': {
+      // Photo-matched POV-28 1F Highstreet Nando's: Matte-black upper fascia over warm backlit honey-timber slat lower soffit!
+      ctx.fillStyle = '#111010';
+      ctx.fillRect(0, 0, w, h - 28);
+      ctx.fillStyle = '#9c6b3b';
+      ctx.fillRect(0, h - 28, w, 28);
+      for (let sx = 0; sx < w; sx += 16) {
+        ctx.fillStyle = 'rgba(42, 24, 10, 0.35)';
+        ctx.fillRect(sx, h - 28, 4, 28);
+      }
+      ctxE.fillStyle = 'rgba(245, 180, 96, 0.32)';
+      ctxE.fillRect(0, h - 28, w, 28);
+      fgCol = '#ef4444';
+      emissiveTextCol = '#ef4444';
+      break;
+    }
+    case 'res-toe-run-burgundy': {
+      // Photo-matched POV-22 2F Promenade Res|Toe|Run: Crisp white KEDAI KASUT surround framing deep burgundy backlit panel!
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+      const padX = Math.round(w * 0.08);
+      ctx.fillStyle = '#881337';
+      ctx.fillRect(padX, 18, w - padX * 2, h - 32);
+      ctxE.fillStyle = 'rgba(136, 19, 55, 0.32)';
+      ctxE.fillRect(padX, 18, w - padX * 2, h - 32);
+      fgCol = '#ffffff';
+      emissiveTextCol = '#ffffff';
       break;
     }
     case 'outside-birch-plywood': {
@@ -4555,24 +4625,37 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       break;
     }
     case 'coach-charcoal-amber': {
-      // Photo-matched 1 Utama G309 COACH: Matte dark charcoal fascia + 2 horizontal rows of glowing warm-amber square glass blocks on right!
-      ctx.fillStyle = '#1d1f24';
+      // Photo-matched POV-26 G309 COACH: Matte-black fascia + crisp sharp black geometric square lattice over warm-gold backlight (ZERO blurry orange dots!)
+      ctx.fillStyle = '#141518';
       ctx.fillRect(0, 0, w, h);
-      const gxStart = w * 0.58;
-      const cell = 42;
-      for (let gx = gxStart; gx < w - 18; gx += cell + 6) {
-        for (let row = 0; row < 2; row++) {
-          const gy = 36 + row * (cell + 8);
-          const ag = ctx.createRadialGradient(gx + cell * 0.5, gy + cell * 0.5, 4, gx + cell * 0.5, gy + cell * 0.5, cell * 0.65);
-          ag.addColorStop(0, '#ffe69a');
-          ag.addColorStop(0.65, '#e89b2d');
-          ag.addColorStop(1, '#9c5a12');
-          ctx.fillStyle = ag;
-          ctx.fillRect(gx, gy, cell, cell);
-          ctxE.fillStyle = '#e89c2e';
-          ctxE.fillRect(gx + 3, gy + 3, cell - 6, cell - 6);
-        }
+      const gxStart = Math.round(w * 0.56);
+      const gxW = w - gxStart - 16;
+      const gyStart = 24;
+      const gyH = h - 48;
+      // Luminous uniform warm champagne-gold glass panel behind the black steel lattice
+      const gg = ctx.createLinearGradient(gxStart, gyStart, gxStart, gyStart + gyH);
+      gg.addColorStop(0, '#f8dfa0');
+      gg.addColorStop(0.5, '#e8bd62');
+      gg.addColorStop(1, '#d19e42');
+      ctx.fillStyle = gg;
+      ctx.fillRect(gxStart, gyStart, gxW, gyH);
+      ctxE.fillStyle = '#e6b858';
+      ctxE.fillRect(gxStart, gyStart, gxW, gyH);
+      // Crisp matte-black architectural geometric lattice mullions over gold backlight
+      ctx.strokeStyle = '#111215';
+      ctx.lineWidth = 6;
+      ctxE.strokeStyle = '#000000';
+      ctxE.lineWidth = 6;
+      const cell = 36;
+      for (let gx = gxStart; gx <= gxStart + gxW; gx += cell) {
+        ctx.beginPath(); ctx.moveTo(gx, gyStart); ctx.lineTo(gx, gyStart + gyH); ctx.stroke();
+        ctxE.beginPath(); ctxE.moveTo(gx, gyStart); ctxE.lineTo(gx, gyStart + gyH); ctxE.stroke();
       }
+      for (let gy = gyStart; gy <= gyStart + gyH; gy += cell) {
+        ctx.beginPath(); ctx.moveTo(gxStart, gy); ctx.lineTo(gxStart + gxW, gy); ctx.stroke();
+        ctxE.beginPath(); ctxE.moveTo(gxStart, gy); ctxE.lineTo(gxStart + gxW, gy); ctxE.stroke();
+      }
+      ctx.strokeRect(gxStart, gyStart, gxW, gyH);
       fgCol = '#ffffff';
       emissiveTextCol = '#ffffff';
       break;
@@ -4910,16 +4993,19 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       break;
     }
     case 'hooga-nordic': {
-      // Single-brand HOOGA Scandinavian warm greige-charcoal (#3a3836 -> #262423) + warm ivory trim
+      // Photo-matched POV-15 F140B HOOGA: Warm horizontal dark-walnut timber cladding (#443022 -> #2b1d14) + crisp glowing white H O O G A!
       const gH = ctx.createLinearGradient(0, 0, 0, h);
-      gH.addColorStop(0, '#3a3836');
-      gH.addColorStop(1, '#262423');
+      gH.addColorStop(0, '#443022');
+      gH.addColorStop(0.5, '#38261a');
+      gH.addColorStop(1, '#281b12');
       ctx.fillStyle = gH;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#d6cfc2';
-      ctx.fillRect(0, h - 6, w, 6);
+      for (let py = 0; py < h; py += 14) {
+        ctx.fillStyle = py % 28 === 0 ? 'rgba(166, 122, 82, 0.14)' : 'rgba(14, 8, 4, 0.28)';
+        ctx.fillRect(0, py, w, 2);
+      }
       fgCol = '#ffffff';
-      emissiveTextCol = '#fef3c7';
+      emissiveTextCol = '#ffffff';
       break;
     }
     case 'neals-cobalt': {
@@ -4951,17 +5037,18 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       emissiveTextCol = '#ffffff';
       break;
     }
+    case 'aldo-black':
     case 'aldo-ivory': {
-      // Single-brand ALDO crisp alabaster-ivory fascia + matte jet-black architectural trim
+      // Photo-matched POV-27 & POV-30 ALDO: Crisp matte-black architectural fascia with bold glowing white ALDO!
       const gA = ctx.createLinearGradient(0, 0, 0, h);
-      gA.addColorStop(0, '#f8f5ef');
-      gA.addColorStop(1, '#eae1d4');
+      gA.addColorStop(0, '#14151a');
+      gA.addColorStop(1, '#090a0d');
       ctx.fillStyle = gA;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#18181b';
-      ctx.fillRect(0, h - 6, w, 6);
-      fgCol = '#181512';
-      drawEmissive = false;
+      ctx.fillStyle = '#e4e4e7';
+      ctx.fillRect(0, h - 4, w, 4);
+      fgCol = '#ffffff';
+      emissiveTextCol = '#ffffff';
       break;
     }
     case 'naelofar-blush': {
@@ -5955,6 +6042,30 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
         break;
       }
 
+      case 'starbucks-classic': {
+        // Photo-matched POV-28 1F Highstreet F352A STARBUCKS: Iconic glowing emerald-green Siren disc + crisp white STARBUCKS above perforated brass pin-light soffit!
+        const lx = -Math.min(maxW * 0.34, 285);
+        targetCtx.fillStyle = '#00704a';
+        targetCtx.beginPath();
+        targetCtx.arc(lx, 88, 38, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = 3;
+        targetCtx.beginPath();
+        targetCtx.arc(lx, 88, 32, 0, Math.PI * 2);
+        targetCtx.stroke();
+        // Stylized white crown-star & twin-tail siren motif inside disc
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.font = '700 18px "Jost", sans-serif';
+        targetCtx.fillText('★', lx, 78);
+        targetCtx.beginPath();
+        targetCtx.arc(lx, 96, 12, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        fillAutoFitText(targetCtx, 'STARBUCKS', 46, 102, maxW * 0.62, 54, '800', '"Jost", sans-serif', 12);
+        break;
+      }
+
       case 'under-armour': {
         // Authentic UNDER ARMOUR interlocking top-U & bottom-inverted-A curved crest + crisp athletic wordmark!
         const uaLabel = 'UNDER ARMOUR';
@@ -6603,11 +6714,70 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       }
 
       case 'chanel': {
-        // Photo-matched POV-27 G330 CHANEL: Gloss-black portal with luminous white glowing CHANEL channel letters!
+        // Photo-matched POV-27 G330 CHANEL: Gloss-black portal with crisp upper white fascia trim + glowing white CHANEL!
+        if (!isEmissive) {
+          targetCtx.fillStyle = '#f8f8f6';
+          targetCtx.fillRect(-maxW * 0.6, 0, maxW * 1.2, 16);
+        }
         targetCtx.fillStyle = '#ffffff';
-        fillAutoFitText(targetCtx, 'CHANEL', 0, 114, 420, 74, '700', '"Jost", sans-serif', 24);
-        targetCtx.fillStyle = isEmissive ? '#e4e4e7' : '#d4d4d8';
-        fillAutoFitText(targetCtx, 'FRAGRANCE  •  BEAUTÉ', 0, 152, 340, 18, '600', '"Jost", sans-serif', 8);
+        fillAutoFitText(targetCtx, 'CHANEL', 0, 120, 440, 76, '700', '"Jost", sans-serif', 24);
+        break;
+      }
+
+      case 'ms': {
+        // Photo-matched POV-27 G332-G339 MARKS & SPENCER: Bright cream-white corner flagship fascia w/ M&S, PASAR RAYA G-332-336 & MARKS & SPENCER!
+        if (!isEmissive) {
+          targetCtx.fillStyle = '#111114';
+          fillAutoFitText(targetCtx, 'M&S', -240, 114, 180, 74, '800', '"Jost", sans-serif', 6);
+          targetCtx.fillStyle = '#52525b';
+          fillAutoFitText(targetCtx, 'PASAR RAYA  G-332–336', 90, 68, 360, 20, '700', '"Jost", sans-serif', 5);
+          targetCtx.fillStyle = '#111114';
+          fillAutoFitText(targetCtx, 'MARKS & SPENCER', 90, 126, 420, 48, '700', '"Jost", sans-serif', 10);
+        }
+        break;
+      }
+
+      case 'nandos': {
+        // Photo-matched POV-28 1F Highstreet Nando's: Single glowing crimson-red script Nando's on black fascia over warm timber soffit (ZERO double logos!)
+        targetCtx.fillStyle = '#ef4444';
+        fillAutoFitText(targetCtx, "Nando's", 0, 108, 420, 84, '800', '"Playfair Display", "Georgia", serif', 3, true);
+        break;
+      }
+
+      case 'res-toe-run': {
+        // Photo-matched POV-22 2F Promenade Res|Toe|Run: White KEDAI KASUT surround framing deep burgundy backlit Res|Toe|Run!
+        if (!isEmissive) {
+          targetCtx.fillStyle = '#334155';
+          fillAutoFitText(targetCtx, 'KEDAI KASUT', -330, 104, 110, 18, '800', '"Jost", sans-serif', 2);
+        }
+        targetCtx.fillStyle = '#ffffff';
+        fillAutoFitText(targetCtx, 'Res|Toe|Run', 20, 112, 460, 74, '800', '"Jost", sans-serif', 5);
+        break;
+      }
+
+      case 'michael-kors': {
+        // Photo-matched POV-26 G308 MICHAEL KORS: Warm-ivory stone fascia + crisp backlit metallic-white MICHAEL KORS!
+        targetCtx.fillStyle = isEmissive ? '#ffffff' : '#26211c';
+        fillAutoFitText(targetCtx, 'MICHAEL KORS', 0, 114, 520, 64, '700', '"Jost", sans-serif', 18);
+        break;
+      }
+
+      case 'hp-store': {
+        // Photo-matched POV-19 LG210 HP Experience Store: Iconic crisp white HP circle badge + bold white HP EXPERIENCE STORE!
+        const hx = -235;
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.arc(hx, 96, 44, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (!isEmissive) {
+          targetCtx.fillStyle = '#0096d6';
+          targetCtx.font = 'italic 900 50px "Jost", sans-serif';
+          targetCtx.fillText('hp', hx, 112);
+        }
+        targetCtx.fillStyle = '#ffffff';
+        fillAutoFitText(targetCtx, 'HP EXPERIENCE STORE', 48, 106, 450, 56, '800', '"Jost", sans-serif', 8);
+        targetCtx.fillStyle = '#e0f2fe';
+        fillAutoFitText(targetCtx, 'LAPTOPS  •  OMEN GAMING  •  MONITORS', 48, 148, 430, 18, '700', '"Jost", sans-serif', 5);
         break;
       }
 
@@ -6668,19 +6838,9 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       }
 
       case 'hooga': {
-        // Dedicated single-brand HOOGA Scandinavian fascia: Nordic gable-roof emblem + crisp warm-ivory HOOGA serif
-        targetCtx.strokeStyle = '#fde68a';
-        targetCtx.lineWidth = 4.5;
-        targetCtx.beginPath();
-        targetCtx.moveTo(-232, 110);
-        targetCtx.lineTo(-200, 66);
-        targetCtx.lineTo(-168, 110);
-        targetCtx.closePath();
-        targetCtx.stroke();
-        targetCtx.fillStyle = isEmissive ? '#fef3c7' : '#ffffff';
-        fillAutoFitText(targetCtx, 'HOOGA', 32, 106, 360, 74, '700', '"Cormorant Garamond", serif', 16);
-        targetCtx.fillStyle = '#fde68a';
-        fillAutoFitText(targetCtx, 'SCANDINAVIAN HOME LIVING', 32, 148, 390, 19, '600', '"Jost", sans-serif', 5);
+        // Photo-matched POV-15 F140B HOOGA: Wide-spaced crisp white glowing H O O G A sans-serif letters on warm dark-walnut timber (NO triangle, NO subtitle!)
+        targetCtx.fillStyle = '#ffffff';
+        fillAutoFitText(targetCtx, 'H O O G A', 0, 116, 460, 78, '600', '"Jost", sans-serif', 24);
         break;
       }
 
@@ -6724,18 +6884,9 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       }
 
       case 'aldo': {
-        // Dedicated single-brand ALDO fascia: Matte jet-black square A badge + crisp bold ALDO
-        if (!isEmissive) {
-          targetCtx.fillStyle = '#111827';
-          targetCtx.fillRect(-232, 52, 78, 82);
-          targetCtx.fillStyle = '#ffffff';
-          targetCtx.font = '900 46px "Jost", sans-serif';
-          targetCtx.fillText('A', -193, 108);
-          targetCtx.fillStyle = '#111827';
-          fillAutoFitText(targetCtx, 'ALDO', 36, 108, 340, 78, '800', '"Jost", sans-serif', 18);
-          targetCtx.fillStyle = '#785c38';
-          fillAutoFitText(targetCtx, 'MONTREAL  •  FOOTWEAR & HANDBAGS', 36, 150, 400, 19, '700', '"Jost", sans-serif', 5);
-        }
+        // Photo-matched POV-27 & POV-30 ALDO: Bold glowing crisp white ALDO on matte-black fascia!
+        targetCtx.fillStyle = '#ffffff';
+        fillAutoFitText(targetCtx, 'ALDO', 0, 118, 380, 84, '800', '"Jost", sans-serif', 22);
         break;
       }
 
@@ -7599,6 +7750,18 @@ export function createStoreInteriorBackwallTexture(store) {
   if (uName.includes('PARKSON')) key = 'int-parkson';
   else if (uName.includes('CHANEL')) key = 'int-chanel';
   else if (uName.includes('COACH')) key = 'int-coach';
+  else if (uName.includes('SEPHORA') || st === 'sephora') key = 'int-sephora';
+  else if (uName.includes('COTTON ON')) key = 'int-cotton-on';
+  else if (uName.includes('URBAN REVIVO')) key = 'int-urban-revivo';
+  else if (uName.includes('MICHAEL KORS')) key = 'int-michael-kors';
+  else if (uName.includes('MARKS & SPENCER')) key = 'int-ms-flagship';
+  else if (uName.includes('XIXILI')) key = 'int-xixili';
+  else if (/\bHP\b/.test(uName) || uName.includes('HP EXPERIENCE')) key = 'int-hp-store';
+  else if (uName.includes('36 CHINESE')) key = 'int-chinese-36';
+  else if (uName.includes('VIVO')) key = 'int-vivo-store';
+  else if (uName.includes('TANGOO')) key = 'int-tangoo';
+  else if (uName.includes('XZQT')) key = 'int-xzqt';
+  else if (uName.includes('STARBUCKS')) key = 'int-starbucks';
   else if (uName.includes('JAYA GROCER') || (uName.includes('AEON') && (store.floor === 0 || uName.includes('SUPERMARKET')))) key = 'int-jaya-grocer';
   else if (uName.includes('AEON')) key = 'int-aeon-dept';
   else if (uName.includes('MELVITA')) key = 'int-melvita';
@@ -7609,7 +7772,7 @@ export function createStoreInteriorBackwallTexture(store) {
   else if (uName.includes('POP MART')) key = 'int-popmart';
   else if (uName.includes('TOP TOY')) key = 'int-toptoy';
   else if (uName.includes('CHAGEE') || uName.includes('霸王茶姬') || uName.includes('HEYTEA') || uName.includes('MIXUE') || uName.includes('LLAOLLAO') || uName.includes('TEALIVE') || uName.includes('GONG CHA') || uName.includes('KOI') || uName.includes('XING FU TANG') || uName.includes('BOOST') || uName.includes('BASKIN') || uName.includes('GODIVA') || uName.includes('ROYCE') || uName.includes('CHEEVIT') || uName.includes('CÔNG CÀ PHÊ') || uName.includes('INSIDE SCOOP')) key = 'int-teahouse-dessert';
-  else if (uName.includes('STARBUCKS') || uName.includes('ZUS') || uName.includes('COME TRUE') || uName.includes('LAVENDER') || uName.includes('LA BOHEME') || uName.includes('FAMOUS AMOS') || uName.includes('GARRETT') || uName.includes('TIM HORTONS') || uName.includes('PATCHI') || uName.includes('GIGI COFFEE') || uName.includes('AUNTIE ANNE') || uName.includes('CINNABON') || uName.includes('SUN MOULIN') || uName.includes('BAKER') || uName.includes('MIL TOAST') || uName.includes('BAGEL') || uName.includes('VERRONA') || uName.includes('SECRET RECIPE') || uName.includes('CHÂTERAISÉ') || uName.includes('CHATERAISE') || uName.includes('YONG SHENG') || uName.includes('JUNGLE HOUSE') || uName.includes('BEE CHENG HIANG')) key = 'int-bakery';
+  else if (uName.includes('ZUS') || uName.includes('COME TRUE') || uName.includes('LAVENDER') || uName.includes('LA BOHEME') || uName.includes('FAMOUS AMOS') || uName.includes('GARRETT') || uName.includes('TIM HORTONS') || uName.includes('PATCHI') || uName.includes('GIGI COFFEE') || uName.includes('AUNTIE ANNE') || uName.includes('CINNABON') || uName.includes('SUN MOULIN') || uName.includes('BAKER') || uName.includes('MIL TOAST') || uName.includes('BAGEL') || uName.includes('VERRONA') || uName.includes('SECRET RECIPE') || uName.includes('CHÂTERAISÉ') || uName.includes('CHATERAISE') || uName.includes('YONG SHENG') || uName.includes('JUNGLE HOUSE') || uName.includes('BEE CHENG HIANG')) key = 'int-bakery';
   else if (uName.includes('BURGER KING') || uName.includes('SHAKE SHACK') || uName.includes('KFC') || uName.includes('TEXAS CHICKEN') || uName.includes('SUBWAY') || uName.includes('A&W') || uName.includes('PIZZA HUT') || uName.includes('STUFF’D') || uName.includes("STUFF'D") || uName.includes('RICHEESE')) key = 'int-western-qsr';
   else if (uName.includes('HAIDILAO') || uName.includes('HAI DI LAO') || uName.includes('SHABU') || uName.includes('SUKI-YA') || uName.includes('FEI FAN') || uName.includes('HOTPOT')) key = 'int-hotpot';
   else if (uName.includes('TANYU') || uName.includes('探鱼')) key = 'int-tanyu';
@@ -7702,6 +7865,227 @@ export function createStoreInteriorBackwallTexture(store) {
         ctx.fillRect(ix + 1, sy - ih + 1, 2, ih - 2);
       }
     }
+  };
+
+  // Helper: multi-layered softly shaded luxury editorial fashion portrait inside a backlit lightbox (ZERO crude 2-ellipse cartoon faces!)
+  const drawEditorialPortrait = (px, py, pw, ph, opts = {}) => {
+    const bgTop = opts.bgTop || '#faf7f2';
+    const bgBot = opts.bgBot || '#dfd8ce';
+    const hairDark = opts.hairDark || '#1b1716';
+    const hairMid = opts.hairMid || '#362d2a';
+    const skinLight = opts.skinLight || '#f7e5d8';
+    const skinMid = opts.skinMid || '#e2bea8';
+    const skinShadow = opts.skinShadow || '#c2937c';
+    const lipCol = opts.lipCol || '#a83344';
+    const outfitCol = opts.outfitCol || '#17171b';
+    const outfitHighlight = opts.outfitHighlight || '#32323a';
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px, py, pw, ph);
+    ctx.clip();
+
+    // Softly lit studio cyclorama backdrop with editorial radial key-light falloff
+    const bgG = ctx.createLinearGradient(px, py, px, py + ph);
+    bgG.addColorStop(0, bgTop);
+    bgG.addColorStop(1, bgBot);
+    ctx.fillStyle = bgG;
+    ctx.fillRect(px, py, pw, ph);
+
+    const cx = px + pw * 0.48;
+    const cy = py + ph * 0.44;
+    const sc = Math.min(pw / 280, ph / 340);
+
+    const studioKey = ctx.createRadialGradient(cx - 28 * sc, cy - 34 * sc, 10 * sc, cx, cy, 185 * sc);
+    studioKey.addColorStop(0, 'rgba(255, 252, 245, 0.72)');
+    studioKey.addColorStop(0.65, 'rgba(255, 248, 238, 0.16)');
+    studioKey.addColorStop(1, 'rgba(25, 20, 18, 0.12)');
+    ctx.fillStyle = studioKey;
+    ctx.fillRect(px, py, pw, ph);
+
+    // Back cascading studio hair volume (soft layered waves, not a hard oval)
+    const hairG = ctx.createLinearGradient(cx - 86 * sc, cy - 92 * sc, cx + 82 * sc, cy + 120 * sc);
+    hairG.addColorStop(0, hairMid);
+    hairG.addColorStop(0.5, hairDark);
+    hairG.addColorStop(1, '#100e0e');
+    ctx.fillStyle = hairG;
+    ctx.beginPath();
+    ctx.moveTo(cx - 64 * sc, cy - 28 * sc);
+    ctx.bezierCurveTo(cx - 88 * sc, cy - 98 * sc, cx + 82 * sc, cy - 102 * sc, cx + 68 * sc, cy - 20 * sc);
+    ctx.bezierCurveTo(cx + 82 * sc, cy + 48 * sc, cx + 66 * sc, cy + 108 * sc, cx + 38 * sc, cy + 132 * sc);
+    ctx.lineTo(cx - 56 * sc, cy + 132 * sc);
+    ctx.bezierCurveTo(cx - 84 * sc, cy + 92 * sc, cx - 80 * sc, cy + 32 * sc, cx - 64 * sc, cy - 28 * sc);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sculpted haute-couture tailored shoulder / silk collar drape
+    const coatG = ctx.createLinearGradient(cx - 115 * sc, cy + 105 * sc, cx + 115 * sc, py + ph);
+    coatG.addColorStop(0, outfitHighlight);
+    coatG.addColorStop(0.55, outfitCol);
+    coatG.addColorStop(1, '#0b0b0e');
+    ctx.fillStyle = coatG;
+    ctx.beginPath();
+    ctx.moveTo(cx - 118 * sc, py + ph + 12);
+    ctx.bezierCurveTo(cx - 112 * sc, cy + 112 * sc, cx - 54 * sc, cy + 88 * sc, cx - 22 * sc, cy + 82 * sc);
+    ctx.lineTo(cx + 24 * sc, cy + 82 * sc);
+    ctx.bezierCurveTo(cx + 62 * sc, cy + 88 * sc, cx + 114 * sc, cy + 112 * sc, cx + 122 * sc, py + ph + 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Slender shaded neck + collarbone highlight
+    const neckG = ctx.createLinearGradient(cx - 26 * sc, cy + 48 * sc, cx + 28 * sc, cy + 98 * sc);
+    neckG.addColorStop(0, skinMid);
+    neckG.addColorStop(0.45, skinLight);
+    neckG.addColorStop(1, skinShadow);
+    ctx.fillStyle = neckG;
+    ctx.beginPath();
+    ctx.moveTo(cx - 20 * sc, cy + 40 * sc);
+    ctx.lineTo(cx + 20 * sc, cy + 40 * sc);
+    ctx.quadraticCurveTo(cx + 24 * sc, cy + 80 * sc, cx + 38 * sc, cy + 104 * sc);
+    ctx.quadraticCurveTo(cx, cy + 122 * sc, cx - 36 * sc, cy + 104 * sc);
+    ctx.quadraticCurveTo(cx - 22 * sc, cy + 80 * sc, cx - 20 * sc, cy + 40 * sc);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft chin cast shadow onto neck
+    ctx.fillStyle = 'rgba(110, 68, 52, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 56 * sc, 21 * sc, 11 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted editorial jawline & softly lit cheek/forehead plane
+    const faceG = ctx.createRadialGradient(cx - 14 * sc, cy - 16 * sc, 6 * sc, cx + 6 * sc, cy + 4 * sc, 68 * sc);
+    faceG.addColorStop(0, skinLight);
+    faceG.addColorStop(0.58, skinMid);
+    faceG.addColorStop(1, skinShadow);
+    ctx.fillStyle = faceG;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 58 * sc);
+    ctx.bezierCurveTo(cx + 42 * sc, cy - 58 * sc, cx + 48 * sc, cy - 10 * sc, cx + 38 * sc, cy + 20 * sc);
+    ctx.bezierCurveTo(cx + 29 * sc, cy + 45 * sc, cx + 12 * sc, cy + 56 * sc, cx, cy + 56 * sc);
+    ctx.bezierCurveTo(cx - 12 * sc, cy + 56 * sc, cx - 29 * sc, cy + 45 * sc, cx - 38 * sc, cy + 20 * sc);
+    ctx.bezierCurveTo(cx - 48 * sc, cy - 10 * sc, cx - 42 * sc, cy - 58 * sc, cx, cy - 58 * sc);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft cheekbone luminous blush & studio nose bridge highlight
+    for (const side of [-1, 1]) {
+      const chG = ctx.createRadialGradient(cx + side * 20 * sc, cy + 12 * sc, 2, cx + side * 20 * sc, cy + 12 * sc, 18 * sc);
+      chG.addColorStop(0, 'rgba(218, 128, 122, 0.24)');
+      chG.addColorStop(1, 'rgba(218, 128, 122, 0)');
+      ctx.fillStyle = chG;
+      ctx.beginPath();
+      ctx.arc(cx + side * 20 * sc, cy + 12 * sc, 18 * sc, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255, 250, 245, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 2 * sc, cy + 2 * sc, 3.2 * sc, 14 * sc, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle arched brows & editorial gaze lashes
+    ctx.strokeStyle = 'rgba(42, 30, 26, 0.72)';
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      ctx.lineWidth = Math.max(1.2, 2.2 * sc);
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 9 * sc, cy - 16 * sc);
+      ctx.quadraticCurveTo(cx + side * 20 * sc, cy - 22 * sc, cx + side * 31 * sc, cy - 15 * sc);
+      ctx.stroke();
+
+      // Upper lash line & subtle iris shadow
+      ctx.lineWidth = Math.max(1.1, 2.0 * sc);
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 11 * sc, cy - 5 * sc);
+      ctx.quadraticCurveTo(cx + side * 19 * sc, cy - 9 * sc, cx + side * 28 * sc, cy - 5 * sc);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(34, 24, 22, 0.78)';
+      ctx.beginPath();
+      ctx.arc(cx + side * 19 * sc, cy - 4 * sc, 3.0 * sc, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Soft sculpted couture lips
+    ctx.fillStyle = lipCol;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14 * sc, cy + 29 * sc);
+    ctx.quadraticCurveTo(cx - 5 * sc, cy + 23 * sc, cx, cy + 26 * sc);
+    ctx.quadraticCurveTo(cx + 5 * sc, cy + 23 * sc, cx + 14 * sc, cy + 29 * sc);
+    ctx.quadraticCurveTo(cx, cy + 38 * sc, cx - 14 * sc, cy + 29 * sc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 232, 226, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 31.5 * sc, 6 * sc, 1.8 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Side-swept glossy editorial hair sheen framing brow & temple
+    ctx.fillStyle = hairDark;
+    ctx.beginPath();
+    ctx.moveTo(cx - 46 * sc, cy - 32 * sc);
+    ctx.quadraticCurveTo(cx - 22 * sc, cy - 68 * sc, cx + 18 * sc, cy - 62 * sc);
+    ctx.quadraticCurveTo(cx - 12 * sc, cy - 46 * sc, cx - 36 * sc, cy - 10 * sc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 244, 232, 0.22)';
+    ctx.lineWidth = Math.max(1.5, 3.2 * sc);
+    ctx.beginPath();
+    ctx.arc(cx - 6 * sc, cy - 32 * sc, 48 * sc, -Math.PI * 0.85, -Math.PI * 0.18);
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  // Helper: dressed luxury retail boutique mannequin on architectural plinth (soft lighting, tailored drapery)
+  const drawBoutiqueMannequin = (mx, baseY, sc, outfitCol, accentCol, standCol = '#c8a66a') => {
+    ctx.save();
+    // Soft floor contact shadow on plinth
+    ctx.fillStyle = 'rgba(20, 18, 16, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(mx, baseY, 26 * sc, 6 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Brushed metal stand stem & base plate
+    ctx.fillStyle = standCol;
+    ctx.fillRect(mx - 2.5 * sc, baseY - 56 * sc, 5 * sc, 56 * sc);
+    ctx.fillRect(mx - 18 * sc, baseY - 4 * sc, 36 * sc, 5 * sc);
+    // Tailored skirt / coat lower drape
+    const drapeG = ctx.createLinearGradient(mx - 24 * sc, baseY - 126 * sc, mx + 24 * sc, baseY - 36 * sc);
+    drapeG.addColorStop(0, outfitCol);
+    drapeG.addColorStop(1, accentCol);
+    ctx.fillStyle = drapeG;
+    ctx.beginPath();
+    ctx.moveTo(mx - 15 * sc, baseY - 118 * sc);
+    ctx.lineTo(mx + 15 * sc, baseY - 118 * sc);
+    ctx.lineTo(mx + 26 * sc, baseY - 32 * sc);
+    ctx.lineTo(mx - 26 * sc, baseY - 32 * sc);
+    ctx.closePath();
+    ctx.fill();
+    // Sculpted blazer / dress bodice & shoulders
+    ctx.fillStyle = outfitCol;
+    ctx.beginPath();
+    ctx.moveTo(mx - 22 * sc, baseY - 178 * sc);
+    ctx.quadraticCurveTo(mx, baseY - 188 * sc, mx + 22 * sc, baseY - 178 * sc);
+    ctx.lineTo(mx + 15 * sc, baseY - 116 * sc);
+    ctx.lineTo(mx - 15 * sc, baseY - 116 * sc);
+    ctx.closePath();
+    ctx.fill();
+    // Belted waist detail & lapel highlight
+    ctx.fillStyle = standCol;
+    ctx.fillRect(mx - 15 * sc, baseY - 124 * sc, 30 * sc, 5 * sc);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = Math.max(1.2, 2 * sc);
+    ctx.beginPath();
+    ctx.moveTo(mx - 6 * sc, baseY - 180 * sc);
+    ctx.lineTo(mx, baseY - 148 * sc);
+    ctx.lineTo(mx + 6 * sc, baseY - 180 * sc);
+    ctx.stroke();
+    // Neck & matte cream sculptural mannequin head
+    ctx.fillStyle = '#ece5da';
+    ctx.fillRect(mx - 4.5 * sc, baseY - 194 * sc, 9 * sc, 16 * sc);
+    ctx.beginPath();
+    ctx.ellipse(mx, baseY - 208 * sc, 11 * sc, 15 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   };
 
   if (key === 'int-miniso') {
@@ -7907,46 +8291,67 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#d8dde6';
     ctx.fillRect(0, 314, W, 198);
   } else if (key === 'int-chanel') {
-    // Photo-matched POV-27 G330 CHANEL: Sleek gloss-black beauty gallery + towering backlit monochrome fashion portrait lightbox w/ crimson N°5 flacon + lit makeup counters!
+    // Photo-matched POV-27 G330 CHANEL: Gloss-black beauty gallery + beveled backlit editorial fashion portrait + crimson N°1 DE CHANEL flacon + lit counters!
     fillWall('#101114', '#08090c');
     // Left illuminated white-and-black makeup display niche
     ctx.fillStyle = '#18191e';
     ctx.fillRect(24, 34, 300, 356);
     drawLitNiche(38, 48, 272, 326, '#f9fafb', '#111215', ['#d4af37', '#18181b', '#b91c1c', '#f5e8c8', '#ec4899'], 5);
-    // Center towering backlit editorial fashion portrait lightbox (matching real POV-27!)
-    ctx.fillStyle = '#f8f8f6';
-    ctx.fillRect(356, 26, 312, 372);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(356, 26, 312, 372);
-    // Soft monochrome fashion portrait silhouette
-    const pg = ctx.createRadialGradient(512, 175, 24, 512, 185, 165);
-    pg.addColorStop(0, '#fcfcfb');
-    pg.addColorStop(0.75, '#e8e6e2');
-    pg.addColorStop(1, '#cfccc6');
-    ctx.fillStyle = pg;
-    ctx.fillRect(360, 30, 304, 364);
-    ctx.fillStyle = '#1c1b1e';
-    ctx.beginPath();
-    ctx.ellipse(512, 162, 68, 92, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f2e8df';
-    ctx.beginPath();
-    ctx.ellipse(512, 168, 46, 62, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#141418';
-    ctx.beginPath();
-    ctx.ellipse(512, 318, 94, 78, 0, Math.PI, 0);
-    ctx.fill();
-    // Signature crimson Chanel N°5 flacon accent bottom-right of portrait
-    ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(574, 296, 68, 86);
+    // Center towering beveled backlit editorial fashion portrait lightbox (high-detail shaded portrait, ZERO crude oval!)
+    ctx.fillStyle = '#22242a';
+    ctx.fillRect(350, 20, 324, 384);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(586, 324, 44, 28);
+    ctx.fillRect(356, 26, 312, 372);
+    drawEditorialPortrait(362, 32, 300, 360, {
+      bgTop: '#fbf9f6',
+      bgBot: '#e3ded6',
+      hairDark: '#191616',
+      hairMid: '#3a302d',
+      skinLight: '#f8e7dc',
+      skinMid: '#e3bfa9',
+      skinShadow: '#be917b',
+      lipCol: '#a41f31',
+      outfitCol: '#121216',
+      outfitHighlight: '#2f2f38'
+    });
+    // Beveled backlit frame rim highlight
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(360, 30, 304, 364);
+    ctx.strokeStyle = '#111114';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(365, 35, 294, 354);
+    // Crisp crimson N°1 DE CHANEL glass bottle bottom-right of portrait
+    const botX = 568;
+    const botY = 266;
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(botX + 38, botY + 114, 34, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Matte-black cylindrical cap
+    ctx.fillStyle = '#111216';
+    ctx.fillRect(botX + 18, botY, 40, 24);
+    ctx.fillStyle = 'rgba(255,255,255,0.26)';
+    ctx.fillRect(botX + 22, botY + 2, 6, 20);
+    // Ruby-crimson sculpted glass flacon body
+    const flG = ctx.createLinearGradient(botX + 4, botY + 24, botX + 72, botY + 112);
+    flG.addColorStop(0, '#dc2626');
+    flG.addColorStop(0.45, '#b91c1c');
+    flG.addColorStop(0.82, '#7f1d1d');
+    flG.addColorStop(1, '#ef4444');
+    ctx.fillStyle = flG;
+    ctx.fillRect(botX + 6, botY + 24, 64, 88);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fillRect(botX + 10, botY + 28, 7, 80);
+    // Crisp white N°1 DE CHANEL label
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(botX + 13, botY + 46, 50, 42);
     ctx.fillStyle = '#111111';
     ctx.textAlign = 'center';
     ctx.font = '800 13px "Jost", sans-serif';
-    ctx.fillText('N°5', 608, 343);
+    ctx.fillText('N°1', botX + 38, botY + 62);
+    ctx.font = '700 8px "Jost", sans-serif';
+    ctx.fillText('DE CHANEL', botX + 38, botY + 76);
     // Right illuminated fragrance wall & golden Chanel tester counter
     ctx.fillStyle = '#18191e';
     ctx.fillRect(700, 34, 300, 356);
@@ -7954,8 +8359,9 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#0d0e12';
     ctx.fillRect(0, 404, W, 108);
     ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
     ctx.font = '700 22px "Jost", sans-serif';
-    ctx.fillText('CHANEL  •  HAUTE PARFUMERIE & BEAUTÉ', W * 0.5, 458);
+    ctx.fillText('CHANEL  •  N°1 DE CHANEL  •  HAUTE PARFUMERIE', W * 0.5, 458);
   } else if (key === 'int-coach') {
     // AUTHENTIC 1 UTAMA COACH G309 WARM WALNUT & CREAM LEATHER GALLERY (Curated saddle-tan, espresso & chalk leather bags!)
     fillWall('#efe6d8', '#d8cab6');
@@ -8542,71 +8948,93 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillRect(0, 412, W, 100);
   } else if (key === 'int-parkson') {
     // Photo-matched POV-32 PARKSON ELITE 百盛 LUXURY COSMETICS & BEAUTY HALL:
-    // Dramatic backlit crimson SK-II portrait bay + obsidian-ivory DIOR beauty counter + crimson-black ARMANI beauty bay + glowing tester islands!
-    fillWall('#1f1a17', '#13100e');
-    // Warm backlit luxury ceiling cove & champagne cornice
-    ctx.fillStyle = '#f5eedc';
-    ctx.fillRect(0, 0, W, 42);
-    ctx.fillStyle = '#d4af5e';
-    ctx.fillRect(0, 42, W, 6);
+    // 4 crisp sunlit luxury cosmetics pavilions — SK-II crimson editorial portrait bay, DIOR ivory/obsidian, ALBION alabaster-gold, ARMANI beauty!
+    fillWall('#f6f1e8', '#e2d7c4');
+    // Warm sunlit luxury ceiling cove & brushed champagne cornice
+    ctx.fillStyle = '#fffdf8';
+    ctx.fillRect(0, 0, W, 38);
+    ctx.fillStyle = '#c9a65a';
+    ctx.fillRect(0, 38, W, 6);
 
-    // Bay 1 (Left, x=18..336): Backlit Crimson SK-II Editorial Portrait Counter
-    ctx.fillStyle = '#7f1018';
-    ctx.fillRect(18, 56, 318, 336);
-    const skG = ctx.createRadialGradient(177, 170, 20, 177, 190, 170);
-    skG.addColorStop(0, 'rgba(255, 224, 210, 0.42)');
+    // Bay 1 (x=14..252): Sunlit Crimson SK-II Editorial Portrait Pavilion (ZERO crude oval!)
+    ctx.fillStyle = '#8b121c';
+    ctx.fillRect(14, 52, 238, 340);
+    const skG = ctx.createRadialGradient(133, 165, 16, 133, 190, 140);
+    skG.addColorStop(0, 'rgba(255, 224, 210, 0.36)');
     skG.addColorStop(1, 'rgba(92, 10, 18, 0.0)');
     ctx.fillStyle = skG;
-    ctx.fillRect(18, 56, 318, 336);
+    ctx.fillRect(14, 52, 238, 340);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    ctx.font = '800 42px "Cormorant Garamond", serif';
-    ctx.fillText('SK-II', 177, 114);
-    // Illuminated portrait lightbox + Pitera bottles
-    ctx.fillStyle = '#fcece4';
-    ctx.fillRect(46, 136, 118, 172);
-    ctx.fillStyle = '#d9b5a0';
-    ctx.beginPath();
-    ctx.ellipse(105, 204, 34, 44, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawLitNiche(176, 136, 144, 172, '#fff5f2', '#991b1b', ['#dc2626', '#f8fafc', '#fbbf24', '#b91c1c'], 3);
-    // Glowing white tester island counter
-    ctx.fillStyle = '#f8f5ef';
-    ctx.fillRect(36, 326, 282, 62);
+    ctx.font = '800 36px "Cormorant Garamond", serif';
+    ctx.fillText('SK-II', 133, 98);
+    // Shaded editorial campaign lightbox + Pitera essence niche
+    drawEditorialPortrait(26, 114, 108, 198, {
+      bgTop: '#fdebe6',
+      bgBot: '#e8c4be',
+      hairDark: '#1c1514',
+      hairMid: '#3f2c28',
+      skinLight: '#fbeae0',
+      skinMid: '#e6c2ae',
+      skinShadow: '#c79782',
+      lipCol: '#b91c1c',
+      outfitCol: '#7f1d1d',
+      outfitHighlight: '#b91c1c'
+    });
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(26, 114, 108, 198);
+    drawLitNiche(142, 114, 98, 198, '#fff7f5', '#991b1b', ['#dc2626', '#ffffff', '#f59e0b', '#b91c1c'], 4);
+    ctx.fillStyle = '#faf7f2';
+    ctx.fillRect(24, 326, 218, 60);
     ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(36, 326, 282, 8);
+    ctx.fillRect(24, 326, 218, 7);
 
-    // Bay 2 (Center, x=352..672): Obsidian & Backlit White DIOR Beauty Hall
-    ctx.fillStyle = '#121318';
-    ctx.fillRect(352, 56, 320, 336);
+    // Bay 2 (x=266..504): Luminous Ivory & Obsidian DIOR Beauty Hall
+    ctx.fillStyle = '#14151a';
+    ctx.fillRect(266, 52, 238, 340);
     ctx.strokeStyle = '#d4af5e';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(356, 60, 312, 328);
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(270, 56, 230, 332);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 44px "Bodoni Moda", "Playfair Display", serif';
-    ctx.fillText('DIOR', 512, 116);
-    drawLitNiche(376, 136, 272, 172, '#ffffff', '#18181b', ['#d4af37', '#f5e8c8', '#18181b', '#f472b6', '#e2e8f0'], 4);
-    ctx.fillStyle = '#f8f5ef';
-    ctx.fillRect(374, 326, 276, 62);
-    ctx.fillStyle = '#111111';
-    ctx.fillRect(374, 326, 276, 8);
+    ctx.font = '700 38px "Bodoni Moda", "Playfair Display", serif';
+    ctx.fillText('DIOR', 385, 100);
+    drawLitNiche(282, 114, 206, 198, '#ffffff', '#18181b', ['#d4af37', '#f5e8c8', '#18181b', '#f472b6', '#e2e8f0'], 4);
+    ctx.fillStyle = '#faf7f2';
+    ctx.fillRect(280, 326, 210, 60);
+    ctx.fillStyle = '#111114';
+    ctx.fillRect(280, 326, 210, 7);
 
-    // Bay 3 (Right, x=688..1006): Sleek Crimson-Black ARMANI BEAUTY Boutique
-    ctx.fillStyle = '#161113';
-    ctx.fillRect(688, 56, 318, 336);
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(688, 56, 318, 12);
+    // Bay 3 (x=518..756): Sunlit Alabaster-White & Champagne-Gold ALBION Skincare Boutique
+    ctx.fillStyle = '#faf8f4';
+    ctx.fillRect(518, 52, 238, 340);
+    ctx.strokeStyle = '#d4b26a';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(522, 56, 230, 332);
+    ctx.fillStyle = '#1c1917';
+    ctx.font = '600 30px "Jost", sans-serif';
+    fillAutoFitText(ctx, 'ALBION', 637, 98, 206, 30, '600', '"Jost", sans-serif', 10);
+    drawLitNiche(534, 114, 206, 198, '#fffdf9', '#c8a662', ['#f5efe6', '#d4af37', '#cbd5e1', '#e5dec9', '#86efac'], 4);
+    ctx.fillStyle = '#f3ede2';
+    ctx.fillRect(532, 326, 210, 60);
+    ctx.fillStyle = '#c8a662';
+    ctx.fillRect(532, 326, 210, 7);
+
+    // Bay 4 (x=770..1010): Sleek Obsidian & Vermilion ARMANI beauty Boutique
+    ctx.fillStyle = '#151012';
+    ctx.fillRect(770, 52, 240, 340);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(770, 52, 240, 10);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 34px "Jost", sans-serif';
-    ctx.fillText('ARMANI beauty', 847, 114);
-    drawLitNiche(710, 136, 274, 172, '#faf5f0', '#991b1b', ['#18181b', '#dc2626', '#f5efe6', '#d4af37'], 4);
-    ctx.fillStyle = '#f8f5ef';
-    ctx.fillRect(708, 326, 278, 62);
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(708, 326, 278, 8);
+    fillAutoFitText(ctx, 'ARMANI beauty', 890, 98, 212, 26, '700', '"Jost", sans-serif', 3);
+    drawLitNiche(786, 114, 208, 198, '#fbf6f2', '#991b1b', ['#18181b', '#dc2626', '#f5efe6', '#d4af37'], 4);
+    ctx.fillStyle = '#faf7f2';
+    ctx.fillRect(784, 326, 212, 60);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(784, 326, 212, 7);
 
-    // Reflective cream-marble beauty hall floor apron
-    ctx.fillStyle = '#dfd4c0';
+    // Bright reflective cream-marble beauty hall floor apron
+    ctx.fillStyle = '#e7ddc9';
     ctx.fillRect(0, 404, W, 108);
     ctx.fillStyle = '#d4af5e';
     ctx.fillRect(0, 400, W, 4);
@@ -8917,17 +9345,49 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#8c5832';
     ctx.fillRect(0, 344, W, 168);
   } else if (key === 'int-sephora') {
-    // PHOTOREALISTIC SEPHORA INTERIOR: Glossy obsidian walls, warm backlit alabaster beauty bays & muted luxury rose/gold/ivory perfume & cosmetics (ZERO bright rainbow LEGO blocks!)
-    fillWall('#141418', '#09090c');
-    const luxBeautyPal = ['#d6c5b3', '#b89468', '#8f3a44', '#e8ddd0', '#2b282c', '#c48f82', '#a8967c'];
+    // Photo-matched POV-14 G139C SEPHORA: Glossy obsidian walls, warm amber backlit upper frieze, backlit Dr.Jart+ skincare bays & sleek B&W tester counter!
+    fillWall('#121216', '#08080b');
+    // Warm amber backlit architectural upper beauty frieze (matching real POV-14!)
+    const ambG = ctx.createLinearGradient(0, 0, 0, 62);
+    ambG.addColorStop(0, '#c6833c');
+    ambG.addColorStop(0.55, '#eab974');
+    ambG.addColorStop(1, '#9a5f26');
+    ctx.fillStyle = ambG;
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#0a0a0d';
+    ctx.fillRect(0, 56, W, 6);
+    ctx.fillStyle = '#181410';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'SEPHORA  •  SKINCARE  •  MAKEUP  •  FRAGRANCE  •  CLEAN BEAUTY', W * 0.5, 36, W - 80, 20, '700', '"Jost", sans-serif', 8);
+
+    // 4 Illuminated Sephora brand wall bays (Bays 1-2: crisp backlit Dr.Jart+ clinical skincare; Bays 3-4: Fenty / Rare / luxury beauty)
+    const bayCfg = [
+      { brand: 'Dr.Jart+', hdrBg: '#ffffff', hdrFg: '#111114', accent: '#facc15', pal: ['#facc15', '#86efac', '#ffffff', '#e2e8f0', '#4ade80', '#fde047'] },
+      { brand: 'Dr.Jart+  CICAPAIR', hdrBg: '#f8fafc', hdrFg: '#14532d', accent: '#22c55e', pal: ['#4ade80', '#ffffff', '#bef264', '#cbd5e1', '#facc15', '#86efac'] },
+      { brand: 'RARE • FENTY', hdrBg: '#18181b', hdrFg: '#ffffff', accent: '#f472b6', pal: ['#f472b6', '#e8c4b8', '#b89468', '#f5e8dc', '#9f1239', '#ffffff'] },
+      { brand: 'FRAGRANCE BAR', hdrBg: '#141418', hdrFg: '#fef3c7', accent: '#d4af37', pal: ['#f5e8c8', '#d4af37', '#e2e8f0', '#fda4af', '#18181b', '#fbbf24'] }
+    ];
     for (let p = 0; p < 4; p++) {
-      drawLitNiche(28 + p * 246, 48, 212, 326, '#e2dcd4', '#1a1a20', luxBeautyPal, 5);
+      const bx = 22 + p * 250;
+      const cfg = bayCfg[p];
+      ctx.fillStyle = cfg.hdrBg;
+      ctx.fillRect(bx, 72, 226, 36);
+      ctx.fillStyle = cfg.accent;
+      ctx.fillRect(bx, 105, 226, 4);
+      ctx.fillStyle = cfg.hdrFg;
+      ctx.textAlign = 'center';
+      fillAutoFitText(ctx, cfg.brand, bx + 113, 97, 204, 20, '800', '"Jost", sans-serif', 3);
+      drawLitNiche(bx, 114, 226, 266, p < 2 ? '#fafbfc' : '#ece7e0', '#18181c', cfg.pal, 5);
     }
-    // Sleek black lacquered beauty tester counter along bottom
-    ctx.fillStyle = '#15161a';
+    // Sleek black-and-white lacquered Sephora beauty tester counter along bottom
+    ctx.fillStyle = '#0e0f13';
     ctx.fillRect(0, 396, W, 116);
-    ctx.fillStyle = '#d4d0c8';
-    ctx.fillRect(0, 392, W, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 392, W, 10);
+    for (let sx = 0; sx < W; sx += 64) {
+      ctx.fillStyle = sx % 128 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0)';
+      ctx.fillRect(sx, 404, 32, 108);
+    }
   } else if (key === 'int-sports') {
     // PHOTOREALISTIC ATHLETIC FLAGSHIP: Architectural concrete walls, moody editorial monochrome campaign poster, sleek sneaker display wall & dark apparel racks!
     fillWall('#262c36', '#14171e');
@@ -9283,7 +9743,7 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillRect(0, 0, W, 130);
     ctx.fillStyle = '#fff8e7';
     ctx.textAlign = 'center';
-    fillAutoFitText(ctx, 'Finding Hygge Every Single Moment', W * 0.5, 76, 680, 34, '600', '"Cormorant Garamond", "Georgia", serif', 3, true);
+    fillAutoFitText(ctx, 'Finding Hooga Every Day, Every Moment', W * 0.5, 76, 720, 34, '600', '"Cormorant Garamond", "Georgia", serif', 3, true);
 
     // Left & Right warm-walnut backlit reed diffuser, ceramic vase & folded linen shelving bays
     drawLitNiche(24, 118, 286, 274, '#3d3025', '#d4a359', ['#f5efe6', '#d6c7b2', '#9ca3af', '#c8a986', '#faf6f0'], 4);
@@ -9357,28 +9817,45 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#d6c8b2';
     ctx.fillRect(0, 404, W, 108);
   } else if (key === 'int-res-toe-run') {
-    // Photo-matched POV-22 2F Promenade Res|Toe|Run: Bright pure-white sneaker boutique w/ floor-to-ceiling black steel shoe display shelving!
+    // Photo-matched POV-22 2F Promenade Res|Toe|Run: Bright pure-white sneaker boutique w/ backlit lifestyle poster headers, floor-to-ceiling black steel shelving & stacked canary-yellow shoeboxes!
     fillWall('#fbfcfd', '#eef1f5');
-    // Bright white ceiling light cove + burgundy accent trim
-    ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(0, 0, W, 44);
+    // Bright white ceiling light cove + deep burgundy accent trim
+    ctx.fillStyle = '#881337';
+    ctx.fillRect(0, 0, W, 42);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    fillAutoFitText(ctx, 'Res|Toe|Run  •  BIRKENSTOCK • HOKA • ON • NEW BALANCE • SNEAKERS', W * 0.5, 29, W - 80, 19, '800', '"Jost", sans-serif', 5);
+    fillAutoFitText(ctx, 'Res|Toe|Run  •  BIRKENSTOCK • HOKA • ON • NEW BALANCE • FITFLOP', W * 0.5, 28, W - 80, 18, '800', '"Jost", sans-serif', 5);
     const shoePal = ['#111827', '#dc2626', '#2563eb', '#f59e0b', '#10b981', '#e2e8f0', '#7c3aed', '#d97706'];
+    const posters = [
+      { label: 'BIRKENSTOCK', c1: '#e0f2fe', c2: '#bae6fd', fg: '#0f172a' },
+      { label: 'HOKA  FLY HUMAN', c1: '#fef3c7', c2: '#fde68a', fg: '#1e3a8a' },
+      { label: 'ON RUNNING', c1: '#f1f5f9', c2: '#cbd5e1', fg: '#111827' },
+      { label: 'NEW BALANCE', c1: '#fee2e2', c2: '#fecaca', fg: '#7f1d1d' }
+    ];
     // 4 floor-to-ceiling matte-black steel shelving bays on bright white backdrop
     for (let b = 0; b < 4; b++) {
       const bx = 22 + b * 250;
       const bw = 226;
+      const ps = posters[b];
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(bx, 62, bw, 330);
+      ctx.fillRect(bx, 56, bw, 342);
+      // Bright backlit lifestyle campaign poster header across top of each bay
+      const pg = ctx.createLinearGradient(bx + 8, 58, bx + 8, 126);
+      pg.addColorStop(0, ps.c1);
+      pg.addColorStop(1, ps.c2);
+      ctx.fillStyle = pg;
+      ctx.fillRect(bx + 8, 58, bw - 16, 66);
+      ctx.fillStyle = ps.fg;
+      ctx.textAlign = 'center';
+      fillAutoFitText(ctx, ps.label, bx + bw * 0.5, 99, bw - 32, 18, '800', '"Jost", sans-serif', 3);
+
       // Black steel upright posts
       ctx.fillStyle = '#18181b';
-      ctx.fillRect(bx, 62, 8, 330);
-      ctx.fillRect(bx + bw - 8, 62, 8, 330);
-      // 6 illuminated horizontal black-steel shoe shelves packed with crisp sneaker silhouettes
-      for (let r = 0; r < 6; r++) {
-        const sy = 108 + r * 48;
+      ctx.fillRect(bx, 56, 8, 342);
+      ctx.fillRect(bx + bw - 8, 56, 8, 342);
+      // 4 illuminated horizontal black-steel shoe shelves packed with crisp sneaker silhouettes
+      for (let r = 0; r < 4; r++) {
+        const sy = 166 + r * 44;
         ctx.fillStyle = '#18181b';
         ctx.fillRect(bx, sy, bw, 5);
         for (let s = 0; s < 5; s++) {
@@ -9387,6 +9864,25 @@ export function createStoreInteriorBackwallTexture(store) {
           ctx.fillRect(sx, sy - 18, 28, 12);
           ctx.fillStyle = '#f8fafc';
           ctx.fillRect(sx - 1, sy - 6, 30, 5);
+        }
+      }
+      // Stacked canary-yellow shoeboxes along the bottom of every bay (signature POV-22 merchandising!)
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(bx, 326, bw, 5);
+      for (let col = 0; col < 3; col++) {
+        const boxX = bx + 14 + col * 67;
+        for (let st = 0; st < 3; st++) {
+          const boxY = 374 - st * 21;
+          ctx.fillStyle = st % 2 === 0 ? '#facc15' : '#fde047';
+          ctx.fillRect(boxX, boxY, 62, 19);
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(boxX, boxY, 62, 5);
+          ctx.strokeStyle = '#ca8a04';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(boxX, boxY, 62, 19);
+          // Crisp white side size-label sticker
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(boxX + 42, boxY + 7, 14, 8);
         }
       }
     }
@@ -9858,6 +10354,578 @@ export function createStoreInteriorBackwallTexture(store) {
     }
     ctx.fillStyle = '#1c1e26';
     ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-cotton-on') {
+    // Photo-matched POV-13 G108-G109 COTTON ON: Wide bright sunlit retail sales floor with 3D-feel hanging apparel racks & stacked denim wall!
+    fillWall('#f9f8f5', '#e9e5dc');
+    // Bright sunlit ceiling track-light coves + signature red Cotton On zone header
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, 46);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, 44, W, 5);
+    ctx.fillStyle = '#18181b';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'COTTON:ON  •  DENIM LAB  •  GRAPHIC TEES  •  ESSENTIALS  •  EVERYDAY APPAREL', W * 0.5, 30, W - 80, 18, '800', '"Jost", sans-serif', 5);
+
+    const denimCols = ['#1e3a8a', '#2563eb', '#3b82f6', '#1e293b', '#64748b', '#93c5fd'];
+    const casualCols = ['#f8fafc', '#18181b', '#d6c7b2', '#dc2626', '#526150', '#94a3b8', '#e2d8ca'];
+
+    // Left & Right wide sunlit oak-and-steel hanging apparel bays (3D-feel depth shadows + dense hangers)
+    for (const bx of [20, 700]) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx, 64, 304, 326);
+      ctx.strokeStyle = '#d6d1c6';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 64, 304, 326);
+      // Warm light-oak upper shelf + steel hanging rail
+      ctx.fillStyle = '#d4b48c';
+      ctx.fillRect(bx + 12, 106, 280, 10);
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(bx + 16, 134, 272, 5);
+      for (let g = 0; g < 12; g++) {
+        const gx = bx + 22 + g * 22;
+        ctx.fillStyle = casualCols[(g + (bx > 500 ? 3 : 0)) % casualCols.length];
+        ctx.fillRect(gx, 144, 17, 106 + (g % 2) * 12);
+        ctx.fillStyle = 'rgba(0,0,0,0.08)';
+        ctx.fillRect(gx + 13, 144, 4, 106);
+      }
+      // Foreground perspective folded-tee & knitwear oak merchandising table
+      ctx.fillStyle = '#c8a67a';
+      ctx.fillRect(bx + 24, 294, 256, 14);
+      ctx.fillStyle = '#e5dccb';
+      ctx.fillRect(bx + 36, 308, 232, 76);
+      for (let st = 0; st < 4; st++) {
+        for (let f = 0; f < 4; f++) {
+          ctx.fillStyle = casualCols[(st * 2 + f) % casualCols.length];
+          ctx.fillRect(bx + 42 + st * 58, 286 - f * 9, 44, 7);
+        }
+      }
+    }
+
+    // Center signature Cotton On DENIM WALL (backlit cubbies of indigo & washed folded jeans!)
+    ctx.fillStyle = '#eef2f6';
+    ctx.fillRect(344, 64, 336, 326);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(344, 64, 336, 36);
+    ctx.fillStyle = '#ffffff';
+    fillAutoFitText(ctx, 'THE DENIM WALL  •  STRAIGHT • BAGGY • WIDE', 512, 88, 310, 14, '800', '"Jost", sans-serif', 3);
+    for (let r = 0; r < 4; r++) {
+      const sy = 152 + r * 58;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(354, sy, 316, 6);
+      for (let c = 0; c < 5; c++) {
+        const dx = 362 + c * 61;
+        for (let fold = 0; fold < 4; fold++) {
+          ctx.fillStyle = denimCols[(r + c + fold) % denimCols.length];
+          ctx.fillRect(dx, sy - 9 - fold * 8, 50, 7);
+        }
+      }
+    }
+    ctx.fillStyle = '#ded9ce';
+    ctx.fillRect(0, 398, W, 114);
+  } else if (key === 'int-urban-revivo') {
+    // Photo-matched POV-14 G102A URBAN REVIVO: Sleek monochrome runway fashion wall with warm backlit botanical-green editorial backdrop!
+    fillWall('#1a1b1f', '#0e0f13');
+    // Matte obsidian architectural portal header
+    ctx.fillStyle = '#111216';
+    ctx.fillRect(0, 0, W, 46);
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'URBAN REVIVO  •  RUNWAY EDITORIAL  •  CONTEMPORARY COLLECTION', W * 0.5, 30, W - 80, 17, '600', '"Jost", sans-serif', 12);
+
+    // Left & Right sleek brushed-chrome monochrome fashion racks
+    const urPal = ['#f5f3ee', '#18181b', '#a8a29e', '#3f3f46', '#d6cfc4', '#27272a'];
+    for (const bx of [22, 718]) {
+      ctx.fillStyle = '#f4f2ee';
+      ctx.fillRect(bx, 62, 284, 328);
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(bx, 62, 284, 328);
+      // Chrome garment rail + tailored monochrome blazers/coats
+      ctx.fillStyle = '#71717a';
+      ctx.fillRect(bx + 18, 118, 248, 5);
+      for (let g = 0; g < 9; g++) {
+        const gx = bx + 26 + g * 26;
+        ctx.fillStyle = urPal[(g + (bx > 500 ? 2 : 0)) % urPal.length];
+        ctx.fillRect(gx, 128, 19, 134 + (g % 2) * 16);
+      }
+      drawBoutiqueMannequin(bx + 142, 382, 0.88, bx < 500 ? '#18181b' : '#d6cfc2', bx < 500 ? '#2e2e36' : '#b8afa0', '#27272a');
+    }
+
+    // Center dramatic warm backlit botanical-green editorial backdrop (signature POV-14 Urban Revivo feature!)
+    const botX = 328;
+    const botW = 368;
+    const botG = ctx.createRadialGradient(512, 190, 20, 512, 220, 220);
+    botG.addColorStop(0, '#c2dfba');
+    botG.addColorStop(0.45, '#76a471');
+    botG.addColorStop(0.85, '#3b6440');
+    botG.addColorStop(1, '#1e3824');
+    ctx.fillStyle = botG;
+    ctx.fillRect(botX, 62, botW, 328);
+    // Soft backlit botanical fern/monstera leaf silhouettes bathed in warm sunlit mist
+    for (let l = 0; l < 11; l++) {
+      const lx = botX + 26 + l * 33;
+      const ly = 370 - (l % 3) * 44;
+      ctx.fillStyle = l % 2 === 0 ? 'rgba(26, 56, 32, 0.42)' : 'rgba(220, 245, 210, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly - 55, 22, 86, (l - 5) * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(botX + 8, 70, botW - 16, 312);
+    // Twin runway mannequins silhouetted against the glowing botanical-green studio wall
+    drawBoutiqueMannequin(448, 382, 0.94, '#faf8f4', '#dcd5c9', '#18181b');
+    drawBoutiqueMannequin(576, 382, 0.94, '#24252b', '#111216', '#18181b');
+
+    ctx.fillStyle = '#27282e';
+    ctx.fillRect(0, 398, W, 114);
+  } else if (key === 'int-hp-store') {
+    // Photo-matched POV-19 LG210 HP EXPERIENCE STORE: Signature blue HP step-and-repeat brand backdrop wall + glowing laptops & monitors on warm timber counter!
+    fillWall('#f4f7fb', '#dde6f2');
+    // Signature HP cyan-blue step-and-repeat brand backdrop wall across upper 296px!
+    const hpBg = ctx.createLinearGradient(0, 0, W, 310);
+    hpBg.addColorStop(0, '#006da8');
+    hpBg.addColorStop(0.5, '#0096d6');
+    hpBg.addColorStop(1, '#0077b6');
+    ctx.fillStyle = hpBg;
+    ctx.fillRect(0, 0, W, 296);
+
+    // Subtle step-and-repeat tiled 'hp' roundel watermark grid across the blue brand wall
+    ctx.save();
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 10; col++) {
+        const rx = 56 + col * 102 + (row % 2) * 51;
+        const ry = 42 + row * 70;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.font = 'italic 800 22px "Jost", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('hp', rx, ry + 8);
+      }
+    }
+    ctx.restore();
+
+    // Central illuminated HP Experience feature banner + crisp series badges
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.fillRect(312, 34, 400, 118);
+    ctx.fillStyle = '#0096d6';
+    ctx.beginPath();
+    ctx.arc(374, 93, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'italic 900 40px "Jost", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('hp', 374, 107);
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'left';
+    fillAutoFitText(ctx, 'HP EXPERIENCE STORE', 426, 86, 268, 22, '800', '"Jost", sans-serif', 2);
+    ctx.fillStyle = '#0284c7';
+    fillAutoFitText(ctx, 'SPECTRE  •  OMEN  •  ENVY  •  AI PC', 426, 118, 268, 13, '700', '"Montserrat", sans-serif', 2);
+
+    // Warm honey-oak experience demo counter running full width with glowing laptops & ultrawide monitors!
+    ctx.fillStyle = '#c89b66';
+    ctx.fillRect(0, 296, W, 24);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 320, W, 192);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 320, W, 6);
+
+    // 5 Glowing laptops & desktop monitors on the timber counter
+    for (let d = 0; d < 5; d++) {
+      const dx = 64 + d * 196;
+      const isMonitor = d === 2;
+      const sw = isMonitor ? 156 : 112;
+      const sh = isMonitor ? 92 : 68;
+      const sy = 296 - sh - 12;
+      // Sleek aluminum bezel & glowing cyan/indigo screen
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(dx, sy, sw, sh);
+      const scrG = ctx.createLinearGradient(dx, sy, dx + sw, sy + sh);
+      scrG.addColorStop(0, d % 2 === 0 ? '#38bdf8' : '#818cf8');
+      scrG.addColorStop(1, d % 2 === 0 ? '#0369a1' : '#312e81');
+      ctx.fillStyle = scrG;
+      ctx.fillRect(dx + 5, sy + 5, sw - 10, sh - 10);
+      // Aluminum stand / laptop keyboard base
+      ctx.fillStyle = '#cbd5e1';
+      if (isMonitor) {
+        ctx.fillRect(dx + sw * 0.5 - 10, sy + sh, 20, 12);
+        ctx.fillRect(dx + sw * 0.5 - 32, 292, 64, 6);
+      } else {
+        ctx.fillRect(dx - 8, 288, sw + 16, 8);
+      }
+    }
+  } else if (key === 'int-chinese-36') {
+    // Photo-matched POV-19 LG211A 36 CHINESE CUISINE: Gilded wood-lattice screen + emerald-green accents + warm amber dining hall!
+    fillWall('#2c1d13', '#18100a');
+    // Emerald-green lacquer header fascia with antique gold trim
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(0, 52, W, 5);
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, '36 CHINESE CUISINE  •  三十六中餐厅  •  CONTEMPORARY CANTONESE & SICHUAN', W * 0.5, 36, W - 80, 19, '700', '"Cormorant Garamond", serif', 4);
+
+    // 3 Warm amber dining alcoves framed by ornate gilded wood-lattice fretwork screens!
+    for (let b = 0; b < 3; b++) {
+      const bx = 28 + b * 328;
+      const bw = 304;
+      // Glowing warm amber dining hall background behind lattice
+      const ambG = ctx.createRadialGradient(bx + bw * 0.5, 196, 18, bx + bw * 0.5, 206, 175);
+      ambG.addColorStop(0, '#ffe4b0');
+      ambG.addColorStop(0.55, '#c4833e');
+      ambG.addColorStop(1, '#4a2b16');
+      ctx.fillStyle = ambG;
+      ctx.fillRect(bx, 72, bw, 256);
+
+      // Ornate gilded wood-lattice geometric Chinese fretwork screen
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(bx, 72, bw, 256);
+      ctx.lineWidth = 2.5;
+      for (let gx = bx + 38; gx < bx + bw; gx += 38) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 72);
+        ctx.lineTo(gx, 328);
+        ctx.stroke();
+      }
+      for (let gy = 114; gy < 328; gy += 42) {
+        ctx.beginPath();
+        ctx.moveTo(bx, gy);
+        ctx.lineTo(bx + bw, gy);
+        ctx.stroke();
+      }
+      // Circular gilded moon-gate opening in center of each screen revealing warm dining table & pendant lantern
+      ctx.fillStyle = '#24160e';
+      ctx.beginPath();
+      ctx.arc(bx + bw * 0.5, 200, 74, 0, Math.PI * 2);
+      ctx.fill();
+      const moonG = ctx.createRadialGradient(bx + bw * 0.5, 176, 6, bx + bw * 0.5, 196, 72);
+      moonG.addColorStop(0, '#fff7dc');
+      moonG.addColorStop(0.45, '#f59e0b');
+      moonG.addColorStop(1, '#3b2112');
+      ctx.fillStyle = moonG;
+      ctx.beginPath();
+      ctx.arc(bx + bw * 0.5, 200, 70, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Emerald-green upholstered banquette booths & warm walnut dining counter below
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(bx + 12, 336, bw - 24, 58);
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(bx + 12, 336, bw - 24, 4);
+    }
+    ctx.fillStyle = '#3b2416';
+    ctx.fillRect(0, 400, W, 112);
+  } else if (key === 'int-vivo-store') {
+    // Photo-matched POV-19 LG211B vivo FLAGSHIP: Bright sunlit pure-white minimalist smartphone experience tables + signature vivo blue glow strip!
+    fillWall('#fbfdff', '#eef3f9');
+    // Signature luminous vivo royal-blue LED light strip across top architectural cornice!
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, 56);
+    const blueGlow = ctx.createLinearGradient(0, 50, 0, 86);
+    blueGlow.addColorStop(0, '#2563eb');
+    blueGlow.addColorStop(0.35, 'rgba(56, 189, 248, 0.55)');
+    blueGlow.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+    ctx.fillStyle = blueGlow;
+    ctx.fillRect(0, 50, W, 36);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(0, 48, W, 7);
+    ctx.fillStyle = '#1d4ed8';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'vivo   •   X200 PRO   •   CO-ENGINEERED WITH ZEISS', W * 0.5, 34, W - 120, 22, '700', '"Jost", sans-serif', 6);
+
+    // 3 Sunlit minimalist white product wall bays with sleek smartphone campaign visuals
+    for (let b = 0; b < 3; b++) {
+      const bx = 32 + b * 328;
+      const bw = 300;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx, 82, bw, 214);
+      ctx.strokeStyle = '#dbeafe';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 82, bw, 214);
+      const pg = ctx.createLinearGradient(bx + 14, 96, bx + bw - 14, 282);
+      pg.addColorStop(0, b === 1 ? '#0f172a' : '#eff6ff');
+      pg.addColorStop(1, b === 1 ? '#1d4ed8' : '#bfdbfe');
+      ctx.fillStyle = pg;
+      ctx.fillRect(bx + 14, 96, bw - 28, 186);
+      // Sleek smartphone camera module silhouette inside backlit poster
+      ctx.fillStyle = b === 1 ? '#38bdf8' : '#1e3a8a';
+      ctx.fillRect(bx + bw * 0.5 - 30, 122, 60, 114);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(bx + bw * 0.5, 154, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = b === 1 ? '#ffffff' : '#1e3a8a';
+      ctx.textAlign = 'center';
+      fillAutoFitText(ctx, b === 0 ? 'V40 PORTRAIT' : b === 1 ? 'X200 PRO • ZEISS' : 'FOLD3 PRO', bx + bw * 0.5, 266, bw - 48, 16, '800', '"Jost", sans-serif', 3);
+    }
+
+    // Minimalist pure-white & pale-oak smartphone experience tables across foreground
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(0, 314, W, 198);
+    for (let t = 0; t < 3; t++) {
+      const tx = 44 + t * 324;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(tx, 336, 288, 62);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(tx, 336, 288, 62);
+      // 4 live demo smartphones resting on angled acrylic stands
+      for (let p = 0; p < 4; p++) {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(tx + 28 + p * 64, 316, 28, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(tx + 31 + p * 64, 319, 22, 16);
+      }
+    }
+  } else if (key === 'int-tangoo') {
+    // Photo-matched POV-21 1F Promenade TANGOO: Brightly lit white-and-oak glass fashion boutique with dressed mannequins & sleek clothing racks!
+    fillWall('#fcfaf6', '#eee8de');
+    // Sunlit minimalist cream ceiling + warm champagne brass trim
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, 44);
+    ctx.fillStyle = '#d4b48c';
+    ctx.fillRect(0, 42, W, 4);
+    ctx.fillStyle = '#27231e';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'TANGOO  •  CONTEMPORARY RESORT & FASHION BOUTIQUE', W * 0.5, 29, W - 120, 18, '600', '"Jost", sans-serif', 10);
+
+    // 4 Bright sunlit white-and-oak boutique bays alternating sleek clothing racks & dressed mannequins!
+    const tangooPal = ['#f5efe6', '#d9a79c', '#8ea89c', '#c8a986', '#2b3a4a', '#ffffff'];
+    for (let b = 0; b < 4; b++) {
+      const bx = 22 + b * 250;
+      const bw = 226;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx, 60, bw, 332);
+      ctx.strokeStyle = '#dfd6c8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 60, bw, 332);
+      // Warm light-oak vertical accent slats along bay back
+      ctx.fillStyle = '#e7d6be';
+      ctx.fillRect(bx + 10, 70, bw - 20, 72);
+      for (let sx = bx + 16; sx < bx + bw - 14; sx += 12) {
+        ctx.fillStyle = 'rgba(168, 128, 82, 0.24)';
+        ctx.fillRect(sx, 70, 5, 72);
+      }
+      if (b === 1 || b === 2) {
+        // Dressed boutique mannequins on sunlit ivory plinths
+        ctx.fillStyle = '#f3ede3';
+        ctx.fillRect(bx + 24, 348, bw - 48, 42);
+        drawBoutiqueMannequin(bx + 76, 352, 0.86, b === 1 ? '#e2cfc4' : '#3a4f5c', b === 1 ? '#caa896' : '#263640', '#c8a66a');
+        drawBoutiqueMannequin(bx + 154, 352, 0.82, b === 1 ? '#faf7f2' : '#d8b49c', b === 1 ? '#dfd6c8' : '#bc9278', '#c8a66a');
+      } else {
+        // Sleek brushed-brass clothing rack + folded oak shelves
+        ctx.fillStyle = '#c8a66a';
+        ctx.fillRect(bx + 18, 166, bw - 36, 5);
+        for (let g = 0; g < 8; g++) {
+          ctx.fillStyle = tangooPal[(b * 3 + g) % tangooPal.length];
+          ctx.fillRect(bx + 26 + g * 22, 174, 16, 108 + (g % 2) * 14);
+        }
+        ctx.fillStyle = '#d4b48c';
+        ctx.fillRect(bx + 18, 334, bw - 36, 8);
+      }
+    }
+    ctx.fillStyle = '#e6ddd0';
+    ctx.fillRect(0, 398, W, 114);
+  } else if (key === 'int-michael-kors') {
+    // Photo-matched POV-26 G308 MICHAEL KORS: Luminous warm-ivory luxury boutique with recessed handbag shelves & dressed mannequins!
+    fillWall('#f7f2ea', '#e5dac8');
+    // Champagne-gold luxury cornice & recessed ceiling glow
+    ctx.fillStyle = '#fcfaf6';
+    ctx.fillRect(0, 0, W, 44);
+    ctx.fillStyle = '#c9a65a';
+    ctx.fillRect(0, 42, W, 5);
+    ctx.fillStyle = '#1c1917';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'MICHAEL KORS  •  COLLECTION  •  HANDBAGS & READY-TO-WEAR', W * 0.5, 29, W - 100, 18, '600', '"Jost", sans-serif', 10);
+
+    const mkPal = ['#8b5a2b', '#f5f0e6', '#3b2416', '#c89d54', '#1c1917', '#d6c5b3'];
+    // Left & Right illuminated travertine recessed handbag niches
+    drawLitNiche(22, 62, 292, 326, '#faf6ef', '#c9a65a', mkPal, 4);
+    drawLitNiche(710, 62, 292, 326, '#faf6ef', '#c9a65a', mkPal, 4);
+
+    // Center luminous ivory & brushed-brass mannequin vitrine
+    ctx.fillStyle = '#fffdf9';
+    ctx.fillRect(338, 62, 348, 326);
+    ctx.strokeStyle = '#c9a65a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(338, 62, 348, 326);
+    // Warm sunlit luxury glow behind twin mannequins
+    const mkGlow = ctx.createRadialGradient(512, 185, 16, 512, 210, 178);
+    mkGlow.addColorStop(0, 'rgba(255, 244, 218, 0.78)');
+    mkGlow.addColorStop(1, 'rgba(235, 224, 206, 0.0)');
+    ctx.fillStyle = mkGlow;
+    ctx.fillRect(342, 66, 340, 318);
+    ctx.fillStyle = '#ece3d5';
+    ctx.fillRect(364, 344, 296, 40);
+    drawBoutiqueMannequin(448, 348, 0.94, '#b89468', '#8f6b42', '#d4af37');
+    drawBoutiqueMannequin(576, 348, 0.94, '#1c1917', '#332f2c', '#d4af37');
+
+    ctx.fillStyle = '#dfd4c2';
+    ctx.fillRect(0, 398, W, 114);
+  } else if (key === 'int-ms-flagship') {
+    // Photo-matched POV-27 G332-G339 MARKS & SPENCER: Bright warm-cream editorial vitrine with 5 lit dressed mannequins & warm beige studio backdrop!
+    fillWall('#faf6ef', '#e7decb');
+    // Subtle sunlit ceiling fascia band
+    ctx.fillStyle = '#fffdf9';
+    ctx.fillRect(0, 0, W, 46);
+    ctx.fillStyle = '#1c1917';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'M&S  •  MARKS & SPENCER  •  AUTUMN / WINTER COLLECTION  •  LONDON', W * 0.5, 30, W - 100, 18, '600', '"Jost", sans-serif', 8);
+
+    // Warm cream-beige seamless architectural studio backdrop with 5 sunlit spotlight cones
+    const studioG = ctx.createLinearGradient(0, 56, 0, 392);
+    studioG.addColorStop(0, '#f7f1e5');
+    studioG.addColorStop(1, '#dfd4c0');
+    ctx.fillStyle = studioG;
+    ctx.fillRect(22, 56, W - 44, 336);
+    ctx.strokeStyle = '#c8bca6';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(22, 56, W - 44, 336);
+
+    // Subtle vertical studio architectural paneling lines
+    ctx.strokeStyle = 'rgba(130, 116, 98, 0.18)';
+    ctx.lineWidth = 2;
+    for (let px = 216; px < W - 40; px += 196) {
+      ctx.beginPath();
+      ctx.moveTo(px, 56);
+      ctx.lineTo(px, 392);
+      ctx.stroke();
+    }
+
+    // Continuous pale limestone display riser + 5 dressed M&S editorial mannequins!
+    ctx.fillStyle = '#ede5d7';
+    ctx.fillRect(36, 344, W - 72, 44);
+    const msLooks = [
+      { x: 118, col: '#c29b72', acc: '#9c7852', sc: 0.94 }, // Camel trench coat
+      { x: 314, col: '#1e304a', acc: '#111d2e', sc: 0.96 }, // Tailored British navy blazer
+      { x: 512, col: '#f5efe6', acc: '#dfd4c2', sc: 0.98 }, // Ivory knit editorial dress
+      { x: 710, col: '#5c3c28', acc: '#3e2618', sc: 0.96 }, // Warm espresso wool coat
+      { x: 906, col: '#3b4942', acc: '#242e29', sc: 0.94 }  // Heritage olive tailored suit
+    ];
+    for (const mk of msLooks) {
+      const spG = ctx.createRadialGradient(mk.x, 82, 8, mk.x, 195, 130);
+      spG.addColorStop(0, 'rgba(255, 252, 240, 0.65)');
+      spG.addColorStop(1, 'rgba(255, 252, 240, 0.0)');
+      ctx.fillStyle = spG;
+      ctx.fillRect(mk.x - 95, 58, 190, 290);
+      drawBoutiqueMannequin(mk.x, 348, mk.sc, mk.col, mk.acc, '#b89b62');
+    }
+    ctx.fillStyle = '#d8cebc';
+    ctx.fillRect(0, 398, W, 114);
+  } else if (key === 'int-xixili') {
+    // Photo-matched POV-28 1F Highstreet XIXILI: Warm cream & champagne-gold molded lingerie boutique interior w/ illuminated counter, shelves & brushed-gold mannequin stands!
+    fillWall('#fbf6ee', '#eadcc9');
+    // Subtle molded ivory French-wainscoting upper cornice & champagne-gold trim
+    ctx.fillStyle = '#fffaf2';
+    ctx.fillRect(0, 0, W, 46);
+    ctx.fillStyle = '#d4af6a';
+    ctx.fillRect(0, 44, W, 4);
+    ctx.fillStyle = '#4a3a2d';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'XIXILI  •  INTIMATE APPAREL  •  PERSONAL FIT BOUTIQUE', W * 0.5, 30, W - 120, 18, '600', '"Cormorant Garamond", serif', 10);
+
+    // Molded ivory-and-gold architectural wall paneling frames
+    const xixPal = ['#f5d0dc', '#fce7f3', '#fff7ed', '#d6c5b3', '#e7c6c9', '#ffffff'];
+    drawLitNiche(24, 62, 280, 320, '#fff9f2', '#d4af6a', xixPal, 5);
+    drawLitNiche(720, 62, 280, 320, '#fff9f2', '#d4af6a', xixPal, 5);
+
+    // Center molded cream & champagne-gold salon alcove with brushed-gold mannequin stands & illuminated marble counter!
+    ctx.fillStyle = '#fdf7ee';
+    ctx.fillRect(326, 62, 372, 320);
+    ctx.strokeStyle = '#d4af6a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(326, 62, 372, 320);
+    ctx.strokeStyle = 'rgba(212, 175, 106, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(342, 78, 340, 288);
+    const xg = ctx.createRadialGradient(512, 178, 16, 512, 200, 170);
+    xg.addColorStop(0, 'rgba(255, 240, 224, 0.78)');
+    xg.addColorStop(1, 'rgba(255, 240, 224, 0.0)');
+    ctx.fillStyle = xg;
+    ctx.fillRect(330, 66, 364, 312);
+
+    drawBoutiqueMannequin(442, 330, 0.88, '#f5d0dc', '#d8a6b6', '#d4af6a');
+    drawBoutiqueMannequin(582, 330, 0.88, '#f5ece0', '#dfd0bc', '#d4af6a');
+
+    // Illuminated champagne-marble boutique reception & fitting counter along center-bottom
+    ctx.fillStyle = '#fffbf4';
+    ctx.fillRect(354, 326, 316, 64);
+    ctx.fillStyle = '#d4af6a';
+    ctx.fillRect(354, 326, 316, 6);
+    ctx.fillStyle = '#e5d6c0';
+    ctx.fillRect(0, 396, W, 116);
+  } else if (key === 'int-xzqt') {
+    // Photo-matched POV-31 3F Oval XZQT ITALIAN DESIGNER LIVING: Deep sunlit luxury Italian living gallery + bold black/red vertical SALE banners!
+    fillWall('#f6f1e8', '#e3d8c7');
+    // Sunlit showroom ceiling light coves + warm walnut architectural cornice
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, 42);
+    ctx.fillStyle = '#262320';
+    ctx.fillRect(0, 42, W, 6);
+    ctx.fillStyle = '#1c1917';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'XZQT  •  ITALIAN DESIGNER LIVING  •  MODULAR SOFAS • DINING • INTERIORS', W * 0.5, 28, W - 80, 18, '700', '"Jost", sans-serif', 8);
+
+    // 3 Deep sunlit Italian showroom vignettes (walnut wood-slat walls, warm pendant lamps, sculpted Italian leather sectionals)
+    for (let b = 0; b < 3; b++) {
+      const bx = 24 + b * 332;
+      const bw = 312;
+      const wg = ctx.createLinearGradient(bx, 58, bx, 386);
+      wg.addColorStop(0, '#fffdf9');
+      wg.addColorStop(0.65, '#eee6da');
+      wg.addColorStop(1, '#d8ccb8');
+      ctx.fillStyle = wg;
+      ctx.fillRect(bx, 58, bw, 328);
+      // Warm walnut architectural wood slats on back half of vignette
+      ctx.fillStyle = '#6c4d34';
+      ctx.fillRect(bx + 12, 72, 168, 224);
+      for (let sl = 0; sl < 168; sl += 12) {
+        ctx.fillStyle = sl % 24 === 0 ? '#856042' : '#573d28';
+        ctx.fillRect(bx + 12 + sl, 72, 7, 224);
+      }
+      // Sculpted contemporary Italian modular sectional sofa in foreground
+      ctx.fillStyle = b === 1 ? '#a45b38' : '#e6dfd4';
+      ctx.fillRect(bx + 22, 266, 268, 44);
+      ctx.fillStyle = b === 1 ? '#87482a' : '#d2c8b8';
+      ctx.fillRect(bx + 26, 304, 260, 62);
+      for (let c = 0; c < 3; c++) {
+        ctx.fillStyle = b === 1 ? '#bc704b' : '#f4efe6';
+        ctx.fillRect(bx + 34 + c * 84, 272, 74, 28);
+      }
+
+      // Signature POV-31 bold black-and-red hanging vertical SALE banner on right edge of each gallery window!
+      const banX = bx + 198;
+      const banY = 66;
+      const banW = 102;
+      const banH = 216;
+      ctx.fillStyle = '#111114';
+      ctx.fillRect(banX, banY, banW, banH);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(banX, banY, banW, 18);
+      ctx.fillRect(banX, banY + 62, banW, 86);
+      ctx.fillRect(banX, banY + banH - 12, banW, 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      fillAutoFitText(ctx, 'XZQT', banX + banW * 0.5, banY + 46, banW - 14, 18, '800', '"Jost", sans-serif', 4);
+      fillAutoFitText(ctx, 'SALE', banX + banW * 0.5, banY + 112, banW - 12, 34, '900', '"Oswald", sans-serif', 3);
+      ctx.fillStyle = '#fef08a';
+      fillAutoFitText(ctx, 'UP TO 50% OFF', banX + banW * 0.5, banY + 138, banW - 12, 12, '800', '"Jost", sans-serif', 1);
+      ctx.fillStyle = '#e5e7eb';
+      fillAutoFitText(ctx, 'DESIGNER LIVING', banX + banW * 0.5, banY + 184, banW - 14, 11, '700', '"Jost", sans-serif', 1);
+    }
+    ctx.fillStyle = '#cbbba4';
+    ctx.fillRect(0, 396, W, 116);
   } else {
     // PHOTOREALISTIC LUXURY FASHION / DEPARTMENT STORE: 3 balanced illuminated architectural display niches (ZERO robotic trapezoid silhouettes!)
     fillWall(prof.isLight ? '#e4ddd2' : '#242730', prof.isLight ? '#c2b8a8' : '#12141a');

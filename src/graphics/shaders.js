@@ -510,6 +510,8 @@ export function createParallaxInteriorMaterial(store, backAtlasTex = null) {
         }
 
         gl_FragColor = vec4(interiorCol, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   });
@@ -607,26 +609,32 @@ export function createFresnelGlassMaterial(options = {}) {
 }
 
 /**
- * 1. Dynamic Malaysian Sky Dome Shader (Bandar Utama / Petaling Jaya Atmosphere)
+ * 1. Dynamic Malaysian Afternoon Tropical Sky Dome Shader (Bandar Utama / Petaling Jaya Atmosphere)
+ * Bright sunlit overcast-sky scattering + drifting cumulus strata; infinite far-plane depth (NEVER clipped!).
  */
 export function createSkyDomeMaterial() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    depthTest: true,
+    depthFunc: THREE.LessEqualDepth,
+    toneMapped: true,
     uniforms: {
       uTime: { value: 0 },
       uSunDir: { value: new THREE.Vector3(0.45, 0.65, -0.35).normalize() },
-      uZenithColor: { value: new THREE.Color('#134b96') },
-      uHorizonColor: { value: new THREE.Color('#92c9ee') },
-      uSunColor: { value: new THREE.Color('#fff2cf') },
-      uCloudCover: { value: 0.44 },
+      uZenithColor: { value: new THREE.Color('#9ac2e6') },
+      uHorizonColor: { value: new THREE.Color('#dcebf7') },
+      uSunColor: { value: new THREE.Color('#fff5e0') },
+      uCloudCover: { value: 0.56 },
       uNightStars: { value: 0.0 }
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldDir;
       void main() {
         vWorldDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 clipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        // Pin sky cleanly to the far plane (0.999999 * w) so it is NEVER clipped by camera.far at any wing/exterior!
+        gl_Position = vec4(clipPos.xy, clipPos.w * 0.999999, clipPos.w);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -643,24 +651,32 @@ export function createSkyDomeMaterial() {
       void main() {
         vec3 dir = normalize(vWorldDir);
         float elev = clamp(dir.y, 0.0, 1.0);
+        float dayFactor = 1.0 - clamp(uNightStars, 0.0, 1.0);
 
-        vec3 col = mix(uHorizonColor, uZenithColor, pow(elev, 0.52));
+        // Smooth airy Malaysian afternoon horizon-to-zenith atmospheric scattering (never dark cobalt navy!)
+        vec3 col = mix(uHorizonColor, uZenithColor, pow(elev, 0.70));
+
+        // Soft warm tropical horizon haze veil
+        float horizonGlow = pow(1.0 - elev, 3.2) * dayFactor;
+        col = mix(col, max(uHorizonColor, vec3(0.76, 0.84, 0.90)), horizonGlow * 0.45);
 
         float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-        float mie = pow(sunDot, 6.0) * 0.45 + pow(sunDot, 84.0) * 1.15;
-        float disc = smoothstep(0.9985, 0.9996, sunDot) * 2.6;
-        col += uSunColor * (mie + disc) * (1.0 - uCloudCover * 0.55);
+        float mie = pow(sunDot, 5.0) * 0.22 + pow(sunDot, 64.0) * 0.45;
+        float disc = smoothstep(0.9985, 0.9996, sunDot) * 1.15;
+        col += uSunColor * (mie + disc) * (1.0 - uCloudCover * 0.42) * (0.25 + 0.75 * dayFactor);
 
+        // Drifting layered Malaysian sunlit cumulus + high cirrus cloud strata (calibrated below 0.92 bloom threshold!)
         if (dir.y > 0.012) {
-          vec2 cloudUV = dir.xz / (dir.y + 0.16) * 1.42 + vec2(uTime * 0.008, uTime * 0.004);
+          vec2 cloudUV = dir.xz / (dir.y + 0.22) * 1.25 + vec2(uTime * 0.006, uTime * 0.003);
           float c1 = fbm(cloudUV);
-          float c2 = fbm(cloudUV * 2.3 - vec2(uTime * 0.012, 0.0));
-          float c = c1 * 0.68 + c2 * 0.32;
-          float cloudMask = smoothstep(0.50 - uCloudCover * 0.28, 0.84, c) * smoothstep(0.012, 0.22, dir.y);
-          vec3 cloudShadow = uHorizonColor * 0.68;
-          vec3 cloudLit = uSunColor * 1.12 + vec3(0.16);
-          vec3 cloudLight = mix(cloudShadow, cloudLit, clamp(0.45 + 0.55 * sunDot + (c1 - 0.5) * 0.4, 0.0, 1.0));
-          col = mix(col, cloudLight, cloudMask * 0.82);
+          float c2 = fbm(cloudUV * 2.15 - vec2(uTime * 0.009, 0.004 * uTime));
+          float strata = fbm(cloudUV * 0.55 + vec2(3.7, -1.9));
+          float c = c1 * 0.54 + c2 * 0.26 + strata * 0.20;
+          float cloudMask = smoothstep(0.46 - uCloudCover * 0.26, 0.80, c) * smoothstep(0.012, 0.18, dir.y);
+          vec3 cloudShadow = mix(uHorizonColor * 0.62, uHorizonColor * 0.84, dayFactor);
+          vec3 cloudLit = mix(uHorizonColor * 0.92, vec3(0.86, 0.88, 0.90), dayFactor);
+          vec3 cloudLight = mix(cloudShadow, cloudLit, clamp(0.48 + 0.42 * sunDot + (c1 - 0.48) * 0.45, 0.0, 1.0));
+          col = mix(col, cloudLight, cloudMask * (0.76 + 0.12 * dayFactor));
         }
 
         if (uNightStars > 0.01 && dir.y > 0.08) {
@@ -673,10 +689,15 @@ export function createSkyDomeMaterial() {
         }
 
         if (dir.y < 0.0) {
-          col = mix(uHorizonColor * 0.52, vec3(0.06, 0.10, 0.09), clamp(-dir.y * 5.0, 0.0, 1.0));
+          vec3 lowerMist = mix(vec3(0.04, 0.06, 0.09), vec3(0.38, 0.44, 0.44), dayFactor);
+          col = mix(uHorizonColor * 0.86, lowerMist, clamp(-dir.y * 3.8, 0.0, 1.0));
         }
 
+        // Keep ambient sky strictly below 0.90 linear (only solar disc peaks > 1.0) so selective bloom never washes out roofs!
+        col = min(col, vec3(0.88 + disc * 0.45));
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   });
@@ -1019,7 +1040,7 @@ export function createSkylightGlassMaterial() {
     side: THREE.DoubleSide,
     uniforms: {
       uTime: { value: 0 },
-      uSkyTint: { value: new THREE.Color('#9bd8f5') },
+      uSkyTint: { value: new THREE.Color('#dcebf7') },
       uRainAmount: { value: 0.0 }
     },
     vertexShader: /* glsl */ `
@@ -1053,12 +1074,12 @@ export function createSkylightGlassMaterial() {
         vec3 vDir = normalize(vViewPos);
         float ndotv = abs(dot(nV, vDir));
         float fres = pow(1.0 - ndotv, 1.9);
-        vec3 neutralLowIron = vec3(0.46, 0.58, 0.72);
-        vec3 skyRefl = mix(neutralLowIron, uSkyTint * 1.88, 0.78);
-        // Crisp curved-glass HDR daylight & golden sunset luminance catching selective ACES bloom!
-        float sunBand = pow(clamp(1.0 - abs(vUv.x - 0.48) * 1.85, 0.0, 1.0), 1.9) * (0.48 + 0.52 * fres);
-        vec3 glassCol = mix(neutralLowIron * 1.25, skyRefl, 0.46 + 0.54 * fres) + uSkyTint * sunBand * 2.15;
-        float alpha = 0.28 + fres * 0.54;
+        vec3 neutralLowIron = vec3(0.64, 0.76, 0.86);
+        vec3 skyRefl = mix(neutralLowIron, uSkyTint * 1.15, 0.72);
+        // Bright translucent Malaysian daylight skylight glazing (transparent enough to show drifting clouds above!)
+        float sunBand = pow(clamp(1.0 - abs(vUv.x - 0.48) * 1.85, 0.0, 1.0), 2.0) * (0.35 + 0.45 * fres);
+        vec3 glassCol = mix(neutralLowIron * 1.05, skyRefl, 0.48 + 0.52 * fres) + uSkyTint * sunBand * 0.65;
+        float alpha = 0.20 + fres * 0.42;
 
         if (uRainAmount > 0.01) {
           vec2 rainUV = vec2(vUv.x * 42.0, vUv.y * 12.0 + uTime * 2.2);
@@ -1067,10 +1088,12 @@ export function createSkylightGlassMaterial() {
           alpha += drop * uRainAmount * 0.24;
         }
 
-        vec3 aluminumCol = vec3(0.32, 0.36, 0.42);
+        vec3 aluminumCol = vec3(0.48, 0.52, 0.57);
         vec3 col = mix(glassCol, aluminumCol, frame);
-        alpha = mix(alpha, 0.92, frame);
+        alpha = mix(alpha, 0.88, frame);
         gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   });
