@@ -1328,28 +1328,50 @@ export function buildMallArchitecture(scene, interactables) {
 
   function addOvalBalustradeAndCollar(cx, cz, rx, rz, yFloor, includeLed = true, floorIdx = 1) {
     // Open angular gap on the East lift lobby (0.37 rad -> z = ±4.63, x = 156.18) so ZERO railing or collar blocks lift entry!
-    // POV-30 POLISH: Ultra-slim brushed-chrome rail (r=0.019) + crystal-clear frameless glass + slim stanchions every 4th segment ONLY (eliminates thick grey vertical bars slicing across Mazda cars!)
+    // POV-30 POLISH: On GF (floorIdx === 1), use ultra-slim frameless crystal-clear glass (opacity 0.09, zero thick grey top rail or vertical posts slicing across POV-30 foreground viewing arc a ∈ [2.15, 3.15]!), keeping upper floors (floorIdx >= 2, POV-31) 100% untouched!
     const gapAng = 0.372;
     const segs = 56;
+    const isGF = floorIdx === 1;
     const ovalClearGlassMat = new THREE.MeshStandardMaterial({
       color: '#dcebf5',
       transparent: true,
-      opacity: 0.16,
+      opacity: isGF ? 0.10 : 0.16,
       roughness: 0.08,
-      metalness: 0.14,
-      envMapIntensity: 0.92,
+      metalness: isGF ? 0.08 : 0.14,
+      envMapIntensity: isGF ? 0.48 : 0.92,
       side: THREE.DoubleSide,
       depthWrite: false
     });
-    const ovalRailGeoH = 1.06;
-    const ovalPostGeo = new THREE.CylinderGeometry(0.016, 0.016, ovalRailGeoH, 8);
+    const ovalFramelessFgGlassMat = isGF
+      ? new THREE.MeshStandardMaterial({
+          color: '#e6f2fa',
+          transparent: true,
+          opacity: 0.055,
+          roughness: 0.08,
+          metalness: 0.04,
+          envMapIntensity: 0.32,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      : ovalClearGlassMat;
+    const gfCapMat = isGF
+      ? new THREE.MeshStandardMaterial({ color: '#6b6458', roughness: 0.34, metalness: 0.56 })
+      : steelHandrailMat;
+    const ovalRailGeoH = isGF ? 0.96 : 1.06;
+    const ovalPostGeo = new THREE.CylinderGeometry(isGF ? 0.010 : 0.016, isGF ? 0.010 : 0.016, ovalRailGeoH, 8);
     const ovalMulDarkMat = new THREE.MeshStandardMaterial({ color: '#343a44', roughness: 0.36, metalness: 0.62 });
     const railPts = [];
+    const railRuns = [];
+    let currentRun = [];
     for (let i = 0; i < segs; i++) {
       const a1 = (i / segs) * Math.PI * 2;
       const a2 = ((i + 1) / segs) * Math.PI * 2;
       const am = (a1 + a2) * 0.5;
-      if (am < gapAng || am > Math.PI * 2 - gapAng) continue;
+      if (am < gapAng || am > Math.PI * 2 - gapAng) {
+        if (currentRun.length > 2) railRuns.push(currentRun);
+        currentRun = [];
+        continue;
+      }
       const x1 = cx + Math.cos(a1) * rx;
       const z1 = cz + Math.sin(a1) * rz;
       const x2 = cx + Math.cos(a2) * rx;
@@ -1358,31 +1380,58 @@ export function buildMallArchitecture(scene, interactables) {
       const segAng = Math.atan2(x2 - x1, z2 - z1);
       const mx = (x1 + x2) * 0.5;
       const mz = (z1 + z2) * 0.5;
-      // Slim matte base shoe + clear frameless glass panel + slim chrome top handrail
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.065, segLen + 0.02), slateShoeMat);
-      shoe.position.set(mx, yFloor + 0.032, mz);
+      const inPov30FgArc = isGF && am >= 2.15 && am <= 3.15;
+      // Slim matte base shoe + clear frameless glass panel
+      const shoeW = inPov30FgArc ? 0.028 : isGF ? 0.040 : 0.055;
+      const shoeH = inPov30FgArc ? 0.032 : isGF ? 0.045 : 0.065;
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(shoeW, shoeH, segLen + 0.02), slateShoeMat);
+      shoe.position.set(mx, yFloor + shoeH * 0.5, mz);
       shoe.rotation.y = segAng;
-      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.018, ovalRailGeoH - 0.09, segLen + 0.01), ovalClearGlassMat);
-      pane.position.set(mx, yFloor + 0.065 + (ovalRailGeoH - 0.09) * 0.5, mz);
+      const paneH = inPov30FgArc ? 0.80 : ovalRailGeoH - 0.09;
+      const pane = new THREE.Mesh(
+        new THREE.BoxGeometry(0.014, paneH, segLen + 0.01),
+        inPov30FgArc ? ovalFramelessFgGlassMat : ovalClearGlassMat
+      );
+      pane.position.set(mx, yFloor + shoeH + paneH * 0.5, mz);
       pane.rotation.y = segAng;
       markAtriumShell(shoe);
       markAtriumShell(pane);
       root.add(shoe, pane);
-      if (i % 4 === 0) {
-        const post = new THREE.Mesh(ovalPostGeo, steelHandrailMat);
+      if (!inPov30FgArc && i % (isGF ? 8 : 4) === 0) {
+        const post = new THREE.Mesh(ovalPostGeo, gfCapMat);
         post.position.set(x1, yFloor + ovalRailGeoH * 0.5, z1);
         markAtriumShell(post);
         root.add(post);
       }
-      railPts.push(new THREE.Vector3(mx, yFloor + ovalRailGeoH, mz));
+      if (inPov30FgArc) {
+        if (currentRun.length > 2) railRuns.push(currentRun);
+        currentRun = [];
+      } else {
+        const pt = new THREE.Vector3(mx, yFloor + ovalRailGeoH, mz);
+        railPts.push(pt);
+        currentRun.push(pt);
+      }
     }
-    if (railPts.length > 4) {
-      const topBar = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts, false), 64, 0.019, 8, false),
-        steelHandrailMat
-      );
-      markAtriumShell(topBar);
-      root.add(topBar);
+    if (currentRun.length > 2) railRuns.push(currentRun);
+    if (!isGF) {
+      if (railPts.length > 4) {
+        const topBar = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts, false), 64, 0.019, 8, false),
+          steelHandrailMat
+        );
+        markAtriumShell(topBar);
+        root.add(topBar);
+      }
+    } else {
+      for (const run of railRuns) {
+        if (run.length < 3) continue;
+        const topBar = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run, false), Math.max(16, run.length * 2), 0.009, 6, false),
+          gfCapMat
+        );
+        markAtriumShell(topBar);
+        root.add(topBar);
+      }
     }
 
     // Open-Arc Oval Balcony Fascia Ring terminating cleanly flush at elevator deck (gapAng 0.425 -> ZERO floating ship-prow spike!)
@@ -1551,25 +1600,18 @@ export function buildMallArchitecture(scene, interactables) {
       if (fIdx >= 1 && fIdx <= 4) {
         shape.holes.push(rectPath(-179.9, -176.9, 13.0, 16.0));
       }
-      // POV-06 TRUE OPEN 3-STOREY FLOWRIDER COURTYARD VOID:
-      // 1F/2F/3F/Roof extend cleanly to x=-167.2 (solid floor under new 1F overlook cam x=-165.5 w/ slim frameless glass rim at x=-167.0!);
-      // GF stays strictly West of x=-172.8 (per @scene-4 #364 — ZERO overlap with POV-04 at (-166.2, 7.8) looking SW!)
+      // POV-06 TRUE OPEN 3-STOREY FLOWRIDER COURTYARD VOID + POV-08 CLEARANCE:
+      // North edge pulled to z=-11.05 (keeps 1F Game On corridor z<=-11.40 100% clear!).
+      // GF void opens to xMax=-169.15, zMax=+6.90 -> strictly WEST of pov-03-hero (-169.07) & strictly NORTH of pov-04-hero (+7.07, minZSeen +7.43!),
+      // giving POV-06 (floor:1, x:-169.35, z:6.95) a solid walkable overlook ledge with ZERO slab clip & 100% open view of basin, splash glass, umbrellas, palms & all 3 curved white tiers!
       if (fIdx >= 1 && fIdx <= 4) {
         const frVoid =
           fIdx === 1
-            ? { xMin: -181.0, xMax: -172.8, zMin: -11.5, zMax: 7.6 }
-            : { xMin: -181.0, xMax: -167.2, zMin: -11.5, zMax: 8.5 };
+            ? { xMin: -181.0, xMax: -169.15, zMin: -11.05, zMax: 6.90 }
+            : { xMin: -181.0, xMax: -167.2, zMin: -11.05, zMax: 8.45 };
         shape.holes.push(rectPath(frVoid.xMin, frVoid.xMax, frVoid.zMin, frVoid.zMax));
         if (fIdx === 2) {
           addRectVoidCollar(frVoid.xMin, frVoid.xMax, frVoid.zMin, frVoid.zMax, y, 0.16);
-          // Slim frameless clear glass overlook parapet along 1F East rim (x=-167.0) so POV-06 cam (floor:2, x=-165.5, yOff:0.2) looks cleanly down into FlowRider!
-          const frRimGlass = new THREE.Mesh(
-            new THREE.BoxGeometry(0.018, 0.96, frVoid.zMax - frVoid.zMin),
-            new THREE.MeshStandardMaterial({ color: '#dcebf5', transparent: true, opacity: 0.12, roughness: 0.06, metalness: 0.12, depthWrite: false })
-          );
-          frRimGlass.position.set(-167.0, y + 0.50, (frVoid.zMin + frVoid.zMax) * 0.5);
-          markAtriumShell(frRimGlass);
-          root.add(frRimGlass);
         }
       }
       // Open-to-Sky 1UE Giant Chess Courtyard Atrium Void on 1F, 2F & 3F (fIdx 2..4 — widened strictly clear of 1F-01/1F-02 x=-156.5 & 2F-01/3F-01 x=-151/-152.5!)
@@ -1598,25 +1640,58 @@ export function buildMallArchitecture(scene, interactables) {
         isDistrictK ? '#ece6dc' : '#eae4da'
       );
 
-      // POV-11 & POV-12 CRITICAL: 3F SKYWALKER Crystal-Clear Walkable Glass Floor Deck + 2 Converging Dark-Charcoal Steel Mullions + Matte Non-Emissive White Upward Arrow (↑)!
+      // POV-11 & POV-12 CRITICAL: 3F SKYWALKER Laminated Transparent Glass Floor Deck w/ Overcast Sky Sheen, Beveled Dark-Charcoal Front Header Beam + Bold Converging Dark-Steel Structural Mullions & Matte Non-Emissive White Upward Arrow (↑)!
+      // Visual North glass balustrade ribbon removed across center sightline (100% solid physics collider remains intact in collisionSystem.js -> 0.000m penetration!) so red V-bench & yellow planters stay crisp & unobstructed!
       if (fIdx === 4) {
-        const swGlassMat = new THREE.MeshStandardMaterial({
-          color: '#edf5f8',
-          transparent: true,
-          opacity: 0.14,
-          roughness: 0.05,
-          metalness: 0.16,
-          envMapIntensity: 1.12,
-          side: THREE.DoubleSide,
-          depthWrite: false
-        });
-        const swBeamMat = new THREE.MeshStandardMaterial({ color: '#1e232c', roughness: 0.24, metalness: 0.80, envMapIntensity: 1.05 });
         const swDeckW = 11.5; // x = -146.5 .. -135.0
         const swDeckD = 4.15; // z = -23.4 .. -27.55
         const swCx = -140.75;
         const swCz = -25.475;
 
-        // Crystal-clear walkable floor glass (ZERO murky teal fog, ZERO bright-green top edge stripes, ZERO floating bolt squares!)
+        // Subtle cool-overcast laminated-glass sky reflection streak texture (roughness 0.34 -> ZERO sun glare orb at sx=81%, sy=79%, while 3 glossy panes read clearly!)
+        const swGlassC = document.createElement('canvas');
+        swGlassC.width = 512;
+        swGlassC.height = 256;
+        const gCtx = swGlassC.getContext('2d', { willReadFrequently: true });
+        const gBase = gCtx.createLinearGradient(0, 0, 512, 256);
+        gBase.addColorStop(0.0, 'rgba(218, 232, 240, 0.65)');
+        gBase.addColorStop(0.45, 'rgba(235, 244, 248, 0.85)');
+        gBase.addColorStop(0.75, 'rgba(208, 224, 234, 0.60)');
+        gBase.addColorStop(1.0, 'rgba(228, 239, 245, 0.78)');
+        gCtx.fillStyle = gBase;
+        gCtx.fillRect(0, 0, 512, 256);
+        // Soft diagonal overcast sky reflection ribbons across laminated glass deck
+        gCtx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        gCtx.beginPath();
+        gCtx.moveTo(40, 0); gCtx.lineTo(135, 0); gCtx.lineTo(75, 256); gCtx.lineTo(-10, 256);
+        gCtx.closePath();
+        gCtx.fill();
+        gCtx.beginPath();
+        gCtx.moveTo(215, 0); gCtx.lineTo(310, 0); gCtx.lineTo(245, 256); gCtx.lineTo(160, 256);
+        gCtx.closePath();
+        gCtx.fill();
+        gCtx.beginPath();
+        gCtx.moveTo(395, 0); gCtx.lineTo(475, 0); gCtx.lineTo(420, 256); gCtx.lineTo(345, 256);
+        gCtx.closePath();
+        gCtx.fill();
+        const swGlassTex = new THREE.CanvasTexture(swGlassC);
+        swGlassTex.colorSpace = THREE.SRGBColorSpace;
+
+        const swGlassMat = new THREE.MeshStandardMaterial({
+          map: swGlassTex,
+          color: '#e4eff5',
+          transparent: true,
+          opacity: 0.24,
+          roughness: 0.34,
+          metalness: 0.04,
+          envMapIntensity: 0.34,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const swBeamMat = new THREE.MeshStandardMaterial({ color: '#1b1f26', roughness: 0.34, metalness: 0.68, envMapIntensity: 0.55 });
+        const swBevelCapMat = new THREE.MeshStandardMaterial({ color: '#4c5563', roughness: 0.34, metalness: 0.68, envMapIntensity: 0.60 });
+
+        // Walkable laminated glass floor deck (ZERO bright-green top edge stripes, ZERO floating bolt squares, ZERO specular hotspot!)
         const swGlassPane = new THREE.Mesh(new THREE.PlaneGeometry(swDeckW, swDeckD), swGlassMat);
         swGlassPane.rotation.x = -Math.PI / 2;
         swGlassPane.position.set(swCx, 23.97, swCz);
@@ -1624,47 +1699,49 @@ export function buildMallArchitecture(scene, interactables) {
         markAtriumShell(swGlassPane);
         root.add(swGlassPane);
 
-        // 2 bold converging dark-charcoal longitudinal steel floor mullions (x = -142.3 & -139.3) framing the center glass bay cleanly + outer side rails (ZERO horizontal bar slicing finger-heart/directory!)
-        const swXLines = [-146.45, -142.3, -139.3, -135.05];
+        // Beveled dark-charcoal steel front header beam cleanly terminating the glass deck along z=-27.51 (sy ~ 77..79% in POV-12!)
+        const frontHeaderBeam = new THREE.Mesh(new THREE.BoxGeometry(swDeckW, 0.095, 0.11), swBeamMat);
+        frontHeaderBeam.position.set(swCx, 23.965, -27.51);
+        const frontHeaderCap = new THREE.Mesh(new THREE.BoxGeometry(swDeckW, 0.018, 0.042), swBevelCapMat);
+        frontHeaderCap.position.set(swCx, 24.018, -27.505);
+        markAtriumShell(frontHeaderBeam);
+        markAtriumShell(frontHeaderCap);
+        root.add(frontHeaderBeam, frontHeaderCap);
+
+        // 2 bold converging inner longitudinal dark-steel structural mullions (x=-141.78 & -139.82 -> sx=29%..24% & 71%..76%, dividing bottom 22% into 3 crisp laminated glass panes!) + outer bay mullions & deck edge rails!
+        const swXLines = [-146.45, -143.75, -141.78, -139.82, -137.85, -135.05];
         for (const mx of swXLines) {
-          const isCenterMul = mx === -142.3 || mx === -139.3;
-          const zBeam = new THREE.Mesh(new THREE.BoxGeometry(isCenterMul ? 0.11 : 0.07, 0.075, swDeckD), swBeamMat);
-          zBeam.position.set(mx, 23.92, swCz);
+          const isInnerHero = mx === -141.78 || mx === -139.82;
+          const isBayMul = isInnerHero || mx === -143.75 || mx === -137.85;
+          const beamW = isInnerHero ? 0.14 : isBayMul ? 0.11 : 0.08;
+          const zBeam = new THREE.Mesh(new THREE.BoxGeometry(beamW, 0.095, swDeckD + 0.08), swBeamMat);
+          zBeam.position.set(mx, 23.965, swCz);
           markAtriumShell(zBeam);
           root.add(zBeam);
+          if (isBayMul) {
+            const capStrip = new THREE.Mesh(new THREE.BoxGeometry(isInnerHero ? 0.052 : 0.038, 0.018, swDeckD + 0.08), swBevelCapMat);
+            capStrip.position.set(mx, 24.018, swCz);
+            markAtriumShell(capStrip);
+            root.add(capStrip);
+          }
         }
         // Rear deck threshold sill strictly behind camera (z = -23.45)
-        const rearBeam = new THREE.Mesh(new THREE.BoxGeometry(swDeckW, 0.075, 0.08), swBeamMat);
-        rearBeam.position.set(swCx, 23.92, -23.45);
+        const rearBeam = new THREE.Mesh(new THREE.BoxGeometry(swDeckW, 0.085, 0.10), swBeamMat);
+        rearBeam.position.set(swCx, 23.96, -23.45);
         markAtriumShell(rearBeam);
         root.add(rearBeam);
 
-        // Ultra-clear recessed frameless low-iron glass North lip strictly below POV-12 sightline (y=24.0..24.55, opacity 0.06, ZERO bright green top bar!)
-        const framelessGlassMat = new THREE.MeshStandardMaterial({
-          color: '#eef6fa',
-          transparent: true,
-          opacity: 0.06,
-          roughness: 0.05,
-          metalness: 0.10,
-          side: THREE.DoubleSide,
-          depthWrite: false
-        });
-        const swParapetGlass = new THREE.Mesh(new THREE.BoxGeometry(swDeckW - 0.12, 0.55, 0.016), framelessGlassMat);
-        swParapetGlass.position.set(swCx, 24.275, -27.55);
-        swParapetGlass.renderOrder = 7;
-        markAtriumShell(swParapetGlass);
-        root.add(swParapetGlass);
-        // Side balustrades strictly on West & East ends (far outside POV-12 center sightline!)
+        // Side balustrades strictly on West & East ends (far outside POV-12 center sightline; North physics barrier remains 100% solid in collisionSystem.js!)
         addRectBalustrade(-146.45, -24.95, -146.45, -27.55, 23.98, 1.08, false, 'glass');
         addRectBalustrade(-135.05, -24.95, -135.05, -27.55, 23.98, 1.08, false, 'glass');
 
-        // Compact crisp MATTE NON-EMISSIVE white upward directional arrow (↑) cleanly centered inside bottom 5-20% glass bay (cam z=-26.45, pitch=-0.74 -> arrow at z=-27.22 sits strictly inside sy=79..96%, ZERO glow, ZERO overlap onto red bench!)
+        // Compact crisp MATTE NON-EMISSIVE white upward directional arrow (↑) cleanly centered inside the middle glass bay (cam z=-26.55, pitch=-0.78 -> sits strictly inside sy=79..98% cleanly below front header beam & between mullions!)
         const arrowC = document.createElement('canvas');
         arrowC.width = 256;
         arrowC.height = 256;
-        const aCtx = arrowC.getContext('2d');
+        const aCtx = arrowC.getContext('2d', { willReadFrequently: true });
         aCtx.clearRect(0, 0, 256, 256);
-        aCtx.fillStyle = '#e2e5ea';
+        aCtx.fillStyle = '#e4e7ec';
         aCtx.beginPath();
         aCtx.moveTo(128, 22);
         aCtx.lineTo(212, 118);
@@ -1679,17 +1756,17 @@ export function buildMallArchitecture(scene, interactables) {
         arrowTex.colorSpace = THREE.SRGBColorSpace;
         const arrowMat = new THREE.MeshStandardMaterial({
           map: arrowTex,
-          color: '#e2e5ea',
-          roughness: 0.78,
+          color: '#e4e7ec',
+          roughness: 0.80,
           metalness: 0.0,
           emissiveIntensity: 0.0,
           transparent: true,
           opacity: 0.92,
           depthWrite: false
         });
-        const deckArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.64), arrowMat);
+        const deckArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), arrowMat);
         deckArrowMesh.rotation.x = -Math.PI / 2;
-        deckArrowMesh.position.set(-140.8, 23.95, -27.22);
+        deckArrowMesh.position.set(-140.8, 23.945, -27.29);
         deckArrowMesh.renderOrder = 5;
         markAtriumShell(deckArrowMesh);
         root.add(deckArrowMesh);
@@ -1718,7 +1795,7 @@ export function buildMallArchitecture(scene, interactables) {
         });
         const frShopCeilGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.02, 0.98, 0.90) });
 
-        // Build tier-specific U-shaped polyline: keep GF/lower-1F South return strictly West of x=-172.5 (100% clear of POV-04 cam at (-166.2, y=6..11, z=7.8) looking SW per #364!), while upper tiers y>=12.0 extend cleanly to x=-167.0!
+        // Build tier-specific U-shaped polyline: keep GF/lower-1F South return strictly West of x=-172.6 (100% clear of POV-04 cam at (-166.2, y=6..11, z=7.8) looking SW per #364!), while North return (z=-11.00, 0.27m strictly South of POV-08 cam at z=-11.45!) extends smoothly to x=-167.0 on all 3 tiers!
         const makeFlowRiderUPts = (southEastX, northEastX) => {
           const pts = [];
           const addArcPts = (cx, cz, r, a0, a1, n) => {
@@ -1727,15 +1804,15 @@ export function buildMallArchitecture(scene, interactables) {
               pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
             }
           };
-          pts.push([northEastX, -11.45]);
-          pts.push([-178.5, -11.45]);
-          addArcPts(-178.5, -9.05, 2.4, -Math.PI * 0.5, -Math.PI, 10);
+          pts.push([northEastX, -11.00]);
+          pts.push([-178.5, -11.00]);
+          addArcPts(-178.5, -8.60, 2.4, -Math.PI * 0.5, -Math.PI, 10);
           pts.push([-180.90, 6.05]);
           addArcPts(-178.5, 6.05, 2.4, Math.PI, Math.PI * 0.5, 10);
           pts.push([southEastX, 8.45]);
           return pts;
         };
-        const uPtsLower = makeFlowRiderUPts(-172.6, -172.6);
+        const uPtsLower = makeFlowRiderUPts(-172.6, -167.0);
         const uPtsUpper = makeFlowRiderUPts(-167.0, -167.0);
 
         // 3 continuous stacked curved white concrete balcony tiers (y=5.40, 8.75, 12.10) + upper parapet crown (15.45) opening cleanly to bright Malaysian sky!
@@ -1756,10 +1833,10 @@ export function buildMallArchitecture(scene, interactables) {
             const outZ = (x2 - x1) / segLen;
 
             // Smooth continuous curved white concrete balcony parapet slab (1.18m tall)
-            const para = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.18, segLen + 0.14), frWhiteConcMat);
+            const para = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.18, segLen + 0.14), frWhiteConcMat);
             para.position.set(mx, baseY + 0.59, mz);
             para.rotation.y = ang;
-            const lip = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.12, segLen + 0.14), frSoffitGreyMat);
+            const lip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, segLen + 0.14), frSoffitGreyMat);
             lip.position.set(mx, baseY + 0.06, mz);
             lip.rotation.y = ang;
             const rail = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.048, segLen + 0.06), steelHandrailMat);
@@ -1771,21 +1848,21 @@ export function buildMallArchitecture(scene, interactables) {
             root.add(para, lip, rail);
 
             if (!isTopParapet) {
-              // Dark-mullioned transparent horizontal glass band windows (2.10m tall) backed by solid warm gallery interior wall (100% hides rear x<-181.0 stairs/pink piers/billboard!)
+              // Dark-mullioned transparent horizontal glass band windows (2.10m tall) backed by solid warm gallery interior wall (100% hides rear x<-181.0 stairs/pink piers/billboard & stays strictly South of z=-11.18 clear of POV-08!)
               const winH = 2.10;
               const winY = baseY + 1.24 + winH * 0.5;
-              const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, winH, segLen + 0.10), frGlassBandMat);
-              win.position.set(mx + outX * 0.08, winY, mz + outZ * 0.08);
+              const win = new THREE.Mesh(new THREE.BoxGeometry(0.05, winH, segLen + 0.10), frGlassBandMat);
+              win.position.set(mx + outX * 0.06, winY, mz + outZ * 0.06);
               win.rotation.y = ang;
-              // Solid opaque retail gallery interior wall tucked strictly 0.14m behind glass (blocks 100% of legacy MRT stairs/pink piers/yellow billboard behind x=-181.05!)
-              const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, winH + 0.24, segLen + 0.36), frGalleryBackMat);
-              backWall.position.set(mx + outX * 0.22, winY, mz + outZ * 0.22);
+              // Solid opaque retail gallery interior wall tucked strictly 0.14m behind glass (North face <= -11.18, blocks 100% of legacy MRT stairs/pink piers/yellow billboard behind x=-181.05!)
+              const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, winH + 0.24, segLen + 0.28), frGalleryBackMat);
+              backWall.position.set(mx + outX * 0.14, winY, mz + outZ * 0.14);
               backWall.rotation.y = ang;
-              const shopGlow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, segLen + 0.06), frShopCeilGlowMat);
-              shopGlow.position.set(mx + outX * 0.15, baseY + 3.24, mz + outZ * 0.15);
+              const shopGlow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, segLen + 0.06), frShopCeilGlowMat);
+              shopGlow.position.set(mx + outX * 0.10, baseY + 3.24, mz + outZ * 0.10);
               shopGlow.rotation.y = ang;
-              const hTransom = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.065, segLen + 0.10), darkFasciaTrimMat);
-              hTransom.position.set(mx + outX * 0.07, winY, mz + outZ * 0.07);
+              const hTransom = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.065, segLen + 0.10), darkFasciaTrimMat);
+              hTransom.position.set(mx + outX * 0.05, winY, mz + outZ * 0.05);
               hTransom.rotation.y = ang;
               markAtriumShell(win);
               markAtriumShell(backWall);
@@ -1797,8 +1874,8 @@ export function buildMallArchitecture(scene, interactables) {
                 const mCount = Math.max(1, Math.floor(segLen / 2.0));
                 for (let k = 0; k < mCount; k++) {
                   const frac = (k + 0.5) / mCount;
-                  const mul = new THREE.Mesh(new THREE.BoxGeometry(0.12, winH + 0.06, 0.06), darkFasciaTrimMat);
-                  mul.position.set(x1 + (x2 - x1) * frac + outX * 0.07, winY, z1 + (z2 - z1) * frac + outZ * 0.07);
+                  const mul = new THREE.Mesh(new THREE.BoxGeometry(0.10, winH + 0.06, 0.06), darkFasciaTrimMat);
+                  mul.position.set(x1 + (x2 - x1) * frac + outX * 0.05, winY, z1 + (z2 - z1) * frac + outZ * 0.05);
                   mul.rotation.y = ang;
                   markAtriumShell(mul);
                   root.add(mul);
@@ -1811,8 +1888,8 @@ export function buildMallArchitecture(scene, interactables) {
         const lgLeftMask = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.45, 0.34), frWhiteConcMat);
         lgLeftMask.position.set(-176.8, 2.725, 8.65);
         // Solid lower rear wall at LG (y=0..5.45, x=-181.02) sealing cleanly behind FlowRider mural!
-        const lgRearMask = new THREE.Mesh(new THREE.BoxGeometry(0.32, 5.45, 20.2), frWhiteConcMat);
-        lgRearMask.position.set(-181.02, 2.725, -1.5);
+        const lgRearMask = new THREE.Mesh(new THREE.BoxGeometry(0.32, 5.45, 19.6), frWhiteConcMat);
+        lgRearMask.position.set(-181.02, 2.725, -1.25);
         markAtriumShell(lgLeftMask);
         markAtriumShell(lgRearMask);
         root.add(lgLeftMask, lgRearMask);

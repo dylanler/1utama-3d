@@ -248,61 +248,52 @@ function buildLetterShape(THREE, ch) {
 // ============================================================================
 
 function createWarmChampagneMarbleTexture(THREE) {
-  // Rich polished warm golden-beige champagne travertine marble (sits cleanly at y=6.015:
-  // above legacy red line y=6.008..6.010 and strictly below real-time Reflector y=6.022 ->
-  // calibrated warm value ensures razor-sharp upside-down URBAN REVIVO & green-wall reflections!)
+  // Subtle refined warm golden-beige champagne travertine marble glaze (low tile contrast ->
+  // lets real-time planar Reflector at y=6.022 shine cleanly without checkerboard clutter!)
   return makeCanvasTex(
     THREE,
     512,
     512,
     (g, W, H) => {
-      g.fillStyle = '#cfba97';
+      g.fillStyle = '#dec9a6';
       g.fillRect(0, 0, W, H);
 
       const grid = 4;
       const cell = W / grid;
-      const tones = ['#d7c3a1', '#cbb48e', '#d3be9b', '#c8b08a', '#d8c5a4', '#ceb893'];
+      const tones = ['#e2cea9', '#dac5a0', '#dfcaa5', '#d8c29c'];
       for (let r = 0; r < grid; r++) {
         for (let c = 0; c < grid; c++) {
           const x = c * cell;
           const y = r * cell;
-          const t1 = tones[(r * 5 + c * 3) % tones.length];
-          const t2 = tones[(r * 3 + c * 7 + 2) % tones.length];
+          const t1 = tones[(r * 3 + c) % tones.length];
+          const t2 = tones[(r + c * 3 + 1) % tones.length];
           const tg = g.createLinearGradient(x, y, x + cell, y + cell);
           tg.addColorStop(0, t1);
           tg.addColorStop(1, t2);
           g.fillStyle = tg;
           g.fillRect(x, y, cell, cell);
 
-          // Delicate natural warm golden-taupe travertine veining per tile
           g.save();
           g.beginPath();
           g.rect(x, y, cell, cell);
           g.clip();
           const seed = (r * 13 + c * 29) % 11;
-          for (let v = 0; v < 3; v++) {
-            g.strokeStyle = v === 0 ? 'rgba(154, 124, 84, 0.28)' : 'rgba(244, 232, 210, 0.28)';
-            g.lineWidth = v === 0 ? 2.4 : 1.4;
+          for (let v = 0; v < 2; v++) {
+            g.strokeStyle = v === 0 ? 'rgba(176, 148, 108, 0.16)' : 'rgba(255, 246, 228, 0.18)';
+            g.lineWidth = 1.8;
             g.beginPath();
-            const vy = y + ((seed * 19 + v * 37) % Math.floor(cell));
+            const vy = y + ((seed * 19 + v * 41) % Math.floor(cell));
             g.moveTo(x - 6, vy);
-            g.bezierCurveTo(
-              x + cell * 0.32,
-              vy + (v % 2 === 0 ? 12 : -10),
-              x + cell * 0.68,
-              vy + (v % 2 === 0 ? -9 : 14),
-              x + cell + 6,
-              vy + 4
-            );
+            g.bezierCurveTo(x + cell * 0.35, vy + 9, x + cell * 0.70, vy - 8, x + cell + 6, vy + 3);
             g.stroke();
           }
           g.restore();
         }
       }
 
-      // Crisp warm hairline tile grout seams
-      g.strokeStyle = 'rgba(146, 124, 92, 0.48)';
-      g.lineWidth = 1.6;
+      // Ultra-delicate warm champagne grout hairlines
+      g.strokeStyle = 'rgba(164, 142, 110, 0.28)';
+      g.lineWidth = 1.2;
       for (let i = 0; i <= grid; i++) {
         const p = i * cell;
         g.beginPath();
@@ -313,11 +304,11 @@ function createWarmChampagneMarbleTexture(THREE) {
         g.stroke();
       }
     },
-    { repeatX: 7.5, repeatY: 2.0 }
+    { repeatX: 6.5, repeatY: 1.8 }
   );
 }
 
-// Helper: Soft Gaussian-blended studio photographic shadow/highlight pass (graceful fallback if filter unsupported)
+// Helper: Soft Gaussian-blended studio photographic shadow/highlight pass
 function withSoftBlur(g, px, fn) {
   g.save();
   if ('filter' in g) g.filter = `blur(${px}px)`;
@@ -325,97 +316,190 @@ function withSoftBlur(g, px, fn) {
   g.restore();
 }
 
-// Helper: Photorealistic Luxury Fashion-Editorial Eye (soft orbital chiaroscuro, sclera, radial iris, catchlight, tapered lash)
+function createCorridorMirrorReflectionTexture(THREE) {
+  // Exact optical grazing mirror-gloss reflection boost layer (sits at y=6.025, renderOrder=3, depthWrite=false)
+  // PlaneGeometry(xSpan=25.0, zSpan=6.08) rotated -PI/2 around X:
+  //   Canvas x=0 -> world xEnd (-108.5, Urban Revivo) | Canvas x=W -> world xStart (-83.5, behind cam)
+  //   Canvas y=0 -> world zR (14.30, right hoarding)  | Canvas y=H -> world zL (20.38, left Sephora)
+  return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
+    g.clearRect(0, 0, W, H);
+    const x2u = (wx) => ((wx - -108.5) / 25.0) * W;
+    const z2v = (wz) => ((wz - 14.30) / 6.08) * H;
+
+    // 1. Luminous botanical-green URBAN REVIVO reflection stretching from terminus (-108.5) forward to -93.8!
+    withSoftBlur(g, 14, () => {
+      const gx0 = x2u(-108.5);
+      const gx1 = x2u(-93.8);
+      const gy0 = z2v(15.45);
+      const gy1 = z2v(18.05);
+      const greenRefl = g.createLinearGradient(gx0, 0, gx1, 0);
+      greenRefl.addColorStop(0.0, 'rgba(134, 214, 48, 0.56)');
+      greenRefl.addColorStop(0.55, 'rgba(138, 216, 56, 0.34)');
+      greenRefl.addColorStop(1.0, 'rgba(138, 216, 56, 0.0)');
+      g.fillStyle = greenRefl;
+      g.fillRect(gx0, gy0, gx1 - gx0, gy1 - gy0);
+    });
+
+    // 2. Warm sunlit left Urban Revivo portal reflection (z = 18.0..20.1)
+    withSoftBlur(g, 12, () => {
+      const wx0 = x2u(-108.5);
+      const wx1 = x2u(-95.5);
+      const wy0 = z2v(18.0);
+      const wy1 = z2v(20.1);
+      const warmRefl = g.createLinearGradient(wx0, 0, wx1, 0);
+      warmRefl.addColorStop(0.0, 'rgba(255, 240, 206, 0.48)');
+      warmRefl.addColorStop(1.0, 'rgba(255, 240, 206, 0.0)');
+      g.fillStyle = warmRefl;
+      g.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
+    });
+
+    // 3. Dark matte fascia reflection band + CRISP UPSIDE-DOWN "URBAN REVIVO" glowing white reflection!
+    // Exact mirror ray intersection: cam (-86, 7.68, 17.6) -> UR fascia (-108.5, 10.24, 17.34) => x_refl = -92.35!
+    const fxMid = x2u(-92.35);
+    const fzMid = z2v(17.53);
+    withSoftBlur(g, 5, () => {
+      g.fillStyle = 'rgba(24, 22, 26, 0.38)';
+      g.fillRect(x2u(-93.15), z2v(16.65), x2u(-91.75) - x2u(-93.15), z2v(18.40) - z2v(16.65));
+    });
+    // Render upside-down URBAN REVIVO reading LEFT-TO-RIGHT (world +Z -> -Z = Canvas +Y -> -Y)
+    // and inverted top-to-bottom (letter top toward +X = Canvas +X, letter bottom toward -X = Canvas -X)!
+    // Standard Canvas2D text runs along +X with ascenders along -Y.
+    // Rotating by -PI/2 maps text +X to Canvas -Y (world -Z = screen-RIGHT!) and text -Y (ascenders) to Canvas -X.
+    // Scaling Y by -1 flips ascenders to Canvas +X (world +X = TOWARD camera = UPSIDE-DOWN reflection!).
+    g.save();
+    g.translate(fxMid, fzMid);
+    g.rotate(-Math.PI * 0.5);
+    g.scale(0.76, -1.35);
+    withSoftBlur(g, 1.2, () => {
+      g.fillStyle = 'rgba(255, 253, 248, 0.78)';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '800 18px "Montserrat", "Inter", Arial, sans-serif';
+      g.fillText('URBAN REVIVO', 0, 0);
+    });
+    g.restore();
+
+    // 4. Right-wall warm jewellery vitrines & pastel blush-pink bridal hoarding floor reflections (z = 14.30..16.25)
+    withSoftBlur(g, 14, () => {
+      // Warm amber jewellery vitrines reflection (-108.0..-97.6)
+      const jx0 = x2u(-108.2);
+      const jx1 = x2u(-97.5);
+      const jGrad = g.createLinearGradient(0, z2v(14.30), 0, z2v(16.10));
+      jGrad.addColorStop(0.0, 'rgba(255, 224, 162, 0.52)');
+      jGrad.addColorStop(0.55, 'rgba(255, 220, 156, 0.24)');
+      jGrad.addColorStop(1.0, 'rgba(255, 220, 156, 0.0)');
+      g.fillStyle = jGrad;
+      g.fillRect(jx0, z2v(14.30), jx1 - jx0, z2v(16.10) - z2v(14.30));
+
+      // Blush-pink hoarding reflection (-97.6..-92.2)
+      const px0 = x2u(-97.6);
+      const px1 = x2u(-92.2);
+      const pGrad = g.createLinearGradient(0, z2v(14.30), 0, z2v(16.20));
+      pGrad.addColorStop(0.0, 'rgba(232, 178, 198, 0.44)');
+      pGrad.addColorStop(0.6, 'rgba(232, 178, 198, 0.18)');
+      pGrad.addColorStop(1.0, 'rgba(232, 178, 198, 0.0)');
+      g.fillStyle = pGrad;
+      g.fillRect(px0, z2v(14.30), px1 - px0, z2v(16.20) - z2v(14.30));
+
+      // Dark tuxedo & burgundy reflection near foreground-right (-92.2..-86.2)
+      const tx0 = x2u(-92.2);
+      const tx1 = x2u(-86.2);
+      const tGrad = g.createLinearGradient(0, z2v(14.30), 0, z2v(15.70));
+      tGrad.addColorStop(0.0, 'rgba(64, 34, 48, 0.34)');
+      tGrad.addColorStop(0.55, 'rgba(92, 54, 68, 0.14)');
+      tGrad.addColorStop(1.0, 'rgba(92, 54, 68, 0.0)');
+      g.fillStyle = tGrad;
+      g.fillRect(tx0, z2v(14.30), tx1 - tx0, z2v(15.70) - z2v(14.30));
+    });
+
+    // 5. Left-wall Sephora B&W striped pilaster & glowing Dr.Jart+ reflection along z = 18.8..20.38!
+    withSoftBlur(g, 10, () => {
+      // Dark/white Sephora stripes reflection near & far pilasters
+      const sGrad = g.createLinearGradient(0, z2v(20.38), 0, z2v(18.65));
+      sGrad.addColorStop(0.0, 'rgba(24, 26, 32, 0.46)');
+      sGrad.addColorStop(0.55, 'rgba(24, 26, 32, 0.16)');
+      sGrad.addColorStop(1.0, 'rgba(24, 26, 32, 0.0)');
+      g.fillStyle = sGrad;
+      g.fillRect(x2u(-96.8), z2v(18.65), x2u(-93.5) - x2u(-96.8), z2v(20.38) - z2v(18.65));
+      g.fillRect(x2u(-89.4), z2v(18.65), x2u(-85.5) - x2u(-89.4), z2v(20.38) - z2v(18.65));
+
+      // Soft glowing Dr.Jart+ pastel cyan/white doorway spill onto floor (-93.6..-89.3)
+      const dGrad = g.createLinearGradient(0, z2v(20.38), 0, z2v(18.40));
+      dGrad.addColorStop(0.0, 'rgba(205, 242, 250, 0.42)');
+      dGrad.addColorStop(0.55, 'rgba(225, 244, 246, 0.16)');
+      dGrad.addColorStop(1.0, 'rgba(225, 244, 246, 0.0)');
+      g.fillStyle = dGrad;
+      g.fillRect(x2u(-93.7), z2v(18.40), x2u(-89.3) - x2u(-93.7), z2v(20.38) - z2v(18.40));
+    });
+
+    // 6. Soft glowing overhead rectangular ceiling troffer reflection pools down the center marble!
+    withSoftBlur(g, 14, () => {
+      // Reflected positions of troffers (-91.4, -96.4, -101.4, -105.8) at y=10.80 (t = 1.656 / (1.656 + 4.776) = 0.2575)
+      for (const tx of [-91.4, -96.4, -101.4, -105.8]) {
+        const rx = -86.0 + (tx - -86.0) * 0.2575;
+        const cx = x2u(rx);
+        const cy = z2v(17.42);
+        const rg = g.createRadialGradient(cx, cy, 4, cx, cy, 44);
+        rg.addColorStop(0.0, 'rgba(255, 250, 236, 0.42)');
+        rg.addColorStop(0.6, 'rgba(255, 248, 230, 0.16)');
+        rg.addColorStop(1.0, 'rgba(255, 248, 230, 0.0)');
+        g.fillStyle = rg;
+        g.beginPath();
+        g.ellipse(cx, cy, 18, 52, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    });
+  });
+}
+
+// Helper: Ultra-Subtle Soft-Focus Photographic Editorial Eye (NATURAL human proportions, ZERO cartoon outlines!)
 function drawEditorialEye(g, cx, cy, rx, ry, isMale) {
   g.save();
-  // Soft blurred upper & lower orbital socket shadow
-  withSoftBlur(g, 3.5, () => {
-    g.fillStyle = 'rgba(116, 74, 58, 0.34)';
+  // Soft atmospheric orbital socket shading (creates photographic depth without hard lines!)
+  withSoftBlur(g, 3.2, () => {
+    g.fillStyle = 'rgba(104, 68, 56, 0.34)';
     g.beginPath();
-    g.ellipse(cx, cy - ry * 0.75, rx * 1.45, ry * 1.25, 0, 0, Math.PI * 2);
+    g.ellipse(cx, cy - ry * 0.55, rx * 1.55, ry * 1.55, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = 'rgba(128, 86, 70, 0.18)';
+    g.fillStyle = 'rgba(122, 82, 68, 0.16)';
     g.beginPath();
-    g.ellipse(cx, cy + ry * 1.05, rx * 1.15, ry * 0.65, 0, 0, Math.PI * 2);
+    g.ellipse(cx, cy + ry * 1.15, rx * 1.15, ry * 0.85, 0, 0, Math.PI * 2);
     g.fill();
   });
 
-  // Soft ivory-warm almond sclera (never stark cartoon white)
-  const scleraGrad = g.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
-  scleraGrad.addColorStop(0, '#ddd6d0');
-  scleraGrad.addColorStop(0.5, '#f0ebe7');
-  scleraGrad.addColorStop(1, '#d9cfc9');
-  g.fillStyle = scleraGrad;
+  // Soft muted warm-ivory eye opening (ZERO stark white cartoon almond!)
+  withSoftBlur(g, 0.8, () => {
+    g.fillStyle = 'rgba(226, 214, 206, 0.88)';
+    g.beginPath();
+    g.ellipse(cx, cy, rx * 0.96, ry * 0.92, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Soft smoky dark-espresso iris (blended organically into upper lid shadow)
+    const irisR = ry * 1.12;
+    g.fillStyle = '#241713';
+    g.beginPath();
+    g.arc(cx, cy - ry * 0.08, irisR, 0, Math.PI * 2);
+    g.fill();
+
+    // Subtle soft warm upper-lash shadow smudge (NO thick black cartoon stroke!)
+    g.fillStyle = isMale ? 'rgba(34, 22, 18, 0.68)' : 'rgba(26, 16, 16, 0.78)';
+    g.beginPath();
+    g.ellipse(cx + rx * 0.06, cy - ry * 0.65, rx * 1.05, ry * 0.42, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+
+  // Delicate pinpoint studio catchlight
+  g.fillStyle = 'rgba(255, 248, 244, 0.76)';
   g.beginPath();
-  g.moveTo(cx - rx, cy + ry * 0.12);
-  g.bezierCurveTo(cx - rx * 0.45, cy - ry * 1.12, cx + rx * 0.48, cy - ry * 1.10, cx + rx, cy + ry * 0.04);
-  g.bezierCurveTo(cx + rx * 0.42, cy + ry * 0.96, cx - rx * 0.42, cy + ry * 0.98, cx - rx, cy + ry * 0.12);
-  g.closePath();
+  g.arc(cx - rx * 0.14, cy - ry * 0.18, Math.max(0.9, ry * 0.28), 0, Math.PI * 2);
   g.fill();
-
-  // Clip iris & upper-lid shadow inside eye aperture
-  g.save();
-  g.clip();
-  const irisR = ry * 1.06;
-  const irisGrad = g.createRadialGradient(cx - irisR * 0.22, cy - irisR * 0.12, irisR * 0.08, cx, cy, irisR);
-  irisGrad.addColorStop(0.0, '#624032');
-  irisGrad.addColorStop(0.42, '#342018');
-  irisGrad.addColorStop(0.84, '#1b100d');
-  irisGrad.addColorStop(1.0, '#100907');
-  g.fillStyle = irisGrad;
-  g.beginPath();
-  g.arc(cx, cy - ry * 0.05, irisR, 0, Math.PI * 2);
-  g.fill();
-
-  // Deep pupil & dual studio softbox catchlights
-  g.fillStyle = '#090605';
-  g.beginPath();
-  g.arc(cx, cy - ry * 0.05, irisR * 0.45, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = 'rgba(255, 252, 248, 0.94)';
-  g.beginPath();
-  g.arc(cx - irisR * 0.34, cy - irisR * 0.34, Math.max(1.5, irisR * 0.24), 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = 'rgba(255, 248, 244, 0.45)';
-  g.beginPath();
-  g.arc(cx + irisR * 0.28, cy + irisR * 0.26, Math.max(0.9, irisR * 0.11), 0, Math.PI * 2);
-  g.fill();
-
-  // Natural upper lash cast shadow across top of eye
-  g.fillStyle = 'rgba(32, 18, 14, 0.36)';
-  g.fillRect(cx - rx * 1.1, cy - ry * 1.25, rx * 2.2, ry * 0.72);
-  g.restore();
-
-  // Tapered natural lash line & soft double-eyelid crease
-  g.strokeStyle = isMale ? 'rgba(30, 19, 16, 0.88)' : 'rgba(22, 14, 14, 0.94)';
-  g.lineWidth = isMale ? 2.4 : 3.0;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(cx - rx * 1.02, cy + ry * 0.14);
-  g.bezierCurveTo(cx - rx * 0.42, cy - ry * 1.18, cx + rx * 0.46, cy - ry * 1.14, cx + rx * 1.12, cy + ry * 0.02);
-  g.stroke();
-
-  // Subtle wing shadow & double eyelid fold
-  g.strokeStyle = 'rgba(116, 74, 58, 0.50)';
-  g.lineWidth = 1.4;
-  g.beginPath();
-  g.moveTo(cx - rx * 0.86, cy - ry * 0.88);
-  g.quadraticCurveTo(cx, cy - ry * 1.78, cx + rx * 0.92, cy - ry * 0.78);
-  g.stroke();
-
-  g.strokeStyle = 'rgba(136, 92, 76, 0.34)';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.moveTo(cx - rx * 0.70, cy + ry * 0.68);
-  g.quadraticCurveTo(cx, cy + ry * 1.06, cx + rx * 0.75, cy + ry * 0.60);
-  g.stroke();
   g.restore();
 }
 
 function createBridalHoardingTexture(THREE) {
-  // Ultra-crisp 1536x768 luxury fashion-editorial wedding jewelry hoarding ("LOVE & CO."):
-  // Aspect-compensated slightly wider anatomical proportions (1.22x) so oblique POV-14 view reads
-  // with 100% realistic human editorial beauty, soft Gaussian studio chiaroscuro, satin bridal veil & tailored tuxedo!
+  // Ultra-crisp 1536x768 SOFT-FOCUS PHOTOGRAPHIC luxury wedding jewelry hoarding ("LOVE & CO."):
+  // Zero cartoon outlines, natural small photographic eyes, natural collar-hugging neck proportions,
+  // soft Gaussian editorial chiaroscuro, luminous translucent bridal tulle veil, draped satin tuxedo folds & print grain!
   return makeCanvasTex(THREE, 1536, 768, (g, W, H) => {
     const splitX = Math.round(W * 0.545); // 837px blush-pink | 699px pearl-studio portrait
 
@@ -434,14 +518,12 @@ function createBridalHoardingTexture(THREE) {
     g.fillStyle = sheen;
     g.fillRect(0, 0, splitX, H);
 
-    // Subtle soft reflection haze at far-left edge (matches glossy hoarding in turn_456_06381s.jpg)
     const glare = g.createLinearGradient(0, 0, 175, 0);
     glare.addColorStop(0, 'rgba(255, 248, 252, 0.30)');
     glare.addColorStop(1, 'rgba(255, 248, 252, 0)');
     g.fillStyle = glare;
     g.fillRect(0, 0, 175, H);
 
-    // Refined editorial script header "Love & Co."
     g.save();
     g.fillStyle = '#924862';
     g.textAlign = 'center';
@@ -455,7 +537,7 @@ function createBridalHoardingTexture(THREE) {
     g.fillRect(splitX * 0.54 - 126, 316, 252, 2);
     g.restore();
 
-    // Sparkling Rose-Gold Geometric Glass Ring Terrarium & Bridal Gift Box
+    // Rose-Gold Geometric Glass Ring Terrarium
     g.save();
     const gx = splitX * 0.54;
     const gy = 510;
@@ -528,159 +610,164 @@ function createBridalHoardingTexture(THREE) {
     g.textAlign = 'center';
     g.fillText('LOT G • OLD WING • BRIDAL GALLERY', splitX * 0.54, 646);
 
-    // --- RIGHT HALF: Calibrated Pearl-Platinum Studio Photography Backdrop (strictly <= 0.86 albedo -> 0 bloom!) ---
+    // --- RIGHT HALF: Soft High-Key Photographic Pearl-Platinum Studio Backdrop ---
     const studioGrad = g.createLinearGradient(splitX, 0, W, H);
-    studioGrad.addColorStop(0.0, '#e3dfe7');
-    studioGrad.addColorStop(0.45, '#d9d4df');
-    studioGrad.addColorStop(1.0, '#cac3d3');
+    studioGrad.addColorStop(0.0, '#e6e2ea');
+    studioGrad.addColorStop(0.50, '#dcd7e2');
+    studioGrad.addColorStop(1.0, '#ccc5d4');
     g.fillStyle = studioGrad;
     g.fillRect(splitX, 0, W - splitX, H);
 
-    // Studio key-light softbox falloff (warm-ivory key upper-left, soft cool vignette right)
-    const softbox = g.createRadialGradient(splitX + 240, 180, 40, splitX + 280, 260, 470);
-    softbox.addColorStop(0, 'rgba(250, 246, 248, 0.55)');
-    softbox.addColorStop(1, 'rgba(182, 174, 194, 0.14)');
+    const softbox = g.createRadialGradient(splitX + 250, 175, 40, splitX + 290, 260, 460);
+    softbox.addColorStop(0, 'rgba(252, 248, 250, 0.52)');
+    softbox.addColorStop(1, 'rgba(182, 174, 194, 0.16)');
     g.fillStyle = softbox;
     g.fillRect(splitX, 0, W - splitX, H);
 
-    g.fillStyle = 'rgba(136, 114, 126, 0.30)';
+    g.fillStyle = 'rgba(136, 114, 126, 0.28)';
     g.fillRect(splitX - 1.5, 0, 3, H);
 
-    // Editorial campaign badge ("LOVE ALL OVER AGAIN")
     g.save();
     g.textAlign = 'left';
     g.fillStyle = '#186a6c';
-    g.font = '800 25px "Inter", Arial, sans-serif';
-    g.fillText('LOVE', splitX + 42, 82);
+    g.font = '800 24px "Inter", Arial, sans-serif';
+    g.fillText('LOVE', splitX + 40, 78);
     g.fillStyle = '#b44260';
-    g.font = '700 18px "Inter", Arial, sans-serif';
-    g.fillText('ALL OVER AGAIN', splitX + 122, 82);
+    g.font = '700 17px "Inter", Arial, sans-serif';
+    g.fillText('ALL OVER AGAIN', splitX + 116, 78);
     g.restore();
 
     // ========================================================================
-    // BRIDE (Graceful 3/4 High-Fashion Studio Portrait w/ Translucent Silk Veil & Chiaroscuro!)
+    // BRIDE — Soft-Focus Editorial Fashion Portrait (Airy Tulle Veil, Natural Features, ZERO Cartoon Lines!)
     // ========================================================================
-    const bx = splitX + 196;
-    const by = 272;
+    const bx = splitX + 194;
+    const by = 286;
 
-    // Soft photographic depth shadow on studio backdrop behind bride
-    withSoftBlur(g, 18, () => {
-      g.fillStyle = 'rgba(128, 112, 134, 0.32)';
+    withSoftBlur(g, 22, () => {
+      g.fillStyle = 'rgba(128, 114, 134, 0.28)';
       g.beginPath();
-      g.ellipse(bx + 26, by + 160, 125, 250, 0.04, 0, Math.PI * 2);
+      g.ellipse(bx + 22, by + 165, 132, 260, 0.03, 0, Math.PI * 2);
       g.fill();
     });
 
-    // Translucent layered ivory-silk bridal tulle veil cascading gracefully behind shoulders!
-    withSoftBlur(g, 5, () => {
-      const veilGrad = g.createLinearGradient(bx - 125, by - 40, bx + 48, by + 390);
-      veilGrad.addColorStop(0.0, 'rgba(252, 248, 252, 0.52)');
-      veilGrad.addColorStop(0.55, 'rgba(244, 238, 248, 0.34)');
+    // Airy layered translucent ivory silk bridal veil cascading gracefully behind shoulders & arms
+    withSoftBlur(g, 7, () => {
+      const veilGrad = g.createLinearGradient(bx - 135, by - 44, bx + 60, by + 400);
+      veilGrad.addColorStop(0.0, 'rgba(255, 252, 255, 0.56)');
+      veilGrad.addColorStop(0.48, 'rgba(246, 240, 250, 0.36)');
       veilGrad.addColorStop(1.0, 'rgba(232, 224, 240, 0.08)');
       g.fillStyle = veilGrad;
       g.beginPath();
-      g.moveTo(bx - 16, by - 58);
-      g.bezierCurveTo(bx - 92, by - 22, bx - 134, by + 128, bx - 148, H);
-      g.lineTo(bx + 54, H);
-      g.bezierCurveTo(bx + 64, by + 185, bx + 46, by + 20, bx + 26, by - 42);
+      g.moveTo(bx - 12, by - 56);
+      g.bezierCurveTo(bx - 102, by - 16, bx - 144, by + 130, bx - 156, H);
+      g.lineTo(bx + 68, H);
+      g.bezierCurveTo(bx + 76, by + 190, bx + 54, by + 18, bx + 28, by - 42);
       g.closePath();
       g.fill();
     });
-    // Subtle crisp tulle veil sheen fold edge
-    g.strokeStyle = 'rgba(255, 252, 255, 0.45)';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.moveTo(bx - 24, by - 48);
-    g.bezierCurveTo(bx - 84, by + 40, bx - 108, by + 200, bx - 118, H);
-    g.stroke();
-
-    // Bride sleek dark editorial bridal chignon (wider aspect-compensated silhouette)
-    const bHairGrad = g.createLinearGradient(bx - 64, by - 82, bx + 64, by + 50);
-    bHairGrad.addColorStop(0.0, '#3a292a');
-    bHairGrad.addColorStop(0.45, '#191113');
-    bHairGrad.addColorStop(0.85, '#2b1d1f');
-    bHairGrad.addColorStop(1.0, '#130d0f');
-    g.fillStyle = bHairGrad;
-    g.beginPath();
-    g.ellipse(bx - 4, by - 22, 62, 62, -0.06, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.ellipse(bx - 22, by + 14, 42, 26, 0.14, 0, Math.PI * 2);
-    g.fill();
-
-    // Bride sculpted neck, clavicle & shoulders w/ Gaussian chiaroscuro modeling
-    const bNeckGrad = g.createLinearGradient(bx - 30, by + 30, bx + 36, by + 114);
-    bNeckGrad.addColorStop(0.0, '#efd0be');
-    bNeckGrad.addColorStop(0.50, '#d8aa93');
-    bNeckGrad.addColorStop(1.0, '#b27e68');
-    g.fillStyle = bNeckGrad;
-    g.beginPath();
-    g.moveTo(bx - 22, by + 28);
-    g.lineTo(bx + 22, by + 28);
-    g.quadraticCurveTo(bx + 28, by + 74, bx + 42, by + 102);
-    g.lineTo(bx - 40, by + 102);
-    g.quadraticCurveTo(bx - 26, by + 74, bx - 22, by + 28);
-    g.closePath();
-    g.fill();
-
-    withSoftBlur(g, 6, () => {
-      g.fillStyle = 'rgba(116, 68, 52, 0.50)';
+    withSoftBlur(g, 2.5, () => {
+      g.strokeStyle = 'rgba(255, 252, 255, 0.52)';
+      g.lineWidth = 4;
       g.beginPath();
-      g.ellipse(bx + 4, by + 44, 28, 16, 0.08, 0, Math.PI * 2);
-      g.fill();
-    });
-
-    const bShoulGrad = g.createLinearGradient(bx - 96, by + 92, bx + 98, by + 195);
-    bShoulGrad.addColorStop(0.0, '#f4d8c8');
-    bShoulGrad.addColorStop(0.45, '#e2b8a3');
-    bShoulGrad.addColorStop(0.85, '#c5927c');
-    bShoulGrad.addColorStop(1.0, '#a87560');
-    g.fillStyle = bShoulGrad;
-    g.beginPath();
-    g.moveTo(bx - 96, by + 174);
-    g.quadraticCurveTo(bx - 84, by + 98, bx - 34, by + 90);
-    g.lineTo(bx + 42, by + 90);
-    g.quadraticCurveTo(bx + 92, by + 102, bx + 106, by + 184);
-    g.lineTo(bx + 82, by + 275);
-    g.lineTo(bx - 102, by + 275);
-    g.closePath();
-    g.fill();
-
-    // Soft blurred collarbone modeling
-    withSoftBlur(g, 4, () => {
-      g.strokeStyle = 'rgba(146, 94, 76, 0.42)';
-      g.lineWidth = 5;
-      g.beginPath();
-      g.moveTo(bx - 50, by + 116);
-      g.quadraticCurveTo(bx - 16, by + 124, bx - 5, by + 120);
-      g.moveTo(bx + 8, by + 120);
-      g.quadraticCurveTo(bx + 24, by + 124, bx + 54, by + 116);
+      g.moveTo(bx - 22, by - 46);
+      g.bezierCurveTo(bx - 88, by + 44, bx - 114, by + 210, bx - 124, H);
+      g.moveTo(bx + 18, by - 36);
+      g.bezierCurveTo(bx + 54, by + 65, bx + 72, by + 205, bx + 84, H);
       g.stroke();
     });
 
-    // Bride couture pearl-ivory strapless satin gown w/ lush shaded silk drapery
-    const gownGrad = g.createLinearGradient(bx - 110, by + 168, bx + 112, H);
-    gownGrad.addColorStop(0.0, '#f2eef5');
-    gownGrad.addColorStop(0.32, '#e2dce8');
-    gownGrad.addColorStop(0.72, '#cbc2d6');
-    gownGrad.addColorStop(1.0, '#b5abc2');
-    g.fillStyle = gownGrad;
-    g.beginPath();
-    g.moveTo(bx - 84, by + 166);
-    g.quadraticCurveTo(bx - 30, by + 154, bx, by + 172);
-    g.quadraticCurveTo(bx + 32, by + 154, bx + 80, by + 164);
-    g.quadraticCurveTo(bx + 128, by + 335, bx + 140, H);
-    g.lineTo(bx - 136, H);
-    g.quadraticCurveTo(bx - 126, by + 324, bx - 84, by + 166);
-    g.closePath();
-    g.fill();
+    // Bride soft feathered dark-espresso hair back mass (blurred edges -> natural photographic hair, never vector helmet!)
+    const bHairGrad = g.createLinearGradient(bx - 64, by - 78, bx + 62, by + 48);
+    bHairGrad.addColorStop(0.0, '#3a2a2b');
+    bHairGrad.addColorStop(0.45, '#1d1416');
+    bHairGrad.addColorStop(0.85, '#2d1f21');
+    bHairGrad.addColorStop(1.0, '#171012');
+    withSoftBlur(g, 2.4, () => {
+      g.fillStyle = bHairGrad;
+      g.beginPath();
+      g.ellipse(bx - 3, by - 18, 56, 56, -0.05, 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.ellipse(bx - 24, by + 18, 38, 26, 0.12, 0, Math.PI * 2);
+      g.fill();
+    });
 
-    withSoftBlur(g, 8, () => {
+    // Bride natural slender neck & softly modeled shoulders (shorter realistic neck height!)
+    withSoftBlur(g, 1.5, () => {
+      const bNeckGrad = g.createLinearGradient(bx - 26, by + 24, bx + 30, by + 88);
+      bNeckGrad.addColorStop(0.0, '#ebd0c2');
+      bNeckGrad.addColorStop(0.55, '#d4aa96');
+      bNeckGrad.addColorStop(1.0, '#b58470');
+      g.fillStyle = bNeckGrad;
+      g.beginPath();
+      g.moveTo(bx - 20, by + 26);
+      g.lineTo(bx + 20, by + 26);
+      g.quadraticCurveTo(bx + 26, by + 62, bx + 42, by + 82);
+      g.lineTo(bx - 42, by + 82);
+      g.quadraticCurveTo(bx - 26, by + 62, bx - 20, by + 26);
+      g.closePath();
+      g.fill();
+
+      const bShoulGrad = g.createLinearGradient(bx - 96, by + 76, bx + 100, by + 182);
+      bShoulGrad.addColorStop(0.0, '#f2d9cc');
+      bShoulGrad.addColorStop(0.48, '#deb7a5');
+      bShoulGrad.addColorStop(0.88, '#c08f7c');
+      bShoulGrad.addColorStop(1.0, '#a67664');
+      g.fillStyle = bShoulGrad;
+      g.beginPath();
+      g.moveTo(bx - 94, by + 158);
+      g.quadraticCurveTo(bx - 82, by + 82, bx - 34, by + 74);
+      g.lineTo(bx + 42, by + 74);
+      g.quadraticCurveTo(bx + 90, by + 84, bx + 104, by + 166);
+      g.lineTo(bx + 82, by + 258);
+      g.lineTo(bx - 102, by + 258);
+      g.closePath();
+      g.fill();
+    });
+
+    // Soft neck chin cast shadow & clavicle hollows
+    withSoftBlur(g, 7, () => {
+      g.fillStyle = 'rgba(116, 72, 58, 0.44)';
+      g.beginPath();
+      g.ellipse(bx + 4, by + 40, 26, 14, 0.06, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = 'rgba(142, 96, 80, 0.36)';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(bx - 52, by + 100);
+      g.quadraticCurveTo(bx - 16, by + 108, bx - 4, by + 104);
+      g.moveTo(bx + 8, by + 104);
+      g.quadraticCurveTo(bx + 26, by + 108, bx + 54, by + 100);
+      g.stroke();
+    });
+
+    // Bride couture pearl-ivory draped satin bridal gown w/ rich layered silk pleats & translucent tulle sheen!
+    withSoftBlur(g, 1.5, () => {
+      const gownGrad = g.createLinearGradient(bx - 110, by + 150, bx + 114, H);
+      gownGrad.addColorStop(0.0, '#f4f0f7');
+      gownGrad.addColorStop(0.32, '#e4dee9');
+      gownGrad.addColorStop(0.72, '#cbc2d6');
+      gownGrad.addColorStop(1.0, '#b5abc2');
+      g.fillStyle = gownGrad;
+      g.beginPath();
+      g.moveTo(bx - 84, by + 148);
+      g.quadraticCurveTo(bx - 30, by + 138, bx, by + 156);
+      g.quadraticCurveTo(bx + 32, by + 138, bx + 80, by + 146);
+      g.quadraticCurveTo(bx + 130, by + 325, bx + 144, H);
+      g.lineTo(bx - 138, H);
+      g.quadraticCurveTo(bx - 126, by + 314, bx - 84, by + 148);
+      g.closePath();
+      g.fill();
+    });
+
+    // Deep sculpted satin gown fold chiaroscuro (alternating soft lavender-grey shadows & luminous pearl highlights)
+    withSoftBlur(g, 10, () => {
       const folds = [
-        [bx - 48, by + 190, bx - 58, by + 350, bx - 82, H, 'rgba(136, 124, 152, 0.44)', 18],
-        [bx - 12, by + 198, bx - 16, by + 365, bx - 24, H, 'rgba(255, 252, 255, 0.58)', 20],
-        [bx + 28, by + 190, bx + 48, by + 355, bx + 64, H, 'rgba(132, 120, 148, 0.46)', 18],
-        [bx + 62, by + 206, bx + 90, by + 365, bx + 106, H, 'rgba(255, 252, 255, 0.42)', 14]
+        [bx - 64, by + 178, bx - 82, by + 340, bx - 108, H, 'rgba(128, 116, 144, 0.44)', 22],
+        [bx - 34, by + 172, bx - 44, by + 345, bx - 62, H, 'rgba(255, 252, 255, 0.62)', 18],
+        [bx - 4, by + 182, bx - 10, by + 355, bx - 16, H, 'rgba(138, 126, 154, 0.42)', 20],
+        [bx + 26, by + 172, bx + 42, by + 345, bx + 56, H, 'rgba(255, 252, 255, 0.54)', 16],
+        [bx + 54, by + 182, bx + 78, by + 350, bx + 98, H, 'rgba(126, 114, 142, 0.46)', 22]
       ];
       for (const [x0, y0, cx1, cy1, x1, y1, col, lw] of folds) {
         g.strokeStyle = col;
@@ -693,438 +780,426 @@ function createBridalHoardingTexture(THREE) {
       }
     });
 
-    // Bride sculpted 3/4 editorial face (aspect-compensated width, Gaussian studio chiaroscuro!)
+    // Bride soft-focus sculpted face (natural proportions, soft feathered contour, ZERO hard edge!)
     const bFacePath = () => {
       g.beginPath();
-      g.moveTo(bx - 42, by - 26);
-      g.bezierCurveTo(bx - 46, by + 6, bx - 36, by + 32, bx - 14, by + 48);
-      g.quadraticCurveTo(bx + 4, by + 56, bx + 20, by + 46);
-      g.bezierCurveTo(bx + 38, by + 30, bx + 44, by + 2, bx + 40, by - 26);
-      g.quadraticCurveTo(bx + 2, by - 54, bx - 42, by - 26);
+      g.moveTo(bx - 38, by - 24);
+      g.bezierCurveTo(bx - 41, by + 4, bx - 32, by + 28, bx - 12, by + 42);
+      g.quadraticCurveTo(bx + 4, by + 48, bx + 18, by + 40);
+      g.bezierCurveTo(bx + 34, by + 26, bx + 40, by + 2, bx + 36, by - 24);
+      g.quadraticCurveTo(bx + 2, by - 48, bx - 38, by - 24);
       g.closePath();
     };
     g.save();
+    withSoftBlur(g, 1.4, () => {
+      bFacePath();
+      const bFaceGrad = g.createRadialGradient(bx - 12, by - 10, 6, bx + 4, by + 6, 56);
+      bFaceGrad.addColorStop(0.0, '#f4ddd2');
+      bFaceGrad.addColorStop(0.50, '#e3beab');
+      bFaceGrad.addColorStop(0.84, '#c79985');
+      bFaceGrad.addColorStop(1.0, '#a87966');
+      g.fillStyle = bFaceGrad;
+      g.fill();
+    });
     bFacePath();
-    const bFaceGrad = g.createRadialGradient(bx - 14, by - 10, 6, bx + 4, by + 6, 62);
-    bFaceGrad.addColorStop(0.0, '#f8dfd1');
-    bFaceGrad.addColorStop(0.48, '#e8bfa9');
-    bFaceGrad.addColorStop(0.82, '#ce9b84');
-    bFaceGrad.addColorStop(1.0, '#b07b64');
-    g.fillStyle = bFaceGrad;
-    g.fill();
     g.clip();
-
-    // Soft blurred studio chiaroscuro cheek, temple & jawline shadows
-    withSoftBlur(g, 8, () => {
-      g.fillStyle = 'rgba(132, 82, 64, 0.36)';
+    withSoftBlur(g, 9, () => {
+      g.fillStyle = 'rgba(126, 78, 62, 0.36)';
       g.beginPath();
-      g.ellipse(bx + 32, by + 12, 22, 46, 0.14, 0, Math.PI * 2);
+      g.ellipse(bx + 28, by + 10, 20, 42, 0.14, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = 'rgba(218, 120, 130, 0.28)';
+      g.fillStyle = 'rgba(206, 118, 126, 0.22)';
       g.beginPath();
-      g.ellipse(bx - 22, by + 12, 16, 11, -0.1, 0, Math.PI * 2);
-      g.ellipse(bx + 22, by + 12, 14, 10, 0.1, 0, Math.PI * 2);
+      g.ellipse(bx - 18, by + 11, 14, 10, -0.1, 0, Math.PI * 2);
+      g.ellipse(bx + 18, by + 11, 12, 9, 0.1, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = 'rgba(255, 246, 240, 0.45)';
+      g.fillStyle = 'rgba(255, 246, 240, 0.42)';
       g.beginPath();
-      g.ellipse(bx - 12, by - 24, 18, 10, 0, 0, Math.PI * 2);
+      g.ellipse(bx - 10, by - 20, 16, 9, 0, 0, Math.PI * 2);
       g.fill();
     });
     g.restore();
 
-    // Bride photorealistic almond eyes (slightly offset for natural 3/4 turn!) + feathered brows
-    drawEditorialEye(g, bx - 16, by - 4, 11.2, 4.8, false);
-    drawEditorialEye(g, bx + 19, by - 4, 10.6, 4.6, false);
+    // Bride subtle realistic photographic eyes (45% smaller than P5 cartoon eyes!) + soft feathered brows
+    drawEditorialEye(g, bx - 13, by - 4, 6.4, 2.5, false);
+    drawEditorialEye(g, bx + 16, by - 4, 6.2, 2.4, false);
 
-    withSoftBlur(g, 1.0, () => {
-      g.strokeStyle = 'rgba(46, 30, 26, 0.84)';
-      g.lineWidth = 3.2;
+    withSoftBlur(g, 2.2, () => {
+      g.strokeStyle = 'rgba(54, 36, 32, 0.56)';
+      g.lineWidth = 3.0;
       g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(bx - 30, by - 14);
-      g.quadraticCurveTo(bx - 17, by - 21, bx - 4, by - 15);
-      g.moveTo(bx + 7, by - 15);
-      g.quadraticCurveTo(bx + 19, by - 21, bx + 31, by - 14);
+      g.moveTo(bx - 23, by - 12);
+      g.quadraticCurveTo(bx - 13, by - 16, bx - 4, by - 12);
+      g.moveTo(bx + 6, by - 12);
+      g.quadraticCurveTo(bx + 16, by - 16, bx + 25, by - 12);
       g.stroke();
     });
 
-    // Bride soft photographic nose (blurred side shadow + luminous bridge highlight + subtle nostrils)
-    withSoftBlur(g, 3.0, () => {
-      g.fillStyle = 'rgba(136, 86, 68, 0.36)';
+    // Soft-focus shaded nose (ZERO lines!)
+    withSoftBlur(g, 3.5, () => {
+      g.fillStyle = 'rgba(126, 80, 64, 0.34)';
       g.beginPath();
-      g.moveTo(bx + 3, by - 6);
-      g.lineTo(bx + 12, by + 16);
-      g.lineTo(bx - 2, by + 18);
+      g.moveTo(bx + 2, by - 5);
+      g.lineTo(bx + 9, by + 13);
+      g.lineTo(bx - 2, by + 15);
       g.closePath();
       g.fill();
-      g.strokeStyle = 'rgba(255, 246, 240, 0.65)';
-      g.lineWidth = 3.2;
+      g.strokeStyle = 'rgba(255, 246, 240, 0.52)';
+      g.lineWidth = 2.8;
       g.beginPath();
-      g.moveTo(bx + 1, by - 5);
-      g.lineTo(bx + 2, by + 13);
+      g.moveTo(bx, by - 4);
+      g.lineTo(bx + 1, by + 11);
       g.stroke();
     });
-    g.fillStyle = 'rgba(116, 68, 54, 0.44)';
-    g.beginPath();
-    g.ellipse(bx - 3.5, by + 16, 2.8, 1.4, 0.2, 0, Math.PI * 2);
-    g.ellipse(bx + 6.5, by + 16, 2.6, 1.4, -0.2, 0, Math.PI * 2);
-    g.fill();
 
-    // Bride sculpted satin-rose lips + soft under-lip shadow
-    withSoftBlur(g, 2.5, () => {
-      g.fillStyle = 'rgba(124, 74, 60, 0.34)';
+    // Soft muted rose-nude lips (feathered edge, natural editorial photography!)
+    withSoftBlur(g, 1.5, () => {
+      g.fillStyle = '#b46a72';
       g.beginPath();
-      g.ellipse(bx + 2, by + 38, 10, 3.5, 0, 0, Math.PI * 2);
+      g.ellipse(bx + 2, by + 24, 9.5, 3.2, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#c88088';
+      g.beginPath();
+      g.ellipse(bx + 2, by + 26.5, 8.2, 2.8, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(255, 238, 240, 0.42)';
+      g.beginPath();
+      g.ellipse(bx + 2, by + 26.8, 4.2, 1.2, 0, 0, Math.PI * 2);
       g.fill();
     });
-    g.fillStyle = '#b45e6a';
-    g.beginPath();
-    g.moveTo(bx - 13, by + 29);
-    g.quadraticCurveTo(bx - 4, by + 23, bx + 2, by + 26.5);
-    g.quadraticCurveTo(bx + 8, by + 23, bx + 16, by + 29);
-    g.quadraticCurveTo(bx + 2, by + 31.5, bx - 13, by + 29);
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#cc7682';
-    g.beginPath();
-    g.moveTo(bx - 12, by + 29);
-    g.quadraticCurveTo(bx + 2, by + 38, bx + 15, by + 29);
-    g.closePath();
-    g.fill();
-    g.fillStyle = 'rgba(255, 236, 240, 0.58)';
-    g.beginPath();
-    g.ellipse(bx + 2, by + 32.2, 5.8, 1.5, 0, 0, Math.PI * 2);
-    g.fill();
 
-    // Bride parted sweeping dark hair w/ fine soft studio crown highlight strands
-    g.fillStyle = bHairGrad;
-    g.beginPath();
-    g.moveTo(bx - 56, by - 14);
-    g.quadraticCurveTo(bx - 38, by - 68, bx + 2, by - 62);
-    g.quadraticCurveTo(bx + 46, by - 64, bx + 52, by - 14);
-    g.quadraticCurveTo(bx + 36, by - 40, bx + 6, by - 40);
-    g.quadraticCurveTo(bx - 30, by - 38, bx - 44, by - 6);
-    g.closePath();
-    g.fill();
+    // Bride soft feathered hair framing temples & forehead
     withSoftBlur(g, 2.0, () => {
-      g.strokeStyle = 'rgba(218, 204, 212, 0.28)';
-      g.lineWidth = 4.5;
+      g.fillStyle = bHairGrad;
       g.beginPath();
-      g.arc(bx - 2, by - 24, 48, -Math.PI * 0.80, -Math.PI * 0.24);
+      g.moveTo(bx - 50, by - 12);
+      g.quadraticCurveTo(bx - 34, by - 62, bx + 2, by - 56);
+      g.quadraticCurveTo(bx + 42, by - 58, bx + 48, by - 10);
+      g.quadraticCurveTo(bx + 32, by - 36, bx + 5, by - 36);
+      g.quadraticCurveTo(bx - 26, by - 34, bx - 40, by - 4);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(218, 204, 212, 0.24)';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.arc(bx - 2, by - 22, 42, -Math.PI * 0.78, -Math.PI * 0.24);
       g.stroke();
     });
 
-    // Bride gracefully raised slender hand showcasing sparkling solitaire diamond ring
-    const bHandGrad = g.createLinearGradient(bx + 18, by + 56, bx + 72, by + 178);
-    bHandGrad.addColorStop(0, '#f5d9c9');
-    bHandGrad.addColorStop(0.6, '#e2b8a2');
-    bHandGrad.addColorStop(1, '#c49079');
-    g.fillStyle = bHandGrad;
-    g.beginPath();
-    g.moveTo(bx + 36, by + 180);
-    g.quadraticCurveTo(bx + 76, by + 116, bx + 58, by + 62);
-    g.quadraticCurveTo(bx + 50, by + 40, bx + 36, by + 42);
-    g.quadraticCurveTo(bx + 22, by + 46, bx + 32, by + 86);
-    g.quadraticCurveTo(bx + 42, by + 130, bx + 14, by + 180);
-    g.closePath();
-    g.fill();
+    // Bride gracefully raised slender arm & soft-lit hand showing solitaire ring
+    withSoftBlur(g, 1.4, () => {
+      const bHandGrad = g.createLinearGradient(bx + 18, by + 50, bx + 70, by + 168);
+      bHandGrad.addColorStop(0, '#f3d8ca');
+      bHandGrad.addColorStop(0.6, '#dfb6a2');
+      bHandGrad.addColorStop(1, '#c08e78');
+      g.fillStyle = bHandGrad;
+      g.beginPath();
+      g.moveTo(bx + 34, by + 164);
+      g.quadraticCurveTo(bx + 72, by + 104, bx + 54, by + 54);
+      g.quadraticCurveTo(bx + 46, by + 34, bx + 34, by + 38);
+      g.quadraticCurveTo(bx + 22, by + 42, bx + 30, by + 78);
+      g.quadraticCurveTo(bx + 40, by + 120, bx + 14, by + 164);
+      g.closePath();
+      g.fill();
+    });
     g.fillStyle = '#ffffff';
     g.beginPath();
-    g.arc(bx + 42, by + 68, 5.2, 0, Math.PI * 2);
+    g.arc(bx + 39, by + 60, 4.4, 0, Math.PI * 2);
     g.fill();
-    g.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-    g.lineWidth = 1.8;
-    g.beginPath();
-    g.moveTo(bx + 42, by + 56);
-    g.lineTo(bx + 42, by + 80);
-    g.moveTo(bx + 30, by + 68);
-    g.lineTo(bx + 54, by + 68);
-    g.stroke();
 
     // ========================================================================
-    // GROOM (Right foreground — handsome 3/4 studio-lit editorial portrait in tailored tuxedo!)
+    // GROOM — Soft-Focus Editorial Studio Portrait (Snug Wing-Collar Tuxedo, Natural Small Eyes, Draped Lapel Folds!)
     // ========================================================================
     const gx2 = splitX + 466;
-    const gy2 = 220;
+    const gy2 = 242; // lowered slightly so collar hugs neck naturally (ZERO giraffe neck!)
 
-    // Groom broad tailored obsidian-wool tuxedo jacket w/ subtle wool sheen & shoulder rim highlight
-    const tuxGrad = g.createLinearGradient(gx2 - 175, gy2 + 124, gx2 + 210, H);
-    tuxGrad.addColorStop(0.0, '#2a2e38');
-    tuxGrad.addColorStop(0.32, '#14161c');
-    tuxGrad.addColorStop(0.75, '#1d2028');
-    tuxGrad.addColorStop(1.0, '#0d0e13');
-    g.fillStyle = tuxGrad;
-    g.beginPath();
-    g.moveTo(gx2 - 172, H);
-    g.quadraticCurveTo(gx2 - 182, gy2 + 196, gx2 - 140, gy2 + 142);
-    g.quadraticCurveTo(gx2 - 86, gy2 + 114, gx2 - 42, gy2 + 106);
-    g.lineTo(gx2 + 52, gy2 + 106);
-    g.quadraticCurveTo(gx2 + 148, gy2 + 124, gx2 + 184, gy2 + 178);
-    g.quadraticCurveTo(gx2 + 220, gy2 + 340, gx2 + 224, H);
-    g.closePath();
-    g.fill();
-
-    withSoftBlur(g, 6, () => {
-      g.strokeStyle = 'rgba(218, 224, 238, 0.28)';
-      g.lineWidth = 8;
+    // Groom tailored obsidian-wool tuxedo jacket w/ soft shoulder slope & draped fabric shadow folds!
+    withSoftBlur(g, 1.8, () => {
+      const tuxGrad = g.createLinearGradient(gx2 - 175, gy2 + 86, gx2 + 210, H);
+      tuxGrad.addColorStop(0.0, '#2c303a');
+      tuxGrad.addColorStop(0.32, '#16181f');
+      tuxGrad.addColorStop(0.72, '#1f222a');
+      tuxGrad.addColorStop(1.0, '#0e1015');
+      g.fillStyle = tuxGrad;
       g.beginPath();
-      g.moveTo(gx2 - 138, gy2 + 146);
-      g.quadraticCurveTo(gx2 - 88, gy2 + 118, gx2 - 42, gy2 + 109);
-      g.stroke();
-    });
-
-    // Crisp ivory-white pleated wing-collar tuxedo shirt V-front
-    const shirtGrad = g.createLinearGradient(gx2 - 48, gy2 + 108, gx2 + 44, gy2 + 328);
-    shirtGrad.addColorStop(0, '#f4f6fa');
-    shirtGrad.addColorStop(0.65, '#e5e8f0');
-    shirtGrad.addColorStop(1, '#cfd5e2');
-    g.fillStyle = shirtGrad;
-    g.beginPath();
-    g.moveTo(gx2 - 50, gy2 + 106);
-    g.lineTo(gx2 + 46, gy2 + 106);
-    g.lineTo(gx2 - 6, gy2 + 338);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = 'rgba(162, 170, 188, 0.48)';
-    g.lineWidth = 1.8;
-    for (const pxOff of [-22, -11, 5, 16]) {
-      g.beginPath();
-      g.moveTo(gx2 + pxOff, gy2 + 156);
-      g.lineTo(gx2 + pxOff * 0.35 - 4, gy2 + 292);
-      g.stroke();
-    }
-    g.fillStyle = '#181a20';
-    for (const sy of [198, 242, 286]) {
-      g.beginPath();
-      g.arc(gx2 - 4, gy2 + sy, 3.6, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    // Crisp satin peak lapels catching studio light + white folded pocket square!
-    const lapelGrad = g.createLinearGradient(gx2 - 90, gy2 + 108, gx2 + 86, gy2 + 245);
-    lapelGrad.addColorStop(0, '#323848');
-    lapelGrad.addColorStop(0.5, '#1d212b');
-    lapelGrad.addColorStop(1, '#2f3442');
-    g.fillStyle = lapelGrad;
-    g.beginPath();
-    g.moveTo(gx2 - 50, gy2 + 106);
-    g.lineTo(gx2 - 94, gy2 + 164);
-    g.lineTo(gx2 - 64, gy2 + 188);
-    g.lineTo(gx2 - 6, gy2 + 338);
-    g.closePath();
-    g.fill();
-    g.beginPath();
-    g.moveTo(gx2 + 46, gy2 + 106);
-    g.lineTo(gx2 + 88, gy2 + 164);
-    g.lineTo(gx2 + 58, gy2 + 188);
-    g.lineTo(gx2 - 6, gy2 + 338);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = 'rgba(176, 186, 206, 0.38)';
-    g.lineWidth = 2.2;
-    g.beginPath();
-    g.moveTo(gx2 - 94, gy2 + 164);
-    g.lineTo(gx2 - 64, gy2 + 188);
-    g.lineTo(gx2 - 6, gy2 + 338);
-    g.stroke();
-    // Crisp white silk pocket square on groom's left chest
-    g.fillStyle = '#eceff6';
-    g.beginPath();
-    g.moveTo(gx2 + 62, gy2 + 232);
-    g.lineTo(gx2 + 114, gy2 + 224);
-    g.lineTo(gx2 + 110, gy2 + 240);
-    g.lineTo(gx2 + 64, gy2 + 244);
-    g.closePath();
-    g.fill();
-
-    // Sculpted dimensional silk black bow tie
-    const bowGrad = g.createLinearGradient(gx2 - 48, gy2 + 126, gx2 + 40, gy2 + 158);
-    bowGrad.addColorStop(0, '#272b36');
-    bowGrad.addColorStop(0.5, '#0b0c10');
-    bowGrad.addColorStop(1, '#2b2f3c');
-    g.fillStyle = bowGrad;
-    g.beginPath();
-    g.moveTo(gx2 - 4, gy2 + 142);
-    g.quadraticCurveTo(gx2 - 30, gy2 + 124, gx2 - 46, gy2 + 128);
-    g.quadraticCurveTo(gx2 - 52, gy2 + 142, gx2 - 46, gy2 + 158);
-    g.quadraticCurveTo(gx2 - 28, gy2 + 158, gx2 - 4, gy2 + 142);
-    g.moveTo(gx2 - 4, gy2 + 142);
-    g.quadraticCurveTo(gx2 + 22, gy2 + 124, gx2 + 40, gy2 + 128);
-    g.quadraticCurveTo(gx2 + 46, gy2 + 142, gx2 + 40, gy2 + 158);
-    g.quadraticCurveTo(gx2 + 22, gy2 + 158, gx2 - 4, gy2 + 142);
-    g.fill();
-    g.fillStyle = '#282c38';
-    g.fillRect(gx2 - 12, gy2 + 134, 16, 16);
-
-    // White cuff + shaded hand
-    g.fillStyle = '#f0f2f7';
-    g.fillRect(gx2 + 28, H - 108, 62, 34);
-    const gHandGrad = g.createLinearGradient(gx2 + 24, H - 72, gx2 + 94, H);
-    gHandGrad.addColorStop(0, '#e8bda5');
-    gHandGrad.addColorStop(1, '#be886e');
-    g.fillStyle = gHandGrad;
-    g.beginPath();
-    g.ellipse(gx2 + 58, H - 44, 32, 36, 0.1, 0, Math.PI * 2);
-    g.fill();
-
-    // Groom neck w/ realistic sternocleidomastoid shadow
-    const gNeckGrad = g.createLinearGradient(gx2 - 34, gy2 + 52, gx2 + 36, gy2 + 122);
-    gNeckGrad.addColorStop(0, '#e6baa1');
-    gNeckGrad.addColorStop(0.55, '#cc987e');
-    gNeckGrad.addColorStop(1, '#a57058');
-    g.fillStyle = gNeckGrad;
-    g.beginPath();
-    g.moveTo(gx2 - 32, gy2 + 54);
-    g.lineTo(gx2 + 34, gy2 + 54);
-    g.lineTo(gx2 + 44, gy2 + 116);
-    g.lineTo(gx2 - 44, gy2 + 116);
-    g.closePath();
-    g.fill();
-
-    withSoftBlur(g, 8, () => {
-      g.fillStyle = 'rgba(104, 60, 44, 0.56)';
-      g.beginPath();
-      g.ellipse(gx2 + 6, gy2 + 72, 38, 20, 0.08, 0, Math.PI * 2);
+      g.moveTo(gx2 - 174, H);
+      g.quadraticCurveTo(gx2 - 184, gy2 + 162, gx2 - 142, gy2 + 110);
+      g.quadraticCurveTo(gx2 - 90, gy2 + 84, gx2 - 44, gy2 + 74);
+      g.lineTo(gx2 + 52, gy2 + 74);
+      g.quadraticCurveTo(gx2 + 146, gy2 + 92, gx2 + 184, gy2 + 148);
+      g.quadraticCurveTo(gx2 + 220, gy2 + 310, gx2 + 224, H);
+      g.closePath();
       g.fill();
     });
 
-    // Groom sculpted right ear (visible on 3/4 left turn)
-    g.fillStyle = '#cc987f';
+    // Soft tailored sleeve creases, shoulder sheen & waist contour shading on tuxedo
+    withSoftBlur(g, 10, () => {
+      g.strokeStyle = 'rgba(218, 224, 238, 0.22)';
+      g.lineWidth = 10;
+      g.beginPath();
+      g.moveTo(gx2 - 138, gy2 + 114);
+      g.quadraticCurveTo(gx2 - 88, gy2 + 86, gx2 - 42, gy2 + 76);
+      g.stroke();
+      g.strokeStyle = 'rgba(84, 92, 112, 0.26)';
+      g.lineWidth = 14;
+      g.beginPath();
+      g.moveTo(gx2 - 122, gy2 + 168);
+      g.quadraticCurveTo(gx2 - 114, gy2 + 290, gx2 - 126, H);
+      g.moveTo(gx2 + 132, gy2 + 180);
+      g.quadraticCurveTo(gx2 + 142, gy2 + 305, gx2 + 138, H);
+      g.stroke();
+    });
+
+    // Crisp ivory-white wing-collar tuxedo shirt rising snugly up around neck
+    withSoftBlur(g, 1.0, () => {
+      const shirtGrad = g.createLinearGradient(gx2 - 48, gy2 + 68, gx2 + 44, gy2 + 298);
+      shirtGrad.addColorStop(0, '#f3f5f9');
+      shirtGrad.addColorStop(0.65, '#e2e6ef');
+      shirtGrad.addColorStop(1, '#cbd1df');
+      g.fillStyle = shirtGrad;
+      g.beginPath();
+      g.moveTo(gx2 - 48, gy2 + 72);
+      g.lineTo(gx2 + 44, gy2 + 72);
+      g.lineTo(gx2 - 6, gy2 + 306);
+      g.closePath();
+      g.fill();
+    });
+    withSoftBlur(g, 2.0, () => {
+      g.strokeStyle = 'rgba(154, 162, 180, 0.44)';
+      g.lineWidth = 2.4;
+      for (const pxOff of [-22, -10, 6, 18]) {
+        g.beginPath();
+        g.moveTo(gx2 + pxOff, gy2 + 122);
+        g.lineTo(gx2 + pxOff * 0.35 - 4, gy2 + 266);
+        g.stroke();
+      }
+    });
+
+    // Sculpted satin peak lapels w/ soft silk highlight gradient & pocket square
+    withSoftBlur(g, 1.4, () => {
+      const lapelGrad = g.createLinearGradient(gx2 - 92, gy2 + 76, gx2 + 86, gy2 + 225);
+      lapelGrad.addColorStop(0, '#363c4c');
+      lapelGrad.addColorStop(0.5, '#1e222c');
+      lapelGrad.addColorStop(1, '#313746');
+      g.fillStyle = lapelGrad;
+      g.beginPath();
+      g.moveTo(gx2 - 48, gy2 + 72);
+      g.lineTo(gx2 - 96, gy2 + 132);
+      g.lineTo(gx2 - 64, gy2 + 158);
+      g.lineTo(gx2 - 6, gy2 + 308);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.moveTo(gx2 + 44, gy2 + 72);
+      g.lineTo(gx2 + 88, gy2 + 132);
+      g.lineTo(gx2 + 58, gy2 + 158);
+      g.lineTo(gx2 - 6, gy2 + 308);
+      g.closePath();
+      g.fill();
+    });
+    withSoftBlur(g, 2.0, () => {
+      g.strokeStyle = 'rgba(182, 192, 214, 0.36)';
+      g.lineWidth = 3.0;
+      g.beginPath();
+      g.moveTo(gx2 - 96, gy2 + 132);
+      g.lineTo(gx2 - 64, gy2 + 158);
+      g.lineTo(gx2 - 6, gy2 + 308);
+      g.stroke();
+    });
+    g.fillStyle = '#e8ebf2';
     g.beginPath();
-    g.ellipse(gx2 + 56, gy2 + 6, 11, 20, 0.10, 0, Math.PI * 2);
+    g.moveTo(gx2 + 64, gy2 + 206);
+    g.lineTo(gx2 + 114, gy2 + 198);
+    g.lineTo(gx2 + 110, gy2 + 214);
+    g.lineTo(gx2 + 66, gy2 + 218);
+    g.closePath();
     g.fill();
 
-    // Groom sculpted 3/4 studio-lit face (aspect-compensated natural jawline & cheekbone structure!)
+    // Sculpted silk black bow tie tucked snugly at collar
+    withSoftBlur(g, 1.2, () => {
+      const bowGrad = g.createLinearGradient(gx2 - 44, gy2 + 88, gx2 + 38, gy2 + 118);
+      bowGrad.addColorStop(0, '#2a2e3a');
+      bowGrad.addColorStop(0.5, '#0c0e12');
+      bowGrad.addColorStop(1, '#2d3240');
+      g.fillStyle = bowGrad;
+      g.beginPath();
+      g.moveTo(gx2 - 4, gy2 + 104);
+      g.quadraticCurveTo(gx2 - 28, gy2 + 86, gx2 - 44, gy2 + 90);
+      g.quadraticCurveTo(gx2 - 48, gy2 + 104, gx2 - 44, gy2 + 118);
+      g.quadraticCurveTo(gx2 - 26, gy2 + 118, gx2 - 4, gy2 + 104);
+      g.moveTo(gx2 - 4, gy2 + 104);
+      g.quadraticCurveTo(gx2 + 20, gy2 + 86, gx2 + 38, gy2 + 90);
+      g.quadraticCurveTo(gx2 + 42, gy2 + 104, gx2 + 38, gy2 + 118);
+      g.quadraticCurveTo(gx2 + 20, gy2 + 118, gx2 - 4, gy2 + 104);
+      g.fill();
+      g.fillStyle = '#262a36';
+      g.fillRect(gx2 - 11, gy2 + 96, 15, 16);
+    });
+
+    // Crisp white cuff + shaded hand
+    g.fillStyle = '#eceef5';
+    g.fillRect(gx2 + 28, H - 102, 62, 32);
+    withSoftBlur(g, 1.5, () => {
+      const gHandGrad = g.createLinearGradient(gx2 + 24, H - 68, gx2 + 94, H);
+      gHandGrad.addColorStop(0, '#e4baa2');
+      gHandGrad.addColorStop(1, '#bc876e');
+      g.fillStyle = gHandGrad;
+      g.beginPath();
+      g.ellipse(gx2 + 58, H - 42, 30, 34, 0.1, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    // Groom short natural neck meeting white wing collar cleanly
+    withSoftBlur(g, 1.8, () => {
+      const gNeckGrad = g.createLinearGradient(gx2 - 34, gy2 + 44, gx2 + 36, gy2 + 86);
+      gNeckGrad.addColorStop(0, '#e2b79f');
+      gNeckGrad.addColorStop(0.55, '#c8957c');
+      gNeckGrad.addColorStop(1, '#a26e58');
+      g.fillStyle = gNeckGrad;
+      g.beginPath();
+      g.moveTo(gx2 - 30, gy2 + 44);
+      g.lineTo(gx2 + 32, gy2 + 44);
+      g.lineTo(gx2 + 40, gy2 + 82);
+      g.lineTo(gx2 - 40, gy2 + 82);
+      g.closePath();
+      g.fill();
+    });
+    withSoftBlur(g, 7, () => {
+      g.fillStyle = 'rgba(102, 58, 44, 0.56)';
+      g.beginPath();
+      g.ellipse(gx2 + 4, gy2 + 56, 36, 16, 0.06, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    // Sculpted ear on shaded side
+    withSoftBlur(g, 1.6, () => {
+      g.fillStyle = '#c49078';
+      g.beginPath();
+      g.ellipse(gx2 + 52, gy2 + 4, 10, 18, 0.10, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    // Groom soft-focus sculpted 3/4 editorial face (natural masculine jaw, soft chiaroscuro, ZERO vector lines!)
     const gFacePath = () => {
       g.beginPath();
-      g.moveTo(gx2 - 54, gy2 - 34);
-      g.bezierCurveTo(gx2 - 56, gy2 + 8, gx2 - 48, gy2 + 40, gx2 - 26, gy2 + 62);
-      g.quadraticCurveTo(gx2 - 6, gy2 + 72, gx2 + 22, gy2 + 60);
-      g.bezierCurveTo(gx2 + 48, gy2 + 40, gx2 + 56, gy2 + 10, gx2 + 54, gy2 - 32);
-      g.quadraticCurveTo(gx2 + 4, gy2 - 66, gx2 - 54, gy2 - 34);
+      g.moveTo(gx2 - 48, gy2 - 30);
+      g.bezierCurveTo(gx2 - 50, gy2 + 6, gx2 - 42, gy2 + 34, gx2 - 22, gy2 + 52);
+      g.quadraticCurveTo(gx2 - 4, gy2 + 60, gx2 + 20, gy2 + 50);
+      g.bezierCurveTo(gx2 + 44, gy2 + 34, gx2 + 50, gy2 + 8, gx2 + 48, gy2 - 28);
+      g.quadraticCurveTo(gx2 + 4, gy2 - 58, gx2 - 48, gy2 - 30);
       g.closePath();
     };
     g.save();
-    gFacePath();
-    const gFaceGrad = g.createRadialGradient(gx2 - 20, gy2 - 12, 8, gx2 + 6, gy2 + 8, 84);
-    gFaceGrad.addColorStop(0.0, '#f3d1bc');
-    gFaceGrad.addColorStop(0.46, '#e0b095');
-    gFaceGrad.addColorStop(0.80, '#bf8a70');
-    gFaceGrad.addColorStop(1.0, '#9c6750');
-    g.fillStyle = gFaceGrad;
-    g.fill();
-    g.clip();
-
-    // Soft Gaussian chiaroscuro cheek, jaw & brow-ridge modeling!
-    withSoftBlur(g, 10, () => {
-      g.fillStyle = 'rgba(116, 68, 50, 0.42)';
-      g.beginPath();
-      g.ellipse(gx2 + 38, gy2 + 16, 28, 56, 0.14, 0, Math.PI * 2);
+    withSoftBlur(g, 1.5, () => {
+      gFacePath();
+      const gFaceGrad = g.createRadialGradient(gx2 - 18, gy2 - 12, 8, gx2 + 6, gy2 + 6, 74);
+      gFaceGrad.addColorStop(0.0, '#efd0bc');
+      gFaceGrad.addColorStop(0.46, '#dcb097');
+      gFaceGrad.addColorStop(0.80, '#ba8870');
+      gFaceGrad.addColorStop(1.0, '#96644f');
+      g.fillStyle = gFaceGrad;
       g.fill();
-      g.fillStyle = 'rgba(255, 240, 230, 0.36)';
+    });
+    gFacePath();
+    g.clip();
+    withSoftBlur(g, 11, () => {
+      g.fillStyle = 'rgba(108, 64, 48, 0.44)';
       g.beginPath();
-      g.ellipse(gx2 - 22, gy2 - 26, 24, 14, -0.06, 0, Math.PI * 2);
-      g.ellipse(gx2 - 28, gy2 + 14, 18, 12, 0, 0, Math.PI * 2);
+      g.ellipse(gx2 + 34, gy2 + 14, 26, 52, 0.14, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(255, 240, 230, 0.34)';
+      g.beginPath();
+      g.ellipse(gx2 - 18, gy2 - 22, 22, 12, -0.05, 0, Math.PI * 2);
+      g.ellipse(gx2 - 24, gy2 + 12, 16, 10, 0, 0, Math.PI * 2);
       g.fill();
     });
     g.restore();
 
-    // Groom expressive almond studio-lit eyes (offset slightly left for natural 3/4 turn!) + natural brows
-    drawEditorialEye(g, gx2 - 24, gy2 - 4, 13.5, 5.4, true);
-    drawEditorialEye(g, gx2 + 18, gy2 - 4, 14.0, 5.5, true);
+    // Groom subtle natural photographic eyes (45% smaller than P5 cartoon eyes!) + soft blurred brow shadows
+    drawEditorialEye(g, gx2 - 20, gy2 - 4, 7.8, 2.8, true);
+    drawEditorialEye(g, gx2 + 15, gy2 - 4, 8.0, 2.9, true);
 
-    withSoftBlur(g, 1.2, () => {
-      g.strokeStyle = 'rgba(30, 20, 16, 0.90)';
-      g.lineWidth = 5.0;
+    withSoftBlur(g, 2.8, () => {
+      g.strokeStyle = 'rgba(34, 22, 18, 0.64)';
+      g.lineWidth = 4.6;
       g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(gx2 - 42, gy2 - 16);
-      g.quadraticCurveTo(gx2 - 25, gy2 - 24, gx2 - 9, gy2 - 15);
-      g.moveTo(gx2 + 3, gy2 - 15);
-      g.quadraticCurveTo(gx2 + 20, gy2 - 24, gx2 + 36, gy2 - 16);
+      g.moveTo(gx2 - 34, gy2 - 13);
+      g.quadraticCurveTo(gx2 - 20, gy2 - 18, gx2 - 7, gy2 - 12);
+      g.moveTo(gx2 + 3, gy2 - 12);
+      g.quadraticCurveTo(gx2 + 16, gy2 - 18, gx2 + 30, gy2 - 13);
       g.stroke();
     });
 
-    // Groom sculpted photographic nose (blurred warm shadow plane + specular bridge + soft nostrils)
-    withSoftBlur(g, 3.8, () => {
-      g.fillStyle = 'rgba(124, 74, 54, 0.42)';
+    // Soft-focus shaded nose (ZERO hard lines!)
+    withSoftBlur(g, 4.2, () => {
+      g.fillStyle = 'rgba(116, 68, 52, 0.40)';
       g.beginPath();
-      g.moveTo(gx2 - 1, gy2 - 6);
-      g.lineTo(gx2 + 13, gy2 + 22);
-      g.lineTo(gx2 - 8, gy2 + 25);
+      g.moveTo(gx2 - 1, gy2 - 5);
+      g.lineTo(gx2 + 11, gy2 + 18);
+      g.lineTo(gx2 - 8, gy2 + 21);
       g.closePath();
       g.fill();
-      g.strokeStyle = 'rgba(255, 244, 234, 0.60)';
-      g.lineWidth = 4.0;
+      g.strokeStyle = 'rgba(255, 244, 234, 0.50)';
+      g.lineWidth = 3.6;
       g.beginPath();
-      g.moveTo(gx2 - 5, gy2 - 4);
-      g.lineTo(gx2 - 6, gy2 + 19);
+      g.moveTo(gx2 - 5, gy2 - 3);
+      g.lineTo(gx2 - 6, gy2 + 16);
       g.stroke();
     });
-    g.fillStyle = 'rgba(104, 58, 44, 0.50)';
-    g.beginPath();
-    g.ellipse(gx2 - 10, gy2 + 23, 3.8, 2.0, 0.18, 0, Math.PI * 2);
-    g.ellipse(gx2 + 3, gy2 + 23, 3.8, 2.0, -0.18, 0, Math.PI * 2);
-    g.fill();
 
-    // Groom warm charismatic editorial smile + natural cheek laugh creases
-    withSoftBlur(g, 2.5, () => {
-      g.fillStyle = 'rgba(114, 66, 52, 0.34)';
+    // Groom subtle warm natural editorial smile (softly blended lip tones, ZERO sharp outline!)
+    withSoftBlur(g, 1.8, () => {
+      g.fillStyle = 'rgba(108, 62, 50, 0.30)';
       g.beginPath();
-      g.ellipse(gx2 - 4, gy2 + 52, 16, 4.5, 0, 0, Math.PI * 2);
+      g.ellipse(gx2 - 4, gy2 + 43, 14, 4, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#a86562';
+      g.beginPath();
+      g.ellipse(gx2 - 4, gy2 + 33, 14, 4.2, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(244, 236, 228, 0.85)';
+      g.beginPath();
+      g.ellipse(gx2 - 4, gy2 + 33.5, 9.5, 2.0, 0, 0, Math.PI * 2);
       g.fill();
     });
-    g.fillStyle = '#ad6260';
-    g.beginPath();
-    g.moveTo(gx2 - 24, gy2 + 38);
-    g.quadraticCurveTo(gx2 - 5, gy2 + 31, gx2 + 16, gy2 + 38);
-    g.quadraticCurveTo(gx2 - 5, gy2 + 51, gx2 - 24, gy2 + 38);
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#f5eee8';
-    g.beginPath();
-    g.moveTo(gx2 - 17, gy2 + 38.5);
-    g.quadraticCurveTo(gx2 - 5, gy2 + 36, gx2 + 10, gy2 + 38.5);
-    g.quadraticCurveTo(gx2 - 5, gy2 + 44.5, gx2 - 17, gy2 + 38.5);
-    g.closePath();
-    g.fill();
-    withSoftBlur(g, 2.0, () => {
-      g.strokeStyle = 'rgba(124, 74, 58, 0.38)';
-      g.lineWidth = 2.6;
+
+    // Groom feathered layered swept studio hair (blurred edge integration -> natural hair, zero helmet!)
+    const gHairGrad = g.createLinearGradient(gx2 - 66, gy2 - 88, gx2 + 64, gy2 + 12);
+    gHairGrad.addColorStop(0.0, '#3a3234');
+    gHairGrad.addColorStop(0.40, '#181416');
+    gHairGrad.addColorStop(0.80, '#272124');
+    gHairGrad.addColorStop(1.0, '#130f11');
+    withSoftBlur(g, 2.5, () => {
+      g.fillStyle = gHairGrad;
       g.beginPath();
-      g.moveTo(gx2 - 32, gy2 + 30);
-      g.quadraticCurveTo(gx2 - 29, gy2 + 40, gx2 - 24, gy2 + 44);
-      g.moveTo(gx2 + 24, gy2 + 30);
-      g.quadraticCurveTo(gx2 + 21, gy2 + 40, gx2 + 16, gy2 + 44);
-      g.stroke();
-    });
-
-    // Groom rich layered swept studio hair w/ glossy rim-lit strand highlights!
-    const gHairGrad = g.createLinearGradient(gx2 - 72, gy2 - 98, gx2 + 68, gy2 + 14);
-    gHairGrad.addColorStop(0.0, '#3a3336');
-    gHairGrad.addColorStop(0.40, '#161315');
-    gHairGrad.addColorStop(0.80, '#262023');
-    gHairGrad.addColorStop(1.0, '#110e10');
-    g.fillStyle = gHairGrad;
-    g.beginPath();
-    g.moveTo(gx2 - 60, gy2 - 8);
-    g.quadraticCurveTo(gx2 - 76, gy2 - 76, gx2 - 12, gy2 - 92);
-    g.quadraticCurveTo(gx2 + 56, gy2 - 98, gx2 + 72, gy2 - 42);
-    g.quadraticCurveTo(gx2 + 74, gy2 + 8, gx2 + 54, gy2 + 14);
-    g.quadraticCurveTo(gx2 + 52, gy2 - 36, gx2 + 20, gy2 - 52);
-    g.quadraticCurveTo(gx2 - 30, gy2 - 54, gx2 - 48, gy2 - 24);
-    g.closePath();
-    g.fill();
-
-    withSoftBlur(g, 2.0, () => {
-      g.strokeStyle = 'rgba(208, 200, 214, 0.28)';
-      g.lineWidth = 4.2;
-      for (let h = 0; h < 7; h++) {
+      g.moveTo(gx2 - 54, gy2 - 6);
+      g.quadraticCurveTo(gx2 - 68, gy2 - 68, gx2 - 10, gy2 - 82);
+      g.quadraticCurveTo(gx2 + 52, gy2 - 88, gx2 + 66, gy2 - 36);
+      g.quadraticCurveTo(gx2 + 66, gy2 + 8, gx2 + 48, gy2 + 14);
+      g.quadraticCurveTo(gx2 + 46, gy2 - 32, gx2 + 16, gy2 - 46);
+      g.quadraticCurveTo(gx2 - 26, gy2 - 48, gx2 - 44, gy2 - 20);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(206, 198, 212, 0.24)';
+      g.lineWidth = 4;
+      for (let h = 0; h < 6; h++) {
         g.beginPath();
-        g.moveTo(gx2 - 46 + h * 14, gy2 - 56 - (h % 2) * 8);
-        g.quadraticCurveTo(gx2 + h * 10 - 6, gy2 - 84, gx2 + 44 + (h % 3) * 8, gy2 - 46 + h * 5);
+        g.moveTo(gx2 - 40 + h * 14, gy2 - 50 - (h % 2) * 7);
+        g.quadraticCurveTo(gx2 + h * 10 - 6, gy2 - 74, gx2 + 40 + (h % 3) * 8, gy2 - 40 + h * 4);
         g.stroke();
       }
+    });
+
+    // Subtle vertical glossy vinyl hoarding specular reflection ribbon (authentic printed vinyl sheen!)
+    withSoftBlur(g, 16, () => {
+      const vinylSheen = g.createLinearGradient(splitX + 120, 0, splitX + 260, 0);
+      vinylSheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      vinylSheen.addColorStop(0.5, 'rgba(255, 252, 248, 0.14)');
+      vinylSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = vinylSheen;
+      g.fillRect(splitX + 110, 0, 170, H);
     });
   });
 }
@@ -1323,62 +1398,59 @@ function createDrJartBacklitWallTexture(THREE) {
 }
 
 function createSephoraCurvedFloorTexture(THREE) {
-  // Widened sweeping glossy pure-white curved Sephora inlay + mirror-gloss obsidian granite
-  // clearly reflecting the glowing cyan/mint/yellow/rose Dr.Jart+ shelves!
-  // Note: PlaneGeometry rotated -PI/2 around X puts u=0 at -X (far), u=1 at +X (near), v=1 at -Z (threshold), v=0 at +Z (back wall).
+  // Mirror-gloss JET-BLACK granite border framing a crisp pure-white sweeping curved inlay
+  // with sharp vertical cyan/mint/yellow/rose Dr.Jart+ shelf reflections along the glossy black border!
+  // PlaneGeometry rotated -PI/2 around X: u=0 is -X (far), u=1 is +X (near), canvas y=0 is +Z (back wall), y=H is -Z (corridor edge).
   return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
-    // Deep mirror-gloss black granite base
-    g.fillStyle = '#090b0f';
+    // Deep mirror-gloss jet-black obsidian granite border
+    g.fillStyle = '#050609';
     g.fillRect(0, 0, W, H);
 
-    // Rich vertical inverted reflection of glowing cyan/mint/pink Dr.Jart+ shelves across black marble zone!
+    // Rich vertical inverted reflections of glowing cyan/mint/pink Dr.Jart+ shelves across the mirror-black granite!
     const bandCols = [
-      'rgba(103, 232, 249, 0.42)',
-      'rgba(134, 239, 172, 0.36)',
-      'rgba(254, 240, 138, 0.30)',
-      'rgba(249, 168, 212, 0.36)',
-      'rgba(147, 197, 253, 0.34)'
+      'rgba(103, 232, 249, 0.48)',
+      'rgba(134, 239, 172, 0.42)',
+      'rgba(254, 240, 138, 0.34)',
+      'rgba(249, 168, 212, 0.42)',
+      'rgba(147, 197, 253, 0.38)'
     ];
     for (let i = 0; i < 10; i++) {
       const bx = W * (0.04 + i * 0.09);
-      const rg = g.createLinearGradient(bx, H * 0.05, bx, H * 0.94);
-      rg.addColorStop(0.0, 'rgba(18, 22, 30, 0.08)');
-      rg.addColorStop(0.35, bandCols[i % bandCols.length]);
-      rg.addColorStop(0.85, bandCols[(i + 1) % bandCols.length]);
-      rg.addColorStop(1.0, 'rgba(255, 255, 255, 0.42)');
+      const rg = g.createLinearGradient(bx, H * 0.04, bx, H * 0.96);
+      rg.addColorStop(0.0, 'rgba(10, 14, 22, 0.14)');
+      rg.addColorStop(0.28, bandCols[i % bandCols.length]);
+      rg.addColorStop(0.75, bandCols[(i + 1) % bandCols.length]);
+      rg.addColorStop(1.0, 'rgba(8, 10, 14, 0.32)');
       g.fillStyle = rg;
-      g.fillRect(bx, H * 0.05, W * 0.072, H * 0.90);
+      g.fillRect(bx, H * 0.04, W * 0.072, H * 0.92);
     }
 
-    // Crisp horizontal blurred dark shelf-bar reflection lines
-    g.fillStyle = 'rgba(8, 10, 14, 0.48)';
+    // Crisp horizontal dark shelf-bar reflection lines inside glossy black marble
+    g.fillStyle = 'rgba(4, 6, 10, 0.65)';
     for (let r = 0; r < 4; r++) {
-      g.fillRect(0, H * (0.20 + r * 0.19), W, 10);
+      g.fillRect(0, H * (0.18 + r * 0.20), W, 11);
     }
 
-    // BOLD, WIDE Sweeping Satin Pearl-White Curved Sephora Floor Apron (calibrated <= 0.88 albedo -> ZERO whiteout blow-out!)
-    const whiteGrad = g.createRadialGradient(W * 0.62, H * 0.52, 28, W * 0.62, H * 0.52, W * 0.48);
-    whiteGrad.addColorStop(0.0, '#e0e3e9');
-    whiteGrad.addColorStop(0.82, '#d4d8e0');
-    whiteGrad.addColorStop(1.0, '#c6cbd4');
+    // Refined glossy pure-white sweeping curved Sephora inlay cleanly inset behind a bold 0.7m mirror-gloss JET-BLACK border
+    // (cy=0 is corridor doorway edge z=20.33, cy=1 is back shelf wall z=22.71 -> cy=0.0..0.30 stays jet-black!)
+    const whiteGrad = g.createRadialGradient(W * 0.72, H * 0.56, 20, W * 0.72, H * 0.56, W * 0.30);
+    whiteGrad.addColorStop(0.0, '#eef0f5');
+    whiteGrad.addColorStop(0.82, '#e2e6ed');
+    whiteGrad.addColorStop(1.0, '#d2d8e2');
     g.fillStyle = whiteGrad;
     g.beginPath();
-    g.moveTo(W * 0.24, H);
-    g.bezierCurveTo(W * 0.28, H * 0.36, W * 0.58, H * 0.14, W * 0.98, H * 0.18);
-    g.lineTo(W, H);
+    g.moveTo(W * 0.94, H * 0.34);
+    g.bezierCurveTo(W * 0.70, H * 0.28, W * 0.44, H * 0.42, W * 0.42, H * 0.64);
+    g.bezierCurveTo(W * 0.40, H * 0.84, W * 0.68, H * 0.86, W * 0.94, H * 0.80);
     g.closePath();
     g.fill();
 
-    // Subtle dark architectural granite accent dot/curve border inside white inlay
-    g.strokeStyle = 'rgba(20, 24, 32, 0.22)';
+    g.strokeStyle = 'rgba(10, 12, 18, 0.60)';
     g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(W * 0.24, H);
-    g.bezierCurveTo(W * 0.28, H * 0.36, W * 0.58, H * 0.14, W * 0.98, H * 0.18);
     g.stroke();
 
     // Fine polished granite tile joint grid
-    g.strokeStyle = 'rgba(182, 190, 200, 0.18)';
+    g.strokeStyle = 'rgba(165, 175, 190, 0.16)';
     g.lineWidth = 1.5;
     for (let x = 128; x < W; x += 128) {
       g.beginPath();
@@ -1875,25 +1947,60 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 0. WARM GOLDEN-BEIGE CHAMPAGNE MARBLE CORRIDOR FLOOR OVERLAY (y = fy + 0.015)
-  //    Strictly ABOVE legacy red floor stripe (y=6.008..6.010 -> 100% erased!)
-  //    Strictly BELOW real-time planar Reflector (y=6.022 -> 100% crisp mirror reflections preserved!)
+  // 0. MIRROR-GLOSS WARM CHAMPAGNE CORRIDOR FLOOR & REAL-TIME REFLECTION BOOST!
+  //    (a) Narrow 26cm cream-marble patch strictly over legacy z=19.4 red line (y=6.012 < Reflector 6.022)
+  //    (b) Semi-transparent glossy champagne marble glaze (opacity 0.44, roughness 0.06, depthWrite false, y=6.024)
+  //        preserving real-time planar Reflector + live shopper reflections cleanly!
+  //    (c) Perspective-exact grazing mirror reflection boost (URBAN REVIVO upside-down, green wall, Sephora, hoarding, troffers!)
   // ==========================================================================
   {
+    // Narrow opaque travertine strip strictly covering ONLY the legacy 7.5cm red line at z=19.4 (y=6.008..6.010)
+    const redMaskMat = new THREE.MeshStandardMaterial({
+      color: '#e5d6bc',
+      roughness: 0.16,
+      metalness: 0.04
+    });
+    const redLineMask = new THREE.Mesh(new THREE.PlaneGeometry(xStart - xEnd + 0.6, 0.28), redMaskMat);
+    redLineMask.rotation.set(-Math.PI * 0.5, 0, 0);
+    redLineMask.position.set((xStart + xEnd) * 0.5, fy + 0.012, 19.40);
+    group.add(redLineMask);
+
+    // Semi-transparent warm champagne marble gloss glaze (opacity 0.44, roughness 0.06, depthWrite false -> full planar reflections shine through!)
     const marbleTex = createWarmChampagneMarbleTexture(THREE);
     const warmMarbleMat = new THREE.MeshStandardMaterial({
       map: marbleTex,
-      roughness: 0.16,
-      metalness: 0.04,
-      envMapIntensity: 0.92
+      roughness: 0.06,
+      metalness: 0.08,
+      envMapIntensity: 1.15,
+      transparent: true,
+      opacity: 0.44,
+      depthWrite: false
     });
     const floorOverlay = new THREE.Mesh(
       new THREE.PlaneGeometry(xStart - xEnd + 0.6, zL - zR + 0.16),
       warmMarbleMat
     );
     floorOverlay.rotation.set(-Math.PI * 0.5, 0, 0);
-    floorOverlay.position.set((xStart + xEnd) * 0.5, fy + 0.015, zMid);
+    floorOverlay.position.set((xStart + xEnd) * 0.5, fy + 0.018, zMid);
     group.add(floorOverlay);
+
+    // Optical grazing mirror reflection enhancer (y=6.025, renderOrder=3, noMerge -> pixel-locked on top of planar Reflector!)
+    const reflBoostTex = createCorridorMirrorReflectionTexture(THREE);
+    const reflBoostMat = new THREE.MeshBasicMaterial({
+      map: reflBoostTex,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false
+    });
+    const reflBoost = new THREE.Mesh(
+      new THREE.PlaneGeometry(xStart - xEnd, zL - zR),
+      reflBoostMat
+    );
+    reflBoost.rotation.set(-Math.PI * 0.5, 0, 0);
+    reflBoost.position.set((xStart + xEnd) * 0.5, fy + 0.025, zMid);
+    reflBoost.renderOrder = 3;
+    reflBoost.userData.noMerge = true;
+    group.add(reflBoost);
   }
 
   // ==========================================================================
@@ -2028,9 +2135,9 @@ export function build(ctx) {
     const sephFloorTex = createSephoraCurvedFloorTexture(THREE);
     const sephFloorMat = new THREE.MeshStandardMaterial({
       map: sephFloorTex,
-      roughness: 0.14,
-      metalness: 0.14,
-      envMapIntensity: 0.75
+      roughness: 0.05,
+      metalness: 0.24,
+      envMapIntensity: 1.40
     });
     const sephFloor = new THREE.Mesh(new THREE.PlaneGeometry(intW, zBack - zL + 0.10), sephFloorMat);
     sephFloor.rotation.set(-Math.PI * 0.5, 0, 0);
@@ -2379,17 +2486,17 @@ export function build(ctx) {
     const bridalTex = createBridalHoardingTexture(THREE);
     const bridalMat = new THREE.MeshStandardMaterial({
       map: bridalTex,
-      roughness: 0.38,
-      metalness: 0.03,
-      envMapIntensity: 0.48
+      roughness: 0.30,
+      metalness: 0.04,
+      envMapIntensity: 0.58
     });
     const bridalFace = new THREE.Mesh(new THREE.PlaneGeometry(hoardW, wallH), bridalMat);
     bridalFace.position.set(hoardCx, wallCy, zR);
     group.add(bridalFace);
 
     addBox(xStart - xHoardEnd, 0.085, 0.03, darkMetalMat, (xStart + xHoardEnd) * 0.5, fy + 0.042, zR + 0.014);
-    addBox(xStart - xHoardEnd, 0.055, 0.04, chromeMat, (xStart + xHoardEnd) * 0.5, ceilY - 0.025, zR + 0.018);
-    addBox(0.03, wallH, 0.025, chromeMat, xBurgSplit, wallCy, zR + 0.012);
+    addBox(xStart - xHoardEnd, 0.055, 0.04, softBezelMat, (xStart + xHoardEnd) * 0.5, ceilY - 0.025, zR + 0.018);
+    addBox(0.018, wallH, 0.016, softBezelMat, xBurgSplit, wallCy, zR + 0.008);
     addBox(0.06, wallH, 0.06, darkMetalMat, xHoardEnd, wallCy, zR + 0.025);
 
     // 3C. Compact Projecting Matte-Black "LOVE & CO." Blade Sign

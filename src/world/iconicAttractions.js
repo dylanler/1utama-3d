@@ -2319,13 +2319,14 @@ export function buildIconicAttractions(scene, interactables) {
     const sg = starshipGroup;
     const sgArenaDarkMat = new THREE.MeshStandardMaterial({ color: '#080d1a', roughness: 0.78, metalness: 0.16 });
     const sgArenaTrussMat = new THREE.MeshStandardMaterial({ color: '#141d30', roughness: 0.52, metalness: 0.56 });
-    const sgHullBlueGreyMat = new THREE.MeshStandardMaterial({ color: '#2b4368', roughness: 0.30, metalness: 0.62, envMapIntensity: 1.35 });
-    const sgHullSatinSteelMat = new THREE.MeshStandardMaterial({ color: '#3b4a62', roughness: 0.28, metalness: 0.72, envMapIntensity: 1.42 });
+    const sgHullBlueGreyMat = new THREE.MeshStandardMaterial({ color: '#3b6476', roughness: 0.30, metalness: 0.56, envMapIntensity: 1.32 });
+    const sgHullSatinSteelMat = new THREE.MeshStandardMaterial({ color: '#475c74', roughness: 0.28, metalness: 0.68, envMapIntensity: 1.40 });
     const sgHullDarkSteelMat = new THREE.MeshStandardMaterial({ color: '#141e33', roughness: 0.36, metalness: 0.66, envMapIntensity: 1.18 });
     const sgBurntOrangeMat = new THREE.MeshStandardMaterial({ color: '#c4511a', roughness: 0.36, metalness: 0.34, envMapIntensity: 1.12 });
-    const sgMustardSlatMat = new THREE.MeshStandardMaterial({ color: '#d99e26', roughness: 0.32, metalness: 0.42, envMapIntensity: 1.15 });
-    const sgTealTurretMat = new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.32, metalness: 0.46, envMapIntensity: 1.20 });
-    const sgCyanNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.18, 1.38, 1.62), toneMapped: false });
+    const sgMustardSlatMat = new THREE.MeshStandardMaterial({ color: '#b88b2e', roughness: 0.34, metalness: 0.42, envMapIntensity: 1.12 });
+    const sgVentSlotMat = new THREE.MeshStandardMaterial({ color: '#0d1422', roughness: 0.72, metalness: 0.24 });
+    const sgTealTurretMat = new THREE.MeshStandardMaterial({ color: '#117a72', roughness: 0.30, metalness: 0.46, envMapIntensity: 1.20 });
+    const sgCyanNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.20, 1.40, 1.65), toneMapped: false });
     const sgWhiteNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.42, 1.48, 1.56), toneMapped: false });
     const sgPinkNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.78, 0.22, 1.08), toneMapped: false });
     const sgYellowNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.68, 1.36, 0.22), toneMapped: false });
@@ -2342,84 +2343,97 @@ export function buildIconicAttractions(scene, interactables) {
     });
     const sgSoffitWhiteMat = new THREE.MeshStandardMaterial({ color: '#ede7dc', emissive: '#fff4da', emissiveIntensity: 0.36, roughness: 0.55 });
 
-    // Contoured 3D Die-Cut Yellow "STARSHIP" / Cobalt White-Bordered "GALACTICA" + Curved Multi-Strand Silver-Blue Comet Swoosh + Miniature Purple Rocket + "SHIP OF FUN" (NO clunky navy rectangle box!)
+    // Contoured 3D Die-Cut Yellow "STARSHIP" / Cobalt White-Bordered "GALACTICA" + DRAMATIC CURVED 6-STRAND SILVER-BLUE COMET SWOOSH FAN + Purple Cartoon Rocket + Open Glowing Yellow "SHIP OF FUN"!
     const sgHeroMarqueeTex = (() => {
       const c = document.createElement('canvas');
       c.width = 1024;
-      c.height = 360;
+      c.height = 420;
       const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 1024, 360);
-      // Curved multi-strand silver-blue comet swoosh sweeping dramatically across behind GALACTICA!
-      for (const [lw, col, dy] of [[18, 'rgba(56,189,248,0.45)', 6], [10, '#bae6fd', 0], [5, '#ffffff', -4]]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
-        ctx.lineCap = 'round';
+      ctx.clearRect(0, 0, 1024, 420);
+      // Curved multi-strand sweeping comet tail fan (6 luminous silver/cyan/white concave arcs curving directly UNDER GALACTICA up into purple rocket!)
+      ctx.lineCap = 'round';
+      const cometStrands = [
+        { yStart: 256, c1x: 340, c1y: 344, c2x: 645, c2y: 332, xEnd: 855, yEnd: 175, lw: 16, col: 'rgba(56, 189, 248, 0.42)' },
+        { yStart: 266, c1x: 360, c1y: 336, c2x: 650, c2y: 318, xEnd: 858, yEnd: 172, lw: 9, col: '#7dd3fc' },
+        { yStart: 250, c1x: 375, c1y: 318, c2x: 652, c2y: 298, xEnd: 854, yEnd: 166, lw: 6, col: '#e0f2fe' },
+        { yStart: 274, c1x: 385, c1y: 354, c2x: 668, c2y: 330, xEnd: 862, yEnd: 178, lw: 5, col: '#bae6fd' },
+        { yStart: 242, c1x: 400, c1y: 300, c2x: 660, c2y: 278, xEnd: 848, yEnd: 160, lw: 4, col: '#ffffff' },
+        { yStart: 282, c1x: 415, c1y: 368, c2x: 682, c2y: 340, xEnd: 866, yEnd: 184, lw: 3.5, col: '#38bdf8' }
+      ];
+      for (const st of cometStrands) {
+        ctx.strokeStyle = st.col;
+        ctx.lineWidth = st.lw;
         ctx.beginPath();
-        ctx.moveTo(64, 272 + dy);
-        ctx.bezierCurveTo(320, 250 + dy, 650, 210 + dy, 910, 114 + dy);
+        ctx.moveTo(228, st.yStart);
+        ctx.bezierCurveTo(st.c1x, st.c1y, st.c2x, st.c2y, st.xEnd, st.yEnd);
         ctx.stroke();
       }
-      // Sleek miniature purple-and-silver cartoon rocket ship flying at the comet tip (top-right!)
+      // Sleek miniature purple-and-white cartoon rocket ship blasting along top-right end of comet swoosh!
       ctx.save();
-      ctx.translate(918, 110);
-      ctx.rotate(-0.42);
+      ctx.translate(876, 152);
+      ctx.rotate(-0.62);
+      ctx.fillStyle = '#7e22ce';
+      ctx.beginPath();
+      ctx.moveTo(-26, -16); ctx.lineTo(-42, -32); ctx.lineTo(-8, -14); ctx.closePath();
+      ctx.moveTo(-26, 16); ctx.lineTo(-42, 32); ctx.lineTo(-8, 14); ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#9333ea';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 38, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 44, 20, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#f0f9ff';
+      ctx.lineWidth = 5;
       ctx.stroke();
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
-      ctx.moveTo(-36, -8); ctx.lineTo(-64, 0); ctx.lineTo(-36, 8); ctx.closePath();
+      ctx.moveTo(-42, -10); ctx.lineTo(-76, 0); ctx.lineTo(-42, 10); ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      ctx.arc(10, 0, 7, 0, Math.PI * 2);
+      ctx.arc(12, 0, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       // Contoured bold 3D-extruded yellow "STARSHIP" with deep navy outline
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'italic 900 124px "Segoe UI", Arial, sans-serif';
+      ctx.font = 'italic 900 128px "Segoe UI", Arial, sans-serif';
       ctx.shadowColor = '#0c1b44';
       ctx.shadowBlur = 18;
       ctx.strokeStyle = '#0f255c';
-      ctx.lineWidth = 22;
+      ctx.lineWidth = 24;
       ctx.lineJoin = 'round';
-      ctx.strokeText('STARSHIP', 495, 108);
-      const yGrad = ctx.createLinearGradient(0, 52, 0, 164);
+      ctx.strokeText('STARSHIP', 485, 114);
+      const yGrad = ctx.createLinearGradient(0, 56, 0, 172);
       yGrad.addColorStop(0, '#fef9c3');
       yGrad.addColorStop(0.5, '#facc15');
       yGrad.addColorStop(1, '#ea8c00');
       ctx.fillStyle = yGrad;
-      ctx.fillText('STARSHIP', 495, 108);
+      ctx.fillText('STARSHIP', 485, 114);
       // Contoured deep cobalt-blue thick white-bordered "GALACTICA"
-      ctx.font = 'italic 900 94px "Segoe UI", Arial, sans-serif';
+      ctx.font = 'italic 900 96px "Segoe UI", Arial, sans-serif';
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 14;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 18;
-      ctx.strokeText('GALACTICA', 505, 204);
-      const bGrad = ctx.createLinearGradient(0, 158, 0, 248);
+      ctx.strokeText('GALACTICA', 495, 212);
+      const bGrad = ctx.createLinearGradient(0, 164, 0, 256);
       bGrad.addColorStop(0, '#3b82f6');
       bGrad.addColorStop(0.55, '#1d4ed8');
       bGrad.addColorStop(1, '#1e3a8a');
       ctx.fillStyle = bGrad;
-      ctx.fillText('GALACTICA', 505, 204);
-      // Crisp open glowing yellow "SHIP OF FUN" caption (NO navy pill box!)
+      ctx.fillText('GALACTICA', 495, 212);
+      // Crisp open glowing yellow "SHIP OF FUN" caption cleanly below curved comet bowl!
       ctx.shadowColor = '#0c1b44';
       ctx.shadowBlur = 14;
       ctx.strokeStyle = '#0f255c';
       ctx.lineWidth = 10;
       ctx.lineJoin = 'round';
-      ctx.font = 'italic 900 42px "Segoe UI", Arial, sans-serif';
-      ctx.strokeText('SHIP OF FUN', 505, 294);
+      ctx.font = 'italic 900 46px "Segoe UI", Arial, sans-serif';
+      ctx.strokeText('SHIP OF FUN', 495, 368);
       ctx.shadowColor = '#facc15';
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#fde047';
-      ctx.fillText('SHIP OF FUN', 505, 294);
+      ctx.fillText('SHIP OF FUN', 495, 368);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
@@ -2463,94 +2477,92 @@ export function buildIconicAttractions(scene, interactables) {
     })();
     const sgHoneycombMat = new THREE.MeshStandardMaterial({ map: sgHoneycombTex, roughness: 0.34, metalness: 0.42, envMapIntensity: 1.18 });
 
-    // Richly Shaded Glossy 3D-Styled Chibi-Astronaut Mascot Graphic peering cheerfully behind Upper-Right Teal-Lattice Turret Roof!
+    // Richly Shaded Glossy 3D Chibi-Astronaut Mascot Graphic (matching real Starship digital-visor cute bot peering cheerfully behind teal-lattice dome!)
     const sgAstroCutoutTex = (() => {
       const c = document.createElement('canvas');
       c.width = c.height = 512;
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, 512, 512);
-      // Softly shaded glossy white spacesuit shoulders + starry cyan chest console
-      const suitG = ctx.createLinearGradient(110, 320, 400, 500);
-      suitG.addColorStop(0, '#ffffff');
-      suitG.addColorStop(0.6, '#e2e8f0');
-      suitG.addColorStop(1, '#94a3b8');
+      // Shaded raised welcoming spacesuit arms
+      const armG = ctx.createLinearGradient(60, 260, 450, 440);
+      armG.addColorStop(0, '#d8c4cf');
+      armG.addColorStop(0.5, '#a896a4');
+      armG.addColorStop(1, '#78687a');
+      ctx.fillStyle = armG;
+      ctx.strokeStyle = '#2e2236';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.ellipse(98, 336, 46, 26, -0.42, 0, Math.PI * 2);
+      ctx.ellipse(414, 336, 46, 26, 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Shaded metallic spacesuit torso + glowing circular chest core
+      const suitG = ctx.createLinearGradient(128, 315, 384, 496);
+      suitG.addColorStop(0, '#d4c8d8');
+      suitG.addColorStop(0.55, '#9d8fa6');
+      suitG.addColorStop(1, '#5c4e66');
       ctx.fillStyle = suitG;
-      ctx.strokeStyle = '#1e3a8a';
+      ctx.beginPath();
+      ctx.roundRect(128, 320, 256, 178, 52);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c0396b';
+      ctx.beginPath();
+      ctx.arc(256, 404, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      // Glossy 3D-shaded rounded rose-pearl spacesuit helmet with dramatic rim lighting
+      const helmG = ctx.createRadialGradient(204, 134, 24, 256, 206, 154);
+      helmG.addColorStop(0.0, '#f8edf2');
+      helmG.addColorStop(0.58, '#c7b2be');
+      helmG.addColorStop(1.0, '#6b5a6c');
+      ctx.fillStyle = helmG;
+      ctx.strokeStyle = '#2c2033';
       ctx.lineWidth = 8;
       ctx.beginPath();
-      ctx.roundRect(108, 326, 296, 178, 56);
+      ctx.arc(256, 206, 146, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#0284c7';
+      // Rose-crimson side comms pods
+      ctx.fillStyle = '#9f2a52';
       ctx.beginPath();
-      ctx.roundRect(194, 372, 124, 62, 14);
+      ctx.roundRect(88, 168, 28, 76, 12);
+      ctx.roundRect(396, 168, 28, 76, 12);
       ctx.fill();
-      ctx.fillStyle = '#f43f8e';
-      ctx.beginPath(); ctx.arc(228, 403, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(284, 403, 12, 0, Math.PI * 2); ctx.fill();
-      // Glossy 3D-shaded spherical helmet with rim shading & pink-chrome ear pods
-      const helmG = ctx.createRadialGradient(212, 142, 22, 256, 208, 154);
-      helmG.addColorStop(0.0, '#ffffff');
-      helmG.addColorStop(0.68, '#e6eef7');
-      helmG.addColorStop(1.0, '#94a3b8');
-      ctx.fillStyle = helmG;
-      ctx.beginPath();
-      ctx.arc(256, 208, 148, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Glossy magenta ear comms pods
-      ctx.fillStyle = '#e11d74';
-      ctx.beginPath();
-      ctx.roundRect(86, 170, 30, 76, 12);
-      ctx.roundRect(396, 170, 30, 76, 12);
-      ctx.fill();
-      // Deep glossy tinted helmet visor rim + specular glass reflection arc
-      const visG = ctx.createRadialGradient(225, 170, 12, 256, 214, 118);
-      visG.addColorStop(0.0, '#1e3a5f');
-      visG.addColorStop(0.7, '#0f172a');
-      visG.addColorStop(1.0, '#020617');
+      // Deep glossy dark-slate digital helmet visor + glowing white happy "^ ^" cyber eyes & smile (matching turn_195_02710s.jpg!)
+      const visG = ctx.createRadialGradient(225, 168, 12, 256, 212, 118);
+      visG.addColorStop(0.0, '#463748');
+      visG.addColorStop(0.65, '#251c29');
+      visG.addColorStop(1.0, '#120d16');
       ctx.fillStyle = visG;
       ctx.beginPath();
-      ctx.ellipse(256, 214, 116, 98, 0, 0, Math.PI * 2);
+      ctx.ellipse(256, 212, 114, 96, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Softly airbrushed smiling chibi face inside visor
-      const faceG = ctx.createRadialGradient(246, 206, 10, 256, 226, 92);
-      faceG.addColorStop(0.0, '#ffedd9');
-      faceG.addColorStop(0.75, '#fbd0b0');
-      faceG.addColorStop(1.0, '#e5aa85');
-      ctx.fillStyle = faceG;
-      ctx.beginPath();
-      ctx.ellipse(256, 224, 86, 74, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Soft warm hair bangs & rosy cheeks
-      ctx.fillStyle = '#3b2419';
-      ctx.beginPath();
-      ctx.arc(256, 206, 82, Math.PI * 1.12, Math.PI * 1.88);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.48)';
-      ctx.beginPath();
-      ctx.ellipse(202, 240, 18, 11, 0, 0, Math.PI * 2);
-      ctx.ellipse(310, 240, 18, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Sparkling large glossy anime-chibi eyes + happy open smile
-      for (const ex of [222, 290]) {
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.ellipse(ex, 214, 13, 16, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ex - 4, 208, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(ex + 4, 220, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#e2d6e0';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      // Soft glowing white happy digital crescent eyes + tiny nose smile
+      ctx.fillStyle = '#f8edf4';
+      ctx.shadowColor = '#fbcfe8';
+      ctx.shadowBlur = 10;
+      for (const ex of [208, 304]) {
+        ctx.beginPath();
+        ctx.arc(ex, 224, 22, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.closePath();
+        ctx.fill();
       }
-      ctx.fillStyle = '#e11d48';
       ctx.beginPath();
-      ctx.arc(256, 238, 22, 0.08 * Math.PI, 0.92 * Math.PI);
+      ctx.arc(256, 246, 14, 0.1 * Math.PI, 0.9 * Math.PI);
       ctx.fill();
-      // Curved glossy white glass highlight across upper-left visor
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 10;
+      ctx.shadowBlur = 0;
+      // Curved glossy visor glass specular streak
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 9;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(256, 214, 96, Math.PI * 1.14, Math.PI * 1.48);
+      ctx.arc(256, 212, 92, Math.PI * 1.15, Math.PI * 1.48);
       ctx.stroke();
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -2568,49 +2580,47 @@ export function buildIconicAttractions(scene, interactables) {
     sgUnderRim.position.set(0.4, -0.06, -0.4);
     sg.add(sgDeck, sgUnderRim);
 
-    // DEEP DARK-LIT 3D MULTI-LEVEL INDOOR PLAY ARENA ENCLOSURE + FORWARD OBSIDIAN PORTAL WINGS & UPPER TRUSS VALENCE (100% hides bright cream ceiling sy 68..100%, left fluted column & right ...HALL banner!)
+    // DEEP DARK-LIT 3D MULTI-LEVEL INDOOR PLAY ARENA ENCLOSURE + FORWARD OVERHEAD DARK CANOPY (extends to z=+9.4 @ y=10.55 sealing 100% of bright cream ceiling!) + RIGHT SHROUD SEALING ...HALL BANNER!
     const arenaBackWall = new THREE.Mesh(new THREE.BoxGeometry(28.0, 20.5, 0.42), sgArenaDarkMat);
     arenaBackWall.position.set(0.4, 10.25, -3.4);
-    const arenaSideL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 20.5, 9.6), sgArenaDarkMat);
-    arenaSideL.position.set(-10.4, 10.25, 0.8);
-    const arenaSideR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 20.5, 9.6), sgArenaDarkMat);
-    arenaSideR.position.set(11.2, 10.25, 0.8);
-    const arenaCeiling = new THREE.Mesh(new THREE.BoxGeometry(28.0, 0.36, 11.4), sgArenaDarkMat);
-    arenaCeiling.position.set(0.4, 20.2, 1.4);
-    // Matte obsidian-indigo forward side portal shrouds & upper dark fascia valence framing spacecraft pods cleanly!
-    const portalWingL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 19.6, 0.36), sgArenaDarkMat);
-    portalWingL.position.set(-9.1, 9.8, 3.88);
-    const portalWingR = new THREE.Mesh(new THREE.BoxGeometry(3.4, 19.6, 0.36), sgArenaDarkMat);
-    portalWingR.position.set(9.7, 9.8, 3.88);
-    const upperDarkValence = new THREE.Mesh(new THREE.BoxGeometry(22.4, 8.6, 0.36), sgArenaDarkMat);
-    upperDarkValence.position.set(0.3, 16.0, 3.82);
+    const arenaSideL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 20.5, 11.4), sgArenaDarkMat);
+    arenaSideL.position.set(-9.8, 10.25, 1.4);
+    const arenaSideR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 20.5, 11.4), sgArenaDarkMat);
+    arenaSideR.position.set(7.8, 10.25, 1.4);
+    // Low dark enclosed sci-fi arcade canopy extending forward past POV-29 camera (z_local=-3.8..+12.2 @ y=11.05 -> hides 100% of cream mall ceiling sy=70..100% while leaving 0.85m clean dark headroom above unclipped astronaut!)
+    const arenaCeiling = new THREE.Mesh(new THREE.BoxGeometry(28.0, 0.36, 16.2), sgArenaDarkMat);
+    arenaCeiling.position.set(0.4, 11.05, 4.2);
+    // Matte obsidian-indigo forward side portal shrouds sealing both left gap & right yellow ...HALL banner cleanly!
+    const portalWingL = new THREE.Mesh(new THREE.BoxGeometry(3.8, 12.2, 0.36), sgArenaDarkMat);
+    portalWingL.position.set(-8.6, 5.8, 3.85);
+    const portalWingR = new THREE.Mesh(new THREE.BoxGeometry(5.6, 12.2, 0.36), sgArenaDarkMat);
+    portalWingR.position.set(9.1, 5.8, 2.65);
     const arenaFloorMid = new THREE.Mesh(new THREE.BoxGeometry(21.0, 0.22, 4.8), sgHullDarkSteelMat);
     arenaFloorMid.position.set(0.6, 3.6, -0.8);
     const arenaFloorTop = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.22, 4.6), sgHullDarkSteelMat);
     arenaFloorTop.position.set(0.8, 6.4, -0.8);
     // Overhead dark structural arena trusses + warm interior deck LED strips visible inside the dark play arena!
-    for (let tx = -8.6; tx <= 9.6; tx += 3.0) {
-      const trussBeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 7.6), sgArenaTrussMat);
-      trussBeam.position.set(tx, 11.8, 0.4);
+    for (let tx = -8.6; tx <= 7.6; tx += 2.7) {
+      const trussBeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 14.0), sgArenaTrussMat);
+      trussBeam.position.set(tx, 10.82, 3.4);
       sg.add(trussBeam);
     }
     for (const ly of [3.46, 6.26]) {
-      const deckLed = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.06, 0.08), sgWarmInteriorLed);
-      deckLed.position.set(0.6, ly, 1.35);
+      const deckLed = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.06, 0.08), sgWarmInteriorLed);
+      deckLed.position.set(-0.6, ly, 1.35);
       sg.add(deckLed);
     }
-    for (const [ix, iz, mat] of [[-4.8, -1.0, sgCyanNeon], [-1.6, -1.2, sgWarmInteriorLed], [1.6, -1.4, sgPinkNeon], [5.4, -1.0, sgYellowNeon], [8.4, -1.2, sgCyanNeon]]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 11.2, 10), mat);
-      col.position.set(ix, 5.6, iz);
+    for (const [ix, iz, mat] of [[-4.8, -1.0, sgCyanNeon], [-1.6, -1.2, sgWarmInteriorLed], [1.6, -1.4, sgPinkNeon], [5.4, -1.0, sgYellowNeon]]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 10.2, 10), mat);
+      col.position.set(ix, 5.1, iz);
       sg.add(col);
     }
-    sg.add(arenaBackWall, arenaSideL, arenaSideR, arenaCeiling, portalWingL, portalWingR, upperDarkValence, arenaFloorMid, arenaFloorTop);
+    sg.add(arenaBackWall, arenaSideL, arenaSideR, arenaCeiling, portalWingL, portalWingR, arenaFloorMid, arenaFloorTop);
 
-    // 1) UPPER-LEFT CANTED 2-WINDOW HEXAGONAL BURNT-ORANGE HONEYCOMB TURRET on GLOWING CYAN SUPPORT LEGS (pulled back/down so ZERO corner clips marquee!)
+    // 1) UPPER-LEFT CANTED 2-WINDOW HEXAGONAL BURNT-ORANGE HONEYCOMB TURRET w/ DARK OPEN OCTAGONAL NETTED CUTOUTS (strictly in front of z=+1.10 beveled face!) & CYAN FASCIA NEON!
     const orangePodG = new THREE.Group();
     orangePodG.position.set(-4.85, 4.85, 1.85);
     orangePodG.rotation.y = 0.18;
-    // Chamfered hexagonal spacecraft pod silhouette
     const hexPodShape = new THREE.Shape();
     hexPodShape.moveTo(-2.15, -1.05);
     hexPodShape.lineTo(2.15, -1.05);
@@ -2625,19 +2635,34 @@ export function buildIconicAttractions(scene, interactables) {
     hexPodGeo.translate(0, 0, -1.0);
     const orangeBody = new THREE.Mesh(hexPodGeo, sgHoneycombMat);
     orangePodG.add(orangeBody);
-    // TWO side-by-side hexagonal netted portholes across the orange turret!
+    // Glowing cyan top & bottom perimeter fascia trim lines wrapping the burnt-orange hexagonal turret!
+    const podTopNeon = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.06, 0.06), sgCyanNeon);
+    podTopNeon.position.set(0, 1.38, 1.06);
+    const podBotNeon = new THREE.Mesh(new THREE.BoxGeometry(4.42, 0.065, 0.065), sgCyanNeon);
+    podBotNeon.position.set(0, -1.10, 1.06);
+    orangePodG.add(podTopNeon, podBotNeon);
+    // TWO side-by-side DARK OPEN OCTAGONAL NETTED CUTOUTS seated cleanly IN FRONT of z=+1.10 beveled face (ZERO brick-backed hexes!)
+    const sgPitchDarkMat = new THREE.MeshBasicMaterial({ color: '#04070e' });
     for (const wx of [-1.02, 1.02]) {
-      const pRing = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.065, 8, 6), sgCyanNeon);
-      pRing.position.set(wx, 0.12, 1.12);
-      const pHole = new THREE.Mesh(new THREE.CircleGeometry(0.60, 6), sgArenaDarkMat);
-      pHole.position.set(wx, 0.12, 1.09);
-      orangePodG.add(pRing, pHole);
-      for (let n = -2; n <= 2; n++) {
-        const len = Math.sqrt(Math.max(0.05, 0.58 * 0.58 - (n * 0.22) * (n * 0.22))) * 2;
-        const nH = new THREE.Mesh(new THREE.BoxGeometry(len, 0.022, 0.022), sgNetCableMat);
-        nH.position.set(wx, 0.12 + n * 0.22, 1.11);
-        const nV = new THREE.Mesh(new THREE.BoxGeometry(0.022, len, 0.022), sgNetCableMat);
-        nV.position.set(wx + n * 0.22, 0.12, 1.11);
+      const pDarkHole = new THREE.Mesh(new THREE.CircleGeometry(0.65, 8), sgPitchDarkMat);
+      pDarkHole.rotation.z = Math.PI / 8;
+      pDarkHole.position.set(wx, 0.12, 1.125);
+      // Subtle interior mezzanine deck rail & warm recessed ceiling strip peeking inside dark cutout!
+      const pIntLed = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.028, 0.02), sgWarmInteriorLed);
+      pIntLed.position.set(wx, 0.42, 1.134);
+      const pIntBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.14, 0.02), sgArenaTrussMat);
+      pIntBar.position.set(wx - 0.18, 0.12, 1.132);
+      const pRing = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.056, 8, 8), sgCyanNeon);
+      pRing.rotation.z = Math.PI / 8;
+      pRing.position.set(wx, 0.12, 1.158);
+      orangePodG.add(pDarkHole, pIntLed, pIntBar, pRing);
+      for (let n = -3; n <= 3; n++) {
+        const off = n * 0.18;
+        const len = Math.sqrt(Math.max(0.05, 0.62 * 0.62 - off * off)) * 2;
+        const nH = new THREE.Mesh(new THREE.BoxGeometry(len, 0.018, 0.018), sgNetCableMat);
+        nH.position.set(wx, 0.12 + off, 1.146);
+        const nV = new THREE.Mesh(new THREE.BoxGeometry(0.018, len, 0.018), sgNetCableMat);
+        nV.position.set(wx + off, 0.12, 1.146);
         orangePodG.add(nH, nV);
       }
     }
@@ -2645,87 +2670,103 @@ export function buildIconicAttractions(scene, interactables) {
     for (const lx of [-1.65, 1.65]) {
       const legSteel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.15, 0.24), sgHullDarkSteelMat);
       legSteel.position.set(lx, -2.95, 0.35);
-      const legLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.10, 0.06), sgCyanNeon);
+      const legLed = new THREE.Mesh(new THREE.BoxGeometry(0.055, 4.10, 0.055), sgCyanNeon);
       legLed.position.set(lx, -2.95, 0.49);
       orangePodG.add(legSteel, legLed);
     }
     sg.add(orangePodG);
 
-    // 2) SIDE-BY-SIDE ANGLED SATIN BLUE-GREY & MUSTARD SLATTED STEEL TURRETS w/ RECESSED VENT LOUVERS & NETTED OPENINGS showing Lit Play Interior!
+    // 2) TWO-TONE BEVELED SATIN STEEL-BLUE & MUSTARD-OCHRE STEALTH TOWER w/ RECESSED PILL VENT LOUVERS, MITERED NEON CORNERS & DENSE MULTI-LEVEL DARK PLAY CAVITIES!
     const towerG = new THREE.Group();
     towerG.position.set(3.45, 3.85, 2.25);
-    // Flanking beveled satin-steel angled side turrets + mustard armor louvers & dark recessed vent slots!
+    // Two-tone stealth hull flanks (upper satin steel-blue #3b6476 + lower ochre-mustard #b88b2e w/ dark flush-recessed pill vent slots & cleanly MITERED neon edges — ZERO protruding '+' cross tails!)
     for (const sx of [-2.45, 2.45]) {
-      const pil = new THREE.Mesh(new THREE.BoxGeometry(1.24, 7.45, 2.35), sx < 0 ? sgHullBlueGreyMat : sgHullSatinSteelMat);
-      pil.position.set(sx, 0, 0);
-      pil.rotation.y = -Math.sign(sx) * 0.14; // Subtle canted stealth-hull facet angle!
-      const edgeNeon = new THREE.Mesh(new THREE.BoxGeometry(0.065, 7.45, 0.065), sx < 0 ? sgCyanNeon : sgWhiteNeon);
-      edgeNeon.position.set(sx - Math.sign(sx) * 0.62, 0, 1.22);
-      towerG.add(pil, edgeNeon);
-      for (let lv = -5; lv <= 5; lv++) {
-        const vent = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.06), sgArenaDarkMat);
-        vent.position.set(sx, lv * 0.58, 1.18);
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.14), sgMustardSlatMat);
-        slat.position.set(sx, lv * 0.58 - 0.04, 1.22);
-        towerG.add(vent, slat);
+      const pilUpper = new THREE.Mesh(new THREE.BoxGeometry(1.24, 4.25, 2.32), sgHullBlueGreyMat);
+      pilUpper.position.set(sx, 1.58, 0);
+      pilUpper.rotation.y = -Math.sign(sx) * 0.12;
+      const pilLower = new THREE.Mesh(new THREE.BoxGeometry(1.24, 3.20, 2.32), sgMustardSlatMat);
+      pilLower.position.set(sx, -2.14, 0);
+      pilLower.rotation.y = -Math.sign(sx) * 0.12;
+      // Clean vertical neon strip stopping flush inside horizontal frame beams (NO overshooting cross!)
+      const edgeNeon = new THREE.Mesh(new THREE.BoxGeometry(0.058, 6.84, 0.058), sx < 0 ? sgCyanNeon : sgWhiteNeon);
+      edgeNeon.position.set(sx - Math.sign(sx) * 0.62, 0.06, 1.18);
+      towerG.add(pilUpper, pilLower, edgeNeon);
+      // Recessed dark horizontal pill-shaped vent louvers arrayed neatly down each armor cheek!
+      for (let lv = -6; lv <= 6; lv++) {
+        if (lv === 0) continue;
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.05), sgVentSlotMat);
+        vent.position.set(sx, lv * 0.48, 1.17);
+        vent.rotation.y = -Math.sign(sx) * 0.12;
+        towerG.add(vent);
       }
     }
-    for (const hy of [-3.35, 0.0, 3.45]) {
-      const hBeam = new THREE.Mesh(new THREE.BoxGeometry(5.95, 0.62, 2.25), sgHullDarkSteelMat);
+    for (const [hy, isMid] of [[-3.35, false], [0.04, true], [3.45, false]]) {
+      const hBeam = new THREE.Mesh(new THREE.BoxGeometry(5.95, 0.58, 2.25), isMid ? sgHullSatinSteelMat : sgHullDarkSteelMat);
       hBeam.position.set(0, hy, 0);
-      const hNeon = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.075, 0.075), hy === 0 ? sgWhiteNeon : sgCyanNeon);
-      hNeon.position.set(0, hy + 0.32, 1.16);
+      // Mitered horizontal neon terminating cleanly at inner vertical neon corners (width 3.68 -> ZERO '+' overhang!)
+      const hNeon = new THREE.Mesh(new THREE.BoxGeometry(3.68, 0.06, 0.06), isMid ? sgWhiteNeon : sgCyanNeon);
+      hNeon.position.set(0, hy + (isMid ? 0.0 : hy > 0 ? 0.28 : -0.26), 1.18);
       towerG.add(hBeam, hNeon);
     }
-    // Two Deep Dark-Lit Open Octagonal Netted Portholes populated with multi-level trusses, padded climbing tubes & warm interior decks behind crisp black hex/grid mesh!
-    const podPadTealMat = new THREE.MeshStandardMaterial({ color: '#0e7490', roughness: 0.46, metalness: 0.12 });
-    const podPadAmberMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.46, metalness: 0.10 });
-    const podPadPinkMat = new THREE.MeshStandardMaterial({ color: '#be185d', roughness: 0.46, metalness: 0.10 });
-    const towerIntBack = new THREE.Mesh(new THREE.BoxGeometry(4.1, 6.8, 0.22), sgArenaDarkMat);
-    towerIntBack.position.set(0, 0, -0.88);
+    // Deep Pitch-Dark Recessed Cavity Shell + Dense Multi-Level Play Decks, Climbing Grid Trusses, Padded Tunnels & Warm LED Strips behind Dense Black Netting!
+    const towerIntBack = new THREE.Mesh(new THREE.BoxGeometry(3.85, 6.8, 0.20), sgPitchDarkMat);
+    towerIntBack.position.set(0, 0, -0.92);
     towerG.add(towerIntBack);
     for (const [py, neon] of [[-1.68, sgCyanNeon], [1.72, sgWhiteNeon]]) {
-      // Dark interior recessed play cavity + padded decks, climbing ladders & diagonal trusses inside each octagonal pod!
-      const cavDeck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 1.85), sgHullDarkSteelMat);
-      cavDeck.position.set(0, py - 0.85, 0.05);
-      const cavStrip = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.045, 0.045), sgWarmInteriorLed);
-      cavStrip.position.set(0, py + 0.82, 0.35);
-      const diagTrussA = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.25, 8), sgArenaTrussMat);
-      diagTrussA.position.set(-0.55, py, -0.15);
-      diagTrussA.rotation.z = 0.42;
-      const diagTrussB = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.25, 8), podPadTealMat);
-      diagTrussB.position.set(0.58, py, 0.05);
-      diagTrussB.rotation.z = -0.38;
-      const climbTube = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.55, 10), py < 0 ? podPadAmberMat : podPadPinkMat);
-      climbTube.position.set(py < 0 ? 0.32 : -0.32, py - 0.12, -0.22);
-      climbTube.rotation.z = py < 0 ? 0.28 : -0.28;
-      towerG.add(cavDeck, cavStrip, diagTrussA, diagTrussB, climbTube);
+      // Multi-level dark metal mezzanine decks, vertical climbing cage columns, horizontal crawl bars & warm interior deck strips!
+      const cavDeckBot = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.14, 1.90), sgHullDarkSteelMat);
+      cavDeckBot.position.set(0, py - 0.92, 0.02);
+      const cavDeckMid = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.10, 1.55), sgArenaTrussMat);
+      cavDeckMid.position.set(0, py - 0.08, -0.18);
+      const cavStripTop = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.045, 0.045), sgWarmInteriorLed);
+      cavStripTop.position.set(0, py + 0.88, 0.18);
+      const cavStripMid = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.036, 0.036), sgWarmInteriorLed);
+      cavStripMid.position.set(0, py - 0.16, 0.35);
+      towerG.add(cavDeckBot, cavDeckMid, cavStripTop, cavStripMid);
+      // Dense internal dark vertical/diagonal play structure trusses & mesh ladders
+      for (const tx of [-0.72, -0.18, 0.34, 0.82]) {
+        const vCol = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.30, 8), sgArenaTrussMat);
+        vCol.position.set(tx, py, -0.35 + (tx > 0 ? 0.25 : 0));
+        towerG.add(vCol);
+      }
+      for (const rz of [-0.45, 0.45]) {
+        const dBrace = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.15, 0.06), sgHullDarkSteelMat);
+        dBrace.position.set(rz * 0.8, py, -0.10);
+        dBrace.rotation.z = rz;
+        towerG.add(dBrace);
+      }
+      // Subtle dark padded crawl chute inside lower/upper cage
+      const chute = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.45, 10), sgHullBlueGreyMat);
+      chute.rotation.z = py < 0 ? 1.18 : -1.18;
+      chute.position.set(0.05, py + 0.22, -0.38);
+      towerG.add(chute);
 
-      const pRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.082, 8, 8), neon);
+      const pRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.075, 8, 8), neon);
       pRing.rotation.z = Math.PI / 8;
       pRing.position.set(0, py, 1.16);
       towerG.add(pRing);
-      for (let n = -4; n <= 4; n++) {
-        const len = Math.sqrt(Math.max(0.05, 1.14 * 1.14 - (n * 0.24) * (n * 0.24))) * 2;
-        const nH = new THREE.Mesh(new THREE.BoxGeometry(len, 0.022, 0.022), sgNetCableMat);
-        nH.position.set(0, py + n * 0.24, 1.14);
-        const nV = new THREE.Mesh(new THREE.BoxGeometry(0.022, len, 0.022), sgNetCableMat);
-        nV.position.set(n * 0.24, py, 1.14);
+      // Fine dense black safety netting (0.16m pitch!) across the octagonal opening
+      for (let n = -6; n <= 6; n++) {
+        const off = n * 0.17;
+        if (Math.abs(off) >= 1.12) continue;
+        const len = Math.sqrt(Math.max(0.04, 1.14 * 1.14 - off * off)) * 2;
+        const nH = new THREE.Mesh(new THREE.BoxGeometry(len, 0.018, 0.018), sgNetCableMat);
+        nH.position.set(0, py + off, 1.14);
+        const nV = new THREE.Mesh(new THREE.BoxGeometry(0.018, len, 0.018), sgNetCableMat);
+        nV.position.set(off, py, 1.14);
         towerG.add(nH, nV);
       }
     }
     sg.add(towerG);
 
-    // 3) CONTINUOUS ENCLOSED BRUSHED-STEEL SCI-FI RAMP BRIDGE ANCHORED SOLIDLY DOWN TO DECK w/ RECESSED HOLLOW WINDOW + SLIM NEON OUTLINE & COMPACT ">>>" CHEVRONS (ZERO floating plank / ZERO mall gap underneath!)
+    // 3) CONTINUOUS ENCLOSED BRUSHED-STEEL SCI-FI RAMP BRIDGE w/ MITERED WHITE NEON WINDOW OUTLINE + DUAL ">>>" CHEVRONS!
     {
       const bridgeShape = new THREE.Shape();
-      // Continuous solid triangular-trapezoid ramp bulkhead resting flush on y=0.18 up to the angled walkway top!
       bridgeShape.moveTo(-4.15, 0.18);
       bridgeShape.lineTo(1.75, 0.18);
       bridgeShape.lineTo(1.75, 4.15);
       bridgeShape.lineTo(-4.15, 1.92);
       bridgeShape.closePath();
-      // Cut out a sleek recessed hollow trapezoid window showing the dark-lit play arena inside!
       const winHole = new THREE.Path();
       winHole.moveTo(-2.75, 0.72);
       winHole.lineTo(0.85, 0.72);
@@ -2740,7 +2781,23 @@ export function buildIconicAttractions(scene, interactables) {
       bridgeMesh.position.set(0, 0, 2.95);
       sg.add(bridgeMesh);
 
-      // Thin crisp glowing cyan & white neon outline tubes + compact triple-chevron (>>>) LED decals along upper ramp fascia!
+      // Continuous mitered white neon perimeter tube tracing the hollow trapezoid window cleanly (matching turn_195_02710s.jpg!)
+      const winPts = [
+        new THREE.Vector3(-2.75, 0.72, 3.38),
+        new THREE.Vector3(0.85, 0.72, 3.38),
+        new THREE.Vector3(0.85, 2.38, 3.38),
+        new THREE.Vector3(-2.75, 1.02, 3.38)
+      ];
+      for (let wi = 0; wi < 4; wi++) {
+        const a = winPts[wi];
+        const b = winPts[(wi + 1) % 4];
+        const segL = a.distanceTo(b);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(segL, 0.052, 0.045), sgWhiteNeon);
+        seg.position.copy(a).add(b).multiplyScalar(0.5);
+        seg.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
+        sg.add(seg);
+      }
+
       const rampSlope = Math.atan2(4.15 - 1.92, 1.75 - -4.15);
       const rampLen = Math.hypot(5.90, 2.23);
       const rampTopG = new THREE.Group();
@@ -2748,17 +2805,16 @@ export function buildIconicAttractions(scene, interactables) {
       rampTopG.rotation.z = rampSlope;
       const topTube = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.055, 0.055), sgCyanNeon);
       topTube.position.y = 0.02;
-      const midTube = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.045, 0.045), sgWhiteNeon);
+      const midTube = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.042, 0.042), sgWhiteNeon);
       midTube.position.y = -0.74;
       rampTopG.add(topTube, midTube);
-      // Compact sleek neon triple-chevron arrows (>>>) neatly inset inside the ramp band
       for (let grp = -1; grp <= 1; grp++) {
         for (let cIdx = 0; cIdx < 3; cIdx++) {
           const cx = grp * 1.65 + (cIdx - 1) * 0.28;
-          const bU = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.04), cIdx === 1 ? sgWhiteNeon : sgCyanNeon);
+          const bU = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.052, 0.04), cIdx === 1 ? sgWhiteNeon : sgCyanNeon);
           bU.position.set(cx, -0.27, 0.02);
           bU.rotation.z = -0.68;
-          const bL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.04), cIdx === 1 ? sgWhiteNeon : sgCyanNeon);
+          const bL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.052, 0.04), cIdx === 1 ? sgWhiteNeon : sgCyanNeon);
           bL.position.set(cx, -0.43, 0.02);
           bL.rotation.z = 0.68;
           rampTopG.add(bU, bL);
@@ -2767,34 +2823,34 @@ export function buildIconicAttractions(scene, interactables) {
       sg.add(rampTopG);
     }
 
-    // 4) CURVED BEVELED TEAL-LATTICE SPACECRAFT TURRET ROOF + SHADED GLOSSY CHIBI-ASTRONAUT PEERING CHEERFULLY BEHIND!
-    const turret = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 1.95, 12), sgTealTurretMat);
+    // 4) CURVED BEVELED TEAL-LATTICE SPACECRAFT TURRET ROOF + LOWERED 100%-UNCLIPPED SHADED CHIBI-ASTRONAUT!
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 1.65, 12), sgTealTurretMat);
     turret.scale.set(1.05, 1.0, 0.65);
-    turret.position.set(5.35, 7.65, 2.05);
-    const turretRim = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.062, 8, 24), sgCyanNeon);
+    turret.position.set(5.15, 7.25, 2.05);
+    const turretRim = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.056, 8, 24), sgCyanNeon);
     turretRim.rotation.x = Math.PI / 2;
     turretRim.scale.set(1.05, 0.65, 1.0);
-    turretRim.position.set(5.35, 8.62, 2.05);
-    // Crisp dark metallic teal-lattice vertical & horizontal ribs wrapping the curved spacecraft turret roof
+    turretRim.position.set(5.15, 8.08, 2.05);
     for (let tr = 0; tr < 7; tr++) {
       const ang = -Math.PI * 0.42 + (tr / 6) * Math.PI * 0.84;
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.92, 0.07), sgHullDarkSteelMat);
-      rib.position.set(5.35 + Math.sin(ang) * 1.88, 7.65, 2.05 + Math.cos(ang) * 1.18);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.62, 0.065), sgHullDarkSteelMat);
+      rib.position.set(5.15 + Math.sin(ang) * 1.86, 7.25, 2.05 + Math.cos(ang) * 1.16);
       rib.rotation.y = ang;
       sg.add(rib);
     }
-    const astroMascotBoard = new THREE.Mesh(new THREE.PlaneGeometry(3.75, 3.75), sgAstroCutoutMat);
-    astroMascotBoard.position.set(5.35, 9.75, 2.45);
+    // Lowered & proportioned cleanly so helmet stays 100% below top edge (top y = 10.18 < canopy 10.55!)
+    const astroMascotBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 2.85), sgAstroCutoutMat);
+    astroMascotBoard.position.set(5.15, 8.76, 2.38);
     sg.add(turret, turretRim, astroMascotBoard);
 
-    // 5) CONTOURED 3D DIE-CUT "STARSHIP GALACTICA • SHIP OF FUN" HERO MARQUEE crowning Upper-Center cleanly clear of orange turret!
+    // 5) CONTOURED 3D DIE-CUT "STARSHIP GALACTICA • SHIP OF FUN" HERO MARQUEE w/ Curved Comet Swoosh crowning Upper-Center!
     const heroMarqueeDepth = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.2, 3.20),
+      new THREE.PlaneGeometry(9.0, 3.68),
       new THREE.MeshBasicMaterial({ map: sgHeroMarqueeTex, color: '#0c1c42', transparent: true, alphaTest: 0.14 })
     );
-    heroMarqueeDepth.position.set(0.15, 7.98, 3.68);
-    const heroMarquee = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 3.20), sgHeroMarqueeMat);
-    heroMarquee.position.set(0.15, 8.02, 3.76);
+    heroMarqueeDepth.position.set(0.15, 7.62, 3.68);
+    const heroMarquee = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 3.68), sgHeroMarqueeMat);
+    heroMarquee.position.set(0.15, 7.66, 3.76);
     sg.add(heroMarqueeDepth, heroMarquee);
 
     // 6) TILTED GLOWING CYAN/PINK "GO >>" NEON PORTAL + GROUNDED TRANSLUCENT PURPLE SPIRAL TUBE SLIDE CLEANLY INSIDE LEFT ARENA (ZERO pod clipping / ZERO floating!)
@@ -7640,11 +7696,12 @@ export function buildIconicAttractions(scene, interactables) {
   const grandStageGlowS = new THREE.Mesh(new THREE.BoxGeometry(19.24, 0.035, 0.035), stageWhiteLedMat);
   grandStageGlowS.position.set(0, 0.03, 7.16);
 
-  // BOLD 3D GLOWING WHITE "MX-5" SCULPTURE LETTERS prominently crowning Front-West Cream Apron facing POV-30!
+  // BOLD 3D WHITE "MX-5" SCULPTURE LETTERS rotated squarely toward POV-30 camera (rotation.y = -0.98 facing (-17.2, +8.4)!)
   {
     const mx5Group = new THREE.Group();
-    mx5Group.position.set(-1.35, 0.16, 5.88);
-    mx5Group.rotation.y = 0.44;
+    mx5Group.position.set(0.85, 0.16, 4.95);
+    mx5Group.rotation.y = -0.98;
+    mx5Group.scale.setScalar(0.86);
     const strokeD = 0.22;
     const strokeT = 0.18;
     const letH = 1.05;
@@ -7955,190 +8012,172 @@ export function buildIconicAttractions(scene, interactables) {
   recTop.rotation.y = -0.52;
   turntableGroup.add(recDesk, recTop);
 
-  // 3 HIGH-DETAIL SCULPTED CURVED KODO-FENDER PBR MAZDA CARS (Polymetal-Grey CX-60 SUV + 2 Clearcoat MX-5 Roadsters w/ Flared Wheel-Arch Haunches, Contoured Curved Hood Domes, Curved Glass Windshields & Satin Gunmetal 5-Spoke Alloys!)
+  // 3 HIGH-DETAIL SCULPTED GLOSSY CLEARCOAT PBR MAZDA CARS (Polymetal-Grey CX-60 SUV + 2 Glossy Clearcoat MX-5 Roadsters w/ Low Dark-Charcoal Cockpits — ZERO tall tan blobs poking out!)
   {
-    const wheelTireMat = new THREE.MeshStandardMaterial({ color: '#17191e', roughness: 0.72 });
-    const wheelDrumMat = new THREE.MeshStandardMaterial({ color: '#11141a', roughness: 0.48, metalness: 0.55 });
-    const alloyRimMat = new THREE.MeshStandardMaterial({ color: '#9aa4b2', roughness: 0.22, metalness: 0.88, envMapIntensity: 1.35 });
-    const chromeTrimMat = new THREE.MeshStandardMaterial({ color: '#d5dde8', roughness: 0.16, metalness: 0.94, envMapIntensity: 1.45 });
-    const caliperRedMat = new THREE.MeshStandardMaterial({ color: '#c81e1e', roughness: 0.32, metalness: 0.35 });
-    const leatherTanMat = new THREE.MeshStandardMaterial({ color: '#9c5a32', roughness: 0.52, metalness: 0.04 });
-    const drlWhiteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.48, 1.54, 1.68), toneMapped: false });
-    const tailRedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 0.14, 0.16), toneMapped: false });
-    const cabinGlassMat = new THREE.MeshPhysicalMaterial({ color: '#182b42', roughness: 0.05, metalness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.05 });
+    const wheelTireMat = new THREE.MeshStandardMaterial({ color: '#15171c', roughness: 0.72 });
+    const wheelDrumMat = new THREE.MeshStandardMaterial({ color: '#0e1116', roughness: 0.48, metalness: 0.55 });
+    const alloyRimMat = new THREE.MeshStandardMaterial({ color: '#a8b2c0', roughness: 0.20, metalness: 0.90, envMapIntensity: 1.45 });
+    const chromeTrimMat = new THREE.MeshStandardMaterial({ color: '#dce4ee', roughness: 0.14, metalness: 0.95, envMapIntensity: 1.55 });
+    const caliperRedMat = new THREE.MeshStandardMaterial({ color: '#c81e1e', roughness: 0.30, metalness: 0.35 });
+    const seatDarkMat = new THREE.MeshStandardMaterial({ color: '#181c24', roughness: 0.56, metalness: 0.08 });
+    const drlWhiteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.52, 1.58, 1.72), toneMapped: false });
+    const tailRedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.68, 0.14, 0.16), toneMapped: false });
+    const cabinGlassMat = new THREE.MeshPhysicalMaterial({ color: '#122236', roughness: 0.04, metalness: 0.24, clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 2.25 });
     const tireTorusGeo = new THREE.TorusGeometry(0.25, 0.095, 10, 22);
     tireTorusGeo.rotateY(Math.PI / 2);
     const wheelDrumGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.16, 16);
     wheelDrumGeo.rotateZ(Math.PI / 2);
-    const spokeGeo = new THREE.BoxGeometry(0.16, 0.36, 0.034);
-    const hoodDomeGeo = new THREE.SphereGeometry(1.0, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52);
-    const fenderFlareGeo = new THREE.CylinderGeometry(0.43, 0.43, 0.24, 16, 1, false, 0, Math.PI);
+    const spokeGeo = new THREE.BoxGeometry(0.16, 0.36, 0.032);
+    const fenderFlareGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.20, 16, 1, false, 0, Math.PI);
     fenderFlareGeo.rotateZ(Math.PI / 2);
 
     const makeSculptedMazda = (hex, isSUV, isRoadster) => {
       const cg = new THREE.Group();
       const paintMat = new THREE.MeshPhysicalMaterial({
         color: hex,
-        roughness: 0.14,
-        metalness: 0.58,
+        roughness: 0.10,
+        metalness: 0.68,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        envMapIntensity: 1.85
+        clearcoatRoughness: 0.03,
+        envMapIntensity: 2.25
       });
-      const bodyW = isSUV ? 1.86 : 1.72;
-      const bodyLen = isSUV ? 4.52 : 3.98;
+      const bodyW = isSUV ? 1.88 : 1.76;
+      const bodyLen = isSUV ? 4.52 : 3.96;
 
-      // Tapered sculpted lower Kodo body core (narrower core + rounded flared fenders & curved hood dome eliminates boxy rectangle look!)
+      // Sleek low-slung Kodo sports-car & athletic SUV side profile (sloping wedge hood + muscular rear haunch!)
       const prof = new THREE.Shape();
       if (isSUV) {
-        prof.moveTo(-2.14, 0.32);
-        prof.lineTo(-2.20, 0.94);
-        prof.quadraticCurveTo(-2.08, 1.08, -1.72, 1.08);
-        prof.lineTo(1.04, 1.06);
-        prof.quadraticCurveTo(1.66, 1.00, 2.12, 0.82);
-        prof.quadraticCurveTo(2.24, 0.58, 2.14, 0.32);
+        prof.moveTo(-2.16, 0.30);
+        prof.lineTo(-2.22, 0.88);
+        prof.quadraticCurveTo(-2.12, 1.04, -1.72, 1.06);
+        prof.lineTo(0.88, 1.04);
+        prof.quadraticCurveTo(1.62, 0.98, 2.14, 0.78);
+        prof.quadraticCurveTo(2.26, 0.56, 2.16, 0.30);
         prof.closePath();
       } else {
-        prof.moveTo(-1.90, 0.24);
-        prof.lineTo(-1.94, 0.66);
-        prof.quadraticCurveTo(-1.82, 0.90, -1.24, 0.92);
-        prof.quadraticCurveTo(-0.82, 0.92, -0.60, 0.82);
-        prof.lineTo(0.28, 0.82);
-        prof.quadraticCurveTo(0.96, 0.88, 1.80, 0.66);
-        prof.quadraticCurveTo(1.98, 0.48, 1.88, 0.24);
+        prof.moveTo(-1.92, 0.22);
+        prof.lineTo(-1.96, 0.64);
+        prof.quadraticCurveTo(-1.82, 0.84, -1.18, 0.86);
+        prof.quadraticCurveTo(-0.78, 0.86, -0.56, 0.76);
+        prof.lineTo(0.32, 0.76);
+        prof.quadraticCurveTo(1.04, 0.80, 1.84, 0.56);
+        prof.quadraticCurveTo(2.00, 0.42, 1.90, 0.22);
         prof.closePath();
       }
       const extGeo = new THREE.ExtrudeGeometry(prof, {
-        depth: bodyW - 0.44,
+        depth: bodyW - 0.36,
         bevelEnabled: true,
         bevelThickness: 0.16,
-        bevelSize: 0.11,
+        bevelSize: 0.09,
         bevelSegments: 5,
-        curveSegments: 22
+        curveSegments: 24
       });
-      extGeo.translate(0, 0, -(bodyW - 0.44) * 0.5);
+      extGeo.translate(0, 0, -(bodyW - 0.36) * 0.5);
       extGeo.rotateY(-Math.PI / 2);
       const bodyMesh = new THREE.Mesh(extGeo, paintMat);
       bodyMesh.castShadow = true;
       cg.add(bodyMesh);
 
-      // Sculpted curved hood dome + rounded front/rear tapered nose fascias catching specular atrium highlights!
-      const hoodDome = new THREE.Mesh(hoodDomeGeo, paintMat);
-      if (isSUV) {
-        hoodDome.scale.set(bodyW * 0.44, 0.18, 0.95);
-        hoodDome.position.set(0, 0.98, 1.24);
-      } else {
-        hoodDome.scale.set(bodyW * 0.43, 0.16, 1.02);
-        hoodDome.position.set(0, 0.78, 1.05);
-      }
-      const frontFascia = new THREE.Mesh(new THREE.CylinderGeometry(bodyW * 0.45, bodyW * 0.48, isSUV ? 0.52 : 0.40, 20, 1, false, -Math.PI * 0.48, Math.PI * 0.96), paintMat);
-      frontFascia.scale.set(1.0, 1.0, 0.38);
-      frontFascia.position.set(0, isSUV ? 0.58 : 0.46, isSUV ? 1.98 : 1.72);
-      const rearFascia = new THREE.Mesh(new THREE.CylinderGeometry(bodyW * 0.46, bodyW * 0.48, isSUV ? 0.58 : 0.48, 20, 1, false, Math.PI * 0.52, Math.PI * 0.96), paintMat);
-      rearFascia.scale.set(1.0, 1.0, 0.34);
-      rearFascia.position.set(0, isSUV ? 0.64 : 0.52, isSUV ? -1.96 : -1.72);
-      cg.add(hoodDome, frontFascia, rearFascia);
+      // Subtle glossy lower carbon/black aerodynamic front splitter & rocker skirts
+      const splitter = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.84, 0.06, bodyLen * 0.92), stageBlackMat);
+      splitter.position.set(0, isSUV ? 0.28 : 0.20, 0);
+      cg.add(splitter);
 
       if (isRoadster) {
-        // Sleek curved wraparound MX-5 windshield (curved glass arc!) + chrome header + sculpted tan leather cockpit & roll hoops!
+        // Sleek raked curved dark tinted MX-5 windshield + painted A-pillars + LOW dark-charcoal sports cockpit (ZERO tall tan blobs!)
         const wsCurve = new THREE.Mesh(
-          new THREE.CylinderGeometry(bodyW * 0.54, bodyW * 0.58, 0.48, 18, 1, true, -0.78, 1.56),
+          new THREE.CylinderGeometry(bodyW * 0.52, bodyW * 0.56, 0.46, 18, 1, true, -0.78, 1.56),
           cabinGlassMat
         );
-        wsCurve.scale.set(1.0, 1.0, 0.36);
-        wsCurve.position.set(0, 1.06, 0.16);
-        wsCurve.rotation.x = -0.58;
-        const wsHeader = new THREE.Mesh(new THREE.TorusGeometry(bodyW * 0.46, 0.028, 6, 18, Math.PI * 0.72), chromeTrimMat);
+        wsCurve.scale.set(1.0, 1.0, 0.34);
+        wsCurve.position.set(0, 0.96, 0.22);
+        wsCurve.rotation.x = -0.64;
+        const wsHeader = new THREE.Mesh(new THREE.TorusGeometry(bodyW * 0.44, 0.024, 6, 18, Math.PI * 0.72), stageBlackMat);
         wsHeader.rotation.x = Math.PI / 2;
         wsHeader.rotation.z = Math.PI * 0.14;
-        wsHeader.scale.set(1.0, 0.38, 1.0);
-        wsHeader.position.set(0, 1.25, 0.06);
+        wsHeader.scale.set(1.0, 0.36, 1.0);
+        wsHeader.position.set(0, 1.13, 0.10);
         for (const sx of [-1, 1]) {
-          const aPil = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.48, 8), paintMat);
-          aPil.position.set(sx * (bodyW * 0.38), 1.06, 0.30);
-          aPil.rotation.set(-0.62, 0, sx * 0.14);
-          // Sculpted rear trunk shoulder haunch
-          const rearDeckFlare = new THREE.Mesh(hoodDomeGeo, paintMat);
-          rearDeckFlare.scale.set(0.32, 0.15, 0.76);
-          rearDeckFlare.position.set(sx * (bodyW * 0.28), 0.84, -1.26);
-          cg.add(aPil, rearDeckFlare);
+          const aPil = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.46, 8), stageBlackMat);
+          aPil.position.set(sx * (bodyW * 0.37), 0.96, 0.34);
+          aPil.rotation.set(-0.64, 0, sx * 0.14);
+          cg.add(aPil);
         }
-        const cockpitFloor = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.70, 0.12, 1.02), stageBlackMat);
-        cockpitFloor.position.set(0, 0.82, -0.32);
-        const dash = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.72, 0.15, 0.34), stageBlackMat);
-        dash.position.set(0, 0.93, 0.16);
-        const steer = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 6, 16), stageBlackMat);
-        steer.position.set(0.32, 1.02, -0.02);
+        const cockpitFloor = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.68, 0.10, 0.98), stageBlackMat);
+        cockpitFloor.position.set(0, 0.72, -0.32);
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.70, 0.14, 0.32), stageBlackMat);
+        dash.position.set(0, 0.82, 0.18);
+        const steer = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.016, 6, 16), stageBlackMat);
+        steer.position.set(0.30, 0.89, 0.02);
         steer.rotation.x = -0.25;
         cg.add(wsCurve, wsHeader, cockpitFloor, dash, steer);
-        for (const hx of [-0.34, 0.34]) {
-          const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.12), leatherTanMat);
-          seatBack.position.set(hx, 0.97, -0.58);
-          seatBack.rotation.x = -0.22;
-          const headrest = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.08, 6, 8), leatherTanMat);
-          headrest.position.set(hx, 1.23, -0.64);
-          const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 6, 16, Math.PI), chromeTrimMat);
-          hoop.position.set(hx, 1.08, -0.74);
-          cg.add(seatBack, headrest, hoop);
+        // Sleek LOW dark-charcoal bolstered MX-5 seats tucked strictly below beltline + twin low dark/chrome roll hoops!
+        for (const hx of [-0.32, 0.32]) {
+          const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.10), seatDarkMat);
+          seatBack.position.set(hx, 0.82, -0.58);
+          seatBack.rotation.x = -0.26;
+          const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.020, 6, 14, Math.PI), chromeTrimMat);
+          hoop.position.set(hx, 0.88, -0.74);
+          cg.add(seatBack, hoop);
         }
       } else {
-        // Real tapered glazed SUV cabin greenhouse sitting proudly ABOVE the beltline (curved roof cap + chrome beltline trim + roof rails!)
+        // Real tapered glazed CX-60 SUV cabin greenhouse w/ dark tinted glass, smooth sloped painted roof & chrome window trim!
         const cabProf = new THREE.Shape();
-        cabProf.moveTo(-1.82, 1.06);
-        cabProf.quadraticCurveTo(-1.72, 1.48, -1.32, 1.62);
-        cabProf.lineTo(0.24, 1.62);
-        cabProf.quadraticCurveTo(0.66, 1.56, 1.00, 1.06);
+        cabProf.moveTo(-1.82, 1.04);
+        cabProf.quadraticCurveTo(-1.70, 1.44, -1.28, 1.56);
+        cabProf.lineTo(0.22, 1.56);
+        cabProf.quadraticCurveTo(0.64, 1.50, 0.96, 1.04);
         cabProf.closePath();
-        const cabGeo = new THREE.ExtrudeGeometry(cabProf, { depth: bodyW * 0.74, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.06, bevelSegments: 4 });
+        const cabGeo = new THREE.ExtrudeGeometry(cabProf, { depth: bodyW * 0.74, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 4 });
         cabGeo.translate(0, 0, -(bodyW * 0.74) * 0.5);
         cabGeo.rotateY(-Math.PI / 2);
         const cabGlassMesh = new THREE.Mesh(cabGeo, cabinGlassMat);
-        // Smooth curved painted SUV roof shell crowning greenhouse
-        const roofCap = new THREE.Mesh(hoodDomeGeo, paintMat);
-        roofCap.scale.set(bodyW * 0.40, 0.12, 1.12);
-        roofCap.position.set(0, 1.60, -0.52);
+        const roofCap = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.70, 0.065, 1.82), paintMat);
+        roofCap.position.set(0, 1.58, -0.52);
         for (const sx of [-1, 1]) {
-          const beltChrome = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.036, 2.72), chromeTrimMat);
-          beltChrome.position.set(sx * (bodyW * 0.43), 1.08, -0.40);
-          const roofRail = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 1.78), chromeTrimMat);
-          roofRail.position.set(sx * (bodyW * 0.33), 1.69, -0.52);
+          const beltChrome = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, 2.68), chromeTrimMat);
+          beltChrome.position.set(sx * (bodyW * 0.43), 1.06, -0.40);
+          const roofRail = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.038, 1.72), chromeTrimMat);
+          roofRail.position.set(sx * (bodyW * 0.33), 1.63, -0.52);
           cg.add(beltChrome, roofRail);
         }
         cg.add(cabGlassMesh, roofCap);
       }
 
-      // Signature Mazda Kodo Pentagon Front Grille + Chrome Wing Surround + Sculpted Aerodynamic Side Mirrors!
-      const grilleZ = isSUV ? 2.26 : 2.00;
-      const grille = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.52, isSUV ? 0.36 : 0.24, 0.07), stageBlackMat);
-      grille.position.set(0, isSUV ? 0.62 : 0.47, grilleZ);
-      const grilleChrome = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.56, 0.040, 0.08), chromeTrimMat);
-      grilleChrome.position.set(0, isSUV ? 0.44 : 0.35, grilleZ + 0.01);
-      const mazdaBadge = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.013, 6, 14), chromeTrimMat);
-      mazdaBadge.position.set(0, isSUV ? 0.64 : 0.49, grilleZ + 0.04);
+      // Signature Mazda Kodo Pentagon Front Grille + Chrome Wing Surround + Angled Cat-Eye LED Headlamps + Dual Chrome Exhausts!
+      const grilleZ = isSUV ? 2.24 : 1.98;
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.50, isSUV ? 0.34 : 0.22, 0.07), stageBlackMat);
+      grille.position.set(0, isSUV ? 0.58 : 0.42, grilleZ);
+      const grilleChrome = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.54, 0.036, 0.08), chromeTrimMat);
+      grilleChrome.position.set(0, isSUV ? 0.42 : 0.31, grilleZ + 0.01);
+      const mazdaBadge = new THREE.Mesh(new THREE.TorusGeometry(0.060, 0.013, 6, 14), chromeTrimMat);
+      mazdaBadge.position.set(0, isSUV ? 0.60 : 0.44, grilleZ + 0.04);
       cg.add(grille, grilleChrome, mazdaBadge);
       for (const sx of [-1, 1]) {
-        const mir = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), paintMat);
-        mir.scale.set(1.15, 0.68, 0.85);
-        mir.position.set(sx * (bodyW * 0.52), isSUV ? 1.12 : 0.92, 0.34);
-        cg.add(mir);
+        const mir = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), paintMat);
+        mir.scale.set(1.15, 0.65, 0.82);
+        mir.position.set(sx * (bodyW * 0.50), isSUV ? 1.10 : 0.84, 0.36);
+        const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.14, 10), chromeTrimMat);
+        exhaust.rotation.x = Math.PI / 2;
+        exhaust.position.set(sx * 0.42, isSUV ? 0.32 : 0.24, -bodyLen * 0.49);
+        cg.add(mir, exhaust);
       }
 
-      // 4 Sculpted Curved Wheel-Arch Fenders + Recessed Dark Wheel Wells + Satin Gunmetal 5-Spoke Alloy Wheels + Red Calipers + LED DRL Headlights & Taillights!
+      // 4 Flush Flared Wheel-Arch Fenders + Dark Wells + Gleaming 5-Spoke Metallic Alloy Wheels + Red Calipers + Sharp Cat-Eye LED Headlights & Taillights!
       const wheelZOff = isSUV ? 1.38 : 1.18;
       for (const wx of [-bodyW * 0.46, bodyW * 0.46]) {
         for (const wz of [-wheelZOff, wheelZOff]) {
-          // Sculpted flared curved fender arch seamlessly hugging each wheel well!
           const flare = new THREE.Mesh(fenderFlareGeo, paintMat);
-          flare.position.set(wx * 0.96, 0.40, wz);
-          const well = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.24, 16), stageBlackMat);
+          flare.position.set(wx * 0.94, 0.38, wz);
+          const well = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 16), stageBlackMat);
           well.rotation.z = Math.PI / 2;
-          well.position.set(wx * 0.91, 0.35, wz);
+          well.position.set(wx * 0.90, 0.34, wz);
           const tire = new THREE.Mesh(tireTorusGeo, wheelTireMat);
           tire.position.set(wx, 0.34, wz);
           const drum = new THREE.Mesh(wheelDrumGeo, wheelDrumMat);
           drum.position.set(wx, 0.34, wz);
-          const cal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.08), caliperRedMat);
-          cal.position.set(wx, 0.38, wz + 0.08);
+          const cal = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.07), caliperRedMat);
+          cal.position.set(wx, 0.37, wz + 0.08);
           cg.add(flare, well, tire, drum, cal);
           for (let sp = 0; sp < 5; sp++) {
             const spoke = new THREE.Mesh(spokeGeo, alloyRimMat);
@@ -8147,19 +8186,21 @@ export function buildIconicAttractions(scene, interactables) {
             cg.add(spoke);
           }
         }
-        const headL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.082, 0.06), drlWhiteMat);
-        headL.position.set(wx * 0.72, isSUV ? 0.78 : 0.59, grilleZ - 0.04);
-        const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.092, 0.06), tailRedMat);
-        tailL.position.set(wx * 0.70, isSUV ? 0.92 : 0.69, -bodyLen * 0.49);
+        const headL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.072, 0.06), drlWhiteMat);
+        headL.position.set(wx * 0.72, isSUV ? 0.74 : 0.54, grilleZ - 0.03);
+        headL.rotation.y = Math.sign(wx) * 0.24;
+        const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.084, 0.06), tailRedMat);
+        tailL.position.set(wx * 0.70, isSUV ? 0.88 : 0.64, -bodyLen * 0.49);
         cg.add(headL, tailL);
       }
       return cg;
     };
 
+    // Hero 3/4 front-angled Mazda display poses facing POV-30 cleanly (showcasing gleaming Kodo hoods, grilles, LED headlights & sleek cabins!)
     const showCars = [
-      { x: -5.6, z: -2.0, rot: 0.74, hex: '#5c6876', suv: true, roadster: false },  // Polymetal Grey Mazda CX-60 SUV angled left!
-      { x: -4.4, z: 3.3, rot: 0.58, hex: '#44505e', suv: false, roadster: true },   // Machine Grey Metallic MX-5 Roadster front-left!
-      { x: 3.4, z: 4.1, rot: -0.48, hex: '#881828', suv: false, roadster: true }    // Artisan Red Metallic MX-5 35th Edition right!
+      { x: -5.4, z: -2.0, rot: -0.92, hex: '#4d5b6b', suv: true, roadster: false },  // Polymetal Grey Mazda CX-60 SUV angled 3/4 toward POV-30!
+      { x: -3.9, z: 3.2, rot: -0.82, hex: '#343f4d', suv: false, roadster: true },   // Machine Grey Metallic MX-5 Roadster front-center!
+      { x: 3.4, z: 3.6, rot: -1.12, hex: '#7c101e', suv: false, roadster: true }     // Soul Red Crystal MX-5 35th Edition right!
     ];
     for (const sc of showCars) {
       const car = makeSculptedMazda(sc.hex, sc.suv, sc.roadster);
@@ -10845,6 +10886,10 @@ export function buildIconicAttractions(scene, interactables) {
     } else if (ch === stageGroup) {
       minFloor = 0;
       maxFloor = 4;
+    } else if (ch === rollerwaGroup) {
+      // Enclosed 1F RollerWa vestibule & neon rink: strictly 1F (floor 2) ONLY — never leaks into LG/GF/2F FlowRider overlooks!
+      minFloor = 2;
+      maxFloor = 2;
     } else if (ch === flowRiderGroup) {
       // Open-air FlowRider courtyard visible from LG..3F curved balconies (including elevated 1F/2F POV-06!)
       minFloor = 0;

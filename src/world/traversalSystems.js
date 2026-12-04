@@ -384,7 +384,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       : isTgvBank
       ? tgvTrussMat
       : isOvalBank
-      ? (bank.lowerFloor === 1 ? ovalWhiteCladMat : ovalLedTrussMat)
+      ? (bank.lowerFloor <= 1 ? ovalWhiteCladMat : ovalLedTrussMat)
       : gunmetalTrussMat;
     const activeBalMat = isTgvBank
       ? imaxBalMat
@@ -422,7 +422,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       );
       setInclinedPos(soffitGlow, -0.69, 0, dLTruss * 0.5);
       incline.add(soffitGlow);
-      if (bank.lowerFloor === 1 || bank.lowerFloor === 2) {
+      if (bank.lowerFloor <= 2) {
         for (const zSign of [-1, 1]) {
           const whiteSideClad = new THREE.Mesh(
             new THREE.BoxGeometry(length - dLTruss - 0.08, 0.48, 0.048),

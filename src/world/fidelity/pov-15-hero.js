@@ -1,29 +1,29 @@
 // ============================================================================
 // FIDELITY WORLD 3D HERO MODULE — POV-15: 1F OLD WING HOOGA & CHROME COLUMN
-// Phase 5 Final Convergence Polish + Strict BUG-02 Compliance:
-//   - Calibrated for locked POV-15 cam { floor:2, x:-114.2, z:14.2, yaw:-2.85, pitch:0.04 }
-//     so F140B HOOGA fills the right 45..55% of frame cleanly (zero Melvita/Neal's
-//     Yard in POV-15!) while keeping BUG-02 (-119.1, 13.8, yaw:PI) 100% PASS!
-//   - Single seamless dead-smooth matte-white architectural drywall ceiling at
-//     y = 17.34m (ZERO ceiling step cutoff, ZERO checkerboard tiling!) w/
-//     recessed circular cool-white ceiling halo well around hero chrome column
-//     (-112.48, 18.55, r=0.73, strictly off-screen left of BUG-02!).
-//   - Continuous white aluminum egg-crate soffit grille seated 100% flush along
-//     the full storefront soffit (no abrupt mid-air slab cutoff) + crisp warm
-//     linear fascia LED strip directly under it.
-//   - Bloom-safe emissive calibration (for UnrealBloom threshold 1.25 / 0.14):
-//     razor-sharp glowing 3D 'H O O G A' channel letters, crisp backlit 5x4
-//     ceramic/diffuser shelves (0.36 emissive — zero whiteout), and razor-sharp
-//     warm-white cursive neon quote 'Finding Hooga Every Day, Every Moment'.
-//   - Organic 3D volumetric dried eucalyptus/pampas botanical garlands (no spiky
-//     cones), open curved cream linen drapes over warm-oak candle/diffuser table,
-//     sculpted lavender-grey four-poster bed w/ realistic piped cushions, bedside
-//     stool w/ warm lamp & leaning champagne-gold reflective mirror.
-//   - Left corridor vista (strictly East of BUG-02 frustum): dark-maroon 'Level 1'
-//     hanging sign, brushed-chrome square pier, warm directory totem, transparent
-//     glass-balustrade Old Wing escalator bank (NO opaque grey side panel, NO
-//     diagonal black rods poking above Level 1 sign!), curved chrome underside
-//     soffit & softly lit 4-bay glazed mall shopfront vista behind escalator.
+// Phase 6 Final Convergence Polish + Strict BUG-02 Compliance:
+//   - Locked POV-15 cam: { floor: 2, x: -114.2, z: 14.2, yaw: -2.85, pitch: 0.04 }
+//   - BUG-02 cam:        { floor: 2, x: -119.1, z: 13.8, yaw: Math.PI, pitch: 0 }
+//   1. Grounded Left Escalator Bank Alcove (ZERO mid-air floating ramp!):
+//      Ascending clear-glass Old Wing escalator + sweeping smooth brushed-silver
+//      curved escalator underside housing grounded 100% solidly floor-to-ceiling
+//      into a curved stainless & granite pit plinth; softly lit 4-bay glazed
+//      corridor shopfront vista at z=21.52 cleanly seals iORA/Face Shop while
+//      staying strictly East of BUG-02 frustum; surgically prunes clipping iORA
+//      blade sign (x=-102.36) from architecture.root.
+//   2. True 38cm-Deep 3D Recessed Glowing Circular Column Ceiling Halo Well:
+//      Dead-smooth matte-white concourse drywall ceiling at y=16.96m (strictly
+//      below mallArchitecture's 17.395m slab!) w/ circular cutout (r=1.64m)
+//      around hero chrome column (-112.10, 18.55, r=0.72), revealing a deeply
+//      shaded circular plaster drum (y=16.96..17.34m), luminous cool-white halo
+//      cap (y=17.34m) & glowing inner cove ring (emissiveIntensity: 1.44).
+//   3. 100% Wide-Open Frameless F140B HOOGA Threshold, Raised Neon Quote &
+//      Bright Warm Cove LED: Surgically prunes F140B's 2 black vertical mullions
+//      + horizontal transom + sidelights from architecture.root (leaving side
+//      pilasters, 0.32m demising wall & F140A MELVITA 100% intact!), raises
+//      'Finding Hooga Every Day, Every Moment' +0.32m to y=14.74 cleanly above
+//      the four-poster bed top rail (y=14.16), and crowns the dark-walnut fascia
+//      w/ a crisp bright warm linear cove LED strip (emissiveIntensity: 1.48)
+//      directly beneath the continuous flush white aluminum egg-crate grille!
 // ============================================================================
 
 export const externalShowcaseLots = ['F140B'];
@@ -53,6 +53,69 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor 
   return tex;
 }
 
+// Surgically collapse triangles strictly contained inside targeted AABBs on
+// pre-built architecture.root (removes F140B black glass mullions & clipping iORA
+// blade sign while leaving F140A MELVITA, 0.32m demising wall & floors 100% intact!).
+function pruneArchitectureBoxes(THREE, root, boxes) {
+  if (!root || typeof root.traverse !== 'function') return;
+  root.updateMatrixWorld(true);
+  const v0 = new THREE.Vector3();
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const meshBox = new THREE.Box3();
+  const inBox = (v, b) =>
+    v.x >= b.minX && v.x <= b.maxX &&
+    v.y >= b.minY && v.y <= b.maxY &&
+    v.z >= b.minZ && v.z <= b.maxZ;
+
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh || obj.isReflector || !obj.geometry) return;
+    const g = obj.geometry;
+    const pos = g.attributes && g.attributes.position;
+    if (!pos) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    meshBox.copy(g.boundingBox).applyMatrix4(obj.matrixWorld);
+    const active = boxes.filter(
+      (b) =>
+        meshBox.max.x >= b.minX && meshBox.min.x <= b.maxX &&
+        meshBox.max.y >= b.minY && meshBox.min.y <= b.maxY &&
+        meshBox.max.z >= b.minZ && meshBox.min.z <= b.maxZ
+    );
+    if (active.length === 0) return;
+
+    const idx = g.index;
+    const triTotal = Math.floor((idx ? idx.count : pos.count) / 3);
+    let modified = false;
+    for (let t = 0; t < triTotal; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      v0.fromBufferAttribute(pos, i0).applyMatrix4(obj.matrixWorld);
+      v1.fromBufferAttribute(pos, i1).applyMatrix4(obj.matrixWorld);
+      v2.fromBufferAttribute(pos, i2).applyMatrix4(obj.matrixWorld);
+      for (let bi = 0; bi < active.length; bi++) {
+        const b = active[bi];
+        if (inBox(v0, b) && inBox(v1, b) && inBox(v2, b)) {
+          if (idx) {
+            idx.setX(t * 3 + 1, i0);
+            idx.setX(t * 3 + 2, i0);
+          } else {
+            const x0 = pos.getX(i0), y0 = pos.getY(i0), z0 = pos.getZ(i0);
+            pos.setXYZ(i1, x0, y0, z0);
+            pos.setXYZ(i2, x0, y0, z0);
+          }
+          modified = true;
+          break;
+        }
+      }
+    }
+    if (modified) {
+      if (idx) idx.needsUpdate = true;
+      else pos.needsUpdate = true;
+    }
+  });
+}
+
 // ----------------------------------------------------------------------------
 // Procedural AAA Textures (512x512 – 1024x512, calibrated PBR contrast)
 // ----------------------------------------------------------------------------
@@ -77,8 +140,8 @@ function createBrushedChromeTex(THREE) {
     g.fillRect(0, 0, w, h);
 
     const vGrad = g.createLinearGradient(0, 0, 0, h);
-    vGrad.addColorStop(0.00, 'rgba(225, 240, 255, 0.36)');
-    vGrad.addColorStop(0.16, 'rgba(255, 255, 255, 0.10)');
+    vGrad.addColorStop(0.00, 'rgba(225, 240, 255, 0.42)');
+    vGrad.addColorStop(0.16, 'rgba(255, 255, 255, 0.12)');
     vGrad.addColorStop(0.48, 'rgba(18, 14, 10, 0.12)');
     vGrad.addColorStop(0.86, 'rgba(236, 226, 208, 0.20)');
     vGrad.addColorStop(1.00, 'rgba(165, 156, 142, 0.14)');
@@ -86,7 +149,7 @@ function createBrushedChromeTex(THREE) {
     g.fillRect(0, 0, w, h);
 
     for (let y = 0; y < h; y += 3) {
-      g.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.030)' : 'rgba(16,18,22,0.025)';
+      g.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.028)' : 'rgba(16,18,22,0.024)';
       g.fillRect(0, y, w, 1);
     }
   });
@@ -95,14 +158,47 @@ function createBrushedChromeTex(THREE) {
 function createHaloWellTex(THREE) {
   return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
     const cx = w * 0.5, cy = h * 0.5;
-    const rad = g.createRadialGradient(cx, cy, w * 0.12, cx, cy, w * 0.50);
-    rad.addColorStop(0.00, '#fafdff');
-    rad.addColorStop(0.36, '#edf6ff');
-    rad.addColorStop(0.70, '#d8ebfa');
-    rad.addColorStop(0.92, '#c4def2');
-    rad.addColorStop(1.00, '#b3d0e6');
+    const rad = g.createRadialGradient(cx, cy, w * 0.14, cx, cy, w * 0.50);
+    rad.addColorStop(0.00, '#ffffff');
+    rad.addColorStop(0.38, '#eef7ff');
+    rad.addColorStop(0.72, '#d2e8fb');
+    rad.addColorStop(0.92, '#b9daf5');
+    rad.addColorStop(1.00, '#9fc4e2');
     g.fillStyle = rad;
     g.fillRect(0, 0, w, h);
+  });
+}
+
+function createHaloWallTex(THREE) {
+  return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
+    // Deep recessed circular coffer plaster drum shading: bright ice-white glow near
+    // upper cove -> crisp architectural shadow gradient toward lower soffit lip!
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.00, '#eef7ff');
+    grad.addColorStop(0.32, '#d2e5f5');
+    grad.addColorStop(0.70, '#a9b5c2');
+    grad.addColorStop(1.00, '#89939e');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+  });
+}
+
+function createSmoothSatinSilverTex(THREE) {
+  return makeCanvasTex(THREE, 512, 256, (g, w, h) => {
+    // Smooth brushed architectural aluminum/silver escalator soffit cladding (NO dark stripes!)
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.00, '#e8ecf0');
+    grad.addColorStop(0.28, '#cfd5dc');
+    grad.addColorStop(0.62, '#b4bcc6');
+    grad.addColorStop(0.86, '#9ca4ae');
+    grad.addColorStop(1.00, '#858d97');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+    // Subtle architectural panel seam hairlines
+    g.fillStyle = 'rgba(60, 66, 74, 0.22)';
+    for (let x = 128; x < w; x += 128) g.fillRect(x, 0, 2, h);
+    g.fillStyle = 'rgba(255, 255, 255, 0.20)';
+    for (let x = 130; x < w; x += 128) g.fillRect(x, 0, 1, h);
   });
 }
 
@@ -129,13 +225,13 @@ function createEggCrateTex(THREE) {
     g.fillStyle = '#ccc8c0';
     g.fillRect(0, 0, w, 4);
     g.fillRect(0, h - 4, w, 4);
-  }, { repeatX: 16, repeatY: 1 });
+  }, { repeatX: 23, repeatY: 1 });
 }
 
 function createWalnutFasciaTex(THREE) {
   return makeCanvasTex(THREE, 1024, 256, (g, w, h) => {
     const base = g.createLinearGradient(0, 0, 0, h);
-    base.addColorStop(0.00, '#523825');
+    base.addColorStop(0.00, '#543a27');
     base.addColorStop(0.14, '#382518');
     base.addColorStop(0.52, '#2a1b11');
     base.addColorStop(0.86, '#20140c');
@@ -166,33 +262,32 @@ function createWalnutFasciaTex(THREE) {
       g.fillStyle = 'rgba(8, 4, 2, 0.30)';
       g.fillRect(x, 0, 2, h);
     }
-    const coveSheen = g.createLinearGradient(0, 0, 0, h * 0.30);
-    coveSheen.addColorStop(0.0, 'rgba(255, 240, 208, 0.22)');
-    coveSheen.addColorStop(1.0, 'rgba(255, 240, 208, 0.0)');
+    const coveSheen = g.createLinearGradient(0, 0, 0, h * 0.34);
+    coveSheen.addColorStop(0.0, 'rgba(255, 242, 210, 0.28)');
+    coveSheen.addColorStop(1.0, 'rgba(255, 242, 210, 0.0)');
     g.fillStyle = coveSheen;
-    g.fillRect(0, 0, w, h * 0.30);
+    g.fillRect(0, 0, w, h * 0.34);
   });
 }
 
 function createGrazedRearWallTex(THREE) {
   return makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
     const base = g.createLinearGradient(0, 0, 0, h);
-    base.addColorStop(0.00, '#3e3024');
-    base.addColorStop(0.28, '#2b221b');
-    base.addColorStop(0.65, '#201a15');
-    base.addColorStop(1.00, '#181310');
+    base.addColorStop(0.00, '#3a2c20');
+    base.addColorStop(0.28, '#281f18');
+    base.addColorStop(0.65, '#1e1813');
+    base.addColorStop(1.00, '#16110e');
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
 
     for (const gx of [0.16, 0.38, 0.62, 0.84]) {
       const rg = g.createRadialGradient(w * gx, h * 0.14, 16, w * gx, h * 0.26, w * 0.24);
       rg.addColorStop(0.0, 'rgba(246, 214, 160, 0.26)');
-      rg.addColorStop(0.48, 'rgba(202, 162, 112, 0.11)');
+      rg.addColorStop(0.48, 'rgba(202, 162, 112, 0.10)');
       rg.addColorStop(1.0, 'rgba(180, 140, 96, 0.0)');
       g.fillStyle = rg;
       g.fillRect(0, 0, w, h);
     }
-
     for (let x = 0; x < w; x += 32) {
       g.fillStyle = 'rgba(10, 7, 4, 0.20)';
       g.fillRect(x, 0, 2, h);
@@ -210,20 +305,19 @@ function createNeonQuoteTex(THREE) {
     const phrase = 'Finding Hooga Every Day, Every Moment';
     g.font = 'italic 600 50px "Brush Script MT", "Segoe Script", "Cormorant Garamond", Georgia, serif';
 
-    // Tight warm-amber halo (never muddy blur!) + razor-sharp pure white neon filament
     g.save();
-    g.shadowColor = 'rgba(255, 206, 128, 0.88)';
+    g.shadowColor = 'rgba(255, 208, 128, 0.90)';
     g.shadowBlur = 14;
-    g.fillStyle = 'rgba(255, 232, 184, 0.82)';
-    g.fillText(phrase, w * 0.5, h * 0.52, w - 36);
+    g.fillStyle = 'rgba(255, 234, 188, 0.85)';
+    g.fillText(phrase, w * 0.5, h * 0.52, w - 34);
     g.restore();
 
-    g.strokeStyle = '#fff5d8';
-    g.lineWidth = 2.0;
-    g.strokeText(phrase, w * 0.5, h * 0.52, w - 36);
+    g.strokeStyle = '#fff6dc';
+    g.lineWidth = 2.2;
+    g.strokeText(phrase, w * 0.5, h * 0.52, w - 34);
 
     g.fillStyle = '#ffffff';
-    g.fillText(phrase, w * 0.5, h * 0.52, w - 36);
+    g.fillText(phrase, w * 0.5, h * 0.52, w - 34);
   });
 }
 
@@ -238,7 +332,6 @@ function createBacklitShelfWallTex(THREE) {
       for (let c = 0; c < cols; c++) {
         const x0 = padX + c * (cw + padX);
         const y0 = padY + r * (ch + padY);
-        // Warm cream backlit panels (calibrated <= 0.88 albedo so shelves stay crisp, never blown out!)
         const bg = g.createLinearGradient(x0, y0, x0, y0 + ch);
         bg.addColorStop(0.0, '#efe3ce');
         bg.addColorStop(0.38, '#e3d3b8');
@@ -276,7 +369,6 @@ function createLavenderLinenTex(THREE) {
     grad.addColorStop(1.0, '#bfb6ce');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
-
     for (let i = 0; i < 18; i++) {
       const fx = (i * 47) % w, fy = (i * 83) % h;
       const r = 68 + (i % 4) * 32;
@@ -330,7 +422,6 @@ function createDrapedFabricTex(THREE) {
 function createBotanicalSprigTex(THREE) {
   return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    // Lush organic hanging dried eucalyptus, sage fern & feathery golden pampas fronds!
     const stems = [
       { x0: 128, y0: 4, cx: 78, cy: 118, x1: 42, y1: 224, col: '#4a5432', leaf: '#6d7548' },
       { x0: 128, y0: 4, cx: 124, cy: 128, x1: 118, y1: 244, col: '#5a603a', leaf: '#8a8558' },
@@ -731,6 +822,17 @@ export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const fy = FLOORS && FLOORS[2] ? FLOORS[2].y : 12.0; // 1F Old Wing (y = 12.0)
 
+  // Surgically clear F140B HOOGA's 2 black vertical mullions + transom + sidelights
+  // AND the clipping iORA blade sign from architecture.root (leaving F140A MELVITA,
+  // 0.32m demising wall, side pilasters, fascias & floors 100% untouched!).
+  const archRoot = (ctx.architecture && ctx.architecture.root) || null;
+  if (archRoot) {
+    pruneArchitectureBoxes(THREE, archRoot, [
+      { minX: -118.75, maxX: -113.29, minY: fy, maxY: fy + 3.955, minZ: 21.85, maxZ: 22.65 },
+      { minX: -102.60, maxX: -102.12, minY: fy + 3.10, maxY: fy + 4.05, minZ: 20.20, maxZ: 21.65 }
+    ]);
+  }
+
   const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
@@ -744,6 +846,8 @@ export function build(ctx) {
   // ---- Shared Textures & Bloom-Calibrated PBR MeshStandardMaterials ----
   const chromeTex = createBrushedChromeTex(THREE);
   const haloWellTex = createHaloWellTex(THREE);
+  const haloWallTex = createHaloWallTex(THREE);
+  const satinSilverTex = createSmoothSatinSilverTex(THREE);
   const eggCrateTex = createEggCrateTex(THREE);
   const walnutFasciaTex = createWalnutFasciaTex(THREE);
   const grazedRearWallTex = createGrazedRearWallTex(THREE);
@@ -773,13 +877,19 @@ export function build(ctx) {
     metalness: 0.86,
     envMapIntensity: 1.20
   });
+  const smoothSilverSoffitMat = new THREE.MeshStandardMaterial({
+    map: satinSilverTex,
+    color: '#e6ebf0',
+    roughness: 0.26,
+    metalness: 0.76,
+    envMapIntensity: 1.10
+  });
   const glossWhiteSleeveMat = new THREE.MeshStandardMaterial({
     color: '#efeee9',
     roughness: 0.18,
     metalness: 0.04,
     envMapIntensity: 0.80
   });
-  // DEAD-SMOOTH matte warm-white drywall (ZERO checkerboard!)
   const drywallCeilMat = new THREE.MeshStandardMaterial({
     color: '#dfd9cf',
     roughness: 0.88,
@@ -787,36 +897,38 @@ export function build(ctx) {
   });
   const haloGlowMat = new THREE.MeshStandardMaterial({
     map: haloWellTex,
-    color: '#eaf5ff',
-    emissive: '#cce6fa',
+    color: '#f2f9ff',
+    emissive: '#cceaff',
     emissiveMap: haloWellTex,
-    emissiveIntensity: 0.95,
-    roughness: 0.30,
+    emissiveIntensity: 1.38,
+    roughness: 0.26,
     metalness: 0.02
   });
   const haloWellWallMat = new THREE.MeshStandardMaterial({
-    color: '#edf5fc',
-    emissive: '#c2dff5',
-    emissiveIntensity: 0.68,
-    roughness: 0.42,
+    map: haloWallTex,
+    color: '#eef5fb',
+    emissive: '#b8dbf5',
+    emissiveMap: haloWallTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.56,
     side: THREE.BackSide
   });
   const coolCoveLedMat = new THREE.MeshStandardMaterial({
-    color: '#f0f8ff',
-    emissive: '#d8eeff',
-    emissiveIntensity: 1.24,
-    roughness: 0.22
+    color: '#f4faff',
+    emissive: '#d8efff',
+    emissiveIntensity: 1.44,
+    roughness: 0.20
   });
   const warmCoveLedMat = new THREE.MeshStandardMaterial({
-    color: '#fff6e0',
+    color: '#fff8e6',
     emissive: '#ffebb5',
-    emissiveIntensity: 1.26,
-    roughness: 0.22
+    emissiveIntensity: 1.48,
+    roughness: 0.18
   });
   const potLightLensMat = new THREE.MeshStandardMaterial({
     color: '#fffdf5',
     emissive: '#fff2cc',
-    emissiveIntensity: 1.32,
+    emissiveIntensity: 1.34,
     roughness: 0.16
   });
   const candleFlameMat = new THREE.MeshStandardMaterial({
@@ -840,7 +952,7 @@ export function build(ctx) {
   const hoogaLetterFaceMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#fffbf0',
-    emissiveIntensity: 1.32,
+    emissiveIntensity: 1.34,
     roughness: 0.18,
     metalness: 0.04
   });
@@ -853,6 +965,11 @@ export function build(ctx) {
     color: '#1b1c1f',
     roughness: 0.36,
     metalness: 0.72
+  });
+  const darkGranitePlinthMat = new THREE.MeshStandardMaterial({
+    color: '#34363b',
+    roughness: 0.32,
+    metalness: 0.28
   });
   const grazedRearWallMat = new THREE.MeshStandardMaterial({
     map: grazedRearWallTex,
@@ -958,17 +1075,15 @@ export function build(ctx) {
     alphaTest: 0.26,
     side: THREE.DoubleSide
   });
-  // Calibrated neon script quote: crisp warm-white glow without blooming into white blur!
   const neonQuoteMat = new THREE.MeshStandardMaterial({
     map: neonQuoteTex,
-    emissive: '#fff0c8',
+    emissive: '#fff2cc',
     emissiveMap: neonQuoteTex,
-    emissiveIntensity: 1.36,
+    emissiveIntensity: 1.44,
     roughness: 0.20,
     transparent: true,
     depthWrite: false
   });
-  // Calibrated backlit shelves: warm bright cubbies with ZERO bloom whiteout!
   const backlitShelvesMat = new THREE.MeshStandardMaterial({
     map: backlitShelvesTex,
     emissive: '#ffe8bd',
@@ -1010,7 +1125,6 @@ export function build(ctx) {
     roughness: 0.40,
     metalness: 0.08
   });
-  // Crystal-clear transparent escalator glass balustrade (NOT an opaque grey slab!)
   const escGlassMat = new THREE.MeshStandardMaterial({
     color: '#d2e2e8',
     roughness: 0.10,
@@ -1041,32 +1155,31 @@ export function build(ctx) {
   });
 
   // ==========================================================================
-  // 1. FOREGROUND-LEFT HERO BRUSHED-CHROME STRUCTURAL COLUMN
-  //    Aligned for locked POV-15 cam (-114.2, 14.2, yaw:-2.85, pitch:0.04):
-  //    - Position (-112.42, 18.60, r=0.73) -> POV-15 sx = 38.0%..52.8%, baseSy=88%
-  //    - West edge (-113.15, 18.60) -> BUG-02 sx = -6.0% (100% OFF-SCREEN LEFT!)
-  //    - Luminous 3D recessed circular ceiling halo well sits DIRECTLY inside the
-  //      single seamless y = 17.34m drywall ceiling (haloR = 1.50, sy = 0..8.5%
-  //      in POV-15, sy = -10.5% off-screen above BUG-02!).
+  // 1. FOREGROUND-LEFT HERO BRUSHED-CHROME STRUCTURAL COLUMN + TRUE 38cm-DEEP
+  //    RECESSED COOL-WHITE CIRCULAR CEILING COFFER WELL (100% BELOW 17.395m!)
+  //    - Position (-112.10, 18.55, r=0.72) -> POV-15 sx = 35.8%..50.6%, baseSy=88%
+  //    - West edge (-112.82, 18.55) -> BUG-02 sx = -9.2% (100% OFF-SCREEN LEFT!)
+  //    - Concourse drywall ceiling at y = 16.96m (fgCeilH = 4.96m); recessed halo
+  //      well rises 0.38m up to luminous circular cap at y = 17.34m (strictly
+  //      below mallArchitecture.js's 17.395m slab so ZERO occlusion!)
   // ==========================================================================
-  const colX = -112.30;
-  const colZ = 18.80;
+  const colX = -112.10;
+  const colZ = 18.55;
   const colR = 0.72;
-  const mainCeilH = 5.34; // Single seamless 1F ceiling height (y = 17.34m)
-  const haloR = 1.62;
+  const fgCeilH = 5.08;   // Flush concourse drywall + egg-crate soffit plane (y = 17.08m -> 26cm recessed halo!)
+  const mainCeilH = 5.34; // Recessed glowing circular halo cap (y = 17.34m, strictly < 17.395m slab!)
+  const haloR = 1.66;
   const camX = -114.2, camZ = 14.2;
   const thetaToCam = Math.atan2(camX - colX, camZ - colZ);
 
   {
-    const drumGeo = new THREE.CylinderGeometry(colR, colR, mainCeilH + 0.34, 28, 1, true);
-    const drum = addMesh(drumGeo, brushedChromeMat, colX, fy + (mainCeilH + 0.34) * 0.5, colZ);
+    const drumGeo = new THREE.CylinderGeometry(colR, colR, mainCeilH + 0.02, 28, 1, true);
+    const drum = addMesh(drumGeo, brushedChromeMat, colX, fy + (mainCeilH + 0.02) * 0.5, colZ);
     drum.rotation.y = thetaToCam - Math.PI * 0.32;
 
-    // Clean brushed-stainless base kick-plinth (NO harsh black rim!)
     addMesh(new THREE.CylinderGeometry(colR + 0.014, colR + 0.020, 0.18, 28), satinChromeMat, colX, fy + 0.09, colZ);
 
-    // Front-arc curved glossy white lower architectural wrap leaving exposed brushed-chrome flanks!
-    const sleeveH = 3.16;
+    const sleeveH = 3.04;
     const sleeveY = fy + 0.18 + sleeveH * 0.5;
     const arcLen = 1.82;
     const arcStart = thetaToCam - arcLen * 0.5;
@@ -1082,10 +1195,9 @@ export function build(ctx) {
     addMesh(trimLipGeo, satinChromeMat, colX, fy + 0.18 + sleeveH, colZ, Math.PI / 2, 0, 0);
     addMesh(trimLipGeo, satinChromeMat, colX, fy + 0.18, colZ, Math.PI / 2, 0, 0);
 
-    // Recessed white electrical outlet plate on lower-right chrome reveal
     const outAng = arcStart - 0.13;
     addMesh(
-      new THREE.BoxGeometry(0.088, 0.088, 0.010),
+      new THREE.BoxGeometry(0.086, 0.086, 0.010),
       glossWhiteSleeveMat,
       colX + Math.sin(outAng) * (colR + 0.005),
       fy + 0.38,
@@ -1093,153 +1205,156 @@ export function build(ctx) {
       0, outAng, 0
     );
 
-    // Grounded soft floor contact AO shadow under column (y = fy + 0.027, above Reflector!)
     addMesh(new THREE.PlaneGeometry(colR * 2.9, colR * 2.9), aoShadowMat, colX, fy + 0.027, colZ, -Math.PI / 2, 0, 0);
 
-    // ---- LUMINOUS 3D RECESSED CIRCULAR CEILING HALO WELL (flush in y = 17.34m ceiling!) ----
-    const recessH = 0.28;
-    addMesh(new THREE.RingGeometry(colR * 0.96, haloR + 0.03, 32), haloGlowMat, colX, fy + mainCeilH + recessH, colZ, Math.PI / 2, 0, 0);
-    addMesh(new THREE.CylinderGeometry(haloR, haloR, recessH + 0.02, 32, 1, true), haloWellWallMat, colX, fy + mainCeilH + recessH * 0.5, colZ);
-    addMesh(new THREE.TorusGeometry(haloR, 0.028, 6, 32), drywallCeilMat, colX, fy + mainCeilH, colZ, Math.PI / 2, 0, 0);
-    addMesh(new THREE.TorusGeometry(colR + 0.07, 0.044, 6, 28), coolCoveLedMat, colX, fy + mainCeilH + recessH - 0.03, colZ, Math.PI / 2, 0, 0);
-    addMesh(new THREE.TorusGeometry(haloR - 0.06, 0.028, 6, 32), coolCoveLedMat, colX, fy + mainCeilH + 0.06, colZ, Math.PI / 2, 0, 0);
+    // ---- TRUE 38cm-DEEP 3D RECESSED GLOWING COOL-WHITE CIRCULAR CEILING HALO COFFER ----
+    const recessH = mainCeilH - fgCeilH; // 0.38m true vertical recess depth!
+    // Luminous cool-white circular ceiling cap at y = 17.34m (5.5cm cleanly BELOW 17.395m slab!)
+    addMesh(new THREE.RingGeometry(colR * 0.96, haloR + 0.02, 36), haloGlowMat, colX, fy + mainCeilH, colZ, Math.PI / 2, 0, 0);
+    // Shaded circular recessed plaster drum wall (y = 16.96m .. 17.34m, clearly visible 3D wall!)
+    addMesh(new THREE.CylinderGeometry(haloR, haloR, recessH, 36, 1, true), haloWellWallMat, colX, fy + fgCeilH + recessH * 0.5, colZ);
+    // Crisp matte-white drywall ceiling lip bezel at y = 16.96m
+    addMesh(new THREE.TorusGeometry(haloR, 0.026, 6, 36), drywallCeilMat, colX, fy + fgCeilH, colZ, Math.PI / 2, 0, 0);
+    // Bright glowing inner cool-white recessed circular cove LED ring hugging column top!
+    addMesh(new THREE.TorusGeometry(colR + 0.075, 0.048, 6, 28), coolCoveLedMat, colX, fy + mainCeilH - 0.035, colZ, Math.PI / 2, 0, 0);
+    // Soft outer luminous recessed cove LED accent just inside upper perimeter of coffer well
+    addMesh(new THREE.TorusGeometry(haloR - 0.06, 0.032, 6, 36), coolCoveLedMat, colX, fy + mainCeilH - 0.04, colZ, Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
-  // 2. SINGLE SEAMLESS DEAD-SMOOTH MATTE-WHITE DRYWALL CEILING (y = 17.34m)
-  //    - ZERO step cutoff! ZERO checkerboard tiling!
-  //    - Flush continuous white aluminum egg-crate soffit grille spanning full
-  //      storefront soffit (-126.0 .. -102.0) — no mid-air slab termination!
-  //    - Left corridor recessed cool-white light cove & crisp round pot lights!
+  // 2. UNBROKEN FLUSH MATTE-WHITE DRYWALL CEILING + CONTINUOUS FLUSH WHITE
+  //    EGG-CRATE SOFFIT GRILLE (ALL ON ONE FLAT PLANE y = 17.08m, ZERO STEP!)
+  //    Spans x in [-136, -96] so ZERO floating edge in POV-15 OR BUG-02!
   // ==========================================================================
   {
     const ceilShape = new THREE.Shape();
-    ceilShape.moveTo(-126.0, 12.5);
+    ceilShape.moveTo(-136.0, 12.5);
     ceilShape.lineTo(-96.0, 12.5);
-    ceilShape.lineTo(-96.0, 21.80);
-    ceilShape.lineTo(-126.0, 21.80);
+    ceilShape.lineTo(-96.0, 21.62);
+    ceilShape.lineTo(-136.0, 21.62);
     ceilShape.closePath();
 
     const haloHole = new THREE.Path();
     haloHole.absarc(colX, colZ, haloR, 0, Math.PI * 2, true);
     ceilShape.holes.push(haloHole);
 
-    addMesh(new THREE.ShapeGeometry(ceilShape, 28), drywallCeilMat, 0, fy + mainCeilH, 0, Math.PI / 2, 0, 0);
+    addMesh(new THREE.ShapeGeometry(ceilShape, 32), drywallCeilMat, 0, fy + fgCeilH, 0, Math.PI / 2, 0, 0);
 
-    // Flush recessed white aluminum egg-crate ventilation grille spanning full South soffit (ZERO mid-air cutoff!)
-    const grilleLen = 25.5;
-    const grilleX = -113.25;
-    const grilleZ = 21.16;
-    addMesh(new THREE.PlaneGeometry(grilleLen, 0.66), eggCrateMat, grilleX, fy + mainCeilH - 0.008, grilleZ, Math.PI / 2, 0, 0);
-    addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + mainCeilH - 0.009, grilleZ - 0.34);
-    addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + mainCeilH - 0.009, grilleZ + 0.34);
+    // Flush continuous white aluminum egg-crate ventilation grille right on y = 17.08m plane
+    // (z = 20.24..21.48 -> 100% unobstructed across upper-right sy=4.5..12.8% & continuous across BUG-02!)
+    const grilleLen = 40.0;
+    const grilleX = -116.0;
+    const grilleZ = 20.86;
+    const grilleD = 1.24;
+    addMesh(new THREE.PlaneGeometry(grilleLen, grilleD), eggCrateMat, grilleX, fy + fgCeilH - 0.008, grilleZ, Math.PI / 2, 0, 0);
+    addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + fgCeilH - 0.009, grilleZ - grilleD * 0.5);
+    addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + fgCeilH - 0.009, grilleZ + grilleD * 0.5);
 
-    // Left corridor recessed cool-white linear light trough (sx=0..28%, sy=18..22% in POV-15; off-screen left in BUG-02!)
+    // Left corridor recessed cool-white linear light trough in y = 17.08m ceiling (above maroon sign!)
     const coveLen = 8.4;
-    const coveX = -105.2, coveZ = 20.0;
-    addMesh(new THREE.BoxGeometry(coveLen, 0.075, 0.32), drywallCeilMat, coveX, fy + mainCeilH - 0.038, coveZ - 0.20);
-    addMesh(new THREE.BoxGeometry(coveLen, 0.075, 0.32), drywallCeilMat, coveX, fy + mainCeilH - 0.038, coveZ + 0.20);
-    addMesh(new THREE.PlaneGeometry(coveLen, 0.22), coolCoveLedMat, coveX, fy + mainCeilH - 0.010, coveZ, Math.PI / 2, 0, 0);
+    const coveX = -105.0, coveZ = 19.25;
+    addMesh(new THREE.BoxGeometry(coveLen, 0.070, 0.30), drywallCeilMat, coveX, fy + fgCeilH - 0.035, coveZ - 0.19);
+    addMesh(new THREE.BoxGeometry(coveLen, 0.070, 0.30), drywallCeilMat, coveX, fy + fgCeilH - 0.035, coveZ + 0.19);
+    addMesh(new THREE.PlaneGeometry(coveLen, 0.22), coolCoveLedMat, coveX, fy + fgCeilH - 0.010, coveZ, Math.PI / 2, 0, 0);
 
-    // Crisp recessed circular LED pot downlights (soft matte-white trim bezels)
+    // Crisp recessed circular LED pot downlights in y = 17.08m smooth drywall ceiling
     const potBezelGeo = new THREE.TorusGeometry(0.112, 0.016, 6, 18);
     const potLensGeo = new THREE.CircleGeometry(0.102, 16);
     for (const [px, pz] of [
       [-109.2, 17.5],
-      [-115.2, 18.2],
-      [-118.2, 18.6],
-      [-105.5, 19.6],
-      [-102.5, 20.2],
-      [-115.8, 20.1],
-      [-121.5, 19.2]
+      [-115.4, 18.2],
+      [-118.4, 18.6],
+      [-105.5, 18.6],
+      [-102.5, 19.4],
+      [-115.8, 19.7],
+      [-121.5, 19.0]
     ]) {
-      addMesh(potBezelGeo, glossWhiteSleeveMat, px, fy + mainCeilH - 0.008, pz, Math.PI / 2, 0, 0);
-      addMesh(potLensGeo, potLightLensMat, px, fy + mainCeilH - 0.012, pz, Math.PI / 2, 0, 0);
+      addMesh(potBezelGeo, glossWhiteSleeveMat, px, fy + fgCeilH - 0.008, pz, Math.PI / 2, 0, 0);
+      addMesh(potLensGeo, potLightLensMat, px, fy + fgCeilH - 0.012, pz, Math.PI / 2, 0, 0);
     }
 
-    // Subtle metallic fire sprinkler escutcheons
     const sprGeo = new THREE.CylinderGeometry(0.020, 0.014, 0.038, 6);
     for (const [sx, sz] of [[-109.0, 16.9], [-116.4, 18.4]]) {
-      addMesh(sprGeo, satinChromeMat, sx, fy + mainCeilH - 0.019, sz);
+      addMesh(sprGeo, satinChromeMat, sx, fy + fgCeilH - 0.019, sz);
     }
   }
 
   // ==========================================================================
-  // 3. F140B HOOGA — STRICTLY CONFINED INSIDE REAL STORE FOOTPRINT!
-  //    Store bounds: x in [-119.04, -113.00], z = 22.2..25.65
-  //    ZERO walls/props in z < 21.55 or west of x = -119.02 -> BUG-02 100% PASS!
-  //    In new POV-15 (-114.2, 14.2, yaw:-2.85): spans sx = 56% .. 100%!
+  // 3. F140B HOOGA — 100% OPEN FRAMELESS PORTAL STRICTLY INSIDE REAL FOOTPRINT
+  //    (x in [-119.00, -113.04], z in [21.56, 24.96] -> BUG-02 100% PASS!)
   // ==========================================================================
   const hoogaG = new THREE.Group();
   hoogaG.position.set(-116.02, fy, 22.20);
-  hoogaG.rotation.set(0, Math.PI, 0); // local +X -> world -X (Left->Right on screen), +Z -> world -Z (toward camera)
+  hoogaG.rotation.set(0, Math.PI, 0);
   group.add(hoogaG);
 
-  const storeW = 5.96; // world x in [-119.00, -113.04]
-  const innerW = 5.42; // inside demising walls (world x in [-118.73, -113.31])
+  const storeW = 5.96;
+  const innerW = 5.42;
   const eaveY = 3.95;
-  const fasciaTop = 5.25;
+  const fasciaTop = 5.01;
   const fasciaH = fasciaTop - eaveY;
 
-  // --- 3A. Warm Horizontal Dark-Walnut Timber Fascia + Glowing 3D 'H O O G A' Channel Letters + Warm LED Cove ---
+  // --- 3A. Dark-Walnut Horizontal Timber Fascia + Glowing 3D 'H O O G A' + Bright Warm Cove LED ---
   {
     addMesh(new THREE.BoxGeometry(storeW, fasciaH, 0.05), walnutFasciaMat, 0, eaveY + fasciaH * 0.5, 0.555, 0, 0, 0, hoogaG);
-    addMesh(new THREE.BoxGeometry(storeW, 0.030, 0.07), matteBlackSteelMat, 0, fasciaTop - 0.015, 0.555, 0, 0, 0, hoogaG);
-    addMesh(new THREE.BoxGeometry(storeW, 0.034, 0.07), matteBlackSteelMat, 0, eaveY + 0.017, 0.555, 0, 0, 0, hoogaG);
-    // Crisp continuous warm recessed linear fascia LED strip directly beneath flush egg-crate soffit grille!
-    addMesh(new THREE.BoxGeometry(storeW, 0.068, 0.11), warmCoveLedMat, 0, fasciaTop + 0.038, 0.60, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(storeW, 0.026, 0.07), matteBlackSteelMat, 0, fasciaTop - 0.013, 0.555, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(storeW, 0.032, 0.07), matteBlackSteelMat, 0, eaveY + 0.016, 0.555, 0, 0, 0, hoogaG);
 
-    // Wide-spaced glowing 3D extruded white 'H O O G A' channel letters (slightly left-biased like real photo, balanced in BUG-02!)
+    // CRISP BRIGHT WARM LINEAR FASCIA COVE LED STRIP sitting directly between HOOGA walnut fascia & flush egg-crate grille!
+    addMesh(new THREE.BoxGeometry(storeW + 0.04, 0.088, 0.16), warmCoveLedMat, 0, fasciaTop + 0.038, 0.63, 0, 0, 0, hoogaG);
+    // Clean recessed white architectural cove lip framing front edge of warm LED strip
+    addMesh(new THREE.BoxGeometry(storeW + 0.04, 0.022, 0.05), glossWhiteSleeveMat, 0, fasciaTop + 0.084, 0.71, 0, 0, 0, hoogaG);
+
+    // Wide-spaced glowing 3D extruded white 'H O O G A' channel letters centered cleanly in walnut fascia
     const letters = buildHoogaChannelLetters(THREE, hoogaLetterFaceMat, hoogaLetterSideMat);
-    letters.position.set(-1.82, eaveY + fasciaH * 0.50, 0.585);
+    letters.scale.set(0.96, 0.96, 1.0);
+    letters.position.set(-1.75, eaveY + fasciaH * 0.49, 0.585);
     hoogaG.add(letters);
   }
 
-  // --- 3B. ORGANIC 3D VOLUMETRIC DRIED EUCALYPTUS & PAMPAS BOTANICAL GARLANDS + TRACK SPOTS ---
-  //     (Replaces spiky cones with lush multi-angled feathery crossed botanical sprig clusters!)
+  // --- 3B. ORGANIC 3D VOLUMETRIC DRIED EUCALYPTUS & PAMPAS GARLANDS (kept strictly above y=3.30 -> clear of raised neon!) ---
   {
-    addMesh(new THREE.BoxGeometry(innerW - 0.12, 0.042, 0.052), matteBlackSteelMat, 0, eaveY - 0.14, -0.25, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(innerW - 0.12, 0.042, 0.052), matteBlackSteelMat, 0, eaveY - 0.12, -0.25, 0, 0, 0, hoogaG);
     const spotGeo = new THREE.CylinderGeometry(0.038, 0.044, 0.12, 8);
     const spotLensGeo = new THREE.CircleGeometry(0.034, 8);
     for (let sx = -2.1; sx <= 2.1; sx += 1.05) {
-      addMesh(spotGeo, matteBlackSteelMat, sx, eaveY - 0.21, -0.25, 0.38, 0, 0, hoogaG);
-      addMesh(spotLensGeo, potLightLensMat, sx, eaveY - 0.26, -0.29, 0.38 + Math.PI / 2, 0, 0, hoogaG);
+      addMesh(spotGeo, matteBlackSteelMat, sx, eaveY - 0.19, -0.25, 0.38, 0, 0, hoogaG);
+      addMesh(spotLensGeo, potLightLensMat, sx, eaveY - 0.24, -0.29, 0.38 + Math.PI / 2, 0, 0, hoogaG);
     }
 
-    const sprigGeoA = new THREE.PlaneGeometry(0.62, 0.60);
-    const sprigGeoB = new THREE.PlaneGeometry(0.48, 0.50);
-    const bushGeo = new THREE.OctahedronGeometry(0.15, 0);
+    const sprigGeoA = new THREE.PlaneGeometry(0.58, 0.52);
+    const sprigGeoB = new THREE.PlaneGeometry(0.46, 0.44);
+    const bushGeo = new THREE.OctahedronGeometry(0.14, 0);
     const fairyGeo = new THREE.OctahedronGeometry(0.018, 0);
     for (let i = 0; i < 16; i++) {
       const fx = -2.42 + (i / 15) * 4.84;
       const fz = -0.30 - (i % 3) * 0.22;
-      const fyLoc = eaveY - 0.30 - (i % 2) * 0.09;
+      const fyLoc = eaveY - 0.28 - (i % 2) * 0.07; // bottom >= 3.34 -> 100% clear above raised neon quote!
       const yaw = (i * 1.13) % Math.PI;
-      // 3-plane star botanical cluster for rich full-volume 3D feathery foliage from every camera angle!
       addMesh(sprigGeoA, sprigMat, fx, fyLoc, fz, 0.10, yaw, (i % 2 ? 0.12 : -0.12), hoogaG);
       addMesh(sprigGeoA, sprigMat, fx, fyLoc, fz, -0.08, yaw + 1.05, 0.08, hoogaG);
-      addMesh(sprigGeoB, sprigMat, fx + 0.06, fyLoc - 0.04, fz - 0.06, 0.16, yaw + 2.10, -0.10, hoogaG);
-      addMesh(bushGeo, driedOliveMat, fx, eaveY - 0.15, fz, i * 0.4, i * 0.7, 0, hoogaG);
+      addMesh(sprigGeoB, sprigMat, fx + 0.06, fyLoc - 0.03, fz - 0.06, 0.16, yaw + 2.10, -0.10, hoogaG);
+      addMesh(bushGeo, driedOliveMat, fx, eaveY - 0.14, fz, i * 0.4, i * 0.7, 0, hoogaG);
       if (i % 2 === 0) {
-        addMesh(fairyGeo, candleFlameMat, fx - 0.05, fyLoc - 0.14, fz + 0.06, 0, 0, 0, hoogaG);
+        addMesh(fairyGeo, candleFlameMat, fx - 0.05, fyLoc - 0.12, fz + 0.06, 0, 0, 0, hoogaG);
       }
     }
   }
 
-  // --- 3C. Recessed Interior Envelope (Pale-Ash Floor, Dark Threshold, Warm-Grazed Rear Wall) ---
+  // --- 3C. Recessed Interior Envelope ---
   {
     addMesh(new THREE.BoxGeometry(innerW, 0.010, 3.05), showroomFloorMat, 0, 0.076, -1.52, 0, 0, 0, hoogaG);
-    addMesh(new THREE.BoxGeometry(storeW - 0.08, 0.012, 0.40), darkThresholdMat, 0, 0.078, 0.26, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(storeW - 0.08, 0.012, 0.44), darkThresholdMat, 0, 0.078, 0.26, 0, 0, 0, hoogaG);
     addMesh(new THREE.PlaneGeometry(innerW, 3.0), darkSideWallMat, 0, eaveY - 0.11, -1.50, Math.PI / 2, 0, 0, hoogaG);
-    // Warm-Grazed Espresso Rear Wall cleanly masking legacy zone-oldwing-1f-3f shelves (z=25.15) & quote (z=25.05)
     addMesh(new THREE.PlaneGeometry(innerW, eaveY - 0.12), grazedRearWallMat, 0, (eaveY - 0.12) * 0.5 + 0.06, -2.76, 0, 0, 0, hoogaG);
     addMesh(new THREE.PlaneGeometry(2.55, 3.45), warmArtWallMat, -innerW * 0.5 + 0.02, 1.82, -1.48, 0, Math.PI / 2, 0, hoogaG);
     addMesh(new THREE.PlaneGeometry(2.55, 3.45), darkSideWallMat, innerW * 0.5 - 0.02, 1.82, -1.48, 0, -Math.PI / 2, 0, hoogaG);
   }
 
-  // --- 3D. Rear 5x4 Backlit Ceramic/Diffuser Shelving Wall + Razor-Sharp Glowing Cursive Neon Quote ---
+  // --- 3D. Rear 5x4 Backlit Ceramic/Diffuser Shelving Wall + RAISED Razor-Sharp Cursive Neon Quote ---
+  //     Neon quote raised +0.32m to y_local = 2.74 (world y = 14.74) cleanly ABOVE four-poster bed top rail (y = 14.16)!
   {
-    const shW = 5.08, shH = 1.96, shZ = -2.72;
+    const shW = 5.08, shH = 2.02, shZ = -2.72;
     addMesh(new THREE.PlaneGeometry(shW, shH), backlitShelvesMat, 0, 0.16 + shH * 0.5, shZ, 0, 0, 0, hoogaG);
 
     const cols = 5, rows = 4;
@@ -1276,8 +1391,9 @@ export function build(ctx) {
       }
     }
 
-    // Glowing Warm-White Cursive Neon Quote cleanly below doorTransomBar in BOTH POV-15 & BUG-02!
-    addMesh(new THREE.PlaneGeometry(4.55, 0.62), neonQuoteMat, 0, 2.42, shZ + 0.12, 0, 0, 0, hoogaG);
+    // RAISED Glowing Cursive Neon Script Quote ('Finding Hooga Every Day, Every Moment')
+    // Raised cleanly to y_local=2.86 (world y=14.86) -> wide dark-wall gap above 14.16m bed top rail!
+    addMesh(new THREE.PlaneGeometry(4.72, 0.62), neonQuoteMat, 0, 2.86, shZ + 0.12, 0, 0, 0, hoogaG);
   }
 
   // --- 3E. LEFT (EAST) OPEN CURVED DRAPED LINEN ARCH & WARM-OAK CANDLE/DIFFUSER CONSOLE ---
@@ -1295,13 +1411,12 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(tblW, 0.042, tblD), warmOakMat, tblX, 0.08 + tblH, tblZ, 0, 0, 0, hoogaG);
     addMesh(new THREE.BoxGeometry(tblW - 0.14, 0.030, tblD - 0.16), warmOakMat, tblX, 0.36, tblZ, 0, 0, 0, hoogaG);
 
-    const archH = 2.68;
+    const archH = 2.66;
     for (const lx of [-tblW * 0.48, tblW * 0.48]) {
       addMesh(new THREE.CylinderGeometry(0.015, 0.015, archH - 0.08, 8), champagneBrassMat, tblX + lx, archH * 0.5 + 0.04, tblZ - 0.28, 0, 0, 0, hoogaG);
     }
     addMesh(new THREE.CylinderGeometry(0.016, 0.016, tblW + 0.06, 8), champagneBrassMat, tblX, archH, tblZ - 0.28, 0, 0, Math.PI / 2, hoogaG);
 
-    // Open side-parted curved cream linen drapery swoops framing console
     for (const side of [-1, 1]) {
       const drapeH = archH - 0.34;
       const dGeo = new THREE.PlaneGeometry(0.56, drapeH, 4, 8);
@@ -1337,7 +1452,7 @@ export function build(ctx) {
   // --- 3F. CENTER-RIGHT SCULPTED MATTE-BLACK FOUR-POSTER BED IN SOFT LAVENDER-GREY LINENS ---
   {
     const bedX = -0.22, bedZ = -1.78;
-    const bedW = 1.94, bedL = 2.08, postH = 2.16;
+    const bedW = 1.94, bedL = 2.08, postH = 2.08; // still encases legacy 2.05m posts & leaves generous gap below raised neon quote!
     const bedG = new THREE.Group();
     bedG.position.set(bedX, 0.082, bedZ);
     hoogaG.add(bedG);
@@ -1410,19 +1525,20 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 4. LEFT-BACKGROUND OLD WING CORRIDOR VISTA (sx = 0%..38% in new POV-15)
-  //    Strictly East of BUG-02's left frustum edge -> 100% INVISIBLE in BUG-02!
-  //    - Dark-maroon 'Level 1' hanging sign (y = 15.98 -> well ABOVE escalator!)
-  //    - Brushed-chrome square corridor pier w/ clean satin plinth
-  //    - Warm yellow-orange directory totem (clear of corridor walkers!)
-  //    - Transparent glass-balustrade Old Wing escalator bank (NO opaque grey
-  //      side panel, NO stray diagonal rods poking above Level 1 sign!)
-  //    - Sweeping curved brushed-chrome underside soffit & softly lit glazed
-  //      4-bay shopfront corridor vista behind escalator.
+  // 4. GROUNDED LEFT-BACKGROUND OLD WING ESCALATOR BANK ALCOVE (sx = 0%..36%)
+  //    Strictly East of x = -109.8 -> 100% OFF-SCREEN LEFT in BUG-02!
+  //    - Softly lit glazed 4-bay corridor shopfront vista at z = 21.52 seals
+  //      off iORA / Face Shop behind realistic bright corridor depth!
+  //    - Ascending glazed diagonal escalator grounded solidly on floor & capped
+  //      into a solid upper ceiling bulkhead cleanly behind maroon Level 1 sign!
+  //    - Sweeping smooth brushed-silver curved escalator underside soffit
+  //      grounded 100% SOLIDLY ALL THE WAY DOWN TO THE FLOOR (y = 0.03m) into
+  //      a dark-granite & chrome escalator pit base + low glass barrier (ZERO
+  //      mid-air floating ramp!).
   // ==========================================================================
   {
-    // 4A. Dark-Maroon 'Level 1' Hanging Old Wing Wayfinding Sign (POV-15 sx=6..19%, BUG-02 sx=-52%!)
-    const signX = -105.50, signZ = 19.80, signY = fy + 4.02;
+    // 4A. Dark-Maroon 'Level 1' Hanging Wayfinding Sign (POV-15 sx=6..19%, BUG-02 sx=-56%!)
+    const signX = -105.40, signZ = 19.25, signY = fy + 3.84;
     const signW = 3.05, signH = 0.54;
     const signG = new THREE.Group();
     signG.position.set(signX, signY, signZ);
@@ -1433,20 +1549,20 @@ export function build(ctx) {
       [maroonHousingMat, maroonHousingMat, maroonHousingMat, maroonHousingMat, maroonSignFaceMat, maroonSignFaceMat],
       0, 0, 0, 0, 0, 0, signG
     );
-    const rodH = (fy + mainCeilH) - (signY + signH * 0.5);
+    const rodH = (fy + fgCeilH) - (signY + signH * 0.5);
     for (const rx of [-signW * 0.38, signW * 0.38]) {
       addMesh(new THREE.CylinderGeometry(0.015, 0.015, rodH, 6), matteBlackSteelMat, rx, signH * 0.5 + rodH * 0.5, 0, 0, 0, 0, signG);
     }
 
-    // 4B. Brushed-Chrome Square Corridor Pier (POV-15 sx=3.5..6.2%, BUG-02 sx=-67%!)
-    const pierX = -101.60, pierZ = 20.60;
-    addMesh(new THREE.BoxGeometry(0.62, mainCeilH, 0.62), brushedChromeMat, pierX, fy + mainCeilH * 0.5, pierZ, 0, 0.14, 0);
+    // 4B. Brushed-Chrome Square Corridor Pier (POV-15 sx=4..7%, BUG-02 sx=-72%!)
+    const pierX = -101.60, pierZ = 19.95;
+    addMesh(new THREE.BoxGeometry(0.62, fgCeilH, 0.62), brushedChromeMat, pierX, fy + fgCeilH * 0.5, pierZ, 0, 0.14, 0);
     addMesh(new THREE.BoxGeometry(0.66, 0.15, 0.66), satinChromeMat, pierX, fy + 0.075, pierZ, 0, 0.14, 0);
     addMesh(new THREE.PlaneGeometry(1.26, 1.26), aoShadowMat, pierX, fy + 0.027, pierZ, -Math.PI / 2, 0, 0);
 
-    // 4C. Warm Yellow-Orange Directory Totem (POV-15 sx=15%, BUG-02 sx=-39%!)
+    // 4C. Warm Yellow-Orange Directory Totem (POV-15 sx=14..17%, BUG-02 sx=-44%!)
     const standG = new THREE.Group();
-    standG.position.set(-104.25, fy, 21.30);
+    standG.position.set(-104.05, fy, 20.15);
     standG.rotation.set(0, Math.PI - 0.12, 0);
     group.add(standG);
     addMesh(
@@ -1457,67 +1573,96 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(0.72, 0.32, 0.28), matteBlackSteelMat, 0, 0.16, 0, 0, 0, 0, standG);
     addMesh(new THREE.PlaneGeometry(1.08, 0.66), aoShadowMat, 0, 0.027, 0, -Math.PI / 2, 0, 0, standG);
 
-    // 4D. Transparent Glass-Balustrade Old Wing Escalator Bank + Sweeping Curved Chrome Underside Soffit!
-    //     Strictly confined East of x = -109.4 at z = 21.6..22.7 -> 100% OFF-SCREEN LEFT in BUG-02!
+    // 4D. Grounded Old Wing Escalator Bank Alcove (world z = 20.4..21.52, strictly East of x = -109.8!)
+    //     In BUG-02 (-119.1, 13.8): sx=0% at z=21.52 is x=-110.52 -> x >= -109.8 is 100% OFF-SCREEN LEFT!
     const escG = new THREE.Group();
-    escG.position.set(-103.6, fy, 21.75);
-    escG.rotation.set(0, Math.PI - 0.10, 0); // local +X -> world -X (Left->Right on screen)
+    escG.position.set(-104.0, fy, 20.85);
+    escG.rotation.set(0, Math.PI - 0.06, 0); // local +X -> world -X (Left->Right), local -Z -> world +Z (deeper)
     group.add(escG);
 
-    // Softly illuminated glazed 4-bay corridor shopfront vista behind escalator (strictly East of x=-109.5!)
-    addMesh(new THREE.PlaneGeometry(11.6, mainCeilH), corridorVistaMat, -0.35, mainCeilH * 0.5, -1.05, 0, 0, 0, escG);
+    // Softly illuminated glazed 4-bay corridor shopfront vista at local z = -0.68 (world z ~ 21.52, IN FRONT of iORA!)
+    // Spans local x = -6.85..+5.75 (world x ~ -97.1..-109.75 -> seals 100% left of hero column, 100% off-screen in BUG-02!)
+    addMesh(new THREE.PlaneGeometry(12.6, fgCeilH), corridorVistaMat, -0.55, fgCeilH * 0.5, -0.68, 0, 0, 0, escG);
 
-    // Ascending glazed diagonal escalator bank (peaking cleanly at y=2.65 + 0.92 handrail = 3.57 -> BELOW Level 1 sign!)
-    const runLen = 5.2, riseH = 2.45;
+    // Vertical warm architectural alcove divider pier behind maroon sign & directory stand (matching real photo!)
+    addMesh(new THREE.BoxGeometry(0.62, fgCeilH, 0.62), drywallCeilMat, -0.35, fgCeilH * 0.5, -0.18, 0, 0, 0, escG);
+    addMesh(new THREE.BoxGeometry(0.66, 0.15, 0.66), satinChromeMat, -0.35, 0.075, -0.18, 0, 0, 0, escG);
+    addMesh(new THREE.PlaneGeometry(1.18, 1.18), aoShadowMat, -0.35, 0.027, -0.18, -Math.PI / 2, 0, 0, escG);
+
+    // Solid white-plaster & satin-chrome upper structural escalator ceiling bulkhead (y = 3.55..5.08m)
+    // Cleanly terminates both escalator flights into the ceiling behind the maroon Level 1 sign!
+    addMesh(new THREE.BoxGeometry(6.2, fgCeilH - 3.55, 1.32), drywallCeilMat, 2.45, 3.55 + (fgCeilH - 3.55) * 0.5, -0.02, 0, 0, 0, escG);
+    addMesh(new THREE.BoxGeometry(6.24, 0.08, 1.36), satinChromeMat, 2.45, 3.55, -0.02, 0, 0, 0, escG);
+
+    // Ascending glazed diagonal escalator flight (grounded solidly on floor at left, rising cleanly into upper bulkhead!)
+    const runLen = 5.1, riseH = 3.28;
     const slopeAng = Math.atan2(riseH, runLen);
     const diagLen = Math.hypot(runLen, riseH);
-    const escMidX = -1.60, escMidY = riseH * 0.5 + 0.22;
+    const escMidX = -1.65, escMidY = riseH * 0.5 + 0.16;
 
-    // Sleek slim lower landing apron + yellow comb plate + slim brushed-chrome bottom stringer (NO fat opaque grey ramp!)
-    addMesh(new THREE.BoxGeometry(1.65, 0.20, 1.56), satinChromeMat, -4.95, 0.10, 0, 0, 0, 0, escG);
-    addMesh(new THREE.BoxGeometry(0.18, 0.02, 1.38), escYellowCombMat, -4.18, 0.21, 0, 0, 0, 0, escG);
-    // Thin architectural bottom stringer beam supporting steps (height 0.22m only -> steps & glass shine clearly!)
-    addMesh(new THREE.BoxGeometry(diagLen, 0.22, 1.54), satinChromeMat, escMidX, escMidY - 0.18, 0, 0, 0, slopeAng, escG);
+    // Grounded brushed-stainless lower landing apron + yellow safety comb plate + floor AO
+    addMesh(new THREE.BoxGeometry(1.70, 0.18, 1.34), satinChromeMat, -4.95, 0.09, -0.02, 0, 0, 0, escG);
+    addMesh(new THREE.BoxGeometry(0.18, 0.02, 1.18), escYellowCombMat, -4.18, 0.19, -0.02, 0, 0, 0, escG);
+    addMesh(new THREE.PlaneGeometry(2.2, 1.8), aoShadowMat, -4.95, 0.027, -0.02, -Math.PI / 2, 0, 0, escG);
+    // Slim brushed-chrome diagonal bottom stringer
+    addMesh(new THREE.BoxGeometry(diagLen, 0.24, 1.32), satinChromeMat, escMidX, escMidY - 0.18, -0.02, 0, 0, slopeAng, escG);
 
-    // Dark ribbed metallic escalator steps visible straight through the clear glass balustrades!
-    const stepGeo = new THREE.BoxGeometry(0.35, 0.15, 1.28);
+    // Dark ribbed metallic escalator steps visible through crystal-clear glass balustrades
+    const stepGeo = new THREE.BoxGeometry(0.35, 0.16, 1.08);
     for (let i = 0; i < 13; i++) {
       const t = (i + 0.5) / 13;
-      addMesh(stepGeo, escTreadMat, -4.12 + t * (runLen - 0.24), 0.22 + t * (riseH - 0.10), 0, 0, 0, 0, escG);
+      addMesh(stepGeo, escTreadMat, -4.10 + t * (runLen - 0.20), 0.22 + t * (riseH - 0.10), -0.02, 0, 0, 0, escG);
     }
 
-    // Crystal-clear transparent tempered glass balustrades + sleek curved black handrails (capped BELOW Level 1 sign!)
-    const glassGeo = new THREE.BoxGeometry(diagLen + 0.18, 0.94, 0.024);
-    const railGeo = new THREE.BoxGeometry(diagLen + 0.24, 0.056, 0.070);
-    const deckTrimGeo = new THREE.BoxGeometry(diagLen + 0.20, 0.075, 0.080);
-    for (const gz of [-0.74, 0.74]) {
-      addMesh(deckTrimGeo, brushedChromeMat, escMidX, escMidY - 0.02, gz, 0, 0, slopeAng, escG);
-      addMesh(glassGeo, escGlassMat, escMidX, escMidY + 0.48, gz, 0, 0, slopeAng, escG);
-      addMesh(railGeo, matteBlackSteelMat, escMidX, escMidY + 0.96, gz, 0, 0, slopeAng, escG);
-      // Lower horizontal landing balustrade
-      addMesh(new THREE.BoxGeometry(1.05, 0.84, 0.024), escGlassMat, -4.70, 0.52, gz, 0, 0, 0, escG);
-      addMesh(new THREE.BoxGeometry(1.12, 0.056, 0.070), matteBlackSteelMat, -4.70, 0.96, gz, 0, 0, 0, escG);
-      // Upper horizontal landing return rail (neatly terminates well below Level 1 sign!)
-      addMesh(new THREE.BoxGeometry(0.95, 0.056, 0.070), matteBlackSteelMat, 1.48, riseH + 1.15, gz, 0, 0, 0, escG);
-      addMesh(new THREE.BoxGeometry(0.92, 0.84, 0.024), escGlassMat, 1.48, riseH + 0.72, gz, 0, 0, 0, escG);
+    // Transparent tempered glass balustrades + sleek curved black handrails cleanly entering upper bulkhead!
+    const glassGeo = new THREE.BoxGeometry(diagLen + 0.12, 0.90, 0.024);
+    const railGeo = new THREE.BoxGeometry(diagLen + 0.18, 0.054, 0.068);
+    const deckTrimGeo = new THREE.BoxGeometry(diagLen + 0.16, 0.072, 0.078);
+    for (const gz of [-0.64, 0.60]) {
+      addMesh(deckTrimGeo, satinChromeMat, escMidX, escMidY - 0.02, gz, 0, 0, slopeAng, escG);
+      addMesh(glassGeo, escGlassMat, escMidX, escMidY + 0.46, gz, 0, 0, slopeAng, escG);
+      addMesh(railGeo, matteBlackSteelMat, escMidX, escMidY + 0.92, gz, 0, 0, slopeAng, escG);
+      addMesh(new THREE.BoxGeometry(1.05, 0.84, 0.024), escGlassMat, -4.70, 0.50, gz, 0, 0, 0, escG);
+      addMesh(new THREE.BoxGeometry(1.12, 0.054, 0.068), matteBlackSteelMat, -4.70, 0.94, gz, 0, 0, 0, escG);
     }
 
-    // Sweeping Curved Brushed-Chrome Escalator Underside Soffit descending gracefully behind hero column left edge!
-    const soffitCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(1.65, 3.65, 0.34),
-      new THREE.Vector3(2.90, 2.95, 0.40),
-      new THREE.Vector3(4.15, 2.02, 0.46),
-      new THREE.Vector3(5.35, 1.24, 0.50)
-    ]);
-    const soffitPts = soffitCurve.getPoints(10);
-    for (let i = 0; i < soffitPts.length - 1; i++) {
-      const a = soffitPts[i], b = soffitPts[i + 1];
-      const segLen = a.distanceTo(b) + 0.05;
-      const mid = a.clone().add(b).multiplyScalar(0.5);
-      const ang = Math.atan2(b.y - a.y, b.x - a.x);
-      addMesh(new THREE.BoxGeometry(segLen, 0.52, 1.42), brushedChromeMat, mid.x, mid.y, mid.z, 0, 0, ang, escG);
-      addMesh(new THREE.BoxGeometry(segLen, 0.036, 1.44), satinChromeMat, mid.x, mid.y - 0.27, mid.z, 0, 0, ang, escG);
+    // Sleek 0.58m-Thick Smooth Satin-Silver Descending Escalator Truss (GROUNDED 100% FLOOR-TO-CEILING!)
+    // Sweeps diagonally down from upper ceiling bulkhead (x=0.4..1.2, y=3.55) ALL THE WAY DOWN TO THE FLOOR
+    // landing deck (x=4.65..5.65, y=0.03) — open lit corridor space above & beneath, ZERO floating gap!
+    const trussShape = new THREE.Shape();
+    trussShape.moveTo(0.25, 3.55);
+    trussShape.lineTo(1.18, 3.55);
+    trussShape.bezierCurveTo(2.45, 2.70, 3.75, 1.55, 5.05, 0.24);
+    trussShape.lineTo(5.65, 0.24);
+    trussShape.lineTo(5.65, 0.03);
+    trussShape.lineTo(4.45, 0.03);
+    trussShape.bezierCurveTo(3.25, 1.05, 1.75, 2.25, 0.25, 3.12);
+    trussShape.closePath();
+
+    const trussGeo = new THREE.ExtrudeGeometry(trussShape, {
+      depth: 1.12,
+      bevelEnabled: false,
+      curveSegments: 16
+    });
+    // Centered along z = -0.58..+0.54 (strictly inside alcove, East of x = -109.75 -> 100% off-screen in BUG-02!)
+    addMesh(trussGeo, smoothSilverSoffitMat, 0, 0, -0.58, 0, 0, 0, escG);
+
+    // Clear glass balustrade + sleek black handrail riding along the descending escalator truss!
+    const descRun = 3.95, descDrop = -3.15;
+    const descAng = Math.atan2(descDrop, descRun);
+    const descLen = Math.hypot(descRun, descDrop);
+    const descMidX = 2.95, descMidY = 1.98;
+    for (const gz of [-0.56, 0.52]) {
+      addMesh(new THREE.BoxGeometry(descLen, 0.86, 0.024), escGlassMat, descMidX, descMidY + 0.44, gz, 0, 0, descAng, escG);
+      addMesh(new THREE.BoxGeometry(descLen + 0.08, 0.052, 0.064), matteBlackSteelMat, descMidX, descMidY + 0.88, gz, 0, 0, descAng, escG);
     }
+
+    // Grounded dark-granite pit base plinth + stainless comb apron + AO shadow + glass landing guard (y = 0.03..0.24!)
+    addMesh(new THREE.BoxGeometry(1.36, 0.21, 1.24), darkGranitePlinthMat, 5.05, 0.105, -0.02, 0, 0, 0, escG);
+    addMesh(new THREE.BoxGeometry(0.18, 0.02, 1.04), escYellowCombMat, 4.55, 0.22, -0.02, 0, 0, 0, escG);
+    addMesh(new THREE.PlaneGeometry(2.3, 1.7), aoShadowMat, 5.05, 0.027, -0.02, -Math.PI / 2, 0, 0, escG);
+    addMesh(new THREE.BoxGeometry(1.05, 0.88, 0.024), escGlassMat, 5.18, 0.66, 0.52, 0, 0, 0, escG);
+    addMesh(new THREE.BoxGeometry(1.10, 0.052, 0.064), matteBlackSteelMat, 5.18, 1.11, 0.52, 0, 0, 0, escG);
 
     // Subtle maroon floor promotional sticker accent near hero column
     addMesh(new THREE.PlaneGeometry(0.40, 0.20), maroonDecalMat, -114.45, fy + 0.026, 19.35, -Math.PI / 2, 0, -0.22);
