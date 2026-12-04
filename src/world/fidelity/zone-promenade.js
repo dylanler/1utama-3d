@@ -542,11 +542,11 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(3.6, 0.12, 2.3), pinkWallMat, px, py + 0.06, pz);
   }
 
-  // 8Q. Chizu (k-chizu at x=-22.5, y=18.0, z=5.8) — Iconic tall brown circular チズ medallion pole (2f_09.jpg!)
+  // 8Q. Chizu (k-chizu relocated to x=-17.0, y=18.0, z=6.3 clear of column!) — Iconic tall brown circular チズ medallion pole (2f_09.jpg!)
   {
-    const cx = -22.5;
+    const cx = -17.0;
     const cy = 18.0;
-    const cz = 5.8;
+    const cz = 6.3;
     addMesh(new THREE.CylinderGeometry(0.045, 0.045, 2.75, 8), darkWalnutMat, cx + 1.65, cy + 1.38, cz - 0.95);
     const chizuMedTex = makeBladeTexture(THREE, { bg: '#5c3415', fg: '#fef3c7', accent: '#d4a373', line1: 'チズ', line2: 'CHIZU' });
     const chizuMedMat = new THREE.MeshStandardMaterial({

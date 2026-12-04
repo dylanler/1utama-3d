@@ -2717,7 +2717,9 @@ export function buildMallArchitecture(scene, interactables) {
     if (floor.hasNewWing) {
       for (const zS of [-1, 1]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(170, h, 0.5), wallBackMat);
-        w.position.set(95, y + h * 0.5, zS * 27.4);
+        // On 4F-5F Entertainment Zone South (floor.index === 5, zS === 1), push outer wall back to z=+30.65 so 7m-deep EZ401 Wangsa Bowl / EZ402 / EZ502 / EZ503 rooms sit 100% behind z=23.2!
+        const wallZ = floor.index === 5 && zS === 1 ? 30.65 : zS * 27.4;
+        w.position.set(95, y + h * 0.5, wallZ);
         root.add(w);
         if (floor.hasPromenade) {
           const flank = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 17.5), wallBackMat);
@@ -2725,14 +2727,16 @@ export function buildMallArchitecture(scene, interactables) {
           root.add(flank);
         }
       }
+      const sideSpan = floor.index === 5 ? 62 : 56;
+      const sideCenterZ = floor.index === 5 ? 1.5 : 0;
       if (!floor.hasPromenade) {
-        const wWest = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 56), wallBackMat);
-        wWest.position.set(9.8, y + h * 0.5, 0);
+        const wWest = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, sideSpan), wallBackMat);
+        wWest.position.set(9.8, y + h * 0.5, sideCenterZ);
         markAtriumShell(wWest);
         root.add(wWest);
       }
-      const wEast = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 56), wallBackMat);
-      wEast.position.set(177.2, y + h * 0.5, 0);
+      const wEast = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, sideSpan), wallBackMat);
+      wEast.position.set(177.2, y + h * 0.5, sideCenterZ);
       markAtriumShell(wEast);
       root.add(wEast);
     }
@@ -3474,7 +3478,7 @@ export function buildMallArchitecture(scene, interactables) {
   });
   // Skip duplicate interior furniture inside showcase lots populated by iconicAttractions.js (while keeping clean storefront fascia, glass portals & room shell!)
   const ICONIC_EXTERNAL_SHOWCASE_LOTS = new Set([
-    'S319A', 'G311-G312', 'F337-F338', 'S309-S310', 'P289',
+    'S319A', 'G311-G312', 'G311', 'F337-F338', 'S309-S310', 'P289', '3F-LEDGE',
     'F618', 'S603-S610', 'S606', 'F602-F603', 'S601', 'F625', 'S101', 'S140', 'S305A', 'S306-S308',
     ...getFidelityExternalShowcaseLots()
   ]);
@@ -3528,15 +3532,17 @@ export function buildMallArchitecture(scene, interactables) {
     const isTgv = uName.includes('TGV');
     const isGsc = uName.includes('GSC');
     const isWangsa = uName.includes('WANGSA BOWL');
+    const isCrossFire = uName.includes('CROSS FIRE');
     const isCellini = uName.includes('CELLINI');
     const isLoccitane = uName.includes('OCCITANE');
     const isNitori = uName.includes('NITORI');
     const isMuji = uName.includes('MUJI');
     const isNealsYard = uName.includes('NEAL') && uName.includes('YARD');
-    const isMelvitaHooga = uName.includes('MELVITA') || uName.includes('HOOGA');
-    const isLuggage = /SAMSONITE|TOMAZ|TUMI|TOURISTER|TRAVELLER|LUGGAGE|WINTER TIME|HYPERGEAR|TOMTOC/.test(uName);
-    const hasTomaz = uName.includes('TOMAZ');
-    const isFootwear = !isLuggage && /ALDO|NAELOFAR|CHARLES & KEITH|PEDRO|CLARKS|ECCO|VINCCI|CHRISTY NG|STEVE MADDEN|GEOX|SKECHERS|CROCS|BIRKENSTOCK|BATA|VANS|TIMBERLAND|FIPPER|RES\|TOE\|RUN/.test(uName);
+    const isMelvita = uName.includes('MELVITA');
+    const isHooga = uName.includes('HOOGA');
+    const isLuggage = /SAMSONITE|TUMI|TOURISTER|TRAVELLER|LUGGAGE|WINTER TIME|HYPERGEAR|TOMTOC/.test(uName);
+    const hasTomaz = false;
+    const isFootwear = !isLuggage && /ALDO|NAELOFAR|TOMAZ|CHARLES & KEITH|PEDRO|CLARKS|ECCO|VINCCI|CHRISTY NG|STEVE MADDEN|GEOX|SKECHERS|CROCS|BIRKENSTOCK|BATA|VANS|TIMBERLAND|FIPPER|RES\|TOE\|RUN/.test(uName);
     const hasNaelofar = uName.includes('NAELOFAR') || uName.includes('BUTTONSCARVES');
     const isJewelleryWatch = !isFootwear && /ROLEX|CORTINA|SWISS WATCH|TSL|POH KONG|HABIB|TOMEI|PANDORA|SWAROVSKI|CHOW TAI FOOK|SK JEWELLERY|LOVE & CO|TISSOT|RADO|SEIKO|G-SHOCK|DEGEM|TAG HEUER|WATATIME|WAH CHAN|ROYAL SELANGOR|DZI KINGDOM|TIMEKEEPER|JEWEL/.test(uName);
     const isBookstore = /POPULAR|MPH|TYPO|SMIGGLE|ART FRIEND|BOOK/.test(uName);
@@ -3564,13 +3570,15 @@ export function buildMallArchitecture(scene, interactables) {
     const isBakeryDining = !isBespokeHeroAnchor && !isBubbleTeaQsr && !isZusPastry && !isComeTrue && !isStarbucks && !isHeytea && /LAVENDER|LA BOHEME|BREADTALK|CHÂTERAISÉ|CHATERAISE|SECRET RECIPE/.test(uName);
     const isFullServiceDining = !isBespokeHeroAnchor && !isBubbleTeaQsr && !isFoodDistrict && !isBhc && !isStarbucks && !isHeytea && !isComeTrue && !isZusPastry && !isIppudo && !isModu && !isTehTarik &&
       (isBakeryDining || store.style === 'dining' || store.style === 'japanese' || store.style === 'korean' || store.style === 'kopitiam' || /TANYU|HAIDILAO|HAI DI LAO|DIN TAI FUNG|SUSHI ZANMAI|RAKUTEN|NANDO|CHILI|TGI FRIDAYS|ORIENTAL KOPI|MADAM KWAN|PUTIEN|DRAGON-I|YUN NANS|TAI ER|FEI FAN|GO UNIQUE|CHICKEN RICE SHOP|PAO XIANG|KYOCHON|\bANTE\b|SHABU|SUKI-YA|TONY ROMA|MORGANFIELD|TWO SONS|ITALIANNIES|KENNY ROGERS|DOME|GENKI|ICHIBAN|TONKATSU|YAYOI|MARUGAME|MENYA|HOKKAIDO|MAKII|CANTON-I|OLDTOWN|PAPPARICH|SOUP RESTAURANT|PARADISE DYNASTY|NADEJE|CHEEVIT/.test(uName));
-    const isApothecaryBeauty = !isBespokeHeroAnchor && !isSephora && !isChanel && !isMelvitaHooga && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && (isNealsYard || isLoccitane || store.style === 'beauty' || /APOTHECARY|CLARINS|LANCÔME|LANCOME|YSL|AESOP|FACE SHOP|SHU UEMURA|BATH & BODY|KIEHL|INNISFREE|BODY SHOP|M·A·C|VICTORIA|BREO|SELECTIV|LANEIGE|SA SA/.test(uName));
+    const isApothecaryBeauty = !isBespokeHeroAnchor && !isSephora && !isChanel && !isMelvita && !isHooga && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && (isNealsYard || isLoccitane || store.style === 'beauty' || /APOTHECARY|CLARINS|LANCÔME|LANCOME|YSL|AESOP|FACE SHOP|SHU UEMURA|BATH & BODY|KIEHL|INNISFREE|BODY SHOP|M·A·C|VICTORIA|BREO|SELECTIV|LANEIGE|SA SA/.test(uName));
     const isTrueHandbagLuxury = !isBespokeHeroAnchor && /BONIA|MICHAEL KORS|FURLA|BRAUN BÜFFEL|LONGCHAMP/.test(uName);
     const isMissionQ = uName.includes('MISSION Q');
     const isHarveyNorman = uName.includes('HARVEY NORMAN');
     const isNarrowCorridor = Math.abs(store.z) < 12.5;
     const isFlankWall = store.width <= 13.5 && (store.side === 'E' || store.side === 'W');
-    const intD = isOutside ? 1.94 : isFlankWall ? 1.55 : 3.45;
+    // 4F South Entertainment Zone venues (Wangsa Bowl, Toy Catcher, Diva Karaoke, Cross Fire) get deep 6.95m recessed rooms strictly behind z=23.2!
+    const isDeepEzVenue = floor.index === 5 && store.side === 'S' && (isWangsa || isToyCatcher || isDiva || isCrossFire);
+    const intD = isDeepEzVenue ? 6.95 : isOutside ? 1.94 : isFlankWall ? 1.55 : 3.45;
     const fasciaMaps = createStorefrontFasciaTexture(store, fasciaH);
 
     // Deterministic per-store hash for architectural variety across adjacent & stacked lots!
@@ -3591,7 +3599,7 @@ export function buildMallArchitecture(scene, interactables) {
     // Pick authentic architectural surround material per brand profile (NO uniform dark bronze box!)
     let surroundMat = ivoryStoneMat;
     if (isNealsYard) surroundMat = nealsCobaltMat;
-    else if (isNitori || isMuji || isMelvitaHooga) surroundMat = hinokiWoodMat;
+    else if (isNitori || isMuji || isMelvita || isHooga) surroundMat = hinokiWoodMat;
     else if (prof.facadeType === 'japanese-machiya') surroundMat = hinokiWoodMat;
     else if (prof.facadeType === 'korean-hanok') surroundMat = lightOakMat;
     else if (prof.facadeType === 'open-market') surroundMat = satinWhiteMat;
@@ -3619,19 +3627,27 @@ export function buildMallArchitecture(scene, interactables) {
       frameMatCache.set(bgHex, frameMat);
     }
 
-    // Varied architectural facade relief depth so neighbouring shopfronts step in/out like REAL 1 Utama!
+    // Extruded 3D fascia signbox depth (>= 0.38m proud relief) w/ dark architectural shadow-gap soffit trim & metallic edge bevels!
     const fasciaDepthOff =
       prof.facadeType === 'entertainment-marquee'
-        ? 0.28
+        ? 0.24
         : prof.facadeType === 'modern-bistro' || prof.facadeType === 'japanese-machiya'
-          ? 0.16
+          ? 0.14
           : prof.facadeType === 'minimalist-tech'
-            ? 0.02
-            : 0.09;
+            ? 0.04
+            : 0.10;
+    const fasciaBoxDepth = depth + 0.38 + fasciaDepthOff;
+    const fasciaFrontZ = fasciaBoxDepth * 0.5 + 0.04;
+    const fasciaTrimBevelMat =
+      prof.facadeType === 'luxury-fashion' && !isUniqlo && !isChanel && !isZara
+        ? brassGoldMat
+        : prof.isLight
+          ? brushedAlumMat
+          : matteSteelMat;
 
     // 1. Upper 3D Architectural Branded Fascia Bulkhead (atlas-packed UV face 4 -> ~10 textures & ~6 draw calls total!)
     const fasciaBoxGeo = remapGeoUVs(
-      new THREE.BoxGeometry(store.width, fasciaH, depth + 0.16 + fasciaDepthOff),
+      new THREE.BoxGeometry(store.width, fasciaH, fasciaBoxDepth),
       fasciaRect,
       [4]
     );
@@ -3639,15 +3655,25 @@ export function buildMallArchitecture(scene, interactables) {
       fasciaBoxGeo,
       [frameMat, frameMat, frameMat, surroundMat, fasciaMat, frameMat]
     );
-    fasciaBox.position.set(0, storeH - fasciaH * 0.5, 0.08 + fasciaDepthOff * 0.5);
-    g.add(fasciaBox);
+    fasciaBox.position.set(0, storeH - fasciaH * 0.5, 0.04);
+    // Dark architectural shadow-gap soffit reveal + crisp metallic top & bottom edge bevel trims!
+    const shadowGap = new THREE.Mesh(
+      new THREE.BoxGeometry(store.width - 0.06, 0.055, fasciaBoxDepth - 0.08),
+      darkFasciaTrimMat
+    );
+    shadowGap.position.set(0, storeH - fasciaH - 0.026, 0.02);
+    const bevelTop = new THREE.Mesh(new THREE.BoxGeometry(store.width + 0.02, 0.042, 0.06), fasciaTrimBevelMat);
+    bevelTop.position.set(0, storeH - 0.02, fasciaFrontZ + 0.01);
+    const bevelBot = new THREE.Mesh(new THREE.BoxGeometry(store.width + 0.02, 0.042, 0.06), fasciaTrimBevelMat);
+    bevelBot.position.set(0, storeH - fasciaH + 0.02, fasciaFrontZ + 0.01);
+    g.add(fasciaBox, shadowGap, bevelTop, bevelBot);
 
     const eaveY = storeH - fasciaH;
     const halfW = store.width * 0.5;
-    const innerW = Math.max(3.6, store.width - 0.56);
+    const innerW = Math.max(2.4, store.width - 0.58);
 
     // ========================================================================
-    // 2. TRUE PHYSICAL 3.45m-DEEP 3D RECESSED RETAIL ROOM + PHOTOREALISTIC BRAND BACKWALL ATLAS + BESPOKE 3D FIXTURES!
+    // 2. TRUE PHYSICAL RECESSED 3D RETAIL ROOM + SOLID DEMISING PARTY WALLS & FRONT PILASTERS + PHOTOREALISTIC BACKWALL!
     // ========================================================================
     const wallMatInt = isMiniso || isDanceStudio
       ? minisoPastelMat
@@ -3659,7 +3685,7 @@ export function buildMallArchitecture(scene, interactables) {
             ? intWallWhiteMat
             : isTommy || isNealsYard
               ? intWallNavyMat
-              : isNitori || isMuji || isMelvitaHooga
+              : isNitori || isMuji || isMelvita || isHooga
                 ? intWallWarmMat
                 : isOutside || isOrientalKopi
                   ? intWallOliveMat
@@ -3684,7 +3710,7 @@ export function buildMallArchitecture(scene, interactables) {
       ? gameOnCarpetMat
       : isChanel
         ? intFloorChanelGlossMat
-        : isAdidas || isModu || isOutside || isNitori || isMuji || isMelvitaHooga || isDanceStudio || prof.facadeType === 'korean-hanok'
+        : isAdidas || isModu || isOutside || isNitori || isMuji || isMelvita || isHooga || isDanceStudio || prof.facadeType === 'korean-hanok'
           ? intFloorOakMat
           : isSephora || isZara || isNextGen || isMiniso || isParkson || isHeytea || isUniqlo
             ? intFloorLightMat
@@ -3697,18 +3723,36 @@ export function buildMallArchitecture(scene, interactables) {
       ? intLightCoolMat
       : intLightWarmMat;
 
-    // Recessed 3D Interior Floor (Chanel piano-black granite extends flush through entrance portal!), Ceiling, Brand Back Wall & Architectural Side Walls!
+    // Recessed 3D Interior Floor, Ceiling, Brand Back Wall & REAL SOLID 0.28m Floor-to-Ceiling Demising Party Walls + Sculpted Front Pilasters!
     const floorDepthExtra = isChanel ? 0.92 : 0.62;
-    const intFloor = new THREE.Mesh(new THREE.BoxGeometry(innerW + 0.16, 0.08, intD + floorDepthExtra), floorMatInt);
+    const intFloor = new THREE.Mesh(new THREE.BoxGeometry(innerW + 0.12, 0.08, intD + floorDepthExtra), floorMatInt);
     intFloor.position.set(0, 0.032, -intD * 0.5 + (isChanel ? 0.22 : 0.08));
-    const intCeil = new THREE.Mesh(new THREE.BoxGeometry(innerW + 0.16, 0.10, intD + 0.62), isJayaGrocer ? smokedOakMat : wallMatInt);
+    const intCeil = new THREE.Mesh(new THREE.BoxGeometry(innerW + 0.12, 0.10, intD + 0.62), isJayaGrocer ? smokedOakMat : wallMatInt);
     intCeil.position.set(0, eaveY - 0.05, -intD * 0.5 + 0.08);
-    const intSideL = new THREE.Mesh(new THREE.PlaneGeometry(intD + 0.18, eaveY), wallMatInt);
-    intSideL.rotation.y = Math.PI / 2;
-    intSideL.position.set(-innerW * 0.5 + 0.08, eaveY * 0.5, -intD * 0.5);
-    const intSideR = new THREE.Mesh(new THREE.PlaneGeometry(intD + 0.18, eaveY), wallMatInt);
-    intSideR.rotation.y = -Math.PI / 2;
-    intSideR.position.set(innerW * 0.5 - 0.08, eaveY * 0.5, -intD * 0.5);
+    // Real physical 0.32m-thick floor-to-eave demising party walls extending +58mm into the 12cm strip() gap (4mm non-coplanar clearance -> ZERO Z-fighting & ZERO gap between split stores!)
+    const partyWallD = intD + 0.18;
+    const partyWallH = eaveY - 0.01;
+    const partyWallL = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, partyWallH, partyWallD),
+      [wallMatInt, surroundMat, surroundMat, surroundMat, surroundMat, surroundMat]
+    );
+    partyWallL.position.set(-halfW + 0.102, partyWallH * 0.5, -intD * 0.5 + 0.03);
+    const partyWallR = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, partyWallH, partyWallD),
+      [surroundMat, wallMatInt, surroundMat, surroundMat, surroundMat, surroundMat]
+    );
+    partyWallR.position.set(halfW - 0.102, partyWallH * 0.5, -intD * 0.5 + 0.03);
+    // Add solid sculpted front framing pilasters + base plinths on slatted/open facade types that don't emit full masonry outer piers!
+    const needsFrontPil = (prof.facadeType === 'japanese-machiya' || prof.facadeType === 'modern-bistro') && !isBhc && !isOutside;
+    if (needsFrontPil) {
+      for (const side of [-1, 1]) {
+        const frontPil = new THREE.Mesh(new THREE.BoxGeometry(0.24, partyWallH, 0.36), surroundMat);
+        frontPil.position.set(side * (halfW - 0.13), partyWallH * 0.5, 0.08);
+        const pilPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.16, 0.40), darkFasciaTrimMat);
+        pilPlinth.position.set(side * (halfW - 0.13), 0.08, 0.08);
+        g.add(frontPil, pilPlinth);
+      }
+    }
     if (store.lot === 'T601-N') {
       // Leave sunlit 8.0m open walk-out terrace portal through T601-N backwall at world x = -171.5..-163.5 (local x = -14.5..-6.5) leading straight onto 3F SKYWALKER terrace!
       const halfIn = innerW * 0.5;
@@ -3720,16 +3764,16 @@ export function buildMallArchitecture(scene, interactables) {
       backL.position.set(-halfIn + wL * 0.5, eaveY * 0.5, -intD + 0.08);
       const backR = new THREE.Mesh(new THREE.PlaneGeometry(wR, eaveY), backWallMatFinal);
       backR.position.set(gapR + wR * 0.5, eaveY * 0.5, -intD + 0.08);
-      g.add(intFloor, intCeil, backL, backR, intSideL, intSideR);
+      g.add(intFloor, intCeil, backL, backR, partyWallL, partyWallR);
     } else {
       const intBack = new THREE.Mesh(new THREE.PlaneGeometry(innerW, eaveY), backWallMatFinal);
       intBack.position.set(0, eaveY * 0.5, -intD + 0.08);
-      g.add(intFloor, intCeil, intBack, intSideL, intSideR);
+      g.add(intFloor, intCeil, intBack, partyWallL, partyWallR);
     }
 
     // 3D Recessed Circular Architectural Downlight Cans (bezel + optical lens — SKIPPED on Game On so warm neon tunnel bounce dominates!)
     if (!isGameOn) {
-      const lightRows = intD > 2.2 ? [-0.88, -2.25] : [-0.72];
+      const lightRows = intD > 5.0 ? [-0.95, -3.15, -5.45] : intD > 2.2 ? [-0.88, -2.25] : [-0.72];
       const dlCols = Math.max(2, Math.min(7, Math.floor((innerW - 1.0) / 2.6)));
       for (const lz of lightRows) {
         for (let di = 0; di < dlCols; di++) {
@@ -3744,8 +3788,8 @@ export function buildMallArchitecture(scene, interactables) {
     }
 
     // Populate Real 3D Physical Retail Fixtures Inside the Recessed Room!
-    const numBays = Math.max(2, Math.min(6, Math.floor((innerW - 1.2) / 3.2)));
-    const bayStep = (innerW - 1.2) / numBays;
+    const numBays = innerW < 4.8 ? 1 : Math.max(2, Math.min(6, Math.floor((innerW - 0.8) / 3.0)));
+    const bayStep = (innerW - 0.8) / numBays;
     const shellChildCount = g.children.length;
 
     if (!hasExternalAttractionInterior) {
@@ -3821,6 +3865,188 @@ export function buildMallArchitecture(scene, interactables) {
             }
           }
         }
+      }
+    } else if (isMelvita) {
+      // Dedicated Single-Brand MELVITA (French Organic Botanical Apothecary — top-level route so style:'beauty' OR 'furniture' ALWAYS gets authentic Melvita interior!):
+      const fgZ = intD > 2.2 ? -1.55 : -0.82;
+      const bayW = Math.min(bayStep - 0.24, innerW - 0.42);
+      for (let b = 0; b < numBays; b++) {
+        const bx = -innerW * 0.5 + 0.4 + (b + 0.5) * bayStep;
+        const nicheBack = new THREE.Mesh(new THREE.BoxGeometry(bayW, eaveY - 0.48, 0.08), intBacklitBayMat);
+        nicheBack.position.set(bx, (eaveY - 0.48) * 0.5 + 0.14, -intD + 0.22);
+        const baseCab = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.06, 0.68, 0.46), hinokiWoodMat);
+        baseCab.position.set(bx, 0.36, -intD + 0.36);
+        const cabTop = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.10, 0.045, 0.50), creamTileMat);
+        cabTop.position.set(bx, 0.72, -intD + 0.36);
+        g.add(nicheBack, baseCab, cabTop);
+        for (const uOff of [-bayW * 0.5, bayW * 0.5]) {
+          const up = new THREE.Mesh(new THREE.BoxGeometry(0.06, eaveY - 0.36, 0.38), hinokiWoodMat);
+          up.position.set(bx + uOff, (eaveY - 0.36) * 0.5, -intD + 0.34);
+          g.add(up);
+        }
+        for (let sh = 0; sh < 4; sh++) {
+          const sy = 1.06 + sh * 0.48;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.04, 0.036, 0.30), hinokiWoodMat);
+          shelf.position.set(bx, sy, -intD + 0.34);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.10, 0.02, 0.03), intLightWarmMat);
+          strip.position.set(bx, sy - 0.02, -intD + 0.47);
+          g.add(shelf, strip);
+          const botCount = Math.max(3, Math.min(5, Math.floor(bayW / 0.36)));
+          for (let k = 0; k < botCount; k++) {
+            const kx = bx - (bayW - 0.36) * 0.44 + (k / Math.max(1, botCount - 1)) * (bayW - 0.36) * 0.88;
+            const oilBot = new THREE.Mesh(bottleSmallGeo, (sh + k) % 2 === 0 ? melvitaHoneyMat : emeraldTrimMat);
+            oilBot.scale.set(0.68, 0.78, 0.68);
+            oilBot.position.set(kx, sy + 0.11, -intD + 0.35);
+            const dropper = new THREE.Mesh(flaconCapGeo, brassGoldMat);
+            dropper.scale.set(0.58, 0.85, 0.58);
+            dropper.position.set(kx, sy + 0.22, -intD + 0.35);
+            g.add(oilBot, dropper);
+          }
+        }
+      }
+      if (intD > 1.35) {
+        // Sculpted Natural-Oak & Cream-Limestone Botanical Consultation Sink Island!
+        const sinkW = Math.min(1.65, innerW * 0.46);
+        const sinkBase = new THREE.Mesh(new THREE.BoxGeometry(sinkW, 0.84, 0.76), hinokiWoodMat);
+        sinkBase.position.set(0, 0.44, fgZ);
+        for (let sl = -3; sl <= 3; sl++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.78, 0.03), smokedOakMat);
+          slat.position.set(sl * (sinkW * 0.125), 0.44, fgZ + 0.39);
+          g.add(slat);
+        }
+        const stoneCounter = new THREE.Mesh(new THREE.BoxGeometry(sinkW + 0.08, 0.055, 0.82), cafeMarbleMat);
+        stoneCounter.position.set(0, 0.88, fgZ);
+        const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.14, 18), satinWhiteMat);
+        basinOuter.position.set(-sinkW * 0.18, 0.96, fgZ);
+        const faucetStem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.28, 8), brassGoldMat);
+        faucetStem.position.set(-sinkW * 0.18, 1.04, fgZ - 0.22);
+        const faucetArc = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.014, 8, 12, Math.PI), brassGoldMat);
+        faucetArc.rotation.y = Math.PI / 2;
+        faucetArc.position.set(-sinkW * 0.18, 1.18, fgZ - 0.14);
+        g.add(sinkBase, stoneCounter, basinOuter, faucetStem, faucetArc);
+        addLocalContactShadow(g, 0, fgZ, sinkW + 0.4, 1.15);
+        for (let bt = 0; bt < 3; bt++) {
+          const bx = sinkW * 0.10 + bt * 0.20;
+          const bot = new THREE.Mesh(bottleSmallGeo, bt === 1 ? emeraldTrimMat : melvitaHoneyMat);
+          bot.scale.set(0.76, 0.88, 0.76);
+          bot.position.set(bx, 1.00, fgZ + 0.04);
+          const cap = new THREE.Mesh(flaconCapGeo, brassGoldMat);
+          cap.scale.set(0.62, 0.78, 0.62);
+          cap.position.set(bx, 1.11, fgZ + 0.04);
+          g.add(bot, cap);
+        }
+      }
+    } else if (isHooga) {
+      // Dedicated Single-Brand HOOGA (Scandinavian Hygge Home Living Boutique — top-level route!):
+      const fgZ = intD > 2.2 ? -1.55 : -0.82;
+      const bayW = Math.min(bayStep - 0.24, innerW - 0.42);
+      for (let b = 0; b < numBays; b++) {
+        const bx = -innerW * 0.5 + 0.4 + (b + 0.5) * bayStep;
+        for (const uOff of [-bayW * 0.5, bayW * 0.5]) {
+          const up = new THREE.Mesh(new THREE.BoxGeometry(0.055, eaveY - 0.36, 0.38), lightOakMat);
+          up.position.set(bx + uOff, (eaveY - 0.36) * 0.5, -intD + 0.34);
+          g.add(up);
+        }
+        for (let sh = 0; sh < 4; sh++) {
+          const sy = 0.62 + sh * 0.56;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.02, 0.042, 0.38), lightOakMat);
+          shelf.position.set(bx, sy, -intD + 0.34);
+          g.add(shelf);
+          const items = Math.max(2, Math.min(4, Math.floor(bayW / 0.58)));
+          for (let k = 0; k < items; k++) {
+            const kx = bx - (bayW - 0.50) * 0.42 + (k / Math.max(1, items - 1)) * (bayW - 0.50) * 0.84;
+            const pillow = new THREE.Mesh(foldedStackGeo, intMerchMats[(b + sh + k + 3) % intMerchMats.length]);
+            pillow.scale.set(0.84, 1.05, 0.82);
+            pillow.position.set(kx, sy + 0.14, -intD + 0.36);
+            g.add(pillow);
+          }
+        }
+      }
+      for (let p = -1; p <= 1; p++) {
+        const px = p * Math.min(innerW * 0.26, 1.35);
+        const pyOff = Math.abs(p) * 0.14;
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.68 + pyOff, 6), smokedOakMat);
+        cord.position.set(px, eaveY - (0.34 + pyOff * 0.5), fgZ + 0.05);
+        const domeShade = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+          rattanWeaveMat
+        );
+        domeShade.position.set(px, eaveY - 0.78 - pyOff, fgZ + 0.05);
+        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.018, 6, 18), smokedOakMat);
+        rimRing.rotation.x = Math.PI / 2;
+        rimRing.position.set(px, eaveY - 0.79 - pyOff, fgZ + 0.05);
+        const bulb = new THREE.Mesh(sconceGlobeGeo, lanternGlowWarmMat);
+        bulb.scale.setScalar(0.82);
+        bulb.position.set(px, eaveY - 0.76 - pyOff, fgZ + 0.05);
+        g.add(cord, domeShade, rimRing, bulb);
+      }
+      if (intD > 1.35) {
+        const rugR = Math.min(1.38, innerW * 0.34);
+        const juteRug = new THREE.Mesh(new THREE.CylinderGeometry(rugR, rugR, 0.022, 24), rattanWeaveMat);
+        juteRug.position.set(0, 0.068, fgZ);
+        g.add(juteRug);
+        const tblX = -Math.min(0.62, innerW * 0.16);
+        const tblTop = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.44, 0.045, 22), lightOakMat);
+        tblTop.position.set(tblX, 0.44, fgZ + 0.08);
+        g.add(tblTop);
+        for (let lg = 0; lg < 3; lg++) {
+          const la = (lg / 3) * Math.PI * 2 + 0.4;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.42, 8), smokedOakMat);
+          leg.position.set(tblX + Math.cos(la) * 0.28, 0.23, fgZ + 0.08 + Math.sin(la) * 0.28);
+          leg.rotation.z = -Math.cos(la) * 0.14;
+          leg.rotation.x = Math.sin(la) * 0.14;
+          g.add(leg);
+        }
+        const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.22, 12), creamTileMat);
+        vase.position.set(tblX - 0.12, 0.57, fgZ + 0.04);
+        const diffBottle = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.13, 12), smokedOakMat);
+        diffBottle.position.set(tblX + 0.15, 0.53, fgZ + 0.14);
+        g.add(vase, diffBottle);
+        for (const rAng of [-0.22, 0, 0.22]) {
+          const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 4), hinokiWoodMat);
+          reed.position.set(tblX + 0.15 + rAng * 0.10, 0.66, fgZ + 0.14);
+          reed.rotation.z = rAng;
+          g.add(reed);
+        }
+        const chairX = Math.min(0.68, innerW * 0.18);
+        const chairG = new THREE.Group();
+        chairG.position.set(chairX, 0.06, fgZ - 0.04);
+        chairG.rotation.y = -0.45;
+        for (const [lx, lz] of [[-0.26, -0.24], [0.26, -0.24], [-0.28, 0.24], [0.28, 0.24]]) {
+          const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.018, 0.30, 8), smokedOakMat);
+          cLeg.position.set(lx, 0.15, lz);
+          cLeg.rotation.z = -Math.sign(lx) * 0.10;
+          cLeg.rotation.x = Math.sign(lz) * 0.08;
+          chairG.add(cLeg);
+        }
+        const seatDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.36, 0.18, 22), creamTileMat);
+        seatDrum.position.set(0, 0.36, 0.02);
+        const seatTopPad = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.38, 0.06, 22), satinWhiteMat);
+        seatTopPad.position.set(0, 0.47, 0.02);
+        const backShape = new THREE.Shape();
+        backShape.absarc(0, 0, 0.42, Math.PI * 0.05, Math.PI * 0.95, false);
+        backShape.absarc(0, 0, 0.33, Math.PI * 0.95, Math.PI * 0.05, true);
+        backShape.closePath();
+        const barrelBack = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(backShape, {
+            depth: 0.42,
+            bevelEnabled: true,
+            bevelThickness: 0.025,
+            bevelSize: 0.02,
+            bevelSegments: 2,
+            curveSegments: 16
+          }),
+          creamTileMat
+        );
+        barrelBack.rotation.x = -Math.PI / 2;
+        barrelBack.position.set(0, 0.38, 0.02);
+        const accentPillow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), intMerchMats[2]);
+        accentPillow.scale.set(1.15, 0.95, 0.42);
+        accentPillow.position.set(-0.03, 0.59, -0.18);
+        accentPillow.rotation.x = -0.20;
+        chairG.add(seatDrum, seatTopPad, barrelBack, accentPillow);
+        g.add(chairG);
+        addLocalContactShadow(g, 0, fgZ, rugR * 2.1, rugR * 2.1);
       }
     } else if (isJewelleryWatch) {
       // 1. FINE JEWELLERY, WATCHES & TIMEPIECES (ROLEX, CORTINA WATCH, SWISS WATCH GALLERY, TSL, POH KONG, HABIB, TOMEI, PANDORA, SWAROVSKI, CHOW TAI FOOK, SK JEWELLERY, LOVE & CO, TISSOT, RADO, SEIKO, G-SHOCK, DEGEM, TAG HEUER, WATATIME, WAH CHAN, ROYAL SELANGOR):
@@ -6072,36 +6298,40 @@ export function buildMallArchitecture(scene, interactables) {
         const fgD = intD > 2.2 ? 0.90 : 0.58;
         if (isDiva) {
           // DIVA KARAOKE (EZ502): Tufted velvet neoclassical KTV lounge booths, marble cocktail tables, upright gold microphone stands & hanging crystal chandeliers (ZERO mannequins!)
+          // On deep 6.95m 4F room, push booths cleanly back (z = -4.65) and keep East reception bay (bx < -5.0) clear for iconicAttractions.js neoclassical lobby!
+          const divaChZ = isDeepEzVenue ? -3.45 : -1.55;
+          const divaSofaZ = isDeepEzVenue ? -4.65 : -1.85;
+          const divaTblZ = isDeepEzVenue ? -3.96 : -1.16;
           for (let b = 0; b < numBays; b++) {
             const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
             // Hanging 2-tier gold & warm crystal chandelier in each KTV bay
             const chChain = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.72, 6), brassGoldMat);
-            chChain.position.set(bx, eaveY - 0.40, -1.55);
+            chChain.position.set(bx, eaveY - 0.40, divaChZ);
             const chRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.032, 8, 18), brassGoldMat);
             chRing1.rotation.x = Math.PI / 2;
-            chRing1.position.set(bx, eaveY - 0.78, -1.55);
+            chRing1.position.set(bx, eaveY - 0.78, divaChZ);
             const chGlow1 = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 0.26, 14), lanternGlowWarmMat);
-            chGlow1.position.set(bx, eaveY - 0.90, -1.55);
+            chGlow1.position.set(bx, eaveY - 0.90, divaChZ);
             g.add(chChain, chRing1, chGlow1);
-            if (Math.abs(bx) < 1.8) continue;
+            if (Math.abs(bx) < 1.8 || (isDeepEzVenue && bx < -5.0)) continue;
             // Tufted velvet KTV lounge banquette sofa + gold-rimmed cocktail table + gold standing mic
             const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.44, 0.76), smokedOakMat);
-            sofaSeat.position.set(bx, 0.24, -1.85);
+            sofaSeat.position.set(bx, 0.24, divaSofaZ);
             const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.54, 0.22), norenCrimsonMat);
-            sofaBack.position.set(bx, 0.68, -2.14);
+            sofaBack.position.set(bx, 0.68, divaSofaZ - 0.29);
             const sofaGoldTrim = new THREE.Mesh(new THREE.BoxGeometry(2.20, 0.05, 0.80), brassGoldMat);
-            sofaGoldTrim.position.set(bx, 0.05, -1.85);
+            sofaGoldTrim.position.set(bx, 0.05, divaSofaZ);
             const ktvTable = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 16), cafeMarbleMat);
-            ktvTable.position.set(bx, 0.66, -1.16);
+            ktvTable.position.set(bx, 0.66, divaTblZ);
             const ktvPed = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.18, 0.62, 10), brassGoldMat);
-            ktvPed.position.set(bx, 0.33, -1.16);
+            ktvPed.position.set(bx, 0.33, divaTblZ);
             const micStand = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 1.32, 8), brassGoldMat);
-            micStand.position.set(bx + 0.72, 0.68, -1.18);
+            micStand.position.set(bx + 0.72, 0.68, divaTblZ - 0.02);
             const micHead = new THREE.Mesh(sconceGlobeGeo, brushedAlumMat);
             micHead.scale.setScalar(0.55);
-            micHead.position.set(bx + 0.72, 1.36, -1.18);
+            micHead.position.set(bx + 0.72, 1.36, divaTblZ - 0.02);
             g.add(sofaSeat, sofaBack, sofaGoldTrim, ktvTable, ktvPed, micStand, micHead);
-            addLocalContactShadow(g, bx, -1.65, 2.5, 1.5);
+            addLocalContactShadow(g, bx, divaSofaZ + 0.20, 2.5, 1.5);
           }
         } else if (isChanel) {
           // Sleek central Chanel black-lacquer fragrance bar table with faceted square No. 5 perfume flacons
@@ -6474,22 +6704,38 @@ export function buildMallArchitecture(scene, interactables) {
               addKawaiiPlushie(g, bx + p * 0.52, sy + 0.03, -intD + 0.38, pMat, 1.08, p * 0.18);
             }
           }
-          // Mid-room row of glowing 3D UFO Claw & Gachapon Capsules Cabinets inside the deep right/left bays!
-          if (intD > 2.2) {
+          // Mid-room row of glowing 3D UFO Claw & Gachapon Capsules Cabinets:
+          // On deep 6.95m 4F room, place ONLY in outer flanking bays (|bx| > 8.5, z = -4.2) so central floor stays wide open for iconicAttractions.js bow-top claw machines!
+          if (intD > 2.2 && (!isDeepEzVenue || Math.abs(bx) > 8.5)) {
+            const cabZ = isDeepEzVenue ? -4.2 : -1.48;
             const cabBase = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.90, 1.12), minisoPinkMat);
-            cabBase.position.set(bx, 0.47, -1.48);
+            cabBase.position.set(bx, 0.47, cabZ);
             const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.44, 1.18, 1.04), intGlassPhysMat);
-            cabGlass.position.set(bx, 1.51, -1.48);
+            cabGlass.position.set(bx, 1.51, cabZ);
             const cabTop = new THREE.Mesh(
               new THREE.BoxGeometry(1.56, 0.36, 1.16),
               [minisoPinkMat, minisoPinkMat, minisoPinkMat, minisoPinkMat, tcMarqueeMat, tcMarqueeMat]
             );
-            cabTop.position.set(bx, 2.28, -1.48);
+            cabTop.position.set(bx, 2.28, cabZ);
             g.add(cabBase, cabGlass, cabTop);
             for (let pl = -1; pl <= 1; pl++) {
-              addKawaiiPlushie(g, bx + pl * 0.38, 0.94, -1.48, plushPalette[(b + pl + 4) % plushPalette.length], 0.96, 0);
+              addKawaiiPlushie(g, bx + pl * 0.38, 0.94, cabZ, plushPalette[(b + pl + 4) % plushPalette.length], 0.96, 0);
             }
           }
+        }
+      } else if (isDeepEzVenue) {
+        // EZ401 Wangsa Bowl & EZ503 Cross Fire: Keep the entire 6.5m-deep interior floor 100% open for recessed bowling lanes, maimai DX & MotoGP bikes,
+        // framing ONLY the rear architectural wall (z = -intD + 0.28) with glowing accent trim!
+        for (let b = 0; b < numBays; b++) {
+          const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
+          const rearWain = new THREE.Mesh(new THREE.BoxGeometry(bayStep - 0.32, 1.15, 0.22), matteSteelMat);
+          rearWain.position.set(bx, 0.58, -intD + 0.24);
+          const rearGlow = new THREE.Mesh(
+            new THREE.BoxGeometry(bayStep - 0.36, 0.06, 0.24),
+            isWangsa ? warmCoveLedMat : coolCoveLedMat
+          );
+          rearGlow.position.set(bx, 1.18, -intD + 0.24);
+          g.add(rearWain, rearGlow);
         }
       } else {
         for (let b = 0; b < numBays; b++) {
@@ -6604,116 +6850,6 @@ export function buildMallArchitecture(scene, interactables) {
           }
           addLocalContactShadow(g, dinX, fgZ, 2.1, 1.25);
         }
-      } else if (isMelvitaHooga) {
-        // MELVITA • HOOGA (F140 1F Old Wing): Split dual-concept interior!
-        // Left bay (MELVITA): Warm golden honeycomb hexagonal wall shelving, organic floral water/oil bottles & birch display table!
-        // Right bay (HOOGA): Scandinavian hygge home-decor showroom with warm woven rattan pendant lamps hanging from ceiling, plush throw-pillow & blanket rack, ceramic reed-diffuser island table & cozy armchair vignette!
-        for (let b = 0; b < numBays; b++) {
-          const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
-          if (bx < 0) {
-            // MELVITA Left Bay: Golden honeycomb hexagonal wall shelving + organic floral water/oil bottles
-            const honeyBack = new THREE.Mesh(new THREE.BoxGeometry(bayStep - 0.36, eaveY - 0.44, 0.12), melvitaHoneyMat);
-            honeyBack.position.set(bx, (eaveY - 0.44) * 0.5 + 0.08, -intD + 0.24);
-            g.add(honeyBack);
-            for (let row = 0; row < 3; row++) {
-              for (let col = -1; col <= 1; col++) {
-                const hx = bx + col * 0.62 + (row % 2 === 1 ? 0.28 : 0);
-                const hy = 0.92 + row * 0.62;
-                const hexCell = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.32, 6), hinokiWoodMat);
-                hexCell.rotation.x = Math.PI / 2;
-                hexCell.position.set(hx, hy, -intD + 0.34);
-                const hexGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.10, 6), intLightWarmMat);
-                hexGlow.rotation.x = Math.PI / 2;
-                hexGlow.position.set(hx, hy, -intD + 0.28);
-                const oilBot = new THREE.Mesh(bottleSmallGeo, (row + col) % 2 === 0 ? melvitaHoneyMat : emeraldTrimMat);
-                oilBot.scale.set(0.74, 0.78, 0.74);
-                oilBot.position.set(hx, hy - 0.06, -intD + 0.38);
-                g.add(hexCell, hexGlow, oilBot);
-              }
-            }
-          } else {
-            // HOOGA Right Bay: Plush throw-pillow & blanket wall rack + hanging woven rattan pendant lamps
-            for (const uOff of [-(bayStep - 0.38) * 0.5, (bayStep - 0.38) * 0.5]) {
-              const up = new THREE.Mesh(new THREE.BoxGeometry(0.05, eaveY - 0.42, 0.38), lightOakMat);
-              up.position.set(bx + uOff, (eaveY - 0.42) * 0.5, -intD + 0.34);
-              g.add(up);
-            }
-            for (let sh = 0; sh < 4; sh++) {
-              const sy = 0.64 + sh * 0.56;
-              const shelf = new THREE.Mesh(new THREE.BoxGeometry(bayStep - 0.38, 0.045, 0.38), lightOakMat);
-              shelf.position.set(bx, sy, -intD + 0.34);
-              g.add(shelf);
-              for (let k = -1; k <= 1; k++) {
-                const pillow = new THREE.Mesh(foldedStackGeo, intMerchMats[(b + sh + k + 5) % intMerchMats.length]);
-                pillow.scale.set(0.92, 1.15, 0.88);
-                pillow.position.set(bx + k * 0.58, sy + 0.16, -intD + 0.36);
-                g.add(pillow);
-              }
-            }
-            // Warm woven rattan pendant lamp hanging from ceiling
-            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.68, 6), smokedOakMat);
-            cord.position.set(bx, eaveY - 0.36, fgZ + 0.18);
-            const rattanShade = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.36, 14, 1, true), rattanWeaveMat);
-            rattanShade.position.set(bx, eaveY - 0.76, fgZ + 0.18);
-            const rattanCap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, 0.10, 14), rattanWeaveMat);
-            rattanCap.position.set(bx, eaveY - 0.54, fgZ + 0.18);
-            const bulb = new THREE.Mesh(sconceGlobeGeo, lanternGlowWarmMat);
-            bulb.scale.setScalar(0.92);
-            bulb.position.set(bx, eaveY - 0.78, fgZ + 0.18);
-            g.add(cord, rattanShade, rattanCap, bulb);
-          }
-        }
-        if (intD > 1.35) {
-          // Left foreground (MELVITA): Birch organic skincare & floral oil display table
-          const melX = -Math.min(innerW * 0.25, 2.55);
-          const birchTbl = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.84, fgD), hinokiWoodMat);
-          birchTbl.position.set(melX, 0.44, fgZ);
-          const honeyTop = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.045, fgD + 0.06), melvitaHoneyMat);
-          honeyTop.position.set(melX, 0.88, fgZ);
-          g.add(birchTbl, honeyTop);
-          addLocalContactShadow(g, melX, fgZ, 2.15, 1.25);
-          for (let bt = -2; bt <= 2; bt++) {
-            const bot = new THREE.Mesh(bottleSmallGeo, bt % 2 === 0 ? melvitaHoneyMat : emeraldTrimMat);
-            bot.scale.set(0.86, 0.92, 0.86);
-            bot.position.set(melX + bt * 0.32, 1.01, fgZ);
-            const cap = new THREE.Mesh(flaconCapGeo, satinWhiteMat);
-            cap.scale.set(0.75, 0.85, 0.75);
-            cap.position.set(melX + bt * 0.32, 1.13, fgZ);
-            g.add(bot, cap);
-          }
-
-          // Right foreground (HOOGA): Ceramic reed-diffuser island table + cozy Scandinavian armchair vignette
-          const hooX = Math.min(innerW * 0.20, 1.95);
-          const diffTbl = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.80, fgD), lightOakMat);
-          diffTbl.position.set(hooX, 0.42, fgZ);
-          const diffTop = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.04, fgD + 0.06), creamTileMat);
-          diffTop.position.set(hooX, 0.84, fgZ);
-          g.add(diffTbl, diffTop);
-          addLocalContactShadow(g, hooX, fgZ, 1.9, 1.2);
-          for (let df = -1; df <= 1; df++) {
-            const dx = hooX + df * 0.44;
-            const vessel = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.18, 12), df === 0 ? smokedOakMat : satinWhiteMat);
-            vessel.position.set(dx, 0.95, fgZ);
-            g.add(vessel);
-            for (const rAng of [-0.22, 0, 0.22]) {
-              const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.28, 4), hinokiWoodMat);
-              reed.position.set(dx + rAng * 0.12, 1.10, fgZ);
-              reed.rotation.z = rAng;
-              g.add(reed);
-            }
-          }
-          // Cozy Scandinavian hygge armchair vignette at far right
-          const chairX = Math.min(innerW * 0.38, 3.75);
-          const cRug = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.022, 18), creamTileMat);
-          cRug.position.set(chairX, 0.07, fgZ);
-          const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.36, 0.72), intMerchMats[3]);
-          cSeat.position.set(chairX, 0.25, fgZ);
-          const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.16), intMerchMats[3]);
-          cBack.position.set(chairX, 0.58, fgZ - 0.28);
-          const cPillow = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.12), intMerchMats[2]);
-          cPillow.position.set(chairX, 0.52, fgZ - 0.16);
-          g.add(cRug, cSeat, cBack, cPillow);
-        }
       } else if (!isCellini) {
         // MUJI / MACHINES / DYSON / SAMSUNG / HARVEY NORMAN: Rear shelving + sleek oak/steel product demo tables!
         for (let b = 0; b < numBays; b++) {
@@ -6772,40 +6908,90 @@ export function buildMallArchitecture(scene, interactables) {
       wingGroups[store.floor][wingKey].add(intG);
     }
 
-    // Physical Gleaming Ultra-Clear Single-Sided Low-Iron Fresnel Storefront Glass Panes (OMITTED on 100% open glassless portals matching real 1 Utama photos!)
-    const doorHalfW = Math.min(2.1, innerW * 0.24);
-    const glassBayW = halfW - 0.22 - doorHalfW;
+    // Full-Height Tempered Architectural Glass Shopfront Glazing + Mullions + Transom Header + 0.14m Metallic Kickplate
+    // + Centered Open Double-Glass Entrance Portal with Glass Return Fins & Stainless Pull Handles on EVERY Retail Boutique & 4F EZ Venue!
+    const doorHalfW = isDeepEzVenue
+      ? 1.70
+      : Math.max(0.88, Math.min(1.60, innerW * 0.22));
+    const pierInset = isCellini
+      ? 1.15
+      : isLoccitane
+        ? 0.75
+        : isUniqlo
+          ? 0.46
+          : prof.facadeType === 'sports-industrial'
+            ? 0.54
+            : prof.facadeType === 'luxury-fashion' || prof.facadeType === 'open-market'
+              ? 0.52
+              : prof.facadeType === 'entertainment-marquee'
+                ? 0.50
+                : prof.facadeType === 'cafe-patisserie'
+                  ? 0.36
+                  : prof.facadeType === 'japanese-machiya' || prof.facadeType === 'modern-bistro'
+                    ? 0.30
+                    : 0.32;
+    const glassBayW = halfW - pierInset - doorHalfW;
     const isOpenGlassless =
-      isParkson || isAeon || isDecathlon || isGsc || isTgv || isWangsa || isToyCatcher ||
-      isJayaGrocer || isGameOn || isModu || isMrt || isUniqlo || isNitori || isMelvitaHooga || isMuji ||
-      isFullServiceDining || isPharmacy || isBookstore || isBankAtm || isHomesHarmony || isLululemon || isSealantis || isMassageChair || isTcmHerbal ||
-      isTechTelco || isSalonSpa || isDanceStudio || isMusicRadio || isLego || isBabyKids || isHomeAppliance || isPetStore || isBubbleTeaQsr ||
-      isMrDiy || isPopMart || isTopToy || isZusPastry || isSephora ||
-      isStarbucks || isHeytea || isMiniso || isIppudo || isBhc ||
-      isComeTrue || isAdidas || isFoodDistrict || isRollerwa;
-    if (glassBayW > 0.45 && !isOpenGlassless) {
-      const trimM = prof.isLight ? brushedAlumMat : matteSteelMat;
+      isParkson || isAeon || isJayaGrocer || isMrt || isFoodDistrict || isGameOn || isRollerwa ||
+      isGsc || isTgv || isDecathlon || isMrDiy || isComeTrue || isHeytea || isZusPastry || isModu ||
+      prof.facadeType === 'korean-hanok' || isSephora || isMiniso || isPopMart || isTopToy ||
+      isAdidas || isPuma || isUnderArmour || isNike || isOutside || isIppudo || isStarbucks ||
+      isNextGen || isPjpac || isBhc || isWindlab || isZara || isCoach;
+    if (glassBayW > 0.35 && !isOpenGlassless) {
+      const trimM = isDeepEzVenue
+        ? matteSteelMat
+        : prof.facadeType === 'luxury-fashion' && !isUniqlo && !isChanel && !isZara
+          ? brassGoldMat
+          : prof.isLight
+            ? brushedAlumMat
+            : matteSteelMat;
+      // Continuous full-width structural glazing transom header beam + clear upper glass transom above open entrance portal!
+      const headerBeam = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.2, store.width - pierInset * 2), 0.12, 0.12), trimM);
+      headerBeam.position.set(0, eaveY - 0.06, 0.20);
+      const doorTransomBar = new THREE.Mesh(new THREE.BoxGeometry(doorHalfW * 2 + 0.08, 0.08, 0.11), trimM);
+      doorTransomBar.position.set(0, 2.66, 0.20);
+      g.add(headerBeam, doorTransomBar);
+      if (eaveY - 2.74 > 0.18) {
+        const transH = eaveY - 2.74;
+        const doorTransomGlass = new THREE.Mesh(new THREE.PlaneGeometry(doorHalfW * 2, transH), intGlassPhysMat);
+        doorTransomGlass.position.set(0, 2.70 + transH * 0.5, 0.20);
+        doorTransomGlass.renderOrder = 10;
+        g.add(doorTransomGlass);
+      }
+
       for (const side of [-1, 1]) {
         const gx = side * (doorHalfW + glassBayW * 0.5);
-        const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(glassBayW, eaveY - 0.16), intGlassPhysMat);
-        glassPane.position.set(gx, eaveY * 0.5, 0.20);
+        const glassH = eaveY - 0.24;
+        const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(glassBayW, glassH), intGlassPhysMat);
+        glassPane.position.set(gx, 0.14 + glassH * 0.5, 0.20);
         glassPane.renderOrder = 10;
-        // Top & bottom aluminum glazing channels + vertical glass portal stile + brushed stainless door pull-bar!
-        const botChannel = new THREE.Mesh(new THREE.BoxGeometry(glassBayW, 0.08, 0.09), trimM);
-        botChannel.position.set(gx, 0.04, 0.18);
-        const topChannel = new THREE.Mesh(new THREE.BoxGeometry(glassBayW, 0.08, 0.09), trimM);
-        topChannel.position.set(gx, eaveY - 0.06, 0.18);
-        const doorEdge = new THREE.Mesh(new THREE.BoxGeometry(0.065, eaveY - 0.06, 0.10), trimM);
-        doorEdge.position.set(side * doorHalfW, eaveY * 0.5, 0.18);
-        const pullBar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8), steelHandrailMat);
-        pullBar.position.set(side * (doorHalfW + 0.14), 1.18, 0.25);
-        g.add(glassPane, botChannel, topChannel, doorEdge, pullBar);
-        // Slim vertical glass panel mullions every ~3.4m across wide showcase windows (skipped on HEYTEA so menu stays 100% crisp & uncrossed!)
-        const paneCount = isHeytea ? 0 : Math.floor(glassBayW / 3.4);
+        // Solid 0.14m metallic kickplate/skirting grounded flush to slab + vertical entrance stile!
+        const kickPlate = new THREE.Mesh(new THREE.BoxGeometry(glassBayW + 0.04, 0.135, 0.11), trimM);
+        kickPlate.position.set(gx, 0.072, 0.20);
+        const doorEdge = new THREE.Mesh(new THREE.BoxGeometry(0.065, eaveY - 0.04, 0.11), trimM);
+        doorEdge.position.set(side * doorHalfW, eaveY * 0.5, 0.20);
+        // Open recessed inward glass door return fin (0.52m deep) + vertical brushed-stainless tubular pull handle w/ standoffs!
+        const returnGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 2.52), intGlassPhysMat);
+        returnGlass.rotation.y = side * Math.PI * 0.5;
+        returnGlass.position.set(side * (doorHalfW - 0.02), 1.36, -0.06);
+        returnGlass.renderOrder = 10;
+        const returnTop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.06, 0.54), trimM);
+        returnTop.position.set(side * (doorHalfW - 0.02), 2.63, -0.06);
+        const returnBot = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.54), trimM);
+        returnBot.position.set(side * (doorHalfW - 0.02), 0.06, -0.06);
+        const pullBar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.96, 8), steelHandrailMat);
+        pullBar.position.set(side * (doorHalfW - 0.09), 1.18, -0.22);
+        const standTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.024, 0.024), steelHandrailMat);
+        standTop.position.set(side * (doorHalfW - 0.05), 1.56, -0.22);
+        const standBot = standTop.clone();
+        standBot.position.y = 0.80;
+        g.add(glassPane, kickPlate, doorEdge, returnGlass, returnTop, returnBot, pullBar, standTop, standBot);
+        // Crisp vertical architectural mullions every ~2.4m across wide showcase windows
+        const paneCount = Math.floor(glassBayW / 2.4);
         for (let mp = 1; mp <= paneCount; mp++) {
           const mx = side * (doorHalfW + (mp / (paneCount + 1)) * glassBayW);
-          const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.042, eaveY - 0.10, 0.07), trimM);
-          mullion.position.set(mx, eaveY * 0.5, 0.18);
+          const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.052, eaveY - 0.10, 0.085), trimM);
+          mullion.position.set(mx, eaveY * 0.5, 0.20);
           g.add(mullion);
         }
       }
@@ -7574,9 +7760,12 @@ export function buildMallArchitecture(scene, interactables) {
         }
         const visor = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.18, 1.02), matteSteelMat);
         visor.position.set(0, eaveY, 0.38);
-        const kick = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.14, 0.66), matteSteelMat);
-        kick.position.set(0, 0.07, 0.18);
-        g.add(visor, kick);
+        g.add(visor);
+        if (isOpenGlassless) {
+          const kick = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.14, 0.66), matteSteelMat);
+          kick.position.set(0, 0.07, 0.18);
+          g.add(kick);
+        }
         break;
       }
 

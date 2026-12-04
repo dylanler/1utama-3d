@@ -609,15 +609,19 @@ export function build(ctx) {
     addMesh(new THREE.PlaneGeometry(6.1, 36.8), pylonFaceMat, 0, 19.0, -1.14, 0, Math.PI, 0.04, 1, 1, 1, pylonG);
 
     // C3. New Wing Warm Limestone & Bronze Ribbon-Glass Exterior Cladding
-    // South wall (z=+27.85) split cleanly around GF LUXE G Main Entrance & Valet Porte-Cochere (x=73.6..85.6, y=5.9..11.8)!
+    // South wall: LG–3F (y=-6.5..29.8) stays at z=+27.85 (split around GF LUXE G Valet porte-cochere x=73.6..85.6, y=5.9..11.8);
+    // 4F–5F Entertainment Zone (y=29.8..36.3) steps back cleanly to z=+30.85 behind 7m-deep EZ401 Wangsa Bowl / EZ402 / EZ502 / EZ503 rooms!
     const nwH = 42.8;
     const nwMidY = -6.5 + nwH * 0.5;
-    addMesh(new THREE.BoxGeometry(62.7, nwH, 0.24), newWingExtMat, 42.25, nwMidY, 27.85);
-    addMesh(new THREE.BoxGeometry(92.1, nwH, 0.24), newWingExtMat, 131.65, nwMidY, 27.85);
+    const nwLowerH = 36.3; // y = -6.5 .. +29.8
+    const nwLowerMidY = -6.5 + nwLowerH * 0.5;
+    addMesh(new THREE.BoxGeometry(62.7, nwLowerH, 0.24), newWingExtMat, 42.25, nwLowerMidY, 27.85);
+    addMesh(new THREE.BoxGeometry(92.1, nwLowerH, 0.24), newWingExtMat, 131.65, nwLowerMidY, 27.85);
     addMesh(new THREE.BoxGeometry(12.0, 12.4, 0.24), newWingExtMat, 79.6, -0.3, 27.85);
-    addMesh(new THREE.BoxGeometry(12.0, 24.5, 0.24), newWingExtMat, 79.6, 24.05, 27.85);
+    addMesh(new THREE.BoxGeometry(12.0, 18.0, 0.24), newWingExtMat, 79.6, 20.8, 27.85);
+    addMesh(new THREE.BoxGeometry(166.8, 6.5, 0.24), newWingExtMat, 94.3, 33.05, 30.85);
     addMesh(new THREE.BoxGeometry(166.8, nwH, 0.24), newWingExtMat, 94.3, nwMidY, -27.85);
-    addMesh(new THREE.BoxGeometry(0.24, nwH, 55.8), newWingExtMat, 177.65, nwMidY, 0);
+    addMesh(new THREE.BoxGeometry(0.24, nwH, 58.8), newWingExtMat, 177.65, nwMidY, 1.5);
     // (Removed duplicate seafoam chevron louver fins at x=-129.2 that blocked 1F Tutu Toe & collided with Giant Chess!)
 
     // C4. 1UE-to-Promenade Lebuh Bandar Utama Highway Cut: Precast Concrete Block Retaining Walls & Ribbed Bridge Underside (#124 item 11!)

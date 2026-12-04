@@ -262,6 +262,31 @@ kbd {
   margin-bottom: 6px;
 }
 
+.boot-progress-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.boot-device-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 2px;
+  background: rgba(161, 0, 34, 0.08);
+  color: var(--ou-crimson);
+  border: 1px solid rgba(161, 0, 34, 0.22);
+}
+
+.boot-progress-wrap.is-ready .boot-device-pill {
+  background: rgba(21, 128, 61, 0.12);
+  color: #166534;
+  border-color: rgba(21, 128, 61, 0.3);
+}
+
 .boot-progress-status {
   font-size: 12px;
   font-weight: 700;

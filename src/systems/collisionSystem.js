@@ -1,0 +1,1649 @@
+// ============================================================================
+// 1 UTAMA SHOPPING CENTRE 3D — UNIFIED SOLID-MASS 3D COLLISION & PHYSICS ENGINE
+// Zero-phasing per-floor spatial hash grid + smooth sliding solid-body solver
+// Covers all 7 floors (LG, G, 1F, 2F, 3F, 4F, UR):
+//   • Structural columns (1UE, Old Wing, Promenade, Rainforest, LUXE G, Highstreet, Oval)
+//   • All 43 KIOSKS (dynamically read from mallLayout + fidelity extraKiosks) + booths + concierges
+//   • 46 palm planter-benches, all digital directory & chrome ad totems, lecterns, cinema foyers
+//   • All iconic attractions (FlowRider, Aquarium, Ferrari, Pavilion, Chess, RollerWa, WindLab,
+//     PJPAC, Rainbow Bridge, Saranghae, Hologate VR, Ledge Gallery, SKYWALKER, Camp5, Secret Garden)
+//   • All 58 escalators (solid side balustrades, closed well ends, <2.1m truss headroom, open mouths)
+//   • All 5 elevators (3 solid non-door shaft walls + dynamic doorDir-aware door barrier)
+//   • Storefront glass frontage, perimeter walls, wing connector shoulders & all atrium voids
+// ============================================================================
+import {
+  FLOORS,
+  BOUNDS,
+  ESCALATOR_BANKS,
+  ELEVATORS,
+  KIOSKS,
+  getEscalatorWellsForFloor
+} from '../data/mallLayout.js';
+
+const CELL_SIZE = 4.0;
+const INV_CELL = 1.0 / CELL_SIZE;
+const KIOSK_OVERHANG = 0.15; // Mandatory 0.15m counter overhang margin per spec
+const ESC_HEADROOM_MIN = 2.10; // Human clearance beneath ascending escalator trusses (m)
+const ESC_TRUSS_DEPTH = 0.67; // Truss underside offset below tread ramp (traversalSystems.js)
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function cellKey(cx, cz) {
+  return ((cx + 512) << 11) | (cz + 512);
+}
+
+// ----------------------------------------------------------------------------
+// Primitive Circle-vs-Solid Penetration Pushout Kernels (Zero Heap Allocation)
+// Mutates scratch state `st.x, st.z` in place; returns true if collision occurred.
+// ----------------------------------------------------------------------------
+function pushCircleAABB(st, minX, maxX, minZ, maxZ, r) {
+  const px = st.x;
+  const pz = st.z;
+  const qx = clamp(px, minX, maxX);
+  const qz = clamp(pz, minZ, maxZ);
+  const dx = px - qx;
+  const dz = pz - qz;
+  const d2 = dx * dx + dz * dz;
+  if (d2 >= r * r) return false;
+
+  if (d2 > 1e-10) {
+    const d = Math.sqrt(d2);
+    const pen = r - d;
+    st.x = px + (dx / d) * pen;
+    st.z = pz + (dz / d) * pen;
+    return true;
+  }
+
+  // Center is strictly inside AABB — push out along shallowest face
+  const dLeft = px - minX;
+  const dRight = maxX - px;
+  const dTop = pz - minZ;
+  const dBot = maxZ - pz;
+  const m = Math.min(dLeft, dRight, dTop, dBot);
+  if (m === dLeft) st.x = minX - r;
+  else if (m === dRight) st.x = maxX + r;
+  else if (m === dTop) st.z = minZ - r;
+  else st.z = maxZ + r;
+  return true;
+}
+
+function pushCircleCylinder(st, cx, cz, cr, r) {
+  const dx = st.x - cx;
+  const dz = st.z - cz;
+  const sumR = cr + r;
+  const d2 = dx * dx + dz * dz;
+  if (d2 >= sumR * sumR) return false;
+
+  if (d2 > 1e-10) {
+    const d = Math.sqrt(d2);
+    const pen = sumR - d;
+    st.x += (dx / d) * pen;
+    st.z += (dz / d) * pen;
+  } else {
+    st.x += sumR;
+  }
+  return true;
+}
+
+function pushCircleOBB(st, cx, cz, hx, hz, cos, sin, r) {
+  const dx = st.x - cx;
+  const dz = st.z - cz;
+  const lx = dx * cos + dz * sin;
+  const lz = -dx * sin + dz * cos;
+
+  const qx = clamp(lx, -hx, hx);
+  const qz = clamp(lz, -hz, hz);
+  const ex = lx - qx;
+  const ez = lz - qz;
+  const d2 = ex * ex + ez * ez;
+  if (d2 >= r * r) return false;
+
+  let plx = 0;
+  let plz = 0;
+  if (d2 > 1e-10) {
+    const d = Math.sqrt(d2);
+    const pen = r - d;
+    plx = (ex / d) * pen;
+    plz = (ez / d) * pen;
+  } else {
+    const dL = lx + hx;
+    const dR = hx - lx;
+    const dT = lz + hz;
+    const dB = hz - lz;
+    const m = Math.min(dL, dR, dT, dB);
+    if (m === dL) plx = -(dL + r);
+    else if (m === dR) plx = dR + r;
+    else if (m === dT) plz = -(dT + r);
+    else plz = dB + r;
+  }
+
+  st.x += plx * cos - plz * sin;
+  st.z += plx * sin + plz * cos;
+  return true;
+}
+
+function pushCircleEllipse(st, cx, cz, rx, rz, r) {
+  const ax = rx + r;
+  const az = rz + r;
+  const dx = st.x - cx;
+  const dz = st.z - cz;
+  const nx = dx / ax;
+  const nz = dz / az;
+  const q2 = nx * nx + nz * nz;
+  if (q2 >= 1.0) return false;
+
+  if (q2 > 1e-10) {
+    const invQ = 1.0 / Math.sqrt(q2);
+    st.x = cx + dx * invQ;
+    st.z = cz + dz * invQ;
+  } else {
+    st.z = cz + az;
+  }
+  return true;
+}
+
+function resolvePrimitive(st, c, r) {
+  if (c.type === 'aabb') {
+    return pushCircleAABB(st, c.minX, c.maxX, c.minZ, c.maxZ, r);
+  }
+  if (c.type === 'cyl') {
+    return pushCircleCylinder(st, c.x, c.z, c.r, r);
+  }
+  if (c.type === 'obb') {
+    return pushCircleOBB(st, c.x, c.z, c.hx, c.hz, c.cos, c.sin, r);
+  }
+  if (c.type === 'ellipse') {
+    return pushCircleEllipse(st, c.cx, c.cz, c.rx, c.rz, r);
+  }
+  return false;
+}
+
+// ----------------------------------------------------------------------------
+// Union-of-Walkable-Regions Helpers (Zero-Seam Bridges, Boardwalks & Elliptical Voids)
+// ----------------------------------------------------------------------------
+// GF Koi Pond Merbau Wooden Boardwalks (exact iconicAttractions.js:839-841 planks)
+// Boardwalk 1 (West -> Center): (19.2, -0.6) -> (37.6, -0.6), halfW = 1.35
+// Boardwalk 2 (Center -> Waterfall): (36.2, -0.8) -> (45.2, 2.4), halfW = 1.25
+// Boardwalk 3 (North <-> South): (37.2, -13.5) -> (37.2, 13.5), halfW = 1.25
+const BW2_X1 = 36.2;
+const BW2_Z1 = -0.8;
+const BW2_X2 = 45.2;
+const BW2_Z2 = 2.4;
+const BW2_DX = BW2_X2 - BW2_X1;
+const BW2_DZ = BW2_Z2 - BW2_Z1;
+const BW2_LEN = Math.hypot(BW2_DX, BW2_DZ);
+const BW2_UX = BW2_DX / BW2_LEN;
+const BW2_UZ = BW2_DZ / BW2_LEN;
+const BW2_NX = -BW2_UZ;
+const BW2_NZ = BW2_UX;
+
+// Returns closest point on a walkable axis-aligned strip [xMin, xMax] x [zMin, zMax]
+function closestPointInBox(px, pz, xMin, xMax, zMin, zMax, out) {
+  out.x = clamp(px, xMin, xMax);
+  out.z = clamp(pz, zMin, zMax);
+  const dx = px - out.x;
+  const dz = pz - out.z;
+  return dx * dx + dz * dz;
+}
+
+// Returns closest point on a walkable oriented boardwalk segment (x1,z1)->(x2,z2) with side half-width `hw`
+function closestPointInStrip(px, pz, x1, z1, ux, uz, nx, nz, len, hw, out) {
+  const vx = px - x1;
+  const vz = pz - z1;
+  const along = clamp(vx * ux + vz * uz, 0, len);
+  const perp = clamp(vx * nx + vz * nz, -hw, hw);
+  out.x = x1 + ux * along + nx * perp;
+  out.z = z1 + uz * along + nz * perp;
+  const dx = px - out.x;
+  const dz = pz - out.z;
+  return dx * dx + dz * dz;
+}
+
+// Returns closest point OUTSIDE ellipse (cx, cz, ax, az) (distance 0 if already outside)
+function closestPointOutsideEllipse(px, pz, cx, cz, ax, az, out) {
+  const dx = px - cx;
+  const dz = pz - cz;
+  const nx = dx / ax;
+  const nz = dz / az;
+  const q2 = nx * nx + nz * nz;
+  if (q2 >= 1.0) {
+    out.x = px;
+    out.z = pz;
+    return 0;
+  }
+  if (q2 > 1e-10) {
+    const invQ = 1.0 / Math.sqrt(q2);
+    out.x = cx + dx * invQ;
+    out.z = cz + dz * invQ;
+  } else {
+    out.x = cx;
+    out.z = cz + az;
+  }
+  const rx = px - out.x;
+  const rz = pz - out.z;
+  return rx * rx + rz * rz;
+}
+
+// 2F Rainbow Suspension Bridge flared deck half-width (matches iconicAttractions.js)
+function rainbowBridgeHalfWidth(z) {
+  const t = Math.max(0, (Math.abs(z) / 13.4 - 0.58) / 0.42);
+  return 1.56 + t * t * 0.36;
+}
+
+// Scratch objects reused inside analytical void constraints (zero per-frame GC!)
+const _candA = { x: 0, z: 0 };
+const _candB = { x: 0, z: 0 };
+const _candC = { x: 0, z: 0 };
+const _candD = { x: 0, z: 0 };
+
+function resolveEllipticalVoids(floorIdx, st, r) {
+  if (floorIdx < 1 || floorIdx > 6) return false;
+  let hit = false;
+
+  // 1. RAINFOREST ELLIPTICAL ATRIUM / GF KOI POND / 2F RAINBOW BRIDGE
+  const rxRF = floorIdx <= 3 ? 17.6 : floorIdx === 4 ? 18.0 : floorIdx === 5 ? 18.75 : 19.65;
+  const rzRF = floorIdx <= 3 ? 12.8 : floorIdx === 4 ? 13.1 : floorIdx === 5 ? 13.65 : 14.30;
+
+  if (floorIdx === 1) {
+    // GF: Solid concourse outside Koi Pond + 3 walkable dark-Merbau timber boardwalks!
+    const d0 = closestPointOutsideEllipse(st.x, st.z, 38.0, 0.0, rxRF + r, rzRF + r, _candA);
+    if (d0 > 0) {
+      const m1 = Math.max(0.25, 1.35 - Math.min(r, 0.36));
+      const m2 = Math.max(0.25, 1.25 - Math.min(r, 0.36));
+      const m3 = Math.max(0.25, 1.25 - Math.min(r, 0.36));
+      const d1 = closestPointInBox(st.x, st.z, 19.2, 37.6, -0.6 - m1, -0.6 + m1, _candB);
+      if (d1 > 0) {
+        const d2 = closestPointInStrip(st.x, st.z, BW2_X1, BW2_Z1, BW2_UX, BW2_UZ, BW2_NX, BW2_NZ, BW2_LEN - r * 0.5, m2, _candC);
+        if (d2 > 0) {
+          const d3 = closestPointInBox(st.x, st.z, 37.2 - m3, 37.2 + m3, -13.6, 13.6, _candD);
+          if (d3 > 0) {
+            // Outside all walkable regions — project onto closest valid rim/boardwalk edge
+            let bestX = _candA.x;
+            let bestZ = _candA.z;
+            let bestD = d0;
+            if (d1 < bestD) { bestD = d1; bestX = _candB.x; bestZ = _candB.z; }
+            if (d2 < bestD) { bestD = d2; bestX = _candC.x; bestZ = _candC.z; }
+            if (d3 < bestD) { bestX = _candD.x; bestZ = _candD.z; }
+            st.x = bestX;
+            st.z = bestZ;
+            hit = true;
+          }
+        }
+      }
+    }
+  } else if (floorIdx === 3) {
+    // 2F: Open Rainforest atrium void + walkable Rainbow Suspension Bridge (x=38 ± flared handrail)!
+    const d0 = closestPointOutsideEllipse(st.x, st.z, 38.0, 0.0, rxRF + r, rzRF + r, _candA);
+    if (d0 > 0) {
+      const halfW = Math.max(0.42, rainbowBridgeHalfWidth(st.z) - Math.min(r, 0.36));
+      const dBridge = closestPointInBox(st.x, st.z, 38.0 - halfW, 38.0 + halfW, -13.8, 13.8, _candB);
+      if (dBridge > 0) {
+        if (dBridge < d0) {
+          st.x = _candB.x;
+          st.z = _candB.z;
+        } else {
+          st.x = _candA.x;
+          st.z = _candA.z;
+        }
+        hit = true;
+      }
+    }
+  } else {
+    // 1F, 3F, 4F, UR: Solid elliptical glass balustrade around open Rainforest void
+    if (pushCircleEllipse(st, 38.0, 0.0, rxRF, rzRF, r)) {
+      hit = true;
+    }
+  }
+
+  // 2. THE OVAL ELLIPTICAL ATRIUM VOID + EAST OVAL LIFT BRIDGE (x=154.0..158.6, |z|<=4.6)
+  const ov = BOUNDS.ovalVoid;
+  const dOval = closestPointOutsideEllipse(st.x, st.z, ov.cx, ov.cz, ov.rx + r, ov.rz + r, _candA);
+  if (dOval > 0) {
+    const lb = BOUNDS.ovalLiftBridge;
+    const dBridge = closestPointInBox(
+      st.x,
+      st.z,
+      lb.xMin + r,
+      lb.xMax + 1.2,
+      lb.zMin + r,
+      lb.zMax - r,
+      _candB
+    );
+    if (dBridge > 0) {
+      if (dBridge < dOval) {
+        st.x = _candB.x;
+        st.z = _candB.z;
+      } else {
+        st.x = _candA.x;
+        st.z = _candA.z;
+      }
+      hit = true;
+    }
+  }
+
+  return hit;
+}
+
+// ----------------------------------------------------------------------------
+// Per-Floor Escalator Physics (All 58 Escalators)
+//   • Solid glass side balustrades z = esc.z ± 0.68
+//   • Closed non-entry well ends & upper-well floor voids
+//   • Vertical headroom check (< 2.10m clearance beneath lower ascending truss!)
+//   • Open comb-plate boarding/exit mouths (xStart & xEnd smoothly passable!)
+//   • Active rider balustrade containment while riding
+// ----------------------------------------------------------------------------
+function buildEscalatorFloorData() {
+  const byFloor = Array.from({ length: FLOORS.length }, () => ({
+    lower: [],
+    upperWells: []
+  }));
+
+  for (const esc of ESCALATOR_BANKS) {
+    const x0 = Math.min(esc.xStart, esc.xEnd);
+    const x1 = Math.max(esc.xStart, esc.xEnd);
+    const dy = FLOORS[esc.upperFloor].y - FLOORS[esc.lowerFloor].y;
+    const dx = esc.xEnd - esc.xStart;
+    // Headroom beneath inclined truss = t * dy - ESC_TRUSS_DEPTH < ESC_HEADROOM_MIN
+    const tClear = clamp((ESC_HEADROOM_MIN + ESC_TRUSS_DEPTH) / dy, 0.28, 0.68);
+    const xClear = esc.xStart + tClear * dx;
+    const halfW = (esc.width || 1.5) * 0.5;
+    const railOff = Math.max(0.66, halfW - 0.07); // ~0.68m matches visual balustrades!
+
+    byFloor[esc.lowerFloor].lower.push({
+      esc,
+      x0,
+      x1,
+      xClear,
+      railOff,
+      railMinX: x0 - 0.52,
+      railMaxX: Math.max(x0 + 1.5, xClear),
+      // Low-clearance underside solid zone (leaves open comb-plate mouth xStart..xStart+1.75!)
+      trussMinX: x0 + 1.78,
+      trussMaxX: Math.max(x0 + 2.4, xClear),
+      zMin: esc.z - railOff,
+      zMax: esc.z + railOff
+    });
+  }
+
+  for (let f = 0; f < FLOORS.length; f++) {
+    const wells = getEscalatorWellsForFloor(f);
+    for (const w of wells) {
+      const esc = w.esc;
+      const halfW = (esc.width || 1.5) * 0.5;
+      const railOff = Math.max(0.68, halfW - 0.05);
+      byFloor[f].upperWells.push({
+        esc,
+        hasUpperStack: w.hasUpperStack,
+        xMin: w.xMin,
+        xMax: w.xMax,
+        railMinX: w.xMin - 0.12,
+        railMaxX: w.xMax + 0.58,
+        // Keep top comb-plate exit/boarding mouth (xMax - 1.15 .. xMax + 0.6) 100% OPEN!
+        wellSolidMaxX: Math.max(w.xMin + 0.4, w.xMax - 1.15),
+        zMin: esc.z - railOff,
+        zMax: esc.z + railOff,
+        railOff
+      });
+    }
+  }
+
+  return byFloor;
+}
+
+function isSameEscalatorStack(escA, escB) {
+  if (!escA || !escB) return false;
+  if (escA.id === escB.id) return true;
+  return (
+    Math.abs(escA.z - escB.z) < 0.45 &&
+    Math.abs(Math.min(escA.xStart, escA.xEnd) - Math.min(escB.xStart, escB.xEnd)) < 2.2
+  );
+}
+
+function resolveEscalators(floorIdx, escFloorData, st, r, activeEscalator, isNpc, flags) {
+  const data = escFloorData[floorIdx];
+  if (!data) return false;
+  let hit = false;
+
+  // If player is actively riding an escalator, smoothly keep them inside its twin glass balustrades!
+  if (activeEscalator && !isNpc) {
+    const halfInner = Math.max(0.24, (activeEscalator.width || 1.5) * 0.5 - 0.08 - Math.min(r, 0.34));
+    const minZ = activeEscalator.z - halfInner;
+    const maxZ = activeEscalator.z + halfInner;
+    const xLo = Math.min(activeEscalator.xStart, activeEscalator.xEnd) - 0.35;
+    const xHi = Math.max(activeEscalator.xStart, activeEscalator.xEnd) + 0.35;
+    if (st.x >= xLo && st.x <= xHi) {
+      if (st.z < minZ) { st.z = minZ; hit = true; }
+      else if (st.z > maxZ) { st.z = maxZ; hit = true; }
+    }
+  }
+
+  // 1. Lower-floor ascending escalators: solid side balustrades + <2.1m underside truss clearance check
+  const railHalfT = 0.07;
+  for (let i = 0; i < data.lower.length; i++) {
+    const item = data.lower[i];
+    if (activeEscalator && isSameEscalatorStack(item.esc, activeEscalator)) continue;
+
+    // Quick coarse AABB reject
+    if (
+      st.x + r < item.railMinX - 0.1 ||
+      st.x - r > item.railMaxX + 0.1 ||
+      st.z + r < item.zMin - railHalfT - 0.1 ||
+      st.z - r > item.zMax + railHalfT + 0.1
+    ) {
+      continue;
+    }
+
+    if (isNpc) {
+      // NPCs never walk into active escalator entry mouths or underneath low trusses
+      if (pushCircleAABB(st, item.railMinX, item.railMaxX, item.zMin - railHalfT, item.zMax + railHalfT, r)) {
+        hit = true;
+      }
+      continue;
+    }
+
+    // Solid North & South glass balustrade side walls (comb-plate mouth at xStart stays OPEN!)
+    if (pushCircleAABB(st, item.railMinX, item.railMaxX, item.zMin - railHalfT, item.zMin + railHalfT, r)) {
+      hit = true;
+    }
+    if (pushCircleAABB(st, item.railMinX, item.railMaxX, item.zMax - railHalfT, item.zMax + railHalfT, r)) {
+      hit = true;
+    }
+
+    // Solid low-clearance underside truss wedge (height < 2.10m) — blocks phasing beneath truss!
+    if (pushCircleAABB(st, item.trussMinX, item.trussMaxX, item.zMin, item.zMax, r)) {
+      hit = true;
+      if (flags) flags.blockedByEscalatorTruss = true;
+    }
+  }
+
+  // 2. Upper-floor escalator wells: solid side well balustrades + closed non-entry well end + well void
+  for (let i = 0; i < data.upperWells.length; i++) {
+    const w = data.upperWells[i];
+    if (activeEscalator && isSameEscalatorStack(w.esc, activeEscalator)) continue;
+
+    if (
+      st.x + r < w.railMinX - 0.1 ||
+      st.x - r > w.railMaxX + 0.1 ||
+      st.z + r < w.zMin - railHalfT - 0.1 ||
+      st.z - r > w.zMax + railHalfT + 0.1
+    ) {
+      continue;
+    }
+
+    if (isNpc) {
+      if (pushCircleAABB(st, w.railMinX, w.railMaxX, w.zMin - railHalfT, w.zMax + railHalfT, r)) {
+        hit = true;
+      }
+      continue;
+    }
+
+    // North & South well glass balustrades (top comb-plate exit mouth at xEnd stays OPEN!)
+    if (pushCircleAABB(st, w.railMinX, w.railMaxX, w.zMin - railHalfT, w.zMin + railHalfT, r)) {
+      hit = true;
+    }
+    if (pushCircleAABB(st, w.railMinX, w.railMaxX, w.zMax - railHalfT, w.zMax + railHalfT, r)) {
+      hit = true;
+    }
+
+    // Closed non-entry well end & well interior void (prevents stepping into open floor hole!)
+    if (pushCircleAABB(st, w.xMin, w.wellSolidMaxX, w.zMin, w.zMax, r)) {
+      hit = true;
+    }
+  }
+
+  return hit;
+}
+
+// ----------------------------------------------------------------------------
+// Per-Floor Elevator Physics (All 5 Panoramic / Olive-Gold Elevators)
+//   • 3 non-door glass shaft walls ALWAYS solid on every served floor
+//   • Door plane (doorDir = +1 East or -1 West) SOLID unless cab is stopped at floorIdx
+//     with doorOpenAmount >= 0.55!
+//   • Smooth cab interior containment & doorway threshold entry/exit for BOTH doorDirs!
+// ----------------------------------------------------------------------------
+function resolveElevators(floorIdx, st, prevX, prevZ, r, traversal, isNpc, flags) {
+  let hit = false;
+  const floorY = FLOORS[floorIdx]?.y ?? 0;
+  const instances = traversal?.elevatorInstances || null;
+
+  for (let i = 0; i < ELEVATORS.length; i++) {
+    const lift = ELEVATORS[i];
+    if (floorIdx < lift.minFloor || floorIdx > lift.maxFloor) continue;
+
+    // Outer glass shaft bounds (1.45m keeps 1F-07 at (19.6, 1.4) cleanly clear of rainforest-garden-lift!)
+    const outerHW = Math.min(1.45, lift.cabWidth * 0.52);
+    const outerHD = Math.min(1.45, lift.cabDepth * 0.52);
+
+    // Quick coarse reject
+    if (
+      st.x + r < lift.x - outerHW - 0.35 ||
+      st.x - r > lift.x + outerHW + 0.35 ||
+      st.z + r < lift.z - outerHD - 0.35 ||
+      st.z - r > lift.z + outerHD + 0.35
+    ) {
+      continue;
+    }
+
+    if (isNpc) {
+      if (pushCircleAABB(st, lift.x - outerHW, lift.x + outerHW, lift.z - outerHD, lift.z + outerHD, r)) {
+        hit = true;
+      }
+      continue;
+    }
+
+    // Look up live elevator cab state
+    let inst = null;
+    if (instances) {
+      for (let j = 0; j < instances.length; j++) {
+        if (instances[j].id === lift.id) {
+          inst = instances[j];
+          break;
+        }
+      }
+    }
+
+    const cabAtFloor = Boolean(inst && Math.abs(inst.currentY - floorY) < 0.85);
+    const doorOpen = Boolean(cabAtFloor && inst.doorOpenAmount >= 0.55);
+
+    const wasInside =
+      Math.abs(prevX - lift.x) <= outerHW + 0.08 &&
+      Math.abs(prevZ - lift.z) <= outerHD + 0.08;
+
+    const rCab = Math.min(r, 0.34);
+    const innerHW = lift.cabWidth * 0.46 - rCab;
+    const innerHD = lift.cabDepth * 0.46 - rCab;
+    const doorClearHalfZ = Math.max(0.42, 0.78 - rCab * 0.45);
+    const wallT = 0.14;
+
+    if (wasInside) {
+      if (flags) flags.insideElevator = lift;
+      // Keep player inside North & South cab glass walls
+      if (st.z < lift.z - innerHD) { st.z = lift.z - innerHD; hit = true; }
+      else if (st.z > lift.z + innerHD) { st.z = lift.z + innerHD; hit = true; }
+
+      // Keep player inside Back panoramic glass wall (-doorDir side)
+      if (lift.doorDir > 0) {
+        const minBack = lift.x - innerHW;
+        if (st.x < minBack) { st.x = minBack; hit = true; }
+        // Door side (+X)
+        if (!doorOpen || Math.abs(st.z - lift.z) > doorClearHalfZ) {
+          const maxDoor = lift.x + innerHW;
+          if (st.x > maxDoor) {
+            st.x = maxDoor;
+            hit = true;
+            if (!doorOpen && flags) flags.blockedByElevatorDoor = true;
+          }
+        }
+      } else {
+        const maxBack = lift.x + innerHW;
+        if (st.x > maxBack) { st.x = maxBack; hit = true; }
+        // Door side (-X)
+        if (!doorOpen || Math.abs(st.z - lift.z) > doorClearHalfZ) {
+          const minDoor = lift.x - innerHW;
+          if (st.x < minDoor) {
+            st.x = minDoor;
+            hit = true;
+            if (!doorOpen && flags) flags.blockedByElevatorDoor = true;
+          }
+        }
+      }
+    } else if (!doorOpen) {
+      // Outside & doors CLOSED (or cab on another floor): entire shaft + door plane is 100% SOLID!
+      if (pushCircleAABB(st, lift.x - outerHW, lift.x + outerHW, lift.z - outerHD, lift.z + outerHD, r)) {
+        hit = true;
+        // Flag if pushing against the door face specifically
+        const doorX = lift.x + lift.doorDir * outerHW;
+        if (Math.abs(prevX - doorX) < 1.0 && Math.abs(prevZ - lift.z) <= outerHD) {
+          if (flags) flags.blockedByElevatorDoor = true;
+        }
+      }
+    } else {
+      // Outside & doors OPEN at this floor: 3 solid glass shaft walls + 2 door jambs; center door OPEN!
+      const xLo = lift.x - outerHW;
+      const xHi = lift.x + outerHW;
+      const zLo = lift.z - outerHD;
+      const zHi = lift.z + outerHD;
+
+      // North & South side glass walls
+      if (pushCircleAABB(st, xLo, xHi, zLo, zLo + wallT, r)) hit = true;
+      if (pushCircleAABB(st, xLo, xHi, zHi - wallT, zHi, r)) hit = true;
+
+      // Back wall (-doorDir) + twin door jambs on door side (+doorDir)
+      if (lift.doorDir > 0) {
+        if (pushCircleAABB(st, xLo, xLo + wallT, zLo, zHi, r)) hit = true;
+        if (pushCircleAABB(st, xHi - wallT, xHi, zLo, lift.z - 0.78, r)) hit = true;
+        if (pushCircleAABB(st, xHi - wallT, xHi, lift.z + 0.78, zHi, r)) hit = true;
+      } else {
+        if (pushCircleAABB(st, xHi - wallT, xHi, zLo, zHi, r)) hit = true;
+        if (pushCircleAABB(st, xLo, xLo + wallT, zLo, lift.z - 0.78, r)) hit = true;
+        if (pushCircleAABB(st, xLo, xLo + wallT, lift.z + 0.78, zHi, r)) hit = true;
+      }
+    }
+  }
+
+  return hit;
+}
+
+// ----------------------------------------------------------------------------
+// Per-Floor Spatial Registry Builder (All 7 Floors, 100% Ground-Truth Geometry)
+// ----------------------------------------------------------------------------
+function buildCollisionRegistry() {
+  const floors = FLOORS.map((fl) => ({
+    index: fl.index,
+    code: fl.code,
+    colliders: [],
+    grid: new Map(),
+    counts: {
+      columns: 0,
+      kiosks: 0,
+      furniture: 0,
+      attractions: 0,
+      voids: 0,
+      walls: 0
+    }
+  }));
+
+  function insertToGrid(floorData, c) {
+    let minX, maxX, minZ, maxZ;
+    if (c.type === 'aabb') {
+      minX = c.minX;
+      maxX = c.maxX;
+      minZ = c.minZ;
+      maxZ = c.maxZ;
+    } else if (c.type === 'cyl') {
+      minX = c.x - c.r;
+      maxX = c.x + c.r;
+      minZ = c.z - c.r;
+      maxZ = c.z + c.r;
+    } else if (c.type === 'ellipse') {
+      minX = c.cx - c.rx;
+      maxX = c.cx + c.rx;
+      minZ = c.cz - c.rz;
+      maxZ = c.cz + c.rz;
+    } else {
+      // OBB bounding extents
+      const ax = Math.abs(c.cos) * c.hx + Math.abs(c.sin) * c.hz;
+      const az = Math.abs(c.sin) * c.hx + Math.abs(c.cos) * c.hz;
+      minX = c.x - ax;
+      maxX = c.x + ax;
+      minZ = c.z - az;
+      maxZ = c.z + az;
+    }
+
+    const cx0 = Math.floor(minX * INV_CELL);
+    const cx1 = Math.floor(maxX * INV_CELL);
+    const cz0 = Math.floor(minZ * INV_CELL);
+    const cz1 = Math.floor(maxZ * INV_CELL);
+    for (let cx = cx0; cx <= cx1; cx++) {
+      for (let cz = cz0; cz <= cz1; cz++) {
+        const k = cellKey(cx, cz);
+        let bucket = floorData.grid.get(k);
+        if (!bucket) {
+          bucket = [];
+          floorData.grid.set(k, bucket);
+        }
+        bucket.push(c);
+      }
+    }
+  }
+
+  function addCollider(f, c) {
+    const fl = floors[f];
+    if (!fl) return;
+    c._stamp = 0;
+    fl.colliders.push(c);
+    if (fl.counts[c.category] !== undefined) {
+      fl.counts[c.category]++;
+    }
+    insertToGrid(fl, c);
+  }
+
+  function addAABB(f, minX, maxX, minZ, maxZ, category, tag) {
+    addCollider(f, { type: 'aabb', minX, maxX, minZ, maxZ, category, tag });
+  }
+
+  function addBox(f, cx, cz, w, d, category, tag) {
+    const hw = w * 0.5;
+    const hd = d * 0.5;
+    addAABB(f, cx - hw, cx + hw, cz - hd, cz + hd, category, tag);
+  }
+
+  function addCyl(f, x, z, r, category, tag) {
+    addCollider(f, { type: 'cyl', x, z, r, category, tag });
+  }
+
+  function addOBB(f, x, z, w, d, rotY, category, tag) {
+    if (!rotY || Math.abs(rotY % Math.PI) < 1e-4) {
+      addBox(f, x, z, w, d, category, tag);
+      return;
+    }
+    if (Math.abs((Math.abs(rotY) % Math.PI) - Math.PI * 0.5) < 1e-4) {
+      addBox(f, x, z, d, w, category, tag);
+      return;
+    }
+    // Note: Three.js rotation.y maps local (lx, lz) -> world (lx*cos + lz*sin, -lx*sin + lz*cos)
+    // Inverse transform world (dx, dz) -> local uses cos(rotY), -sin(rotY):
+    // lx = dx*cos - dz*sin, lz = dx*sin + dz*cos -> pass sin = -Math.sin(rotY) to our standard formula!
+    addCollider(f, {
+      type: 'obb',
+      x,
+      z,
+      hx: w * 0.5,
+      hz: d * 0.5,
+      cos: Math.cos(rotY),
+      sin: -Math.sin(rotY),
+      category,
+      tag
+    });
+  }
+
+  function addEllipse(f, cx, cz, rx, rz, category, tag) {
+    addCollider(f, { type: 'ellipse', cx, cz, rx, rz, category, tag });
+  }
+
+  // ==========================================================================
+  // 1. STOREFRONT GLASS FRONTAGE, PERIMETER WALLS & WING CONNECTOR SHOULDERS
+  // ==========================================================================
+  for (let f = 0; f < FLOORS.length; f++) {
+    const fl = FLOORS[f];
+    if (fl.isRooftop) {
+      // Upper Roof (UR) glass perimeter railings (aligned to mallArchitecture.js:1913-1916 at 12.6..177.4, ±29.4)
+      addAABB(f, 10.0, 13.0, -31.0, 31.0, 'walls', 'ur-west-railing');
+      addAABB(f, 176.5, 180.0, -31.0, 31.0, 'walls', 'ur-east-railing');
+      addAABB(f, 13.0, 176.5, -31.0, -28.8, 'walls', 'ur-north-railing');
+      addAABB(f, 13.0, 176.5, 28.8, 31.0, 'walls', 'ur-south-railing');
+      continue;
+    }
+
+    if (fl.has1UE) {
+      // 1UE West end wall (FlowRider / MRT Pintu B / RollerWa / PJPAC / NextGen)
+      addAABB(f, -188.0, BOUNDS.ueWing.walkXMin, -25.0, 25.0, 'walls', '1ue-west-wall');
+      // 1UE South storefront glass frontage
+      addAABB(f, -184.0, -130.8, BOUNDS.ueWing.walkZ, 25.5, 'walls', '1ue-south-storefronts');
+
+      // 1UE North storefront glass frontage — clean open doorways for 2F Saranghae & 3F SKYWALKER!
+      if (f === 3) {
+        // 2F Saranghae Bridge doorway open at x ∈ [-144.8, -136.2]
+        addAABB(f, -184.0, -144.8, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-west');
+        addAABB(f, -136.2, -130.8, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-east');
+        // Saranghae Bridge exterior void/railing blocks enclosing terrace z ∈ [-34.2, -19.4]
+        addAABB(f, -184.0, -144.8, -36.0, -BOUNDS.ueWing.walkZ, 'walls', 'saranghae-west-rail');
+        addAABB(f, -136.2, -130.8, -36.0, -BOUNDS.ueWing.walkZ, 'walls', 'saranghae-east-rail');
+        addAABB(f, -184.0, -130.8, -38.0, -34.2, 'walls', 'saranghae-north-rail');
+      } else if (f === 4) {
+        // 3F SKYWALKER Terrace doorway open at x ∈ [-171.2, -163.8]
+        addAABB(f, -184.0, -171.2, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-west-3f');
+        addAABB(f, -163.8, -130.8, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-east-3f');
+        // SKYWALKER terrace exterior void/railing blocks (deck x=-172.8..-162.2, z=-35.8..-24.2)
+        addAABB(f, -184.0, -172.4, -38.0, -24.2, 'walls', 'skywalker-west-rail');
+        addAABB(f, -162.6, -130.8, -38.0, -24.2, 'walls', 'skywalker-east-rail');
+        addAABB(f, -184.0, -130.8, -38.0, -35.2, 'walls', 'skywalker-north-rail');
+        // Doorway passage jambs through North storefront block z=-24.2..-19.4
+        addAABB(f, -172.4, -171.2, -24.2, -BOUNDS.ueWing.walkZ, 'walls', 'skywalker-jamb-w');
+        addAABB(f, -163.8, -162.6, -24.2, -BOUNDS.ueWing.walkZ, 'walls', 'skywalker-jamb-e');
+      } else {
+        addAABB(f, -184.0, -130.8, -25.5, -BOUNDS.ueWing.walkZ, 'walls', '1ue-north-storefronts');
+      }
+
+      // 1UE <-> Old Wing connector shoulder walls (open 19m crossing at |z| <= 9.5!)
+      addAABB(f, -131.2, -125.8, -28.0, -9.5, 'walls', '1ue-ow-shoulder-n');
+      addAABB(f, -131.2, -125.8, 9.5, 28.0, 'walls', '1ue-ow-shoulder-s');
+    }
+
+    if (fl.hasOldWing) {
+      // Old Wing North & South storefront glass walls
+      addAABB(f, -125.8, -28.5, -28.5, -BOUNDS.oldWing.walkZ, 'walls', 'ow-north-storefronts');
+      addAABB(f, -125.8, -28.5, BOUNDS.oldWing.walkZ, 28.5, 'walls', 'ow-south-storefronts');
+    }
+
+    if (fl.hasPromenade) {
+      // Unified shoulder + Promenade storefront glass walls (x = -28.5..13.2, |z| >= 9.0)
+      // Simultaneously seals Old Wing East (|z|>9), Promenade N/S (z=±9), and New Wing West (|z|>9)!
+      addAABB(f, -28.5, 13.2, -30.5, -BOUNDS.promenade.walkZ, 'walls', 'promenade-north-storefronts');
+      addAABB(f, -28.5, 13.2, BOUNDS.promenade.walkZ, 30.5, 'walls', 'promenade-south-storefronts');
+    } else if (fl.hasNewWing) {
+      // 4F Entertainment Zone (no Promenade): solid West end wall at x = 13.2
+      addAABB(f, 10.0, 13.2, -30.5, 30.5, 'walls', 'nw-4f-west-wall');
+    }
+
+    if (fl.hasNewWing) {
+      // New Wing North, South & East (Parkson Elite) storefront glass walls
+      addAABB(f, 13.2, 178.0, -30.5, -BOUNDS.newWing.walkZ, 'walls', 'nw-north-storefronts');
+      addAABB(f, 13.2, 178.0, BOUNDS.newWing.walkZ, 30.5, 'walls', 'nw-south-storefronts');
+      addAABB(f, BOUNDS.newWing.walkXMax, 178.5, -30.5, 30.5, 'walls', 'nw-east-parkson');
+    }
+  }
+
+  // ==========================================================================
+  // 2. RECTANGULAR ATRIUM VOID BALUSTRADES (Centre Court, Chess, Promenade, Highstreet)
+  // ==========================================================================
+  for (let f = 2; f <= 4; f++) {
+    // 1F, 2F, 3F: Old Wing Centre Court Void + 1UE Giant Chess Courtyard Void + Highstreet Void
+    const cc = BOUNDS.centreCourtVoid;
+    addAABB(f, cc.xMin, cc.xMax, cc.zMin, cc.zMax, 'voids', 'centre-court-void');
+
+    const cv = BOUNDS.chessCourtyardVoid;
+    addAABB(f, cv.xMin, cv.xMax, cv.zMin, cv.zMax, 'voids', 'chess-courtyard-void');
+
+    const hs = BOUNDS.highstreetVoid;
+    addAABB(f, hs.xMin, hs.xMax, hs.zMin, hs.zMax, 'voids', 'highstreet-void');
+  }
+  for (let f = 2; f <= 3; f++) {
+    // 1F, 2F: Promenade Central Atrium Void
+    const pv = BOUNDS.promenadeVoid;
+    addAABB(f, pv.xMin, pv.xMax, pv.zMin, pv.zMax, 'voids', 'promenade-void');
+  }
+
+  // ==========================================================================
+  // 3. STRUCTURAL COLUMNS & PIERS (ALL 7 FLOORS — EXACT RENDERED COORDINATES!)
+  // ==========================================================================
+  // 3A. 1UE Transition Columns (f=0..4)
+  for (let f = 0; f <= 4; f++) {
+    addCyl(f, -131.6, -10.6, 0.54, 'columns', '1ue-transition-col-n');
+    addCyl(f, -131.6, 10.6, 0.54, 'columns', '1ue-transition-col-s');
+  }
+
+  // 3B. Old Wing Centre Court Structural Columns (f=0..4)
+  for (let f = 0; f <= 4; f++) {
+    for (const cx of [-99, -82, -65, -49]) {
+      addCyl(f, cx, -11.3, 0.64, 'columns', `ow-cc-col-${cx}-n`);
+      addCyl(f, cx, 11.3, 0.64, 'columns', `ow-cc-col-${cx}-s`);
+    }
+  }
+
+  // 3C. Promenade Skybridge Columns (f=1,2,3 — EXACT mallArchitecture.js:1508 x ∈ [-21.2, -7.5, 5.5], z = ±4.1!)
+  for (const f of [1, 2, 3]) {
+    for (const cx of [-21.2, -7.5, 5.5]) {
+      addCyl(f, cx, -4.1, 0.45, 'columns', `promenade-col-${cx}-n`);
+      addCyl(f, cx, 4.1, 0.45, 'columns', `promenade-col-${cx}-s`);
+    }
+  }
+
+  // 3D. Rainforest Radial Timber Columns (f=1 even indices, f=2 all 12, f=3 all 12)
+  const rfAngles = [0.38, 0.88, 1.32, 1.82, 2.26, 2.76, 3.52, 4.02, 4.46, 4.96, 5.40, 5.90];
+  for (let i = 0; i < rfAngles.length; i++) {
+    const a = rfAngles[i];
+    const cx = 38.0 + Math.cos(a) * 18.25;
+    const cz = Math.sin(a) * 13.30;
+    if (i % 2 === 0) {
+      addCyl(1, cx, cz, 0.58, 'columns', `rf-gf-col-${i}`);
+    }
+    addCyl(2, cx, cz, 0.38, 'columns', `rf-1f-col-${i}`);
+    addCyl(3, cx, cz, 0.42, 'columns', `rf-2f-col-${i}`);
+  }
+
+  // 3E. LUXE G Brushed-Titanium Columns (f=1)
+  for (const [cx, cz, r] of [
+    [20.5, -15.8, 0.58], [20.5, 15.8, 0.58],
+    [52.5, -15.8, 0.58], [52.5, 15.8, 0.58],
+    [162.8, -11.6, 0.58], [162.8, 11.6, 0.58],
+    [70.2, -6.8, 0.675], [70.2, 6.8, 0.675],
+    [85.0, -6.8, 0.675], [85.0, 6.8, 0.675],
+    [99.8, -6.8, 0.675], [99.8, 6.8, 0.675]
+  ]) {
+    addCyl(1, cx, cz, r, 'columns', `luxeg-col-${cx}-${cz}`);
+  }
+
+  // 3F. Highstreet Fluted Columns (f=0, 2, 3, 4)
+  for (const f of [0, 2, 3, 4]) {
+    for (const cx of [70.2, 85.0, 99.8]) {
+      addCyl(f, cx, -6.8, 0.60, 'columns', `hs-col-${cx}-n`);
+      addCyl(f, cx, 6.8, 0.60, 'columns', `hs-col-${cx}-s`);
+    }
+  }
+
+  // 3G. The Oval Structural Ring Columns (f=0..5 — exact mallArchitecture.js loop!)
+  for (let f = 0; f <= 5; f++) {
+    for (let i = 0; i < 10; i++) {
+      const a = ((i + 0.5) / 10) * Math.PI * 2;
+      if (Math.abs(Math.sin(a)) < 0.28) continue;
+      if (Math.abs(Math.sin(a)) < 0.36 && Math.cos(a) > 0) continue;
+      const cx = 138.0 + Math.cos(a) * 20.4;
+      const cz = Math.sin(a) * 13.7;
+      addCyl(f, cx, cz, 0.69, 'columns', `oval-col-f${f}-${i}`);
+    }
+  }
+
+  // 3H. Fidelity Zone Columns & Portal Piers
+  addCyl(0, 18.6, -15.4, 0.65, 'columns', 'lg-s25-col');
+  addBox(1, -164.2, -17.6, 0.92, 0.92, 'columns', 'gf-1ue-pier');
+  addCyl(1, -157.4, 7.6, 0.48, 'columns', 'gf-1ue-led-col');
+  addCyl(1, -144.8, -17.6, 0.50, 'columns', 'gf-miltoast-pillar');
+  addBox(3, -156.8, -17.6, 0.76, 0.76, 'columns', '2f-1ue-pier');
+  addBox(3, -172.2, -4.8, 0.72, 0.72, 'columns', '2f-pjpac-col-n');
+  addBox(3, -172.2, 7.4, 0.72, 0.72, 'columns', '2f-pjpac-col-s');
+  addBox(3, 171.9, -6.5, 1.00, 1.70, 'columns', '2f-parkson-pier');
+  // 2F Rainbow Bridge portal jambs (x = 35.45 / 40.55, z = ±13.05)
+  for (const jx of [35.45, 40.55]) {
+    for (const jz of [-13.05, 13.05]) {
+      addBox(3, jx, jz, 0.50, 0.30, 'columns', `2f-rainbow-jamb-${jx}-${jz}`);
+    }
+  }
+  // 3F 1UE -> Old Wing illuminated portal pillars
+  addBox(4, -132.8, -6.8, 0.48, 0.48, 'columns', '3f-link-pillar-n');
+  addBox(4, -132.8, 6.8, 0.48, 0.48, 'columns', '3f-link-pillar-s');
+
+  // ==========================================================================
+  // 4. ALL 43 KIOSKS (DYNAMICALLY FROM KIOSKS) + STANDALONE BOOTHS + CONCIERGES
+  // ==========================================================================
+  const BESPOKE_KIOSK_DIMS = {
+    'k-sushizanmai': { kind: 'box', w: 5.88, d: 3.68 },
+    'k-photoism': { kind: 'box', w: 4.40, d: 2.60 },
+    'k-memori': { kind: 'box', w: 3.20, d: 2.35 },
+    'k-boost': { kind: 'box', w: 4.50, d: 2.40 },
+    'k-llaollao': { kind: 'box', w: 4.32, d: 2.22 },
+    'k-garrett': { kind: 'box', w: 4.52, d: 2.56 },
+    'k-auntie': { kind: 'ellipse', rx: 2.22 * 1.15, rz: 2.22 * 0.64 },
+    'k-nadeje': { kind: 'ellipse', rx: 2.30 * 1.18, rz: 2.30 * 0.66 },
+    'k-beutea': { kind: 'box', w: 4.72, d: 2.54 },
+    'k-tealive': { kind: 'box', w: 4.52, d: 2.52 },
+    'k-baskin': { kind: 'box', w: 4.52, d: 2.52 },
+    'k-owala': { kind: 'box', w: 5.00, d: 3.20 },
+    'k-samsung': { kind: 'box', w: 4.80, d: 3.00 },
+    'k-bungkus': { kind: 'box', w: 4.62, d: 2.54 },
+    'k-kenangan': { kind: 'box', w: 4.52, d: 2.32 },
+    'k-popmart-robo': { kind: 'box', w: 3.60, d: 1.80 },
+    'k-ogawa': { kind: 'box', w: 5.20, d: 3.60 },
+    'k-havaianas': { kind: 'box', w: 4.80, d: 3.00 },
+    'k-pokedots': { kind: 'cyl', r: 2.06 },
+    'k-tgv-pop': { kind: 'box', w: 4.35, d: 2.40 },
+    'k-zus2f': { kind: 'cyl', r: 2.24, dz: -0.55 },
+    'k-yomaro': { kind: 'box', w: 4.32, d: 2.32 },
+    'k-haagen': { kind: 'box', w: 4.80, d: 3.20 },
+    'k-chizu': { kind: 'box', w: 4.32, d: 2.32 },
+    'k-cinnabon': { kind: 'box', w: 4.52, d: 2.42 },
+    'k-nespresso': { kind: 'box', w: 4.52, d: 2.32 },
+    'k-mynews2f': { kind: 'box', w: 4.30, d: 2.26 },
+    'k-newsplus': { kind: 'box', w: 4.46, d: 2.26 }
+  };
+
+  const registeredKioskCenters = [];
+
+  for (const k of KIOSKS) {
+    registeredKioskCenters.push({ f: k.floor, x: k.x, z: k.z });
+    const m2 = KIOSK_OVERHANG * 2.0;
+
+    if (k.id === 'k-luxe-pop') {
+      // Exact multi-pavilion split so shoppers can walk cleanly around Tom Ford, Bell & Ross, Tudor & pebbles!
+      addBox(k.floor, k.x - 2.4, k.z + 3.1, 4.2 + m2, 3.0 + m2, 'kiosks', 'k-luxe-tomford');
+      addCyl(k.floor, k.x + 2.4, k.z, 2.22 + KIOSK_OVERHANG, 'kiosks', 'k-luxe-bellross');
+      addBox(k.floor, k.x + 5.4, k.z - 2.6, 1.28 + m2, 1.28 + m2, 'kiosks', 'k-luxe-tudor');
+      addEllipse(k.floor, k.x - 0.4, k.z + 2.35, 1.0 + KIOSK_OVERHANG, 0.66 + KIOSK_OVERHANG, 'kiosks', 'k-luxe-pebble-s');
+      addEllipse(k.floor, k.x - 0.4, k.z - 2.35, 1.0 + KIOSK_OVERHANG, 0.66 + KIOSK_OVERHANG, 'kiosks', 'k-luxe-pebble-n');
+      continue;
+    }
+
+    const spec = BESPOKE_KIOSK_DIMS[k.id];
+    if (spec) {
+      if (spec.kind === 'cyl') {
+        addCyl(k.floor, k.x + (spec.dx || 0), k.z + (spec.dz || 0), spec.r + KIOSK_OVERHANG, 'kiosks', k.id);
+      } else if (spec.kind === 'ellipse') {
+        addEllipse(k.floor, k.x, k.z, spec.rx + KIOSK_OVERHANG, spec.rz + KIOSK_OVERHANG, 'kiosks', k.id);
+      } else {
+        addBox(k.floor, k.x, k.z, spec.w + m2, spec.d + m2, 'kiosks', k.id);
+      }
+      if (k.id === 'k-boost') {
+        addBox(k.floor, k.x - 2.55, k.z + 0.45, 0.92 + m2, 0.92 + m2, 'kiosks', 'k-boost-lovebox');
+      }
+    } else {
+      // Generic branded mall kiosk (mallArchitecture.js:10665: base 3.8×2.0, counter top 3.92×2.12 + 0.15m overhang)
+      addBox(k.floor, k.x, k.z, 3.92 + m2, 2.12 + m2, 'kiosks', k.id);
+    }
+  }
+
+  // Standalone Fidelity Booths (sys-booths-kiosks.js) — deduplicated against KIOSKS
+  const standaloneBooths = [
+    { f: 2, x: -137.0, z: -11.5, w: 3.9, d: 1.75, tag: '1f-boxhunt' },
+    { f: 2, x: -137.0, z: 11.5, w: 4.5, d: 2.0, tag: '1f-farmfresh' },
+    { f: 2, x: -145.6, z: -7.5, w: 1.5, d: 0.72, tag: '1f-memori-vanity' },
+    { f: 2, x: -22.5, z: -6.2, w: 3.8, d: 2.2, tag: '1f-vanzo' },
+    { f: 2, x: 93.5, z: 12.2, w: 4.4, d: 1.95, tag: '1f-although' },
+    { f: 3, x: -56.0, z: 14.8, w: 3.5, d: 1.8, tag: '2f-mytukar' },
+    { f: 3, x: -63.5, z: 14.8, w: 3.5, d: 1.8, tag: '2f-uob' },
+    { f: 3, x: -33.5, z: 15.2, w: 4.6, d: 2.6, tag: '2f-restngo' },
+    { f: 3, x: -86.5, z: 15.0, r: 1.85, tag: '2f-champignon' },
+    { f: 3, x: -103.5, z: 15.5, w: 3.0, d: 0.80, tag: '2f-gachapon' },
+    { f: 3, x: -158.0, z: -11.5, w: 3.5, d: 1.7, tag: '2f-kidspark' },
+    { f: 3, x: -168.0, z: 10.5, w: 3.3, d: 1.7, tag: '2f-eggwaffle' },
+    { f: 3, x: 126.0, z: 16.5, w: 1.65, d: 1.25, tag: '2f-ambank' },
+    { f: 3, x: 148.0, z: 16.5, w: 5.2, d: 1.0, tag: '2f-hourglass-lounge' }
+  ];
+  for (const sb of standaloneBooths) {
+    const dup = registeredKioskCenters.some(
+      (rc) => rc.f === sb.f && Math.hypot(rc.x - sb.x, rc.z - sb.z) < 2.2
+    );
+    if (dup) continue;
+    if (sb.r) {
+      addCyl(sb.f, sb.x, sb.z, sb.r + KIOSK_OVERHANG, 'kiosks', sb.tag);
+    } else {
+      addBox(sb.f, sb.x, sb.z, sb.w + KIOSK_OVERHANG * 2, sb.d + KIOSK_OVERHANG * 2, 'kiosks', sb.tag);
+    }
+  }
+
+  // Staffed Concierge Desks (mallArchitecture.js:10699-10703)
+  addOBB(0, -155.5, -11.8, 4.4 + 0.25, 1.6 + 0.25, 0, 'kiosks', 'concierge-lg-1ue');
+  addOBB(3, -46.0, 14.5, 4.4 + 0.25, 1.6 + 0.25, -Math.PI * 0.5, 'kiosks', 'concierge-2f-ow');
+  addOBB(4, 75.5, 16.5, 4.4 + 0.25, 1.6 + 0.25, Math.PI, 'kiosks', 'concierge-3f-hs');
+
+  // ==========================================================================
+  // 5. CONCOURSE FURNITURE: 46 PALM PLANTER-BENCHES, TOTEMS, LECTERNS, VIGNETTES
+  // ==========================================================================
+  // 5A. All 46 Round Palm Planter-Benches (mallArchitecture.js:10999-11012, exact r = 1.68m!)
+  const palmBenches = [
+    // LG (9)
+    [0, -162.5, 9.5], [0, -152.0, 3.5], [0, -114, -7.5], [0, -45, 15.8], [0, -20, -4.8],
+    [0, 64, -3.0], [0, 112, -5.0], [0, 123.5, -14.2], [0, 120.5, 15.8],
+    // G (10)
+    [1, -161.5, 11.8], [1, -168.5, 8.5], [1, -152.5, -5.8], [1, -74, -15.5], [1, -64, 13.8],
+    [1, -14.4, 5.6], [1, 74, -13.0], [1, 96, 12.5], [1, 114, -10.5], [1, 119.5, 16.5],
+    // 1F (6)
+    [2, -153.5, 5.5], [2, -74, -15.5], [2, -74, 15.5], [2, 86, 13.5], [2, 114, 10.5], [2, 125.5, 16.5],
+    // 2F (8)
+    [3, -153.5, -5.5], [3, -74, -15.5], [3, -74, 15.5], [3, -14.4, -5.6], [3, 74, 14.5],
+    [3, 85, -10.5], [3, 114, 10.5], [3, 142, 16.2],
+    // 3F (8)
+    [4, -157.5, 9.8], [4, -152, -10.5], [4, -74, -15.5], [4, -74, 15.5], [4, 58.5, -14.5],
+    [4, 84, 10.5], [4, 125.5, 16.5], [4, 142, 16.2],
+    // 4F (5)
+    [5, 64, -1.5], [5, 76, 10.5], [5, 102, 0], [5, 130, 16.8], [5, 129, -18.8]
+  ];
+  for (let i = 0; i < palmBenches.length; i++) {
+    const [f, x, z] = palmBenches[i];
+    addCyl(f, x, z, 1.68, 'furniture', `palm-planter-bench-${i}`);
+  }
+
+  // 5B. Core 7 Illuminated Digital Directory Totems (mallArchitecture.js:11194-11202)
+  const coreTotems = [
+    [0, -139, 2.5, 0],
+    [1, -160, 5.5, 0.25],
+    [0, -50, 0, Math.PI * 0.5],
+    [1, -14, 5.5, Math.PI * 0.5],
+    [3, 34, -15.2, 0],
+    [0, 115, -6.5, -Math.PI * 0.5],
+    [5, 58, -4.5, 0]
+  ];
+  for (let i = 0; i < coreTotems.length; i++) {
+    const [f, x, z, rotY] = coreTotems[i];
+    addOBB(f, x, z, 1.12, 0.42, rotY, 'furniture', `core-dir-totem-${i}`);
+  }
+
+  // 5C. Fidelity Digital Directory Totems, ONECARD Cube Totems & LUXE G Mirrored-Chrome Ad Totems
+  const fidelityTotems = [
+    // sys-booths-kiosks.js
+    [0, 22.5, 5.2, Math.PI * 0.35, 0.94, 0.52, 'fid-totem-lg-rf'],
+    [3, -33.5, 19.2, Math.PI, 0.94, 0.52, 'fid-totem-2f-ow'],
+    [4, 118.0, 15.5, Math.PI, 0.94, 0.52, 'fid-totem-3f-ov'],
+    [5, 92.5, -12.0, 0, 0.94, 0.52, 'fid-totem-4f-hs'],
+    // zone-newwing-lg-g.js LG Shop & Unbox totem
+    [0, 71.2, 15.2, 0, 0.94, 0.36, 'lg-shop-unbox-totem'],
+    // sys-signage-wayfinding.js ONECARD cube totems
+    [1, -178.5, -6.5, 0.4, 1.12, 0.58, 'onecard-totem-g-1ue'],
+    [3, -124.5, 14.5, -0.35, 1.12, 0.58, 'onecard-totem-2f-ow'],
+    [2, -23.5, -5.8, Math.PI * 0.5, 1.12, 0.58, 'onecard-totem-1f-pr'],
+    [2, -46.5, 14.8, Math.PI, 1.12, 0.58, 'onecard-totem-1f-ow'],
+    [3, 125.0, -16.8, 0, 1.12, 0.58, 'onecard-totem-2f-ov'],
+    // sys-signage-wayfinding.js LUXE G & Oval slim mirrored-chrome ad totems
+    [1, 73.5, -13.2, 0.12, 1.02, 0.44, 'luxeg-ad-totem-w'],
+    [1, 102.5, 13.2, Math.PI - 0.12, 1.02, 0.44, 'luxeg-ad-totem-e'],
+    [2, 152.0, -15.5, -0.3, 1.02, 0.44, 'silver-totem-1f-ov'],
+    [3, 138.0, 16.5, Math.PI, 1.02, 0.44, 'silver-totem-2f-ov'],
+    [2, 85.0, 12.8, Math.PI, 1.02, 0.44, 'silver-totem-1f-hs'],
+    [3, -46.0, -14.8, 0, 1.02, 0.44, 'silver-totem-2f-ow'],
+    // Poster stands
+    [2, 153.6, -15.0, -0.3, 0.94, 0.48, 'poster-stand-1f-ov'],
+    [2, -48.2, 14.8, Math.PI, 0.94, 0.48, 'poster-stand-1f-ow'],
+    // 1F Highstreet 4 Sloped Matte-Black Touchscreen Lecterns
+    [2, 75.0, -8.6, 0, 0.78, 0.64, 'hs-lectern-nw'],
+    [2, 92.5, -8.6, 0, 0.78, 0.64, 'hs-lectern-ne'],
+    [2, 75.0, 8.6, Math.PI, 0.78, 0.64, 'hs-lectern-sw'],
+    [2, 92.5, 8.6, Math.PI, 0.78, 0.64, 'hs-lectern-se']
+  ];
+  for (const [f, x, z, rotY, w, d, tag] of fidelityTotems) {
+    addOBB(f, x, z, w, d, rotY, 'furniture', tag);
+  }
+
+  // 5D. Fidelity Bench-Planter Islands (sys-booths-kiosks.js)
+  addBox(2, 134.0, 14.4, 4.4, 1.02, 'furniture', 'bench-planter-1f-ov-w');
+  addBox(2, 144.0, 14.4, 4.4, 1.02, 'furniture', 'bench-planter-1f-ov-e');
+  addBox(3, -82.0, -14.8, 4.2, 1.02, 'furniture', 'bench-planter-2f-ow');
+  addBox(4, 124.0, 15.5, 4.2, 1.02, 'furniture', 'bench-planter-3f-ov');
+  addBox(5, 96.0, -12.0, 4.2, 1.02, 'furniture', 'bench-planter-4f-hs');
+
+  // 5E. AEON LG Promo Island, Jaya Grocer Produce Crates, Cinema Foyers, Celebrity Fitness & Furniture Vignettes
+  addBox(0, -37.5, 19.6, 3.35, 1.50, 'furniture', 'lg-aeon-promo-island');
+  addBox(0, -34.2, 20.0, 1.75, 0.92, 'furniture', 'lg-aeon-trolleys');
+  for (const cz of [-11.5, -6.5, 6.5, 11.5]) {
+    addBox(0, 171.55, cz, 1.25, 2.30, 'furniture', `lg-jayagrocer-crate-${cz}`);
+  }
+  addBox(4, -13.5, -7.8, 1.2, 0.36, 'furniture', '3f-celeb-fit-promo');
+  addBox(4, -7.5, -8.2, 2.7, 0.85, 'furniture', '3f-celeb-fit-bench-n');
+  addBox(4, -11.5, 8.2, 2.7, 0.85, 'furniture', '3f-celeb-fit-bench-s');
+  // 3F TGV & 4F GSC Cinema Foyer E-Ticketing Kiosks & Velvet Stanchion Lines
+  addBox(4, -108.5, -20.2, 3.7, 0.56, 'furniture', '3f-tgv-ekiosks');
+  addBox(4, -97.4, -19.6, 7.5, 0.32, 'furniture', '3f-tgv-stanchions');
+  addBox(5, 49.5, -20.4, 3.7, 0.56, 'furniture', '4f-gsc-ekiosks');
+  addBox(5, 60.6, -19.8, 7.5, 0.32, 'furniture', '4f-gsc-stanchions');
+  // Luxury Furniture Showroom Vignettes (3F XZQT, 4F Cellini, 4F Stanzo)
+  addBox(4, 152.5, -20.5, 3.4, 2.1, 'furniture', '3f-xzqt-vignette');
+  addBox(5, 146.0, -21.2, 3.4, 2.1, 'furniture', '4f-cellini-vignette');
+  addBox(5, 170.5, -4.5, 2.1, 3.4, 'furniture', '4f-stanzo-vignette');
+
+  // ==========================================================================
+  // 6. ICONIC ATTRACTIONS (ALL 7 FLOORS)
+  // ==========================================================================
+  // 6A. LG (Floor 0): FlowRider Wave Pool, Arapaima Aquarium, Oval Ferrari Turntable, E-Street Tables
+  addAABB(0, -182.4, -171.65, -7.85, 7.85, 'attractions', 'lg-flowrider-wavepool');
+  addBox(0, -167.6, 5.6, 1.2, 0.9, 'attractions', 'lg-flowrider-surfboards');
+  addCyl(0, 46.5, -4.5, 3.22, 'attractions', 'lg-arapaima-aquarium');
+  addCyl(0, 138.0, 0.0, 7.35, 'attractions', 'lg-oval-ferrari-plinth');
+  addCyl(0, 132.4, 5.4, 0.50, 'attractions', 'lg-oval-ferrari-lectern');
+  addCyl(0, -160.5, -6.2, 0.92, 'attractions', 'lg-estreet-table-1');
+  addCyl(0, -156.5, -6.2, 0.92, 'attractions', 'lg-estreet-table-2');
+
+  // 6B. Ground Floor (Floor 1): Centre Court Pavilion Stage, Giant Chess, Rainforest Waterfall Cliff & Treetop Hut, 1UE Props
+  addCyl(1, -74.0, 0.0, 9.55, 'attractions', 'gf-centre-court-pavilion');
+  addAABB(1, -142.4, -135.6, 7.55, 15.10, 'attractions', 'gf-giant-chess-enclosure');
+  addOBB(1, 46.5, 8.2, 10.8, 2.6, 0.78, 'attractions', 'gf-rainforest-waterfall-cliff');
+  addOBB(1, 20.6, -10.8, 2.8, 1.15, 0.65, 'attractions', 'gf-treetop-checkin');
+  addCyl(1, 27.8, -1.68, 0.32, 'attractions', 'gf-koi-feeder');
+  addBox(1, -153.8, 17.9, 4.7, 1.9, 'attractions', 'gf-wilford-ramp-cars');
+  addBox(1, -149.2, 13.8, 2.8, 0.72, 'attractions', 'gf-busking-point');
+  addBox(1, -141.5, -17.8, 0.68, 0.54, 'attractions', 'gf-miltoast-podium');
+  addBox(1, -143.2, -18.0, 1.48, 0.56, 'attractions', 'gf-miltoast-planter-w');
+  addBox(1, -135.2, -18.0, 1.48, 0.56, 'attractions', 'gf-miltoast-planter-e');
+
+  // 6C. 1F (Floor 2): RollerWa Elliptical Rink, Rental Desk & Lacing Bench
+  addEllipse(2, -174.5, 0.0, 5.14, 11.30, 'attractions', '1f-rollerwa-rink');
+  addAABB(2, -169.3, -167.0, -8.0, -4.4, 'attractions', '1f-rollerwa-rental');
+  addAABB(2, -167.45, -166.55, 3.8, 6.6, 'attractions', '1f-rollerwa-bench');
+
+  // 6D. 2F (Floor 3): WindLab Skydiving Cylinder, PJPAC Box Office & Modular Benches, Banquette, Saranghae Finger-Heart
+  addCyl(3, -170.5, -12.8, 3.12, 'attractions', '2f-windlab-cylinder');
+  addBox(3, -164.5, -10.2, 0.90, 0.56, 'attractions', '2f-windlab-stand');
+  addBox(3, -169.5, -7.8, 2.55, 0.78, 'attractions', '2f-windlab-bench');
+  addAABB(3, -179.0, -177.8, -6.05, -2.95, 'attractions', '2f-pjpac-boxoffice');
+  addOBB(3, -173.2, 2.4, 2.2, 0.76, 0.25, 'attractions', '2f-pjpac-bench-1');
+  addOBB(3, -170.6, 5.2, 2.2, 0.76, -0.35, 'attractions', '2f-pjpac-bench-2');
+  addOBB(3, -175.8, 5.4, 2.2, 0.76, 0.45, 'attractions', '2f-pjpac-bench-3');
+  addOBB(3, -171.4, -1.4, 2.2, 0.76, -0.20, 'attractions', '2f-pjpac-bench-4');
+  addCyl(3, -147.2, 11.4, 1.80, 'attractions', '2f-courtyard-banquette');
+  addCyl(3, -140.5, -32.55, 0.85, 'attractions', '2f-saranghae-fingerheart');
+  for (const sx of [-3.65, 3.65]) {
+    for (const sz of [-2.65, 2.35]) {
+      addCyl(3, -140.5 + sx, -32.2 + sz, 0.46, 'attractions', `2f-saranghae-planter-${sx}-${sz}`);
+    }
+  }
+
+  // 6E. 3F (Floor 4): Hologate VR Arena Pod, SKYWALKER Feature Wall
+  // (Per #165, 3F-LEDGE Art Gallery partitions/pedestals sit strictly inside behind 3F North storefront z = -22.4!)
+  addAABB(4, -173.2, -165.8, -6.2, 1.2, 'attractions', '3f-hologate-vr-arena');
+  addBox(4, -164.1, -4.3, 1.45, 3.35, 'attractions', '3f-hologate-checkin');
+  addBox(4, -164.1, -0.1, 0.65, 1.35, 'attractions', '3f-hologate-tv');
+  addBox(4, -161.7, 2.7, 2.2, 0.72, 'attractions', '3f-hologate-bench-s');
+  addBox(4, -163.3, -8.7, 2.2, 0.72, 'attractions', '3f-hologate-bench-n');
+  // 3F SKYWALKER Terrace North Feature Wall & Planters
+  addBox(4, -167.5, -35.15, 6.2, 0.52, 'attractions', '3f-skywalker-sphere-wall');
+  addCyl(4, -167.5 - 3.75, -34.75, 0.46, 'attractions', '3f-skywalker-planter-w');
+  addCyl(4, -167.5 + 3.75, -34.75, 0.46, 'attractions', '3f-skywalker-planter-e');
+
+  // 6F. 4F (Floor 5): Eat Well Café, EVCS457 EV Chargers
+  // (Per #161/#165, EZ501 Camp5 sits strictly behind 4F West wall x = 13.2, and EZ401 Wangsa Bowl,
+  //  EZ402 Toy Catchers, EZ502 Diva Karaoke & EZ503 Cross Fire sit behind 4F South glass z = +22.4!)
+  addBox(5, 15.6, 8.5, 1.30, 3.4, 'attractions', '4f-eatwell-cafe');
+  for (const ex of [163.9, 166.5, 169.1]) {
+    addBox(5, ex, -18.3, 0.80, 0.70, 'attractions', `4f-evcs457-${ex}`);
+  }
+
+  // 6G. Upper Roof (Floor 6): Secret Garden Beds, Lotus Pond, Glasshouse, Padang Futsal, Baseball Cage, ASCARO Padel, Sunset Lounge
+  const urGardenBeds = [
+    [24.0, -22.4, 15.0, 5.8],
+    [46.0, -22.4, 16.0, 5.8],
+    [24.0, 22.5, 14.0, 6.5],
+    [46.0, 22.5, 16.0, 6.5],
+    [16.0, -6.4, 4.0, 5.4],
+    [16.0, 6.4, 4.0, 5.4],
+    [52.0, 21.5, 10.0, 5.2],
+    // 3 foreground limestone planter beds flanking z=-16.8 pergola (kept 0.05m clear of spawn-secret-garden at (19,-13.5))
+    [16.8, -20.6, 4.4, 1.35],
+    [16.55, -13.0, 3.88, 1.32],
+    [22.8, -20.6, 4.8, 1.35]
+  ];
+  for (let i = 0; i < urGardenBeds.length; i++) {
+    const [bx, bz, bw, bd] = urGardenBeds[i];
+    addBox(6, bx, bz, bw, bd, 'attractions', `ur-garden-bed-${i}`);
+  }
+  // Pergola cedar posts flanking z = -18.7 and z = -14.9 (keeping central walkway z = -16.8 wide open!)
+  for (let px = 22.0; px <= 40.0; px += 3.0) {
+    addBox(6, px, -18.7, 0.34, 0.34, 'attractions', `ur-pergola-post-n-${px}`);
+    addBox(6, px, -14.9, 0.34, 0.34, 'attractions', `ur-pergola-post-s-${px}`);
+  }
+  addCyl(6, 59.0, 12.5, 4.95, 'attractions', 'ur-lotus-pond');
+  addCyl(6, 59.0, -12.0, 5.35, 'attractions', 'ur-geodesic-glasshouse');
+  // Padang Futsal perimeter net walls (West entry open so visitors can step onto the pitch!)
+  addAABB(6, 75.0, 101.2, -19.55, -19.05, 'attractions', 'ur-futsal-net-n');
+  addAABB(6, 75.0, 101.2, -4.95, -4.45, 'attractions', 'ur-futsal-net-s');
+  addAABB(6, 100.75, 101.25, -19.55, -4.45, 'attractions', 'ur-futsal-net-e');
+  // Baseball Cage perimeter net walls + dugout & radar
+  addAABB(6, 76.0, 100.3, 22.25, 22.75, 'attractions', 'ur-baseball-net-s');
+  addAABB(6, 99.75, 100.25, 4.0, 22.75, 'attractions', 'ur-baseball-net-e');
+  addBox(6, 89.0, 2.5, 4.6, 1.4, 'attractions', 'ur-baseball-dugout');
+  addBox(6, 77.6, 11.4, 0.9, 0.9, 'attractions', 'ur-baseball-radar');
+  // ASCARO Padel Club courts (North/South glass walls, East/West enclosures — South concourse open!)
+  for (const [cx, tag] of [[133.0, 'ur-padel-court-w'], [154.0, 'ur-padel-court-e']]) {
+    addAABB(6, cx - 9.25, cx + 9.25, -26.4, -26.0, 'attractions', `${tag}-n`);
+    addAABB(6, cx - 9.25, cx + 9.25, -17.0, -16.6, 'attractions', `${tag}-s`);
+    addAABB(6, cx - 9.35, cx - 8.95, -26.4, -16.6, 'attractions', `${tag}-w`);
+    addAABB(6, cx + 8.95, cx + 9.35, -26.4, -16.6, 'attractions', `${tag}-e`);
+  }
+  addBox(6, 128.5, 23.1, 6.4, 1.6, 'attractions', 'ur-sunset-lounge-bar');
+  addCyl(6, 166.0, -12.0, 0.45, 'attractions', 'ur-kl-viewfinder');
+
+  return floors;
+}
+
+// ============================================================================
+// COLLISION SYSTEM INSTANCE FACTORY
+// ============================================================================
+export function createCollisionSystem() {
+  const floors = buildCollisionRegistry();
+  const escFloorData = buildEscalatorFloorData();
+
+  let queryStamp = 0;
+
+  // Reusable scratch state (zero per-call heap allocations in hot loop)
+  const _st = { x: 0, z: 0 };
+  const _flags = {
+    blockedByEscalatorTruss: false,
+    blockedByElevatorDoor: false,
+    insideElevator: null
+  };
+
+  function resolveStaticGrid(floorIdx, st, r, hitCategories = null) {
+    const fl = floors[floorIdx];
+    if (!fl) return false;
+
+    const pad = r + 0.12;
+    const cx0 = Math.floor((st.x - pad) * INV_CELL);
+    const cx1 = Math.floor((st.x + pad) * INV_CELL);
+    const cz0 = Math.floor((st.z - pad) * INV_CELL);
+    const cz1 = Math.floor((st.z + pad) * INV_CELL);
+
+    queryStamp = (queryStamp + 1) & 0x3fffffff;
+    if (queryStamp === 0) {
+      for (let i = 0; i < floors.length; i++) {
+        const list = floors[i].colliders;
+        for (let j = 0; j < list.length; j++) list[j]._stamp = 0;
+      }
+      queryStamp = 1;
+    }
+    const stamp = queryStamp;
+    let collided = false;
+
+    for (let cx = cx0; cx <= cx1; cx++) {
+      for (let cz = cz0; cz <= cz1; cz++) {
+        const bucket = fl.grid.get(cellKey(cx, cz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const c = bucket[i];
+          if (c._stamp === stamp) continue;
+          c._stamp = stamp;
+          if (resolvePrimitive(st, c, r)) {
+            collided = true;
+            if (hitCategories && !hitCategories.includes(c.category)) {
+              hitCategories.push(c.category);
+            }
+          }
+        }
+      }
+    }
+
+    return collided;
+  }
+
+  function resolveNpcPersonalSpace(floorIdx, st, playerRadius, npcPositions) {
+    if (!npcPositions || npcPositions.length === 0) return false;
+    const minDist = playerRadius + 0.30; // Soft-solid personal space (~0.72m)
+    const minDist2 = minDist * minDist;
+    let collided = false;
+    for (let i = 0; i < npcPositions.length; i++) {
+      const npc = npcPositions[i];
+      if (!npc || (npc.floor !== undefined && npc.floor !== floorIdx)) continue;
+      const dx = st.x - npc.x;
+      const dz = st.z - npc.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= minDist2) continue;
+      if (d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        // Smooth soft-solid pushout (85% deflection per iteration prevents jitter in crowds)
+        const pen = (minDist - d) * 0.85;
+        st.x += (dx / d) * pen;
+        st.z += (dz / d) * pen;
+      } else {
+        st.x += minDist * 0.5;
+      }
+      collided = true;
+    }
+    return collided;
+  }
+
+  /**
+   * Resolves player movement from `prevPos` to `nextPos` on `floorIdx` with:
+   *  - Anti-tunneling substepping (zero wall/balustrade phasing even while sprinting boosted!)
+   *  - 3-iteration circle-vs-AABB/OBB/cylinder/ellipse penetration pushout
+   *  - Smooth tangential wall sliding (zero jitter, zero corner snagging)
+   *  - Vertical escalator truss clearance (< 2.10m) & dynamic elevator door barriers
+   *  - Optional player-vs-NPC personal-space soft-solid deflection
+   */
+  function resolvePlayerMovement(
+    floorIdx,
+    prevPos,
+    nextPos,
+    playerRadius = 0.42,
+    traversal = null,
+    activeEscalator = null,
+    npcPositions = null
+  ) {
+    const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
+    const pX = prevPos ? prevPos.x : nextPos.x;
+    const pZ = prevPos ? prevPos.z : nextPos.z;
+    const nX = nextPos.x;
+    const nZ = nextPos.z;
+
+    const totalDx = nX - pX;
+    const totalDz = nZ - pZ;
+    const moveDist = Math.hypot(totalDx, totalDz);
+
+    // Substep if displacement exceeds 55% of player radius so thin walls/balustrades can never be tunneled!
+    const maxStep = Math.max(0.18, playerRadius * 0.55);
+    const steps = moveDist > maxStep ? Math.min(24, Math.ceil(moveDist / maxStep)) : 1;
+
+    _st.x = pX;
+    _st.z = pZ;
+    _flags.blockedByEscalatorTruss = false;
+    _flags.blockedByElevatorDoor = false;
+    _flags.insideElevator = null;
+
+    let collided = false;
+    const hitCategories = [];
+
+    for (let s = 1; s <= steps; s++) {
+      const stepPrevX = _st.x;
+      const stepPrevZ = _st.z;
+      _st.x += totalDx / steps;
+      _st.z += totalDz / steps;
+
+      // 3-iteration solid-mass solver for clean multi-wall & corner sliding
+      for (let iter = 0; iter < 3; iter++) {
+        let iterHit = false;
+
+        if (resolveStaticGrid(fIdx, _st, playerRadius, hitCategories)) {
+          iterHit = true;
+        }
+        if (resolveEllipticalVoids(fIdx, _st, playerRadius)) {
+          iterHit = true;
+          if (!hitCategories.includes('voids')) hitCategories.push('voids');
+        }
+        if (resolveEscalators(fIdx, escFloorData, _st, playerRadius, activeEscalator, false, _flags)) {
+          iterHit = true;
+          if (!hitCategories.includes('escalators')) hitCategories.push('escalators');
+        }
+        if (resolveElevators(fIdx, _st, stepPrevX, stepPrevZ, playerRadius, traversal, false, _flags)) {
+          iterHit = true;
+          if (!hitCategories.includes('elevators')) hitCategories.push('elevators');
+        }
+        if (npcPositions && npcPositions.length > 0) {
+          if (resolveNpcPersonalSpace(fIdx, _st, playerRadius, npcPositions)) {
+            iterHit = true;
+            if (!hitCategories.includes('npcs')) hitCategories.push('npcs');
+          }
+        }
+
+        if (iterHit) collided = true;
+        else break; // Converged early — zero extra work!
+      }
+    }
+
+    return {
+      x: _st.x,
+      z: _st.z,
+      collided,
+      hitCategories,
+      blockedByEscalatorTruss: _flags.blockedByEscalatorTruss,
+      blockedByElevatorDoor: _flags.blockedByElevatorDoor,
+      insideElevator: _flags.insideElevator
+    };
+  }
+
+  /**
+   * Fast per-floor solid-mass pushout exported for `@malaysian-npcs` (`crowdSystem.js`)
+   * Ensures NPCs NEVER walk through columns, kiosks, planters, walls, voids, escalators, or lift shafts!
+   */
+  function resolveNpcPosition(floorIdx, x, z, radius = 0.34) {
+    const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
+    _st.x = x;
+    _st.z = z;
+    let collided = false;
+
+    for (let iter = 0; iter < 2; iter++) {
+      let iterHit = false;
+      if (resolveStaticGrid(fIdx, _st, radius, null)) iterHit = true;
+      if (resolveEllipticalVoids(fIdx, _st, radius)) iterHit = true;
+      if (resolveEscalators(fIdx, escFloorData, _st, radius, null, true, null)) iterHit = true;
+      if (resolveElevators(fIdx, _st, x, z, radius, null, true, null)) iterHit = true;
+      if (iterHit) collided = true;
+      else break;
+    }
+
+    return { x: _st.x, z: _st.z, collided };
+  }
+
+  /**
+   * Diagnostic inspector: lists every collider intersecting (x, z) with given radius.
+   * Useful for automated floor audits & QA checks.
+   */
+  function inspectPoint(floorIdx, x, z, radius = 0.42, traversal = null) {
+    const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
+    const fl = floors[fIdx];
+    const hits = [];
+    const probe = { x, z };
+
+    for (let i = 0; i < fl.colliders.length; i++) {
+      const c = fl.colliders[i];
+      probe.x = x;
+      probe.z = z;
+      if (resolvePrimitive(probe, c, radius)) {
+        hits.push({
+          category: c.category,
+          tag: c.tag,
+          type: c.type,
+          pushDist: Math.hypot(probe.x - x, probe.z - z)
+        });
+      }
+    }
+
+    probe.x = x;
+    probe.z = z;
+    if (resolveEllipticalVoids(fIdx, probe, radius)) {
+      hits.push({
+        category: 'voids',
+        tag: 'elliptical-void',
+        type: 'analytical',
+        pushDist: Math.hypot(probe.x - x, probe.z - z)
+      });
+    }
+
+    probe.x = x;
+    probe.z = z;
+    if (resolveEscalators(fIdx, escFloorData, probe, radius, null, false, null)) {
+      hits.push({
+        category: 'escalators',
+        tag: 'escalator-solid',
+        type: 'analytical',
+        pushDist: Math.hypot(probe.x - x, probe.z - z)
+      });
+    }
+
+    probe.x = x;
+    probe.z = z;
+    if (resolveElevators(fIdx, probe, x, z, radius, traversal, false, null)) {
+      hits.push({
+        category: 'elevators',
+        tag: 'elevator-shaft',
+        type: 'analytical',
+        pushDist: Math.hypot(probe.x - x, probe.z - z)
+      });
+    }
+
+    return hits;
+  }
+
+  /**
+   * Safe teleport helper: returns (x, z) UNCHANGED if already valid/clear (preserving
+   * exact camera framing for all LEVEL_VERIFICATION_SHOTS!); otherwise gently nudges
+   * to the nearest walkable point outside solid colliders.
+   */
+  function findSafeWalkablePoint(floorIdx, x, z, radius = 0.42, traversal = null) {
+    const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
+    const initial = resolvePlayerMovement(
+      fIdx,
+      { x, z },
+      { x, z },
+      radius,
+      traversal,
+      null,
+      null
+    );
+    if (!initial.collided) {
+      return { x, z, nudged: false };
+    }
+
+    // Check if the direct pushout point is now completely clear
+    const verify = resolvePlayerMovement(
+      fIdx,
+      { x: initial.x, z: initial.z },
+      { x: initial.x, z: initial.z },
+      radius,
+      traversal,
+      null,
+      null
+    );
+    if (!verify.collided) {
+      return { x: initial.x, z: initial.z, nudged: true };
+    }
+
+    // Small radial spiral fallback (up to 3.2m) for deeply-embedded teleport targets
+    for (let dist = 0.4; dist <= 3.2; dist += 0.4) {
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        const tx = x + Math.cos(ang) * dist;
+        const tz = z + Math.sin(ang) * dist;
+        const check = resolvePlayerMovement(fIdx, { x: tx, z: tz }, { x: tx, z: tz }, radius, traversal, null, null);
+        if (!check.collided) {
+          return { x: tx, z: tz, nudged: true };
+        }
+      }
+    }
+
+    return { x: initial.x, z: initial.z, nudged: true };
+  }
+
+  /**
+   * Returns complete collider counts per floor & per category for telemetry and QA verification.
+   */
+  function getColliderStats() {
+    const perFloor = {};
+    const byCategory = {
+      columns: 0,
+      kiosks: 0,
+      furniture: 0,
+      attractions: 0,
+      voids: 0,
+      walls: 0
+    };
+    let totalStatic = 0;
+
+    for (let f = 0; f < floors.length; f++) {
+      const fl = floors[f];
+      const count = fl.colliders.length;
+      totalStatic += count;
+      perFloor[f] = {
+        code: fl.code,
+        total: count,
+        gridCells: fl.grid.size,
+        escalatorsLower: escFloorData[f].lower.length,
+        escalatorsUpper: escFloorData[f].upperWells.length,
+        ...fl.counts
+      };
+      for (const k of Object.keys(byCategory)) {
+        byCategory[k] += fl.counts[k];
+      }
+    }
+
+    return {
+      totalStatic,
+      totalKiosksRegistered: KIOSKS.length,
+      totalEscalators: ESCALATOR_BANKS.length,
+      totalElevators: ELEVATORS.length,
+      byCategory,
+      perFloor
+    };
+  }
+
+  return {
+    resolvePlayerMovement,
+    resolveNpcPosition,
+    findSafeWalkablePoint,
+    inspectPoint,
+    getColliderStats
+  };
+}
+
+// ============================================================================
+// DEFAULT SINGLETON & DIRECT NAMED EXPORTS
+// ============================================================================
+let _defaultCollisionSystem = null;
+
+export function getDefaultCollisionSystem() {
+  if (!_defaultCollisionSystem) {
+    _defaultCollisionSystem = createCollisionSystem();
+  }
+  return _defaultCollisionSystem;
+}
+
+export function resolvePlayerMovement(
+  floorIdx,
+  prevPos,
+  nextPos,
+  playerRadius = 0.42,
+  traversal = null,
+  activeEscalator = null,
+  npcPositions = null
+) {
+  return getDefaultCollisionSystem().resolvePlayerMovement(
+    floorIdx,
+    prevPos,
+    nextPos,
+    playerRadius,
+    traversal,
+    activeEscalator,
+    npcPositions
+  );
+}
+
+export function resolveNpcPosition(floorIdx, x, z, radius = 0.34) {
+  return getDefaultCollisionSystem().resolveNpcPosition(floorIdx, x, z, radius);
+}
+
+export function findSafeWalkablePoint(floorIdx, x, z, radius = 0.42, traversal = null) {
+  return getDefaultCollisionSystem().findSafeWalkablePoint(floorIdx, x, z, radius, traversal);
+}
+
+export function inspectPoint(floorIdx, x, z, radius = 0.42, traversal = null) {
+  return getDefaultCollisionSystem().inspectPoint(floorIdx, x, z, radius, traversal);
+}
+
+export function getColliderStats() {
+  return getDefaultCollisionSystem().getColliderStats();
+}

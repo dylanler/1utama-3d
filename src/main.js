@@ -1,10 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import {
   FLOORS,
@@ -34,6 +28,13 @@ import { buildCrowdSystem } from './world/crowdSystem.js';
 import { preloadRealisticHumans } from './world/humanRig.js';
 import { PlayerController } from './systems/playerController.js';
 import { MallAudioEngine } from './systems/audioEngine.js';
+import {
+  DEVICE_TIERS,
+  getTierById,
+  getTargetPixelRatioForTier,
+  detectDeviceProfile,
+  createFpsGovernor
+} from './systems/deviceProfiler.js';
 
 // ============================================================================
 // 1. PROGRESSIVE NON-BLOCKING BOOT, RENDERER, HDR IBL & 3-TIER RENDER PIPELINE
@@ -50,8 +51,19 @@ import { MallAudioEngine } from './systems/audioEngine.js';
   const isDeepLink = Boolean(
     getBootParam('store') || getBootParam('shot') || getBootParam('kiosk') || getBootParam('facility')
   );
-  const startUltra = getBootParam('ultra') === '1' || getBootParam('quality') === 'ultra';
-  const startPerf = getBootParam('perf') === '1' || getBootParam('quality') === 'performance';
+  const qualityParamRaw = (getBootParam('quality') || '').toLowerCase();
+  const explicitQualityId =
+    getBootParam('cinematic') === '1' || getBootParam('post') === '1' || qualityParamRaw === 'cinematic'
+      ? 'cinematic'
+      : getBootParam('ultra') === '1' || qualityParamRaw === 'ultra'
+        ? 'ultra'
+        : getBootParam('perf') === '1' || qualityParamRaw === 'lite' || qualityParamRaw === 'performance' || qualityParamRaw === 'mobile'
+          ? 'lite'
+          : qualityParamRaw === 'balanced'
+            ? 'balanced'
+            : qualityParamRaw === 'high'
+              ? 'high'
+              : null;
 
   const introOverlayEl = document.getElementById('intro-overlay');
   const enterBtn = document.getElementById('btn-enter-mall');
@@ -60,6 +72,7 @@ import { MallAudioEngine } from './systems/audioEngine.js';
   const bootFillEl = document.getElementById('boot-progress-fill');
   const bootPctEl = document.getElementById('boot-progress-pct');
   const bootStatusEl = document.getElementById('boot-progress-status');
+  const bootDevicePillEl = document.getElementById('boot-device-pill');
 
   if (enterBtn) {
     enterBtn.disabled = true;
@@ -140,7 +153,7 @@ import { MallAudioEngine } from './systems/audioEngine.js';
     console.warn('[1Utama] Background human preload warning:', err);
   });
 
-  // Kick off authentic brand Google Fonts with a strict 280ms boot cap (fonts still refresh cleanly)
+  // Kick off authentic brand Google Fonts with a tight 160ms boot cap (overlapped with WebGL2 + PMREM init!)
   const fontPromise =
     document.fonts && typeof document.fonts.load === 'function'
       ? Promise.race([
@@ -164,52 +177,9 @@ import { MallAudioEngine } from './systems/audioEngine.js';
             document.fonts.load('700 48px "Plus Jakarta Sans"'),
             document.fonts.ready
           ]),
-          new Promise((r) => setTimeout(r, 280))
+          new Promise((r) => setTimeout(r, 160))
         ])
       : Promise.resolve();
-
-  // 3-Tier Graphics Pipeline: defaults to High (60 FPS) direct hardware-MSAA ACES Filmic + lightweight 60 FPS planar floor reflections!
-  const QUALITY_PRESETS = [
-    {
-      id: 'high',
-      label: 'High (60 FPS)',
-      maxPixelRatio: 1.15,
-      shadowMapSize: 1024,
-      useComposer: false,
-      shadows: true,
-      reflections: true,
-      reflectionInterval: 3,
-      reflectionFar: 78
-    },
-    {
-      id: 'ultra',
-      label: 'Cinematic Ultra',
-      maxPixelRatio: 1.35,
-      shadowMapSize: 2048,
-      useComposer: true,
-      shadows: true,
-      reflections: true,
-      reflectionInterval: 2,
-      reflectionFar: 92
-    },
-    {
-      id: 'performance',
-      label: 'Performance',
-      maxPixelRatio: 0.9,
-      shadowMapSize: 512,
-      useComposer: false,
-      shadows: false,
-      reflections: false,
-      reflectionInterval: 0,
-      reflectionFar: 0
-    }
-  ];
-
-  let qualityIdx = startUltra ? 1 : startPerf ? 2 : 0;
-  let qualityPreset = QUALITY_PRESETS[qualityIdx];
-  let qualityMode = qualityPreset.id;
-  const getTargetPixelRatio = (preset) =>
-    preset.id === 'performance' ? 0.9 : Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio);
 
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
@@ -217,39 +187,60 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   stencil: false
 });
+
+// Device-Adaptive Auto-Profiler: classifies user GPU, cores, memory, texture limits & mobile touch
+const deviceProfile = detectDeviceProfile(renderer);
+const QUALITY_PRESETS = DEVICE_TIERS;
+const QUALITY_CYCLE = ['auto', 'ultra', 'high', 'balanced', 'lite', 'cinematic'];
+
+let autoQualityMode = !explicitQualityId;
+let qualityPreset = getTierById(explicitQualityId || deviceProfile.recommendedTier);
+let qualityIdx = Math.max(0, QUALITY_PRESETS.findIndex((p) => p.id === qualityPreset.id));
+let qualityMode = qualityPreset.id;
+const getTargetPixelRatio = (preset) => getTargetPixelRatioForTier(preset);
+
+if (bootDevicePillEl) {
+  bootDevicePillEl.textContent = `${autoQualityMode ? 'Auto: ' : ''}${qualityPreset.label}`;
+  bootDevicePillEl.title = `${deviceProfile.shortGpu} • ${deviceProfile.cores} CPU threads${deviceProfile.memGb ? ` • ${deviceProfile.memGb}GB RAM` : ''}`;
+}
+const initialQualityLabelEl = document.getElementById('label-quality');
+if (initialQualityLabelEl) {
+  initialQualityLabelEl.textContent = `${autoQualityMode ? 'Auto' : 'Quality'}: ${qualityPreset.label}`;
+}
+
 renderer.setPixelRatio(getTargetPixelRatio(qualityPreset));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.96;
+renderer.toneMappingExposure = 0.92;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-// Bake crisp 2K static directional architectural shadows (updated ONLY on weather/floor change or >= 56m move — ZERO walk hitches!)
+// Static shadow map baked on floor change / >=56m walk (ZERO per-frame shadow cost!)
 renderer.shadowMap.autoUpdate = false;
-renderer.shadowMap.needsUpdate = qualityPreset.shadows;
+renderer.shadowMap.needsUpdate = true;
 container.appendChild(renderer.domElement);
 
 setTextureAnisotropy(renderer);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2('#c2d4e8', 0.00036);
+scene.fog = new THREE.FogExp2('#c8dbf0', 0.00032);
 
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.15, 640);
+const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.15, qualityPreset.cameraFar || 600);
 
-// Custom HDR Architectural Skylight + Warm Boutique IBL Environment (calibrated dynamic range — ZERO whiteout glare!)
+// Custom HDR Architectural Skylight + Warm Boutique IBL Environment (Triple-A depth & specular gleam!)
 const envTex = createAtriumPMREM(renderer);
 scene.environment = envTex;
-scene.environmentIntensity = 0.60;
+scene.environmentIntensity = 0.68;
 
 const skyMat = createSkyDomeMaterial();
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(580, 28, 16), skyMat);
 scene.add(skyDome);
 
-// Warm Malaysian Luxury Daylight Fill + Crisp Directional Sun (bright sunlit 1 Utama ceilings & ivory marble!)
-const hemiLight = new THREE.HemisphereLight('#c8ddf6', '#9a846b', 0.52);
+// Triple-A Warm/Cool Malaysian Daylight Hemisphere (#d2e6ff tropical sky / #a0886d warm travertine bounce)
+const hemiLight = new THREE.HemisphereLight('#d2e6ff', '#a0886d', 0.44);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight('#ffefd6', 1.78);
+const sunLight = new THREE.DirectionalLight('#ffefd6', 1.88);
 sunLight.position.set(110, 145, -72);
 sunLight.castShadow = qualityPreset.shadows;
 sunLight.shadow.mapSize.set(qualityPreset.shadowMapSize || 1024, qualityPreset.shadowMapSize || 1024);
@@ -434,16 +425,39 @@ function syncCourtLights(camPosOrX, force = false) {
   }
 }
 
-// Lazy DepthTexture-Backed HalfFloat EffectComposer (allocated ONLY in Cinematic Ultra mode — ZERO overhead in High 60 FPS!)
+// Lazy-loaded DepthTexture-Backed HalfFloat EffectComposer (chunk & GPU targets allocated ONLY in Cinematic Post mode!)
 let weatherIdx = 0;
 let weatherReady = false;
 let isContextLost = false;
+let postModulesPromise = null;
+let composerInitPromise = null;
 let composer = null;
 let renderPass = null;
 let bloomPass = null;
 let aaaPostPass = null;
 let outputPass = null;
 let smaaPass = null;
+
+function loadPostprocessingModules() {
+  if (!postModulesPromise) {
+    postModulesPromise = Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/SMAAPass.js'),
+      import('three/addons/postprocessing/ShaderPass.js'),
+      import('three/addons/postprocessing/OutputPass.js')
+    ]).then(([ec, rp, ub, sm, sp, op]) => ({
+      EffectComposer: ec.EffectComposer,
+      RenderPass: rp.RenderPass,
+      UnrealBloomPass: ub.UnrealBloomPass,
+      SMAAPass: sm.SMAAPass,
+      ShaderPass: sp.ShaderPass,
+      OutputPass: op.OutputPass
+    }));
+  }
+  return postModulesPromise;
+}
 
 function createDepthRT(w, h) {
   const rt = new THREE.WebGLRenderTarget(w, h, {
@@ -457,54 +471,68 @@ function createDepthRT(w, h) {
   return rt;
 }
 
-function ensureUltraComposer() {
-  if (composer) return composer;
-  const pr = renderer.getPixelRatio();
-  const rtW = Math.max(1, Math.floor(window.innerWidth * pr));
-  const rtH = Math.max(1, Math.floor(window.innerHeight * pr));
+function ensureUltraComposerAsync() {
+  if (composer) return Promise.resolve(composer);
+  if (composerInitPromise) return composerInitPromise;
+  composerInitPromise = loadPostprocessingModules()
+    .then(({ EffectComposer, RenderPass, UnrealBloomPass, SMAAPass, ShaderPass, OutputPass }) => {
+      if (composer) return composer;
+      const pr = renderer.getPixelRatio();
+      const rtW = Math.max(1, Math.floor(window.innerWidth * pr));
+      const rtH = Math.max(1, Math.floor(window.innerHeight * pr));
 
-  composer = new EffectComposer(renderer, createDepthRT(rtW, rtH));
-  composer.renderTarget2 = createDepthRT(rtW, rtH);
-  composer.readBuffer = composer.renderTarget2;
+      composer = new EffectComposer(renderer, createDepthRT(rtW, rtH));
+      composer.renderTarget2 = createDepthRT(rtW, rtH);
+      composer.readBuffer = composer.renderTarget2;
 
-  renderPass = new RenderPass(scene, camera);
+      renderPass = new RenderPass(scene, camera);
 
-  // Half-res Filmic HDR Bloom (high threshold 1.22 -> glowing neon & lanterns only, ZERO bloom on brushed steel railings, ducts, or escalators!)
-  bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
-    0.19,
-    0.42,
-    1.22
-  );
+      // Half-res Filmic HDR Bloom (high threshold 1.22 -> glowing neon & lanterns only, ZERO bloom on brushed steel railings, ducts, or escalators!)
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
+        0.19,
+        0.42,
+        1.22
+      );
 
-  // Unified Linear-HDR Triple-A Post-Processing Pass (Hardware-Depth SSAO + Subtle Calibrated Motion Blur + Anamorphic Lens Flare + Atmospheric Haze + Filmic Contrast & Grain)
-  aaaPostPass = new ShaderPass(AAAPostProcessShader);
-  aaaPostPass.uniforms.uResolution.value.set(rtW, rtH);
-  aaaPostPass.uniforms.uCameraNear.value = camera.near;
-  aaaPostPass.uniforms.uCameraFar.value = camera.far;
-  aaaPostPass.uniforms.uMotionBlurEnabled.value = 0.35;
-  const origPostRender = aaaPostPass.render.bind(aaaPostPass);
-  aaaPostPass.render = function (ren, writeBuffer, readBuffer, deltaTime, maskActive) {
-    this.uniforms.tDepth.value = readBuffer.depthTexture;
-    origPostRender(ren, writeBuffer, readBuffer, deltaTime, maskActive);
-  };
+      // Unified Linear-HDR Triple-A Post-Processing Pass (Hardware-Depth SSAO + Subtle Calibrated Motion Blur + Anamorphic Lens Flare + Atmospheric Haze + Filmic Contrast & Grain)
+      aaaPostPass = new ShaderPass(AAAPostProcessShader);
+      aaaPostPass.uniforms.uResolution.value.set(rtW, rtH);
+      aaaPostPass.uniforms.uCameraNear.value = camera.near;
+      aaaPostPass.uniforms.uCameraFar.value = camera.far;
+      aaaPostPass.uniforms.uMotionBlurEnabled.value = 0.35;
+      const origPostRender = aaaPostPass.render.bind(aaaPostPass);
+      aaaPostPass.render = function (ren, writeBuffer, readBuffer, deltaTime, maskActive) {
+        this.uniforms.tDepth.value = readBuffer.depthTexture;
+        origPostRender(ren, writeBuffer, readBuffer, deltaTime, maskActive);
+      };
 
-  outputPass = new OutputPass();
-  smaaPass = new SMAAPass(rtW, rtH);
+      outputPass = new OutputPass();
+      smaaPass = new SMAAPass(rtW, rtH);
 
-  composer.addPass(renderPass);
-  composer.addPass(bloomPass);
-  composer.addPass(aaaPostPass);
-  composer.addPass(outputPass);
-  composer.addPass(smaaPass);
+      composer.addPass(renderPass);
+      composer.addPass(bloomPass);
+      composer.addPass(aaaPostPass);
+      composer.addPass(outputPass);
+      composer.addPass(smaaPass);
 
-  if (weatherReady && WEATHER_PRESETS[weatherIdx]) {
-    const w = WEATHER_PRESETS[weatherIdx];
-    aaaPostPass.uniforms.uFogColor.value.set(w.fogHex);
-    aaaPostPass.uniforms.uFogDensity.value = w.aaaFogDensity ?? 0.0018;
-    aaaPostPass.uniforms.uSunWarmth.value = w.sunWarmth;
-  }
-  return composer;
+      if (weatherReady && WEATHER_PRESETS[weatherIdx]) {
+        const w = WEATHER_PRESETS[weatherIdx];
+        aaaPostPass.uniforms.uFogColor.value.set(w.fogHex);
+        aaaPostPass.uniforms.uFogDensity.value = w.aaaFogDensity ?? 0.0018;
+        aaaPostPass.uniforms.uSunWarmth.value = w.sunWarmth;
+      }
+      resizeUltraComposer();
+      return composer;
+    })
+    .catch((err) => {
+      console.warn('[1Utama] Lazy post-processing chunk load failed:', err);
+      return null;
+    })
+    .finally(() => {
+      composerInitPromise = null;
+    });
+  return composerInitPromise;
 }
 
 function disposeUltraComposer() {
@@ -553,14 +581,20 @@ function isReflectionsActive() {
 
 function renderSceneFrame() {
   if (isContextLost) return;
-  // Arm live planar reflections on Frame 3 so Frame 1 compiles & renders cleanly in < 1.5s!
+  // Arm live planar marble reflections on Frame 3 so cold-boot Frame 1 renders fast without a double reflection pass!
   if (!reflectorsArmed && renderedFrameCount >= 2 && qualityPreset.reflections && architecture && player) {
     reflectorsArmed = true;
+    syncReflectorResolution(qualityPreset.reflectionSize || 512);
     architecture.setActiveFloor(player.floorIndex, true, true, camera.position);
     forceRefreshReflectors();
   }
   if (qualityPreset.useComposer) {
-    ensureUltraComposer().render();
+    if (composer) {
+      composer.render();
+    } else {
+      ensureUltraComposerAsync();
+      renderer.render(scene, camera);
+    }
   } else {
     renderer.render(scene, camera);
   }
@@ -667,18 +701,33 @@ function optimizeSceneMaterialsForSmoothFPS(rootObj = scene) {
   });
 }
 
+function syncReflectorResolution(targetSize = 512) {
+  if (!targetSize || targetSize <= 0) return;
+  for (let i = 0; i < floorReflectorMeshes.length; i++) {
+    const refl = floorReflectorMeshes[i];
+    if (typeof refl.getRenderTarget === 'function') {
+      const rt = refl.getRenderTarget();
+      if (rt && (rt.width !== targetSize || rt.height !== targetSize)) {
+        rt.setSize(targetSize, targetSize);
+        refl.userData.forceNextRender = true;
+      }
+    }
+  }
+}
+
 function configurePlanarReflectors(archRoot) {
   floorReflectorMeshes.length = 0;
   if (!archRoot) return;
+  const initSize = qualityPreset.reflectionSize || 512;
   archRoot.traverse((obj) => {
     if (!obj || !obj.isReflector) return;
     floorReflectorMeshes.push(obj);
 
-    // Ensure crisp 512x512 planar reflection target without bloating VRAM
-    if (typeof obj.getRenderTarget === 'function') {
+    // Match planar reflection RT size to detected device tier (512px Ultra/High, 384px Balanced)
+    if (initSize > 0 && typeof obj.getRenderTarget === 'function') {
       const rt = obj.getRenderTarget();
-      if (rt && (rt.width !== 512 || rt.height !== 512)) {
-        rt.setSize(512, 512);
+      if (rt && (rt.width !== initSize || rt.height !== initSize)) {
+        rt.setSize(initSize, initSize);
       }
     }
 
@@ -761,7 +810,7 @@ renderer.domElement.addEventListener(
       scene.environment = createAtriumPMREM(renderer);
       if (composer) {
         disposeUltraComposer();
-        if (qualityPreset.useComposer) ensureUltraComposer();
+        if (qualityPreset.useComposer) ensureUltraComposerAsync();
       }
       if (weatherReady) applyWeatherPreset(weatherIdx);
       if (architecture && player) {
@@ -780,7 +829,7 @@ renderer.domElement.addEventListener(
   false
 );
 
-// Wait for capped 280ms font window (already overlapped with WebGL2 + PMREM init!)
+// Wait for capped 160ms font window (already overlapped with WebGL2 + PMREM init!)
 await fontPromise;
 bootStages.rendererMs = Math.round(performance.now() - bootStartMs);
 
@@ -871,20 +920,20 @@ const WEATHER_PRESETS = [
     name: 'PJ Sunny Day',
     zenith: '#134b96',
     horizon: '#8cc7ed',
-    sunCol: '#ffefd6',
+    sunCol: '#fff0d8',
     sunPos: [110, 145, -72],
-    sunIntensity: 2.35,
-    hemiIntensity: 0.28,
-    hemiGround: '#6c563f',
+    sunIntensity: 2.42,
+    hemiIntensity: 0.36,
+    hemiGround: '#a0886d',
     godRay: 0.36,
     cloudCover: 0.40,
     rain: 0.0,
     stars: 0.0,
-    fogHex: '#c8d9ec',
-    fogDensity: 0.00018,
-    aaaFogDensity: 0.00055,
+    fogHex: '#c8dced',
+    fogDensity: 0.00016,
+    aaaFogDensity: 0.00050,
     sunWarmth: 1.08,
-    exposure: 0.88
+    exposure: 0.92
   },
   {
     name: 'PJ Golden Sunset',
@@ -913,6 +962,7 @@ const WEATHER_PRESETS = [
     sunPos: [-60, 80, 40],
     sunIntensity: 0.42,
     hemiIntensity: 0.16,
+    hemiGround: '#1a2336',
     godRay: 0.042,
     cloudCover: 0.22,
     rain: 0.0,
@@ -931,6 +981,7 @@ const WEATHER_PRESETS = [
     sunPos: [30, 110, 20],
     sunIntensity: 0.72,
     hemiIntensity: 0.24,
+    hemiGround: '#4a5564',
     godRay: 0.055,
     cloudCover: 0.94,
     rain: 1.0,
@@ -1685,17 +1736,46 @@ function getLiveFps() {
   return liveFps;
 }
 
-function applyQualityPreset(idxOrId, notify = false) {
-  let nextIdx = qualityIdx;
-  if (typeof idxOrId === 'string') {
-    const found = QUALITY_PRESETS.findIndex((p) => p.id === idxOrId.toLowerCase());
-    if (found >= 0) nextIdx = found;
-  } else if (typeof idxOrId === 'number' && !Number.isNaN(idxOrId)) {
-    nextIdx = ((idxOrId % QUALITY_PRESETS.length) + QUALITY_PRESETS.length) % QUALITY_PRESETS.length;
+function updateQualityHudLabels() {
+  const prefix = autoQualityMode ? 'Auto' : 'Quality';
+  const labelQualityEl = document.getElementById('label-quality');
+  if (labelQualityEl) {
+    labelQualityEl.textContent = `${prefix}: ${qualityPreset.label}`;
   }
-  qualityIdx = nextIdx;
-  qualityPreset = QUALITY_PRESETS[qualityIdx];
+  if (bootDevicePillEl) {
+    bootDevicePillEl.textContent = `${autoQualityMode ? 'Auto: ' : ''}${qualityPreset.label}`;
+  }
+}
+
+let fpsGovernor = null;
+
+function applyQualityPreset(idxOrId, notify = false, opts = {}) {
+  const fromGovernor = Boolean(opts.fromGovernor);
+  let requestedAuto = opts.keepAuto === true ? autoQualityMode : false;
+
+  let nextPreset = qualityPreset;
+  if (typeof idxOrId === 'string') {
+    const low = idxOrId.toLowerCase();
+    if (low === 'auto') {
+      requestedAuto = true;
+      nextPreset = getTierById(deviceProfile.recommendedTier);
+    } else {
+      nextPreset = getTierById(low);
+    }
+  } else if (typeof idxOrId === 'number' && !Number.isNaN(idxOrId)) {
+    const safeIdx = ((idxOrId % QUALITY_PRESETS.length) + QUALITY_PRESETS.length) % QUALITY_PRESETS.length;
+    nextPreset = QUALITY_PRESETS[safeIdx];
+  }
+
+  autoQualityMode = requestedAuto;
+  qualityPreset = nextPreset;
+  qualityIdx = Math.max(0, QUALITY_PRESETS.findIndex((p) => p.id === qualityPreset.id));
   qualityMode = qualityPreset.id;
+
+  if (fpsGovernor && !fromGovernor) {
+    fpsGovernor.setEnabled(autoQualityMode);
+    fpsGovernor.syncTier(qualityMode);
+  }
 
   const pr = getTargetPixelRatio(qualityPreset);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) {
@@ -1703,8 +1783,14 @@ function applyQualityPreset(idxOrId, notify = false) {
     renderer.setSize(window.innerWidth, window.innerHeight);
   }
 
+  const targetFar = qualityPreset.cameraFar || 600;
+  if (camera.far !== targetFar) {
+    camera.far = targetFar;
+    camera.updateProjectionMatrix();
+  }
+
   if (qualityPreset.useComposer) {
-    ensureUltraComposer();
+    ensureUltraComposerAsync();
     resizeUltraComposer();
     prevYaw = player.yaw;
     prevPitch = player.pitch;
@@ -1727,20 +1813,36 @@ function applyQualityPreset(idxOrId, notify = false) {
   }
 
   optimizeSceneMaterialsForSmoothFPS(scene);
+  if (qualityPreset.reflections && qualityPreset.reflectionSize > 0) {
+    syncReflectorResolution(qualityPreset.reflectionSize);
+  }
 
   architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
   if (isReflectionsActive()) {
     forceRefreshReflectors();
   }
 
-  const labelQualityEl = document.getElementById('label-quality');
-  if (labelQualityEl) {
-    labelQualityEl.textContent = `Quality: ${qualityPreset.label}`;
+  if (crowd && typeof crowd.setDensityScale === 'function') {
+    crowd.setDensityScale(qualityPreset.crowdDensity);
   }
+
+  updateQualityHudLabels();
   if (notify) {
-    showToast(`Graphics Preset: ${qualityPreset.label}`);
+    showToast(`Graphics: ${autoQualityMode ? 'Auto — ' : ''}${qualityPreset.label}`);
   }
 }
+
+fpsGovernor = createFpsGovernor({
+  recommendedTierId: deviceProfile.recommendedTier,
+  initialTierId: qualityPreset.id,
+  enabled: autoQualityMode,
+  isDeepLink,
+  onTierChange(nextTierId, direction, rollingFps) {
+    applyQualityPreset(nextTierId, false, { keepAuto: true, fromGovernor: true });
+    const verb = direction === 'step-down' ? 'Adapted' : 'Restored';
+    showToast(`Auto-FPS (${rollingFps} FPS): ${verb} to ${qualityPreset.label} for smooth play`);
+  }
+});
 
 document.getElementById('btn-enter-mall').addEventListener('click', () => {
   closeIntroOverlay();
@@ -1757,7 +1859,10 @@ document.getElementById('btn-weather').addEventListener('click', () => {
 });
 
 document.getElementById('btn-quality').addEventListener('click', () => {
-  applyQualityPreset(qualityIdx + 1, true);
+  const curKey = autoQualityMode ? 'auto' : qualityMode;
+  const curPos = QUALITY_CYCLE.indexOf(curKey);
+  const nextKey = QUALITY_CYCLE[(curPos + 1) % QUALITY_CYCLE.length];
+  applyQualityPreset(nextKey, true);
 });
 
 document.getElementById('btn-audio').addEventListener('click', () => {
@@ -1945,11 +2050,16 @@ window.__1UTAMA__ = {
       bootMs,
       fps: getLiveFps(),
       qualityMode,
+      autoQuality: autoQualityMode,
+      pixelRatio: Number(renderer.getPixelRatio().toFixed(2)),
+      crowdDensity: qualityPreset.crowdDensity,
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
-      activeFloor: FLOORS[player.floorIndex] ? FLOORS[player.floorIndex].code : String(player.floorIndex)
+      activeFloor: FLOORS[player.floorIndex] ? FLOORS[player.floorIndex].code : String(player.floorIndex),
+      device: deviceProfile,
+      governor: fpsGovernor ? fpsGovernor.getState() : null
     };
   },
   getBootBreakdown() {
@@ -2341,6 +2451,9 @@ function animate(now) {
     const instFps = 1.0 / rawDt;
     emaFps = emaFps === 0 ? instFps : emaFps * 0.88 + instFps * 0.12;
   }
+  if (fpsGovernor) {
+    fpsGovernor.tick(rawDt, player.modalOpen);
+  }
 
   frames++;
   hudTick++;
@@ -2494,11 +2607,20 @@ function animate(now) {
 function applyUrlCameraDeepLink() {
   const hashRaw = (window.location.hash || '').replace(/^#/, '');
   const params = hashRaw && hashRaw.includes('=') ? new URLSearchParams(hashRaw) : new URLSearchParams(window.location.search);
+  const qParam = (params.get('quality') || '').toLowerCase();
   const ultraParam = params.get('ultra');
-  if (ultraParam === '1' && qualityMode !== 'ultra') {
-    applyQualityPreset('ultra', false);
-  } else if (params.get('perf') === '1' && qualityMode !== 'performance') {
-    applyQualityPreset('performance', false);
+  if (params.get('cinematic') === '1' || params.get('post') === '1' || qParam === 'cinematic') {
+    if (qualityMode !== 'cinematic') applyQualityPreset('cinematic', false);
+  } else if (ultraParam === '1' || qParam === 'ultra') {
+    if (qualityMode !== 'ultra') applyQualityPreset('ultra', false);
+  } else if (params.get('perf') === '1' || qParam === 'lite' || qParam === 'performance' || qParam === 'mobile') {
+    if (qualityMode !== 'lite') applyQualityPreset('lite', false);
+  } else if (qParam === 'balanced' && qualityMode !== 'balanced') {
+    applyQualityPreset('balanced', false);
+  } else if (qParam === 'high' && qualityMode !== 'high') {
+    applyQualityPreset('high', false);
+  } else if (qParam === 'auto' && !autoQualityMode) {
+    applyQualityPreset('auto', false);
   }
   const wParam = params.get('weather');
   const weatherOverride = wParam !== null && !Number.isNaN(Number(wParam)) ? Number(wParam) : null;
@@ -2535,13 +2657,17 @@ function applyUrlCameraDeepLink() {
   }
 }
 
-// Finalize initial quality preset, deep-link framing & render Frame 1 immediately (planar reflections arm on Frame 3!)
-applyQualityPreset(qualityIdx, false);
+// Finalize initial device-adapted preset, deep-link framing & render Frame 1 immediately (reflections arm Frame 3!)
+applyQualityPreset(autoQualityMode ? 'auto' : qualityMode, false);
 applyUrlCameraDeepLink();
+if (qualityPreset.useComposer) {
+  await ensureUltraComposerAsync();
+}
 architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
 attractions.setActiveFloor(player.floorIndex, camera.position, true);
 fidelity.setActiveFloor(player.floorIndex, camera.position, true);
 syncCourtLights(camera.position, true);
+syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
 drawMinimap();
 
 const frame1T0 = performance.now();
@@ -2549,7 +2675,7 @@ renderSceneFrame();
 bootStages.firstFrameMs = Math.round(performance.now() - frame1T0);
 
 bootMs = Math.round(performance.now() - bootStartMs);
-setBootProgress(100, `1 Utama 3D Ready (${(bootMs / 1000).toFixed(2)}s • ${qualityPreset.label})`, true);
+setBootProgress(100, `1 Utama 3D Ready (${(bootMs / 1000).toFixed(2)}s • ${autoQualityMode ? 'Auto: ' : ''}${qualityPreset.label})`, true);
 if (enterBtn) {
   enterBtn.disabled = false;
   enterBtn.textContent = 'ENTER 1 UTAMA (2F RAINBOW BRIDGE)';
@@ -2570,6 +2696,16 @@ const crowdReady = Promise.race([
   .then(async () => {
     await yieldFrame();
     crowd = buildCrowdSystem(scene);
+    if (typeof crowd.setDensityScale === 'function') {
+      crowd.setDensityScale(qualityPreset.crowdDensity);
+    }
+    if (player && typeof player.setNpcPositionsProvider === 'function') {
+      const npcProv = crowd.getActiveNpcPositions || crowd.getNpcPositions;
+      if (typeof npcProv === 'function') {
+        const npcPosScratch = [];
+        player.setNpcPositionsProvider((floorIdx) => npcProv(floorIdx, npcPosScratch));
+      }
+    }
     if (pendingCrowdClearance !== null) {
       crowd.enforceCameraClearance(camera.position, pendingCrowdClearance);
     } else if (photoMode) {

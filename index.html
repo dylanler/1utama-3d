@@ -77,8 +77,11 @@
 
           <div id="boot-progress-wrap" class="boot-progress-wrap" role="status" aria-live="polite">
             <div class="boot-progress-header">
-              <span id="boot-progress-status" class="boot-progress-status">Initializing 1 Utama 3D renderer...</span>
-              <span id="boot-progress-pct" class="boot-progress-pct">5%</span>
+              <span id="boot-progress-status" class="boot-progress-status">Profiling device GPU &amp; initializing 1 Utama 3D...</span>
+              <div class="boot-progress-meta">
+                <span id="boot-device-pill" class="boot-device-pill">Auto-Detecting GPU</span>
+                <span id="boot-progress-pct" class="boot-progress-pct">5%</span>
+              </div>
             </div>
             <div class="boot-progress-track">
               <div id="boot-progress-fill" class="boot-progress-fill" style="width: 5%"></div>
@@ -126,8 +129,8 @@
           <button id="btn-weather" class="hud-chip" title="Cycle Time of Day & Tropical Monsoon (T)">
             <span id="label-weather">PJ Sunny Day</span> <kbd>T</kbd>
           </button>
-          <button id="btn-quality" class="hud-chip" title="Cycle Graphics Preset: High (60 FPS) / Cinematic Ultra / Performance (Q)">
-            <span id="label-quality">Quality: High (60 FPS)</span> <kbd>Q</kbd>
+          <button id="btn-quality" class="hud-chip" title="Cycle Device Graphics Tier: Auto / Ultra / High (60 FPS) / Balanced / Lite / Cinematic Post (Q)">
+            <span id="label-quality">Auto: High (60 FPS)</span> <kbd>Q</kbd>
           </button>
           <button id="btn-audio" class="hud-chip" title="Toggle Spatial Soundscape (V)">
             <span id="label-audio">Audio: On</span> <kbd>V</kbd>

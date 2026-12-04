@@ -1,252 +1,673 @@
 import * as THREE from 'three';
-import { FLOORS } from '../data/mallLayout.js';
-import { createSculptedHumanRig, MATTE_CASUAL_TOP_COLORS, MATTE_CASUAL_BOTTOM_COLORS } from './humanRig.js';
+import {
+  FLOORS,
+  KIOSKS,
+  ESCALATOR_BANKS,
+  ELEVATORS,
+  isAtriumVoid,
+  isWalkableOnFloor
+} from '../data/mallLayout.js';
+import { createSculptedHumanRig, pickMalaysianProfile } from './humanRig.js';
+import * as CollisionSystem from '../systems/collisionSystem.js';
 
+// ============================================================================
+// SOLID-MASS COLLISION BRIDGE TO @physics-engine (src/systems/collisionSystem.js)
+// Calls resolveNpcPosition(floorIdx, x, z, radius) with safe fallback guard!
+// ============================================================================
+let _externalResolveNpc =
+  (CollisionSystem && typeof CollisionSystem.resolveNpcPosition === 'function'
+    ? CollisionSystem.resolveNpcPosition
+    : CollisionSystem?.default && typeof CollisionSystem.default.resolveNpcPosition === 'function'
+      ? CollisionSystem.default.resolveNpcPosition
+      : null);
+
+// ============================================================================
+// BUILT-IN FALLBACK SOLID-MASS OBSTACLE MAP (columns, kiosks, escalators, lifts, voids)
+// Guarantees ZERO NPC phasing even before/without external collisionSystem.js!
+// ============================================================================
+const FALLBACK_OBSTACLES_BY_FLOOR = Array.from({ length: FLOORS.length }, () => ({
+  boxes: [],
+  cyls: []
+}));
+
+function _initFallbackObstacles() {
+  for (let f = 0; f < FLOORS.length; f++) {
+    const bucket = FALLBACK_OBSTACLES_BY_FLOOR[f];
+    bucket.boxes.length = 0;
+    bucket.cyls.length = 0;
+
+    // 1. All island kiosks on this floor (accurate footprint + counter overhang margin)
+    for (const k of KIOSKS) {
+      if (k.floor !== f) continue;
+      let hw = 2.15;
+      let hd = 1.65;
+      if (k.id === 'k-luxe-pop') { hw = 4.6; hd = 4.2; }
+      else if (k.kind === 'sushi-booth') { hw = 3.15; hd = 2.05; }
+      else if (k.kind === 'photobooth') { hw = 2.25; hd = 1.75; }
+      else if (k.id === 'k-samsung' || k.id === 'k-chizu') { hw = 2.35; hd = 1.65; }
+      bucket.boxes.push({ minX: k.x - hw, maxX: k.x + hw, minZ: k.z - hd, maxZ: k.z + hd });
+    }
+
+    // 2. All escalator banks touching this floor (solid side trusses & well openings)
+    for (const e of ESCALATOR_BANKS) {
+      if (e.lowerFloor !== f && e.upperFloor !== f) continue;
+      const x0 = Math.min(e.xStart, e.xEnd) - 0.55;
+      const x1 = Math.max(e.xStart, e.xEnd) + 0.55;
+      const hz = (e.width || 1.5) * 0.5 + 0.35;
+      bucket.boxes.push({ minX: x0, maxX: x1, minZ: e.z - hz, maxZ: e.z + hz });
+    }
+
+    // 3. All 5 panoramic/core elevator shafts
+    for (const el of ELEVATORS) {
+      if (f < el.minFloor || f > el.maxFloor) continue;
+      const hw = (el.cabWidth || 2.8) * 0.5 + 0.35;
+      const hd = (el.cabDepth || 2.8) * 0.5 + 0.35;
+      bucket.boxes.push({ minX: el.x - hw, maxX: el.x + hw, minZ: el.z - hd, maxZ: el.z + hd });
+    }
+
+    // 4. Key structural columns (Promenade, Old Wing / Centre Court, LUXE G, The Oval)
+    if (f <= 4) {
+      for (const cx of [-21.2, -7.2, 6.8]) {
+        bucket.cyls.push({ x: cx, z: -4.1, r: 0.78 });
+        bucket.cyls.push({ x: cx, z: 4.1, r: 0.78 });
+      }
+      for (const cx of [-114, -98, -82, -66, -49]) {
+        bucket.cyls.push({ x: cx, z: -11.3, r: 0.78 });
+        bucket.cyls.push({ x: cx, z: 11.3, r: 0.78 });
+      }
+    }
+    if (f <= 5) {
+      for (const cx of [70, 86, 102]) {
+        bucket.cyls.push({ x: cx, z: -11.5, r: 0.75 });
+        bucket.cyls.push({ x: cx, z: 11.5, r: 0.75 });
+      }
+      // The Oval perimeter structural ring columns (center x=138, z=0)
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        bucket.cyls.push({
+          x: 138 + Math.cos(ang) * 19.6,
+          z: Math.sin(ang) * 13.8,
+          r: 0.85
+        });
+      }
+    }
+
+    // 5. Key concourse attractions & plinths
+    if (f === 0) {
+      // LG Oval Ferrari 458 turntable & stanchion ring
+      bucket.cyls.push({ x: 138, z: 0, r: 7.4 });
+      // LG Old Wing Festive Pavilion stage & flanking bazaar stalls
+      bucket.boxes.push({ minX: -78.5, maxX: -69.5, minZ: -5.2, maxZ: 5.2 });
+      bucket.boxes.push({ minX: -90.5, maxX: -84.5, minZ: -10.5, maxZ: -5.0 });
+      bucket.boxes.push({ minX: -88.5, maxX: -82.5, minZ: 5.4, maxZ: 10.8 });
+    }
+  }
+}
+_initFallbackObstacles();
+
+function _resolveFallbackNpcPosition(floorIdx, x, z, radius = 0.36) {
+  const bucket = FALLBACK_OBSTACLES_BY_FLOOR[floorIdx];
+  let rx = x;
+  let rz = z;
+  if (!bucket) return { x: rx, z: rz };
+
+  for (let iter = 0; iter < 3; iter++) {
+    // Circle vs AABB pushout
+    for (let i = 0; i < bucket.boxes.length; i++) {
+      const b = bucket.boxes[i];
+      const cx = Math.max(b.minX, Math.min(rx, b.maxX));
+      const cz = Math.max(b.minZ, Math.min(rz, b.maxZ));
+      const dx = rx - cx;
+      const dz = rz - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < radius * radius) {
+        if (d2 > 1e-6) {
+          const d = Math.sqrt(d2);
+          const push = radius - d;
+          rx += (dx / d) * push;
+          rz += (dz / d) * push;
+        } else {
+          // Inside AABB: push toward nearest edge
+          const dLeft = Math.abs(rx - b.minX);
+          const dRight = Math.abs(b.maxX - rx);
+          const dTop = Math.abs(rz - b.minZ);
+          const dBot = Math.abs(b.maxZ - rz);
+          const m = Math.min(dLeft, dRight, dTop, dBot);
+          if (m === dLeft) rx = b.minX - radius;
+          else if (m === dRight) rx = b.maxX + radius;
+          else if (m === dTop) rz = b.minZ - radius;
+          else rz = b.maxZ + radius;
+        }
+      }
+    }
+    // Circle vs Cylinder pushout
+    for (let i = 0; i < bucket.cyls.length; i++) {
+      const c = bucket.cyls[i];
+      const dx = rx - c.x;
+      const dz = rz - c.z;
+      const minD = c.r + radius;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD) {
+        const d = Math.sqrt(d2) || 0.001;
+        const push = minD - d;
+        rx += (dx / d) * push;
+        rz += (dz / d) * push;
+      }
+    }
+  }
+
+  // Keep strictly walkable and out of atrium voids (gentle revert check if pushed into void)
+  if (isAtriumVoid(floorIdx, rx, rz) || !isWalkableOnFloor(floorIdx, rx, rz)) {
+    if (!isAtriumVoid(floorIdx, x, z) && isWalkableOnFloor(floorIdx, x, z)) {
+      return { x, z };
+    }
+  }
+  return { x: rx, z: rz };
+}
+
+function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
+  if (_externalResolveNpc) {
+    try {
+      const res = _externalResolveNpc(floorIdx, x, z, radius);
+      if (res) {
+        const nx = Array.isArray(res) ? res[0] : res.x;
+        const nz = Array.isArray(res) ? res[1] : res.z;
+        if (Number.isFinite(nx) && Number.isFinite(nz)) {
+          return { x: nx, z: nz };
+        }
+      }
+    } catch {
+      // Fall through to safe built-in resolver
+    }
+  }
+  return _resolveFallbackNpcPosition(floorIdx, x, z, radius);
+}
+
+// ============================================================================
+// OBSTACLE-CLEAN CONCOURSE PATROL ROUTES ACROSS ALL 7 LEVELS (LG..UR)
+// Carefully routed clear of escalators, kiosks, structural columns, and voids!
+// ============================================================================
 const PATROL_ROUTES = [
-  // LG: 1UE E-Street, Old Wing, Promenade, Rainforest, Highstreet, Oval
-  { floor: 0, x1: -168, z1: -7.0, x2: -136, z2: -7.0, count: 6 },
-  { floor: 0, x1: -166, z1: 7.5, x2: -136, z2: 7.5, count: 5 },
-  { floor: 0, x1: -119, z1: -15.5, x2: -46, z2: -15.5, count: 12 },
-  { floor: 0, x1: -118, z1: 15.8, x2: -46, z2: 15.8, count: 12 },
-  { floor: 0, x1: -24, z1: 1.5, x2: 10, z2: 1.5, count: 5 },
-  { floor: 0, x1: 62, z1: -11.5, x2: 112, z2: -11.5, count: 8 },
-  { floor: 0, x1: 62, z1: 9.5, x2: 112, z2: 9.5, count: 8 },
-  { floor: 0, x1: 118, z1: -14.8, x2: 158, z2: -14.8, count: 8 },
-  { floor: 0, x1: 118, z1: 14.8, x2: 158, z2: 14.8, count: 7 },
+  // LG: 1UE E-Street, Old Wing, Promenade (clear of central escalators z=±1.35!), Rainforest, Highstreet, Oval
+  { floor: 0, x1: -168, z1: -7.2, x2: -136, z2: -7.2, count: 6 },
+  { floor: 0, x1: -166, z1: 7.8, x2: -136, z2: 7.8, count: 5 },
+  { floor: 0, x1: -119, z1: -16.8, x2: -48, z2: -16.8, count: 10 },
+  { floor: 0, x1: -118, z1: 16.8, x2: -48, z2: 16.8, count: 10 },
+  { floor: 0, x1: -24, z1: -6.8, x2: 10, z2: -6.8, count: 4 },
+  { floor: 0, x1: -24, z1: 6.8, x2: 10, z2: 6.8, count: 4 },
+  { floor: 0, x1: 64, z1: -14.8, x2: 101, z2: -14.8, count: 7 },
+  { floor: 0, x1: 64, z1: 14.2, x2: 101, z2: 14.2, count: 7 },
+  { floor: 0, x1: 118, z1: -14.2, x2: 130, z2: -14.2, count: 4 },
+  { floor: 0, x1: 118, z1: 15.8, x2: 156, z2: 15.8, count: 7 },
 
-  // G: 1UE MRT Link, Old Wing, Promenade, Rainforest G-Bridge, GF Luxe, Oval (keep clear of G-10 Oval lifts camera at 122.0, -15.2!)
-  { floor: 1, x1: -175, z1: 4.5, x2: -134, z2: 4.5, count: 7 },
-  { floor: 1, x1: -175, z1: -1.5, x2: -136, z2: -1.5, count: 6 },
-  { floor: 1, x1: -118, z1: -16.2, x2: -44, z2: -16.2, count: 11 },
-  { floor: 1, x1: -118, z1: 16.2, x2: -44, z2: 16.2, count: 11 },
-  { floor: 1, x1: -24, z1: -1.8, x2: 10, z2: -1.8, count: 6 },
+  // G: 1UE MRT Link & Mixue, Old Wing, Promenade, Rainforest G-Bridge, GF Luxe, Oval
+  { floor: 1, x1: -175, z1: 1.8, x2: -150, z2: 1.8, count: 6 },
+  { floor: 1, x1: -175, z1: -5.2, x2: -150, z2: -5.2, count: 6 },
+  { floor: 1, x1: -118, z1: -17.4, x2: -48, z2: -17.4, count: 10 },
+  { floor: 1, x1: -118, z1: 17.6, x2: -48, z2: 17.6, count: 10 },
+  { floor: 1, x1: -24, z1: -6.8, x2: 10, z2: -6.8, count: 5 },
+  { floor: 1, x1: -24, z1: 6.8, x2: 10, z2: 6.8, count: 4 },
   { floor: 1, x1: 23.0, z1: -0.6, x2: 43.0, z2: -0.6, count: 3 },
   { floor: 1, x1: 36.8, z1: -10.5, x2: 36.8, z2: 10.5, count: 2 },
-  { floor: 1, x1: 62, z1: -15.5, x2: 115, z2: -15.5, count: 9 },
-  { floor: 1, x1: 134, z1: -16.8, x2: 156, z2: -16.8, count: 4 },
-  { floor: 1, x1: 62, z1: 15.5, x2: 156, z2: 15.5, count: 14 },
+  { floor: 1, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 8 },
+  { floor: 1, x1: 145, z1: -16.8, x2: 157, z2: -16.8, count: 3 },
+  { floor: 1, x1: 70, z1: 15.2, x2: 155, z2: 15.2, count: 12 },
 
-  // 1F: District K, Old Wing, Promenade, Rainforest, Highstreet, Oval (stop cleanly clear of 1UE escalators x=-146..-135.5!)
-  { floor: 2, x1: -164, z1: -6.5, x2: -148.5, z2: -6.5, count: 5 },
-  { floor: 2, x1: -162, z1: 6.5, x2: -148.5, z2: 6.5, count: 4 },
-  { floor: 2, x1: -118, z1: -16.2, x2: -44, z2: -16.2, count: 8 },
-  { floor: 2, x1: -118, z1: 16.2, x2: -44, z2: 16.2, count: 8 },
-  { floor: 2, x1: -24, z1: 3.2, x2: 10, z2: 3.2, count: 5 },
-  { floor: 2, x1: 22, z1: -16.2, x2: 154, z2: -16.2, count: 9 },
-  { floor: 2, x1: 22, z1: 16.2, x2: 154, z2: 16.2, count: 9 },
+  // 1F: District K / Rollerwa, Old Wing (clear of Boost Juice at -58.5,-15.5!), Promenade, Highstreet, Oval
+  { floor: 2, x1: -164, z1: -3.8, x2: -152, z2: -3.8, count: 4 },
+  { floor: 2, x1: -162, z1: 7.2, x2: -148.5, z2: 7.2, count: 4 },
+  { floor: 2, x1: -118, z1: -18.2, x2: -64, z2: -18.2, count: 7 },
+  { floor: 2, x1: -118, z1: 16.8, x2: -48, z2: 16.8, count: 8 },
+  { floor: 2, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
+  { floor: 2, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 6 },
+  { floor: 2, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
+  { floor: 2, x1: 70, z1: 15.4, x2: 154, z2: 15.4, count: 9 },
 
-  // 2F: WINDLAB/NextGen, Old Wing, Promenade, 2F Rainbow Bridge (>= 2.6m separated segments!), Highstreet, Pop Mart Oval
-  { floor: 3, x1: -166, z1: 4.5, x2: -135, z2: 4.5, count: 6 },
-  { floor: 3, x1: -118, z1: -16.2, x2: -44, z2: -16.2, count: 8 },
-  { floor: 3, x1: -118, z1: 16.2, x2: -44, z2: 16.2, count: 8 },
-  { floor: 3, x1: -24, z1: -2.2, x2: 10, z2: -2.2, count: 4 },
+  // 2F: WINDLAB/NextGen, Old Wing (clear of llaollao -52.5,-14.8!), Promenade, 2F Rainbow Bridge, Highstreet, Oval
+  { floor: 3, x1: -166, z1: 5.4, x2: -148, z2: 5.4, count: 5 },
+  { floor: 3, x1: -118, z1: -17.6, x2: -58, z2: -17.6, count: 7 },
+  { floor: 3, x1: -118, z1: 16.8, x2: -48, z2: 16.8, count: 8 },
+  { floor: 3, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
   { floor: 3, x1: 37.55, z1: -7.2, x2: 37.55, z2: -2.4, count: 1 },
   { floor: 3, x1: 38.75, z1: 0.4, x2: 38.75, z2: 5.4, count: 1 },
   { floor: 3, x1: 37.65, z1: 8.1, x2: 37.65, z2: 12.0, count: 1 },
-  { floor: 3, x1: 60, z1: -15.5, x2: 156, z2: -15.5, count: 9 },
-  { floor: 3, x1: 60, z1: 15.5, x2: 156, z2: 15.5, count: 9 },
+  { floor: 3, x1: 70, z1: -15.4, x2: 101, z2: -15.4, count: 6 },
+  { floor: 3, x1: 145, z1: -16.4, x2: 156, z2: -16.4, count: 3 },
+  { floor: 3, x1: 70, z1: 15.4, x2: 154, z2: 15.4, count: 9 },
 
-  // 3F: NextGen T601, TGV IMAX, Celebrity Fitness, Ledge Art Gallery, XZQT (strictly |z| >= 15.2 or x >= 58.5, clear of Rainforest void & escalators!)
-  { floor: 4, x1: -166, z1: 4.5, x2: -136, z2: 4.5, count: 6 },
-  { floor: 4, x1: -118, z1: -16.2, x2: -46, z2: -16.2, count: 8 },
-  { floor: 4, x1: -116, z1: 15.8, x2: -48, z2: 15.8, count: 6 },
+  // 3F: NextGen T601, TGV IMAX (clear of TGV Banpresto kiosk at -87,-15.2!), Celebrity Fitness, Ledge, XZQT
+  { floor: 4, x1: -166, z1: 5.4, x2: -148, z2: 5.4, count: 5 },
+  { floor: 4, x1: -118, z1: -18.2, x2: -92, z2: -18.2, count: 4 },
+  { floor: 4, x1: -80, z1: -17.4, x2: -48, z2: -17.4, count: 5 },
+  { floor: 4, x1: -116, z1: 16.4, x2: -48, z2: 16.4, count: 6 },
   { floor: 4, x1: -24, z1: 0.0, x2: 10, z2: 0.0, count: 5 },
-  { floor: 4, x1: 20, z1: -18.2, x2: 55, z2: -18.2, count: 3 },
+  { floor: 4, x1: 22, z1: -18.4, x2: 54, z2: -18.4, count: 3 },
   { floor: 4, x1: 70, z1: -16.2, x2: 101, z2: -16.2, count: 3 },
   { floor: 4, x1: 117, z1: -16.2, x2: 156, z2: -16.2, count: 3 },
   { floor: 4, x1: 70, z1: 16.0, x2: 101, z2: 16.0, count: 3 },
   { floor: 4, x1: 117, z1: 16.0, x2: 156, z2: 16.0, count: 4 },
 
-  // 4F–5F Entertainment Zone: Strictly inside solid concourse walkways (|z| >= 15.5, clear of Rainforest void/skylight rim & escalators!)
+  // 4F–5F Entertainment Zone: Strictly inside solid concourse walkways (clear of escalators & voids!)
   { floor: 5, x1: 22, z1: -18.0, x2: 101, z2: -18.0, count: 6 },
   { floor: 5, x1: 118, z1: -16.2, x2: 156, z2: -16.2, count: 4 },
   { floor: 5, x1: 24, z1: 16.8, x2: 101, z2: 16.8, count: 6 },
   { floor: 5, x1: 118, z1: 16.2, x2: 156, z2: 16.2, count: 4 },
 
-  // UR Upper Roof: Strictly on Secret Garden pergola (z=-16.8) & Oval Promenades (clear of elliptical Rainforest rim & conservatory!)
+  // UR Upper Roof: Secret Garden pergola & Oval Promenades
   { floor: 6, x1: 23, z1: -16.8, x2: 43, z2: -16.8, count: 3 },
   { floor: 6, x1: 26, z1: 16.8, x2: 48, z2: 16.8, count: 2 },
   { floor: 6, x1: 120, z1: 16.2, x2: 156, z2: 16.2, count: 4 }
 ];
 
-// Grounded Ambient Visitor Clusters admiring flagship attractions & browsing kiosks!
+// Grounded Ambient Visitor Clusters admiring flagship attractions & browsing kiosks (with Malaysian social duos!)
 const AMBIENT_VISITORS = [
-  // LG-01 FlowRider spectators watching surfer
-  { floor: 0, x: -168.5, z: -3.2, rotY: -1.4 },
-  { floor: 0, x: -168.8, z: 2.8, rotY: -1.7 },
-  { floor: 0, x: -167.2, z: 0.4, rotY: -1.55 },
-  // LG-04 Old Wing Festive Pavilion visitors (strictly clear of bazaar booths at [-87.5,-7.8] & [-85.5,8.2]!)
-  { floor: 0, x: -81.2, z: -2.8, rotY: 1.2 },
-  { floor: 0, x: -80.4, z: 3.4, rotY: 2.0 },
-  { floor: 0, x: -65.0, z: -3.5, rotY: -1.2 },
-  { floor: 0, x: -66.2, z: 4.4, rotY: -2.1 },
+  // LG-01 FlowRider spectators watching surfer (friend trio!)
+  { floor: 0, x: -168.5, z: -3.2, rotY: -1.4, prefCulture: 'pj_smart_casual' },
+  { floor: 0, x: -168.8, z: -2.1, rotY: -1.55, prefCulture: 'tudung_modest' },
+  { floor: 0, x: -168.8, z: 2.8, rotY: -1.7, prefCulture: 'malay_batik_kurta' },
+  // LG-04 Old Wing Festive Pavilion visitors (Malay & Indian festive admirers!)
+  { floor: 0, x: -81.2, z: -2.8, rotY: 1.2, prefCulture: 'tudung_modest' },
+  { floor: 0, x: -81.0, z: -1.7, rotY: 1.45, prefCulture: 'malay_batik_kurta' },
+  { floor: 0, x: -80.4, z: 3.4, rotY: 2.0, prefCulture: 'indian_festive' },
+  { floor: 0, x: -65.0, z: -3.5, rotY: -1.2, prefCulture: 'tudung_modest' },
+  { floor: 0, x: -66.2, z: 4.4, rotY: -2.1, prefCulture: 'pj_smart_casual' },
   // LG-09 Highstreet Garrett & Auntie Anne's customers
-  { floor: 0, x: 81.5, z: -13.2, rotY: 0 },
-  { floor: 0, x: 95.5, z: -14.2, rotY: 0 },
-  // LG-10 Oval Ferrari 458 roadshow admirers (strictly outside r=7.2m velvet stanchion rope — ZERO stanchion clipping!)
-  { floor: 0, x: 131.5, z: -8.6, rotY: 0.45 },
-  { floor: 0, x: 132.2, z: 8.4, rotY: 2.35 },
-  { floor: 0, x: 146.5, z: -6.8, rotY: -0.95 },
-  { floor: 0, x: 146.2, z: 7.2, rotY: -2.25 },
+  { floor: 0, x: 81.5, z: -13.6, rotY: 0, prefCulture: 'tudung_modest' },
+  { floor: 0, x: 95.5, z: -14.5, rotY: 0, prefCulture: 'office_bandar_utama' },
+  // LG-10 Oval Ferrari 458 roadshow admirers (strictly outside r=7.4m stanchion ring!)
+  { floor: 0, x: 130.8, z: -8.6, rotY: 0.45, prefCulture: 'malay_batik_kurta' },
+  { floor: 0, x: 132.2, z: 8.6, rotY: 2.35, prefCulture: 'pj_smart_casual' },
+  { floor: 0, x: 146.8, z: -6.8, rotY: -0.95, prefCulture: 'office_bandar_utama' },
+  { floor: 0, x: 146.5, z: 7.4, rotY: -2.25, prefCulture: 'indian_festive' },
   // G-10 GF Oval luxury shoppers browsing Parkson, DeGem & Panoramic Lift Lobby!
-  { floor: 1, x: 165.8, z: -5.5, rotY: -1.45 },
-  { floor: 1, x: 166.2, z: 5.8, rotY: -1.65 },
-  { floor: 1, x: 164.0, z: -0.6, rotY: -1.55 },
-  { floor: 1, x: 152.0, z: 16.5, rotY: 2.8 },
-  { floor: 1, x: 140.5, z: 17.2, rotY: -0.4 },
-  // G-03 Nadeje & Uniqlo shoppers + G-08/G-09 GF Luxe Dior/Chanel/Coach shoppers!
-  { floor: 1, x: -110.2, z: -1.6, rotY: Math.PI },
-  { floor: 1, x: 43.0, z: -18.2, rotY: 2.8 },
-  { floor: 1, x: 50.5, z: -17.5, rotY: -2.4 },
-  { floor: 1, x: 56.0, z: -19.0, rotY: Math.PI },
-  { floor: 1, x: 76.5, z: -10.5, rotY: 0.6 },
-  { floor: 1, x: 79.8, z: 9.8, rotY: 2.5 },
-  { floor: 1, x: 89.2, z: -9.5, rotY: -0.9 },
-  { floor: 1, x: 92.5, z: 9.2, rotY: -2.3 },
-  { floor: 1, x: 83.2, z: -15.5, rotY: 0.2 },
-  { floor: 1, x: 86.4, z: 15.2, rotY: 3.0 },
-  // 1F-06 Promenade CU / Baskin-Robbins / Wong Kok shoppers (clear of kiosk counters!)
-  { floor: 2, x: -20.5, z: -6.2, rotY: 1.4 },
-  { floor: 2, x: -4.2, z: -5.8, rotY: -1.8 },
-  // 2F-05 Concierge visitor cleanly in front of counter (zero counter overlap!)
-  { floor: 3, x: -48.8, z: 14.5, rotY: Math.PI / 2 },
+  { floor: 1, x: 165.8, z: -5.5, rotY: -1.45, prefCulture: 'tudung_modest' },
+  { floor: 1, x: 166.2, z: 5.8, rotY: -1.65, prefCulture: 'malay_batik_kurta' },
+  { floor: 1, x: 164.0, z: -0.6, rotY: -1.55, prefCulture: 'indian_festive' },
+  { floor: 1, x: 152.0, z: 16.5, rotY: 2.8, prefCulture: 'tudung_modest' },
+  { floor: 1, x: 140.5, z: 17.2, rotY: -0.4, prefCulture: 'pj_smart_casual' },
+  // G-03 Old Wing & G-08/G-09 GF Luxe Dior/Chanel/Coach shoppers (with couples!)
+  { floor: 1, x: -110.2, z: -1.6, rotY: Math.PI, prefCulture: 'tudung_modest' },
+  { floor: 1, x: 43.0, z: -18.2, rotY: 2.8, prefCulture: 'office_bandar_utama' },
+  { floor: 1, x: 50.5, z: -17.5, rotY: -2.4, prefCulture: 'pj_smart_casual' },
+  { floor: 1, x: 56.0, z: -19.0, rotY: Math.PI, prefCulture: 'indian_festive' },
+  { floor: 1, x: 76.5, z: -10.5, rotY: 0.6, prefCulture: 'tudung_modest' },
+  { floor: 1, x: 79.8, z: 9.8, rotY: 2.5, prefCulture: 'malay_batik_kurta' },
+  { floor: 1, x: 89.2, z: -9.5, rotY: -0.9, prefCulture: 'pj_smart_casual' },
+  { floor: 1, x: 92.5, z: 9.2, rotY: -2.3, prefCulture: 'tudung_modest' },
+  { floor: 1, x: 83.2, z: -15.5, rotY: 0.2, prefCulture: 'office_bandar_utama' },
+  { floor: 1, x: 86.4, z: 15.2, rotY: 3.0, prefCulture: 'indian_festive' },
+  // 1F-06 Promenade CU / Baskin-Robbins / Wong Kok shoppers (clear of kiosks & columns!)
+  { floor: 2, x: -20.5, z: -6.8, rotY: 1.4, prefCulture: 'tudung_modest' },
+  { floor: 2, x: -4.2, z: -6.2, rotY: -1.8, prefCulture: 'pj_smart_casual' },
+  // 2F-05 Concierge visitor cleanly in front of counter
+  { floor: 3, x: -48.8, z: 14.5, rotY: Math.PI / 2, prefCulture: 'office_bandar_utama' },
   // 3F-01 NextGen VR spectators
-  { floor: 4, x: -164.5, z: -5.5, rotY: -1.1 },
-  { floor: 4, x: -165.0, z: 2.2, rotY: -2.0 },
-  // LG-05 Old Wing AEON Supermarket & Bungkus Kaw Kaw shoppers (eliminates ghost-town!)
-  { floor: 0, x: -40.2, z: 15.2, rotY: Math.PI },
-  { floor: 0, x: -38.5, z: 18.2, rotY: 0.4 },
-  { floor: 0, x: -44.0, z: 19.2, rotY: 1.3 },
-  { floor: 0, x: -33.5, z: 17.0, rotY: -1.6 },
-  // G-07 Ground Floor Rainforest Koi Pond wooden boardwalk visitors admiring Koi & 4-story cliff waterfall (Photo 3!)
-  { floor: 1, x: 30.8, z: -0.6, rotY: 0.95, yOff: 0.06 },
-  { floor: 1, x: 34.4, z: 1.2, rotY: 1.35, yOff: 0.06 },
-  // LG-08 Rainforest Arapaima Aquarium admirers on solid LG Rainforest concourse
-  { floor: 0, x: 51.0, z: -8.5, rotY: -2.4 },
-  { floor: 0, x: 46.8, z: -9.6, rotY: Math.PI },
-  // 1F-01 Rollerwa outside spectators (offset clear of ROLLERWA SKATE RENTAL sign!)
-  { floor: 2, x: -164.8, z: -2.2, rotY: -1.6 },
-  { floor: 2, x: -165.0, z: 4.5, rotY: -1.5 },
+  { floor: 4, x: -164.5, z: -5.5, rotY: -1.1, prefCulture: 'pj_smart_casual' },
+  { floor: 4, x: -165.0, z: 2.2, rotY: -2.0, prefCulture: 'tudung_modest' },
+  // LG-05 Old Wing AEON Supermarket & Bungkus Kaw Kaw shoppers
+  { floor: 0, x: -40.2, z: 15.2, rotY: Math.PI, prefCulture: 'tudung_modest' },
+  { floor: 0, x: -38.5, z: 18.2, rotY: 0.4, prefCulture: 'malay_batik_kurta' },
+  { floor: 0, x: -44.0, z: 19.2, rotY: 1.3, prefCulture: 'indian_festive' },
+  { floor: 0, x: -33.5, z: 17.0, rotY: -1.6, prefCulture: 'pj_smart_casual' },
+  // G-07 Ground Floor Rainforest Koi Pond wooden boardwalk visitors (couple admiring Koi & waterfall!)
+  { floor: 1, x: 30.8, z: -0.6, rotY: 0.95, yOff: 0.06, prefCulture: 'tudung_modest' },
+  { floor: 1, x: 34.4, z: 1.2, rotY: 1.35, yOff: 0.06, prefCulture: 'malay_batik_kurta' },
+  // LG-08 Rainforest Arapaima Aquarium admirers
+  { floor: 0, x: 51.0, z: -8.5, rotY: -2.4, prefCulture: 'pj_smart_casual' },
+  { floor: 0, x: 46.8, z: -9.6, rotY: Math.PI, prefCulture: 'tudung_modest' },
+  // 1F-01 Rollerwa outside spectators
+  { floor: 2, x: -164.8, z: -2.2, rotY: -1.6, prefCulture: 'pj_smart_casual' },
+  { floor: 2, x: -165.0, z: 4.5, rotY: -1.5, prefCulture: 'tudung_modest' },
   // 2F-10 Pop Mart & TOP TOY Oval shoppers
-  { floor: 3, x: 147.5, z: -18.5, rotY: Math.PI },
-  { floor: 3, x: 156.5, z: -18.2, rotY: -2.6 },
-  { floor: 3, x: 162.5, z: -17.5, rotY: Math.PI },
+  { floor: 3, x: 147.5, z: -18.5, rotY: Math.PI, prefCulture: 'tudung_modest' },
+  { floor: 3, x: 156.5, z: -18.2, rotY: -2.6, prefCulture: 'pj_smart_casual' },
+  { floor: 3, x: 162.5, z: -17.5, rotY: Math.PI, prefCulture: 'indian_festive' },
   // 4F-02 GSC Cinemas moviegoers at velvet ropes & e-kiosks
-  { floor: 5, x: 48.5, z: -18.5, rotY: Math.PI },
-  { floor: 5, x: 51.5, z: -18.2, rotY: -2.7 },
-  { floor: 5, x: 57.5, z: -18.5, rotY: Math.PI },
-  // 4F-06 Diva Karaoke guests (aligned to Diva Arch at x = 123.5!)
-  { floor: 5, x: 121.0, z: 18.2, rotY: 0.35 },
-  { floor: 5, x: 126.0, z: 18.0, rotY: -0.35 },
+  { floor: 5, x: 48.5, z: -18.5, rotY: Math.PI, prefCulture: 'tudung_modest' },
+  { floor: 5, x: 51.5, z: -18.2, rotY: -2.7, prefCulture: 'pj_smart_casual' },
+  { floor: 5, x: 57.5, z: -18.5, rotY: Math.PI, prefCulture: 'malay_batik_kurta' },
+  // 4F-06 Diva Karaoke guests
+  { floor: 5, x: 121.0, z: 18.2, rotY: 0.35, prefCulture: 'pj_smart_casual' },
+  { floor: 5, x: 126.0, z: 18.0, rotY: -0.35, prefCulture: 'office_bandar_utama' },
   // 4F-08 Cellini Oval strollers
-  { floor: 5, x: 135.5, z: -18.2, rotY: 1.2 },
-  { floor: 5, x: 148.5, z: -17.5, rotY: -1.3 }
+  { floor: 5, x: 135.5, z: -18.2, rotY: 1.2, prefCulture: 'indian_festive' },
+  { floor: 5, x: 148.5, z: -17.5, rotY: -1.3, prefCulture: 'tudung_modest' }
 ];
 
-const SHIRT_COLORS = [
-  '#f8fafc', '#1e293b', '#e11d48', '#0284c7', '#059669',
-  '#d97706', '#7c3aed', '#f472b6', '#0d9488', '#eab308', '#334155', '#991b1b'
-];
-const PANTS_COLORS = ['#0f172a', '#334155', '#1e3a8a', '#cbd5e1', '#27272a', '#44403c'];
-const SKIN_TONES = ['#f5d0b5', '#e2a982', '#c6865c', '#8d5524'];
-const BAG_COLORS = ['#dc2626', '#111827', '#15803d', '#eab308', '#ec4899', '#f8fafc'];
+// Helper: pick a profile matching a desired culture/gender for authentic Malaysian pairs & clusters!
+function pickMatchingProfile(seed, desiredCulture = null, forcedGender = null) {
+  if (!desiredCulture) return pickMalaysianProfile(seed, forcedGender);
+  for (let attempt = 0; attempt < 36; attempt++) {
+    const p = pickMalaysianProfile(seed + attempt * 17, forcedGender);
+    if (p.culture === desiredCulture) return p;
+  }
+  return pickMalaysianProfile(seed, forcedGender);
+}
+
+// Helper: shortest angular delta in [-PI, PI] for smooth turning
+function lerpAngle(current, target, alpha) {
+  let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * Math.min(1, alpha);
+}
 
 export function buildCrowdSystem(scene) {
   const root = new THREE.Group();
   root.name = 'MallShoppers';
   scene.add(root);
 
-  const floorModelIdx = {};
-  const floorColorIdx = {};
-  function nextNpcVisuals(floor) {
-    const m = floorModelIdx[floor] ?? (floor % 3);
-    floorModelIdx[floor] = m + 1;
-    const c = floorColorIdx[floor] ?? floor;
-    floorColorIdx[floor] = c + 1;
-    const shirtHex = MATTE_CASUAL_TOP_COLORS[c % MATTE_CASUAL_TOP_COLORS.length];
-    let pantsHex = MATTE_CASUAL_BOTTOM_COLORS[(c * 2 + 1) % MATTE_CASUAL_BOTTOM_COLORS.length];
-    if (pantsHex === shirtHex) {
-      pantsHex = MATTE_CASUAL_BOTTOM_COLORS[(c * 2 + 2) % MATTE_CASUAL_BOTTOM_COLORS.length];
-    }
-    return { modelIdx: m % 3, shirtHex, pantsHex };
-  }
-
-  function createShopperMesh(seed, floor, allowBag = true) {
-    const { modelIdx, shirtHex, pantsHex } = nextNpcVisuals(floor);
-    return createSculptedHumanRig(seed, { allowBag, modelIdx, shirtHex, pantsHex });
-  }
-
   const shoppers = [];
   const ambientMeshes = [];
-  let idx = 0;
+  const shoppersByFloor = Array.from({ length: FLOORS.length }, () => []);
+  const ambientByFloor = Array.from({ length: FLOORS.length }, () => []);
+  const cultureCounts = {};
 
+  let idx = 0;
+  let pairIdCounter = 0;
+  let pairedShopperCount = 0;
+
+  function recordCulture(profile) {
+    const k = profile?.culture || 'pj_smart_casual';
+    cultureCounts[k] = (cultureCounts[k] || 0) + 1;
+  }
+
+  // Spawn patrolling shoppers with ~38–42% naturally grouped into Malaysian couples, friends & families!
   for (const route of PATROL_ROUTES) {
     const floorY = FLOORS[route.floor].y;
     const isZRoute = Math.abs(route.x2 - route.x1) < 1.0;
+    const routeLen = Math.hypot(route.x2 - route.x1, route.z2 - route.z1) || 1;
+    const dirX = (route.x2 - route.x1) / routeLen;
+    const dirZ = (route.z2 - route.z1) / routeLen;
+    // Lateral unit normal perpendicular to route direction
+    const latX = -dirZ;
+    const latZ = dirX;
     const allowBag = route.floor !== 6;
-    for (let c = 0; c < route.count; c++) {
-      idx++;
-      const rig = createShopperMesh(idx, route.floor, allowBag);
-      const t = (c + 0.5) / route.count;
-      // Two distinct walking lanes separated by 1.3m so shoppers NEVER clip or merge into twins!
-      const laneOffset = c % 2 === 0 ? -0.65 : 0.65;
-      const x1 = route.x1 + (isZRoute ? laneOffset * 0.35 : 0);
-      const z1 = route.z1 + (isZRoute ? 0 : laneOffset);
-      const x2 = route.x2 + (isZRoute ? laneOffset * 0.35 : 0);
-      const z2 = route.z2 + (isZRoute ? 0 : laneOffset);
+    const isNarrowBridge = route.floor === 3 && Math.abs(route.x1 - 38) < 2.0;
 
-      const x = THREE.MathUtils.lerp(x1, x2, t);
-      const z = THREE.MathUtils.lerp(z1, z2, t);
-      rig.group.position.set(x, floorY, z);
-      root.add(rig.group);
+    let c = 0;
+    while (c < route.count) {
+      // Decide whether to spawn a natural Malaysian side-by-side pair (couple / friends / family)
+      const canPair = !isNarrowBridge && c + 1 < route.count && routeLen >= 10 && ((idx + c) % 5 === 0 || (idx + c) % 5 === 2);
 
-      shoppers.push({
-        ...rig,
-        floor: route.floor,
-        x1,
-        z1,
-        x2,
-        z2,
-        t,
-        dir: c % 2 === 0 ? 1 : -1,
-        speed: 1.0 + (idx % 4) * 0.14,
-        phase: idx * 1.7
-      });
+      if (canPair) {
+        pairIdCounter++;
+        const pairKind = pairIdCounter % 8;
+        // 0: Malay couple (tudung + batik/kurta), 1: Hijabi friends duo, 2 & 6: PJ/Chinese couple,
+        // 3: Indian-Malaysian couple, 4: Bandar Utama office colleagues, 5: Parent + Youth family, 7: PJ friends duo!
+        let pA;
+        let pB;
+        let scaleB = 1.0;
+        if (pairKind === 0) {
+          pA = pickMatchingProfile(idx + 11, 'tudung_modest', 'F');
+          pB = pickMatchingProfile(idx + 23, 'malay_batik_kurta', 'M');
+        } else if (pairKind === 1) {
+          pA = pickMatchingProfile(idx + 31, 'tudung_modest', 'F');
+          pB = pickMatchingProfile(idx + 47, 'tudung_modest', 'F');
+        } else if (pairKind === 2 || pairKind === 6) {
+          pA = pickMatchingProfile(idx + 53, 'pj_smart_casual', 'F');
+          pB = pickMatchingProfile(idx + 67, 'pj_smart_casual', 'M');
+        } else if (pairKind === 3) {
+          pA = pickMatchingProfile(idx + 71, 'indian_festive', 'F');
+          pB = pickMatchingProfile(idx + 83, 'indian_festive', 'M');
+        } else if (pairKind === 4) {
+          pA = pickMatchingProfile(idx + 89, 'office_bandar_utama', 'F');
+          pB = pickMatchingProfile(idx + 97, 'office_bandar_utama', 'M');
+        } else if (pairKind === 5) {
+          pA = pickMatchingProfile(idx + 101, pairIdCounter % 16 === 5 ? 'tudung_modest' : 'pj_smart_casual', 'F');
+          pB = pickMatchingProfile(idx + 113, 'pj_smart_casual', null);
+          scaleB = 0.86; // youth/teen family member walking beside parent!
+        } else {
+          pA = pickMatchingProfile(idx + 127, 'pj_smart_casual', 'F');
+          pB = pickMatchingProfile(idx + 139, 'pj_smart_casual', 'F');
+        }
+
+        const dir = pairIdCounter % 2 === 0 ? 1 : -1;
+        const baseSpeed = 0.88 + (pairIdCounter % 3) * 0.08;
+        const t = (c + 0.75) / route.count;
+        const laneCenter = dir === 1 ? -0.42 : 0.42;
+
+        // Side-by-side shoulder separation >= 0.96m (ZERO shoulder/bag clipping!)
+        const members = [
+          { prof: pA, latOff: laneCenter - 0.48, alongLag: 0.0, scaleMul: 1.0, role: 'lead' },
+          { prof: pB, latOff: laneCenter + 0.48, alongLag: -0.14 * dir, scaleMul: scaleB, role: 'partner' }
+        ];
+
+        const pairEntries = [];
+        for (const m of members) {
+          idx++;
+          recordCulture(m.prof);
+          const rig = createSculptedHumanRig(idx, {
+            allowBag,
+            culturalProfile: m.prof,
+            scaleMultiplier: m.scaleMul
+          });
+
+          const x1 = route.x1 + latX * m.latOff;
+          const z1 = route.z1 + latZ * m.latOff;
+          const x2 = route.x2 + latX * m.latOff;
+          const z2 = route.z2 + latZ * m.latOff;
+          const tInit = THREE.MathUtils.clamp(t + m.alongLag / routeLen, 0.02, 0.98);
+          const rawX = THREE.MathUtils.lerp(x1, x2, tInit);
+          const rawZ = THREE.MathUtils.lerp(z1, z2, tInit);
+          const safe = resolveSolidNpcPosition(route.floor, rawX, rawZ, 0.38);
+
+          const initYaw = Math.atan2(dirX * dir, dirZ * dir);
+          rig.group.position.set(safe.x, floorY, safe.z);
+          rig.group.rotation.y = initYaw;
+          root.add(rig.group);
+
+          const entry = {
+            ...rig,
+            id: idx,
+            floor: route.floor,
+            x1,
+            z1,
+            x2,
+            z2,
+            routeLen,
+            dirX,
+            dirZ,
+            latX,
+            latZ,
+            t: tInit,
+            dir,
+            speed: baseSpeed,
+            curX: safe.x,
+            curZ: safe.z,
+            yaw: initYaw,
+            radius: 0.36,
+            pairId: pairIdCounter,
+            partner: null,
+            phase: idx * 1.7
+          };
+          shoppers.push(entry);
+          shoppersByFloor[route.floor].push(entry);
+          pairEntries.push(entry);
+          pairedShopperCount++;
+        }
+        pairEntries[0].partner = pairEntries[1];
+        pairEntries[1].partner = pairEntries[0];
+        c += 2;
+      } else {
+        idx++;
+        const prof = pickMalaysianProfile(idx * 7 + route.floor * 13);
+        recordCulture(prof);
+        const rig = createSculptedHumanRig(idx, { allowBag, culturalProfile: prof });
+
+        const t = (c + 0.5) / route.count;
+        const laneOffset = isNarrowBridge ? 0 : (c % 2 === 0 ? -0.72 : 0.72);
+        const x1 = route.x1 + (isZRoute ? laneOffset * 0.35 : latX * laneOffset);
+        const z1 = route.z1 + (isZRoute ? 0 : latZ * laneOffset);
+        const x2 = route.x2 + (isZRoute ? laneOffset * 0.35 : latX * laneOffset);
+        const z2 = route.z2 + (isZRoute ? 0 : latZ * laneOffset);
+
+        const dir = c % 2 === 0 ? 1 : -1;
+        const rawX = THREE.MathUtils.lerp(x1, x2, t);
+        const rawZ = THREE.MathUtils.lerp(z1, z2, t);
+        const safe = resolveSolidNpcPosition(route.floor, rawX, rawZ, 0.38);
+        const initYaw = Math.atan2((x2 - x1) * dir, (z2 - z1) * dir);
+
+        rig.group.position.set(safe.x, floorY, safe.z);
+        rig.group.rotation.y = initYaw;
+        root.add(rig.group);
+
+        const entry = {
+          ...rig,
+          id: idx,
+          floor: route.floor,
+          x1,
+          z1,
+          x2,
+          z2,
+          routeLen,
+          dirX,
+          dirZ,
+          latX,
+          latZ,
+          t,
+          dir,
+          speed: 0.98 + (idx % 4) * 0.12,
+          curX: safe.x,
+          curZ: safe.z,
+          yaw: initYaw,
+          radius: 0.36,
+          pairId: 0,
+          partner: null,
+          phase: idx * 1.7
+        };
+        shoppers.push(entry);
+        shoppersByFloor[route.floor].push(entry);
+        c += 1;
+      }
     }
   }
 
-  // Spawn grounded ambient visitors in natural motion-captured relaxed idle stances
+  // Spawn grounded ambient visitors in natural motion-captured relaxed idle stances (solid-resolved!)
   for (const av of AMBIENT_VISITORS) {
     idx++;
-    const { modelIdx, shirtHex, pantsHex } = nextNpcVisuals(av.floor);
-    const rig = createSculptedHumanRig(idx, { allowBag: av.floor !== 6, idlePose: true, modelIdx, shirtHex, pantsHex });
-    rig.group.position.set(av.x, FLOORS[av.floor].y + (av.yOff || 0), av.z);
+    const prof = pickMatchingProfile(
+      idx * 11 + av.floor * 19,
+      av.prefCulture || null,
+      av.prefCulture === 'tudung_modest' ? 'F' : av.prefCulture === 'malay_batik_kurta' ? 'M' : null
+    );
+    recordCulture(prof);
+    const rig = createSculptedHumanRig(idx, {
+      allowBag: av.floor !== 6,
+      idlePose: true,
+      culturalProfile: prof
+    });
+    const safe = resolveSolidNpcPosition(av.floor, av.x, av.z, 0.38);
+    rig.group.position.set(safe.x, FLOORS[av.floor].y + (av.yOff || 0), safe.z);
     rig.group.rotation.y = av.rotY;
     root.add(rig.group);
-    ambientMeshes.push({
+
+    const ambEntry = {
       group: rig.group,
       mixer: rig.mixer,
       headGroup: rig.headGroup,
       torso: rig.torso,
+      profile: prof,
       baseHeadRotY: rig.baseHeadRotY || 0,
+      curX: safe.x,
+      curZ: safe.z,
+      radius: 0.36,
       phase: idx * 1.37,
       floor: av.floor
-    });
+    };
+    ambientMeshes.push(ambEntry);
+    ambientByFloor[av.floor].push(ambEntry);
   }
 
+  // ============================================================================
+  // DEVICE-ADAPTIVE DENSITY SCALING (0.25 .. 1.0) + ACTIVE NPC POSITION PROVIDER
+  // ============================================================================
+  const MAX_VISIBLE_SHOPPERS_BASE = 18;
+  const MAX_VISIBLE_AMBIENT_BASE = 8;
+  let densityScale = 1.0;
+  let maxVisibleShoppers = MAX_VISIBLE_SHOPPERS_BASE;
+  let maxVisibleAmbient = MAX_VISIBLE_AMBIENT_BASE;
+  let visibilityRangeShopper = 38;
+  let visibilityRangeAmbient = 40;
+
+  function setDensityScale(scale) {
+    const num = Number(scale);
+    if (!Number.isFinite(num)) return densityScale;
+    densityScale = THREE.MathUtils.clamp(num, 0.25, 1.0);
+    maxVisibleShoppers = Math.max(4, Math.round(MAX_VISIBLE_SHOPPERS_BASE * densityScale));
+    maxVisibleAmbient = Math.max(2, Math.round(MAX_VISIBLE_AMBIENT_BASE * densityScale));
+    visibilityRangeShopper = Math.round(22 + 16 * densityScale);
+    visibilityRangeAmbient = Math.round(24 + 16 * densityScale);
+    return densityScale;
+  }
+
+  function getDensityScale() {
+    return densityScale;
+  }
+
+  function setCollisionResolver(fn) {
+    if (typeof fn === 'function') {
+      _externalResolveNpc = fn;
+    }
+  }
+
+  // Reusable active NPC position pool (zero per-frame garbage for PlayerController solid NPC collision!)
+  const _npcPosPool = [];
+  function getActiveNpcPositions(floorIdx = null, outArr = null) {
+    const out = Array.isArray(outArr) ? outArr : [];
+    out.length = 0;
+    let poolCursor = 0;
+    const pushItem = (x, z, radius, floor) => {
+      let item = _npcPosPool[poolCursor];
+      if (!item) {
+        item = { x: 0, z: 0, radius: 0.36, r: 0.36, floor: 0 };
+        _npcPosPool[poolCursor] = item;
+      }
+      poolCursor++;
+      item.x = x;
+      item.z = z;
+      item.radius = radius;
+      item.r = radius;
+      item.floor = floor;
+      out.push(item);
+    };
+
+    const sList = floorIdx !== null && shoppersByFloor[floorIdx] ? shoppersByFloor[floorIdx] : shoppers;
+    for (let i = 0; i < sList.length; i++) {
+      const s = sList[i];
+      if (!s.group.visible) continue;
+      pushItem(s.curX, s.curZ, s.radius, s.floor);
+    }
+    const aList = floorIdx !== null && ambientByFloor[floorIdx] ? ambientByFloor[floorIdx] : ambientMeshes;
+    for (let i = 0; i < aList.length; i++) {
+      const a = aList[i];
+      if (!a.group.visible) continue;
+      pushItem(a.curX, a.curZ, a.radius, a.floor);
+    }
+    return out;
+  }
+
+  // ============================================================================
+  // PER-FRAME UPDATE: SOCIAL PATROLS + SOLID COLLISION + PERSONAL-SPACE STEERING
+  // ============================================================================
+  const NPC_MIN_SEP = 0.90;       // >= 0.85m strict NPC-vs-NPC personal space separation!
+  const PLAYER_MIN_SEP = 0.96;    // >= 0.95m NPC-vs-Player solid personal space!
+  const PLAYER_STEER_RANGE = 2.0; // smooth courteous sidestep radius around player
+  const _activeFloorShoppers = [];
+
   let animFrame = 0;
-  const _totalLenVec = new THREE.Vector2();
-  const MAX_VISIBLE_SHOPPERS = 14;
-  const MAX_VISIBLE_AMBIENT = 6;
   function update(dt, elapsed, camPos, playerFloor = 1) {
     animFrame++;
     const safeDt = Math.min(dt, 0.05);
     const cx = camPos ? camPos.x : 0;
     const cz = camPos ? camPos.z : 0;
+
     let visibleShoppers = 0;
+    _activeFloorShoppers.length = 0;
+
+    // Pass 1: Advance nominal routes, visibility culling (keeping social pairs coherent!), and player steering
     for (let i = 0; i < shoppers.length; i++) {
       const s = shoppers[i];
-      const dist = _totalLenVec.set(s.x2 - s.x1, s.z2 - s.z1).length() || 1;
+      const dist = s.routeLen || 1;
       s.t += (s.dir * s.speed * safeDt) / dist;
       if (s.t >= 1) {
         s.t = 1;
@@ -255,45 +676,209 @@ export function buildCrowdSystem(scene) {
         s.t = 0;
         s.dir = 1;
       }
-      const nx = THREE.MathUtils.lerp(s.x1, s.x2, s.t);
-      const nz = THREE.MathUtils.lerp(s.z1, s.z2, s.t);
-      s.group.position.x = nx;
-      s.group.position.z = nz;
 
+      const nomX = THREE.MathUtils.lerp(s.x1, s.x2, s.t);
+      const nomZ = THREE.MathUtils.lerp(s.z1, s.z2, s.t);
+
+      // Visibility & distance budget check (never pop/vanish close to player — solid avoidance keeps >= 0.96m clear!)
       let manhattan = 12;
       if (camPos) {
-        const dx = nx - cx;
-        const dz = nz - cz;
+        const dx = s.curX - cx;
+        const dz = s.curZ - cz;
         manhattan = Math.abs(dx) + Math.abs(dz);
         const floorDiff = Math.abs(s.floor - playerFloor);
         const withinRange =
-          dx * dx + dz * dz >= 17.64 &&
-          manhattan <= 34 &&
-          (floorDiff === 0 || (floorDiff === 1 && manhattan <= 18));
-        const isVis = withinRange && visibleShoppers < MAX_VISIBLE_SHOPPERS;
-        s.group.visible = isVis;
-        if (!isVis) continue;
+          manhattan <= visibilityRangeShopper &&
+          (floorDiff === 0 || (floorDiff === 1 && manhattan <= Math.min(18, visibilityRangeShopper * 0.6)));
+        const partnerVis = Boolean(s.partner && s.partner.group.visible);
+        const canShow = withinRange && (visibleShoppers < maxVisibleShoppers || (partnerVis && visibleShoppers <= maxVisibleShoppers));
+        s.group.visible = canShow;
+        if (!canShow) {
+          // Keep off-screen shopper snapped cleanly to nominal safe route without expensive steering
+          s.curX = nomX;
+          s.curZ = nomZ;
+          s.group.position.x = nomX;
+          s.group.position.z = nomZ;
+          continue;
+        }
         visibleShoppers++;
       }
 
-      s.group.rotation.y = Math.atan2((s.x2 - s.x1) * s.dir, (s.z2 - s.z1) * s.dir);
-      if (s.mixer) {
-        // Throttle distant skinned NPCs for locked 60 FPS
-        const stride = manhattan <= 16 ? 1 : manhattan <= 24 ? 2 : 3;
+      // Smoothly move curX/curZ toward nominal target (allows graceful lateral sidestepping around obstacles & player!)
+      const prevX = s.curX;
+      const prevZ = s.curZ;
+      const blend = Math.min(1, safeDt * 4.8);
+      let nextX = THREE.MathUtils.lerp(s.curX, nomX, blend);
+      let nextZ = THREE.MathUtils.lerp(s.curZ, nomZ, blend);
+
+      // Polite NPC-vs-Player smooth sidestep & hard personal-space pushout (>= 0.96m) on same floor
+      if (camPos && s.floor === playerFloor) {
+        const pdx = nextX - cx;
+        const pdz = nextZ - cz;
+        const pd2 = pdx * pdx + pdz * pdz;
+        if (pd2 < PLAYER_STEER_RANGE * PLAYER_STEER_RANGE) {
+          const pd = Math.sqrt(pd2) || 0.001;
+          if (pd < PLAYER_MIN_SEP) {
+            const push = PLAYER_MIN_SEP - pd;
+            nextX += (pdx / pd) * push;
+            nextZ += (pdz / pd) * push;
+          } else {
+            // Gentle lateral courtesy veer away from player
+            const steerWeight = (1 - (pd - PLAYER_MIN_SEP) / (PLAYER_STEER_RANGE - PLAYER_MIN_SEP)) * safeDt * 1.15;
+            nextX += (pdx / pd) * steerWeight;
+            nextZ += (pdz / pd) * steerWeight;
+          }
+        }
+      }
+
+      s.curX = nextX;
+      s.curZ = nextZ;
+      s._prevX = prevX;
+      s._prevZ = prevZ;
+      s._manhattan = manhattan;
+      _activeFloorShoppers.push(s);
+    }
+
+    // Pass 2: Smooth NPC-vs-NPC personal-space separation (>= 0.86m) + Solid-Mass Architectural Pushout
+    const activeCount = _activeFloorShoppers.length;
+    for (let i = 0; i < activeCount; i++) {
+      const a = _activeFloorShoppers[i];
+
+      // Separate from other active visible walkers on the same floor
+      for (let j = i + 1; j < activeCount; j++) {
+        const b = _activeFloorShoppers[j];
+        if (a.floor !== b.floor) continue;
+        const dx = b.curX - a.curX;
+        const dz = b.curZ - a.curZ;
+        const d2 = dx * dx + dz * dz;
+        const minSep = a.pairId > 0 && a.pairId === b.pairId ? 0.88 : NPC_MIN_SEP;
+        if (d2 < minSep * minSep) {
+          const d = Math.sqrt(d2) || 0.001;
+          const overlap = (minSep - d) * 0.52;
+          const nx = dx / d;
+          const nz = dz / d;
+          a.curX -= nx * overlap;
+          a.curZ -= nz * overlap;
+          b.curX += nx * overlap;
+          b.curZ += nz * overlap;
+        }
+      }
+
+      // Separate walkers cleanly from grounded ambient visitors on the same floor (>= 0.88m)
+      const floorAmb = ambientByFloor[a.floor];
+      if (floorAmb) {
+        for (let k = 0; k < floorAmb.length; k++) {
+          const av = floorAmb[k];
+          const dx = a.curX - av.curX;
+          const dz = a.curZ - av.curZ;
+          const d2 = dx * dx + dz * dz;
+          const minSep = 0.90;
+          if (d2 < minSep * minSep) {
+            const d = Math.sqrt(d2) || 0.001;
+            const push = minSep - d;
+            a.curX += (dx / d) * push;
+            a.curZ += (dz / d) * push;
+          }
+        }
+      }
+
+      // Solid-mass architectural collision resolution (columns, kiosks, planters, walls, escalators, lifts!)
+      const resolved = resolveSolidNpcPosition(a.floor, a.curX, a.curZ, a.radius);
+      a.curX = resolved.x;
+      a.curZ = resolved.z;
+    }
+
+    // Pass 2b: Final post-obstacle NPC-vs-NPC separation (>= 0.86m) + player separation (>= 0.96m) + orient & animate
+    for (let i = 0; i < activeCount; i++) {
+      const a = _activeFloorShoppers[i];
+
+      for (let j = i + 1; j < activeCount; j++) {
+        const b = _activeFloorShoppers[j];
+        if (a.floor !== b.floor) continue;
+        const dx = b.curX - a.curX;
+        const dz = b.curZ - a.curZ;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < NPC_MIN_SEP * NPC_MIN_SEP) {
+          const d = Math.sqrt(d2) || 0.001;
+          const push = (NPC_MIN_SEP - d) * 0.52;
+          const nx = dx / d;
+          const nz = dz / d;
+          const rA = resolveSolidNpcPosition(a.floor, a.curX - nx * push, a.curZ - nz * push, a.radius);
+          const rB = resolveSolidNpcPosition(b.floor, b.curX + nx * push, b.curZ + nz * push, b.radius);
+          a.curX = rA.x;
+          a.curZ = rA.z;
+          b.curX = rB.x;
+          b.curZ = rB.z;
+        }
+      }
+
+      // Separate cleanly from ambient visitors post-resolution too
+      const floorAmb = ambientByFloor[a.floor];
+      if (floorAmb) {
+        for (let k = 0; k < floorAmb.length; k++) {
+          const av = floorAmb[k];
+          const dx = a.curX - av.curX;
+          const dz = a.curZ - av.curZ;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < NPC_MIN_SEP * NPC_MIN_SEP) {
+            const d = Math.sqrt(d2) || 0.001;
+            const push = NPC_MIN_SEP - d;
+            const rA = resolveSolidNpcPosition(a.floor, a.curX + (dx / d) * push, a.curZ + (dz / d) * push, a.radius);
+            a.curX = rA.x;
+            a.curZ = rA.z;
+          }
+        }
+      }
+
+      // Re-verify player personal space after architectural pushout
+      if (camPos && a.floor === playerFloor) {
+        const pdx = a.curX - cx;
+        const pdz = a.curZ - cz;
+        const pd2 = pdx * pdx + pdz * pdz;
+        if (pd2 < PLAYER_MIN_SEP * PLAYER_MIN_SEP) {
+          const pd = Math.sqrt(pd2) || 0.001;
+          const rP = resolveSolidNpcPosition(
+            a.floor,
+            cx + (pdx / pd) * PLAYER_MIN_SEP,
+            cz + (pdz / pd) * PLAYER_MIN_SEP,
+            a.radius
+          );
+          a.curX = rP.x;
+          a.curZ = rP.z;
+        }
+      }
+
+      a.group.position.x = a.curX;
+      a.group.position.z = a.curZ;
+
+      // Smoothly orient NPC along actual movement vector (fluid curving around columns & player!)
+      const mvX = a.curX - a._prevX;
+      const mvZ = a.curZ - a._prevZ;
+      const nominalYaw = Math.atan2((a.x2 - a.x1) * a.dir, (a.z2 - a.z1) * a.dir);
+      const targetYaw = mvX * mvX + mvZ * mvZ > 0.00015 ? Math.atan2(mvX, mvZ) : nominalYaw;
+      a.yaw = lerpAngle(a.yaw, targetYaw, safeDt * 7.5);
+      a.group.rotation.y = a.yaw;
+
+      if (a.mixer) {
+        const manh = a._manhattan ?? 12;
+        const stride = manh <= 16 ? 1 : manh <= 26 ? 2 : 3;
         if (stride === 1 || (animFrame + i) % stride === 0) {
-          s.mixer.update(safeDt * stride * (s.speed * 0.88));
+          a.mixer.update(safeDt * stride * (a.speed * 0.88));
         }
       }
     }
 
+    // Pass 3: Grounded ambient visitors (throttled idle breathing animations + density cap!)
     if (camPos) {
       let visibleAmb = 0;
       for (let i = 0; i < ambientMeshes.length; i++) {
         const av = ambientMeshes[i];
-        const manhattan = Math.abs(av.group.position.x - cx) + Math.abs(av.group.position.z - cz);
+        const manhattan = Math.abs(av.curX - cx) + Math.abs(av.curZ - cz);
         const floorDiff = Math.abs(av.floor - playerFloor);
-        const withinRange = manhattan <= 36 && (floorDiff === 0 || (floorDiff === 1 && manhattan <= 18));
-        const isVis = withinRange && visibleAmb < MAX_VISIBLE_AMBIENT;
+        const withinRange =
+          manhattan <= visibilityRangeAmbient &&
+          (floorDiff === 0 || (floorDiff === 1 && manhattan <= Math.min(18, visibilityRangeAmbient * 0.55)));
+        const isVis = withinRange && visibleAmb < maxVisibleAmbient;
         av.group.visible = isVis;
         if (isVis) {
           visibleAmb++;
@@ -313,14 +898,14 @@ export function buildCrowdSystem(scene) {
     let visS = 0;
     for (const s of shoppers) {
       const d = s.group.position.distanceTo(camPos);
-      const ok = d >= minDist && d <= 42 && visS < MAX_VISIBLE_SHOPPERS;
+      const ok = d >= minDist && d <= 42 && visS < maxVisibleShoppers;
       s.group.visible = ok;
       if (ok) visS++;
     }
     let visA = 0;
     for (const av of ambientMeshes) {
       const d = av.group.position.distanceTo(camPos);
-      const ok = d >= minDist && d <= 42 && visA < MAX_VISIBLE_AMBIENT;
+      const ok = d >= minDist && d <= 42 && visA < maxVisibleAmbient;
       av.group.visible = ok;
       if (ok) visA++;
     }
@@ -331,5 +916,66 @@ export function buildCrowdSystem(scene) {
     for (const av of ambientMeshes) av.group.visible = true;
   }
 
-  return { root, update, enforceCameraClearance, restoreVisibility };
+  function getCrowdStats() {
+    let femaleCount = 0;
+    let maleCount = 0;
+    let tudungCount = 0;
+    let batikKurtaMaleCount = 0;
+    let indianCount = 0;
+    let bagCount = 0;
+    let drinkCount = 0;
+    let lanyardCount = 0;
+    let slingOrBackpackCount = 0;
+    const all = [...shoppers, ...ambientMeshes];
+    for (const n of all) {
+      const p = n.profile;
+      if (!p) continue;
+      if (p.gender === 'F') femaleCount++;
+      else maleCount++;
+      if (p.hasTudung) tudungCount++;
+      if (p.gender === 'M' && p.culture === 'malay_batik_kurta') batikKurtaMaleCount++;
+      if (p.culture === 'indian_festive') indianCount++;
+      if (p.bagBrand) bagCount++;
+      if (p.drinkBrand) drinkCount++;
+      if (p.hasLanyard) lanyardCount++;
+      if (p.wearAccessory) slingOrBackpackCount++;
+    }
+    return {
+      totalNpcs: all.length,
+      patrolShoppers: shoppers.length,
+      ambientVisitors: ambientMeshes.length,
+      pairedShoppers: pairedShopperCount,
+      pairedRatio: shoppers.length ? +(pairedShopperCount / shoppers.length).toFixed(3) : 0,
+      femaleCount,
+      maleCount,
+      tudungCount,
+      tudungPctOfFemale: femaleCount ? +((tudungCount / femaleCount) * 100).toFixed(1) : 0,
+      batikKurtaMaleCount,
+      batikKurtaPctOfMale: maleCount ? +((batikKurtaMaleCount / maleCount) * 100).toFixed(1) : 0,
+      indianCount,
+      indianPctOfAll: all.length ? +((indianCount / all.length) * 100).toFixed(1) : 0,
+      bagCount,
+      drinkCount,
+      lanyardCount,
+      slingOrBackpackCount,
+      cultureCounts: { ...cultureCounts },
+      densityScale,
+      maxVisibleShoppers,
+      maxVisibleAmbient,
+      usingExternalCollisionSystem: Boolean(_externalResolveNpc)
+    };
+  }
+
+  return {
+    root,
+    update,
+    enforceCameraClearance,
+    restoreVisibility,
+    setDensityScale,
+    getDensityScale,
+    setCollisionResolver,
+    getActiveNpcPositions,
+    getNpcPositions: getActiveNpcPositions,
+    getCrowdStats
+  };
 }

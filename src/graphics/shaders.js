@@ -53,55 +53,68 @@ float voronoiCaustic(vec2 uv, float t) {
  */
 export function createAtriumPMREM(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#131926');
+  envScene.background = new THREE.Color('#1b2334');
 
-  // Cool tropical Malaysian skylight strip overhead (6500K crisp sky reflection)
-  const skyPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 10),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.65, 2.2), side: THREE.DoubleSide })
+  const tmpGeos = [];
+  const tmpMats = [];
+  const track = (geo, mat) => {
+    tmpGeos.push(geo);
+    tmpMats.push(mat);
+    return new THREE.Mesh(geo, mat);
+  };
+
+  // Cool tropical Malaysian skylight strip overhead (6500K crisp daylight sky reflection)
+  const skyPanel = track(
+    new THREE.PlaneGeometry(26, 12),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.78, 2.35), side: THREE.DoubleSide })
   );
   skyPanel.rotation.x = Math.PI / 2;
   skyPanel.position.set(0, 10, 0);
   envScene.add(skyPanel);
 
-  // Warm 3000K golden architectural boutique light bands along the horizon
+  // Warm 3100K golden architectural luxury-gallery light bands along the horizon
+  const warmBandGeo = new THREE.PlaneGeometry(16, 3.4);
   const warmBandMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(1.8, 1.32, 0.82),
+    color: new THREE.Color(1.92, 1.44, 0.92),
     side: THREE.DoubleSide
   });
+  tmpGeos.push(warmBandGeo);
+  tmpMats.push(warmBandMat);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(16, 3.2), warmBandMat);
-    panel.position.set(Math.cos(a) * 14, 1.5, Math.sin(a) * 14);
-    panel.lookAt(0, 1.5, 0);
+    const panel = new THREE.Mesh(warmBandGeo, warmBandMat);
+    panel.position.set(Math.cos(a) * 14, 1.6, Math.sin(a) * 14);
+    panel.lookAt(0, 1.6, 0);
     envScene.add(panel);
   }
 
   // Calibrated architectural recessed spotlight specular pinpoints (crisp metallic gleam, ZERO white flashbangs!)
-  const spotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.0, 1.45) });
+  const spotGeo = new THREE.SphereGeometry(0.65, 8, 8);
+  const spotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.45, 2.08, 1.54) });
+  tmpGeos.push(spotGeo);
+  tmpMats.push(spotMat);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), spotMat);
+    const sp = new THREE.Mesh(spotGeo, spotMat);
     sp.position.set(Math.cos(a) * 9.5, 7.8, Math.sin(a) * 9.5);
     envScene.add(sp);
   }
 
-  // Warm champagne-travertine floor bounce light below
-  const floorBounce = new THREE.Mesh(
+  // Warm champagne-travertine stone floor bounce light below
+  const floorBounce = track(
     new THREE.PlaneGeometry(36, 36),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.46, 0.36), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.64, 0.54, 0.42), side: THREE.DoubleSide })
   );
   floorBounce.rotation.x = -Math.PI / 2;
   floorBounce.position.set(0, -8, 0);
   envScene.add(floorBounce);
 
-  // Warm neutral architectural champagne-ivory bounce panel (KILLS stray neon-emerald green bleed on storefront glass & plinths!)
-  const warmAccentPanel = new THREE.Mesh(
+  // Warm neutral architectural champagne-ivory gallery bounce panel
+  const warmAccentPanel = track(
     new THREE.PlaneGeometry(12, 6),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.08, 0.99, 0.88), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.16, 1.06, 0.94), side: THREE.DoubleSide })
   );
   warmAccentPanel.position.set(0, 1, 14);
   warmAccentPanel.lookAt(0, 0, 0);
@@ -109,6 +122,8 @@ export function createAtriumPMREM(renderer) {
 
   const envRT = pmrem.fromScene(envScene, 0.035);
   pmrem.dispose();
+  for (let i = 0; i < tmpGeos.length; i++) tmpGeos[i].dispose();
+  for (let i = 0; i < tmpMats.length; i++) tmpMats[i].dispose();
   return envRT.texture;
 }
 
@@ -180,20 +195,20 @@ export const MarbleReflectorShader = {
       // Relaxed blue-channel cap (0.98) so white Calacatta marble & 1UE daylight porcelain reflect crisp cool daylight + bright storefronts!
       float coolCap = max(refl.r, refl.g) * 0.98 + 0.024;
       refl.b = min(refl.b, coolCap);
-      refl *= mix(vec3(1.0), color, 0.55) * 1.18;
-      // Soft Filmic highlight rolloff keeps specular reflections silky with ZERO harsh white fireflies!
-      refl = refl / (vec3(1.0) + refl * 0.30);
+      refl *= mix(vec3(1.0), color, 0.50) * 1.24;
+      // Soft Filmic highlight rolloff keeps wet-marble specular reflections brilliant with ZERO white fireflies!
+      refl = refl / (vec3(1.0) + refl * 0.26);
 
       float rawGrout = smoothstep(0.008, 0.026, tileF.x) * smoothstep(0.008, 0.026, 1.0 - tileF.x)
                      * smoothstep(0.008, 0.026, tileF.y) * smoothstep(0.008, 0.026, 1.0 - tileF.y);
       float groutMask = mix(1.0, rawGrout, nearFade);
 
-      // Smooth Schlick Fresnel grazing curve: crisp inlays underfoot, silky mirror-marble sheen down the concourse!
+      // Smooth Schlick Fresnel grazing curve: crisp inlays underfoot, vivid mirror-marble sheen down the concourse!
       float ndotv = max(viewDir.y, 0.0);
-      float fresnel = mix(0.22, 0.92, pow(1.0 - ndotv, 2.25));
-      float tilePolish = 0.82 + 0.20 * tileHash + 0.12 * polishVar;
+      float fresnel = mix(0.24, 0.94, pow(1.0 - ndotv, 2.20));
+      float tilePolish = 0.84 + 0.18 * tileHash + 0.12 * polishVar;
 
-      float alpha = clamp(uOpacity * fresnel * groutMask * tilePolish, 0.08, 0.54);
+      float alpha = clamp(uOpacity * fresnel * groutMask * tilePolish, 0.09, 0.56);
       gl_FragColor = vec4(refl, alpha);
 
       #include <tonemapping_fragment>
