@@ -172,7 +172,8 @@ export function build(ctx) {
         c.fillText('ROLLERWA', w * 0.5, 320);
         c.fillText('WINDLAB', w * 0.5, 410);
       });
-      addMesh(group, new THREE.CylinderGeometry(0.46, 0.46, 4.2, 16), new THREE.MeshBasicMaterial({ map: ledColTex }), -153.2, yGF + 2.1, 5.4);
+      // Relocated to (-157.4, yGF+2.1, 7.6) per #139/#141 — >5m clear of palm planter-bench (-152.5, 5.8) & clear of Photoism!
+      addMesh(group, new THREE.CylinderGeometry(0.46, 0.46, 4.2, 16), new THREE.MeshBasicMaterial({ map: ledColTex }), -157.4, yGF + 2.1, 7.6);
     }
 
     // 4E. MIL TOAST HOUSE (G613A-G613B, x=-139.1, z=-20.2) — Walnut Ribbed Bread Pillar, Pampas Planters & Stanchions (verified 02:04:15)

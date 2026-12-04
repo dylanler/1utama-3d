@@ -1841,43 +1841,50 @@ export function buildIconicAttractions(scene, interactables) {
     addBroadleafRainforestTree(bt.x, bt.z, bt.h, bt.r, bt.s);
   }
 
-  // Dramatic Triple-Layered Theatrical Curtains of Hanging Reddish-Brown Cissus Aerial Roots draping from the circular gutter pipe (#010, #013, #016!)
+  // Delicate Layered Cascading Reddish-Brown Cissus Aerial Root Curtains framing outer Rainforest alcoves (strictly |x - 38.0| >= 12.5m & clear of 3F-07 foreground sightline!)
   const aerialRootTex = createAerialRootCurtainTexture();
-  const aerialCurtainMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, transparent: true, alphaTest: 0.14, roughness: 0.90, side: THREE.DoubleSide });
-  const aerialCurtainMidMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, color: '#d8b498', transparent: true, alphaTest: 0.14, roughness: 0.92, side: THREE.DoubleSide });
+  const aerialCurtainMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, transparent: true, opacity: 0.78, alphaTest: 0.16, roughness: 0.90, side: THREE.DoubleSide });
+  const aerialCurtainMidMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, color: '#cfa98c', transparent: true, opacity: 0.68, alphaTest: 0.16, roughness: 0.92, side: THREE.DoubleSide });
   const aerialRootMat = new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.92, metalness: 0.0 });
-  const rootAngles = [-2.55, -2.08, -0.98, -0.55, 0.55, 0.98, 2.10, 2.55];
+  // Outer East & West-South perimeter alcoves only (zero rigid picket bars across central Rainbow Bridge vista or 3F-07 camera!)
+  const rootAngles = [-0.62, -0.18, 0.58, 2.48, 2.85];
   const rootTierScales = [
-    { rMul: 1.00, yTop: 22.8, dropMul: 1.00, w: 4.5, mat: aerialCurtainMat },
-    { rMul: 0.91, yTop: 23.6, dropMul: 0.84, w: 3.9, mat: aerialCurtainMidMat },
-    { rMul: 0.83, yTop: 24.2, dropMul: 0.66, w: 3.2, mat: aerialCurtainMat }
+    { rMul: 0.98, yTop: 22.4, dropMul: 0.94, w: 3.8, mat: aerialCurtainMat },
+    { rMul: 0.91, yTop: 23.0, dropMul: 0.76, w: 3.1, mat: aerialCurtainMidMat }
   ];
   for (let ri = 0; ri < rootAngles.length; ri++) {
     const a = rootAngles[ri];
     for (let ti = 0; ti < rootTierScales.length; ti++) {
       const tier = rootTierScales[ti];
-      const angleOff = (ti - 1) * 0.055;
+      const angleOff = (ti - 0.5) * 0.08;
       const rx = 38.0 + Math.cos(a + angleOff) * 16.4 * tier.rMul;
       const rz = Math.sin(a + angleOff) * 11.8 * tier.rMul;
-      // Strict 2F Rainbow Bridge corridor clearance (never hang roots inside x = 38 ± 4.8m!)
-      if (Math.abs(rx - 38.0) < 4.8) continue;
-      const drop = (11.2 + ((ri + ti) % 3) * 1.5) * tier.dropMul;
+      // Strict central Rainbow Bridge vista clearance (|x - 38.0| >= 11.8m!)
+      if (Math.abs(rx - 38.0) < 11.8) continue;
+      const drop = (10.4 + ((ri + ti) % 3) * 1.3) * tier.dropMul;
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(tier.w, drop), tier.mat);
       sheet.position.set(rx, tier.yTop - drop * 0.5, rz);
-      sheet.rotation.y = Math.atan2(38.0 - rx, -rz);
+      sheet.rotation.y = Math.atan2(38.0 - rx, -rz) + (ti === 1 ? 0.18 : -0.06);
       sheet.castShadow = false;
       rainforestGroup.add(sheet);
-      if (ti < 2) {
-        const strandCount = ti === 0 ? 7 : 4;
-        for (let r = 0; r < strandCount; r++) {
-          const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.008, drop * 0.86, 4), aerialRootMat);
-          strand.position.set(
-            rx + (r - (strandCount - 1) * 0.5) * 0.44,
-            tier.yTop - drop * 0.46,
-            rz + Math.sin(r * 1.9 + ti) * 0.24
-          );
-          strand.castShadow = false;
-          rainforestGroup.add(strand);
+      if (ti === 0) {
+        // 3 delicate organically swaying fine curved root tendrils (ZERO rigid vertical picket cylinders!)
+        for (let r = 0; r < 3; r++) {
+          const sx = rx + (r - 1) * 0.95;
+          const sz = rz + Math.sin(r * 2.1 + ri) * 0.35;
+          const tendrilH = drop * (0.72 + (r % 2) * 0.16);
+          const pts = [];
+          for (let k = 0; k <= 5; k++) {
+            const u = k / 5;
+            pts.push(new THREE.Vector3(
+              sx + Math.sin(u * Math.PI * 1.6 + r + ri) * 0.18,
+              tier.yTop - u * tendrilH,
+              sz + Math.cos(u * Math.PI * 1.4 + r) * 0.14
+            ));
+          }
+          const tendril = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.006, 4, false), aerialRootMat);
+          tendril.castShadow = false;
+          rainforestGroup.add(tendril);
         }
       }
     }
@@ -2441,21 +2448,17 @@ export function buildIconicAttractions(scene, interactables) {
     const whiteTileMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.22, metalness: 0.04 });
     const blackTileMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.26, metalness: 0.08 });
     const boardTrimMat = new THREE.MeshStandardMaterial({ color: '#333a44', roughness: 0.38, metalness: 0.42 });
-    const whitePieceMat = new THREE.MeshPhysicalMaterial({
+    const whitePieceMat = new THREE.MeshStandardMaterial({
       color: '#f8fafc',
       roughness: 0.14,
-      metalness: 0.04,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.10,
-      envMapIntensity: 1.25
+      metalness: 0.08,
+      envMapIntensity: 1.35
     });
-    const blackPieceMat = new THREE.MeshPhysicalMaterial({
+    const blackPieceMat = new THREE.MeshStandardMaterial({
       color: '#111318',
       roughness: 0.14,
-      metalness: 0.12,
-      clearcoat: 0.88,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.35
+      metalness: 0.18,
+      envMapIntensity: 1.45
     });
     // Compact cached perforated emerald-jade louver texture (#2b8a6b) for the unified 3-story architectural feature wall
     const finPerfTex = (() => {
@@ -2482,13 +2485,12 @@ export function buildIconicAttractions(scene, interactables) {
       tex.repeat.set(1, 6);
       return tex;
     })();
-    const greenFinMat = new THREE.MeshPhysicalMaterial({
+    const greenFinMat = new THREE.MeshStandardMaterial({
       color: '#2b8a6b',
       map: finPerfTex,
-      roughness: 0.34,
-      metalness: 0.28,
-      clearcoat: 0.35,
-      envMapIntensity: 1.05
+      roughness: 0.30,
+      metalness: 0.32,
+      envMapIntensity: 1.15
     });
     const finRailMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.78 });
 
@@ -2572,21 +2574,18 @@ export function buildIconicAttractions(scene, interactables) {
   flowRiderGroup.add(waveRamp);
 
   // Glossy Inflated Cylindrical Sky-Blue Vinyl Bumper Tubes (#27a8e0) + Curved Dark-Blue Fluted Splash Backwall with Bold White FLOWRIDER Header (#127-#128!)
-  const inflatableTubeMat = new THREE.MeshPhysicalMaterial({
+  const inflatableTubeMat = new THREE.MeshStandardMaterial({
     color: '#27a8e0',
-    roughness: 0.16,
-    metalness: 0.06,
-    clearcoat: 0.90,
-    clearcoatRoughness: 0.10,
-    envMapIntensity: 1.38
+    roughness: 0.15,
+    metalness: 0.14,
+    envMapIntensity: 1.45
   });
   const vinylSeamMat = new THREE.MeshStandardMaterial({ color: '#0369a1', roughness: 0.34, metalness: 0.08 });
-  const flutedBackMat = new THREE.MeshPhysicalMaterial({
+  const flutedBackMat = new THREE.MeshStandardMaterial({
     color: '#144a75',
-    roughness: 0.24,
-    metalness: 0.12,
-    clearcoat: 0.65,
-    clearcoatRoughness: 0.18
+    roughness: 0.22,
+    metalness: 0.18,
+    envMapIntensity: 1.25
   });
   // Twin curved glossy cylindrical inflated vinyl side bumper tubes hugging the sloped wave deck!
   for (const xSide of [-7.34, 7.34]) {
@@ -3301,12 +3300,11 @@ export function buildIconicAttractions(scene, interactables) {
       roughness: 0.20,
       metalness: 0.12
     });
-    const yellowWellGlossMat = new THREE.MeshPhysicalMaterial({
+    const yellowWellGlossMat = new THREE.MeshStandardMaterial({
       color: '#facc15',
-      roughness: 0.14,
-      metalness: 0.12,
-      clearcoat: 0.90,
-      clearcoatRoughness: 0.08
+      roughness: 0.16,
+      metalness: 0.20,
+      envMapIntensity: 1.35
     });
     const infMirrorLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.22, 1.16, 0.88) });
     const benchPlinthMat = new THREE.MeshStandardMaterial({ color: '#181b20', roughness: 0.44, metalness: 0.48 });
@@ -3336,9 +3334,10 @@ export function buildIconicAttractions(scene, interactables) {
       pjpacSkybridgeGroup.add(mCross);
     }
 
-    // 3. Curved Vertical Light-Oak Ribbed Arched Wall Coving along West PJPAC Wall (x_local = -7.15, world x = -181.15!)
-    for (let rz = -6.6; rz <= 6.8; rz += 0.48) {
-      // Leave clean doorway reveal right behind PJPAC Box Office staff (-5.5..-3.5 world -> z_local -6.5..-4.5 handled gracefully by full vertical slats behind staff!)
+    // 3. Curved Vertical Light-Oak Ribbed Arched Framing Piers along West PJPAC Wall (x_local = -7.15)
+    // Strictly flank the outer left & right piers (|rz| > 5.4) so the entire S611 PJPAC entrance doors & yellow marquee stay 100% open and unobstructed!
+    for (let rz = -6.8; rz <= 6.8; rz += 0.44) {
+      if (Math.abs(rz) <= 5.4) continue;
       const ribPts = [
         new THREE.Vector3(-7.15, 0.05, rz),
         new THREE.Vector3(-7.15, 3.25, rz),
@@ -3350,14 +3349,24 @@ export function buildIconicAttractions(scene, interactables) {
       rib.castShadow = false;
       pjpacSkybridgeGroup.add(rib);
     }
-    // Illuminated PJPAC Skybridge Arch Header Marquee
+    // Sleek Overhead PJPAC Skybridge Welcome Portal Sign suspended cleanly at the East lobby entry beam (x_local = +1.8, y = 4.35, 100% clear of oak ribs & yellow wall sign!)
+    const pjpacArchBacking = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.78, 6.28), mullionDarkMat);
+    pjpacArchBacking.position.set(1.80, 4.36, 0.3);
     const pjpacArchSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.8, 0.86),
-      new THREE.MeshBasicMaterial({ map: createSignBoardTexture('PJPAC', 'PETALING JAYA PERFORMING ARTS CENTRE • LEVEL 2', '#0f172a', '#fde047', '#38bdf8', 1024, 160) })
+      new THREE.PlaneGeometry(6.2, 0.74),
+      new THREE.MeshBasicMaterial({ map: createSignBoardTexture('PJPAC SKYBRIDGE', 'PETALING JAYA PERFORMING ARTS CENTRE • LEVEL 2', '#0f172a', '#fde047', '#38bdf8', 1024, 160) })
     );
     pjpacArchSign.rotation.y = Math.PI / 2;
-    pjpacArchSign.position.set(-7.02, 3.85, 2.2);
-    pjpacSkybridgeGroup.add(pjpacArchSign);
+    pjpacArchSign.position.set(1.87, 4.36, 0.3);
+    const pjpacArchSignBack = pjpacArchSign.clone();
+    pjpacArchSignBack.rotation.y = -Math.PI / 2;
+    pjpacArchSignBack.position.set(1.73, 4.36, 0.3);
+    for (const sz of [-2.4, 2.4]) {
+      const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.56, 6), mullionDarkMat);
+      hanger.position.set(1.80, 4.72, 0.3 + sz);
+      pjpacSkybridgeGroup.add(hanger);
+    }
+    pjpacSkybridgeGroup.add(pjpacArchBacking, pjpacArchSign, pjpacArchSignBack);
 
     // 4. Six Deeply Recessed Glossy Canary-Yellow Infinity-Mirror Ceiling Light Wells (#105!)
     for (const wx of [3.2, 5.8]) {
@@ -3493,9 +3502,9 @@ export function buildIconicAttractions(scene, interactables) {
   }
 
   // 3F 1UE NORTH: OPEN-AIR SKYWALKER TERRACE (#094-#097 — Emerald-Teal Turf, 12x12 Instanced Silver-Sphere Feature Wall & Glowing SKYWALKER Sign!)
-  // Positioned cleanly west of Saranghae Bridge (x = -154.5, y = 24.0, z = -30.0) so Saranghae Bridge below stays 100% open to bright sky!
+  // Positioned cleanly at (-167.5, 24.0, -30.2) (>8m west of Saranghae leftCurveBays wingWall & flush with 3F 1UE North doorway x=-171.5..-163.5, z=-24.4!)
   const skywalkerGroup = new THREE.Group();
-  skywalkerGroup.position.set(-154.5, 24.0, -30.0);
+  skywalkerGroup.position.set(-167.5, 24.0, -30.2);
   {
     const tealTurfMat = new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.90, metalness: 0.0 });
     const deckCopingMat = new THREE.MeshStandardMaterial({ color: '#e5dfd3', roughness: 0.68, metalness: 0.04 });
@@ -3518,26 +3527,26 @@ export function buildIconicAttractions(scene, interactables) {
     });
     const swRailMat = new THREE.MeshStandardMaterial({ color: '#d8e0e8', roughness: 0.20, metalness: 0.88 });
 
-    // Open-air emerald-teal turf deck + cream stone coping rim
-    const swDeck = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.36, 11.2), tealTurfMat);
-    swDeck.position.set(0, -0.17, 0);
+    // Open-air emerald-teal turf deck extending flush to 3F 1UE North wall threshold (z_local = -5.6..+6.0 -> world z = -35.8..-24.2!)
+    const swDeck = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.36, 11.6), tealTurfMat);
+    swDeck.position.set(0, -0.17, 0.2);
     swDeck.receiveShadow = true;
     const swRimN = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.38, 0.32), deckCopingMat);
     swRimN.position.set(0, -0.16, -5.55);
-    const swRimW = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 11.4), deckCopingMat);
-    swRimW.position.set(-5.35, -0.16, 0);
+    const swRimW = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 11.8), deckCopingMat);
+    swRimW.position.set(-5.35, -0.16, 0.2);
     const swRimE = swRimW.clone();
     swRimE.position.x = 5.35;
     skywalkerGroup.add(swDeck, swRimN, swRimW, swRimE);
 
-    // Perimeter low-iron glass balustrade overlooking One World Hotel & Saranghae Bridge
-    const glassW = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.08, 10.8), swGlassMat);
-    glassW.position.set(-5.22, 0.56, 0);
+    // Perimeter low-iron glass balustrade overlooking One World Hotel & Saranghae Bridge (flush up to 3F North doorway threshold!)
+    const glassW = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.08, 11.4), swGlassMat);
+    glassW.position.set(-5.22, 0.56, 0.2);
     const glassE = glassW.clone();
     glassE.position.x = 5.22;
-    const railW = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 10.9, 8), swRailMat);
+    const railW = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 11.5, 8), swRailMat);
     railW.rotation.x = Math.PI / 2;
-    railW.position.set(-5.22, 1.12, 0);
+    railW.position.set(-5.22, 1.12, 0.2);
     const railE = railW.clone();
     railE.position.x = 5.22;
     skywalkerGroup.add(glassW, glassE, railW, railE);
@@ -3623,7 +3632,7 @@ export function buildIconicAttractions(scene, interactables) {
 
   interactables.push({
     id: 'skywalker-terrace',
-    position: new THREE.Vector3(-154.5, 25.2, -30.0),
+    position: new THREE.Vector3(-167.5, 25.2, -30.2),
     radius: 7.5,
     priority: 4,
     prompt: '[E] Enjoy 3F SKYWALKER Open-Air Terrace & One World Hotel View (+150 UPoints)',
@@ -5389,8 +5398,8 @@ export function buildIconicAttractions(scene, interactables) {
     }
 
     // 9. Outdoor Canary-Yellow & Crimson Tapered Square Planter Pots (#083, #086) + Indoor Cherry-Blossom Floral Entrance Arch, Cursive Sign & Hanbok Standees (#078)!
-    const yellowPotMat = new THREE.MeshPhysicalMaterial({ color: '#facc15', roughness: 0.24, metalness: 0.08, clearcoat: 0.65 });
-    const crimsonPotMat = new THREE.MeshPhysicalMaterial({ color: '#dc2626', roughness: 0.24, metalness: 0.08, clearcoat: 0.65 });
+    const yellowPotMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.22, metalness: 0.12, envMapIntensity: 1.25 });
+    const crimsonPotMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.22, metalness: 0.12, envMapIntensity: 1.25 });
     const planterSpots = [
       { x: -3.65, z: -2.65, mat: yellowPotMat },
       { x: 3.65, z: -2.65, mat: crimsonPotMat },
@@ -7462,9 +7471,9 @@ export function buildIconicAttractions(scene, interactables) {
   lotusGroup.position.set(59.0, 0, 12.5);
   const lotusBedMat = new THREE.MeshStandardMaterial({ color: '#1f2827', roughness: 0.92, metalness: 0.02 });
   const lotusSlateLipMat = new THREE.MeshStandardMaterial({ color: '#454f54', roughness: 0.78 });
-  const limestoneLightMat = new THREE.MeshStandardMaterial({ color: '#9ea69c', roughness: 0.86, metalness: 0.04 });
-  const limestoneWarmMat = new THREE.MeshStandardMaterial({ color: '#8a8e82', roughness: 0.88, metalness: 0.04 });
-  const limestoneMossMat = new THREE.MeshStandardMaterial({ color: '#617458', roughness: 0.90, metalness: 0.02 });
+  const limestoneLightMat = new THREE.MeshStandardMaterial({ color: '#9ea69c', map: botMats.wetKarst.map, roughness: 0.86, metalness: 0.04 });
+  const limestoneWarmMat = new THREE.MeshStandardMaterial({ color: '#8a8e82', map: botMats.wetKarst.map, roughness: 0.88, metalness: 0.04 });
+  const limestoneMossMat = botMats.mossKarst;
 
   // Recessed dark pebble pond bed + subtle low inner waterproof slate coping lip
   const lotusBed = new THREE.Mesh(new THREE.CircleGeometry(4.62, 32), lotusBedMat);
@@ -7474,7 +7483,8 @@ export function buildIconicAttractions(scene, interactables) {
   innerLip.rotation.x = Math.PI / 2;
   innerLip.position.y = 0.14;
 
-  // 36 Organic Layered Limestone & Mossy River Boulders forming a natural landscaped rock rim (replaces uniform grey pipe torus!)
+  // 36 Organic Layered Limestone & Mossy River Boulders + Arched Marginal Fern Rosettes (valid alpha-tested botMats.frondDeep/frondWarm — ZERO white rectangles!)
+  const lotusFernBladeGeo = new THREE.PlaneGeometry(0.46, 0.68);
   for (let rk = 0; rk < 36; rk++) {
     const a = (rk / 36) * Math.PI * 2 + (rk % 3) * 0.02;
     const isOuter = rk % 2 === 0;
@@ -7490,13 +7500,19 @@ export function buildIconicAttractions(scene, interactables) {
     rock.castShadow = false;
     rock.receiveShadow = true;
     lotusGroup.add(rock);
-    // Occasional marginal water-reed/fern tuft tucked organically between rim limestone rocks
+    // Natural 3-frond arching marginal fern rosette nestled organically between perimeter limestone boulders!
     if (rk % 3 === 0) {
-      const tuft = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.78), botMats.fernCard);
-      tuft.position.set(Math.cos(a + 0.06) * (rad + 0.18), 0.46, Math.sin(a + 0.06) * (rad + 0.18));
-      tuft.rotation.y = a + Math.PI * 0.5;
-      tuft.castShadow = false;
-      lotusGroup.add(tuft);
+      const fx = Math.cos(a + 0.06) * (rad + 0.16);
+      const fz = Math.sin(a + 0.06) * (rad + 0.16);
+      const fMat = rk % 6 === 0 ? botMats.frondWarm : botMats.frondDeep;
+      for (let fb = 0; fb < 3; fb++) {
+        const fAng = a + (fb - 1) * 0.95;
+        const frond = new THREE.Mesh(lotusFernBladeGeo, fMat);
+        frond.position.set(fx + Math.cos(fAng) * 0.16, 0.34, fz + Math.sin(fAng) * 0.16);
+        frond.rotation.set(0.42, -fAng + Math.PI * 0.5, 0.12 * (fb - 1));
+        frond.castShadow = false;
+        lotusGroup.add(frond);
+      }
     }
   }
 
@@ -8307,17 +8323,15 @@ export function buildIconicAttractions(scene, interactables) {
     bGroup.position.set(x, -6.5, z);
     let mat = towerMatCache.get(maps);
     if (!mat) {
-      mat = new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshStandardMaterial({
         color: '#eef6fc',
         map: maps.dayMap,
         emissive: '#ffe0a8',
         emissiveMap: maps.emissiveMap,
         emissiveIntensity: 0.12,
         roughness: 0.16,
-        metalness: 0.72,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.12,
-        envMapIntensity: 1.55
+        metalness: 0.76,
+        envMapIntensity: 1.60
       });
       towerMatCache.set(maps, mat);
       dynamicTowerMats.push({ mat, maps });
@@ -8438,28 +8452,24 @@ export function buildIconicAttractions(scene, interactables) {
 
   // Monumental Eastern KL Horizon (Detailed Glazed Petronas Twin Towers KLCC, Faceted Merdeka 118, Menara KL & Sunlit Reflective Curtain Walls!)
   {
-    const klSteelMat = new THREE.MeshPhysicalMaterial({
+    const klSteelMat = new THREE.MeshStandardMaterial({
       color: '#e4edf5',
       map: slateCurtain.dayMap,
       emissive: '#f6d1a4',
       emissiveMap: slateCurtain.emissiveMap,
       emissiveIntensity: 0.16,
       roughness: 0.18,
-      metalness: 0.84,
-      clearcoat: 0.80,
-      clearcoatRoughness: 0.12,
+      metalness: 0.86,
       envMapIntensity: 1.65
     });
-    const klGlassMat = new THREE.MeshPhysicalMaterial({
+    const klGlassMat = new THREE.MeshStandardMaterial({
       color: '#88b6d8',
       map: blueCurtain.dayMap,
       emissive: '#f2ca9c',
       emissiveMap: blueCurtain.emissiveMap,
       emissiveIntensity: 0.18,
       roughness: 0.14,
-      metalness: 0.82,
-      clearcoat: 0.90,
-      clearcoatRoughness: 0.10,
+      metalness: 0.84,
       envMapIntensity: 1.75
     });
     const klSpireMat = new THREE.MeshStandardMaterial({

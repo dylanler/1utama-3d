@@ -36,13 +36,13 @@ export function build(ctx) {
   const crimsonMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.32, metalness: 0.08 });
   const orangeSafetyMat = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.42, metalness: 0.05 });
   const blushPinkMat = new THREE.MeshStandardMaterial({ color: '#f9a8d4', roughness: 0.36, metalness: 0.05 });
-  const glassVitrineMat = new THREE.MeshPhysicalMaterial({
+  const glassVitrineMat = new THREE.MeshStandardMaterial({
     color: '#e8f1f8',
     roughness: 0.08,
-    metalness: 0.05,
-    transmission: 0.65,
+    metalness: 0.16,
     transparent: true,
-    opacity: 0.38
+    opacity: 0.28,
+    depthWrite: false
   });
 
   // Shared Geometries

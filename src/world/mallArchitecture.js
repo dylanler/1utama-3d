@@ -30,7 +30,7 @@ import {
   createDigitalDirectoryTexture,
   createKioskSignTexture,
   createKioskSoffitTexture,
-  createSignBoardTexture,
+  createSignBoardTexture as createRawSignBoardTexture,
   createWayfindingTexture,
   createIppudoVerticalSignTexture,
   createIndustrialPlenumTexture,
@@ -81,6 +81,18 @@ import {
 } from '../graphics/shaders.js';
 
 const SLAB_THICKNESS = 0.58;
+
+// Deduplicate identical signboard textures across 282 stores & 43 kiosks (e.g. KELUAR, E-TICKETING, menus)
+const signBoardTexCache = new Map();
+function createSignBoardTexture(...args) {
+  const key = args.map((v) => String(v ?? '')).join('|');
+  let tex = signBoardTexCache.get(key);
+  if (!tex) {
+    tex = createRawSignBoardTexture(...args);
+    signBoardTexCache.set(key, tex);
+  }
+  return tex;
+}
 
 function isBatchableArchMaterial(mat) {
   if (!mat) return false;
@@ -381,26 +393,22 @@ export function buildMallArchitecture(scene, interactables) {
     repeatX: 0.14,
     repeatY: 0.14
   });
-  const ueFloorMat = new THREE.MeshPhysicalMaterial({
+  const ueFloorMat = new THREE.MeshStandardMaterial({
     map: ueFloorMaps.map,
     roughnessMap: ueFloorMaps.roughnessMap,
     normalMap: ueFloorMaps.normalMap,
-    normalScale: new THREE.Vector2(0.32, 0.32),
-    roughness: 0.18,
-    metalness: 0.04,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 0.92
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    roughness: 0.22,
+    metalness: 0.05,
+    envMapIntensity: 0.85
   });
   const districtKMaps = createDistrictKFloorMaps(0.15, 0.15);
-  const districtKFloorMat = new THREE.MeshPhysicalMaterial({
+  const districtKFloorMat = new THREE.MeshStandardMaterial({
     map: districtKMaps.map,
     roughnessMap: districtKMaps.roughnessMap,
-    roughness: 0.16,
-    metalness: 0.04,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.10,
-    envMapIntensity: 0.95
+    roughness: 0.20,
+    metalness: 0.05,
+    envMapIntensity: 0.88
   });
   const plenumMaps = createIndustrialPlenumTexture();
   const districtKPlenumMat = new THREE.MeshStandardMaterial({
@@ -423,16 +431,14 @@ export function buildMallArchitecture(scene, interactables) {
     repeatX: 0.13,
     repeatY: 0.13
   });
-  const oldWingFloorMat = new THREE.MeshPhysicalMaterial({
+  const oldWingFloorMat = new THREE.MeshStandardMaterial({
     map: oldWingMaps.map,
     roughnessMap: oldWingMaps.roughnessMap,
     normalMap: oldWingMaps.normalMap,
-    normalScale: new THREE.Vector2(0.30, 0.30),
-    roughness: 0.18,
-    metalness: 0.03,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 0.86
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    roughness: 0.22,
+    metalness: 0.04,
+    envMapIntensity: 0.82
   });
 
   const newWingMaps = createMarbleFloorMaps({
@@ -445,16 +451,14 @@ export function buildMallArchitecture(scene, interactables) {
     repeatX: 0.12,
     repeatY: 0.12
   });
-  const newWingFloorMat = new THREE.MeshPhysicalMaterial({
+  const newWingFloorMat = new THREE.MeshStandardMaterial({
     map: newWingMaps.map,
     roughnessMap: newWingMaps.roughnessMap,
     normalMap: newWingMaps.normalMap,
-    normalScale: new THREE.Vector2(0.28, 0.28),
-    roughness: 0.16,
-    metalness: 0.03,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.10,
-    envMapIntensity: 0.90
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    roughness: 0.20,
+    metalness: 0.04,
+    envMapIntensity: 0.85
   });
 
   const rooftopMaps = createMarbleFloorMaps({
@@ -560,24 +564,23 @@ export function buildMallArchitecture(scene, interactables) {
     side: THREE.FrontSide
   });
 
-  const storefrontGlassMat = new THREE.MeshPhysicalMaterial({
+  const storefrontGlassMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     transparent: true,
     opacity: 0.08,
-    roughness: 0.08,
-    metalness: 0.08,
+    roughness: 0.10,
+    metalness: 0.10,
     envMapIntensity: 0.85,
     depthWrite: false
   });
 
-  const curtainGlassMat = new THREE.MeshPhysicalMaterial({
+  const curtainGlassMat = new THREE.MeshStandardMaterial({
     color: '#bae6fd',
     transparent: true,
     opacity: 0.20,
-    roughness: 0.06,
-    metalness: 0.10,
-    clearcoat: 0.85,
-    envMapIntensity: 0.95,
+    roughness: 0.08,
+    metalness: 0.12,
+    envMapIntensity: 0.92,
     side: THREE.DoubleSide,
     depthWrite: false
   });
@@ -627,57 +630,226 @@ export function buildMallArchitecture(scene, interactables) {
   const hvacMat = new THREE.MeshStandardMaterial({ color: '#3b4352', roughness: 0.38, metalness: 0.72, envMapIntensity: 0.85 });
   const charcoalLouverMat = new THREE.MeshStandardMaterial({ color: '#2c313a', roughness: 0.52, metalness: 0.28, envMapIntensity: 0.45 });
   const whiteCofferMat = new THREE.MeshStandardMaterial({ color: '#eef0f3', roughness: 0.42, metalness: 0.06, envMapIntensity: 0.42 });
-  const oldWingBorderMat = new THREE.MeshPhysicalMaterial({
+  const oldWingBorderMat = new THREE.MeshStandardMaterial({
     color: '#6e6860',
-    roughness: 0.22,
+    roughness: 0.26,
     metalness: 0.05,
-    clearcoat: 0.72,
-    clearcoatRoughness: 0.14,
-    envMapIntensity: 0.82
+    envMapIntensity: 0.78
   });
-  const slateRibbonMat = new THREE.MeshPhysicalMaterial({
+  const slateRibbonMat = new THREE.MeshStandardMaterial({
     color: '#4c5159',
-    roughness: 0.22,
+    roughness: 0.26,
     metalness: 0.08,
-    clearcoat: 0.74,
-    clearcoatRoughness: 0.14,
-    envMapIntensity: 0.85
+    envMapIntensity: 0.80
   });
-  const crimsonPinMat = new THREE.MeshPhysicalMaterial({
+  const crimsonPinMat = new THREE.MeshStandardMaterial({
     color: '#881838',
-    roughness: 0.20,
+    roughness: 0.24,
     metalness: 0.10,
-    clearcoat: 0.80,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 0.82
+    envMapIntensity: 0.78
   });
 
-  // 2F New Wing / Kids / Promenade Warm Honey-Oak Glossy Wood-Plank Floor (PBR map + normal + roughness, world-meter UVs!)
+  // 2F New Wing / Kids / Promenade Warm Honey-Oak Glossy Wood-Plank Floor (lean MeshStandardMaterial -> zero clearcoat shader compile / zero floor speckles!)
   const honeyOakMaps = createHoneyOakPlankFloorMaps(0.22, 0.22);
-  const honeyOakFloorMat = new THREE.MeshPhysicalMaterial({
+  const honeyOakFloorMat = new THREE.MeshStandardMaterial({
     map: honeyOakMaps.map,
     roughnessMap: honeyOakMaps.roughnessMap,
     normalMap: honeyOakMaps.normalMap,
-    normalScale: new THREE.Vector2(0.32, 0.32),
-    roughness: 0.22,
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    roughness: 0.24,
     metalness: 0.04,
-    clearcoat: 0.72,
-    clearcoatRoughness: 0.14,
-    envMapIntensity: 0.88
+    envMapIntensity: 0.82
   });
 
   // GF LUXE G & Oval Satin Walnut-Teak Walkway Ribbon Material (PBR satin walnut inlay replacing flat brown!)
   const satinWalnutMaps = createSatinWalnutInlayMaps(0.20, 0.20);
-  const walnutRibbonMat = new THREE.MeshPhysicalMaterial({
+  const walnutRibbonMat = new THREE.MeshStandardMaterial({
     map: satinWalnutMaps.map,
     roughnessMap: satinWalnutMaps.roughnessMap,
     normalMap: satinWalnutMaps.normalMap,
-    normalScale: new THREE.Vector2(0.30, 0.30),
-    roughness: 0.22,
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    roughness: 0.24,
     metalness: 0.05,
-    clearcoat: 0.74,
-    clearcoatRoughness: 0.13,
-    envMapIntensity: 0.86
+    envMapIntensity: 0.82
+  });
+
+  // High-speed 2D Canvas Texture Atlas Packer: collapses ~1,100 per-store/blade/menu/banner/sign CanvasTextures into ~18 2048x2048 sheets!
+  function createCanvasAtlasPacker({
+    atlasW = 2048,
+    atlasH = 2048,
+    tileW = 512,
+    tileH = 128,
+    pad = 2,
+    dualEmissive = false,
+    makeMaterial
+  }) {
+    const cols = Math.floor(atlasW / tileW);
+    const rows = Math.floor(atlasH / tileH);
+    const cap = cols * rows;
+    const pages = [];
+
+    function newPage() {
+      const cA = document.createElement('canvas');
+      cA.width = atlasW;
+      cA.height = atlasH;
+      const ctxA = cA.getContext('2d');
+      ctxA.fillStyle = '#181b22';
+      ctxA.fillRect(0, 0, atlasW, atlasH);
+      const mapTex = new THREE.CanvasTexture(cA);
+      mapTex.colorSpace = THREE.SRGBColorSpace;
+      mapTex.anisotropy = 4;
+
+      let ctxE = null;
+      let emTex = null;
+      if (dualEmissive) {
+        const cE = document.createElement('canvas');
+        cE.width = atlasW;
+        cE.height = atlasH;
+        ctxE = cE.getContext('2d');
+        ctxE.fillStyle = '#000000';
+        ctxE.fillRect(0, 0, atlasW, atlasH);
+        emTex = new THREE.CanvasTexture(cE);
+        emTex.colorSpace = THREE.SRGBColorSpace;
+        emTex.anisotropy = 4;
+      }
+
+      const material = makeMaterial(mapTex, emTex);
+      const page = { ctxA, ctxE, mapTex, emTex, material, count: 0 };
+      pages.push(page);
+      return page;
+    }
+
+    function add(srcMapTex, srcEmTex = null) {
+      let page = pages[pages.length - 1];
+      if (!page || page.count >= cap) page = newPage();
+      const idx = page.count++;
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const x = col * tileW + pad;
+      const y = row * tileH + pad;
+      const iw = tileW - pad * 2;
+      const ih = tileH - pad * 2;
+      const srcImgA = srcMapTex?.image;
+      if (srcImgA) {
+        page.ctxA.drawImage(srcImgA, x - 1, y - 1, iw + 2, ih + 2);
+        page.ctxA.drawImage(srcImgA, x, y, iw, ih);
+        page.mapTex.needsUpdate = true;
+      }
+      if (dualEmissive && page.ctxE && srcEmTex?.image) {
+        const srcImgE = srcEmTex.image;
+        page.ctxE.drawImage(srcImgE, x - 1, y - 1, iw + 2, ih + 2);
+        page.ctxE.drawImage(srcImgE, x, y, iw, ih);
+        page.emTex.needsUpdate = true;
+      }
+      if (srcMapTex && srcMapTex !== page.mapTex && typeof srcMapTex.dispose === 'function') srcMapTex.dispose();
+      if (srcEmTex && srcEmTex !== page.emTex && srcEmTex !== srcMapTex && typeof srcEmTex.dispose === 'function') srcEmTex.dispose();
+
+      const u0 = x / atlasW;
+      const u1 = (x + iw) / atlasW;
+      const v1 = 1.0 - y / atlasH;
+      const v0 = 1.0 - (y + ih) / atlasH;
+      return { material: page.material, u0, v0, u1, v1 };
+    }
+
+    return { add, pages };
+  }
+
+  function remapGeoUVs(geo, rect, boxFaces = null) {
+    const uv = geo.attributes.uv;
+    if (!uv) return geo;
+    const { u0, v0, u1, v1 } = rect;
+    const du = u1 - u0;
+    const dv = v1 - v0;
+    if (boxFaces) {
+      for (const f of boxFaces) {
+        const base = f * 4;
+        for (let k = 0; k < 4; k++) {
+          const i = base + k;
+          uv.setXY(i, u0 + uv.getX(i) * du, v0 + uv.getY(i) * dv);
+        }
+      }
+    } else {
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, u0 + uv.getX(i) * du, v0 + uv.getY(i) * dv);
+      }
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }
+
+  const fasciaLightAtlas = createCanvasAtlasPacker({
+    atlasW: 2048,
+    atlasH: 2048,
+    tileW: 512,
+    tileH: 128,
+    dualEmissive: true,
+    makeMaterial: (mapTex, emTex) =>
+      new THREE.MeshStandardMaterial({
+        map: mapTex,
+        emissive: new THREE.Color('#ffffff'),
+        emissiveMap: emTex,
+        emissiveIntensity: 0.36,
+        roughness: 0.38,
+        metalness: 0.08,
+        envMapIntensity: 0.60
+      })
+  });
+  const fasciaDarkAtlas = createCanvasAtlasPacker({
+    atlasW: 2048,
+    atlasH: 2048,
+    tileW: 512,
+    tileH: 128,
+    dualEmissive: true,
+    makeMaterial: (mapTex, emTex) =>
+      new THREE.MeshStandardMaterial({
+        map: mapTex,
+        emissive: new THREE.Color('#ffffff'),
+        emissiveMap: emTex,
+        emissiveIntensity: 0.72,
+        roughness: 0.28,
+        metalness: 0.20,
+        envMapIntensity: 0.62
+      })
+  });
+  const bladeSignAtlas = createCanvasAtlasPacker({
+    atlasW: 2048,
+    atlasH: 2048,
+    tileW: 256,
+    tileH: 128,
+    dualEmissive: false,
+    makeMaterial: (mapTex) =>
+      new THREE.MeshStandardMaterial({
+        map: mapTex,
+        emissive: '#ffffff',
+        emissiveMap: mapTex,
+        emissiveIntensity: 0.22,
+        roughness: 0.36,
+        metalness: 0.06
+      })
+  });
+  const menuStandAtlas = createCanvasAtlasPacker({
+    atlasW: 1024,
+    atlasH: 2048,
+    tileW: 256,
+    tileH: 256,
+    dualEmissive: false,
+    makeMaterial: (mapTex) => new THREE.MeshBasicMaterial({ map: mapTex })
+  });
+  const atriumBannerAtlas = createCanvasAtlasPacker({
+    atlasW: 2048,
+    atlasH: 1024,
+    tileW: 256,
+    tileH: 512,
+    dualEmissive: false,
+    makeMaterial: (mapTex) => new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.42, metalness: 0.08 })
+  });
+  const wayfindingAtlas = createCanvasAtlasPacker({
+    atlasW: 2048,
+    atlasH: 1024,
+    tileW: 1024,
+    tileH: 192,
+    dualEmissive: false,
+    makeMaterial: (mapTex) => new THREE.MeshBasicMaterial({ map: mapTex })
   });
 
   // 1UE District K subtle circular patterned floor projection gobo texture (sits strictly below Reflector at y + 0.014!)
@@ -1080,16 +1252,14 @@ export function buildMallArchitecture(scene, interactables) {
     repeatX: 0.14,
     repeatY: 0.14
   });
-  const calacattaMat = new THREE.MeshPhysicalMaterial({
+  const calacattaMat = new THREE.MeshStandardMaterial({
     map: calacattaMaps.map,
     roughnessMap: calacattaMaps.roughnessMap,
     normalMap: calacattaMaps.normalMap,
-    normalScale: new THREE.Vector2(0.24, 0.24),
-    roughness: 0.16,
+    normalScale: new THREE.Vector2(0.16, 0.16),
+    roughness: 0.20,
     metalness: 0.04,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.10,
-    envMapIntensity: 1.05
+    envMapIntensity: 0.90
   });
 
   // ==========================================================================
@@ -1383,16 +1553,14 @@ export function buildMallArchitecture(scene, interactables) {
         // GF Rainforest Glossy Diagonal Terracotta Tile & Limestone Apron encircling the Koi Pond courtyard (strictly below Reflector at y + 0.009!)
         // Surrounding GF New Wing slab uses FULL-SPAN White Calacatta Marble from West LUXE G (DeGem/H&M/Coach/Chanel) all the way through The Oval & Parkson Elite!
         const rfTerraMaps = createRainforestTerracottaFloorMaps(0.14, 0.14);
-        const rfTerraFloorMat = new THREE.MeshPhysicalMaterial({
+        const rfTerraFloorMat = new THREE.MeshStandardMaterial({
           map: rfTerraMaps.map,
           roughnessMap: rfTerraMaps.roughnessMap,
           normalMap: rfTerraMaps.normalMap,
-          normalScale: new THREE.Vector2(0.32, 0.32),
-          roughness: 0.22,
+          normalScale: new THREE.Vector2(0.20, 0.20),
+          roughness: 0.24,
           metalness: 0.04,
-          clearcoat: 0.72,
-          clearcoatRoughness: 0.14,
-          envMapIntensity: 0.85
+          envMapIntensity: 0.80
         });
         const rfOuterPath = ellipsePath(38.0, 0.0, 22.8, 16.8, 56);
         const rfRing = new THREE.Shape(rfOuterPath.getPoints(56));
@@ -1513,22 +1681,14 @@ export function buildMallArchitecture(scene, interactables) {
             root.add(slat);
           }
         }
-        // Smooth curved organic white-plaster architectural loop coffers flanking the Oval atrium ring!
+        // Flush closed recessed white-plaster ceiling trim collar around Oval perimeter (seated tight against soffit — ZERO hanging floating ends!)
         const ovC = BOUNDS.ovalVoid;
-        for (const [aStart, aEnd] of [[0.48, Math.PI * 1.18], [Math.PI * 1.82, Math.PI * 2 - 0.48]]) {
-          const cPts = [];
-          for (let k = 0; k <= 24; k++) {
-            const a = aStart + (k / 24) * (aEnd - aStart);
-            cPts.push(new THREE.Vector3(ovC.cx + Math.cos(a) * (ovC.rx + 3.2), 0, ovC.cz + Math.sin(a) * (ovC.rz + 2.8)));
-          }
-          const cofferArc = new THREE.Mesh(
-            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cPts, false), 28, 0.22, 8, false),
-            whiteCofferMat
-          );
-          cofferArc.scale.set(1, 0.45, 1);
-          cofferArc.position.y = soffitY + 0.02;
-          root.add(cofferArc);
-        }
+        const cofSh = new THREE.Shape(ellipsePath(ovC.cx, ovC.cz, ovC.rx + 3.4, ovC.rz + 2.9, 48).getPoints(48));
+        cofSh.holes.push(ellipsePath(ovC.cx, ovC.cz, ovC.rx + 2.6, ovC.rz + 2.1, 48));
+        const cofRing = new THREE.Mesh(new THREE.ShapeGeometry(cofSh), whiteCofferMat);
+        cofRing.rotation.x = Math.PI / 2;
+        cofRing.position.y = soffitY + 0.10;
+        root.add(cofRing);
       }
 
       if (fIdx >= 1 && fIdx <= 6) {
@@ -2466,6 +2626,22 @@ export function buildMallArchitecture(scene, interactables) {
             mBar.position.set(mx, y + h * 0.5, -24.2);
             root.add(mBar);
           }
+        } else if (floor.index === 4 && zS === -1) {
+          // Punch sunlit 8.0m open doorway at x = -171.5..-163.5 on 3F 1UE North wall leading straight onto shifted SKYWALKER terrace (x = -167.5)!
+          const wLeft = new THREE.Mesh(new THREE.BoxGeometry(20.5, h, 0.5), wallBackMat);
+          wLeft.position.set(-181.75, y + h * 0.5, -24.4);
+          const wRight = new THREE.Mesh(new THREE.BoxGeometry(33.5, h, 0.5), wallBackMat);
+          wRight.position.set(-146.75, y + h * 0.5, -24.4);
+          const skyTransom = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.18, 0.34), ueMullionMat);
+          skyTransom.position.set(-167.5, y + 3.45, -24.2);
+          const skyGlass = new THREE.Mesh(new THREE.PlaneGeometry(8.0, h - 3.55), curtainGlassMat);
+          skyGlass.position.set(-167.5, y + 3.55 + (h - 3.55) * 0.5, -24.2);
+          root.add(wLeft, wRight, skyTransom, skyGlass);
+          for (const mx of [-171.4, -169.4, -165.6, -163.6]) {
+            const mBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.32), ueMullionMat);
+            mBar.position.set(mx, y + h * 0.5, -24.2);
+            root.add(mBar);
+          }
         } else {
           const w = new THREE.Mesh(new THREE.BoxGeometry(62, h, 0.5), wallBackMat);
           w.position.set(-161, y + h * 0.5, zS * 24.4);
@@ -2588,7 +2764,7 @@ export function buildMallArchitecture(scene, interactables) {
     metalness: 0.04,
     envMapIntensity: 0.56
   });
-  const obsidianGlossMat = new THREE.MeshPhysicalMaterial({ color: '#1b1f27', roughness: 0.12, metalness: 0.28, clearcoat: 0.95, clearcoatRoughness: 0.08, envMapIntensity: 1.25 });
+  const obsidianGlossMat = new THREE.MeshStandardMaterial({ color: '#1b1f27', roughness: 0.18, metalness: 0.34, envMapIntensity: 1.05 });
   const satinWhiteMat = new THREE.MeshStandardMaterial({ color: '#f4f6f8', emissive: '#e8ecf0', emissiveIntensity: 0.16, roughness: 0.30, metalness: 0.06, envMapIntensity: 0.68 });
   const emeraldTrimMat = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.38, metalness: 0.12, envMapIntensity: 0.55 });
   const creamTileMat = new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 0.42, metalness: 0.06, envMapIntensity: 0.52 });
@@ -2636,7 +2812,7 @@ export function buildMallArchitecture(scene, interactables) {
   const comeTrueGreyPlasterMat = new THREE.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.78, metalness: 0.02 });
   const coralBenchMat = new THREE.MeshStandardMaterial({ color: '#e14949', roughness: 0.52, metalness: 0.06 });
   const sushiSlatWoodMat = new THREE.MeshStandardMaterial({ color: '#d4a66a', roughness: 0.54, metalness: 0.02 });
-  const sushiGreenGlassMat = new THREE.MeshPhysicalMaterial({ color: '#7ea892', transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.06, envMapIntensity: 0.9 });
+  const sushiGreenGlassMat = new THREE.MeshStandardMaterial({ color: '#7ea892', transparent: true, opacity: 0.42, roughness: 0.12, metalness: 0.08, envMapIntensity: 0.85 });
   const bungkusForestMat = new THREE.MeshStandardMaterial({ color: '#1a4731', roughness: 0.56, metalness: 0.04 });
   const nadejeNavyMat = new THREE.MeshStandardMaterial({ color: '#0f234a', roughness: 0.32, metalness: 0.16 });
   const baskinPurpleMat = new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.36, metalness: 0.12 });
@@ -2650,23 +2826,21 @@ export function buildMallArchitecture(scene, interactables) {
   const sageFlutedMat = new THREE.MeshStandardMaterial({ color: '#5f7b6d', roughness: 0.54, metalness: 0.04 });
   const gunmetalRibMat = new THREE.MeshStandardMaterial({ color: '#38404d', roughness: 0.30, metalness: 0.72, envMapIntensity: 1.08 });
   const amberBlockTex = createAmberGlassBlockMaps();
-  const amberBacklitMat = new THREE.MeshPhysicalMaterial({ map: amberBlockTex, emissive: '#d9822b', emissiveMap: amberBlockTex, emissiveIntensity: 0.68, roughness: 0.12, metalness: 0.05, clearcoat: 1.0, envMapIntensity: 1.15 });
+  const amberBacklitMat = new THREE.MeshStandardMaterial({ map: amberBlockTex, emissive: '#d9822b', emissiveMap: amberBlockTex, emissiveIntensity: 0.68, roughness: 0.18, metalness: 0.06, envMapIntensity: 1.0 });
   const bhcMosaicMaps = createMosaicTileMaps('#f4b400', '#ffca28', '#5c4614', 2, 5);
-  const mustardMosaicMat = new THREE.MeshPhysicalMaterial({ map: bhcMosaicMaps.map, normalMap: bhcMosaicMaps.normalMap, roughnessMap: bhcMosaicMaps.roughnessMap, roughness: 0.22, metalness: 0.06, clearcoat: 0.85, clearcoatRoughness: 0.14, envMapIntensity: 0.95 });
+  const mustardMosaicMat = new THREE.MeshStandardMaterial({ map: bhcMosaicMaps.map, normalMap: bhcMosaicMaps.normalMap, roughnessMap: bhcMosaicMaps.roughnessMap, roughness: 0.24, metalness: 0.08, envMapIntensity: 0.88 });
   const rwWhiteMosaicMaps = createMosaicTileMaps('#f6f8fa', '#e5eaf0', '#94a3b8', 2, 5);
   const rwWhiteMosaicMat = new THREE.MeshStandardMaterial({ map: rwWhiteMosaicMaps.map, normalMap: rwWhiteMosaicMaps.normalMap, roughnessMap: rwWhiteMosaicMaps.roughnessMap, roughness: 0.24, metalness: 0.06, envMapIntensity: 0.80 });
   const rwElectricBlueMat = new THREE.MeshStandardMaterial({ color: '#004ce6', roughness: 0.28, metalness: 0.28, envMapIntensity: 0.90 });
   const rwPinkNeonMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.08, 1.05), toneMapped: false });
   const canaryArchMat = new THREE.MeshStandardMaterial({ color: '#ffb800', emissive: '#b45309', emissiveIntensity: 0.26, roughness: 0.32, metalness: 0.12 });
   const orangeAccentMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.28, metalness: 0.08 });
-  // Glossy burnt-orange poured epoxy floor for F601 Game On Sports Hub (roughness: 0.14, clearcoat: 0.88 — real-life reflective arcade tunnel!)
-  const gameOnCarpetMat = new THREE.MeshPhysicalMaterial({
+  // Glossy burnt-orange poured epoxy floor for F601 Game On Sports Hub (lean MeshStandardMaterial -> crisp glossy finish + fast shader compile!)
+  const gameOnCarpetMat = new THREE.MeshStandardMaterial({
     color: '#d9480f',
-    roughness: 0.14,
-    metalness: 0.05,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.10,
-    envMapIntensity: 1.05
+    roughness: 0.18,
+    metalness: 0.06,
+    envMapIntensity: 0.95
   });
   const gameOnArchWhiteLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.62, 1.55), toneMapped: false });
 
@@ -2750,13 +2924,11 @@ export function buildMallArchitecture(scene, interactables) {
       depthWrite: false
     });
   })();
-  const rollerwaRinkFloorMat = new THREE.MeshPhysicalMaterial({
+  const rollerwaRinkFloorMat = new THREE.MeshStandardMaterial({
     color: '#221836',
-    roughness: 0.12,
-    metalness: 0.12,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.08,
-    envMapIntensity: 1.18
+    roughness: 0.16,
+    metalness: 0.14,
+    envMapIntensity: 1.02
   });
 
   // 2F Food District exposed matte-black industrial ceiling deck + burnt-orange linear LED tracks + matte-white drum pendants
@@ -2770,13 +2942,13 @@ export function buildMallArchitecture(scene, interactables) {
   const tealPanelMat = new THREE.MeshStandardMaterial({ color: '#007a78', roughness: 0.36, metalness: 0.10 });
   const navyPanelMat = new THREE.MeshStandardMaterial({ color: '#14244b', roughness: 0.36, metalness: 0.10 });
   const bauhausOrangeMat = new THREE.MeshStandardMaterial({ color: '#d95d2b', roughness: 0.38, metalness: 0.08 });
-  const frostedPanelMat = new THREE.MeshPhysicalMaterial({ color: '#f2f7fb', emissive: '#fff4df', emissiveIntensity: 0.42, roughness: 0.18, metalness: 0.04, clearcoat: 0.65, envMapIntensity: 0.95 });
+  const frostedPanelMat = new THREE.MeshStandardMaterial({ color: '#f2f7fb', emissive: '#fff4df', emissiveIntensity: 0.42, roughness: 0.22, metalness: 0.05, envMapIntensity: 0.85 });
   const oakPlankMaps = createOakPlankMaps(3, 2);
   const vertOakMaps = createVerticalOakMaps(1, 2);
   const lightOakMat = new THREE.MeshStandardMaterial({ map: oakPlankMaps.map, normalMap: oakPlankMaps.normalMap, roughness: 0.48, metalness: 0.02, envMapIntensity: 0.52 });
   const vertOakMat = new THREE.MeshStandardMaterial({ map: vertOakMaps.map, normalMap: vertOakMaps.normalMap, roughness: 0.48, metalness: 0.02, envMapIntensity: 0.52 });
   const rainbowBandMats = ['#ec4899', '#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6'].map(
-    (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.12, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.15 })
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.18, metalness: 0.14, envMapIntensity: 0.95 })
   );
   // High-purity chroma progression: Golden Yellow -> Vibrant Orange -> Deep Saturated Crimson Red (ZERO pale salmon washout!)
   const gameOnLedMats = [
@@ -2806,7 +2978,7 @@ export function buildMallArchitecture(scene, interactables) {
     boost_front: new THREE.MeshStandardMaterial({ map: createStorePosterTexture('boost_front'), emissive: '#ffffff', emissiveMap: createStorePosterTexture('boost_front'), emissiveIntensity: 0.22, roughness: 0.30 }),
     default: new THREE.MeshStandardMaterial({ map: createStorePosterTexture('default'), emissive: '#ffffff', emissiveMap: createStorePosterTexture('default'), emissiveIntensity: 0.44, roughness: 0.22 })
   };
-  const intFloorChanelGlossMat = new THREE.MeshPhysicalMaterial({ color: '#111318', roughness: 0.07, metalness: 0.24, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.45 });
+  const intFloorChanelGlossMat = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.14, metalness: 0.28, envMapIntensity: 1.15 });
   const intFloorOakMat = new THREE.MeshStandardMaterial({ map: oakPlankMaps.map, normalMap: oakPlankMaps.normalMap, roughness: 0.34, metalness: 0.04, envMapIntensity: 0.65 });
   const posterTex = createDigitalDirectoryTexture();
   const posterGlowMat = new THREE.MeshStandardMaterial({
@@ -2883,9 +3055,9 @@ export function buildMallArchitecture(scene, interactables) {
   const intWallNavyMat = new THREE.MeshStandardMaterial({ color: '#1b2e4d', emissive: '#152542', emissiveIntensity: 0.44, roughness: 0.58 });
   const intWallOliveMat = new THREE.MeshStandardMaterial({ color: '#334a3a', emissive: '#223628', emissiveIntensity: 0.40, roughness: 0.68 });
   const intWallCrimsonMat = new THREE.MeshStandardMaterial({ color: '#6b1d22', emissive: '#4a1216', emissiveIntensity: 0.38, roughness: 0.62 });
-  const intFloorLightMat = new THREE.MeshPhysicalMaterial({ color: '#e2d9cb', map: newWingMaps.map, roughness: 0.16, metalness: 0.06, clearcoat: 0.85, clearcoatRoughness: 0.10, envMapIntensity: 1.05 });
+  const intFloorLightMat = new THREE.MeshStandardMaterial({ color: '#e2d9cb', map: newWingMaps.map, roughness: 0.22, metalness: 0.05, envMapIntensity: 0.85 });
   const intFloorWoodMat = new THREE.MeshStandardMaterial({ color: '#8a603c', map: oakPlankMaps.map, normalMap: oakPlankMaps.normalMap, emissive: '#3a2410', emissiveIntensity: 0.22, roughness: 0.42, metalness: 0.04, envMapIntensity: 0.55 });
-  const intFloorDarkMat = new THREE.MeshPhysicalMaterial({ color: '#1b1f28', roughness: 0.12, metalness: 0.22, clearcoat: 0.85, clearcoatRoughness: 0.08, envMapIntensity: 1.20 });
+  const intFloorDarkMat = new THREE.MeshStandardMaterial({ color: '#1b1f28', roughness: 0.18, metalness: 0.22, envMapIntensity: 0.95 });
   const intLightWarmMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.34, 1.08, 0.74) });
   const intLightCoolMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.22, 1.30, 1.38) });
   const intBacklitBayMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.16, 1.12, 1.06) });
@@ -3432,15 +3604,8 @@ export function buildMallArchitecture(scene, interactables) {
     else if (prof.facadeType === 'minimalist-tech') surroundMat = prof.isLight ? brushedAlumMat : matteSteelMat;
     else if (!prof.isLight) surroundMat = obsidianGlossMat;
 
-    const fasciaMat = new THREE.MeshStandardMaterial({
-      map: fasciaMaps.map,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveMap: fasciaMaps.emissiveMap,
-      emissiveIntensity: prof.isLight ? 0.36 : 0.72,
-      roughness: prof.materialStyle === 'raw-concrete' ? 0.78 : prof.isLight ? 0.38 : 0.26,
-      metalness: prof.materialStyle === 'brushed-silver' ? 0.42 : prof.isLight ? 0.08 : 0.20,
-      envMapIntensity: 0.62
-    });
+    const fasciaRect = (prof.isLight ? fasciaLightAtlas : fasciaDarkAtlas).add(fasciaMaps.map, fasciaMaps.emissiveMap);
+    const fasciaMat = fasciaRect.material;
 
     const bgHex = prof.isLight ? '#e8e4dc' : store.brandBg || '#1c2028';
     let frameMat = frameMatCache.get(bgHex);
@@ -3464,9 +3629,14 @@ export function buildMallArchitecture(scene, interactables) {
             ? 0.02
             : 0.09;
 
-    // 1. Upper 3D Architectural Branded Fascia Bulkhead
-    const fasciaBox = new THREE.Mesh(
+    // 1. Upper 3D Architectural Branded Fascia Bulkhead (atlas-packed UV face 4 -> ~10 textures & ~6 draw calls total!)
+    const fasciaBoxGeo = remapGeoUVs(
       new THREE.BoxGeometry(store.width, fasciaH, depth + 0.16 + fasciaDepthOff),
+      fasciaRect,
+      [4]
+    );
+    const fasciaBox = new THREE.Mesh(
+      fasciaBoxGeo,
       [frameMat, frameMat, frameMat, surroundMat, fasciaMat, frameMat]
     );
     fasciaBox.position.set(0, storeH - fasciaH * 0.5, 0.08 + fasciaDepthOff * 0.5);
@@ -3533,15 +3703,29 @@ export function buildMallArchitecture(scene, interactables) {
     intFloor.position.set(0, 0.032, -intD * 0.5 + (isChanel ? 0.22 : 0.08));
     const intCeil = new THREE.Mesh(new THREE.BoxGeometry(innerW + 0.16, 0.10, intD + 0.62), isJayaGrocer ? smokedOakMat : wallMatInt);
     intCeil.position.set(0, eaveY - 0.05, -intD * 0.5 + 0.08);
-    const intBack = new THREE.Mesh(new THREE.PlaneGeometry(innerW, eaveY), backWallMatFinal);
-    intBack.position.set(0, eaveY * 0.5, -intD + 0.08);
     const intSideL = new THREE.Mesh(new THREE.PlaneGeometry(intD + 0.18, eaveY), wallMatInt);
     intSideL.rotation.y = Math.PI / 2;
     intSideL.position.set(-innerW * 0.5 + 0.08, eaveY * 0.5, -intD * 0.5);
     const intSideR = new THREE.Mesh(new THREE.PlaneGeometry(intD + 0.18, eaveY), wallMatInt);
     intSideR.rotation.y = -Math.PI / 2;
     intSideR.position.set(innerW * 0.5 - 0.08, eaveY * 0.5, -intD * 0.5);
-    g.add(intFloor, intCeil, intBack, intSideL, intSideR);
+    if (store.lot === 'T601-N') {
+      // Leave sunlit 8.0m open walk-out terrace portal through T601-N backwall at world x = -171.5..-163.5 (local x = -14.5..-6.5) leading straight onto 3F SKYWALKER terrace!
+      const halfIn = innerW * 0.5;
+      const gapL = -14.5;
+      const gapR = -6.5;
+      const wL = Math.max(0.5, gapL - -halfIn);
+      const wR = Math.max(0.5, halfIn - gapR);
+      const backL = new THREE.Mesh(new THREE.PlaneGeometry(wL, eaveY), backWallMatFinal);
+      backL.position.set(-halfIn + wL * 0.5, eaveY * 0.5, -intD + 0.08);
+      const backR = new THREE.Mesh(new THREE.PlaneGeometry(wR, eaveY), backWallMatFinal);
+      backR.position.set(gapR + wR * 0.5, eaveY * 0.5, -intD + 0.08);
+      g.add(intFloor, intCeil, backL, backR, intSideL, intSideR);
+    } else {
+      const intBack = new THREE.Mesh(new THREE.PlaneGeometry(innerW, eaveY), backWallMatFinal);
+      intBack.position.set(0, eaveY * 0.5, -intD + 0.08);
+      g.add(intFloor, intCeil, intBack, intSideL, intSideR);
+    }
 
     // 3D Recessed Circular Architectural Downlight Cans (bezel + optical lens — SKIPPED on Game On so warm neon tunnel bounce dominates!)
     if (!isGameOn) {
@@ -4356,7 +4540,11 @@ export function buildMallArchitecture(scene, interactables) {
       hostLectern.position.set(hostX, 0.55, 0.24);
       const hostTrim = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.04, 0.50), brassGoldMat);
       hostTrim.position.set(hostX, 1.09, 0.24);
-      const menuBook = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.34), new THREE.MeshBasicMaterial({ map: createMenuStandTexture(store) }));
+      const menuRect = menuStandAtlas.add(createMenuStandTexture(store));
+      const menuBook = new THREE.Mesh(
+        remapGeoUVs(new THREE.PlaneGeometry(0.46, 0.34), menuRect),
+        menuRect.material
+      );
       menuBook.position.set(hostX, 1.14, 0.26);
       menuBook.rotation.x = -0.42;
       g.add(hostLectern, hostTrim, menuBook);
@@ -7358,8 +7546,11 @@ export function buildMallArchitecture(scene, interactables) {
           const lBoard = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.06), smokedOakMat);
           lBoard.position.set(lx, 1.20, 0.98);
           lBoard.rotation.x = -0.45;
-          const menuMat = new THREE.MeshBasicMaterial({ map: createMenuStandTexture(store) });
-          const lPage = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.40), menuMat);
+          const menuRect2 = menuStandAtlas.add(createMenuStandTexture(store));
+          const lPage = new THREE.Mesh(
+            remapGeoUVs(new THREE.PlaneGeometry(0.52, 0.40), menuRect2),
+            menuRect2.material
+          );
           lPage.position.set(lx, 1.22, 1.022);
           lPage.rotation.x = -0.45;
           g.add(lFoot, lPost, lBoard, lPage);
@@ -8618,22 +8809,15 @@ export function buildMallArchitecture(scene, interactables) {
       g.add(mrtTransom, mrtSign);
     }
 
-    // 4. Sleek Brand-Matched Perpendicular Blade Sign (calibrated PBR emissive -> ZERO white-on-white blowout! Enabled on flagship stores too!)
-    if (!isMrt) {
-      const bladeTex = createBladeSignTexture(store);
-      const bladeFace = new THREE.MeshStandardMaterial({
-        map: bladeTex,
-        emissive: '#ffffff',
-        emissiveMap: bladeTex,
-        emissiveIntensity: 0.22,
-        roughness: 0.36,
-        metalness: 0.06
-      });
+    // 4. Sleek Brand-Matched Perpendicular Blade Sign (atlas-packed -> 3 textures total! Skip S212 so Res|Toe|Run 3D box & S202D circular Inside Scoop blade never overlap!)
+    if (!isMrt && store.lot !== 'S212') {
+      const bladeRect = bladeSignAtlas.add(createBladeSignTexture(store));
+      const bladeFace = bladeRect.material;
       const bladeTrim = prof.isLight ? brushedAlumMat : prof.facadeType === 'japanese-machiya' || prof.facadeType === 'korean-hanok' ? lightOakMat : matteSteelMat;
       const bladeMount = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.42), bladeTrim);
       bladeMount.position.set(-halfW + 0.08, eaveY - 0.38, 0.92);
       const blade = new THREE.Mesh(
-        bladeGeo,
+        remapGeoUVs(bladeGeo.clone(), bladeRect, [0, 1]),
         [bladeFace, bladeFace, bladeTrim, bladeTrim, bladeTrim, bladeTrim]
       );
       blade.position.set(-halfW + 0.08, eaveY - 0.38, 1.28);
@@ -9507,7 +9691,7 @@ export function buildMallArchitecture(scene, interactables) {
       const szLogoPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.68, 1.68), szLogoMat);
       szLogoPlane.position.set(1.24, 1.66, 1.75);
       // Authentic frosted vertical-striped half-glass perimeter screen & 4 glowing round cream globe pendants (#188!)
-      const szGlassMat = new THREE.MeshPhysicalMaterial({ color: '#eef4f0', transparent: true, opacity: 0.42, roughness: 0.22 });
+      const szGlassMat = new THREE.MeshStandardMaterial({ color: '#eef4f0', transparent: true, opacity: 0.42, roughness: 0.22 });
       const szHalfGlass = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.08, 0.05), szGlassMat);
       szHalfGlass.position.set(0, 0.66, -1.72);
       const szGlobeMat = new THREE.MeshStandardMaterial({ color: '#fff8e8', emissive: '#ffd282', emissiveIntensity: 0.95, roughness: 0.30 });
@@ -10672,12 +10856,12 @@ export function buildMallArchitecture(scene, interactables) {
   const benchSpots = [
     // LG (Includes sculptural LG Oval perimeter concourse benches framing Ferrari & KyoChon cleanly!)
     { f: 0, x: -162.5, z: 9.5 }, { f: 0, x: -152.0, z: 3.5 }, { f: 0, x: -114, z: -7.5 }, { f: 0, x: -45, z: 15.8 }, { f: 0, x: -20, z: -4.8 }, { f: 0, x: 64, z: -3.0 }, { f: 0, x: 112, z: -5.0 }, { f: 0, x: 123.5, z: -14.2 }, { f: 0, x: 120.5, z: 15.8 },
-    // G (Moved (-74, 15.5) -> (-64, 13.8) clear of Starbucks a2 & (-168, 7.5) -> (-161.5, 11.8) clear of MRT Skywalk!)
-    { f: 1, x: -161.5, z: 11.8 }, { f: 1, x: -152.5, z: 5.8 }, { f: 1, x: -152.5, z: -5.8 }, { f: 1, x: -74, z: -15.5 }, { f: 1, x: -64, z: 13.8 }, { f: 1, x: -21.5, z: 5.2 }, { f: 1, x: 74, z: -13.0 }, { f: 1, x: 96, z: 12.5 }, { f: 1, x: 114, z: -10.5 }, { f: 1, x: 119.5, z: 16.5 },
+    // G (Moved (-152.5, 5.8) -> (-168.5, 8.5) clear of G-02 LED column; moved Promenade (-21.5, 5.2) -> (-14.4, 5.6) clear of Promenade column!)
+    { f: 1, x: -161.5, z: 11.8 }, { f: 1, x: -168.5, z: 8.5 }, { f: 1, x: -152.5, z: -5.8 }, { f: 1, x: -74, z: -15.5 }, { f: 1, x: -64, z: 13.8 }, { f: 1, x: -14.4, z: 5.6 }, { f: 1, x: 74, z: -13.0 }, { f: 1, x: 96, z: 12.5 }, { f: 1, x: 114, z: -10.5 }, { f: 1, x: 119.5, z: 16.5 },
     // 1F (Kept 100% clear of 1UE escalators, 1F-02 lens & oval-rim escalator landing!)
     { f: 2, x: -153.5, z: 5.5 }, { f: 2, x: -74, z: -15.5 }, { f: 2, x: -74, z: 15.5 }, { f: 2, x: 86, z: 13.5 }, { f: 2, x: 114, z: 10.5 }, { f: 2, x: 125.5, z: 16.5 },
-    // 2F (Added Highstreet walkway bench at (85, -10.5) for 2F-08; cleared (129, -18.8) from 2F-10 Pop Mart sightline!)
-    { f: 3, x: -153.5, z: -5.5 }, { f: 3, x: -74, z: -15.5 }, { f: 3, x: -74, z: 15.5 }, { f: 3, x: -21.5, z: -5.2 }, { f: 3, x: 74, z: 14.5 }, { f: 3, x: 85, z: -10.5 }, { f: 3, x: 114, z: 10.5 }, { f: 3, x: 142, z: 16.2 },
+    // 2F (Moved Promenade (-21.5, -5.2) -> (-14.4, -5.6) dead-center between columns; Highstreet bench at (85, -10.5)!)
+    { f: 3, x: -153.5, z: -5.5 }, { f: 3, x: -74, z: -15.5 }, { f: 3, x: -74, z: 15.5 }, { f: 3, x: -14.4, z: -5.6 }, { f: 3, x: 74, z: 14.5 }, { f: 3, x: 85, z: -10.5 }, { f: 3, x: 114, z: 10.5 }, { f: 3, x: 142, z: 16.2 },
     // 3F (Added 1UE mezzanine planter at (-157, 9.5) for 3F-01; relocated (38, -16.2) -> (58.5, -14.5) clear of Rainforest rim & bridge corridor!)
     { f: 4, x: -157.5, z: 9.8 }, { f: 4, x: -152, z: -10.5 }, { f: 4, x: -74, z: -15.5 }, { f: 4, x: -74, z: 15.5 }, { f: 4, x: 58.5, z: -14.5 }, { f: 4, x: 84, z: 10.5 }, { f: 4, x: 125.5, z: 16.5 }, { f: 4, x: 142, z: 16.2 },
     // 4F–5F Entertainment Zone & Oval
@@ -10753,17 +10937,17 @@ export function buildMallArchitecture(scene, interactables) {
     { x: 94, y: 21, z: -5.6, ceilY: 29.35, t: 'GSC 15-HALL', s: '4F ENTERTAINMENT', bg: '#1c1917', ac: '#eab308' },
     { x: 76, y: 21, z: 5.6, ceilY: 29.35, t: 'THE LEDGE 3F', s: 'ART GALLERY', bg: '#312e81', ac: '#c084fc' },
     { x: 94, y: 21, z: 5.6, ceilY: 29.35, t: '2F SPORTSZONE', s: 'NIKE • MACHINES', bg: '#064e3b', ac: '#34d399' },
-    // The Oval symmetrical 4-point hanging banners (dome ceiling y = 36.85)
-    { x: 127, y: 26, z: -11.4, ceilY: 36.85, t: 'THE OVAL', s: 'PARKSON ELITE', bg: '#1e1b4b', ac: '#fde047' },
-    { x: 149, y: 26, z: -11.4, ceilY: 36.85, t: 'POP MART • XZQT', s: 'NEW WING OVAL', bg: '#7c2d12', ac: '#fb923c' },
-    { x: 127, y: 26, z: 11.4, ceilY: 36.85, t: 'SECRET GARDEN', s: 'UPPER ROOF UR603A', bg: '#064e3b', ac: '#34d399' },
-    { x: 149, y: 26, z: 11.4, ceilY: 36.85, t: '1 UTAMA E', s: 'FLOWRIDER • WINDLAB', bg: '#4c1d95', ac: '#f472b6' }
+    // The Oval symmetrical 4-point hanging banners (moved inward to x=131/145, z=±9.6 -> >2.5m clear of all 4 Oval columns!)
+    { x: 131.0, y: 26, z: -9.6, ceilY: 36.85, t: 'THE OVAL', s: 'PARKSON ELITE', bg: '#1e1b4b', ac: '#fde047' },
+    { x: 145.0, y: 26, z: -9.6, ceilY: 36.85, t: 'POP MART • XZQT', s: 'NEW WING OVAL', bg: '#7c2d12', ac: '#fb923c' },
+    { x: 131.0, y: 26, z: 9.6, ceilY: 36.85, t: 'SECRET GARDEN', s: 'UPPER ROOF UR603A', bg: '#064e3b', ac: '#34d399' },
+    { x: 145.0, y: 26, z: 9.6, ceilY: 36.85, t: '1 UTAMA E', s: 'FLOWRIDER • WINDLAB', bg: '#4c1d95', ac: '#f472b6' }
   ];
   for (const bn of bannerDefs) {
-    const tex = createAtriumBannerTexture(bn.t, bn.s, bn.bg, bn.ac);
-    const bMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0.08 });
+    const bRect = atriumBannerAtlas.add(createAtriumBannerTexture(bn.t, bn.s, bn.bg, bn.ac));
+    const bMat = bRect.material;
     const banner = new THREE.Mesh(
-      new THREE.BoxGeometry(1.75, 6.8, 0.08),
+      remapGeoUVs(new THREE.BoxGeometry(1.75, 6.8, 0.08), bRect, [4, 5]),
       [bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, bMat, bMat]
     );
     banner.position.set(bn.x, bn.y, bn.z);
@@ -10842,10 +11026,10 @@ export function buildMallArchitecture(scene, interactables) {
   ];
 
   for (const s of signs) {
-    const tex = createAuthenticWingWayfindingTexture(s.l, s.c, s.r, s.a, s.la, s.ra);
-    const signMat = new THREE.MeshBasicMaterial({ map: tex });
+    const sRect = wayfindingAtlas.add(createAuthenticWingWayfindingTexture(s.l, s.c, s.r, s.a, s.la, s.ra));
+    const signMat = sRect.material;
     const board = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 1.15, 0.14),
+      remapGeoUVs(new THREE.BoxGeometry(9.6, 1.15, 0.14), sRect, [4, 5]),
       [bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, signMat, signMat]
     );
     board.position.set(s.x, s.y, s.z);
@@ -10900,6 +11084,50 @@ export function buildMallArchitecture(scene, interactables) {
       actionType: 'open-directory'
     });
   }
+
+  // Deduplicate identical solid-color & same-texture materials across all static meshes BEFORE batching
+  // so `batchStaticMeshesByMaterial` collapses duplicate materials across stores/kiosks into single draw calls!
+  const canonicalMatMap = new Map();
+  const canonicalizeMat = (m) => {
+    if (!m || m.isShaderMaterial || m.userData?.noMerge) return m;
+    if (m.type !== 'MeshStandardMaterial' && m.type !== 'MeshBasicMaterial') return m;
+    const key = [
+      m.type,
+      m.color ? m.color.getHexString() : '',
+      m.emissive ? m.emissive.getHexString() : '',
+      (m.emissiveIntensity ?? 1).toFixed(2),
+      (m.roughness ?? 0).toFixed(2),
+      (m.metalness ?? 0).toFixed(2),
+      (m.envMapIntensity ?? 1).toFixed(2),
+      m.transparent ? 1 : 0,
+      (m.opacity ?? 1).toFixed(2),
+      (m.alphaTest ?? 0).toFixed(2),
+      m.depthWrite ? 1 : 0,
+      m.side,
+      m.toneMapped ? 1 : 0,
+      m.wireframe ? 1 : 0,
+      m.blending,
+      m.map ? m.map.uuid : '',
+      m.emissiveMap ? m.emissiveMap.uuid : '',
+      m.normalMap ? m.normalMap.uuid : '',
+      m.roughnessMap ? m.roughnessMap.uuid : '',
+      m.alphaMap ? m.alphaMap.uuid : ''
+    ].join('|');
+    let canon = canonicalMatMap.get(key);
+    if (!canon) {
+      canonicalMatMap.set(key, m);
+      canon = m;
+    }
+    return canon;
+  };
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.isReflector || obj.isSkinnedMesh || obj.userData?.animated) return;
+    if (Array.isArray(obj.material)) {
+      for (let i = 0; i < obj.material.length; i++) obj.material[i] = canonicalizeMat(obj.material[i]);
+    } else if (obj.material) {
+      obj.material = canonicalizeMat(obj.material);
+    }
+  });
 
   // Count static meshes before per-floor / per-wing batching
   let meshesBefore = 0;
@@ -11068,19 +11296,19 @@ export function buildMallArchitecture(scene, interactables) {
                   ? camX - wb.xMax
                   : 0;
           if (wg && wg[wKey]) {
-            if (floorDiff > 1) {
+            if (floorDiff > 0) {
               wg[wKey].visible = false;
             } else if (camX !== null) {
-              wg[wKey].visible = dx <= (floorDiff === 0 ? 45 : 12);
+              wg[wKey].visible = dx <= 48;
             } else {
-              wg[wKey].visible = floorDiff === 0;
+              wg[wKey].visible = true;
             }
           }
           if (sc && sc[wKey]) {
             if (floorDiff > 1) {
               sc[wKey].visible = false;
             } else if (camX !== null) {
-              sc[wKey].visible = dx <= (floorDiff === 0 ? 105 : 18);
+              sc[wKey].visible = dx <= (floorDiff === 0 ? 78 : 10);
             } else {
               sc[wKey].visible = true;
             }

@@ -22,6 +22,140 @@ function finalizeTexture(canvas, { srgb = true, repeatX = 1, repeatY = 1 } = {})
   return tex;
 }
 
+function createTexSource(image) {
+  const SourceCtor = THREE.TextureSource || THREE.Source;
+  return new SourceCtor(image);
+}
+
+/**
+ * Lightweight repeating THREE.Texture view backed by a shared THREE.TextureSource (0 extra GPU textures / 0 extra uploads
+ * across callers using different repeatX/repeatY scales!).
+ */
+function createSourceTextureView(source, { srgb = true, repeatX = 1, repeatY = 1, clamp = false, aniso = null } = {}) {
+  const tex = new THREE.Texture();
+  tex.source = source;
+  tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = aniso ?? maxAniso;
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * High-Density Shelf-Packed 2048x2048 Canvas Texture Atlas (Round-28b):
+ * Packs standalone non-repeating sign/kiosk/poster/plaque/menu/artwork canvases into shared THREE.Source pages
+ * with 4px extruded edge padding (zero mipmap cross-bleed, 1 GPU texture per 2048x2048 page!).
+ */
+class DynamicShelfAtlas {
+  constructor({ atlasW = 2048, atlasH = 2048, pad = 4, srgb = true, aniso = null } = {}) {
+    this.atlasW = atlasW;
+    this.atlasH = atlasH;
+    this.pad = pad;
+    this.srgb = srgb;
+    this.aniso = aniso;
+    this.pages = [];
+  }
+
+  _newPage() {
+    const canvas = document.createElement('canvas');
+    canvas.width = this.atlasW;
+    canvas.height = this.atlasH;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, this.atlasW, this.atlasH);
+    const page = {
+      canvas,
+      ctx,
+      source: createTexSource(canvas),
+      shelves: [],
+      nextY: 0
+    };
+    this.pages.push(page);
+    return page;
+  }
+
+  packCanvas(srcCanvas) {
+    const sw = srcCanvas.width;
+    const sh = srcCanvas.height;
+    const p = this.pad;
+    const needW = sw + p * 2;
+    const needH = sh + p * 2;
+    if (needW > this.atlasW || needH > this.atlasH) {
+      return finalizeTexture(srcCanvas, { srgb: this.srgb });
+    }
+
+    let chosenPage = null;
+    let chosenShelf = null;
+    for (let pi = 0; pi < this.pages.length; pi++) {
+      const page = this.pages[pi];
+      for (let si = 0; si < page.shelves.length; si++) {
+        const shf = page.shelves[si];
+        if (needH <= shf.h && needH >= shf.h * 0.62 && shf.x + needW <= this.atlasW) {
+          chosenPage = page;
+          chosenShelf = shf;
+          break;
+        }
+      }
+      if (chosenShelf) break;
+      if (page.nextY + needH <= this.atlasH) {
+        chosenPage = page;
+        chosenShelf = { y: page.nextY, h: needH, x: 0 };
+        page.shelves.push(chosenShelf);
+        page.nextY += needH;
+        break;
+      }
+    }
+    if (!chosenPage) {
+      chosenPage = this._newPage();
+      chosenShelf = { y: 0, h: needH, x: 0 };
+      chosenPage.shelves.push(chosenShelf);
+      chosenPage.nextY = needH;
+    }
+
+    const cellX = chosenShelf.x;
+    const cellY = chosenShelf.y;
+    chosenShelf.x += needW;
+
+    const ctx = chosenPage.ctx;
+    ctx.drawImage(srcCanvas, 0, 0, sw, sh, cellX + p, cellY + p, sw, sh);
+    if (p > 0) {
+      // Extrude 1px borders into gutter padding on all 4 edges & 4 corners to kill mipmap bleed
+      ctx.drawImage(srcCanvas, 0, 0, sw, 1, cellX + p, cellY, sw, p);
+      ctx.drawImage(srcCanvas, 0, sh - 1, sw, 1, cellX + p, cellY + p + sh, sw, p);
+      ctx.drawImage(srcCanvas, 0, 0, 1, sh, cellX, cellY + p, p, sh);
+      ctx.drawImage(srcCanvas, sw - 1, 0, 1, sh, cellX + p + sw, cellY + p, p, sh);
+      ctx.drawImage(srcCanvas, 0, 0, 1, 1, cellX, cellY, p, p);
+      ctx.drawImage(srcCanvas, sw - 1, 0, 1, 1, cellX + p + sw, cellY, p, p);
+      ctx.drawImage(srcCanvas, 0, sh - 1, 1, 1, cellX, cellY + p + sh, p, p);
+      ctx.drawImage(srcCanvas, sw - 1, sh - 1, 1, 1, cellX + p + sw, cellY + p + sh, p, p);
+    }
+
+    const tex = new THREE.Texture();
+    tex.source = chosenPage.source;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = this.aniso ?? maxAniso;
+    if (this.srgb) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.offset.set(
+      (cellX + p) / this.atlasW,
+      1 - (cellY + p + sh) / this.atlasH
+    );
+    tex.repeat.set(sw / this.atlasW, sh / this.atlasH);
+    tex.userData = { atlasPacked: true };
+    tex.needsUpdate = true;
+    return tex;
+  }
+}
+
+let sharedSignShelfAtlas = null;
+function packIntoSignAtlas(canvas) {
+  if (!sharedSignShelfAtlas) {
+    sharedSignShelfAtlas = new DynamicShelfAtlas({ atlasW: 2048, atlasH: 2048, pad: 4, srgb: true });
+  }
+  return sharedSignShelfAtlas.packCanvas(canvas);
+}
+
 function hash2(x, y) {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
   return n - Math.floor(n);
@@ -143,6 +277,9 @@ function drawMarbleVeins(ctx, size, veinColor, alpha = 0.08, count = 18) {
   ctx.restore();
 }
 
+const marbleFloorCache = new Map();
+const marbleNormalSourceCache = new Map();
+
 export function createMarbleFloorMaps({
   baseHex = '#dcd3c3',
   altHex = '#d0c4b0',
@@ -153,7 +290,11 @@ export function createMarbleFloorMaps({
   repeatX = 0.13,
   repeatY = 0.13
 } = {}) {
-  const size = 1024;
+  const cacheKey = `${baseHex}|${altHex}|${veinColor}|${groutColor}|${tiles}|${baseRoughness}|${repeatX}|${repeatY}`;
+  if (marbleFloorCache.has(cacheKey)) return marbleFloorCache.get(cacheKey);
+
+  // Lean 512x512 marble maps (4x less VRAM & Canvas2D build time + shared normalMap Source per tile grid!)
+  const size = 512;
   const step = size / tiles;
 
   const cAlbedo = document.createElement('canvas');
@@ -171,26 +312,26 @@ export function createMarbleFloorMaps({
       grad.addColorStop(0, v > 0.5 ? baseHex : altHex);
       grad.addColorStop(1, v > 0.5 ? altHex : baseHex);
       ctxA.fillStyle = grad;
-      ctxA.fillRect(x0 + 3, y0 + 3, step - 6, step - 6);
+      ctxA.fillRect(x0 + 1.5, y0 + 1.5, step - 3, step - 3);
       // Subtle warm/cool mineral clouding per slab
       const cx = x0 + step * (0.3 + 0.4 * hash2(gx * 7, gy * 3));
       const cy = y0 + step * (0.3 + 0.4 * hash2(gx * 3, gy * 9));
-      const radG = ctxA.createRadialGradient(cx, cy, 12, cx, cy, step * 0.65);
+      const radG = ctxA.createRadialGradient(cx, cy, 6, cx, cy, step * 0.65);
       radG.addColorStop(0, 'rgba(255,250,242,0.16)');
       radG.addColorStop(1, 'rgba(255,250,242,0.0)');
       ctxA.fillStyle = radG;
-      ctxA.fillRect(x0 + 3, y0 + 3, step - 6, step - 6);
+      ctxA.fillRect(x0 + 1.5, y0 + 1.5, step - 3, step - 3);
       ctxA.strokeStyle = 'rgba(15, 23, 42, 0.08)';
-      ctxA.lineWidth = 3;
-      ctxA.strokeRect(x0 + 4, y0 + 4, step - 8, step - 8);
+      ctxA.lineWidth = 1.5;
+      ctxA.strokeRect(x0 + 2, y0 + 2, step - 4, step - 4);
     }
   }
-  drawMarbleVeins(ctxA, size, veinColor, 0.24, 48);
-  drawMarbleVeins(ctxA, size, 'rgba(255,255,255,0.72)', 0.14, 24);
-  drawMarbleVeins(ctxA, size, 'rgba(40,32,24,0.12)', 0.15, 20);
+  drawMarbleVeins(ctxA, size, veinColor, 0.24, 34);
+  drawMarbleVeins(ctxA, size, 'rgba(255,255,255,0.72)', 0.14, 18);
+  drawMarbleVeins(ctxA, size, 'rgba(40,32,24,0.12)', 0.15, 14);
 
   ctxA.strokeStyle = groutColor;
-  ctxA.lineWidth = 5;
+  ctxA.lineWidth = 2.5;
   for (let i = 0; i <= tiles; i++) {
     const p = i * step;
     ctxA.beginPath();
@@ -204,28 +345,28 @@ export function createMarbleFloorMaps({
   const cRough = document.createElement('canvas');
   cRough.width = cRough.height = size;
   const ctxR = cRough.getContext('2d');
-  const safeBase = Math.max(28, Math.min(145, baseRoughness));
+  const safeBase = Math.max(36, Math.min(145, baseRoughness));
   ctxR.fillStyle = `rgb(${safeBase},${safeBase},${safeBase})`;
   ctxR.fillRect(0, 0, size, size);
   for (let gx = 0; gx < tiles; gx++) {
     for (let gy = 0; gy < tiles; gy++) {
-      const r = Math.min(158, Math.max(24, safeBase + Math.floor((hash2(gx, gy) - 0.5) * 28)));
+      const r = Math.min(158, Math.max(34, safeBase + Math.floor((hash2(gx, gy) - 0.5) * 24)));
       ctxR.fillStyle = `rgb(${r},${r},${r})`;
-      ctxR.fillRect(gx * step + 3, gy * step + 3, step - 6, step - 6);
+      ctxR.fillRect(gx * step + 1.5, gy * step + 1.5, step - 3, step - 3);
       // Organic glossy polish variation across stone face
-      const sc = Math.min(180, r + 26);
+      const sc = Math.min(180, r + 24);
       const cx = gx * step + step * hash2(gx + 9, gy + 2);
       const cy = gy * step + step * hash2(gx + 5, gy + 8);
-      const mg = ctxR.createRadialGradient(cx, cy, 10, cx, cy, step * 0.55);
-      mg.addColorStop(0, `rgba(${sc},${sc},${sc},0.42)`);
+      const mg = ctxR.createRadialGradient(cx, cy, 5, cx, cy, step * 0.55);
+      mg.addColorStop(0, `rgba(${sc},${sc},${sc},0.40)`);
       mg.addColorStop(1, `rgba(${r},${r},${r},0.0)`);
       ctxR.fillStyle = mg;
-      ctxR.fillRect(gx * step + 3, gy * step + 3, step - 6, step - 6);
+      ctxR.fillRect(gx * step + 1.5, gy * step + 1.5, step - 3, step - 3);
     }
   }
-  drawMarbleVeins(ctxR, size, 'rgb(118,118,118)', 0.35, 34);
+  drawMarbleVeins(ctxR, size, 'rgb(118,118,118)', 0.30, 24);
   ctxR.strokeStyle = 'rgb(225,225,225)';
-  ctxR.lineWidth = 6;
+  ctxR.lineWidth = 3;
   for (let i = 0; i <= tiles; i++) {
     const p = i * step;
     ctxR.beginPath();
@@ -236,29 +377,37 @@ export function createMarbleFloorMaps({
     ctxR.stroke();
   }
 
-  const cNorm = document.createElement('canvas');
-  cNorm.width = cNorm.height = size;
-  const ctxN = cNorm.getContext('2d');
-  ctxN.fillStyle = 'rgb(128,128,255)';
-  ctxN.fillRect(0, 0, size, size);
-  for (let i = 0; i < tiles; i++) {
-    const p = i * step;
-    ctxN.fillStyle = 'rgb(86,128,242)';
-    ctxN.fillRect(p, 0, 4, size);
-    ctxN.fillStyle = 'rgb(170,128,242)';
-    ctxN.fillRect(p + step - 4, 0, 4, size);
-    ctxN.fillStyle = 'rgb(128,86,242)';
-    ctxN.fillRect(0, p, size, 4);
-    ctxN.fillStyle = 'rgb(128,170,242)';
-    ctxN.fillRect(0, p + step - 4, size, 4);
+  // Share ONE soft anti-aliased normalMap THREE.Source per tile grid count (eliminates duplicate normal uploads & grazing specular speckles!)
+  let normSource = marbleNormalSourceCache.get(tiles);
+  if (!normSource) {
+    const cNorm = document.createElement('canvas');
+    cNorm.width = cNorm.height = size;
+    const ctxN = cNorm.getContext('2d');
+    ctxN.fillStyle = 'rgb(128,128,255)';
+    ctxN.fillRect(0, 0, size, size);
+    for (let i = 0; i < tiles; i++) {
+      const p = i * step;
+      ctxN.fillStyle = 'rgb(112,128,250)';
+      ctxN.fillRect(p, 0, 2, size);
+      ctxN.fillStyle = 'rgb(144,128,250)';
+      ctxN.fillRect(p + step - 2, 0, 2, size);
+      ctxN.fillStyle = 'rgb(128,112,250)';
+      ctxN.fillRect(0, p, size, 2);
+      ctxN.fillStyle = 'rgb(128,144,250)';
+      ctxN.fillRect(0, p + step - 2, size, 2);
+    }
+    drawMarbleVeins(ctxN, size, 'rgb(133,123,252)', 0.10, 18);
+    normSource = createTexSource(cNorm);
+    marbleNormalSourceCache.set(tiles, normSource);
   }
-  drawMarbleVeins(ctxN, size, 'rgb(138,118,248)', 0.16, 26);
 
-  return {
+  const out = {
     map: finalizeTexture(cAlbedo, { srgb: true, repeatX, repeatY }),
     roughnessMap: finalizeTexture(cRough, { srgb: false, repeatX, repeatY }),
-    normalMap: finalizeTexture(cNorm, { srgb: false, repeatX, repeatY })
+    normalMap: createSourceTextureView(normSource, { srgb: false, repeatX, repeatY })
   };
+  marbleFloorCache.set(cacheKey, out);
+  return out;
 }
 
 /**
@@ -698,70 +847,86 @@ export function createContactShadowTexture() {
   return cachedShadowTex;
 }
 
+let cachedTeakSources = null;
+const cachedTeakMaps = new Map();
 export function createTeakBoardwalkMaps(repeatX = 0.28, repeatY = 0.28) {
-  const size = 512;
-  const planks = 8;
-  const step = size / planks;
+  const key = `${repeatX}|${repeatY}`;
+  if (cachedTeakMaps.has(key)) return cachedTeakMaps.get(key);
 
-  const cA = document.createElement('canvas');
-  cA.width = cA.height = size;
-  const ctx = cA.getContext('2d');
+  if (!cachedTeakSources) {
+    const size = 512;
+    const planks = 8;
+    const step = size / planks;
 
-  const cN = document.createElement('canvas');
-  cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
-  ctxN.fillStyle = 'rgb(128,128,255)';
-  ctxN.fillRect(0, 0, size, size);
+    const cA = document.createElement('canvas');
+    cA.width = cA.height = size;
+    const ctx = cA.getContext('2d');
 
-  const cR = document.createElement('canvas');
-  cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
-  ctxR.fillStyle = 'rgb(112,112,112)';
-  ctxR.fillRect(0, 0, size, size);
+    const cN = document.createElement('canvas');
+    cN.width = cN.height = size;
+    const ctxN = cN.getContext('2d');
+    ctxN.fillStyle = 'rgb(128,128,255)';
+    ctxN.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < planks; i++) {
-    const shade = 0.84 + hash2(i, 4.1) * 0.28;
-    const y0 = i * step;
-    const g = ctx.createLinearGradient(0, y0, size, y0 + step);
-    g.addColorStop(0, `rgb(${Math.floor(162 * shade)},${Math.floor(110 * shade)},${Math.floor(66 * shade)})`);
-    g.addColorStop(0.5, `rgb(${Math.floor(182 * shade)},${Math.floor(126 * shade)},${Math.floor(76 * shade)})`);
-    g.addColorStop(1, `rgb(${Math.floor(148 * shade)},${Math.floor(98 * shade)},${Math.floor(58 * shade)})`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, y0, size, step - 4);
+    const cR = document.createElement('canvas');
+    cR.width = cR.height = size;
+    const ctxR = cR.getContext('2d');
+    ctxR.fillStyle = 'rgb(112,112,112)';
+    ctxR.fillRect(0, 0, size, size);
 
-    // Rich organic merbau hardwood grain fibers & specular oil variation
-    for (let s = 0; s < 26; s++) {
-      const gy = y0 + (s / 26) * (step - 5);
-      ctx.fillStyle = s % 2 === 0 ? 'rgba(42,20,8,0.18)' : 'rgba(205,148,88,0.11)';
-      ctx.fillRect(0, gy, size, 2);
-      ctxN.fillStyle = s % 2 === 0 ? 'rgb(128,118,250)' : 'rgb(128,138,250)';
-      ctxN.fillRect(0, gy, size, 2);
-      const rv = Math.floor(82 + hash2(i * 19 + s, 7.2) * 58);
-      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
-      ctxR.fillRect(0, gy, size, 2.5);
+    for (let i = 0; i < planks; i++) {
+      const shade = 0.84 + hash2(i, 4.1) * 0.28;
+      const y0 = i * step;
+      const g = ctx.createLinearGradient(0, y0, size, y0 + step);
+      g.addColorStop(0, `rgb(${Math.floor(162 * shade)},${Math.floor(110 * shade)},${Math.floor(66 * shade)})`);
+      g.addColorStop(0.5, `rgb(${Math.floor(182 * shade)},${Math.floor(126 * shade)},${Math.floor(76 * shade)})`);
+      g.addColorStop(1, `rgb(${Math.floor(148 * shade)},${Math.floor(98 * shade)},${Math.floor(58 * shade)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y0, size, step - 4);
+
+      // Rich organic merbau hardwood grain fibers & specular oil variation
+      for (let s = 0; s < 26; s++) {
+        const gy = y0 + (s / 26) * (step - 5);
+        ctx.fillStyle = s % 2 === 0 ? 'rgba(42,20,8,0.18)' : 'rgba(205,148,88,0.11)';
+        ctx.fillRect(0, gy, size, 2);
+        ctxN.fillStyle = s % 2 === 0 ? 'rgb(128,118,250)' : 'rgb(128,138,250)';
+        ctxN.fillRect(0, gy, size, 2);
+        const rv = Math.floor(82 + hash2(i * 19 + s, 7.2) * 58);
+        ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+        ctxR.fillRect(0, gy, size, 2.5);
+      }
+      // Deep recessed plank bevel joint + vertical butt joint
+      ctx.fillStyle = '#180d06';
+      ctx.fillRect(0, (i + 1) * step - 4, size, 4);
+      ctxN.fillStyle = 'rgb(128,72,235)';
+      ctxN.fillRect(0, y0, size, 3);
+      ctxN.fillStyle = 'rgb(128,184,235)';
+      ctxN.fillRect(0, (i + 1) * step - 6, size, 3);
+      ctxR.fillStyle = 'rgb(230,230,230)';
+      ctxR.fillRect(0, (i + 1) * step - 4, size, 4);
+
+      const buttX = Math.floor(hash2(i, 9.7) * size);
+      ctx.fillStyle = '#1c1008';
+      ctx.fillRect(buttX, y0, 3, step - 4);
     }
-    // Deep recessed plank bevel joint + vertical butt joint
-    ctx.fillStyle = '#180d06';
-    ctx.fillRect(0, (i + 1) * step - 4, size, 4);
-    ctxN.fillStyle = 'rgb(128,72,235)';
-    ctxN.fillRect(0, y0, size, 3);
-    ctxN.fillStyle = 'rgb(128,184,235)';
-    ctxN.fillRect(0, (i + 1) * step - 6, size, 3);
-    ctxR.fillStyle = 'rgb(230,230,230)';
-    ctxR.fillRect(0, (i + 1) * step - 4, size, 4);
-
-    const buttX = Math.floor(hash2(i, 9.7) * size);
-    ctx.fillStyle = '#1c1008';
-    ctx.fillRect(buttX, y0, 3, step - 4);
+    cachedTeakSources = {
+      map: createTexSource(cA),
+      normalMap: createTexSource(cN),
+      roughnessMap: createTexSource(cR)
+    };
   }
-  return {
-    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
-    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY }),
-    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY })
+  const out = {
+    map: createSourceTextureView(cachedTeakSources.map, { srgb: true, repeatX, repeatY }),
+    normalMap: createSourceTextureView(cachedTeakSources.normalMap, { srgb: false, repeatX, repeatY }),
+    roughnessMap: createSourceTextureView(cachedTeakSources.roughnessMap, { srgb: false, repeatX, repeatY })
   };
+  cachedTeakMaps.set(key, out);
+  return out;
 }
 
+let cachedRoadAsphaltTex = null;
 export function createRoadAsphaltTexture() {
+  if (cachedRoadAsphaltTex) return cachedRoadAsphaltTex;
   const w = 512;
   const h = 512;
   const canvas = document.createElement('canvas');
@@ -788,13 +953,16 @@ export function createRoadAsphaltTexture() {
   for (const lx of [w * 0.17, w * 0.32, w * 0.68, w * 0.83]) {
     for (let y = 16; y < h; y += 64) ctx.fillRect(lx - 2, y, 4, 34);
   }
-  return finalizeTexture(canvas, { srgb: true, repeatX: 1, repeatY: 14 });
+  cachedRoadAsphaltTex = finalizeTexture(canvas, { srgb: true, repeatX: 1, repeatY: 14 });
+  return cachedRoadAsphaltTex;
 }
 
 /**
  * Procedural Petaling Jaya / Damansara / KL Urban Landscape Ground Texture
  */
+let cachedUrbanGroundTex = null;
 export function createUrbanGroundTexture() {
+  if (cachedUrbanGroundTex) return cachedUrbanGroundTex;
   const size = 512;
   const c = document.createElement('canvas');
   c.width = c.height = size;
@@ -830,13 +998,17 @@ export function createUrbanGroundTexture() {
     ctx.fillStyle = '#0f172a';
   }
 
-  return finalizeTexture(c, { srgb: true, repeatX: 28, repeatY: 28 });
+  cachedUrbanGroundTex = finalizeTexture(c, { srgb: true, repeatX: 28, repeatY: 28 });
+  return cachedUrbanGroundTex;
 }
 
 /**
  * Procedural Glass Skyscraper Curtain-Wall Mullion & Day/Night Window Textures
  */
+const skyscraperCurtainCache = new Map();
 export function createSkyscraperCurtainTexture(tintHex = '#4b7fa1', warmHex = '#fde68a') {
+  const key = `${tintHex}|${warmHex}`;
+  if (skyscraperCurtainCache.has(key)) return skyscraperCurtainCache.get(key);
   const w = 512;
   const h = 1024;
 
@@ -904,18 +1076,23 @@ export function createSkyscraperCurtainTexture(tintHex = '#4b7fa1', warmHex = '#
     ctxN.fillRect(col * 32, 0, 3, h);
   }
 
-  return {
-    dayMap: finalizeTexture(cDay, { srgb: true, repeatX: 1, repeatY: 1 }),
+  const dayTex = finalizeTexture(cDay, { srgb: true, repeatX: 1, repeatY: 1 });
+  const out = {
+    dayMap: dayTex,
     nightMap: finalizeTexture(cNight, { srgb: true, repeatX: 1, repeatY: 1 }),
-    map: finalizeTexture(cDay, { srgb: true, repeatX: 1, repeatY: 1 }),
+    map: dayTex,
     emissiveMap: finalizeTexture(cE, { srgb: true, repeatX: 1, repeatY: 1 })
   };
+  skyscraperCurtainCache.set(key, out);
+  return out;
 }
 
 /**
  * One World Hotel Bandar Utama Authentic Sandstone / Champagne Stepped Resort Facade
  */
+let cachedOneWorldHotelMaps = null;
 export function createOneWorldHotelTexture() {
+  if (cachedOneWorldHotelMaps) return cachedOneWorldHotelMaps;
   const w = 512;
   const h = 512;
   const c = document.createElement('canvas');
@@ -954,10 +1131,11 @@ export function createOneWorldHotelTexture() {
     }
   }
 
-  return {
+  cachedOneWorldHotelMaps = {
     map: finalizeTexture(c, { srgb: true, repeatX: 1, repeatY: 1 }),
     emissiveMap: finalizeTexture(cE, { srgb: true, repeatX: 1, repeatY: 1 })
   };
+  return cachedOneWorldHotelMaps;
 }
 
 /**
@@ -991,8 +1169,12 @@ export function createKioskSoffitTexture() {
 
 /**
  * Crisp Branded Signboard Texture (Supports custom aspect width so wide portal banners NEVER stretch!)
+ * Cached by exact key & shelf-atlas packed (keeps BELL & ROSS wrapping cylinder standalone!).
  */
+const signBoardCache = new Map();
 export function createSignBoardTexture(title, sub = '', bgHex = '#0f172a', fgHex = '#ffffff', accentHex = '#fbbf24', w = 512, h = 144) {
+  const key = `${title}|${sub}|${bgHex}|${fgHex}|${accentHex}|${w}|${h}`;
+  if (signBoardCache.has(key)) return signBoardCache.get(key);
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -1009,7 +1191,10 @@ export function createSignBoardTexture(title, sub = '', bgHex = '#0f172a', fgHex
     ctx.fillStyle = accentHex;
     fillAutoFitText(ctx, sub, w * 0.5, h * 0.78, w - 44, 24, '700');
   }
-  return finalizeTexture(c, { srgb: true });
+  const isRepeatingCyl = title === 'BELL & ROSS';
+  const tex = isRepeatingCyl ? finalizeTexture(c, { srgb: true }) : packIntoSignAtlas(c);
+  signBoardCache.set(key, tex);
+  return tex;
 }
 
 /**
@@ -1059,7 +1244,9 @@ export function createMaimaiScreenTexture() {
 /**
  * Cosmic Bowling Overhead Digital Scoreboard Texture (Wangsa Bowl EZ401)
  */
+const bowlingScoreCache = new Map();
 export function createBowlingScoreTexture(laneNum = 1) {
+  if (bowlingScoreCache.has(laneNum)) return bowlingScoreCache.get(laneNum);
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 128;
@@ -1083,7 +1270,9 @@ export function createBowlingScoreTexture(laneNum = 1) {
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'right';
   fillAutoFitText(ctx, `TOTAL: ${184 + laneNum * 17}`, 244, 114, 220, 20, '800');
-  return finalizeTexture(c, { srgb: true });
+  const tex = packIntoSignAtlas(c);
+  bowlingScoreCache.set(laneNum, tex);
+  return tex;
 }
 
 /**
@@ -1120,7 +1309,9 @@ export function createStrikeZoneTexture() {
 /**
  * Perforated Sports / Padel / Futsal Net Texture (Zero Pitch-Black Blocks!)
  */
+const perforatedNetCache = new Map();
 export function createPerforatedNetTexture(tapeColor = '#ffffff') {
+  if (perforatedNetCache.has(tapeColor)) return perforatedNetCache.get(tapeColor);
   const s = 128;
   const c = document.createElement('canvas');
   c.width = c.height = s;
@@ -1141,7 +1332,9 @@ export function createPerforatedNetTexture(tapeColor = '#ffffff') {
     ctx.lineTo(s, i + 14);
     ctx.stroke();
   }
-  return finalizeTexture(c, { srgb: true, repeatX: 8, repeatY: 1 });
+  const tex = finalizeTexture(c, { srgb: true, repeatX: 8, repeatY: 1 });
+  perforatedNetCache.set(tapeColor, tex);
+  return tex;
 }
 
 let cachedEscalatorStepTex = null;
@@ -2398,9 +2591,12 @@ export function createBladeSignTexture(store) {
 }
 
 /**
- * Printed 1 Utama Hanging Atrium Banner Texture
+ * Printed 1 Utama Hanging Atrium Banner Texture (cached; single-tile canvas for mallArchitecture atriumBannerAtlas!)
  */
+const atriumBannerCache = new Map();
 export function createAtriumBannerTexture(title, sub, bgHex = '#0f172a', accentHex = '#fbbf24') {
+  const key = `${title}|${sub}|${bgHex}|${accentHex}`;
+  if (atriumBannerCache.has(key)) return atriumBannerCache.get(key);
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 768;
@@ -2432,7 +2628,9 @@ export function createAtriumBannerTexture(title, sub, bgHex = '#0f172a', accentH
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
   fillAutoFitText(ctx, 'IT’S ALL IN ONE', 128, 660, 210, 20, '800');
 
-  return finalizeTexture(c, { srgb: true });
+  const tex = finalizeTexture(c, { srgb: true });
+  atriumBannerCache.set(key, tex);
+  return tex;
 }
 
 function drawRoundRectPath(ctx, x, y, w, h, r) {
@@ -2451,7 +2649,25 @@ function drawRoundRectPath(ctx, x, y, w, h, r) {
 }
 
 const kioskFidelityCache = new Map();
+const kioskSignCache = new Map();
 export function createKioskSignTexture(kiosk) {
+  const cacheKey = kiosk.id || `${kiosk.name}|${kiosk.lot}`;
+  if (kioskSignCache.has(cacheKey)) return kioskSignCache.get(cacheKey);
+  const raw = _createKioskSignTextureRaw(kiosk);
+  const kid = (kiosk.id || '').toLowerCase();
+  const kName = (kiosk.name || '').toUpperCase();
+  // Auntie Anne's oval ring in mallArchitecture.js clones signTex with repeat.set(3, 1), so keep ONLY Auntie Anne's standalone!
+  const isAuntie = kid === 'k-auntie' || kName.includes('AUNTIE ANNE');
+  let tex = raw;
+  if (!isAuntie && raw?.image && !raw.userData?.atlasPacked) {
+    tex = packIntoSignAtlas(raw.image);
+    if (typeof raw.dispose === 'function') raw.dispose();
+  }
+  kioskSignCache.set(cacheKey, tex);
+  return tex;
+}
+
+function _createKioskSignTextureRaw(kiosk) {
   const fidelityKiosk = getFidelityKioskSignPainter(kiosk);
   if (fidelityKiosk) {
     if (kioskFidelityCache.has(fidelityKiosk.key)) {
@@ -2463,7 +2679,7 @@ export function createKioskSignTexture(kiosk) {
     const fCtx = fCanvas.getContext('2d');
     try {
       if (fidelityKiosk.painter(fCtx, fCanvas.width, fCanvas.height, kiosk) === true) {
-        const tex = finalizeTexture(fCanvas, { srgb: true });
+        const tex = packIntoSignAtlas(fCanvas);
         kioskFidelityCache.set(fidelityKiosk.key, tex);
         return tex;
       }
@@ -2979,7 +3195,10 @@ export function createKioskSignTexture(kiosk) {
   return finalizeTexture(canvas, { srgb: true });
 }
 
+const galleryArtworkCache = new Map();
 export function createGalleryArtworkTexture(seed = 1) {
+  const key = seed % 4;
+  if (galleryArtworkCache.has(key)) return galleryArtworkCache.get(key);
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 320;
@@ -2991,16 +3210,16 @@ export function createGalleryArtworkTexture(seed = 1) {
     ['#064e3b', '#10b981', '#6ee7b7', '#f59e0b'],
     ['#2e1065', '#7c3aed', '#f472b6', '#fde68a']
   ];
-  const pal = palettes[seed % palettes.length];
+  const pal = palettes[key];
   ctx.fillStyle = pal[0];
   ctx.fillRect(0, 0, 256, 320);
 
   for (let i = 0; i < 9; i++) {
     ctx.fillStyle = pal[(i % 3) + 1];
     ctx.globalAlpha = 0.78;
-    const rx = hash2(seed * 11 + i, 2.3) * 200 + 28;
-    const ry = hash2(seed * 17 + i, 5.7) * 240 + 40;
-    const rr = 22 + hash2(seed + i, 8.1) * 58;
+    const rx = hash2(key * 11 + i, 2.3) * 200 + 28;
+    const ry = hash2(key * 17 + i, 5.7) * 240 + 40;
+    const rr = 22 + hash2(key + i, 8.1) * 58;
     ctx.beginPath();
     ctx.arc(rx, ry, rr, 0, Math.PI * 2);
     ctx.fill();
@@ -3010,10 +3229,15 @@ export function createGalleryArtworkTexture(seed = 1) {
   ctx.lineWidth = 14;
   ctx.strokeRect(7, 7, 242, 306);
 
-  return finalizeTexture(canvas, { srgb: true });
+  const tex = packIntoSignAtlas(canvas);
+  galleryArtworkCache.set(key, tex);
+  return tex;
 }
 
+const wayfindingTexCache = new Map();
 export function createWayfindingTexture(leftText, centerBadge, rightText, accent = '#38bdf8') {
+  const key = `${leftText}|${centerBadge}|${rightText}|${accent}`;
+  if (wayfindingTexCache.has(key)) return wayfindingTexCache.get(key);
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 160;
@@ -3038,7 +3262,9 @@ export function createWayfindingTexture(leftText, centerBadge, rightText, accent
   ctx.textAlign = 'center';
   fillAutoFitText(ctx, centerBadge, 512, 90, 224, 24, '800');
 
-  return finalizeTexture(canvas, { srgb: true });
+  const tex = packIntoSignAtlas(canvas);
+  wayfindingTexCache.set(key, tex);
+  return tex;
 }
 
 /**
@@ -7196,7 +7422,8 @@ export function createStoreInteriorBackwallTexture(store) {
   else if (uName.includes('ANTE') || uName.includes('CHILI') || uName.includes('NANDO') || uName.includes('TGI FRIDAYS') || uName.includes('ASTONS') || uName.includes('MARCO') || uName.includes('FISH & CO') || uName.includes('MORGANFIELD') || uName.includes('TONY ROMA') || uName.includes('ITALIANNIES')) key = 'int-western-dining';
   else if (uName.includes('IPPUDO') || uName.includes('SUSHI') || uName.includes('MENYA') || uName.includes('ROCKU') || uName.includes('MAKII') || uName.includes('RAKUTEN') || uName.includes('TONKATSU') || uName.includes('YAYOI') || uName.includes('MARUGAME') || uName.includes('BHC') || uName.includes('KYOCHON') || uName.includes('MODU') || uName.includes('SHIN JJAJANG') || uName.includes('HANSANG') || uName.includes('WANG DONKAS')) key = 'int-japanese-dining';
   else if (uName.includes('TEH TARIK') || uName.includes('ORIENTAL KOPI') || uName.includes('MADAM KWAN') || uName.includes('FOOD DISTRICT') || uName.includes('RICH KOPITIAM') || uName.includes('YAT YAT SENG') || uName.includes('LITTLE CRAVINGS') || uName.includes('WONG KOK') || uName.includes('FOOD STREET') || uName.includes('THE FISH BOWL') || uName.includes('DIN TAI FUNG') || uName.includes('PUTIEN') || uName.includes('DRAGON-I') || uName.includes('YUN NANS') || uName.includes('TAI ER') || uName.includes('GO UNIQUE') || uName.includes('CHICKEN RICE') || uName.includes('MALATANG') || uName.includes('WOK HEY') || uName.includes('WONDERMAMA') || uName.includes('CILI KAMPUNG') || uName.includes('PHỞ') || uName.includes('ABSOLUTE THAI') || uName.includes('JATUJAK') || uName.includes('PASAR EATAI') || uName.includes('NOODLE SHACK') || uName.includes('JOHNNY') || uName.includes('TAI HO JIAK')) key = 'int-chinese-asian';
-  else if (uName.includes('ROLLERWA') || uName.includes('GAME ON') || uName.includes('MISSION Q') || uName.includes('VRFUN') || uName.includes('WANGSA BOWL') || uName.includes('CROSS FIRE')) key = 'int-gameon';
+  else if (uName.includes('WANGSA BOWL') || (uName.includes('BOWL') && st === 'arcade')) key = 'int-bowling';
+  else if (uName.includes('ROLLERWA') || uName.includes('GAME ON') || uName.includes('MISSION Q') || uName.includes('VRFUN') || uName.includes('CROSS FIRE')) key = 'int-gameon';
   else if (uName.includes('NEXT GEN') || uName.includes('NEXTGEN') || uName.includes('TAISHI') || uName.includes('TOY CATCHER') || uName.includes('POP MART') || uName.includes('TOP TOY') || uName.includes('MINISO') || uName.includes('LEGO') || uName.includes('TOYS') || uName.includes('MOTHERCARE') || uName.includes('WILFORD') || uName.includes('HOBILITY') || uName.includes('KEDAI PERMAINAN')) key = 'int-toys-bright';
   else if (uName.includes('PJPAC') || uName.includes('TGV') || uName.includes('GSC') || st === 'cinema') key = 'int-cinema';
   else if (uName.includes('CELEBRITY FITNESS') || st === 'gym') key = 'int-gym';
@@ -7648,6 +7875,90 @@ export function createStoreInteriorBackwallTexture(store) {
     }
     ctx.fillStyle = '#dc5214';
     ctx.fillRect(0, 396, W, 116);
+  } else if (key === 'int-bowling') {
+    // AUTHENTIC 4F EZ401 WANGSA BOWL: Cosmic 36-Lane Bowling Alley Interior with Glowing Cyan/Magenta Lane Hoods, Maple Lanes & Pin Decks (ZERO karaoke text!)
+    fillWall('#0d1226', '#161b36');
+    // Overhead cosmic neon light beams
+    for (const [ny, nc] of [[24, '#38bdf8'], [42, '#c084fc']]) {
+      ctx.fillStyle = nc;
+      ctx.fillRect(0, ny, W, 6);
+    }
+    // Crisp illuminated Wangsa Bowl concourse banner header
+    ctx.fillStyle = '#111936';
+    ctx.fillRect(28, 62, W - 56, 66);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(28, 62, W - 56, 66);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'WANGSA BOWL  •  36 COSMIC LANES  •  PRO SHOP', W * 0.5, 105, W - 100, 28, '800', '"Oswald", sans-serif', 4);
+
+    // 6 glowing pinsetter masking units + maple bowling lanes receding in perspective
+    for (let l = 0; l < 6; l++) {
+      const lx = 34 + l * 160;
+      const lw = 144;
+      // Glowing cosmic pinsetter hood with lane number
+      const hg = ctx.createLinearGradient(lx, 146, lx, 224);
+      hg.addColorStop(0, l % 2 === 0 ? '#1d4ed8' : '#7e22ce');
+      hg.addColorStop(1, '#0f172a');
+      ctx.fillStyle = hg;
+      ctx.fillRect(lx, 146, lw, 76);
+      ctx.strokeStyle = l % 2 === 0 ? '#38bdf8' : '#f472b6';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(lx, 146, lw, 76);
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'center';
+      fillAutoFitText(ctx, `LANE 0${l + 1}`, lx + lw * 0.5, 194, lw - 20, 22, '800', '"Jost", sans-serif', 2);
+
+      // Pin deck dark recess + crisp white 10-pin triangle rack
+      ctx.fillStyle = '#090d1a';
+      ctx.fillRect(lx + 10, 224, lw - 20, 74);
+      ctx.fillStyle = '#f8fafc';
+      for (let pr = 0; pr < 3; pr++) {
+        const count = 4 - pr;
+        for (let pc = 0; pc < count; pc++) {
+          const px = lx + lw * 0.5 + (pc - (count - 1) * 0.5) * 18;
+          const py = 258 + pr * 13;
+          ctx.fillRect(px - 3.5, py - 14, 7, 18);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(px - 3.5, py - 10, 7, 3);
+          ctx.fillStyle = '#f8fafc';
+        }
+      }
+
+      // Glossy honey-maple lane deck + dark ball gutters
+      ctx.fillStyle = '#141926';
+      ctx.fillRect(lx, 298, lw, 102);
+      const lg = ctx.createLinearGradient(lx, 298, lx, 400);
+      lg.addColorStop(0, '#a66e34');
+      lg.addColorStop(1, '#d9a15b');
+      ctx.fillStyle = lg;
+      ctx.fillRect(lx + 16, 298, lw - 32, 102);
+      // Glowing cosmic cyan/magenta lane guide arrows
+      ctx.strokeStyle = l % 2 === 0 ? 'rgba(56,189,248,0.65)' : 'rgba(244,114,182,0.65)';
+      ctx.lineWidth = 2;
+      for (let gx = lx + 28; gx < lx + lw - 24; gx += 18) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 304);
+        ctx.lineTo(gx, 396);
+        ctx.stroke();
+      }
+    }
+
+    // Approach deck & glowing ball-return rack silhouettes
+    ctx.fillStyle = '#1e2438';
+    ctx.fillRect(0, 400, W, 112);
+    const ballCols = ['#ef4444', '#38bdf8', '#facc15', '#a855f7', '#22c55e', '#f97316'];
+    for (let b = 0; b < 6; b++) {
+      ctx.fillStyle = ballCols[b];
+      ctx.beginPath();
+      ctx.arc(100 + b * 165, 446, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.arc(93 + b * 165, 439, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (key === 'int-pjpac') {
     // AUTHENTIC 1 UTAMA PJPAC WARM FLUTED-OAK & GOLD PERFORMING ARTS THEATRE FOYER + ILLUSTRATED LIVE SHOW POSTERS!
     fillWall('#4a3222', '#261810');
@@ -9570,27 +9881,21 @@ export function createGarrettStripeTexture() {
 
 /**
  * Procedural Glazed Small Square Ceramic Mosaic Tile PBR Maps (Jaya Grocer Terracotta, BHC Mustard-Yellow, RollerWa White Mosaic!)
+ * Cached + shares ONE normalMap Source and ONE roughnessMap Source across all color palettes!
  */
+const mosaicTileCache = new Map();
+let cachedMosaicSharedNR = null;
 export function createMosaicTileMaps(baseHex = '#8a4b2a', altHex = '#a65c36', groutHex = '#382a24', repeatX = 2, repeatY = 4) {
+  const cacheKey = `${baseHex}|${altHex}|${groutHex}|${repeatX}|${repeatY}`;
+  if (mosaicTileCache.has(cacheKey)) return mosaicTileCache.get(cacheKey);
   const s = 512;
   const tiles = 16;
   const step = s / tiles;
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
   const ctxA = cA.getContext('2d');
-  const cN = document.createElement('canvas');
-  cN.width = cN.height = s;
-  const ctxN = cN.getContext('2d');
-  const cR = document.createElement('canvas');
-  cR.width = cR.height = s;
-  const ctxR = cR.getContext('2d');
-
   ctxA.fillStyle = groutHex;
   ctxA.fillRect(0, 0, s, s);
-  ctxN.fillStyle = 'rgb(128,128,255)';
-  ctxN.fillRect(0, 0, s, s);
-  ctxR.fillStyle = 'rgb(220,220,220)';
-  ctxR.fillRect(0, 0, s, s);
 
   const colA = new THREE.Color(baseHex);
   const colB = new THREE.Color(altHex);
@@ -9606,26 +9911,52 @@ export function createMosaicTileMaps(baseHex = '#8a4b2a', altHex = '#a65c36', gr
       ctxA.fillRect(x0 + 2, y0 + 2, step - 4, step - 4);
       ctxA.fillStyle = 'rgba(255,255,255,0.14)';
       ctxA.fillRect(x0 + 3, y0 + 3, step - 6, 3);
-
-      ctxN.fillStyle = 'rgb(88,128,240)';
-      ctxN.fillRect(x0 + 1, y0 + 1, 2, step - 2);
-      ctxN.fillStyle = 'rgb(168,128,240)';
-      ctxN.fillRect(x0 + step - 3, y0 + 1, 2, step - 2);
-      ctxN.fillStyle = 'rgb(128,88,240)';
-      ctxN.fillRect(x0 + 1, y0 + 1, step - 2, 2);
-      ctxN.fillStyle = 'rgb(128,168,240)';
-      ctxN.fillRect(x0 + 1, y0 + step - 3, step - 2, 2);
-
-      const rv = Math.floor(42 + h * 26);
-      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
-      ctxR.fillRect(x0 + 2, y0 + 2, step - 4, step - 4);
     }
   }
-  return {
+
+  if (!cachedMosaicSharedNR) {
+    const cN = document.createElement('canvas');
+    cN.width = cN.height = s;
+    const ctxN = cN.getContext('2d');
+    const cR = document.createElement('canvas');
+    cR.width = cR.height = s;
+    const ctxR = cR.getContext('2d');
+    ctxN.fillStyle = 'rgb(128,128,255)';
+    ctxN.fillRect(0, 0, s, s);
+    ctxR.fillStyle = 'rgb(220,220,220)';
+    ctxR.fillRect(0, 0, s, s);
+    for (let gx = 0; gx < tiles; gx++) {
+      for (let gy = 0; gy < tiles; gy++) {
+        const h = hash2(gx * 7 + 3, gy * 11 + 5);
+        const x0 = gx * step;
+        const y0 = gy * step;
+        ctxN.fillStyle = 'rgb(88,128,240)';
+        ctxN.fillRect(x0 + 1, y0 + 1, 2, step - 2);
+        ctxN.fillStyle = 'rgb(168,128,240)';
+        ctxN.fillRect(x0 + step - 3, y0 + 1, 2, step - 2);
+        ctxN.fillStyle = 'rgb(128,88,240)';
+        ctxN.fillRect(x0 + 1, y0 + 1, step - 2, 2);
+        ctxN.fillStyle = 'rgb(128,168,240)';
+        ctxN.fillRect(x0 + 1, y0 + step - 3, step - 2, 2);
+
+        const rv = Math.floor(42 + h * 26);
+        ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+        ctxR.fillRect(x0 + 2, y0 + 2, step - 4, step - 4);
+      }
+    }
+    cachedMosaicSharedNR = {
+      normalMap: createTexSource(cN),
+      roughnessMap: createTexSource(cR)
+    };
+  }
+
+  const out = {
     map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
-    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY }),
-    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY })
+    normalMap: createSourceTextureView(cachedMosaicSharedNR.normalMap, { srgb: false, repeatX, repeatY }),
+    roughnessMap: createSourceTextureView(cachedMosaicSharedNR.roughnessMap, { srgb: false, repeatX, repeatY })
   };
+  mosaicTileCache.set(cacheKey, out);
+  return out;
 }
 
 /**
@@ -9734,7 +10065,7 @@ export function createFoodStallMenuTexture(idx = 0) {
     ctx.font = '700 13px "Montserrat", sans-serif';
     ctx.fillText(prices[d], cx, 224);
   }
-  const tex = finalizeTexture(c, { srgb: true });
+  const tex = packIntoSignAtlas(c);
   foodMenuCache.set(k, tex);
   return tex;
 }
@@ -9791,13 +10122,14 @@ export function createStorePosterTexture(brandKey = 'default') {
   ctx.fillRect(26, 294, 204, 54);
   ctx.fillStyle = isLightPoster ? '#18181b' : p.acc;
   fillAutoFitText(ctx, p.l3, 128, 328, 190, 14, '800', '"Jost", sans-serif', 1);
-  const tex = finalizeTexture(c, { srgb: true });
+  const tex = packIntoSignAtlas(c);
   storePosterCache.set(brandKey, tex);
   return tex;
 }
 
 /**
  * Brand-Matched Exterior Restaurant Menu Lectern Texture (Kills blank white/gray menu stands outside Food District, BHC & Bistros!)
+ * Downsized to crisp 512x384 (4x faster rasterization & 4x less temp RAM into mallArchitecture menuStandAtlas!)
  */
 const menuStandCache = new Map();
 export function createMenuStandTexture(store) {
@@ -9810,9 +10142,10 @@ export function createMenuStandTexture(store) {
   const W = 1024;
   const H = 768;
   const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
+  c.width = 512;
+  c.height = 384;
   const ctx = c.getContext('2d');
+  ctx.scale(0.5, 0.5);
 
   // Rich high-res menu card background
   ctx.fillStyle = isBhc ? '#1a1c22' : '#fbf7ef';
@@ -10047,153 +10380,160 @@ export function createAmberGlassBlockMaps() {
  * Warm Porous Beige-Champagne Travertine Limestone PBR Maps (Zara piers/tables, Parkson piers, 3F Rainforest Canopy Overlook parapet!)
  */
 const travertineCache = new Map();
+let cachedTravertineSources = null;
 export function createTravertineStoneMaps(repeatX = 2, repeatY = 2) {
   const cacheKey = `${repeatX}:${repeatY}`;
   if (travertineCache.has(cacheKey)) return travertineCache.get(cacheKey);
 
-  const s = 1024;
-  const rows = 4;
-  const cols = 2;
-  const rowH = s / rows;
-  const colW = s / cols;
+  if (!cachedTravertineSources) {
+    // Lean 512x512 shared THREE.Source triplet across all repeat scales (saves 75% VRAM + 0 duplicate uploads!)
+    const s = 512;
+    const rows = 4;
+    const cols = 2;
+    const rowH = s / rows;
+    const colW = s / cols;
 
-  const cA = document.createElement('canvas');
-  cA.width = cA.height = s;
-  const ctxA = cA.getContext('2d');
+    const cA = document.createElement('canvas');
+    cA.width = cA.height = s;
+    const ctxA = cA.getContext('2d');
 
-  const cN = document.createElement('canvas');
-  cN.width = cN.height = s;
-  const ctxN = cN.getContext('2d');
+    const cN = document.createElement('canvas');
+    cN.width = cN.height = s;
+    const ctxN = cN.getContext('2d');
 
-  const cR = document.createElement('canvas');
-  cR.width = cR.height = s;
-  const ctxR = cR.getContext('2d');
+    const cR = document.createElement('canvas');
+    cR.width = cR.height = s;
+    const ctxR = cR.getContext('2d');
 
-  // Base warm champagne travertine
-  ctxA.fillStyle = '#d6c7b0';
-  ctxA.fillRect(0, 0, s, s);
-  ctxN.fillStyle = 'rgb(128,128,255)';
-  ctxN.fillRect(0, 0, s, s);
-  ctxR.fillStyle = 'rgb(148,148,148)';
-  ctxR.fillRect(0, 0, s, s);
+    // Base warm champagne travertine
+    ctxA.fillStyle = '#d6c7b0';
+    ctxA.fillRect(0, 0, s, s);
+    ctxN.fillStyle = 'rgb(128,128,255)';
+    ctxN.fillRect(0, 0, s, s);
+    ctxR.fillStyle = 'rgb(148,148,148)';
+    ctxR.fillRect(0, 0, s, s);
 
-  // Subtle ashlar stone block tonal variations
-  for (let r = 0; r < rows; r++) {
-    const y0 = r * rowH;
-    const xOffset = (r % 2) * (colW * 0.5);
-    for (let c = -1; c <= cols; c++) {
-      const x0 = c * colW + xOffset;
-      const v = hash2(r * 7 + c, 13.7);
-      const tone = 208 + Math.floor((v - 0.5) * 14);
-      ctxA.fillStyle = `rgb(${tone + 10},${tone - 4},${tone - 24})`;
-      ctxA.fillRect(x0 + 2, y0 + 2, colW - 4, rowH - 4);
+    // Subtle ashlar stone block tonal variations
+    for (let r = 0; r < rows; r++) {
+      const y0 = r * rowH;
+      const xOffset = (r % 2) * (colW * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const x0 = c * colW + xOffset;
+        const v = hash2(r * 7 + c, 13.7);
+        const tone = 208 + Math.floor((v - 0.5) * 14);
+        ctxA.fillStyle = `rgb(${tone + 10},${tone - 4},${tone - 24})`;
+        ctxA.fillRect(x0 + 1, y0 + 1, colW - 2, rowH - 2);
 
-      const rv = 140 + Math.floor((hash2(c + 5, r + 9) - 0.5) * 22);
-      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
-      ctxR.fillRect(x0 + 2, y0 + 2, colW - 4, rowH - 4);
+        const rv = 140 + Math.floor((hash2(c + 5, r + 9) - 0.5) * 22);
+        ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+        ctxR.fillRect(x0 + 1, y0 + 1, colW - 2, rowH - 2);
+      }
     }
-  }
 
-  // Realistic horizontal mineral vein strata bands (calcite & warm ochre layers)
-  for (let i = 0; i < 96; i++) {
-    const yBase = hash2(i, 2.9) * s;
-    const bandH = 3 + hash2(i, 7.1) * 14;
-    const isLight = i % 3 === 0;
-    const alpha = 0.08 + hash2(i, 4.3) * 0.14;
-    ctxA.fillStyle = isLight
-      ? `rgba(246, 239, 224, ${alpha.toFixed(3)})`
-      : i % 2 === 0
-        ? `rgba(174, 149, 114, ${alpha.toFixed(3)})`
-        : `rgba(138, 116, 86, ${(alpha * 0.85).toFixed(3)})`;
+    // Realistic horizontal mineral vein strata bands (calcite & warm ochre layers)
+    for (let i = 0; i < 64; i++) {
+      const yBase = hash2(i, 2.9) * s;
+      const bandH = 2 + hash2(i, 7.1) * 7;
+      const isLight = i % 3 === 0;
+      const alpha = 0.08 + hash2(i, 4.3) * 0.14;
+      ctxA.fillStyle = isLight
+        ? `rgba(246, 239, 224, ${alpha.toFixed(3)})`
+        : i % 2 === 0
+          ? `rgba(174, 149, 114, ${alpha.toFixed(3)})`
+          : `rgba(138, 116, 86, ${(alpha * 0.85).toFixed(3)})`;
 
-    ctxA.beginPath();
-    ctxA.moveTo(0, yBase);
-    for (let x = 0; x <= s; x += 64) {
-      const wave = Math.sin((x / s) * Math.PI * 2 + i * 1.4) * 3.5;
-      ctxA.lineTo(x, yBase + wave);
-    }
-    for (let x = s; x >= 0; x -= 64) {
-      const wave = Math.sin((x / s) * Math.PI * 2 + i * 1.4 + 0.5) * 3.5;
-      ctxA.lineTo(x, yBase + bandH + wave);
-    }
-    ctxA.closePath();
-    ctxA.fill();
-
-    // Mineralized calcite bands are slightly smoother; normal subtle strata undulation
-    ctxR.fillStyle = isLight ? 'rgba(112,112,112,0.34)' : 'rgba(168,168,168,0.28)';
-    ctxR.fillRect(0, yBase, s, bandH * 0.7);
-    ctxN.fillStyle = i % 2 === 0 ? 'rgba(128,136,252,0.28)' : 'rgba(128,120,252,0.28)';
-    ctxN.fillRect(0, yBase, s, bandH * 0.5);
-  }
-
-  // Characteristic porous travertine elongated horizontal vugs / micro-pits
-  for (let p = 0; p < 420; p++) {
-    const px = hash2(p, 1.7) * s;
-    const py = hash2(p, 8.3) * s;
-    const pw = 3 + hash2(p, 5.5) * 14;
-    const ph = 1.2 + hash2(p, 9.1) * 2.4;
-    const pitAlpha = 0.14 + hash2(p, 3.3) * 0.22;
-    ctxA.fillStyle = `rgba(104, 84, 60, ${pitAlpha.toFixed(3)})`;
-    ctxA.fillRect(px, py, pw, ph);
-
-    ctxR.fillStyle = 'rgb(208,208,208)';
-    ctxR.fillRect(px, py, pw, ph);
-
-    ctxN.fillStyle = 'rgb(128,96,238)';
-    ctxN.fillRect(px, py, pw, Math.max(1, ph * 0.5));
-    ctxN.fillStyle = 'rgb(128,160,238)';
-    ctxN.fillRect(px, py + ph * 0.5, pw, Math.max(1, ph * 0.5));
-  }
-
-  // Subtle staggered ashlar joint seams
-  ctxA.strokeStyle = '#9c8b74';
-  ctxA.lineWidth = 3;
-  ctxR.strokeStyle = 'rgb(218,218,218)';
-  ctxR.lineWidth = 4;
-
-  for (let r = 0; r < rows; r++) {
-    const y0 = r * rowH;
-    // Horizontal course seam
-    ctxA.beginPath();
-    ctxA.moveTo(0, y0);
-    ctxA.lineTo(s, y0);
-    ctxA.stroke();
-
-    ctxR.beginPath();
-    ctxR.moveTo(0, y0);
-    ctxR.lineTo(s, y0);
-    ctxR.stroke();
-
-    ctxN.fillStyle = 'rgb(128,92,240)';
-    ctxN.fillRect(0, y0, s, 2);
-    ctxN.fillStyle = 'rgb(128,164,240)';
-    ctxN.fillRect(0, y0 + 2, s, 2);
-
-    // Staggered vertical ashlar joints
-    const xOffset = (r % 2) * (colW * 0.5);
-    for (let c = 0; c <= cols; c++) {
-      const vx = ((c * colW + xOffset) % s + s) % s;
       ctxA.beginPath();
-      ctxA.moveTo(vx, y0);
-      ctxA.lineTo(vx, y0 + rowH);
+      ctxA.moveTo(0, yBase);
+      for (let x = 0; x <= s; x += 32) {
+        const wave = Math.sin((x / s) * Math.PI * 2 + i * 1.4) * 2.0;
+        ctxA.lineTo(x, yBase + wave);
+      }
+      for (let x = s; x >= 0; x -= 32) {
+        const wave = Math.sin((x / s) * Math.PI * 2 + i * 1.4 + 0.5) * 2.0;
+        ctxA.lineTo(x, yBase + bandH + wave);
+      }
+      ctxA.closePath();
+      ctxA.fill();
+
+      ctxR.fillStyle = isLight ? 'rgba(112,112,112,0.34)' : 'rgba(168,168,168,0.28)';
+      ctxR.fillRect(0, yBase, s, bandH * 0.7);
+      ctxN.fillStyle = i % 2 === 0 ? 'rgba(128,136,252,0.28)' : 'rgba(128,120,252,0.28)';
+      ctxN.fillRect(0, yBase, s, bandH * 0.5);
+    }
+
+    // Characteristic porous travertine elongated horizontal vugs / micro-pits
+    for (let p = 0; p < 260; p++) {
+      const px = hash2(p, 1.7) * s;
+      const py = hash2(p, 8.3) * s;
+      const pw = 2 + hash2(p, 5.5) * 8;
+      const ph = 1.0 + hash2(p, 9.1) * 1.6;
+      const pitAlpha = 0.14 + hash2(p, 3.3) * 0.22;
+      ctxA.fillStyle = `rgba(104, 84, 60, ${pitAlpha.toFixed(3)})`;
+      ctxA.fillRect(px, py, pw, ph);
+
+      ctxR.fillStyle = 'rgb(208,208,208)';
+      ctxR.fillRect(px, py, pw, ph);
+
+      ctxN.fillStyle = 'rgb(128,98,240)';
+      ctxN.fillRect(px, py, pw, Math.max(1, ph * 0.5));
+      ctxN.fillStyle = 'rgb(128,158,240)';
+      ctxN.fillRect(px, py + ph * 0.5, pw, Math.max(1, ph * 0.5));
+    }
+
+    // Subtle staggered ashlar joint seams
+    ctxA.strokeStyle = '#9c8b74';
+    ctxA.lineWidth = 2;
+    ctxR.strokeStyle = 'rgb(218,218,218)';
+    ctxR.lineWidth = 2.5;
+
+    for (let r = 0; r < rows; r++) {
+      const y0 = r * rowH;
+      ctxA.beginPath();
+      ctxA.moveTo(0, y0);
+      ctxA.lineTo(s, y0);
       ctxA.stroke();
 
       ctxR.beginPath();
-      ctxR.moveTo(vx, y0);
-      ctxR.lineTo(vx, y0 + rowH);
+      ctxR.moveTo(0, y0);
+      ctxR.lineTo(s, y0);
       ctxR.stroke();
 
-      ctxN.fillStyle = 'rgb(92,128,240)';
-      ctxN.fillRect(vx, y0, 2, rowH);
-      ctxN.fillStyle = 'rgb(164,128,240)';
-      ctxN.fillRect(vx + 2, y0, 2, rowH);
+      ctxN.fillStyle = 'rgb(128,96,242)';
+      ctxN.fillRect(0, y0, s, 1.5);
+      ctxN.fillStyle = 'rgb(128,160,242)';
+      ctxN.fillRect(0, y0 + 1.5, s, 1.5);
+
+      const xOffset = (r % 2) * (colW * 0.5);
+      for (let c = 0; c <= cols; c++) {
+        const vx = ((c * colW + xOffset) % s + s) % s;
+        ctxA.beginPath();
+        ctxA.moveTo(vx, y0);
+        ctxA.lineTo(vx, y0 + rowH);
+        ctxA.stroke();
+
+        ctxR.beginPath();
+        ctxR.moveTo(vx, y0);
+        ctxR.lineTo(vx, y0 + rowH);
+        ctxR.stroke();
+
+        ctxN.fillStyle = 'rgb(96,128,242)';
+        ctxN.fillRect(vx, y0, 1.5, rowH);
+        ctxN.fillStyle = 'rgb(160,128,242)';
+        ctxN.fillRect(vx + 1.5, y0, 1.5, rowH);
+      }
     }
+
+    cachedTravertineSources = {
+      map: createTexSource(cA),
+      normalMap: createTexSource(cN),
+      roughnessMap: createTexSource(cR)
+    };
   }
 
   const out = {
-    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
-    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY }),
-    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY })
+    map: createSourceTextureView(cachedTravertineSources.map, { srgb: true, repeatX, repeatY }),
+    normalMap: createSourceTextureView(cachedTravertineSources.normalMap, { srgb: false, repeatX, repeatY }),
+    roughnessMap: createSourceTextureView(cachedTravertineSources.roughnessMap, { srgb: false, repeatX, repeatY })
   };
   travertineCache.set(cacheKey, out);
   return out;
@@ -10201,8 +10541,10 @@ export function createTravertineStoneMaps(repeatX = 2, repeatY = 2) {
 
 /**
  * High-Frequency Architectural Ribbed Commercial Carpet PBR Maps (Game On Sports Hub electric-orange entrance tunnel!)
+ * Shares ONE normalMap Source and ONE roughnessMap Source across all carpet colors!
  */
 const ribbedCarpetCache = new Map();
+let cachedRibbedCarpetNR = null;
 export function createRibbedCarpetMaps(hex = '#ea580c', repeatX = 6, repeatY = 6) {
   const cacheKey = `${hex}:${repeatX}:${repeatY}`;
   if (ribbedCarpetCache.has(cacheKey)) return ribbedCarpetCache.get(cacheKey);
@@ -10219,65 +10561,67 @@ export function createRibbedCarpetMaps(hex = '#ea580c', repeatX = 6, repeatY = 6
   cA.width = cA.height = s;
   const ctxA = cA.getContext('2d');
 
-  const cN = document.createElement('canvas');
-  cN.width = cN.height = s;
-  const ctxN = cN.getContext('2d');
-
-  const cR = document.createElement('canvas');
-  cR.width = cR.height = s;
-  const ctxR = cR.getContext('2d');
-
-  // Base ribbed channels + crests
   for (let x = 0; x < s; x += ribPitch) {
-    // Left rib slope
     ctxA.fillStyle = `rgb(${Math.min(255, Math.floor(baseR * 1.04))},${Math.min(255, Math.floor(baseG * 1.04))},${Math.min(255, Math.floor(baseB * 1.04))})`;
     ctxA.fillRect(x, 0, 2, s);
-    // Raised rib crown
     ctxA.fillStyle = `rgb(${Math.min(255, Math.floor(baseR * 1.12))},${Math.min(255, Math.floor(baseG * 1.12))},${Math.min(255, Math.floor(baseB * 1.12))})`;
     ctxA.fillRect(x + 2, 0, 2, s);
-    // Right rib slope
     ctxA.fillStyle = `rgb(${Math.floor(baseR * 0.94)},${Math.floor(baseG * 0.94)},${Math.floor(baseB * 0.94)})`;
     ctxA.fillRect(x + 4, 0, 2, s);
-    // Deep recessed rib trough
     ctxA.fillStyle = `rgb(${Math.floor(baseR * 0.72)},${Math.floor(baseG * 0.72)},${Math.floor(baseB * 0.72)})`;
     ctxA.fillRect(x + 6, 0, 2, s);
-
-    // High-frequency rib normal profile
-    ctxN.fillStyle = 'rgb(84,128,240)';
-    ctxN.fillRect(x, 0, 2, s);
-    ctxN.fillStyle = 'rgb(128,128,255)';
-    ctxN.fillRect(x + 2, 0, 2, s);
-    ctxN.fillStyle = 'rgb(172,128,240)';
-    ctxN.fillRect(x + 4, 0, 2, s);
-    ctxN.fillStyle = 'rgb(128,128,225)';
-    ctxN.fillRect(x + 6, 0, 2, s);
-
-    // Matte fibrous commercial carpet roughness (0.85 - 0.96)
-    ctxR.fillStyle = 'rgb(220,220,220)';
-    ctxR.fillRect(x, 0, 6, s);
-    ctxR.fillStyle = 'rgb(245,245,245)';
-    ctxR.fillRect(x + 6, 0, 2, s);
   }
-
-  // Fine woven loop-pile cross-tufting micro-grain so it reads as commercial textile (not plastic stripes)
   for (let x = 0; x < s; x += 4) {
     for (let y = 0; y < s; y += 4) {
       const h = hash2(x * 0.73, y * 1.19);
       ctxA.fillStyle = h > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.11)';
       ctxA.fillRect(x, y, 2, 2);
-      const ny = 118 + Math.floor(h * 20);
-      ctxN.fillStyle = `rgba(128,${ny},246,0.35)`;
-      ctxN.fillRect(x, y, 3, 2);
-      const rv = 216 + Math.floor(h * 26);
-      ctxR.fillStyle = `rgba(${rv},${rv},${rv},0.55)`;
-      ctxR.fillRect(x, y, 3, 3);
     }
+  }
+
+  if (!cachedRibbedCarpetNR) {
+    const cN = document.createElement('canvas');
+    cN.width = cN.height = s;
+    const ctxN = cN.getContext('2d');
+    const cR = document.createElement('canvas');
+    cR.width = cR.height = s;
+    const ctxR = cR.getContext('2d');
+    for (let x = 0; x < s; x += ribPitch) {
+      ctxN.fillStyle = 'rgb(84,128,240)';
+      ctxN.fillRect(x, 0, 2, s);
+      ctxN.fillStyle = 'rgb(128,128,255)';
+      ctxN.fillRect(x + 2, 0, 2, s);
+      ctxN.fillStyle = 'rgb(172,128,240)';
+      ctxN.fillRect(x + 4, 0, 2, s);
+      ctxN.fillStyle = 'rgb(128,128,225)';
+      ctxN.fillRect(x + 6, 0, 2, s);
+
+      ctxR.fillStyle = 'rgb(220,220,220)';
+      ctxR.fillRect(x, 0, 6, s);
+      ctxR.fillStyle = 'rgb(245,245,245)';
+      ctxR.fillRect(x + 6, 0, 2, s);
+    }
+    for (let x = 0; x < s; x += 4) {
+      for (let y = 0; y < s; y += 4) {
+        const h = hash2(x * 0.73, y * 1.19);
+        const ny = 118 + Math.floor(h * 20);
+        ctxN.fillStyle = `rgba(128,${ny},246,0.35)`;
+        ctxN.fillRect(x, y, 3, 2);
+        const rv = 216 + Math.floor(h * 26);
+        ctxR.fillStyle = `rgba(${rv},${rv},${rv},0.55)`;
+        ctxR.fillRect(x, y, 3, 3);
+      }
+    }
+    cachedRibbedCarpetNR = {
+      normalMap: createTexSource(cN),
+      roughnessMap: createTexSource(cR)
+    };
   }
 
   const out = {
     map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
-    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY }),
-    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY })
+    normalMap: createSourceTextureView(cachedRibbedCarpetNR.normalMap, { srgb: false, repeatX, repeatY }),
+    roughnessMap: createSourceTextureView(cachedRibbedCarpetNR.roughnessMap, { srgb: false, repeatX, repeatY })
   };
   ribbedCarpetCache.set(cacheKey, out);
   return out;
@@ -10356,7 +10700,7 @@ export function createSushiZanmaiLogoTexture() {
   ctx.fillText('スシ', 0, 2);
   ctx.restore();
 
-  cachedSushiZanmaiLogoTex = finalizeTexture(c, { srgb: true });
+  cachedSushiZanmaiLogoTex = packIntoSignAtlas(c);
   return cachedSushiZanmaiLogoTex;
 }
 
@@ -10388,7 +10732,7 @@ export function createMrDiyPillarTexture() {
   ctx.fillText('Low', 112, 360);
   ctx.font = '600 54px "Plus Jakarta Sans", "Jost", sans-serif';
   ctx.fillText('prices', 246, 434);
-  cachedMrDiyPillarTex = finalizeTexture(c, { srgb: true });
+  cachedMrDiyPillarTex = packIntoSignAtlas(c);
   return cachedMrDiyPillarTex;
 }
 
@@ -10451,7 +10795,7 @@ export function createMrDiyHammerBadgeTexture() {
   ctx.fillStyle = '#dc2626';
   ctx.fillText('MR.D.I.Y.', 256, 396);
 
-  cachedMrDiyHammerTex = finalizeTexture(c, { srgb: true });
+  cachedMrDiyHammerTex = packIntoSignAtlas(c);
   return cachedMrDiyHammerTex;
 }
 
@@ -10518,7 +10862,7 @@ export function createMrDiyChalkboardTexture() {
   ctx.font = '800 32px "Jost", sans-serif';
   ctx.fillText('ALWAYS LOW PRICES', w * 0.5, h - 42);
 
-  cachedMrDiyChalkTex = finalizeTexture(c, { srgb: true });
+  cachedMrDiyChalkTex = packIntoSignAtlas(c);
   return cachedMrDiyChalkTex;
 }
 
@@ -10544,7 +10888,7 @@ export function createIppudoDividerTexture() {
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '500 22px "Jost", sans-serif';
   ctx.fillText('HAKATA TONKOTSU RAMEN  •  ESTABLISHED 1985', w * 0.5, 174);
-  cachedIppudoDividerTex = finalizeTexture(c, { srgb: true });
+  cachedIppudoDividerTex = packIntoSignAtlas(c);
   return cachedIppudoDividerTex;
 }
 
@@ -10578,7 +10922,7 @@ export function createBhcBackwallSignTexture() {
   ctx.fillStyle = '#fde68a';
   ctx.font = '700 32px "Jost", sans-serif';
   ctx.fillText('TASTE THE ORIGINAL KOREAN FLAVOUR', w * 0.5, 336);
-  cachedBhcBackwallTex = finalizeTexture(c, { srgb: true });
+  cachedBhcBackwallTex = packIntoSignAtlas(c);
   return cachedBhcBackwallTex;
 }
 
@@ -10606,7 +10950,7 @@ export function createZusPastryMedallionTexture() {
   ctx.fillStyle = '#93c5fd';
   ctx.font = '800 54px "Jost", sans-serif';
   ctx.fillText('BY ZUS', 256, 348);
-  cachedZusPastryMedallionTex = finalizeTexture(c, { srgb: true });
+  cachedZusPastryMedallionTex = packIntoSignAtlas(c);
   return cachedZusPastryMedallionTex;
 }
 
@@ -10657,7 +11001,7 @@ export function createStarbucksSirenTexture() {
   ctx.font = '700 42px "Jost", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('★', 256, 150);
-  cachedStarbucksSirenTex = finalizeTexture(c, { srgb: true });
+  cachedStarbucksSirenTex = packIntoSignAtlas(c);
   return cachedStarbucksSirenTex;
 }
 
@@ -10690,7 +11034,7 @@ export function createComeTrueWallLogoTexture() {
   ctx.fillText('Come True CAFE', 256, 344);
   ctx.font = '700 34px "Noto Serif JP", serif';
   ctx.fillText('成 真 咖 啡', 256, 398);
-  cachedComeTrueWallTex = finalizeTexture(c, { srgb: true });
+  cachedComeTrueWallTex = packIntoSignAtlas(c);
   return cachedComeTrueWallTex;
 }
 
@@ -10712,7 +11056,7 @@ export function createRollerWaNeonSignTexture() {
   ctx.font = 'italic 700 156px "Playfair Display", "Cormorant Garamond", serif';
   ctx.fillText('RollerWa', w * 0.5, 236);
   ctx.shadowBlur = 0;
-  cachedRollerWaNeonTex = finalizeTexture(c, { srgb: true });
+  cachedRollerWaNeonTex = packIntoSignAtlas(c);
   return cachedRollerWaNeonTex;
 }
 
@@ -10747,7 +11091,7 @@ export function createRollerWaSkateIconTexture() {
     ctx.arc(wx, 368, 26, 0, Math.PI * 2);
     ctx.stroke();
   }
-  cachedRollerWaSkateTex = finalizeTexture(c, { srgb: true });
+  cachedRollerWaSkateTex = packIntoSignAtlas(c);
   return cachedRollerWaSkateTex;
 }
 
@@ -10773,7 +11117,7 @@ export function createPjpacMonogramTexture() {
   ctx.fillStyle = '#64748b';
   ctx.font = '700 26px "Jost", sans-serif';
   ctx.fillText('PERFORMING ARTS CENTRE', 256, 434);
-  cachedPjpacMonogramTex = finalizeTexture(c, { srgb: true });
+  cachedPjpacMonogramTex = packIntoSignAtlas(c);
   return cachedPjpacMonogramTex;
 }
 
@@ -10808,7 +11152,7 @@ export function createWindlabBackwallSignTexture() {
   ctx.fillStyle = '#fb923c';
   ctx.font = '700 36px "Jost", sans-serif';
   ctx.fillText('INDOOR SKYDIVING  •  1 UTAMA E', 328, 316);
-  cachedWindlabBackwallTex = finalizeTexture(c, { srgb: true });
+  cachedWindlabBackwallTex = packIntoSignAtlas(c);
   return cachedWindlabBackwallTex;
 }
 
@@ -10845,7 +11189,7 @@ export function createPhotoismStripTexture() {
     ctx.font = '700 13px "Jost", sans-serif';
     ctx.fillText('PHOTOISM', sx + 51, 466);
   }
-  cachedPhotoismStripTex = finalizeTexture(c, { srgb: true });
+  cachedPhotoismStripTex = packIntoSignAtlas(c);
   return cachedPhotoismStripTex;
 }
 
@@ -10937,7 +11281,7 @@ export function createRestroomWayfindingTexture(surauLabel = 'SURAU') {
     696
   );
 
-  const tex = finalizeTexture(c, { srgb: true });
+  const tex = packIntoSignAtlas(c);
   cachedRestroomWayfinding.set(surauLabel, tex);
   return tex;
 }
@@ -11003,7 +11347,7 @@ export function createDoorPlaqueTexture(iconKind, title, subtitle, bgHex = '#272
   ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(subtitle, 148, 106, 342);
 
-  const tex = finalizeTexture(c, { srgb: true });
+  const tex = packIntoSignAtlas(c);
   cachedDoorPlaques.set(key, tex);
   return tex;
 }

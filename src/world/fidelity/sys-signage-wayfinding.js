@@ -353,15 +353,15 @@ export function build(ctx) {
     { x: 85.0, z: -6.8, f: 3, r: 0.54, h: 2.95, yOff: 3.12, variant: 'onecard-diamond' }
   ];
 
-  // 1F Oval South-East LED column upper-2/3 Tanyu wrap (leaves lower vertical LED ribs exposed!)
+  // 1F Oval South-East LED column upper-2/3 Tanyu wrap (r=0.72 cleanly clears vertical LED ribs!)
   const tanyuAngle = (7.5 / 10) * Math.PI * 2;
   colWrapDefs.push({
     x: 138 + Math.cos(tanyuAngle) * 20.4,
     z: Math.sin(tanyuAngle) * 13.7,
     f: 2,
-    r: 0.62,
-    h: 2.55,
-    yOff: 3.55,
+    r: 0.72,
+    h: 2.35,
+    yOff: 3.45,
     variant: 'tanyu'
   });
 

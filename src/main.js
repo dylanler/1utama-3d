@@ -254,14 +254,14 @@ sunLight.position.set(110, 145, -72);
 sunLight.castShadow = qualityPreset.shadows;
 sunLight.shadow.mapSize.set(qualityPreset.shadowMapSize || 1024, qualityPreset.shadowMapSize || 1024);
 sunLight.shadow.camera.near = 10;
-sunLight.shadow.camera.far = 420;
-sunLight.shadow.camera.left = -98;
-sunLight.shadow.camera.right = 98;
-sunLight.shadow.camera.top = 98;
-sunLight.shadow.camera.bottom = -98;
+sunLight.shadow.camera.far = 340;
+sunLight.shadow.camera.left = -76;
+sunLight.shadow.camera.right = 76;
+sunLight.shadow.camera.top = 76;
+sunLight.shadow.camera.bottom = -76;
 sunLight.shadow.bias = -0.00032;
 sunLight.shadow.normalBias = 0.028;
-sunLight.shadow.radius = 4.0;
+sunLight.shadow.radius = 3.5;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
@@ -286,27 +286,151 @@ function syncSunShadowToCamera(cx, cy, cz, force = false, floorIdx = null) {
   renderer.shadowMap.needsUpdate = true;
 }
 
-// Calibrated Warm 3000K Interior Boutique & Atrium Accent Lights (Rainforest light raised to y=29.5 + warm Old Wing corridor bounce fills!)
-const courtLights = [
-  { x: -160, y: 16, z: 0, color: '#ffd4a3', intensity: 16, dist: 72 },   // 1 Utama E FlowRider / WINDLAB
-  { x: -92, y: 10.6, z: 16.5, color: '#ffe0b5', intensity: 9, dist: 26 }, // Old Wing GF Sephora / Starbucks Reserve Warm Fill
-  { x: -74, y: 10.6, z: 16.5, color: '#ffe0b5', intensity: 9, dist: 26 }, // Old Wing GF South Corridor Warm Fill
-  { x: -74, y: 20, z: 0, color: '#ffcf8f', intensity: 20, dist: 92 },    // Old Wing Centre Court Pavilion
-  { x: 38, y: 29.5, z: 0, color: '#ffe3b3', intensity: 22, dist: 92 },   // The Rainforest Canopy Skylight Pool
-  { x: 86, y: 18, z: 0, color: '#ffd79e', intensity: 17, dist: 74 },     // GF Luxe & Highstreet
-  { x: 138, y: 24, z: 0, color: '#ffdc9e', intensity: 24, dist: 96 }     // The Oval Atrium & Parkson Elite
-];
-const courtPointLights = [];
-for (const cl of courtLights) {
-  const pl = new THREE.PointLight(cl.color, cl.intensity, cl.dist, 1.75);
-  pl.position.set(cl.x, cl.y, cl.z);
+// ============================================================================
+// FIXED-BUDGET 4-LIGHT DYNAMIC POINT-LIGHT POOL
+// Guarantees NUM_POINT_LIGHTS === 4 and NUM_SPOT_LIGHTS === 0 across ALL floors & wings!
+// Eliminates 20s D3D11 FXC shader compilation stalls AND all floor-hop shader recompiles!
+// ============================================================================
+const LIGHT_POOL_SIZE = 4;
+const pooledLights = [];
+for (let i = 0; i < LIGHT_POOL_SIZE; i++) {
+  const pl = new THREE.PointLight('#ffe8c4', 0, 64, 1.65);
+  pl.visible = true;
+  pl.userData._isPooledLight = true;
   scene.add(pl);
-  courtPointLights.push({ light: pl, x: cl.x, cutoff: cl.dist + 36 });
+  pooledLights.push(pl);
 }
-function syncCourtLights(camX) {
-  for (let i = 0; i < courtPointLights.length; i++) {
-    const entry = courtPointLights[i];
-    entry.light.visible = Math.abs(camX - entry.x) <= entry.cutoff;
+
+// Calibrated Warm 3000K Interior Boutique & Atrium Accent Light Sources (fed into the fixed 4-light pool)
+const pooledLightSources = [
+  { x: -160, y: 16, z: 0, color: new THREE.Color('#ffd4a3'), intensity: 16, distance: 72, decay: 1.75, origLight: null },
+  { x: -92, y: 10.6, z: 16.5, color: new THREE.Color('#ffe0b5'), intensity: 9, distance: 26, decay: 1.75, origLight: null },
+  { x: -74, y: 10.6, z: 16.5, color: new THREE.Color('#ffe0b5'), intensity: 9, distance: 26, decay: 1.75, origLight: null },
+  { x: -74, y: 20, z: 0, color: new THREE.Color('#ffcf8f'), intensity: 20, distance: 92, decay: 1.75, origLight: null },
+  { x: 38, y: 29.5, z: 0, color: new THREE.Color('#ffe3b3'), intensity: 22, distance: 92, decay: 1.75, origLight: null },
+  { x: 86, y: 18, z: 0, color: new THREE.Color('#ffd79e'), intensity: 17, distance: 74, decay: 1.75, origLight: null },
+  { x: 138, y: 24, z: 0, color: new THREE.Color('#ffdc9e'), intensity: 24, distance: 96, decay: 1.75, origLight: null }
+];
+
+const _tmpLightPos = new THREE.Vector3();
+const _topLightIdx = new Int32Array(LIGHT_POOL_SIZE);
+const _topLightScore = new Float32Array(LIGHT_POOL_SIZE);
+const _topLightX = new Float32Array(LIGHT_POOL_SIZE);
+const _topLightY = new Float32Array(LIGHT_POOL_SIZE);
+const _topLightZ = new Float32Array(LIGHT_POOL_SIZE);
+let lastLightPoolX = 99999;
+let lastLightPoolY = 99999;
+let lastLightPoolZ = 99999;
+
+function harvestSceneDynamicLights(rootObj = scene) {
+  if (!rootObj) return;
+  rootObj.updateMatrixWorld(true);
+  rootObj.traverse((obj) => {
+    if (!obj || obj.userData._isPooledLight || obj.userData._harvestedLight) return;
+    if (obj.isPointLight || obj.isSpotLight) {
+      obj.userData._harvestedLight = true;
+      obj.getWorldPosition(_tmpLightPos);
+      pooledLightSources.push({
+        x: _tmpLightPos.x,
+        y: _tmpLightPos.y,
+        z: _tmpLightPos.z,
+        color: obj.color ? obj.color.clone() : new THREE.Color('#ffe8c4'),
+        intensity: obj.isSpotLight ? Math.min(obj.intensity * 0.45, 22) : obj.intensity,
+        distance: obj.distance || 24,
+        decay: obj.decay || 1.65,
+        origLight: obj,
+        isDynamicPos: Boolean(obj.parent && obj.parent.name !== 'MallArchitecture')
+      });
+      // Disable original scene light so Three.js NEVER unrolls >4 point lights or any spot lights into shaders
+      obj.visible = false;
+    }
+  });
+}
+
+function isLightAncestorsVisible(obj) {
+  let p = obj.parent;
+  while (p) {
+    if (!p.visible) return false;
+    p = p.parent;
+  }
+  return true;
+}
+
+function syncCourtLights(camPosOrX, force = false) {
+  const cx = typeof camPosOrX === 'number' ? camPosOrX : (camPosOrX ? camPosOrX.x : camera.position.x);
+  const cy = typeof camPosOrX === 'number' ? camera.position.y : (camPosOrX ? camPosOrX.y : camera.position.y);
+  const cz = typeof camPosOrX === 'number' ? camera.position.z : (camPosOrX ? camPosOrX.z : camera.position.z);
+
+  if (
+    !force &&
+    Math.abs(cx - lastLightPoolX) < 1.8 &&
+    Math.abs(cy - lastLightPoolY) < 1.5 &&
+    Math.abs(cz - lastLightPoolZ) < 1.8
+  ) {
+    return;
+  }
+  lastLightPoolX = cx;
+  lastLightPoolY = cy;
+  lastLightPoolZ = cz;
+
+  for (let k = 0; k < LIGHT_POOL_SIZE; k++) {
+    _topLightIdx[k] = -1;
+    _topLightScore[k] = 0;
+  }
+
+  for (let i = 0; i < pooledLightSources.length; i++) {
+    const src = pooledLightSources[i];
+    if (src.origLight && !isLightAncestorsVisible(src.origLight)) continue;
+    let lx = src.x;
+    let ly = src.y;
+    let lz = src.z;
+    if (src.origLight && src.isDynamicPos) {
+      src.origLight.getWorldPosition(_tmpLightPos);
+      lx = _tmpLightPos.x;
+      ly = _tmpLightPos.y;
+      lz = _tmpLightPos.z;
+    }
+    const dy = Math.abs(ly - cy);
+    if (dy > 26) continue;
+    const dx = lx - cx;
+    const dz = lz - cz;
+    const distSq = dx * dx + dy * dy + dz * dz;
+    const maxR = src.distance + 28;
+    if (distSq > maxR * maxR) continue;
+
+    const inten = src.origLight ? (src.origLight.isSpotLight ? Math.min(src.origLight.intensity * 0.45, 22) : src.origLight.intensity) : src.intensity;
+    if (inten <= 0.01) continue;
+    const score = inten / (1.0 + distSq * 0.010);
+
+    // Insert into fixed 4-slot top-K buffer (zero allocations!)
+    let minSlot = 0;
+    for (let k = 1; k < LIGHT_POOL_SIZE; k++) {
+      if (_topLightScore[k] < _topLightScore[minSlot]) minSlot = k;
+    }
+    if (score > _topLightScore[minSlot]) {
+      _topLightScore[minSlot] = score;
+      _topLightIdx[minSlot] = i;
+      _topLightX[minSlot] = lx;
+      _topLightY[minSlot] = ly;
+      _topLightZ[minSlot] = lz;
+    }
+  }
+
+  for (let k = 0; k < LIGHT_POOL_SIZE; k++) {
+    const pl = pooledLights[k];
+    const idx = _topLightIdx[k];
+    if (idx < 0) {
+      pl.intensity = 0;
+      continue;
+    }
+    const src = pooledLightSources[idx];
+    pl.position.set(_topLightX[k], _topLightY[k], _topLightZ[k]);
+    pl.color.copy(src.origLight && src.origLight.color ? src.origLight.color : src.color);
+    pl.intensity = src.origLight
+      ? (src.origLight.isSpotLight ? Math.min(src.origLight.intensity * 0.45, 22) : src.origLight.intensity)
+      : src.intensity;
+    pl.distance = src.distance;
+    pl.decay = src.decay;
   }
 }
 
@@ -420,21 +544,128 @@ function resizeUltraComposer() {
   if (smaaPass) smaaPass.setSize(nw, nh);
 }
 
+let renderedFrameCount = 0;
+let reflectorsArmed = false;
+
+function isReflectionsActive() {
+  return Boolean(qualityPreset.reflections && reflectorsArmed);
+}
+
 function renderSceneFrame() {
   if (isContextLost) return;
+  // Arm live planar reflections on Frame 3 so Frame 1 compiles & renders cleanly in < 1.5s!
+  if (!reflectorsArmed && renderedFrameCount >= 2 && qualityPreset.reflections && architecture && player) {
+    reflectorsArmed = true;
+    architecture.setActiveFloor(player.floorIndex, true, true, camera.position);
+    forceRefreshReflectors();
+  }
   if (qualityPreset.useComposer) {
     ensureUltraComposer().render();
   } else {
     renderer.render(scene, camera);
   }
+  renderedFrameCount++;
 }
 
 let architecture = null;
+let fidelity = null;
+let vfx = null;
 let player = null;
 let crowd = null;
 let pendingCrowdClearance = null;
 let lastTime = performance.now();
 const floorReflectorMeshes = [];
+const _reflHiddenObjs = [];
+
+function hideDetailGroupsForReflectionPass() {
+  _reflHiddenObjs.length = 0;
+  const activeF = player ? player.floorIndex : -1;
+  const activeArchPrefix = `ArchShell_F${activeF}_`;
+  const activeFidPrefix = `FidelityCell_F${activeF}_`;
+
+  // Keep ArchAtriumShell + active-floor ArchShell visible; hide enclosed shop-interior wingGroups & other-floor shells
+  if (architecture && architecture.root) {
+    const children = architecture.root.children;
+    for (let i = 0; i < children.length; i++) {
+      const ch = children[i];
+      if (!ch.visible || ch.isReflector) continue;
+      if (ch.name === 'ArchAtriumShell') continue;
+      if (ch.name && ch.name.startsWith('ArchShell_F')) {
+        if (!ch.name.startsWith(activeArchPrefix)) {
+          ch.visible = false;
+          _reflHiddenObjs.push(ch);
+        }
+        continue;
+      }
+      if (ch.isGroup && !ch.name) {
+        // Enclosed shop-interior merchandise wingGroup — hidden during planar floor reflection pass!
+        ch.visible = false;
+        _reflHiddenObjs.push(ch);
+      }
+    }
+  }
+
+  // Hide non-active-floor fidelity cells & exterior skyline diorama during indoor planar reflection pass
+  if (fidelity && fidelity.group) {
+    const fChildren = fidelity.group.children;
+    for (let i = 0; i < fChildren.length; i++) {
+      const ch = fChildren[i];
+      if (!ch.visible) continue;
+      if (ch.name === 'FidelityCell_Exterior' || (ch.name && ch.name.startsWith('FidelityCell_F') && !ch.name.startsWith(activeFidPrefix))) {
+        ch.visible = false;
+        _reflHiddenObjs.push(ch);
+      }
+    }
+  }
+
+  // Hide atmospheric VFX particles during reflection pass
+  if (vfx && vfx.root && vfx.root.visible) {
+    vfx.root.visible = false;
+    _reflHiddenObjs.push(vfx.root);
+  }
+}
+
+function restoreDetailGroupsAfterReflectionPass() {
+  for (let i = 0; i < _reflHiddenObjs.length; i++) {
+    _reflHiddenObjs[i].visible = true;
+  }
+  _reflHiddenObjs.length = 0;
+}
+
+// Smooth out grazing specular fireflies & trim heavy clearcoat variants in High (60 FPS) / Performance!
+function optimizeSceneMaterialsForSmoothFPS(rootObj = scene) {
+  if (!rootObj) return;
+  const disableClearcoat = !qualityPreset.useComposer;
+  const seen = new Set();
+  rootObj.traverse((obj) => {
+    if (!obj || !obj.isMesh || !obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (let i = 0; i < mats.length; i++) {
+      const m = mats[i];
+      if (!m || seen.has(m)) continue;
+      seen.add(m);
+      if (m.isMeshPhysicalMaterial && !(m.transmission > 0) && !(m.iridescence > 0)) {
+        if (m.userData._origClearcoat === undefined) {
+          m.userData._origClearcoat = m.clearcoat || 0;
+          m.userData._origClearcoatRoughness = m.clearcoatRoughness ?? 0.1;
+        }
+        const nextCoat = disableClearcoat ? 0 : m.userData._origClearcoat;
+        if (m.clearcoat !== nextCoat) {
+          m.clearcoat = nextCoat;
+          m.needsUpdate = true;
+        }
+        if (m.clearcoat > 0 && m.clearcoatRoughness < 0.22) {
+          m.clearcoatRoughness = 0.22;
+        }
+      }
+      // Prevent sub-pixel normal-map specular firefly speckles along glossy floor grout lines
+      if ((m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && m.normalMap && m.normalScale && m.roughness <= 0.24) {
+        if (m.normalScale.x > 0.16) m.normalScale.x = 0.16;
+        if (m.normalScale.y > 0.16) m.normalScale.y = 0.16;
+      }
+    }
+  });
+}
 
 function configurePlanarReflectors(archRoot) {
   floorReflectorMeshes.length = 0;
@@ -463,7 +694,7 @@ function configurePlanarReflectors(archRoot) {
       const innerBeforeRender = obj.onBeforeRender;
       let perfTick = 0;
       obj.onBeforeRender = function (ren, sc, cam, geo, mat, grp) {
-        if (!qualityPreset.reflections) return;
+        if (!isReflectionsActive()) return;
         perfTick++;
         const interval = qualityPreset.reflectionInterval || 3;
         const forced = Boolean(obj.userData.forceNextRender);
@@ -478,18 +709,22 @@ function configurePlanarReflectors(archRoot) {
           cam.updateProjectionMatrix();
         }
 
-        // Preserve main-pass shadow bake flags so reflection pass never triggers or consumes shadow baking
+        // Preserve main-pass shadow bake flags AND cull enclosed shop interiors / other-floor shells during reflection pass!
         const prevShadowAuto = ren.shadowMap.autoUpdate;
         const prevShadowNeeds = ren.shadowMap.needsUpdate;
         ren.shadowMap.autoUpdate = false;
         ren.shadowMap.needsUpdate = false;
-        innerBeforeRender.call(this, ren, sc, cam, geo, mat, grp);
-        ren.shadowMap.autoUpdate = prevShadowAuto;
-        ren.shadowMap.needsUpdate = prevShadowNeeds;
-
-        if (cam.far !== prevFar) {
-          cam.far = prevFar;
-          cam.updateProjectionMatrix();
+        hideDetailGroupsForReflectionPass();
+        try {
+          innerBeforeRender.call(this, ren, sc, cam, geo, mat, grp);
+        } finally {
+          restoreDetailGroupsAfterReflectionPass();
+          ren.shadowMap.autoUpdate = prevShadowAuto;
+          ren.shadowMap.needsUpdate = prevShadowNeeds;
+          if (cam.far !== prevFar) {
+            cam.far = prevFar;
+            cam.updateProjectionMatrix();
+          }
         }
       };
     }
@@ -530,7 +765,7 @@ renderer.domElement.addEventListener(
       }
       if (weatherReady) applyWeatherPreset(weatherIdx);
       if (architecture && player) {
-        architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
+        architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
       }
       forceRefreshReflectors();
       if (sunLight.castShadow && player) {
@@ -580,7 +815,7 @@ bootStages.attractionsMs = Math.round(performance.now() - stageT0);
 setBootProgress(80, 'Streaming real-life signage, skybridges & concourse details...');
 await yieldFrame();
 stageT0 = performance.now();
-const fidelity = buildWorldFidelityModules({
+fidelity = buildWorldFidelityModules({
   THREE,
   scene,
   interactables,
@@ -601,6 +836,13 @@ const fidelity = buildWorldFidelityModules({
 });
 bootStages.fidelityMs = Math.round(performance.now() - stageT0);
 
+if (fidelity && fidelity.whenReady && typeof fidelity.whenReady.then === 'function') {
+  fidelity.whenReady.then(() => {
+    harvestSceneDynamicLights(fidelity.group);
+    optimizeSceneMaterialsForSmoothFPS(fidelity.group);
+  });
+}
+
 // Stream the hero Ferrari 458 Italia Draco GLB asynchronously in the background (NEVER blocks Frame 1!)
 if (attractions.ferrariReady && typeof attractions.ferrariReady.then === 'function') {
   attractions.ferrariReady.then(() => {
@@ -612,7 +854,11 @@ if (attractions.ferrariReady && typeof attractions.ferrariReady.then === 'functi
 setBootProgress(92, 'Starting atmospheric VFX & first-person controller...');
 await yieldFrame();
 stageT0 = performance.now();
-const vfx = buildVFXSystem(scene);
+vfx = buildVFXSystem(scene);
+
+// Pool all ~45+ scattered PointLights/SpotLights into a fixed 4-light GPU budget & strip specular firefly clearcoat in High mode!
+harvestSceneDynamicLights(scene);
+optimizeSceneMaterialsForSmoothFPS(scene);
 
 player = new PlayerController(camera, renderer.domElement, traversal, attractions);
 bootStages.vfxPlayerMs = Math.round(performance.now() - stageT0);
@@ -1480,8 +1726,10 @@ function applyQualityPreset(idxOrId, notify = false) {
     syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
   }
 
-  architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
-  if (qualityPreset.reflections) {
+  optimizeSceneMaterialsForSmoothFPS(scene);
+
+  architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
+  if (isReflectionsActive()) {
     forceRefreshReflectors();
   }
 
@@ -1770,11 +2018,11 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = zNow.zone;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(levelIndex, qualityPreset.reflections, true, camera.position);
+    architecture.setActiveFloor(levelIndex, isReflectionsActive(), true, camera.position);
     attractions.setActiveFloor(levelIndex, camera.position, true);
     fidelity.setActiveFloor(levelIndex, camera.position, true);
-    syncCourtLights(camera.position.x);
-    forceRefreshReflectors();
+    syncCourtLights(camera.position, true);
+    if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 5.8;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1824,11 +2072,11 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(k.floor, qualityPreset.reflections, true, camera.position);
+    architecture.setActiveFloor(k.floor, isReflectionsActive(), true, camera.position);
     attractions.setActiveFloor(k.floor, camera.position, true);
     fidelity.setActiveFloor(k.floor, camera.position, true);
-    syncCourtLights(camera.position.x);
-    forceRefreshReflectors();
+    syncCourtLights(camera.position, true);
+    if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 10.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1924,11 +2172,11 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(st.floor, qualityPreset.reflections, true, camera.position);
+    architecture.setActiveFloor(st.floor, isReflectionsActive(), true, camera.position);
     attractions.setActiveFloor(st.floor, camera.position, true);
     fidelity.setActiveFloor(st.floor, camera.position, true);
-    syncCourtLights(camera.position.x);
-    forceRefreshReflectors();
+    syncCourtLights(camera.position, true);
+    if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 13.5;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -1981,11 +2229,11 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(fac.floor, qualityPreset.reflections, true, camera.position);
+    architecture.setActiveFloor(fac.floor, isReflectionsActive(), true, camera.position);
     attractions.setActiveFloor(fac.floor, camera.position, true);
     fidelity.setActiveFloor(fac.floor, camera.position, true);
-    syncCourtLights(camera.position.x);
-    forceRefreshReflectors();
+    syncCourtLights(camera.position, true);
+    if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 12.0;
     pendingCrowdClearance = clearDist;
     if (crowd) crowd.enforceCameraClearance(camera.position, clearDist);
@@ -2002,6 +2250,7 @@ window.__1UTAMA__ = {
   async captureAllQAShots(onlyLevels = null) {
     closeIntroOverlay();
     closeDirectoryModal();
+    if (qualityPreset.reflections) reflectorsArmed = true;
     const saved = [];
     const compCanvas = document.createElement('canvas');
     compCanvas.width = renderer.domElement.width;
@@ -2020,9 +2269,11 @@ window.__1UTAMA__ = {
         else applyWeatherPreset(0);
 
         player.teleportTo(lvl, s.x, s.z, s.yaw, s.pitch ?? -0.02);
-        architecture.setActiveFloor(lvl, qualityPreset.reflections, true, camera.position);
+        architecture.setActiveFloor(lvl, isReflectionsActive(), true, camera.position);
         attractions.setActiveFloor(lvl, camera.position, true);
         fidelity.setActiveFloor(lvl, camera.position, true);
+        syncCourtLights(camera.position, true);
+        if (isReflectionsActive()) forceRefreshReflectors();
 
         if (s.id === 'LG-01') attractions.triggerSurfTrick();
         if (s.id === 'LG-07') attractions.triggerKoiFeeding(globalElapsed);
@@ -2107,10 +2358,10 @@ function animate(now) {
   traversal.update(dt);
   player.update(dt, globalElapsed);
   syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, false, player.floorIndex);
-  architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, false, camera.position);
+  architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), false, camera.position);
   attractions.setActiveFloor(player.floorIndex, camera.position, false);
   fidelity.setActiveFloor(player.floorIndex, camera.position, false);
-  syncCourtLights(camera.position.x);
+  if (hudTick % 4 === 0) syncCourtLights(camera.position, false);
   architecture.update(globalElapsed);
   attractions.update(dt, globalElapsed, player.footPos);
   fidelity.update(dt, globalElapsed, player.footPos);
@@ -2259,21 +2510,18 @@ function applyUrlCameraDeepLink() {
   if (facParam) {
     const angIdx = Math.max(0, Math.min(2, Number(params.get('angle') || 0)));
     window.__1UTAMA__.goToFacility(facParam, angIdx, { photo: photoOpt, weather: weatherOverride });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 160);
     return;
   }
   const kioskParam = params.get('kiosk');
   if (kioskParam) {
     const angIdx = Math.max(0, Math.min(2, Number(params.get('angle') || 0)));
     window.__1UTAMA__.goToKiosk(kioskParam, angIdx, { photo: photoOpt, weather: weatherOverride });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 160);
     return;
   }
   const storeParam = params.get('store');
   if (storeParam) {
     const angIdx = Math.max(0, Math.min(2, Number(params.get('angle') || 0)));
     window.__1UTAMA__.goToStore(storeParam, angIdx, { photo: photoOpt, weather: weatherOverride });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 160);
     return;
   }
   const shotParam = params.get('shot');
@@ -2284,17 +2532,16 @@ function applyUrlCameraDeepLink() {
       weather: weatherOverride,
       koi: params.get('koi') === '1'
     });
-    setTimeout(() => { syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex); }, 180);
   }
 }
 
-// Finalize initial quality preset, deep-link framing & render Frame 1 immediately!
+// Finalize initial quality preset, deep-link framing & render Frame 1 immediately (planar reflections arm on Frame 3!)
 applyQualityPreset(qualityIdx, false);
 applyUrlCameraDeepLink();
-architecture.setActiveFloor(player.floorIndex, qualityPreset.reflections, true, camera.position);
+architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
 attractions.setActiveFloor(player.floorIndex, camera.position, true);
 fidelity.setActiveFloor(player.floorIndex, camera.position, true);
-syncCourtLights(camera.position.x);
+syncCourtLights(camera.position, true);
 drawMinimap();
 
 const frame1T0 = performance.now();

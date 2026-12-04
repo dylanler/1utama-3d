@@ -848,9 +848,9 @@ export function build(ctx) {
       entab.position.set(doorX - 0.04, fy + 3.56, 0);
       addStatic(entab);
 
-      // Floor numeral badge centered on South pilaster top
+      // Floor numeral badge centered on South pilaster top (shared bronze-gold architectural plaque style)
       const numMat = new THREE.MeshBasicMaterial({
-        map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#fef3c7', bg: '#2e4c36', outline: '#c6a24b' })
+        map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#fef3c7', bg: '#2c2620', outline: '#c6a24b' })
       });
       const numMesh = new THREE.Mesh(numPlaneGeo, numMat);
       numMesh.position.set(doorX - 0.21, fy + 2.55, -1.72);
@@ -915,7 +915,7 @@ export function build(ctx) {
       addStatic(hdr);
 
       const numMat = new THREE.MeshBasicMaterial({
-        map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#ffffff', bg: '#9b3b2e', outline: '#e5c158' })
+        map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#fef3c7', bg: '#2c2620', outline: '#c6a24b' })
       });
       const numMesh = new THREE.Mesh(numPlaneGeo, numMat);
       numMesh.position.set(doorX - 0.19, fy + 2.54, zC - 1.68);
@@ -1035,7 +1035,7 @@ export function build(ctx) {
     const copX = -lift.cabWidth * 0.44 + 0.056;
     const copZ = -(cabBubbleR - 0.22);
     const copFaceMat = new THREE.MeshStandardMaterial({
-      map: makeCabCopFaceplateTex(THREE, lift.minFloor, lift.maxFloor),
+      map: makeCabCopFaceplateTex(THREE, 0, 6),
       roughness: 0.25,
       metalness: 0.75
     });

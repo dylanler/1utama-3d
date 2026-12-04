@@ -145,49 +145,55 @@ export const MarbleReflectorShader = {
     varying vec4 vUv;
     varying vec3 vWorldPos;
 
+    vec3 sampleClampedRefl(vec2 uv) {
+      return min(texture2D(tDiffuse, clamp(uv, 0.002, 0.998)).rgb, vec3(2.2));
+    }
+
     void main() {
       vec2 proj = vUv.xy / max(vUv.w, 0.0001);
+      vec3 toCam = cameraPosition - vWorldPos;
+      float camDist = length(toCam);
+      vec3 viewDir = toCam / max(camDist, 0.0001);
 
       // Architectural 1.2m marble slab seam masking & per-tile micro-tilt variation (computed BEFORE sampling!)
       vec2 tileId = floor(vWorldPos.xz * 0.82);
       vec2 tileF = fract(vWorldPos.xz * 0.82);
       float tileHash = fract(sin(dot(tileId, vec2(127.1, 311.7))) * 43758.5453);
-      float tileTilt = (tileHash - 0.5) * 0.0018;
+      float tileTilt = (tileHash - 0.5) * 0.0014;
 
-      // Subtle stone micro-undulation & marble polish variation (breaks up flat mirror CG look!)
+      // Subtle stone micro-undulation & marble polish variation (distance-attenuated to prevent far shimmer!)
+      float nearFade = 1.0 - smoothstep(14.0, 42.0, camDist);
       float polishVar = fbm(vWorldPos.xz * 0.28);
-      vec2 distort = (vec2(noise2D(vWorldPos.xz * 1.4), noise2D(vWorldPos.xz * 1.4 + 19.3)) - 0.5) * 0.0018;
-      proj = clamp(proj + distort + vec2(tileTilt, -tileTilt * 0.75), 0.002, 0.998);
+      vec2 distort = (vec2(noise2D(vWorldPos.xz * 1.4), noise2D(vWorldPos.xz * 1.4 + 19.3)) - 0.5) * (0.0014 * nearFade);
+      proj = clamp(proj + distort + vec2(tileTilt, -tileTilt * 0.75) * nearFade, 0.002, 0.998);
 
-      // Fast 5-tap crisp anisotropic vertically-streaked polished marble reflection (29% lighter fragment pass!)
-      float bx = 0.0009 * (0.75 + 0.40 * polishVar);
-      float by = 0.0022 * (0.75 + 0.45 * polishVar);
-      vec3 refl = texture2D(tDiffuse, proj).rgb * 0.40;
-      refl += texture2D(tDiffuse, clamp(proj + vec2(0.0,  by), 0.002, 0.998)).rgb * 0.18;
-      refl += texture2D(tDiffuse, clamp(proj + vec2(0.0, -by), 0.002, 0.998)).rgb * 0.18;
-      refl += texture2D(tDiffuse, clamp(proj + vec2( bx,  by * 0.35), 0.002, 0.998)).rgb * 0.12;
-      refl += texture2D(tDiffuse, clamp(proj + vec2(-bx, -by * 0.35), 0.002, 0.998)).rgb * 0.12;
+      // Fast 5-tap distance-adaptive anisotropic marble reflection (clamped <= 2.2 per tap -> ZERO HDR white speckle dots!)
+      float distBlur = 1.0 + clamp(camDist * 0.032, 0.0, 1.65);
+      float bx = 0.0011 * (0.78 + 0.36 * polishVar) * distBlur;
+      float by = 0.0025 * (0.78 + 0.42 * polishVar) * distBlur;
+      vec3 refl = sampleClampedRefl(proj) * 0.36;
+      refl += sampleClampedRefl(proj + vec2(0.0,  by)) * 0.18;
+      refl += sampleClampedRefl(proj + vec2(0.0, -by)) * 0.18;
+      refl += sampleClampedRefl(proj + vec2( bx,  by * 0.38)) * 0.14;
+      refl += sampleClampedRefl(proj + vec2(-bx, -by * 0.38)) * 0.14;
 
       // Relaxed blue-channel cap (0.98) so white Calacatta marble & 1UE daylight porcelain reflect crisp cool daylight + bright storefronts!
       float coolCap = max(refl.r, refl.g) * 0.98 + 0.024;
       refl.b = min(refl.b, coolCap);
-      refl *= mix(vec3(1.0), color, 0.55) * 1.24;
-      refl = refl / (vec3(1.0) + refl * 0.18);
+      refl *= mix(vec3(1.0), color, 0.55) * 1.18;
+      // Soft Filmic highlight rolloff keeps specular reflections silky with ZERO harsh white fireflies!
+      refl = refl / (vec3(1.0) + refl * 0.30);
 
-      float groutMask = smoothstep(0.006, 0.020, tileF.x) * smoothstep(0.006, 0.020, 1.0 - tileF.x)
-                      * smoothstep(0.006, 0.020, tileF.y) * smoothstep(0.006, 0.020, 1.0 - tileF.y);
+      float rawGrout = smoothstep(0.008, 0.026, tileF.x) * smoothstep(0.008, 0.026, 1.0 - tileF.x)
+                     * smoothstep(0.008, 0.026, tileF.y) * smoothstep(0.008, 0.026, 1.0 - tileF.y);
+      float groutMask = mix(1.0, rawGrout, nearFade);
 
-      // Enhanced Schlick Fresnel grazing curve: crisp inlays underfoot, vivid mirror-marble sheen down the concourse!
-      vec3 viewDir = normalize(cameraPosition - vWorldPos);
+      // Smooth Schlick Fresnel grazing curve: crisp inlays underfoot, silky mirror-marble sheen down the concourse!
       float ndotv = max(viewDir.y, 0.0);
-      float fresnel = mix(0.24, 0.98, pow(1.0 - ndotv, 2.30));
-      float tilePolish = 0.80 + 0.24 * tileHash + 0.14 * polishVar;
+      float fresnel = mix(0.22, 0.92, pow(1.0 - ndotv, 2.25));
+      float tilePolish = 0.82 + 0.20 * tileHash + 0.12 * polishVar;
 
-      // Specular luminance lift so overhead skylights, Oval light pillars & glowing storefronts shimmer naturally across marble!
-      float reflLuma = dot(refl, vec3(0.2126, 0.7152, 0.0722));
-      float highlightLift = smoothstep(0.45, 1.35, reflLuma) * 0.16;
-
-      float alpha = clamp((uOpacity * fresnel + highlightLift * fresnel) * groutMask * tilePolish, 0.08, 0.62);
+      float alpha = clamp(uOpacity * fresnel * groutMask * tilePolish, 0.08, 0.54);
       gl_FragColor = vec4(refl, alpha);
 
       #include <tonemapping_fragment>

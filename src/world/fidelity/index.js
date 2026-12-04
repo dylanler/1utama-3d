@@ -160,9 +160,9 @@ export function buildWorldFidelityModules(ctx) {
     }
     if (hasUnsupportedMaps) return mat;
 
-    // Convert non-transmissive MeshPhysicalMaterial to lighter MeshStandardMaterial
+    // Convert MeshPhysicalMaterial (including any accidental transmission>0 that doubles draw calls!) to lightweight MeshStandardMaterial
     let targetMat = mat;
-    if (mat.isMeshPhysicalMaterial && !(mat.transmission > 0) && !(mat.iridescence > 0)) {
+    if (mat.isMeshPhysicalMaterial && !(mat.iridescence > 0)) {
       targetMat = new THREE.MeshStandardMaterial({
         color: mat.color ? mat.color.clone() : 0xffffff,
         map: mat.map || null,
@@ -171,12 +171,17 @@ export function buildWorldFidelityModules(ctx) {
         metalness: mat.metalness ?? 0.0,
         emissive: mat.emissive ? mat.emissive.clone() : 0x000000,
         emissiveIntensity: mat.emissiveIntensity ?? 1.0,
-        transparent: Boolean(mat.transparent),
-        opacity: mat.opacity ?? 1.0,
+        transparent: Boolean(mat.transparent || mat.transmission > 0),
+        opacity: mat.transmission > 0 ? Math.min(mat.opacity ?? 0.35, 0.35) : (mat.opacity ?? 1.0),
         side: mat.side ?? THREE.FrontSide,
-        depthWrite: mat.depthWrite !== false,
+        depthWrite: mat.transmission > 0 ? false : mat.depthWrite !== false,
         flatShading: Boolean(mat.flatShading)
       });
+    }
+
+    // Pure untextured translucent glass/canopies should never depth-write (prevents z-sort artifacts & unlocks cell batching!)
+    if (!targetMat.map && targetMat.transparent && (targetMat.opacity ?? 1.0) < 0.92 && targetMat.depthWrite !== false) {
+      targetMat.depthWrite = false;
     }
 
     const typeTag = targetMat.isMeshBasicMaterial
@@ -190,12 +195,22 @@ export function buildWorldFidelityModules(ctx) {
 
     const mapId = targetMat.map ? targetMat.map.uuid : '';
     const emMapId = targetMat.emissiveMap ? targetMat.emissiveMap.uuid : '';
-    const col = targetMat.color ? targetMat.color.getHexString() : 'ffffff';
-    const em = targetMat.emissive ? targetMat.emissive.getHexString() : '000000';
-    const r = Math.round((targetMat.roughness ?? 0.5) * 20);
-    const m = Math.round((targetMat.metalness ?? 0.0) * 20);
-    const ei = Math.round((targetMat.emissiveIntensity ?? 1.0) * 10);
-    const op = Math.round((targetMat.opacity ?? 1.0) * 20);
+    // For untextured solid architectural trim, quantize RGB (16-step) & PBR roughness/metalness (5-step)
+    // so near-identical chrome/charcoal/white/oak/brass across all 14 modules coalesce into single draw calls!
+    const qCol = (c) => {
+      if (!c) return 'ffffff';
+      if (mapId) return c.getHexString();
+      const qr = Math.round(c.r * 15);
+      const qg = Math.round(c.g * 15);
+      const qb = Math.round(c.b * 15);
+      return `${qr}.${qg}.${qb}`;
+    };
+    const col = qCol(targetMat.color);
+    const em = qCol(targetMat.emissive);
+    const r = Math.round((targetMat.roughness ?? 0.5) * 4);
+    const m = Math.round((targetMat.metalness ?? 0.0) * 4);
+    const ei = Math.round((targetMat.emissiveIntensity ?? 1.0) * 5);
+    const op = Math.round((targetMat.opacity ?? 1.0) * 10);
     const tm = targetMat.toneMapped === false ? 0 : 1;
     const key = `${typeTag}|${mapId}|${emMapId}|${col}|${em}|${r}|${m}|${ei}|${targetMat.transparent ? 1 : 0}|${op}|${targetMat.side}|${targetMat.depthWrite ? 1 : 0}|${targetMat.flatShading ? 1 : 0}|${tm}`;
 
@@ -255,11 +270,11 @@ export function buildWorldFidelityModules(ctx) {
       const meshesToRemove = [];
       const leftovers = [];
 
-      function getBucket(cell, mat, receiveShadow) {
-        const key = `${cell.name}|${mat.uuid}|${receiveShadow ? 1 : 0}`;
+      function getBucket(cell, mat) {
+        const key = `${cell.name}|${mat.uuid}`;
         let b = cellBuckets.get(key);
         if (!b) {
-          b = { cell, material: mat, receiveShadow, geos: [] };
+          b = { cell, material: mat, receiveShadow: false, geos: [] };
           cellBuckets.set(key, b);
         }
         return b;
@@ -293,7 +308,7 @@ export function buildWorldFidelityModules(ctx) {
                 if (!mat) continue;
                 const clean = extractCleanGeo(THREE, node.geometry, node.matrixWorld, grp.start, grp.count);
                 if (clean) {
-                  getBucket(cell, mat, node.receiveShadow).geos.push(clean);
+                  getBucket(cell, mat).geos.push(clean);
                   addedAny = true;
                 }
               }
@@ -310,7 +325,7 @@ export function buildWorldFidelityModules(ctx) {
               const cell = getCellForCenter(tmpCenter.x, tmpCenter.y, tmpCenter.z, Boolean(hint.isExterior));
               const clean = extractCleanGeo(THREE, node.geometry, node.matrixWorld);
               if (clean) {
-                getBucket(cell, node.material, node.receiveShadow).geos.push(clean);
+                getBucket(cell, node.material).geos.push(clean);
                 meshesToRemove.push(node);
               }
             } else {
@@ -421,23 +436,23 @@ export function buildWorldFidelityModules(ctx) {
         } else if (cx !== null) {
           const wb = WING_X_BOUNDS[wKey];
           const dx = cx < wb.xMin ? wb.xMin - cx : cx > wb.xMax ? cx - wb.xMax : 0;
-          grp.visible = dx <= (floorDiff === 0 ? 78 : 18);
+          grp.visible = dx <= (floorDiff === 0 ? 58 : 14);
         } else {
           grp.visible = floorDiff === 0;
         }
       }
     }
 
-    // Exterior skyline / entrances / highway views visible on UR rooftop, Promenade link windows, or near portals
+    // Exterior skyline / entrances / highway views visible on UR rooftop, Promenade link windows, or near outer portals
     exteriorCell.visible =
       floorIdx === 6 ||
       cx === null ||
       cx < -138 ||
-      cx > 122 ||
-      (cx >= -32 && cx <= 16) ||
-      Math.abs(cz || 0) > 12.0;
+      cx > 128 ||
+      (cx >= -30 && cx <= 14) ||
+      Math.abs(cz || 0) > 16.5;
 
-    // Cull animated/leftover module roots by floor & wing range
+    // Cull animated/leftover module roots by floor & tighter wing range
     for (let i = 0; i < animatedGroups.length; i++) {
       const { group, hint } = animatedGroups[i];
       if (hint.isExterior) {
@@ -451,7 +466,7 @@ export function buildWorldFidelityModules(ctx) {
       }
       if (cx !== null) {
         const dx = cx < hint.xMin ? hint.xMin - cx : cx > hint.xMax ? cx - hint.xMax : 0;
-        group.visible = dx <= 96;
+        group.visible = dx <= 48;
       } else {
         group.visible = true;
       }
@@ -491,8 +506,52 @@ export function buildWorldFidelityModules(ctx) {
     }
   }
 
+  // Cross-module spatial-cell coalescing: merge meshes sharing (material, receiveShadow, renderOrder) inside each cell!
+  function coalesceAllCells() {
+    const allCells = [exteriorCell];
+    for (let fIdx = 0; fIdx < floorWingCells.length; fIdx++) {
+      const row = floorWingCells[fIdx];
+      for (const wKey of WING_KEYS) allCells.push(row[wKey]);
+    }
+    for (const cell of allCells) {
+      if (cell.children.length < 2) continue;
+      const groups = new Map();
+      for (const ch of cell.children) {
+        if (!ch.isMesh || Array.isArray(ch.material) || !ch.material || !ch.geometry) continue;
+        const key = `${ch.material.uuid}|${ch.receiveShadow ? 1 : 0}|${ch.renderOrder || 0}`;
+        let list = groups.get(key);
+        if (!list) {
+          list = [];
+          groups.set(key, list);
+        }
+        list.push(ch);
+      }
+      for (const list of groups.values()) {
+        if (list.length < 2) continue;
+        const geos = list.map((m) => m.geometry);
+        const mergedGeo = mergeGeometries(geos, false);
+        if (!mergedGeo) continue;
+        mergedGeo.computeBoundingSphere();
+        const first = list[0];
+        const mergedMesh = new THREE.Mesh(mergedGeo, first.material);
+        mergedMesh.receiveShadow = first.receiveShadow;
+        mergedMesh.castShadow = false;
+        mergedMesh.renderOrder = first.renderOrder;
+        mergedMesh.matrixAutoUpdate = false;
+        for (const m of list) {
+          cell.remove(m);
+          m.geometry.dispose();
+        }
+        cell.add(mergedMesh);
+      }
+    }
+  }
+
   for (const [path, mod] of immediateModules) {
     ingestModule(path, mod);
+  }
+  if (deferredModules.length === 0) {
+    coalesceAllCells();
   }
 
   let streamDone = deferredModules.length === 0;
@@ -515,6 +574,7 @@ export function buildWorldFidelityModules(ctx) {
         if (nowFn() - sliceStart >= 14) break;
       }
       if (idx >= deferredModules.length) {
+        coalesceAllCells();
         streamDone = true;
         if (activeFloor >= 0) {
           applySpatialCulling(activeFloor, lastCullCamX < 90000 ? { x: lastCullCamX, z: lastCullCamZ } : null, true);

@@ -489,7 +489,8 @@ export function build(ctx) {
       roughness: 0.25
     });
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 18), [matteBlackMat, scoopMat, scoopMat]);
-    disc.position.set(-18.4, 21.35, -9.15);
+    // Shifted west onto Inside Scoop's own storefront bay (clear of S212 Res|Toe|Run blade sign!)
+    disc.position.set(-21.2, 21.35, -9.15);
     disc.rotation.z = Math.PI / 2;
     disc.castShadow = false;
     group.add(disc);
