@@ -248,7 +248,8 @@ export function build(ctx) {
     const dropRodGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.60, 6);
     const globeGeo = new THREE.SphereGeometry(0.30, 16, 12);
 
-    for (const cz of [-11.5, 11.5]) {
+    // North Highstreet (z = -11.5) ONLY — pov-28-hero.js owns the sculpted curved 6-medallion ceiling & globes along South Highstreet (z = +11.5), eliminating clipping torus hoops in POV-28 (#484/#496!)
+    for (const cz of [-11.5]) {
       // Full-span 1F Highstreet finely-ribbed cream-beige acoustic ceiling + bold rounded dark slate-blue curved bulkhead fascia!
       const pad = new THREE.Mesh(acousticPadGeo, hsRibbedAcousticMat);
       pad.position.set(84.0, cy, cz);

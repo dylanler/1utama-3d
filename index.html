@@ -80,22 +80,156 @@
             <span>Secret Garden (UR603A) &amp; ASCARO Padel</span>
           </div>
 
-          <div id="boot-progress-wrap" class="boot-progress-wrap" role="status" aria-live="polite">
+          <!-- PRE-LAUNCH DEVICE CAPABILITY SCANNER (Runs <250ms BEFORE 3D World Loads!) -->
+          <div id="device-scan-card" class="device-scan-card is-scanning" role="status" aria-live="polite">
+            <div class="device-scan-top">
+              <div class="device-scan-title-row">
+                <span class="device-scan-dot" aria-hidden="true"></span>
+                <span id="device-scan-status-badge" class="device-scan-status">Scanning your device...</span>
+                <span id="device-scan-duration" class="device-scan-duration"></span>
+              </div>
+              <button id="btn-intro-rescan" class="btn-inline-link" type="button" title="Re-run GPU & hardware capability scan">
+                Re-Scan
+              </button>
+            </div>
+            <div id="device-scan-summary" class="device-scan-summary">
+              Probing WebGL2, GPU shader fill-rate, max texture size, half-float FBOs &amp; memory...
+            </div>
+            <div id="device-scan-badges" class="device-scan-badges"></div>
+          </div>
+
+          <!-- PRE-START QUALITY PRESET PICKER + EXPANDABLE GRANULAR DRAWER -->
+          <div id="intro-quality-section" class="intro-quality-section">
+            <div class="intro-quality-head">
+              <div class="intro-quality-title-wrap">
+                <span class="intro-quality-title">PRE-START GRAPHICS QUALITY</span>
+                <span id="intro-quality-active-pill" class="quality-mode-pill">Auto-Detecting...</span>
+              </div>
+              <div class="intro-quality-head-actions">
+                <button id="btn-intro-reset-auto" class="btn-inline-link hidden" type="button">
+                  Reset to Auto-Detected
+                </button>
+                <button id="btn-intro-customize" class="btn-customize-toggle" type="button" aria-expanded="false" aria-controls="intro-customize-drawer">
+                  Customize Graphics <span class="chev" aria-hidden="true">▾</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="intro-preset-grid" class="quality-preset-grid" role="radiogroup" aria-label="Pre-start graphics quality preset">
+              <button type="button" class="quality-preset-card" data-preset="lite">
+                <span class="preset-rec-badge hidden">RECOMMENDED</span>
+                <div class="preset-card-name">Lite</div>
+                <div class="preset-card-tag">Mobile / Fast Load</div>
+                <div class="preset-card-specs">75% · Shd Off · Refl Off</div>
+              </button>
+              <button type="button" class="quality-preset-card" data-preset="balanced">
+                <span class="preset-rec-badge hidden">RECOMMENDED</span>
+                <div class="preset-card-name">Balanced</div>
+                <div class="preset-card-tag">Smooth Laptop</div>
+                <div class="preset-card-specs">100% · Low Shd · 50% Crowd</div>
+              </button>
+              <button type="button" class="quality-preset-card" data-preset="high">
+                <span class="preset-rec-badge hidden">RECOMMENDED</span>
+                <div class="preset-card-name">High</div>
+                <div class="preset-card-tag">60 FPS Crisp</div>
+                <div class="preset-card-specs">100% · Med Shd · Refl On</div>
+              </button>
+              <button type="button" class="quality-preset-card" data-preset="ultra">
+                <span class="preset-rec-badge hidden">RECOMMENDED</span>
+                <div class="preset-card-name">Ultra</div>
+                <div class="preset-card-tag">Max Visuals</div>
+                <div class="preset-card-specs">Native · Bloom · High Shd</div>
+              </button>
+            </div>
+
+            <div id="intro-customize-drawer" class="customize-drawer hidden">
+              <div class="granular-grid">
+                <div class="granular-row">
+                  <div class="granular-meta">
+                    <span class="granular-label">Render Scale</span>
+                    <span class="granular-hint">Internal 3D resolution multiplier</span>
+                  </div>
+                  <div class="seg-group" data-q-control="renderScale">
+                    <button type="button" class="seg-btn" data-q-value="50%">50%</button>
+                    <button type="button" class="seg-btn" data-q-value="75%">75%</button>
+                    <button type="button" class="seg-btn" data-q-value="100%">100%</button>
+                    <button type="button" class="seg-btn" data-q-value="native">Native DPR</button>
+                  </div>
+                </div>
+                <div class="granular-row">
+                  <div class="granular-meta">
+                    <span class="granular-label">HDR Bloom</span>
+                    <span class="granular-hint">Selective neon signage &amp; skylight glow</span>
+                  </div>
+                  <div class="seg-group" data-q-control="bloom">
+                    <button type="button" class="seg-btn" data-q-value="false">Off</button>
+                    <button type="button" class="seg-btn" data-q-value="true">On</button>
+                  </div>
+                </div>
+                <div class="granular-row">
+                  <div class="granular-meta">
+                    <span class="granular-label">Floor Reflections</span>
+                    <span class="granular-hint">Real-time polished marble sheen</span>
+                  </div>
+                  <div class="seg-group" data-q-control="reflections">
+                    <button type="button" class="seg-btn" data-q-value="false">Off</button>
+                    <button type="button" class="seg-btn" data-q-value="true">On</button>
+                  </div>
+                </div>
+                <div class="granular-row">
+                  <div class="granular-meta">
+                    <span class="granular-label">Dynamic Shadows</span>
+                    <span class="granular-hint">Sun &amp; atrium shadow map detail</span>
+                  </div>
+                  <div class="seg-group" data-q-control="shadows">
+                    <button type="button" class="seg-btn" data-q-value="off">Off</button>
+                    <button type="button" class="seg-btn" data-q-value="low">Low</button>
+                    <button type="button" class="seg-btn" data-q-value="med">Med</button>
+                    <button type="button" class="seg-btn" data-q-value="high">High</button>
+                  </div>
+                </div>
+                <div class="granular-row">
+                  <div class="granular-meta">
+                    <span class="granular-label">Crowd Density</span>
+                    <span class="granular-hint">Visible animated shoppers nearby</span>
+                  </div>
+                  <div class="seg-group" data-q-control="crowdDensity">
+                    <button type="button" class="seg-btn" data-q-value="0.25">25%</button>
+                    <button type="button" class="seg-btn" data-q-value="0.5">50%</button>
+                    <button type="button" class="seg-btn" data-q-value="0.8">80%</button>
+                    <button type="button" class="seg-btn" data-q-value="1">100%</button>
+                  </div>
+                </div>
+                <div class="granular-row">
+                  <div class="granular-meta">
+                    <span class="granular-label">Adaptive FPS Guard</span>
+                    <span class="granular-hint">Auto-steps quality if FPS dips &lt; 42</span>
+                  </div>
+                  <div class="seg-group" data-q-control="adaptiveFps">
+                    <button type="button" class="seg-btn" data-q-value="false">Off</button>
+                    <button type="button" class="seg-btn" data-q-value="true">On</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="boot-progress-wrap" class="boot-progress-wrap hidden" role="status" aria-live="polite">
             <div class="boot-progress-header">
-              <span id="boot-progress-status" class="boot-progress-status">Profiling device GPU &amp; initializing 1 Utama 3D...</span>
+              <span id="boot-progress-status" class="boot-progress-status">Preparing 1 Utama 3D...</span>
               <div class="boot-progress-meta">
                 <span id="boot-device-pill" class="boot-device-pill">Auto-Detecting GPU</span>
-                <span id="boot-progress-pct" class="boot-progress-pct">5%</span>
+                <span id="boot-progress-pct" class="boot-progress-pct">0%</span>
               </div>
             </div>
             <div class="boot-progress-track">
-              <div id="boot-progress-fill" class="boot-progress-fill" style="width: 5%"></div>
+              <div id="boot-progress-fill" class="boot-progress-fill" style="width: 0%"></div>
             </div>
           </div>
 
           <div class="intro-actions">
             <button id="btn-enter-mall" class="btn-primary" disabled>
-              LOADING 1 UTAMA 3D...
+              SCANNING YOUR DEVICE...
             </button>
             <button id="btn-open-map-intro" class="btn-secondary" disabled>
               BROWSE OFFICIAL MALL DIRECTORY
@@ -107,8 +241,9 @@
             <span><kbd>Shift</kbd> Sprint</span>
             <span><kbd>Mouse</kbd> Look (Click or Drag)</span>
             <span><kbd>E</kbd> Interact</span>
-            <span><kbd>M</kbd> Directory &amp; Fast Travel</span>
-            <span><kbd>T</kbd> Time / Monsoon</span>
+            <span><kbd>M</kbd> Directory &amp; Map</span>
+            <span><kbd>Q</kbd> Graphics Settings</span>
+            <span><kbd>T</kbd> Weather</span>
             <span><kbd>P</kbd> Photo Mode</span>
           </div>
         </div>
@@ -134,8 +269,8 @@
           <button id="btn-weather" class="hud-chip" title="Cycle Time of Day & Tropical Monsoon (T)">
             <span id="label-weather">PJ Sunny Day</span> <kbd>T</kbd>
           </button>
-          <button id="btn-quality" class="hud-chip" title="Cycle Device Graphics Tier: Auto / Ultra / High (60 FPS) / Balanced / Lite / Cinematic Post (Q)">
-            <span id="label-quality">Auto: High (60 FPS)</span> <kbd>Q</kbd>
+          <button id="btn-quality" class="hud-chip" title="Open Live Graphics & Quality Settings (Q)">
+            <span id="label-quality">Quality: High (60 FPS)</span> <kbd>Q</kbd>
           </button>
           <button id="btn-audio" class="hud-chip" title="Toggle Spatial Soundscape (V)">
             <span id="label-audio">Audio: On</span> <kbd>V</kbd>
@@ -263,6 +398,168 @@
             <h3 id="dir-section-title">OFFICIAL SINGLE-BRAND OUTLETS (<span id="dir-store-count">0</span> STORES)</h3>
             <div id="dir-stores-grid" class="stores-grid"></div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE IN-GAME GRAPHICS & QUALITY SETTINGS MODAL (Q) -->
+    <div id="quality-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quality-modal-title">
+      <div class="quality-dialog">
+        <div class="directory-header">
+          <div class="dir-brand-left">
+            <svg class="ou-crest-svg ou-crest-sm" viewBox="0 0 64 64" width="42" height="42" aria-hidden="true">
+              <circle cx="32" cy="32" r="30" fill="#a10022"/>
+              <circle cx="32" cy="32" r="26.5" fill="#e9b03f" stroke="#ffffff" stroke-width="2"/>
+              <text x="32" y="35" text-anchor="middle" fill="#a10022" font-family="Figtree,sans-serif" font-weight="900" font-size="29">1</text>
+              <text x="32" y="48" text-anchor="middle" fill="#7c0018" font-family="Figtree,sans-serif" font-weight="800" font-size="9.5" letter-spacing="0.6">UTAMA</text>
+            </svg>
+            <div>
+              <div class="dir-kicker">LIVE ENGINE CONTROLS • ZERO RELOAD REQUIRED</div>
+              <h2 id="quality-modal-title">GRAPHICS &amp; QUALITY SETTINGS</h2>
+            </div>
+          </div>
+          <button id="btn-close-quality" class="btn-close" aria-label="Close Graphics Settings">✕</button>
+        </div>
+
+        <div id="quality-telemetry-strip" class="quality-telemetry-strip">
+          <div class="q-tel-gpu-wrap">
+            <span class="q-tel-kicker">DETECTED HARDWARE</span>
+            <span id="q-tel-gpu" class="q-tel-gpu">Probing GPU...</span>
+          </div>
+          <div class="q-tel-metrics">
+            <div class="q-tel-metric">
+              <span class="q-tel-label">FPS</span>
+              <strong id="q-tel-fps" class="q-tel-val">60</strong>
+            </div>
+            <div class="q-tel-metric">
+              <span class="q-tel-label">FRAME</span>
+              <strong id="q-tel-framems" class="q-tel-val">16.7ms</strong>
+            </div>
+            <div class="q-tel-metric">
+              <span class="q-tel-label">DRAW CALLS</span>
+              <strong id="q-tel-calls" class="q-tel-val">0</strong>
+            </div>
+            <div class="q-tel-metric">
+              <span class="q-tel-label">TRIANGLES</span>
+              <strong id="q-tel-tris" class="q-tel-val">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="quality-body">
+          <div class="quality-section-head">
+            <h3>QUALITY PRESETS</h3>
+            <div class="quality-section-actions">
+              <span id="modal-quality-active-pill" class="quality-mode-pill">Ultra</span>
+              <button id="btn-modal-rescan" class="btn-outline-sm" type="button">Re-Scan / Auto</button>
+            </div>
+          </div>
+
+          <div id="modal-preset-grid" class="quality-preset-grid" role="radiogroup" aria-label="Live graphics quality preset">
+            <button type="button" class="quality-preset-card" data-preset="lite">
+              <span class="preset-rec-badge hidden">RECOMMENDED</span>
+              <div class="preset-card-name">Lite</div>
+              <div class="preset-card-tag">Mobile / Fast Load</div>
+              <div class="preset-card-specs">75% · Shd Off · Refl Off</div>
+            </button>
+            <button type="button" class="quality-preset-card" data-preset="balanced">
+              <span class="preset-rec-badge hidden">RECOMMENDED</span>
+              <div class="preset-card-name">Balanced</div>
+              <div class="preset-card-tag">Smooth Laptop</div>
+              <div class="preset-card-specs">100% · Low Shd · 50% Crowd</div>
+            </button>
+            <button type="button" class="quality-preset-card" data-preset="high">
+              <span class="preset-rec-badge hidden">RECOMMENDED</span>
+              <div class="preset-card-name">High</div>
+              <div class="preset-card-tag">60 FPS Crisp</div>
+              <div class="preset-card-specs">100% · Med Shd · Refl On</div>
+            </button>
+            <button type="button" class="quality-preset-card" data-preset="ultra">
+              <span class="preset-rec-badge hidden">RECOMMENDED</span>
+              <div class="preset-card-name">Ultra</div>
+              <div class="preset-card-tag">Max Visuals</div>
+              <div class="preset-card-specs">Native · Bloom · High Shd</div>
+            </button>
+          </div>
+
+          <div class="quality-section-head quality-section-head-spaced">
+            <h3>LIVE GRANULAR CONTROLS</h3>
+            <span class="quality-live-hint">Applies immediately without reloading</span>
+          </div>
+
+          <div class="granular-grid granular-grid-modal">
+            <div class="granular-row">
+              <div class="granular-meta">
+                <span class="granular-label">Render Scale</span>
+                <span class="granular-hint">Live pixel ratio &amp; internal sharpness</span>
+              </div>
+              <div class="seg-group" data-q-control="renderScale">
+                <button type="button" class="seg-btn" data-q-value="50%">50%</button>
+                <button type="button" class="seg-btn" data-q-value="75%">75%</button>
+                <button type="button" class="seg-btn" data-q-value="100%">100%</button>
+                <button type="button" class="seg-btn" data-q-value="native">Native DPR</button>
+              </div>
+            </div>
+            <div class="granular-row">
+              <div class="granular-meta">
+                <span class="granular-label">HDR Bloom</span>
+                <span class="granular-hint">Selective neon &amp; emissive signage glow</span>
+              </div>
+              <div class="seg-group" data-q-control="bloom">
+                <button type="button" class="seg-btn" data-q-value="false">Off</button>
+                <button type="button" class="seg-btn" data-q-value="true">On</button>
+              </div>
+            </div>
+            <div class="granular-row">
+              <div class="granular-meta">
+                <span class="granular-label">Floor Reflections</span>
+                <span class="granular-hint">Real-time planar marble reflections</span>
+              </div>
+              <div class="seg-group" data-q-control="reflections">
+                <button type="button" class="seg-btn" data-q-value="false">Off</button>
+                <button type="button" class="seg-btn" data-q-value="true">On</button>
+              </div>
+            </div>
+            <div class="granular-row">
+              <div class="granular-meta">
+                <span class="granular-label">Dynamic Shadows</span>
+                <span class="granular-hint">PCF sun &amp; skylight shadow resolution</span>
+              </div>
+              <div class="seg-group" data-q-control="shadows">
+                <button type="button" class="seg-btn" data-q-value="off">Off</button>
+                <button type="button" class="seg-btn" data-q-value="low">Low</button>
+                <button type="button" class="seg-btn" data-q-value="med">Med</button>
+                <button type="button" class="seg-btn" data-q-value="high">High</button>
+              </div>
+            </div>
+            <div class="granular-row">
+              <div class="granular-meta">
+                <span class="granular-label">Crowd Density</span>
+                <span class="granular-hint">Active visible shoppers &amp; visitors</span>
+              </div>
+              <div class="seg-group" data-q-control="crowdDensity">
+                <button type="button" class="seg-btn" data-q-value="0.25">25%</button>
+                <button type="button" class="seg-btn" data-q-value="0.5">50%</button>
+                <button type="button" class="seg-btn" data-q-value="0.8">80%</button>
+                <button type="button" class="seg-btn" data-q-value="1">100%</button>
+              </div>
+            </div>
+            <div class="granular-row">
+              <div class="granular-meta">
+                <span class="granular-label">Adaptive FPS Guard</span>
+                <span class="granular-hint">Steps quality smoothly if FPS drops &lt; 42</span>
+              </div>
+              <div class="seg-group" data-q-control="adaptiveFps">
+                <button type="button" class="seg-btn" data-q-value="false">Off</button>
+                <button type="button" class="seg-btn" data-q-value="true">On</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quality-footer">
+          <button id="btn-modal-reset-auto" class="btn-secondary btn-sm" type="button">Reset to Auto-Detected</button>
+          <button id="btn-modal-done" class="btn-primary btn-sm" type="button">Resume Mall Walk (Q / Esc)</button>
         </div>
       </div>
     </div>

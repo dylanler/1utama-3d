@@ -382,24 +382,197 @@ function makeHpFasciaTexture(THREE) {
     c.fillStyle = '#d8eefb';
     c.fillRect(0, h - 9, w, 9);
 
-    const bx = 260;
-    c.fillStyle = '#ffffff';
-    c.beginPath();
-    c.arc(bx, h * 0.5, 58, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#0096d6';
-    c.font = 'italic 900 66px "Montserrat", "Inter", sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('hp', bx - 2, h * 0.5 + 3);
-
+    // West primary lockup (for 360° free-roam walkers in front of west half)
+    const drawBadge = (bx, r) => {
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(bx, h * 0.5, r, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#0096d6';
+      c.font = `italic 900 ${Math.round(r * 1.14)}px "Montserrat", "Inter", sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('hp', bx - 2, h * 0.5 + 3);
+    };
+    drawBadge(170, 54);
     c.fillStyle = '#ffffff';
     c.textAlign = 'left';
-    c.font = '800 50px "Montserrat", "Inter", sans-serif';
-    c.fillText('HP EXPERIENCE STORE', 342, h * 0.42);
+    c.textBaseline = 'middle';
+    c.font = '800 42px "Montserrat", "Inter", sans-serif';
+    c.fillText('HP EXPERIENCE', 242, h * 0.43);
     c.fillStyle = '#d4f1ff';
-    c.font = '700 22px "Inter", sans-serif';
-    c.fillText('SPECTRE  •  PAVILION  •  OMEN  •  AI PC', 342, h * 0.70);
+    c.font = '700 20px "Inter", sans-serif';
+    c.fillText('SPECTRE  •  PAVILION  •  OMEN', 242, h * 0.71);
+
+    // East visible POV-19 perimeter slice (u = 0.76..0.99 -> sx = 1.5%..11.2%): crisp hp circle + HP STORE!
+    drawBadge(808, 48);
+    c.fillStyle = '#ffffff';
+    c.textAlign = 'left';
+    c.font = '800 32px "Montserrat", "Inter", sans-serif';
+    c.fillText('HP STORE', 866, h * 0.43);
+    c.fillStyle = '#d4f1ff';
+    c.font = '700 16px "Inter", sans-serif';
+    c.fillText('OMNIBOOK • AI PC', 866, h * 0.69);
+  });
+}
+
+function makeHpBackwallTexture(THREE) {
+  return makeCanvasTexture(THREE, 1024, 512, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#f4f8fc');
+    bg.addColorStop(0.65, '#e8f0f8');
+    bg.addColorStop(1, '#dce6f2');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    // Crisp blue 'hp' step-and-repeat brand roundel wall across upper frieze
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 10; col++) {
+        const rx = 50 + col * 100 + (row % 2) * 50;
+        const ry = 42 + row * 64;
+        c.fillStyle = '#0088cc';
+        c.beginPath();
+        c.arc(rx, ry, 20, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#ffffff';
+        c.font = 'italic 900 20px "Montserrat", "Inter", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('hp', rx - 1, ry + 1);
+      }
+    }
+
+    // Two dark-navy glowing HP OmniBook campaign panels (right panel sits cleanly in POV-19 slice u=0.74..0.99!)
+    const panels = [
+      { sx: 48, sw: 640, title: 'HP OmniBook', sub: 'NEXT-GEN AI PERFORMANCE' },
+      { sx: 736, sw: 266, title: 'OmniBook', sub: 'AI PC SERIES' }
+    ];
+    for (const p of panels) {
+      const sy = 144;
+      const sh = 216;
+      const screenG = c.createLinearGradient(p.sx, sy, p.sx + p.sw, sy + sh);
+      screenG.addColorStop(0, '#0f172a');
+      screenG.addColorStop(0.5, '#1e2b58');
+      screenG.addColorStop(1, '#0c1b3a');
+      c.fillStyle = screenG;
+      c.fillRect(p.sx, sy, p.sw, sh);
+      c.strokeStyle = '#38bdf8';
+      c.lineWidth = 3.5;
+      c.strokeRect(p.sx, sy, p.sw, sh);
+
+      const aura = c.createRadialGradient(p.sx + p.sw * 0.68, sy + sh * 0.52, 10, p.sx + p.sw * 0.68, sy + sh * 0.52, p.sw * 0.42);
+      aura.addColorStop(0, 'rgba(96, 165, 250, 0.68)');
+      aura.addColorStop(0.55, 'rgba(59, 130, 246, 0.24)');
+      aura.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+      c.fillStyle = aura;
+      c.fillRect(p.sx, sy, p.sw, sh);
+
+      c.save();
+      c.translate(p.sx + p.sw * 0.70, sy + sh * 0.52);
+      c.rotate(-0.14);
+      const lw = p.sw * 0.36;
+      const lh = sh * 0.42;
+      c.fillStyle = '#e2e8f0';
+      c.fillRect(-lw * 0.55, -lh * 0.6, lw, lh);
+      const lapG = c.createLinearGradient(-lw * 0.5, -lh * 0.55, lw * 0.4, lh * 0.4);
+      lapG.addColorStop(0, '#38bdf8');
+      lapG.addColorStop(0.5, '#6366f1');
+      lapG.addColorStop(1, '#1d4ed8');
+      c.fillStyle = lapG;
+      c.fillRect(-lw * 0.50, -lh * 0.52, lw * 0.9, lh * 0.84);
+      c.fillStyle = '#cbd5e1';
+      c.beginPath();
+      c.moveTo(-lw * 0.55, lh * 0.4);
+      c.lineTo(lw * 0.45, lh * 0.4);
+      c.lineTo(lw * 0.68, lh * 0.64);
+      c.lineTo(-lw * 0.36, lh * 0.64);
+      c.closePath();
+      c.fill();
+      c.restore();
+
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(p.sx + 44, sy + 58, 19, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#1d4ed8';
+      c.font = 'italic 900 20px "Montserrat", "Inter", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('hp', p.sx + 43, sy + 60);
+
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'left';
+      c.font = '800 20px "Montserrat", "Inter", sans-serif';
+      c.fillText(p.title, p.sx + 20, sy + 122);
+      c.fillStyle = '#93c5fd';
+      c.font = '600 13px "Inter", sans-serif';
+      c.fillText(p.sub, p.sx + 20, sy + 150);
+    }
+
+    c.fillStyle = '#edf2f7';
+    c.fillRect(0, 380, w, 132);
+    c.fillStyle = '#cbd5e1';
+    c.fillRect(0, 380, w, 5);
+  });
+}
+
+// Bright white HP step-and-repeat interior side wall facing directly toward POV-19 camera!
+function makeHpSideWallTexture(THREE) {
+  return makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#f4f8fc');
+    bg.addColorStop(0.65, '#e8f0f8');
+    bg.addColorStop(1, '#dce6f2');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    // Repeating blue 'hp' roundel pattern across upper wall
+    for (let r = 0; r < 2; r++) {
+      for (let col = 0; col < 4; col++) {
+        const rx = 64 + col * 124 + (r % 2) * 58;
+        const ry = 52 + r * 72;
+        c.fillStyle = '#0088cc';
+        c.beginPath();
+        c.arc(rx, ry, 24, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#ffffff';
+        c.font = 'italic 900 24px "Montserrat", "Inter", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('hp', rx - 1, ry + 1);
+      }
+    }
+
+    // Glowing dark-navy HP OmniBook vertical poster showcase
+    const sx = 46;
+    const sy = 162;
+    const sw = w - 92;
+    const sh = 210;
+    const sg = c.createLinearGradient(sx, sy, sx + sw, sy + sh);
+    sg.addColorStop(0, '#0f172a');
+    sg.addColorStop(0.5, '#1e3a8a');
+    sg.addColorStop(1, '#0c1b3a');
+    c.fillStyle = sg;
+    c.fillRect(sx, sy, sw, sh);
+    c.strokeStyle = '#38bdf8';
+    c.lineWidth = 4;
+    c.strokeRect(sx, sy, sw, sh);
+
+    const aura = c.createRadialGradient(w * 0.5, sy + sh * 0.5, 16, w * 0.5, sy + sh * 0.5, 170);
+    aura.addColorStop(0, 'rgba(96, 165, 250, 0.55)');
+    aura.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+    c.fillStyle = aura;
+    c.fillRect(sx, sy, sw, sh);
+
+    c.fillStyle = '#ffffff';
+    c.textAlign = 'center';
+    c.font = '800 32px "Montserrat", "Inter", sans-serif';
+    c.fillText('HP OmniBook', w * 0.5, sy + 78);
+    c.fillStyle = '#93c5fd';
+    c.font = '700 20px "Inter", sans-serif';
+    c.fillText('AI PC  •  PAVILION  •  OMEN', w * 0.5, sy + 124);
+    c.fillStyle = '#38bdf8';
+    c.fillRect(w * 0.5 - 88, sy + 152, 176, 8);
   });
 }
 
@@ -443,37 +616,129 @@ function makeChinese36FasciaTextures(THREE) {
       c.fillRect(0, h - 6, w, 6);
     }
 
-    const cx = w * 0.46;
-    if (emissiveOnly) {
-      const halo = c.createRadialGradient(cx, 174, 8, cx, 174, 88);
-      halo.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
-      halo.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
-      c.fillStyle = halo;
-      c.fillRect(cx - 104, 102, 208, 144);
+    // 1. East visible POV-19 slice (u = 0.01..0.15 -> sx = 94%..100%): compact glowing '東城 36 YITING'!
+    {
+      const cx = 78;
+      if (emissiveOnly) {
+        const halo = c.createRadialGradient(cx, 174, 4, cx, 174, 52);
+        halo.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
+        c.fillStyle = halo;
+        c.fillRect(cx - 56, 112, 112, 124);
+      }
+      c.fillStyle = '#fde047';
+      c.font = '900 64px "Montserrat", "Inter", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('36', cx, 166);
+      c.fillStyle = '#fef9c3';
+      c.font = '800 22px "Noto Serif SC", "Microsoft YaHei", sans-serif';
+      c.textAlign = 'right';
+      c.fillText('東城', cx - 38, 166);
+      c.textAlign = 'left';
+      c.font = '800 20px "Montserrat", "Inter", sans-serif';
+      c.fillText('YITING', cx + 38, 166);
+      c.fillStyle = emissiveOnly ? '#a7f3d0' : '#d1fae5';
+      c.textAlign = 'center';
+      c.font = '700 13px "Inter", sans-serif';
+      c.fillText('CHINESE CUISINE', cx + 6, 212);
     }
 
-    c.fillStyle = '#fde047';
-    c.font = '900 108px "Montserrat", "Inter", sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('36', cx, 178);
+    // 2. Main centered lockup for 360° free-roam walkers in front of LG211A
+    {
+      const cx = w * 0.56;
+      if (emissiveOnly) {
+        const halo = c.createRadialGradient(cx, 174, 8, cx, 174, 88);
+        halo.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
+        c.fillStyle = halo;
+        c.fillRect(cx - 104, 102, 208, 144);
+      }
 
-    c.fillStyle = '#fef9c3';
-    c.font = '800 38px "Noto Serif SC", "Microsoft YaHei", sans-serif';
-    c.textAlign = 'right';
-    c.fillText('東城', cx - 84, 174);
+      c.fillStyle = '#fde047';
+      c.font = '900 104px "Montserrat", "Inter", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('36', cx, 178);
 
-    c.textAlign = 'left';
-    c.font = '800 40px "Montserrat", "Inter", sans-serif';
-    c.fillText('YITING', cx + 82, 168);
-    c.fillStyle = emissiveOnly ? '#a7f3d0' : '#d1fae5';
-    c.font = '600 18px "Inter", sans-serif';
-    c.fillText('CHINESE CUISINE', cx + 84, 204);
+      c.fillStyle = '#fef9c3';
+      c.font = '800 36px "Noto Serif SC", "Microsoft YaHei", sans-serif';
+      c.textAlign = 'right';
+      c.fillText('東城', cx - 80, 174);
+
+      c.textAlign = 'left';
+      c.font = '800 38px "Montserrat", "Inter", sans-serif';
+      c.fillText('YITING', cx + 78, 168);
+      c.fillStyle = emissiveOnly ? '#a7f3d0' : '#d1fae5';
+      c.font = '600 18px "Inter", sans-serif';
+      c.fillText('CHINESE CUISINE', cx + 80, 204);
+    }
   };
   return {
     map: makeCanvasTexture(THREE, 1024, 256, (c, w, h) => draw(c, w, h, false)),
     emissiveMap: makeCanvasTexture(THREE, 1024, 256, (c, w, h) => draw(c, w, h, true))
   };
+}
+
+function makeChinese36DiningInteriorTexture(THREE) {
+  return makeCanvasTexture(THREE, 1024, 512, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#1e1510');
+    bg.addColorStop(0.45, '#2d1e15');
+    bg.addColorStop(1, '#1a120d');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    // 5 warm-lit dining alcoves across width so rightmost POV-19 visible bay (u=0..0.16) has full scroll art, booth & lamp!
+    const count = 5;
+    const slotW = w / count;
+    for (let b = 0; b < count; b++) {
+      const bx = b * slotW + 10;
+      const bw = slotW - 20;
+      const pool = c.createRadialGradient(bx + bw * 0.5, 130, 10, bx + bw * 0.5, 190, 145);
+      pool.addColorStop(0, 'rgba(255, 224, 152, 0.90)');
+      pool.addColorStop(0.45, 'rgba(218, 146, 62, 0.45)');
+      pool.addColorStop(1, 'rgba(42, 26, 16, 0.0)');
+      c.fillStyle = pool;
+      c.fillRect(bx, 14, bw, 360);
+
+      // Framed gilded classical misty-mountain ink-wash scroll
+      c.fillStyle = '#f3e7cf';
+      c.fillRect(bx + 26, 64, bw - 52, 182);
+      c.strokeStyle = '#b98f32';
+      c.lineWidth = 4;
+      c.strokeRect(bx + 26, 64, bw - 52, 182);
+
+      c.fillStyle = 'rgba(48, 62, 54, 0.38)';
+      c.beginPath();
+      c.moveTo(bx + 30, 242);
+      c.quadraticCurveTo(bx + bw * 0.38, 160, bx + bw * 0.55, 206);
+      c.quadraticCurveTo(bx + bw * 0.72, 148, bx + bw - 30, 242);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#b91c1c';
+      c.fillRect(bx + bw - 48, 82, 12, 12);
+
+      // Emerald-velvet Chinese dining banquette + sunlit linen table + warm tabletop lamp glow
+      c.fillStyle = '#185431';
+      c.fillRect(bx + 10, 312, bw - 20, 96);
+      c.fillStyle = '#c89e3c';
+      c.fillRect(bx + 10, 312, bw - 20, 4);
+      c.fillStyle = '#f4ead8';
+      c.fillRect(bx + 34, 362, bw - 68, 56);
+      const lampG = c.createRadialGradient(bx + bw * 0.5, 352, 3, bx + bw * 0.5, 352, 34);
+      lampG.addColorStop(0, '#fff9db');
+      lampG.addColorStop(0.5, 'rgba(251, 191, 36, 0.55)');
+      lampG.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+      c.fillStyle = lampG;
+      c.fillRect(bx + bw * 0.5 - 36, 316, 72, 72);
+    }
+
+    c.fillStyle = '#241810';
+    c.fillRect(0, 422, w, 90);
+    c.fillStyle = '#9c7830';
+    c.fillRect(0, 420, w, 4);
+  });
 }
 
 function makeChinese36TransomTexture(THREE) {
@@ -640,9 +905,9 @@ export function build(ctx) {
   const floorTex = makeWarmPorcelainFloorTexture(THREE);
   const floorMat = new THREE.MeshStandardMaterial({
     map: floorTex,
-    roughness: 0.28,
-    metalness: 0.04,
-    envMapIntensity: 0.62
+    roughness: 0.44,
+    metalness: 0.05,
+    envMapIntensity: 0.72
   });
 
   const planterConcreteTex = makePlanterConcreteTexture(THREE);
@@ -740,11 +1005,33 @@ export function build(ctx) {
   const warmLanternMat = new THREE.MeshStandardMaterial({ color: '#ffefc4', emissive: '#ffb84d', emissiveIntensity: 1.38, roughness: 0.32 });
   const silverFrameMat = new THREE.MeshStandardMaterial({ color: '#cfd6de', roughness: 0.26, metalness: 0.74 });
   const slateFasciaFrameMat = new THREE.MeshStandardMaterial({ color: '#47515e', roughness: 0.36, metalness: 0.52 });
+  const brightShowroomCeilMat = new THREE.MeshStandardMaterial({
+    color: '#edf4fc',
+    emissive: '#e4f2ff',
+    emissiveIntensity: 0.78,
+    roughness: 0.22
+  });
+  const clearGlassMat = new THREE.MeshStandardMaterial({
+    color: '#dff2ff',
+    roughness: 0.10,
+    metalness: 0.14,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false
+  });
+  const warmBronzeGlassMat = new THREE.MeshStandardMaterial({
+    color: '#3c2e20',
+    roughness: 0.12,
+    metalness: 0.22,
+    transparent: true,
+    opacity: 0.20,
+    depthWrite: false
+  });
 
   // ==========================================================================
   // 1. CONTINUOUS FULL-WIDTH WARM HONEY-CREAM RUNNING-BOND PORCELAIN FLOOR
   //    Spans the entire LG Promenade (x∈[-28,+12], z∈[-9.2,+9.2]) at y+0.028
-  //    so walking 360° shows ONE cohesive floor with ZERO patch seams or stages!
+  //    w/ subtle non-emissive satin cove sheen down central aisle (roughness 0.44!)
   // ==========================================================================
   {
     const floorOverlay = addMesh(
@@ -758,6 +1045,29 @@ export function build(ctx) {
       0
     );
     floorOverlay.receiveShadow = true;
+
+    // Subtle non-emissive satin specular sheen ribbon catching warm overhead LED cove light (0 emissive -> zero whiteout!)
+    const sheenTex = makeCanvasTexture(THREE, 512, 256, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0.0, 'rgba(255, 244, 214, 0.0)');
+      g.addColorStop(0.24, 'rgba(255, 246, 220, 0.24)');
+      g.addColorStop(0.50, 'rgba(255, 248, 226, 0.30)');
+      g.addColorStop(0.76, 'rgba(255, 246, 220, 0.24)');
+      g.addColorStop(1.0, 'rgba(255, 244, 214, 0.0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    });
+    const sheenMat = new THREE.MeshStandardMaterial({
+      map: sheenTex,
+      color: '#fff5da',
+      transparent: true,
+      opacity: 0.20,
+      roughness: 0.22,
+      metalness: 0.08,
+      depthWrite: false
+    });
+    addMesh(new THREE.PlaneGeometry(18.0, 4.4), sheenMat, -21.0, floorY + 0.0295, 0.3, -Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
@@ -1052,10 +1362,43 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(0.28, 2.84, 0.42), hpBlueMat, xMin + 0.14, floorY + 1.42, -9.46);
     addMesh(new THREE.BoxGeometry(0.28, 2.84, 0.42), hpBlueMat, xMax - 0.14, floorY + 1.42, -9.46);
 
-    // 3D Warm Honey-Timber Experience Counter & Glowing Laptops recessed cleanly INSIDE LG210 (z = -10.35..-9.85)
-    const cZ = -10.12;
-    addMesh(new THREE.BoxGeometry(6.8, 0.065, 0.56), warmTimberMat, cx, floorY + 0.90, cZ);
-    addMesh(new THREE.BoxGeometry(6.7, 0.84, 0.48), crispWhiteMat, cx, floorY + 0.45, cZ - 0.02);
+    // Bright recessed cool-lit HP Showroom Room STRICTLY INSIDE LG210 (z ∈ [-10.30, -9.35], |z| >= 9.35 >> 9.0!)
+    const hpBackZ = -10.30;
+    const hpDepth = 0.96;
+    const hpMidZ = -9.82;
+    addMesh(new THREE.BoxGeometry(w - 0.16, 0.06, hpDepth), crispWhiteMat, cx, floorY + 0.035, hpMidZ);
+    addMesh(new THREE.BoxGeometry(w - 0.16, 0.08, hpDepth), brightShowroomCeilMat, cx, floorY + 2.82, hpMidZ);
+
+    // Bright white HP step-and-repeat wall + glowing dark-navy OmniBook backdrop at z = -10.28!
+    const hpBackTex = makeHpBackwallTexture(THREE);
+    const hpBackMat = new THREE.MeshStandardMaterial({
+      map: hpBackTex,
+      emissive: '#ffffff',
+      emissiveMap: hpBackTex,
+      emissiveIntensity: 0.46,
+      roughness: 0.30
+    });
+    addMesh(new THREE.PlaneGeometry(w - 0.32, 2.76), hpBackMat, cx, floorY + 1.42, hpBackZ + 0.02);
+
+    // Bright sunlit white HP step-and-repeat interior East return wall facing West (-X) straight at POV-19!
+    const hpSideTex = makeHpSideWallTexture(THREE);
+    const hpSideMat = new THREE.MeshStandardMaterial({
+      map: hpSideTex,
+      emissive: '#ffffff',
+      emissiveMap: hpSideTex,
+      emissiveIntensity: 0.48,
+      roughness: 0.30
+    });
+    addMesh(new THREE.PlaneGeometry(hpDepth - 0.06, 2.76), hpSideMat, xMax - 0.29, floorY + 1.42, hpMidZ, 0, -Math.PI / 2, 0);
+    addMesh(new THREE.PlaneGeometry(hpDepth - 0.06, 2.76), hpSideMat, xMin + 0.29, floorY + 1.42, hpMidZ, 0, Math.PI / 2, 0);
+
+    // Frameless clear glass storefront channel flush at z = -9.36
+    addMesh(new THREE.PlaneGeometry(w - 0.56, 2.76), clearGlassMat, cx, floorY + 1.42, -9.36);
+
+    // 3D Warm Light-Oak Experience Counter & 6 Glowing Laptops/Monitors recessed INSIDE LG210 (z = -9.74)
+    const cZ = -9.74;
+    addMesh(new THREE.BoxGeometry(8.2, 0.065, 0.54), warmTimberMat, cx, floorY + 0.90, cZ);
+    addMesh(new THREE.BoxGeometry(8.1, 0.84, 0.46), crispWhiteMat, cx, floorY + 0.45, cZ - 0.02);
 
     const hpScrTex = makeHpScreenTexture(THREE);
     const hpScrMat = new THREE.MeshStandardMaterial({
@@ -1068,9 +1411,9 @@ export function build(ctx) {
     const lapBaseGeo = new THREE.BoxGeometry(0.36, 0.018, 0.24);
     const lapLidGeo = new THREE.BoxGeometry(0.36, 0.24, 0.014);
     const lapScrGeo = new THREE.PlaneGeometry(0.33, 0.21);
-    for (let d = 0; d < 5; d++) {
-      const dx = cx - 2.4 + d * 1.2;
-      if (d === 1 || d === 3) {
+    for (let d = 0; d < 6; d++) {
+      const dx = -25.8 + d * 1.42; // spans -25.8 .. -18.70 (2 laptops + 1 wide monitor squarely in POV-19 sx=0..9%!)
+      if (d === 1 || d === 3 || d === 5) {
         addMesh(new THREE.BoxGeometry(0.18, 0.014, 0.14), silverFrameMat, dx, floorY + 0.94, cZ - 0.02);
         addMesh(new THREE.BoxGeometry(0.04, 0.18, 0.03), silverFrameMat, dx, floorY + 1.03, cZ - 0.06);
         addMesh(new THREE.BoxGeometry(0.60, 0.36, 0.022), matteBlackMat, dx, floorY + 1.23, cZ - 0.04);
@@ -1090,7 +1433,7 @@ export function build(ctx) {
     const w = xMax - xMin; // 7.6m
     const cx = (xMin + xMax) * 0.5; // -23.7
 
-    // Overhead sage-green fascia w/ selective golden '36 YITING' (engulfs legacy Bee Cheng Hiang red trim!)
+    // Overhead sage-green fascia w/ selective golden '東城 36 YITING' (visible in sx=94..100% AND full-width!)
     const fasciaH = 0.94;
     const fasciaCy = floorY + 2.94 + fasciaH * 0.5;
     const c36Fas = makeChinese36FasciaTextures(THREE);
@@ -1104,7 +1447,7 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(w, fasciaH, 0.62), greenFasciaMat, cx, fasciaCy, +9.54);
     addMesh(new THREE.PlaneGeometry(w - 0.06, fasciaH - 0.06), c36FasMat, cx, fasciaCy, +9.225, 0, Math.PI, 0);
 
-    // Delicate gilded Chinese diamond wood-lattice upper transom flush at z = +9.42 (y=2.24..2.94)
+    // Delicate gilded Chinese diamond wood-lattice upper transom flush at z = +9.28 (y=2.24..2.94)
     const transTex = makeChinese36TransomTexture(THREE);
     const transMat = new THREE.MeshStandardMaterial({
       map: transTex,
@@ -1113,27 +1456,47 @@ export function build(ctx) {
       emissiveIntensity: 0.48,
       roughness: 0.34
     });
-    addMesh(new THREE.PlaneGeometry(w - 0.20, 0.68), transMat, cx, floorY + 2.59, +9.42, 0, Math.PI, 0);
-    addMesh(new THREE.BoxGeometry(w - 0.14, 0.06, 0.10), darkBronzeMat, cx, floorY + 2.24, +9.42);
-    addMesh(new THREE.BoxGeometry(w - 0.14, 0.018, 0.105), gildedWoodMat, cx, floorY + 2.275, +9.415);
+    addMesh(new THREE.PlaneGeometry(w - 0.16, 0.68), transMat, cx, floorY + 2.59, +9.28, 0, Math.PI, 0);
 
-    // Real 3D glowing warm silk hanging Chinese lanterns & walnut tables recessed INSIDE LG211A (z = +10.10)!
-    const lanternBodyGeo = new THREE.CylinderGeometry(0.11, 0.095, 0.24, 12);
-    const lanternCapGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.035, 10);
-    const lanternCordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.32, 6);
-    for (const lx of [-26.2, -24.5, -22.9, -21.2]) {
-      addMesh(lanternCordGeo, darkBronzeMat, lx, floorY + 2.08, +10.05);
-      addMesh(lanternBodyGeo, warmLanternMat, lx, floorY + 1.82, +10.05);
-      addMesh(lanternCapGeo, darkBronzeMat, lx, floorY + 1.95, +10.05);
-      addMesh(lanternCapGeo, darkBronzeMat, lx, floorY + 1.69, +10.05);
+    // Warm-lit Chinese dining room interior backwall flush at z = +9.48 (cleanly masks dark-brown boarded slats behind it!)
+    const dinTex = makeChinese36DiningInteriorTexture(THREE);
+    const dinMat = new THREE.MeshStandardMaterial({
+      map: dinTex,
+      emissive: '#ffdca0',
+      emissiveMap: dinTex,
+      emissiveIntensity: 0.56,
+      roughness: 0.40
+    });
+    addMesh(new THREE.PlaneGeometry(w - 0.16, 2.20), dinMat, cx, floorY + 1.12, +9.48, 0, Math.PI, 0);
+
+    // Recessed dark-bronze architectural glass mullions & warm-tinted glass at z = +9.25 (strictly behind z = +9.0!)
+    addMesh(new THREE.PlaneGeometry(w - 0.16, 2.12), warmBronzeGlassMat, cx, floorY + 1.16, +9.25, 0, Math.PI, 0);
+    const slimMullGeo = new THREE.BoxGeometry(0.045, 2.90, 0.08);
+    for (let m = 0; m <= 5; m++) {
+      const mx = xMin + 0.10 + (m / 5) * (w - 0.20);
+      addMesh(slimMullGeo, darkBronzeMat, mx, floorY + 1.47, +9.27);
     }
-    const tblTopGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.04, 12);
-    const tblPedGeo = new THREE.CylinderGeometry(0.055, 0.14, 0.72, 10);
-    const tblLampGeo = new THREE.CylinderGeometry(0.045, 0.06, 0.16, 10);
-    for (const tx of [-25.3, -22.1]) {
-      addMesh(tblTopGeo, darkWalnutMat, tx, floorY + 0.74, +10.12);
-      addMesh(tblPedGeo, darkBronzeMat, tx, floorY + 0.38, +10.12);
-      addMesh(tblLampGeo, warmLanternMat, tx, floorY + 0.84, +10.12);
+    addMesh(new THREE.BoxGeometry(w - 0.08, 0.06, 0.09), darkBronzeMat, cx, floorY + 2.24, +9.27);
+    addMesh(new THREE.BoxGeometry(w - 0.08, 0.018, 0.095), gildedWoodMat, cx, floorY + 2.275, +9.265);
+    addMesh(new THREE.BoxGeometry(w - 0.08, 0.12, 0.10), darkBronzeMat, cx, floorY + 0.06, +9.28);
+
+    // Real 3D glowing warm silk hanging Chinese lanterns & walnut tables right behind the glass (z = +9.35..+9.37)!
+    const lanternBodyGeo = new THREE.CylinderGeometry(0.10, 0.088, 0.22, 12);
+    const lanternCapGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.03, 10);
+    const lanternCordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.30, 6);
+    for (const lx of [-26.2, -24.6, -23.0, -21.5, -20.65, -20.22]) {
+      addMesh(lanternCordGeo, darkBronzeMat, lx, floorY + 2.08, +9.35);
+      addMesh(lanternBodyGeo, warmLanternMat, lx, floorY + 1.84, +9.35);
+      addMesh(lanternCapGeo, darkBronzeMat, lx, floorY + 1.96, +9.35);
+      addMesh(lanternCapGeo, darkBronzeMat, lx, floorY + 1.72, +9.35);
+    }
+    const tblTopGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.04, 12);
+    const tblPedGeo = new THREE.CylinderGeometry(0.045, 0.11, 0.70, 10);
+    const tblLampGeo = new THREE.CylinderGeometry(0.042, 0.055, 0.15, 10);
+    for (const tx of [-25.3, -22.8, -20.38]) {
+      addMesh(tblTopGeo, darkWalnutMat, tx, floorY + 0.72, +9.36);
+      addMesh(tblPedGeo, darkBronzeMat, tx, floorY + 0.37, +9.36);
+      addMesh(tblLampGeo, warmLanternMat, tx, floorY + 0.82, +9.36);
     }
   }
 

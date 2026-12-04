@@ -1,23 +1,29 @@
 // ============================================================================
-// POV-13 AAA HERO BUILDER (Round-30 360°-Cohesive Real Mall Architecture)
+// POV-13 AAA HERO BUILDER (Round-31 360°-Cohesive Real Mall Architecture)
 // Old Wing G Centre Court:
-//  - Silky Mirror-Brushed Stainless-Steel 'CENTRE COURT' Column Wraps w/
-//    4-Row Diagonal Diamond Terracotta Collars & Dual-Sided Emblem on all
-//    4 GF North Centre Court structural columns (x = -99, -82, -65, -49, z = -11.3)
-//  - Real Perimeter 'COTTON ON' Storefront strictly inside G108-G109
-//    (x ∈ [-75.80, -66.40], fascia & 3D extruded channel letters z <= -21.52,
-//     deep warm sunlit 3D apparel interior recessed inside z ∈ [-25.52, -22.32]!)
-//  - Warm Travertine Floor Wash, Cotton On Retail Light Spill & Continuous
-//    Flush Terracotta-Red Perimeter Floor Hairline (y = 6.028)
-//  - Clean White Recessed Old Wing North Corridor Ceiling Soffit (y = 11.24,
-//    flush w/ real 11.25 storefronts & 11.42 1F slab) w/ Frosted Light Troughs,
-//    Softly Recessed Downlights, Chrome Sprinklers & Stainless Vent Grilles!
-//
-// ZERO freestanding corridor blockers, ZERO fake escalators, ZERO protruding
-// pier walls, ZERO hijacked adjacent lots (G106B PATCHI & G115 SA SA 100% open!).
+//  1. Silky Mirror-Brushed Stainless-Steel 'CENTRE COURT' Column Wraps w/
+//     4-Row Diagonal Diamond Terracotta Collars & Dual-Sided Emblem on all
+//     4 GF North Centre Court structural columns (x = -99, -82, -65, -49, z = -11.3)
+//     — 100% 360° open & walkable behind (-65, -11.3)!
+//  2. Real Perimeter 'COTTON ON' Storefront strictly inside G108-G109
+//     (x ∈ [-75.80, -66.40], satin crimson fascia & 3D extruded white channel
+//      letters z <= -21.52, deep sunlit 3D apparel interior z ∈ [-25.52, -22.25])
+//  3. Real Perimeter 'ANTA SUPERSTORE' (G106B, x ∈ [-80.16, -75.92]) Glazed
+//     Dark-Mullioned Bay & Vibrant Glowing Blue-White Backlit LED Apparel
+//     Lookbook Showcase strictly inside z <= -21.60!
+//  4. Real 360°-Finished GF->1F Old Wing Centre Court Escalator Flight rising
+//     cleanly from GF floor (-74.2, 6.0, -15.2) up South-West into the REAL
+//     OPEN 1F Centre Court void (-79.6, 12.0, -8.0) w/ cantilevered 1F balcony
+//     landing, dual-sided crimson 'ANTA SUPERSTORE' side wraps, tempered glass
+//     balustrades, brushed-silver soffit & safety stanchions (5.4m+ wide open
+//     North walkway, clear of z=-17.4 NPC lane, 100% walkable 360° around!)
+//     + cohesive flush crimson ANTA branding on existing ow-west-up-1!
+//  5. Warm Travertine Floor Wash, Flush Red Perimeter Hairline (y = 6.028) &
+//     Crisp Recessed White Corridor Ceiling Soffit (y = 11.24) w/ Diagonal
+//     Void-Opening LED Cove, Frosted Troughs, Downlights & Vent Grilles!
 // ============================================================================
 
-export const externalShowcaseLots = ['G108-G109'];
+export const externalShowcaseLots = ['G108-G109', 'G106B'];
 
 function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
   const {
@@ -55,12 +61,10 @@ function fillFitText(ctx, text, x, y, maxW, fontSize, weight, family) {
 
 // ============================================================================
 // 3D EXTRUDED WHITE BACKLIT CHANNEL LETTER BUILDER ('COTTON ON')
-// Razor-sharp geometric 3D letter meshes with metallic side returns &
-// crisp non-smearing pure-white illuminated acrylic front faces!
 // ============================================================================
-function buildExtrudedCottonOnLetters(THREE, faceMat, sideMat, centerX, centerY, backZ, letterH = 0.56, depth = 0.056) {
+function buildExtrudedCottonOnLetters(THREE, faceMat, sideMat, centerX, centerY, backZ, letterH = 0.54, depth = 0.056) {
   const grp = new THREE.Group();
-  const extrudeOpts = { depth, bevelEnabled: false, curveSegments: 12 };
+  const extrudeOpts = { depth, bevelEnabled: false, curveSegments: 8 };
   const s = letterH;
   const stroke = 0.215 * s;
 
@@ -112,7 +116,7 @@ function buildExtrudedCottonOnLetters(THREE, faceMat, sideMat, centerX, centerY,
     } else {
       const a0 = 0.62;
       const a1 = Math.PI * 2 - 0.62;
-      const segs = 18;
+      const segs = 12;
       for (let i = 0; i <= segs; i++) {
         const a = a0 + (i / segs) * (a1 - a0);
         const px = rx + Math.cos(a) * rx;
@@ -195,38 +199,38 @@ function buildExtrudedCottonOnLetters(THREE, faceMat, sideMat, centerX, centerY,
 // HIGH-RESOLUTION METRIC-CALIBRATED CANVAS2D TEXTURES
 // ============================================================================
 
-// 1. Silky-Smooth Mirror-Brushed Stainless-Steel Chrome Cylinder Maps
+// 1. Bright Mirror-Brushed Stainless-Steel Chrome Cylinder Maps
 function createSmoothChromeMaps(THREE) {
   const map = makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0.00, '#8d959f');
-    g.addColorStop(0.10, '#cfd6de');
-    g.addColorStop(0.20, '#6e7680');
-    g.addColorStop(0.32, '#eef2f6');
-    g.addColorStop(0.42, '#9fa8b2');
+    g.addColorStop(0.00, '#a6aeb8');
+    g.addColorStop(0.10, '#dce2e9');
+    g.addColorStop(0.20, '#88919c');
+    g.addColorStop(0.32, '#f4f7fa');
+    g.addColorStop(0.42, '#b4bcc6');
     g.addColorStop(0.49, '#ffffff');
-    g.addColorStop(0.55, '#c6ced6');
-    g.addColorStop(0.64, '#7d8590');
-    g.addColorStop(0.75, '#e8edf2');
-    g.addColorStop(0.86, '#767e88');
-    g.addColorStop(0.95, '#bcc4ce');
-    g.addColorStop(1.00, '#8d959f');
+    g.addColorStop(0.55, '#d5dce4');
+    g.addColorStop(0.64, '#929aa5');
+    g.addColorStop(0.75, '#eef2f7');
+    g.addColorStop(0.86, '#8d96a1');
+    g.addColorStop(0.95, '#cbd2dc');
+    g.addColorStop(1.00, '#a6aeb8');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
     const vg = ctx.createLinearGradient(0, 0, 0, h);
-    vg.addColorStop(0.00, 'rgba(218,228,240,0.22)');
-    vg.addColorStop(0.30, 'rgba(255,255,255,0.06)');
-    vg.addColorStop(0.76, 'rgba(196,184,166,0.08)');
-    vg.addColorStop(1.00, 'rgba(212,190,156,0.26)');
+    vg.addColorStop(0.00, 'rgba(232,238,246,0.28)');
+    vg.addColorStop(0.30, 'rgba(255,255,255,0.10)');
+    vg.addColorStop(0.76, 'rgba(206,194,174,0.10)');
+    vg.addColorStop(1.00, 'rgba(222,202,168,0.28)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
     const glints = [
-      [w * 0.44, h * 0.14, 24, 46, 0.38],
-      [w * 0.56, h * 0.18, 20, 42, 0.34],
-      [w * 0.50, h * 0.08, 34, 28, 0.28],
-      [w * 0.48, h * 0.94, 42, 22, 0.20]
+      [w * 0.44, h * 0.14, 26, 48, 0.44],
+      [w * 0.56, h * 0.18, 22, 44, 0.40],
+      [w * 0.50, h * 0.08, 36, 30, 0.34],
+      [w * 0.48, h * 0.94, 44, 24, 0.24]
     ];
     for (const [gx, gy, rx, ry, alpha] of glints) {
       ctx.save();
@@ -243,20 +247,20 @@ function createSmoothChromeMaps(THREE) {
     }
 
     for (const sx of [Math.round(w * 0.25), Math.round(w * 0.75)]) {
-      ctx.fillStyle = 'rgba(34,40,48,0.34)';
+      ctx.fillStyle = 'rgba(34,40,48,0.28)';
       ctx.fillRect(sx, 0, 2, h);
-      ctx.fillStyle = 'rgba(255,255,255,0.26)';
+      ctx.fillStyle = 'rgba(255,255,255,0.30)';
       ctx.fillRect(sx + 2, 0, 1, h);
     }
   }, { srgb: true, wrapS: THREE.RepeatWrapping });
 
   const roughnessMap = makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0.0, 'rgb(34,34,34)');
-    g.addColorStop(0.35, 'rgb(26,26,26)');
-    g.addColorStop(0.55, 'rgb(38,38,38)');
-    g.addColorStop(0.80, 'rgb(28,28,28)');
-    g.addColorStop(1.0, 'rgb(34,34,34)');
+    g.addColorStop(0.0, 'rgb(30,30,30)');
+    g.addColorStop(0.35, 'rgb(22,22,22)');
+    g.addColorStop(0.55, 'rgb(34,34,34)');
+    g.addColorStop(0.80, 'rgb(24,24,24)');
+    g.addColorStop(1.0, 'rgb(30,30,30)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   }, { srgb: false, wrapS: THREE.RepeatWrapping });
@@ -264,7 +268,7 @@ function createSmoothChromeMaps(THREE) {
   return { map, roughnessMap };
 }
 
-// 2. Exact Old Wing Terracotta 'CENTRE COURT' Column Wrap (1024x1024, 1:1 World-Metric Calibrated!)
+// 2. Exact Old Wing Terracotta 'CENTRE COURT' Column Wrap (1024x1024, 1:1 Metric Calibrated!)
 function createCentreCourtWrapTexture(THREE, wrapR, wrapH) {
   const circ = 2 * Math.PI * wrapR;
   return makeCanvasTex(THREE, 1024, 1024, (ctx, w, h) => {
@@ -279,7 +283,6 @@ function createCentreCourtWrapTexture(THREE, wrapR, wrapH) {
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // 4-row bold crisp 45° diagonal diamond red/white checker collars top & bottom
     const cols = 36;
     const diamondM = circ / cols;
     const dW = w / cols;
@@ -311,7 +314,6 @@ function createCentreCourtWrapTexture(THREE, wrapR, wrapH) {
     drawDiamondCollar(0);
     drawDiamondCollar(h - bandH);
 
-    // Metric-exact white vertical-bar-and-circle Centre Court emblem + 2-line 'CENTRE / COURT'
     const drawEmblemAndTitle = (cx) => {
       const embCY = 446;
       ctx.save();
@@ -368,7 +370,6 @@ function createCentreCourtWrapTexture(THREE, wrapR, wrapH) {
       ctx.restore();
     };
 
-    // Dual-sided 360° placement (both Centre Court atrium side AND corridor side!)
     drawEmblemAndTitle(w * 0.5);
     drawEmblemAndTitle(0);
     drawEmblemAndTitle(w);
@@ -549,7 +550,218 @@ function createCottonOnPosterTexture(THREE) {
   }, { srgb: true });
 }
 
-// 6. Corridor Ceiling Frosted Recessed Light Trough (256x512)
+// 6. Sloped Crimson 'ANTA SUPERSTORE' Escalator Side Wrap (1024x256, 1:1 Metric Calibrated!)
+function createAntaWrapTexture(THREE, panelLen, panelH) {
+  const aspectX = (1024 / panelLen) / (256 / panelH);
+  return makeCanvasTex(THREE, 1024, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0.0, '#a3161c');
+    g.addColorStop(0.35, '#c41e25');
+    g.addColorStop(0.75, '#b61920');
+    g.addColorStop(1.0, '#961318');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Crisp white top/bottom architectural escalator wrap trim bands
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, 34);
+    ctx.fillRect(0, h - 30, w, 30);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 34, w, 5);
+    ctx.fillRect(0, h - 35, w, 5);
+
+    // Dynamic subtle diagonal athletic speed sheen lines
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let sx = 40; sx < w; sx += 110) {
+      ctx.beginPath();
+      ctx.moveTo(sx, h - 35);
+      ctx.lineTo(sx + 34, 39);
+      ctx.lineTo(sx + 52, 39);
+      ctx.lineTo(sx + 18, h - 35);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Place bold ANTA logo + 'ANTA SUPERSTORE' cleanly on the visible mid-lower span (u=0.22..0.92!)
+    const drawBrandAt = (cx) => {
+      ctx.save();
+      ctx.translate(cx, h * 0.51);
+      ctx.scale(aspectX, 1.0);
+
+      // White ANTA arch-swoosh mark
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-540, 42);
+      ctx.quadraticCurveTo(-476, -54, -408, 30);
+      ctx.lineTo(-436, 42);
+      ctx.quadraticCurveTo(-476, -12, -514, 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-494, 20);
+      ctx.lineTo(-428, 2);
+      ctx.lineTo(-436, 16);
+      ctx.lineTo(-490, 34);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      fillFitText(ctx, 'ANTA SUPERSTORE', -382, -4, 960, 88, 'italic 900', '"Montserrat", "Segoe UI", Arial, sans-serif');
+
+      ctx.fillStyle = '#fde8e8';
+      ctx.font = '700 26px "Montserrat", Arial, sans-serif';
+      ctx.fillText('KEEP MOVING  •  OLD WING G106B & 1F', -376, 58);
+      ctx.restore();
+    };
+
+    // Place bold ANTA SUPERSTORE lockup cleanly on BOTH lower visible span (u=0.62..0.97 -> sx=1..22%!) & upper 1F span (u=0.14..0.49)
+    drawBrandAt(w * 0.31);
+    drawBrandAt(w * 0.79);
+  }, { srgb: true });
+}
+
+// 7. Crisp Backlit Blue-White LED Apparel Lookbook Screen (1024x512, vivid non-bleached garments!)
+function createBacklitLedApparelMaps(THREE) {
+  const paintScreen = (ctx, w, h, isEmissive) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.0, isEmissive ? '#c2e2fd' : '#daf0fe');
+    bg.addColorStop(0.5, isEmissive ? '#add6fa' : '#c6e5fc');
+    bg.addColorStop(1.0, isEmissive ? '#97c8f5' : '#b2d8f9');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const panels = [
+      { x: 14, w: 238, shirt: '#0284c7', accent: '#0369a1', pants: '#0f172a', label: 'SPRING' },
+      { x: 266, w: 238, shirt: '#2563eb', accent: '#1e3a8a', pants: '#1e293b', label: 'ESSENTIALS' },
+      { x: 518, w: 238, shirt: '#db2777', accent: '#1d4ed8', pants: '#334155', label: 'SPORT STYLE' },
+      { x: 770, w: 240, shirt: '#1e3a8a', accent: '#38bdf8', pants: '#0f172a', label: 'NEW IN' }
+    ];
+
+    for (const p of panels) {
+      const pg = ctx.createLinearGradient(0, 14, 0, h - 14);
+      pg.addColorStop(0, '#d8ecfe');
+      pg.addColorStop(1, '#a9d3f8');
+      ctx.fillStyle = pg;
+      ctx.fillRect(p.x, 14, p.w, h - 28);
+
+      const cx = p.x + p.w * 0.5;
+      const rad = ctx.createRadialGradient(cx, h * 0.50, 14, cx, h * 0.50, 145);
+      rad.addColorStop(0, 'rgba(244,250,255,0.72)');
+      rad.addColorStop(1, 'rgba(244,250,255,0)');
+      ctx.fillStyle = rad;
+      ctx.fillRect(p.x, 14, p.w, h - 28);
+
+      ctx.save();
+      ctx.translate(cx, 0);
+      ctx.scale(0.68, 1.0);
+
+      ctx.fillStyle = 'rgba(15,35,68,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(0, 444, 74, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = p.pants;
+      ctx.fillRect(-44, 284, 38, 144);
+      ctx.fillRect(6, 284, 38, 144);
+      ctx.fillRect(-44, 272, 88, 22);
+
+      ctx.fillStyle = p.shirt;
+      ctx.beginPath();
+      ctx.moveTo(-52, 126);
+      ctx.lineTo(52, 126);
+      ctx.lineTo(96, 178);
+      ctx.lineTo(68, 212);
+      ctx.lineTo(50, 190);
+      ctx.lineTo(50, 288);
+      ctx.lineTo(-50, 288);
+      ctx.lineTo(-50, 190);
+      ctx.lineTo(-68, 212);
+      ctx.lineTo(-96, 178);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#e8f3ff';
+      ctx.beginPath();
+      ctx.arc(0, 128, 20, 0, Math.PI);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.24)';
+      ctx.fillRect(-30, 150, 14, 122);
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(-26, 196, 52, 15);
+
+      ctx.fillStyle = '#0f294a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 26px "Montserrat", Arial, sans-serif';
+      ctx.fillText(p.label, 0, 62);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = isEmissive ? '#101c2a' : '#182230';
+    for (const dx of [252, 504, 756]) ctx.fillRect(dx, 0, 14, h);
+    ctx.strokeStyle = '#182230';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+  };
+
+  const map = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, false), { srgb: true });
+  const emissiveMap = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, true), { srgb: false });
+  return { map, emissiveMap };
+}
+
+// 8. Yellow-and-Black Malaysian Escalator Safety Caution Decal (256x256)
+function createEscalatorCautionTexture(THREE) {
+  return makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(14, 14, w - 28, 44);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 22px Arial, sans-serif';
+    ctx.fillText('AWAS • CAUTION', w * 0.5, 36);
+
+    const icons = [[76, 114, 'HOLD'], [180, 114, 'STEP'], [76, 194, 'CHILD'], [180, 194, 'NO CART']];
+    for (const [ix, iy, lbl] of icons) {
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      ctx.arc(ix, iy, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 13px Arial, sans-serif';
+      ctx.fillText(lbl, ix, iy + 1);
+    }
+  }, { srgb: true });
+}
+
+// 9. Ribbed Brushed-Aluminum Escalator Step Tread Texture (256x256)
+function createEscalatorTreadTexture(THREE) {
+  return makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#525862';
+    ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 12) {
+      ctx.fillStyle = '#8b939e';
+      ctx.fillRect(x, 0, 6, h);
+      ctx.fillStyle = '#2b3038';
+      ctx.fillRect(x + 6, 0, 6, h);
+    }
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(0, 0, w, 14);
+    ctx.fillRect(0, h - 14, w, 14);
+  }, { srgb: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+}
+
+// 10. Corridor Ceiling Frosted Recessed Light Trough (256x512)
 function createFrostedTroughTexture(THREE) {
   return makeCanvasTex(THREE, 256, 512, (ctx, w, h) => {
     const bg = ctx.createLinearGradient(0, 0, w, 0);
@@ -575,7 +787,7 @@ function createFrostedTroughTexture(THREE) {
   }, { srgb: true });
 }
 
-// 7. Soft Recessed Downlight Ceiling Glow Halo (128x128)
+// 11. Soft Recessed Downlight Ceiling Glow Halo (128x128)
 function createDownlightGlowTexture(THREE) {
   return makeCanvasTex(THREE, 128, 128, (ctx, w, h) => {
     const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.5);
@@ -588,7 +800,7 @@ function createDownlightGlowTexture(THREE) {
   }, { srgb: true });
 }
 
-// 8. Soft Warm Golden Cotton On Floor Spill Glow (256x256)
+// 12. Soft Warm Golden Cotton On Floor Spill Glow (256x256)
 function createWarmSpillTexture(THREE) {
   return makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
     const g = ctx.createRadialGradient(w * 0.5, h * 0.12, 16, w * 0.5, h * 0.35, w * 0.55);
@@ -600,7 +812,7 @@ function createWarmSpillTexture(THREE) {
   }, { srgb: true });
 }
 
-// 9. Recessed Stainless Louvered Ceiling AC Vent Grille (256x256)
+// 13. Recessed Stainless Louvered Ceiling AC Vent Grille (256x256)
 function createVentGrilleTexture(THREE) {
   return makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#e8ecf2';
@@ -619,7 +831,7 @@ function createVentGrilleTexture(THREE) {
   }, { srgb: true });
 }
 
-// 10. Subtle Warm Travertine-Matched Tactile Guide Paving Strip (256x256)
+// 14. Subtle Warm Travertine-Matched Tactile Guide Paving Strip (256x256)
 function createTravertineTactileTexture(THREE) {
   return makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#d4c3a4';
@@ -636,35 +848,48 @@ function createTravertineTactileTexture(THREE) {
   }, { srgb: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, repeatX: 1, repeatY: 6 });
 }
 
+// 15. Soft Grounded Contact Shadow Disc (128x128)
+function createSoftShadowTexture(THREE) {
+  return makeCanvasTex(THREE, 128, 128, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, w * 0.5);
+    g.addColorStop(0.0, 'rgba(18, 16, 14, 0.42)');
+    g.addColorStop(0.55, 'rgba(18, 16, 14, 0.18)');
+    g.addColorStop(1.0, 'rgba(18, 16, 14, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }, { srgb: true });
+}
+
 // ============================================================================
 // MAIN BUILD ENTRYPOINT
 // ============================================================================
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const floorY = FLOORS && FLOORS[1] ? FLOORS[1].y : 6.0;
+  const floor1FY = FLOORS && FLOORS[2] ? FLOORS[2].y : 12.0;
 
   // ==========================================================================
   // SHARED CALIBRATED STANDARD PBR MATERIALS
   // ==========================================================================
   const chromeMaps = createSmoothChromeMaps(THREE);
   const brushedChromeColMat = new THREE.MeshStandardMaterial({
-    color: '#eef2f7',
+    color: '#f2f5f9',
     map: chromeMaps.map,
     roughnessMap: chromeMaps.roughnessMap,
-    roughness: 0.13,
+    roughness: 0.12,
     metalness: 0.92,
-    envMapIntensity: 1.55
+    envMapIntensity: 1.65
   });
   const brushedSteelMat = new THREE.MeshStandardMaterial({
-    color: '#d4dae2',
+    color: '#d8dee6',
     roughness: 0.22,
     metalness: 0.84,
     envMapIntensity: 1.15
   });
   const satinSilverTrimMat = new THREE.MeshStandardMaterial({
-    color: '#cfd5de',
-    roughness: 0.30,
-    metalness: 0.55
+    color: '#d2d8e0',
+    roughness: 0.28,
+    metalness: 0.58
   });
   const softRecessCanMat = new THREE.MeshStandardMaterial({
     color: '#b6beca',
@@ -675,6 +900,20 @@ export function build(ctx) {
     color: '#181b21',
     roughness: 0.34,
     metalness: 0.52
+  });
+  const handrailRubberMat = new THREE.MeshStandardMaterial({
+    color: '#111317',
+    roughness: 0.28,
+    metalness: 0.14
+  });
+  const escalatorGlassMat = new THREE.MeshStandardMaterial({
+    color: '#d8e8f8',
+    roughness: 0.08,
+    metalness: 0.18,
+    transparent: true,
+    opacity: 0.24,
+    depthWrite: false,
+    side: THREE.DoubleSide
   });
   const whiteCeilMat = new THREE.MeshStandardMaterial({
     color: '#f2f5fa',
@@ -735,6 +974,12 @@ export function build(ctx) {
     roughness: 0.30,
     metalness: 0.05
   });
+  const pureWhiteLedMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    emissive: '#ffffff',
+    emissiveIntensity: 1.38,
+    roughness: 0.18
+  });
   const warmDownlightLedMat = new THREE.MeshStandardMaterial({
     color: '#fffcf4',
     emissive: '#fff5df',
@@ -748,10 +993,26 @@ export function build(ctx) {
     roughness: 0.22
   });
 
+  const shadowTex = createSoftShadowTexture(THREE);
+  const contactShadowMat = new THREE.MeshBasicMaterial({
+    map: shadowTex,
+    transparent: true,
+    depthWrite: false
+  });
+  const shadowPlaneGeo = new THREE.PlaneGeometry(1, 1);
+
+  function addContactShadow(x, z, w, d) {
+    const s = new THREE.Mesh(shadowPlaneGeo, contactShadowMat);
+    s.scale.set(w, d, 1);
+    s.rotation.set(-Math.PI / 2, 0, 0);
+    s.position.set(x, floorY + 0.027, z);
+    s.renderOrder = 4;
+    group.add(s);
+  }
+
   // ==========================================================================
   // 1. ALL 4 GF NORTH CENTRE COURT MIRROR-BRUSHED CHROME 'CENTRE COURT' COLUMNS
-  //    (x = -99, -82, -65, -49, z = -11.3 — 360° cohesive real structural
-  //     columns standing cleanly in open concourse, ZERO adjacent stage walls!)
+  //    (x = -99, -82, -65, -49, z = -11.3 — 100% 360° open walkway all around!)
   // ==========================================================================
   {
     const colZ = -11.3;
@@ -768,13 +1029,12 @@ export function build(ctx) {
       envMapIntensity: 0.45
     });
 
-    const shaftGeo = new THREE.CylinderGeometry(shaftR, shaftR, shaftH, 28, 1, false);
-    const revealGeo = new THREE.CylinderGeometry(shaftR + 0.003, shaftR + 0.004, 0.018, 24, 1, true);
-    const wrapGeo = new THREE.CylinderGeometry(wrapR, wrapR, wrapH, 28, 1, true);
-    const collarGeo = new THREE.TorusGeometry(shaftR + 0.032, 0.022, 6, 24);
+    const shaftGeo = new THREE.CylinderGeometry(shaftR, shaftR, shaftH, 22, 1, false);
+    const revealGeo = new THREE.CylinderGeometry(shaftR + 0.003, shaftR + 0.004, 0.018, 18, 1, true);
+    const wrapGeo = new THREE.CylinderGeometry(wrapR, wrapR, wrapH, 22, 1, true);
+    const collarGeo = new THREE.TorusGeometry(shaftR + 0.032, 0.022, 5, 18);
 
     for (const colX of [-99.0, -82.0, -65.0, -49.0]) {
-      // Align (-65.0, -11.3) cleanly toward POV-13 sightline; others align squarely N/S for 360° rhythm
       const colRotY = colX === -65.0 ? Math.PI + Math.atan2(-66.0 - colX, -7.2 - colZ) : Math.PI;
 
       const chromeShaft = new THREE.Mesh(shaftGeo, brushedChromeColMat);
@@ -817,12 +1077,12 @@ export function build(ctx) {
     const spillMat = new THREE.MeshBasicMaterial({
       map: spillTex,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.34,
       depthWrite: false
     });
-    const cottonSpill = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 4.4), spillMat);
+    const cottonSpill = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 4.8), spillMat);
     cottonSpill.rotation.set(-Math.PI / 2, 0, 0);
-    cottonSpill.position.set(-71.10, floorY + 0.025, -19.8);
+    cottonSpill.position.set(-71.10, floorY + 0.025, -19.6);
     cottonSpill.renderOrder = 3;
     group.add(cottonSpill);
 
@@ -844,10 +1104,10 @@ export function build(ctx) {
       metalness: 0.02
     });
     const tactileStrip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.002, 2.8),
+      new THREE.BoxGeometry(0.32, 0.002, 3.2),
       tactileMat
     );
-    tactileStrip.position.set(-68.4, floorY + 0.027, -9.15);
+    tactileStrip.position.set(-68.4, floorY + 0.027, -9.0);
     tactileStrip.renderOrder = 3;
     group.add(tactileStrip);
   }
@@ -855,22 +1115,20 @@ export function build(ctx) {
   // ==========================================================================
   // 3. REAL PERIMETER 'COTTON ON' STOREFRONT (G108-G109, x ∈ [-75.80, -66.40])
   //    - Strictly recessed to real perimeter z <= -21.52 (BEHIND walkZ = -21.4!)
-  //    - ZERO overlap onto G106B PATCHI (x <= -75.92) or G115 SA SA (x >= -66.28)!
-  //    - Deep warm sunlit 3D Cotton On interior strictly inside G108-G109's
-  //      real 3.45m recessed room (z ∈ [-25.52, -22.32])!
+  //    - Deep warm sunlit 3D apparel interior strictly inside z ∈ [-25.52, -22.25]!
   // ==========================================================================
   {
     const portXMin = -75.80;
     const portXMax = -66.40;
     const portW = portXMax - portXMin; // 9.40m exact G108-G109 lot width
     const portCX = (portXMin + portXMax) * 0.5; // -71.10
-    const fasciaBotY = floorY + 3.96; // 9.96 (matches real storefront eave height!)
-    const fasciaH = 1.28; // 9.96 .. 11.24 (flush with corridor ceiling soffit!)
-    const fasciaMidY = fasciaBotY + fasciaH * 0.5; // 10.60
-    const fasciaFrontZ = -21.58; // strictly <= -21.50; sits 6cm proud of base fascia (-21.64)!
-    const fasciaDepth = 0.72; // spans z = -22.30 .. -21.58 cleanly wrapping base bulkhead!
+    const fasciaBotY = floorY + 3.62; // 9.62 (authentic lower wide red band framing open portal!)
+    const fasciaH = 1.06; // 9.62 .. 10.68
+    const fasciaMidY = fasciaBotY + fasciaH * 0.5; // 10.15
+    const fasciaFrontZ = -21.58; // strictly <= -21.50!
+    const fasciaDepth = 0.72; // spans z = -22.30 .. -21.58
 
-    // 3A. Clean Satin Architectural Red Fascia Bulkhead
+    // 3A. Clean Satin Architectural Red Fascia Bulkhead + Upper Crisp White Valance (10.68..11.24)
     const redPanelTex = createCottonOnRedPanelTexture(THREE);
     const redPanelFaceMat = new THREE.MeshStandardMaterial({
       map: redPanelTex,
@@ -884,37 +1142,43 @@ export function build(ctx) {
       [cottonRedMat, cottonRedMat, cottonRedMat, darkMetalMat, redPanelFaceMat, cottonRedMat]
     );
     fasciaBox.position.set(portCX, fasciaMidY, fasciaFrontZ - fasciaDepth * 0.5);
-    group.add(fasciaBox);
+
+    const upperWhiteHeader = new THREE.Mesh(
+      new THREE.BoxGeometry(portW, 0.58, fasciaDepth),
+      whiteCeilMat
+    );
+    upperWhiteHeader.position.set(portCX, floorY + 4.96, fasciaFrontZ - fasciaDepth * 0.5);
+    group.add(fasciaBox, upperWhiteHeader);
 
     // Crisp recessed dark shadow-gap trim + warm entrance soffit light bar
     const fasciaLip = new THREE.Mesh(new THREE.BoxGeometry(portW, 0.04, 0.12), darkMetalMat);
     fasciaLip.position.set(portCX, fasciaBotY - 0.015, fasciaFrontZ - 0.06);
-    const entranceWash = new THREE.Mesh(new THREE.BoxGeometry(portW - 0.5, 0.035, 0.14), warmIntLightMat);
+    const entranceWash = new THREE.Mesh(new THREE.BoxGeometry(portW - 0.5, 0.035, 0.16), warmIntLightMat);
     entranceWash.position.set(portCX, fasciaBotY - 0.018, fasciaFrontZ - 0.32);
     group.add(fasciaLip, entranceWash);
 
     // 3B. RAZOR-SHARP 3D EXTRUDED WHITE BACKLIT CHANNEL LETTERS 'COTTON ON'
-    //     Extruded z = -21.580 .. -21.524 (strictly z <= -21.50!)
+    //     Extruded z = -21.580 .. -21.524 (strictly z <= -21.50!), aligned right above round interior column!
     const lettersGrp = buildExtrudedCottonOnLetters(
       THREE,
       cottonLetterFaceMat,
       cottonLetterSideMat,
-      portCX,
+      -70.65,
       fasciaMidY,
       fasciaFrontZ,
-      0.56,
+      0.54,
       0.056
     );
     group.add(lettersGrp);
 
-    // 3C. Deep Warm Sunlit 3D Cotton On Retail Interior strictly inside G108-G109 room (z ∈ [-25.52, -22.32])
+    // 3C. Deep Warm Sunlit 3D Cotton On Retail Interior strictly inside G108-G109 room (z ∈ [-25.52, -22.25])
     const intInnerW = portW - 0.72; // 8.68m clear inside base demising party walls!
-    const roomD = 3.20;
-    const roomCZ = -23.92; // -25.52 .. -22.32
+    const roomD = 3.26;
+    const roomCZ = -23.89;
     const intFloor = new THREE.Mesh(new THREE.BoxGeometry(intInnerW, 0.03, roomD), warmCreamFloorMat);
     intFloor.position.set(portCX, floorY + 0.075, roomCZ);
     const intCeil = new THREE.Mesh(new THREE.BoxGeometry(intInnerW, 0.06, roomD), warmCreamWallMat);
-    intCeil.position.set(portCX, fasciaBotY - 0.06, roomCZ);
+    intCeil.position.set(portCX, fasciaBotY - 0.04, roomCZ);
     group.add(intFloor, intCeil);
 
     // Solid backlit warm sunlit Denim Lab & Apparel rear wall (solid box, ZERO 1-sided backfaces!)
@@ -923,47 +1187,47 @@ export function build(ctx) {
       map: backTex,
       emissive: '#ffe6b8',
       emissiveMap: backTex,
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.30,
       roughness: 0.44
     });
     const backWall = new THREE.Mesh(
-      new THREE.BoxGeometry(intInnerW - 0.04, fasciaBotY - floorY - 0.12, 0.08),
+      new THREE.BoxGeometry(intInnerW - 0.04, fasciaBotY - floorY - 0.08, 0.08),
       [warmCreamWallMat, warmCreamWallMat, warmCreamWallMat, warmCreamWallMat, backMat, warmCreamWallMat]
     );
     backWall.position.set(portCX, floorY + (fasciaBotY - floorY) * 0.5, -25.46);
     group.add(backWall);
 
-    // Bright warm recessed interior ceiling troffers + black architectural spotlight track rail
+    // Warm recessed interior ceiling troffers + black architectural spotlight track rail
     const intLightGeo = new THREE.BoxGeometry(1.55, 0.035, 0.58);
     for (const lx of [-73.9, -71.1, -68.3]) {
-      for (const lz of [-23.1, -24.6]) {
+      for (const lz of [-23.0, -24.5]) {
         const panel = new THREE.Mesh(intLightGeo, warmIntLightMat);
-        panel.position.set(lx, fasciaBotY - 0.105, lz);
+        panel.position.set(lx, fasciaBotY - 0.085, lz);
         group.add(panel);
       }
     }
     const trackRail = new THREE.Mesh(new THREE.BoxGeometry(intInnerW - 0.5, 0.04, 0.05), darkMetalMat);
-    trackRail.position.set(portCX, fasciaBotY - 0.14, -22.62);
+    trackRail.position.set(portCX, fasciaBotY - 0.12, -22.52);
     group.add(trackRail);
     const spotCanGeo = new THREE.CylinderGeometry(0.048, 0.06, 0.12, 8);
     for (let sx = -74.5; sx <= -67.6; sx += 1.72) {
       const can = new THREE.Mesh(spotCanGeo, darkMetalMat);
-      can.position.set(sx, fasciaBotY - 0.22, -22.62);
+      can.position.set(sx, fasciaBotY - 0.20, -22.52);
       can.rotation.set(0.32, 0, 0);
       group.add(can);
     }
 
-    // Signature round satin warm-grey structural interior display pillar + lookbook plaque inside store
+    // Signature round satin warm-grey structural interior pillar prominently framed under 'COTTON ON'
     const intPillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.36, 0.36, fasciaBotY - floorY - 0.12, 18),
+      new THREE.CylinderGeometry(0.42, 0.42, fasciaBotY - floorY - 0.08, 20),
       warmIntPillarMat
     );
-    intPillar.position.set(portCX, floorY + (fasciaBotY - floorY) * 0.5, -23.55);
+    intPillar.position.set(-70.65, floorY + (fasciaBotY - floorY) * 0.5, -23.05);
     const intPillarBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.38, 0.38, 0.10, 18),
+      new THREE.CylinderGeometry(0.44, 0.44, 0.10, 20),
       satinSilverTrimMat
     );
-    intPillarBase.position.set(portCX, floorY + 0.12, -23.55);
+    intPillarBase.position.set(-70.65, floorY + 0.12, -23.05);
 
     const posterTex = createCottonOnPosterTexture(THREE);
     const posterMat = new THREE.MeshStandardMaterial({
@@ -977,10 +1241,10 @@ export function build(ctx) {
       new THREE.BoxGeometry(0.54, 1.08, 0.04),
       [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, posterMat, darkMetalMat]
     );
-    posterFrame.position.set(portCX, floorY + 2.02, -23.17);
+    posterFrame.position.set(-70.65, floorY + 2.00, -22.61);
     group.add(intPillar, intPillarBase, posterFrame);
 
-    // 3D. 4 Elevated Sculpted Torso Display Mannequins inside Cotton On window line (z = -22.82)
+    // 3D. 4 Elevated Sculpted Torso Display Mannequins inside Cotton On portal (z = -22.72)
     const outfitMats = [
       new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.78 }),
       new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.76 }),
@@ -999,10 +1263,10 @@ export function build(ctx) {
     const neckGeo = new THREE.CylinderGeometry(0.052, 0.058, 0.13, 6);
 
     const elevatedMannequins = [
-      { x: -74.25, z: -22.80, matIdx: 0, rotY: 0.18 },
-      { x: -72.65, z: -22.84, matIdx: 1, rotY: -0.05 },
-      { x: -69.55, z: -22.84, matIdx: 2, rotY: -0.15 },
-      { x: -67.95, z: -22.80, matIdx: 4, rotY: -0.22 }
+      { x: -74.25, z: -22.70, matIdx: 0, rotY: 0.18 },
+      { x: -72.55, z: -22.76, matIdx: 1, rotY: -0.05 },
+      { x: -69.25, z: -22.76, matIdx: 2, rotY: -0.15 },
+      { x: -67.85, z: -22.70, matIdx: 4, rotY: -0.22 }
     ];
     for (const m of elevatedMannequins) {
       const mg = new THREE.Group();
@@ -1077,7 +1341,7 @@ export function build(ctx) {
     addApparelRack(-70.10, -24.58, 1.65, 2);
     addApparelRack(-68.15, -24.58, 1.72, 6);
 
-    // 2 Warm Light-Oak Nesting Merchandising Tables w/ Neatly Folded Denim & Tee Stacks (z = -23.62)
+    // 2 Warm Light-Oak Nesting Merchandising Tables w/ Folded Denim & Tee Stacks
     const tblTopGeo = new THREE.BoxGeometry(1.42, 0.055, 0.72);
     const tblLegGeo = new THREE.BoxGeometry(0.05, 0.74, 0.05);
     const foldGeo = new THREE.BoxGeometry(0.28, 0.062, 0.24);
@@ -1115,30 +1379,320 @@ export function build(ctx) {
     addMerchTable(-73.55, -23.62, 2);
     addMerchTable(-68.65, -23.62, 5);
 
-    // Calibrated warm golden retail PointLight inside Cotton On portal
-    const cottonWarmLight = new THREE.PointLight('#ffdca6', 1.15, 11.5, 1.6);
+    const cottonWarmLight = new THREE.PointLight('#ffdca6', 1.20, 12.0, 1.6);
     cottonWarmLight.position.set(portCX, floorY + 2.85, -23.15);
     group.add(cottonWarmLight);
   }
 
   // ==========================================================================
-  // 4. CRISP WHITE RECESSED OLD WING NORTH CORRIDOR CEILING SOFFIT (y = 11.24)
-  //    Flush with real 11.25 storefronts & tucked cleanly under 11.42 1F slab!
-  //    ZERO diagonal escalator bulkheads, ZERO dangling south drops!
+  // 4. REAL PERIMETER 'ANTA SUPERSTORE' (G106B, x ∈ [-80.16, -75.92])
+  //    Dark-Charcoal Window-Mullioned Glazed Bay + Vibrant Glowing Blue-White
+  //    Backlit LED Apparel Lookbook Screen strictly recessed at z <= -21.62!
   // ==========================================================================
   {
-    const ceilY = floorY + 5.24; // 11.24 (strictly overhead, flush with 11.25 storefronts!)
+    const bayXMin = -80.12;
+    const bayXMax = -75.96;
+    const bayW = bayXMax - bayXMin; // 4.16m exact G106B width
+    const bayCX = (bayXMin + bayXMax) * 0.5; // -78.04
+
+    // Recessed dark-charcoal interior surround box behind G106B glazing (z = -25.4..-22.55)
+    const darkBack = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.18, 3.65, 0.12), darkMetalMat);
+    darkBack.position.set(bayCX, floorY + 1.85, -22.66);
+    group.add(darkBack);
+
+    // Dimly warm-lit upper mezzanine glazed gallery strip framed by crisp black steel mullions (y=9.65..10.55)
+    const mezGlassMat = new THREE.MeshStandardMaterial({
+      color: '#3c362d',
+      emissive: '#75644d',
+      emissiveIntensity: 0.36,
+      roughness: 0.24,
+      metalness: 0.16
+    });
+    const mezBox = new THREE.Mesh(
+      new THREE.BoxGeometry(bayW - 0.14, 0.92, 0.12),
+      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, mezGlassMat, darkMetalMat]
+    );
+    mezBox.position.set(bayCX, floorY + 4.10, -22.02);
+    group.add(mezBox);
+
+    // Crisp black steel window mullions flush inside real G106B shopfront plane (z = -21.92)
+    const mulVGeo = new THREE.BoxGeometry(0.075, 4.58, 0.09);
+    for (let mx = bayXMin + 0.08; mx <= bayXMax - 0.04; mx += (bayW - 0.16) / 4) {
+      const mv = new THREE.Mesh(mulVGeo, darkMetalMat);
+      mv.position.set(mx, floorY + 2.30, -21.92);
+      group.add(mv);
+    }
+    const mulHGeo = new THREE.BoxGeometry(bayW - 0.08, 0.08, 0.10);
+    for (const my of [floorY + 3.62, floorY + 4.10, floorY + 4.56]) {
+      const mh = new THREE.Mesh(mulHGeo, darkMetalMat);
+      mh.position.set(bayCX, my, -21.91);
+      group.add(mh);
+    }
+
+    // Vibrant Glowing Blue-White Backlit 4-Panel LED Apparel Lookbook Screen (solid 6-sided box!)
+    const ledMaps = createBacklitLedApparelMaps(THREE);
+    const ledScreenMat = new THREE.MeshStandardMaterial({
+      map: ledMaps.map,
+      emissive: '#e6f3ff',
+      emissiveMap: ledMaps.emissiveMap,
+      emissiveIntensity: 0.78,
+      roughness: 0.18,
+      metalness: 0.08
+    });
+    const ledW = 3.84;
+    const ledH = 2.08;
+    const ledCY = floorY + 2.52; // 7.48 .. 9.56 -> shines cleanly ABOVE escalator landing!
+    const ledBox = new THREE.Mesh(
+      new THREE.BoxGeometry(ledW, ledH, 0.14),
+      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, ledScreenMat, darkMetalMat]
+    );
+    ledBox.position.set(bayCX, ledCY, -22.34);
+    const ledFrameTop = new THREE.Mesh(new THREE.BoxGeometry(ledW + 0.14, 0.09, 0.18), darkMetalMat);
+    ledFrameTop.position.set(bayCX, ledCY + ledH * 0.5 + 0.04, -22.34);
+    const ledFrameBot = new THREE.Mesh(new THREE.BoxGeometry(ledW + 0.14, 0.09, 0.18), darkMetalMat);
+    ledFrameBot.position.set(bayCX, ledCY - ledH * 0.5 - 0.04, -22.34);
+    group.add(ledBox, ledFrameTop, ledFrameBot);
+
+    const ledCoolLight = new THREE.PointLight('#bce0ff', 0.90, 9.5, 1.6);
+    ledCoolLight.position.set(bayCX, floorY + 2.5, -20.8);
+    group.add(ledCoolLight);
+  }
+
+  // ==========================================================================
+  // 5. REAL 360°-FINISHED GF->1F OLD WING CENTRE COURT ESCALATOR FLIGHT
+  //    - Ascends from GF floor (-74.2, 6.0, -15.2) up South-West cleanly into
+  //      the REAL OPEN 1F Centre Court void (-79.6, 12.0, -8.0, zClear=-9.98 > -10.5!)
+  //    - Connects cleanly onto real 1F North balcony (z=-10.5) via cantilevered
+  //      brushed-steel & tempered-glass 1F mezzanine landing deck!
+  //    - Dual-sided crimson 'ANTA SUPERSTORE' side wraps, tempered glass
+  //      balustrades, brushed-silver underside soffit, 22 aluminum step treads,
+  //      yellow AWAS caution decal & 3 tidy landing stanchions!
+  //    - Leaves 5.4m+ unobstructed North walkway (clear of z=-17.4 NPCs!),
+  //      8.8m East, 17m+ West & 18.5m South — 100% open 360° walk-around!
+  // ==========================================================================
+  {
+    const escGrp = new THREE.Group();
+    escGrp.name = 'POV13_CentreCourt_GF_1F_Escalator';
+    // Keep visible across GF and 1F so players riding/viewing from 1F balcony see full escalator!
+    escGrp.userData.noMerge = true;
+
+    const pToe = new THREE.Vector3(-74.20, floorY + 0.22, -14.10);
+    const pTop = new THREE.Vector3(-79.40, floor1FY - 0.06, -7.20);
+    const dx = pToe.x - pTop.x; // +5.20
+    const dz = pToe.z - pTop.z; // -6.90
+    const horizLen = Math.hypot(dx, dz); // 8.64m
+    const dy = pTop.y - pToe.y; // 5.72m
+    const slopeLen = Math.hypot(horizLen, dy); // 10.36m
+    const slopeAng = Math.atan2(dy, horizLen); // 0.585 rad (33.5°)
+    const escYaw = Math.atan2(-dz, dx); // rotates local +X along horizontal (pTop -> pToe)
+    const escW = 1.56;
+    const halfW = escW * 0.5;
+
+    // Local frame anchored at horizontal midpoint (pTop -> pToe = +X; right/East POV-13 side = +Z)
+    const flightRig = new THREE.Group();
+    const midX = (pTop.x + pToe.x) * 0.5;
+    const midY = (pTop.y + pToe.y) * 0.5;
+    const midZ = (pTop.z + pToe.z) * 0.5;
+    flightRig.position.set(midX, 0, midZ);
+    flightRig.rotation.set(0, escYaw, 0);
+
+    // Core structural truss + sleek brushed-stainless architectural underside soffit (360° cohesive!)
+    const trussCore = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.84, escW - 0.06), darkMetalMat);
+    trussCore.position.set(0, midY - 0.18, 0);
+    trussCore.rotation.set(0, 0, -slopeAng);
+
+    const trussSoffit = new THREE.Mesh(new THREE.BoxGeometry(slopeLen + 0.08, 0.07, escW + 0.04), brushedSteelMat);
+    trussSoffit.position.set(0, midY - 0.62, 0);
+    trussSoffit.rotation.set(0, 0, -slopeAng);
+    flightRig.add(trussCore, trussSoffit);
+
+    // Dual-sided metric-calibrated crimson 'ANTA SUPERSTORE' side wraps (BOTH +Z & -Z sides finished 360°!)
+    const antaLen = slopeLen + 0.08;
+    const antaH = 0.90;
+    const antaTex = createAntaWrapTexture(THREE, antaLen, antaH);
+    const antaMat = new THREE.MeshStandardMaterial({
+      map: antaTex,
+      emissive: '#38080a',
+      emissiveMap: antaTex,
+      emissiveIntensity: 0.22,
+      roughness: 0.28,
+      metalness: 0.10
+    });
+    const antaPanelGeo = new THREE.BoxGeometry(antaLen, antaH, 0.055);
+    const antaMats = [darkMetalMat, darkMetalMat, brushedSteelMat, darkMetalMat, antaMat, antaMat];
+    for (const zSide of [-1, 1]) {
+      const panel = new THREE.Mesh(antaPanelGeo, antaMats);
+      panel.position.set(0, midY - 0.16, zSide * (halfW + 0.015));
+      panel.rotation.set(0, 0, -slopeAng);
+      flightRig.add(panel);
+    }
+
+    // 22 Stepped Brushed-Aluminum Ribbed Escalator Treads
+    const treadTex = createEscalatorTreadTexture(THREE);
+    const treadMat = new THREE.MeshStandardMaterial({ map: treadTex, roughness: 0.42, metalness: 0.65 });
+    const stepGeo = new THREE.BoxGeometry(0.42, 0.20, escW - 0.22);
+    const numSteps = 22;
+    for (let i = 0; i < numSteps; i++) {
+      const t = (i + 0.5) / numSteps;
+      const sx = -horizLen * 0.5 + t * horizLen;
+      const sy = pTop.y - 0.12 - t * dy;
+      const step = new THREE.Mesh(stepGeo, treadMat);
+      step.position.set(sx, sy, 0);
+      flightRig.add(step);
+    }
+
+    // Horizontal Lower Landing Deck + Brushed Stainless Comb Plate (zMin >= -15.65 -> 100% clear of z=-17.4 NPC lane!)
+    const toeLocalX = horizLen * 0.5;
+    const landLen = 1.15;
+    const landDeck = new THREE.Mesh(new THREE.BoxGeometry(landLen, 0.22, escW + 0.04), brushedSteelMat);
+    landDeck.position.set(toeLocalX + landLen * 0.46, floorY + 0.11, 0);
+    const combPlate = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.010, escW + 0.08), brushedSteelMat);
+    combPlate.position.set(toeLocalX + landLen + 0.18, floorY + 0.030, 0);
+    // Compact solid architectural base plinth tucked strictly beneath lower 1.6m toe (no tall wall!)
+    const toePlinth = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.58, escW - 0.02), darkMetalMat);
+    toePlinth.position.set(toeLocalX - 0.72, floorY + 0.29, 0);
+    flightRig.add(landDeck, combPlate, toePlinth);
+
+    // Dual Frameless Tempered Glass Balustrades + Brushed Steel Shoes + Matte-Black Moving Handrails & Curved Newels
+    const glassSlopeGeo = new THREE.BoxGeometry(slopeLen, 0.90, 0.026);
+    const glassFlatGeo = new THREE.BoxGeometry(1.02, 0.88, 0.026);
+    const shoeSlopeGeo = new THREE.BoxGeometry(slopeLen, 0.11, 0.082);
+    const shoeFlatGeo = new THREE.BoxGeometry(1.06, 0.13, 0.082);
+    const railSlopeGeo = new THREE.BoxGeometry(slopeLen + 0.06, 0.08, 0.090);
+    const railFlatGeo = new THREE.BoxGeometry(1.02, 0.08, 0.090);
+    const newelCurveGeo = new THREE.TorusGeometry(0.32, 0.042, 6, 10, Math.PI);
+    const newelHousingGeo = new THREE.BoxGeometry(0.32, 0.68, 0.11);
+
+    for (const zSide of [-1, 1]) {
+      const bz = zSide * (halfW - 0.03);
+      const gSlope = new THREE.Mesh(glassSlopeGeo, escalatorGlassMat);
+      gSlope.position.set(0, midY + 0.62, bz);
+      gSlope.rotation.set(0, 0, -slopeAng);
+      const sSlope = new THREE.Mesh(shoeSlopeGeo, brushedSteelMat);
+      sSlope.position.set(0, midY + 0.20, bz);
+      sSlope.rotation.set(0, 0, -slopeAng);
+      const rSlope = new THREE.Mesh(railSlopeGeo, handrailRubberMat);
+      rSlope.position.set(0, midY + 1.09, bz);
+      rSlope.rotation.set(0, 0, -slopeAng);
+
+      // Lower landing balustrades & curved newels
+      const gFlat = new THREE.Mesh(glassFlatGeo, escalatorGlassMat);
+      gFlat.position.set(toeLocalX + 0.48, floorY + 0.62, bz);
+      const sFlat = new THREE.Mesh(shoeFlatGeo, brushedSteelMat);
+      sFlat.position.set(toeLocalX + 0.48, floorY + 0.22, bz);
+      const rFlat = new THREE.Mesh(railFlatGeo, handrailRubberMat);
+      rFlat.position.set(toeLocalX + 0.46, floorY + 1.08, bz);
+      const newelCurve = new THREE.Mesh(newelCurveGeo, handrailRubberMat);
+      newelCurve.position.set(toeLocalX + 0.96, floorY + 0.74, bz);
+      newelCurve.rotation.set(0, 0, -Math.PI / 2);
+      const newelBox = new THREE.Mesh(newelHousingGeo, brushedSteelMat);
+      newelBox.position.set(toeLocalX + 0.92, floorY + 0.38, bz);
+
+      // Upper 1F landing balustrades & curved newels
+      const topLocalX = -horizLen * 0.5;
+      const gTopFlat = new THREE.Mesh(glassFlatGeo, escalatorGlassMat);
+      gTopFlat.position.set(topLocalX - 0.48, floor1FY + 0.56, bz);
+      const sTopFlat = new THREE.Mesh(shoeFlatGeo, brushedSteelMat);
+      sTopFlat.position.set(topLocalX - 0.48, floor1FY + 0.16, bz);
+      const rTopFlat = new THREE.Mesh(railFlatGeo, handrailRubberMat);
+      rTopFlat.position.set(topLocalX - 0.46, floor1FY + 1.02, bz);
+      const topNewel = new THREE.Mesh(newelCurveGeo, handrailRubberMat);
+      topNewel.position.set(topLocalX - 0.94, floor1FY + 0.68, bz);
+      topNewel.rotation.set(0, 0, Math.PI / 2);
+
+      flightRig.add(gSlope, sSlope, rSlope, gFlat, sFlat, rFlat, newelCurve, newelBox, gTopFlat, sTopFlat, rTopFlat, topNewel);
+    }
+
+    // Authentic Yellow-and-Black Malaysian Escalator Safety Caution Decal (solid 2-sided box!)
+    const cautionTex = createEscalatorCautionTexture(THREE);
+    const cautionMat = new THREE.MeshStandardMaterial({ map: cautionTex, roughness: 0.34, metalness: 0.06 });
+    const cautionPlate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.42, 0.015),
+      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, cautionMat, cautionMat]
+    );
+    cautionPlate.position.set(toeLocalX + 0.42, floorY + 0.52, halfW + 0.025);
+    flightRig.add(cautionPlate);
+
+    escGrp.add(flightRig);
+
+    // Cantilevered 1F Mezzanine Landing Deck connecting top of escalator cleanly onto real 1F North balcony (z=-10.5)!
+    const topDeck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 3.8), crispWhiteMat);
+    topDeck.position.set(-80.0, floor1FY - 0.21, -8.65);
+    const topDeckTrim = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.10, 3.86), brushedSteelMat);
+    topDeckTrim.position.set(-80.0, floor1FY - 0.03, -8.65);
+    const topDeckGlassW = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.02, 3.74), escalatorGlassMat);
+    topDeckGlassW.position.set(-81.35, floor1FY + 0.54, -8.65);
+    const topDeckRailW = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 3.78), lightOakMat);
+    topDeckRailW.position.set(-81.35, floor1FY + 1.08, -8.65);
+    const topDeckGlassS = new THREE.Mesh(new THREE.BoxGeometry(2.76, 1.02, 0.03), escalatorGlassMat);
+    topDeckGlassS.position.set(-80.0, floor1FY + 0.54, -6.78);
+    const topDeckRailS = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.06, 0.10), lightOakMat);
+    topDeckRailS.position.set(-80.0, floor1FY + 1.08, -6.78);
+    escGrp.add(topDeck, topDeckTrim, topDeckGlassW, topDeckRailW, topDeckGlassS, topDeckRailS);
+
+    group.add(escGrp);
+    addContactShadow(-73.7, -14.3, 2.8, 2.2);
+
+    // 3 Slim Matte-Black Safety Stanchion Posts w/ Retractable Belt neatly flanking East toe side
+    const postCylGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.84, 6);
+    const postBaseGeo = new THREE.CylinderGeometry(0.14, 0.15, 0.03, 10);
+    const stPts = [[-75.5, -12.0], [-74.3, -12.8], [-73.2, -13.6]];
+    for (const [sx, sz] of stPts) {
+      const post = new THREE.Mesh(postCylGeo, darkMetalMat);
+      post.position.set(sx, floorY + 0.44, sz);
+      const base = new THREE.Mesh(postBaseGeo, darkMetalMat);
+      base.position.set(sx, floorY + 0.043, sz);
+      group.add(post, base);
+      addContactShadow(sx, sz, 0.36, 0.36);
+    }
+    const beltVec = new THREE.Vector3(stPts[2][0] - stPts[0][0], 0, stPts[2][1] - stPts[0][1]);
+    const beltSpan = new THREE.Mesh(new THREE.BoxGeometry(beltVec.length(), 0.042, 0.012), darkMetalMat);
+    beltSpan.position.set((stPts[0][0] + stPts[2][0]) * 0.5, floorY + 0.78, (stPts[0][1] + stPts[2][1]) * 0.5);
+    beltSpan.rotation.set(0, -Math.atan2(beltVec.z, beltVec.x), 0);
+    group.add(beltSpan);
+
+    // Flush 0.02m Crimson 'ANTA SUPERSTORE' Side Branding Strips on Existing Real ow-west-up-1 (x=-121..-110, z=-1.6)
+    const owWestLen = Math.hypot(11.0, 6.0);
+    const owWestSlope = Math.atan2(6.0, 11.0);
+    const owWestStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(owWestLen - 0.6, 0.76, 0.03),
+      [darkMetalMat, darkMetalMat, brushedSteelMat, darkMetalMat, antaMat, antaMat]
+    );
+    owWestStrip.position.set(-115.5, floorY + 2.85, -2.42);
+    owWestStrip.rotation.set(0, 0, owWestSlope);
+    group.add(owWestStrip);
+  }
+
+  // ==========================================================================
+  // 6. CRISP WHITE RECESSED OLD WING NORTH CORRIDOR CEILING SOFFIT (y = 11.24)
+  //    + DIAGONAL VOID-OPENING COVE & CONTINUOUS GLOWING WHITE LED COVE STRIP
+  //    (Strictly overhead y >= 11.04, flush w/ 11.25 storefronts & 11.42 1F slab!)
+  // ==========================================================================
+  {
+    const ceilY = floorY + 5.24; // 11.24
 
     // Continuous pure-white corridor ceiling soffit spanning Centre Court North corridor (x = -98..-50, z = -21.45..-10.52)
-    const mainCeilW = 48.0;
-    const mainCeilD = 10.92;
-    const mainCeilCX = -74.0;
-    const mainCeilCZ = -15.98;
-    const mainCeil = new THREE.Mesh(new THREE.BoxGeometry(mainCeilW, 0.16, mainCeilD), whiteCeilMat);
-    mainCeil.position.set(mainCeilCX, ceilY + 0.08, mainCeilCZ);
+    const mainCeil = new THREE.Mesh(new THREE.BoxGeometry(48.0, 0.16, 10.92), whiteCeilMat);
+    mainCeil.position.set(-74.0, ceilY + 0.08, -15.98);
     group.add(mainCeil);
 
-    // 3 Centered Rectangular Frosted Recessed Ceiling Light Troughs (uniform architectural rhythm across bays!)
+    // Crisp Architectural Stepped Diagonal Cove + Continuous Glowing Pure-White LED Strip above Left Escalator Entry
+    const coveP0 = new THREE.Vector3(-73.4, ceilY - 0.12, -10.52);
+    const coveP1 = new THREE.Vector3(-79.6, ceilY - 0.12, -19.20);
+    const coveVec = coveP1.clone().sub(coveP0);
+    const coveLen = coveVec.length();
+    const coveMid = coveP0.clone().add(coveP1).multiplyScalar(0.5);
+    const coveYaw = Math.atan2(coveVec.x, coveVec.z);
+
+    const coveStepBeam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, coveLen), whiteCeilMat);
+    coveStepBeam.position.set(coveMid.x - 0.20, ceilY - 0.10, coveMid.z);
+    coveStepBeam.rotation.set(0, coveYaw, 0);
+    const coveLedStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, coveLen - 0.2), pureWhiteLedMat);
+    coveLedStrip.position.set(coveMid.x + 0.02, ceilY - 0.13, coveMid.z);
+    coveLedStrip.rotation.set(0, coveYaw, 0);
+    group.add(coveStepBeam, coveLedStrip);
+
+    // 3 Centered Rectangular Frosted Recessed Ceiling Light Troughs
     const trW = 1.04;
     const trL = 4.60;
     const troughTex = createFrostedTroughTexture(THREE);

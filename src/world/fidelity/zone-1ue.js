@@ -80,12 +80,12 @@ export function build(ctx) {
   {
     const yGF = 6.0;
 
-    // Security / Concierge Podium Desk beside Pasar Eatai & MRT stairs
+    // Security / Concierge Podium Desk relocated East of NW MRT Pintu B Link Corridor (x>-169.8, beside YGF Malatang per #501!)
     const deskBase = new THREE.BoxGeometry(0.75, 1.02, 1.45);
     const deskTop = new THREE.BoxGeometry(0.84, 0.07, 1.54);
-    addMesh(group, deskBase, darkCharcoalMat, -178.4, yGF + 0.51, -14.2);
-    addMesh(group, deskTop, oakMat, -178.4, yGF + 1.05, -14.2);
-    addMesh(group, new THREE.CylinderGeometry(0.11, 0.11, 0.58, 10), new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.3 }), -178.4, yGF + 0.29, -15.15);
+    addMesh(group, deskBase, darkCharcoalMat, -166.5, yGF + 0.51, -18.2);
+    addMesh(group, deskTop, oakMat, -166.5, yGF + 1.05, -18.2);
+    addMesh(group, new THREE.CylinderGeometry(0.11, 0.11, 0.58, 10), new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.3 }), -165.4, yGF + 0.29, -18.2);
   }
 
   // =========================================================================
@@ -195,7 +195,8 @@ export function build(ctx) {
       }
     }
 
-    // 4F. WILFORD (G610-G613, x=-153.8, z=20.2) — Yellow/Black Striped Ramp & Mini Electric Supercars (verified 02:04:15)
+    // 4F. WILFORD — Yellow/Black Striped Ramp & Mini Electric Supercars relocated cleanly to GF 1UE North bay
+    //     (-154.0, -17.9) clear of POV-05 South stairwell/Tai Er perimeter recess per #509!
     {
       const rampTex = makeCanvasTex(THREE, 256, 128, (c, w, h) => {
         c.fillStyle = '#facc15';
@@ -211,20 +212,20 @@ export function build(ctx) {
           c.fill();
         }
       });
-      addMesh(group, new THREE.BoxGeometry(4.6, 0.24, 1.8), new THREE.MeshStandardMaterial({ map: rampTex, roughness: 0.4 }), -153.8, yGF + 0.12, 17.9);
+      addMesh(group, new THREE.BoxGeometry(4.6, 0.24, 1.8), new THREE.MeshStandardMaterial({ map: rampTex, roughness: 0.4 }), -154.0, yGF + 0.12, -17.9);
       const carBodyGeo = new THREE.BoxGeometry(1.25, 0.38, 0.68);
       const carCabGeo = new THREE.BoxGeometry(0.65, 0.24, 0.56);
       const carRedMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.22, metalness: 0.55 });
       const carBlueMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.22, metalness: 0.55 });
-      addMesh(group, carBodyGeo, carRedMat, -155.0, yGF + 0.44, 17.9, 0, 0.22);
-      addMesh(group, carCabGeo, darkCharcoalMat, -155.0, yGF + 0.72, 17.9, 0, 0.22);
-      addMesh(group, carBodyGeo, carBlueMat, -152.5, yGF + 0.44, 17.9, 0, -0.25);
-      addMesh(group, carCabGeo, darkCharcoalMat, -152.5, yGF + 0.72, 17.9, 0, -0.25);
+      addMesh(group, carBodyGeo, carRedMat, -155.2, yGF + 0.44, -17.9, 0, 0.22);
+      addMesh(group, carCabGeo, darkCharcoalMat, -155.2, yGF + 0.72, -17.9, 0, 0.22);
+      addMesh(group, carBodyGeo, carBlueMat, -152.7, yGF + 0.44, -17.9, 0, -0.25);
+      addMesh(group, carCabGeo, darkCharcoalMat, -152.7, yGF + 0.72, -17.9, 0, -0.25);
     }
 
-    // 4G. BUSKING POINT (shifted cleanly clear of POV-05 Giant Chess Courtyard; removed neon-pink SPORTS DIRECT video wall stealing camera-left of POV-05!)
+    // 4G. BUSKING POINT (shifted East to (-135.5, 16.6) strictly East of POV-05 Tai Er x=-138 & South of Giant Chess z=15.2 per #509!)
     {
-      const bpX = -140.5, bpZ = 16.8;
+      const bpX = -135.5, bpZ = 16.6;
       const purpleSignMat = new THREE.MeshBasicMaterial({
         map: makeCanvasTex(THREE, 256, 256, (c, w, h) => {
           c.fillStyle = '#6d28d9';
@@ -307,10 +308,10 @@ export function build(ctx) {
   {
     const y2F = 18.0;
 
-    // 6A. NEXTGEN (S603-S610, x=-152.7, z=-20.2) — Glowing Pastel Mini-Carousel + "Happy Memories" Pillar (verified 00:31:52–00:32:02)
+    // 6A. NEXTGEN — Glowing Pastel Mini-Carousel + "Happy Memories" Pillar relocated to South face of 4-sided NextGen volume (clear of POV-09 North PJPAC Promenade z∈[-19.5,-12.6] per #499!)
     {
       const carousel = new THREE.Group();
-      carousel.position.set(-152.5, y2F, -17.6);
+      carousel.position.set(-160.0, y2F, -4.2);
       const baseMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.3 });
       const poleMat = new THREE.MeshStandardMaterial({ color: '#ec4899', roughness: 0.28 });
       const roofRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.32 });
@@ -358,7 +359,7 @@ export function build(ctx) {
         c.fillStyle = '#52525b';
         c.fillText('IN THE MAKING', w * 0.5, 458);
       });
-      addMesh(group, new THREE.BoxGeometry(0.72, 4.4, 0.72), new THREE.MeshStandardMaterial({ map: pillarTex, roughness: 0.4 }), -156.8, y2F + 2.2, -17.6);
+      addMesh(group, new THREE.BoxGeometry(0.72, 4.4, 0.72), new THREE.MeshStandardMaterial({ map: pillarTex, roughness: 0.4 }), -164.5, y2F + 2.2, -4.8);
     }
 
     // 6B. DECEMBER WAY KIDSPARK (2F 1UE, x=-135.4, z=-8.6) — Rainbow Arch & 4 Mini Electric Ride-On Cars framing canonical k-december-kidspark!

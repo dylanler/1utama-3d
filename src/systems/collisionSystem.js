@@ -1125,21 +1125,21 @@ function buildCollisionRegistry() {
   // ==========================================================================
   // 5. CONCOURSE FURNITURE: 46 PALM PLANTER-BENCHES, TOTEMS, LECTERNS, VIGNETTES
   // ==========================================================================
-  // 5A. All 46 Round Palm Planter-Benches (mallArchitecture.js:10999-11012, exact r = 1.68m!)
+  // 5A. All 44 Round Palm Planter-Benches (synced 1:1 to mallArchitecture.js:12189-12202, exact r = 1.68m!)
   const palmBenches = [
     // LG (9)
-    [0, -162.5, 9.5], [0, -152.0, 3.5], [0, -114, -7.5], [0, -45, 15.8], [0, -20, -4.8],
+    [0, -162.5, 9.5], [0, -152.0, 3.5], [0, -114, -7.5], [0, -45, 15.8], [0, -4.2, 5.8],
     [0, 64, -3.0], [0, 112, -5.0], [0, 123.5, -14.2], [0, 120.5, 15.8],
-    // G (10)
-    [1, -161.5, 11.8], [1, -168.5, 8.5], [1, -152.5, -5.8], [1, -74, -15.5], [1, -64, 13.8],
+    // G (9 — synced: (-168.5,8.5)->(-157.5,-12.5) clear of POV-04; (-74,-15.5) removed!)
+    [1, -161.5, 11.8], [1, -157.5, -12.5], [1, -152.5, -5.8], [1, -64, 13.8],
     [1, -14.4, 5.6], [1, 74, -13.0], [1, 96, 12.5], [1, 114, -10.5], [1, 119.5, 16.5],
     // 1F (6)
     [2, -153.5, 5.5], [2, -74, -15.5], [2, -74, 15.5], [2, 86, 13.5], [2, 114, 10.5], [2, 125.5, 16.5],
-    // 2F (8)
-    [3, -153.5, -5.5], [3, -74, -15.5], [3, -74, 15.5], [3, -14.4, -5.6], [3, 74, 14.5],
+    // 2F (7 — synced: (-14.4,-5.6) removed!)
+    [3, -153.5, -5.5], [3, -74, -15.5], [3, -74, 15.5], [3, 74, 14.5],
     [3, 85, -10.5], [3, 114, 10.5], [3, 142, 16.2],
-    // 3F (8)
-    [4, -157.5, 9.8], [4, -152, -10.5], [4, -74, -15.5], [4, -74, 15.5], [4, 58.5, -14.5],
+    // 3F (8 — synced: (-157.5,9.8)->(-136.5,12.2)!)
+    [4, -136.5, 12.2], [4, -152, -10.5], [4, -74, -15.5], [4, -74, 15.5], [4, 58.5, -14.5],
     [4, 84, 10.5], [4, 125.5, 16.5], [4, 142, 16.2],
     // 4F (5)
     [5, 64, -1.5], [5, 76, 10.5], [5, 102, 0], [5, 130, 16.8], [5, 129, -18.8]
@@ -1215,9 +1215,9 @@ function buildCollisionRegistry() {
   addBox(4, -13.5, -7.8, 1.2, 0.36, 'furniture', '3f-celeb-fit-promo');
   addBox(4, -7.5, -8.2, 2.7, 0.85, 'furniture', '3f-celeb-fit-bench-n');
   addBox(4, -11.5, 8.2, 2.7, 0.85, 'furniture', '3f-celeb-fit-bench-s');
-  // 3F TGV & 4F GSC Cinema Foyer E-Ticketing Kiosks & Velvet Stanchion Lines
-  addBox(4, -108.5, -20.2, 3.7, 0.56, 'furniture', '3f-tgv-ekiosks');
-  addBox(4, -97.4, -19.6, 7.5, 0.32, 'furniture', '3f-tgv-stanchions');
+  // 3F TGV & 4F GSC Cinema Foyer E-Ticketing Kiosks & Velvet Stanchion Lines (synced 1:1 to mallArchitecture.js:12260, #504)
+  addBox(4, -90.5, -20.2, 3.7, 0.56, 'furniture', '3f-tgv-ekiosks');
+  addBox(4, -79.4, -19.6, 7.5, 0.32, 'furniture', '3f-tgv-stanchions');
   addBox(5, 49.5, -20.4, 3.7, 0.56, 'furniture', '4f-gsc-ekiosks');
   addBox(5, 60.6, -19.8, 7.5, 0.32, 'furniture', '4f-gsc-stanchions');
   // Luxury Furniture Showroom Vignettes (3F XZQT, 4F Cellini, 4F Stanzo)
@@ -1237,14 +1237,25 @@ function buildCollisionRegistry() {
   addCyl(0, -160.5, -6.2, 0.92, 'attractions', 'lg-estreet-table-1');
   addCyl(0, -156.5, -6.2, 0.92, 'attractions', 'lg-estreet-table-2');
 
-  // 6B. Ground Floor (Floor 1): Centre Court Pavilion Stage, Giant Chess, Rainforest Waterfall Cliff & Treetop Hut, 1UE Props
+  // 6B. Ground Floor (Floor 1): Centre Court Pavilion Stage, Old Wing Sephora Island, LUXE G Valet Returns, Giant Chess, Rainforest Waterfall Cliff & Treetop Hut, 1UE Props
   addCyl(1, -74.0, 0.0, 9.55, 'attractions', 'gf-centre-court-pavilion');
+  // Compact 4-sided Old Wing GF Sephora Architectural Retail Island (POV-14, #496/#498 — wide 7.6m South Sephora aisle, open Centre Court North & open E/W ends!)
+  addAABB(1, -100.0, -90.0, 12.2, 13.8, 'attractions', 'gf-sephora-island');
+  // Recessed GF LUXE G Valet side-return walls (COACH West & MICHAEL KORS East, #496 — eliminates G npc#54 brush & keeps wide 9.6m South concourse open!)
+  addAABB(1, 72.9, 74.6, 15.6, 22.6, 'walls', 'gf-luxe-valet-coach-return');
+  addAABB(1, 84.4, 86.1, 15.6, 22.6, 'walls', 'gf-luxe-valet-mk-return');
   addAABB(1, -142.4, -135.6, 7.55, 15.10, 'attractions', 'gf-giant-chess-enclosure');
   addOBB(1, 46.5, 8.2, 10.8, 2.6, 0.78, 'attractions', 'gf-rainforest-waterfall-cliff');
   addOBB(1, 20.6, -10.8, 2.8, 1.15, 0.65, 'attractions', 'gf-treetop-checkin');
   addCyl(1, 27.8, -1.68, 0.32, 'attractions', 'gf-koi-feeder');
-  addBox(1, -153.8, 17.9, 4.7, 1.9, 'attractions', 'gf-wilford-ramp-cars');
-  addBox(1, -149.2, 13.8, 2.8, 0.72, 'attractions', 'gf-busking-point');
+  addBox(1, -154.0, -17.9, 4.7, 1.9, 'attractions', 'gf-wilford-ramp-cars');
+  addBox(1, -135.5, 16.6, 2.5, 0.85, 'attractions', 'gf-busking-point');
+  // GF 1UE Mixue square column + flush Snow King alcove (POV-04, #513 — walkable 360° around!)
+  addAABB(1, -169.22, -168.38, 15.42, 17.42, 'attractions', 'gf-mixue-snowking-col');
+  // GF 1UE PASAR EATAI hoarding flush along FlowRider South edge (POV-04, #497 — keeps POV-06 (-169.4, 6.6) 0.60m clear!)
+  addAABB(1, -180.5, -170.0, 6.20, 6.65, 'walls', 'gf-pasar-eatai-hoarding');
+  // GF 1UE MRT Pintu B Link Bridge solid South glass partition (POV-03, #515/#516 — keeps East portal & 1.77m SW T-junction doorway 100% open!)
+  addAABB(1, -180.33, -170.20, -13.84, -13.56, 'walls', 'gf-mrt-bridge-south-wall');
   addBox(1, -141.5, -17.8, 0.68, 0.54, 'attractions', 'gf-miltoast-podium');
   addBox(1, -143.2, -18.0, 1.48, 0.56, 'attractions', 'gf-miltoast-planter-w');
   addBox(1, -135.2, -18.0, 1.48, 0.56, 'attractions', 'gf-miltoast-planter-e');
@@ -1253,9 +1264,9 @@ function buildCollisionRegistry() {
   addEllipse(2, -174.5, 0.0, 5.14, 11.30, 'attractions', '1f-rollerwa-rink');
   addAABB(2, -169.3, -167.0, -8.0, -4.4, 'attractions', '1f-rollerwa-rental');
   addAABB(2, -167.45, -166.55, 3.8, 6.6, 'attractions', '1f-rollerwa-bench');
-  // RollerWa vestibule solid return walls (iconicAttractions.js:4120-4525; East entrance facing POV-07 stays OPEN!)
+  // RollerWa vestibule solid return walls (iconicAttractions.js; East entrance facing POV-07 stays OPEN; North +X corner recessed 0.8m for TR-04 RollerWa->GameOn sightline!)
   addAABB(2, -169.35, -168.95, -5.55, 5.55, 'attractions', '1f-rollerwa-vest-back');
-  addAABB(2, -169.30, -164.65, -5.70, -5.30, 'attractions', '1f-rollerwa-vest-n');
+  addAABB(2, -169.30, -165.45, -5.70, -5.30, 'attractions', '1f-rollerwa-vest-n');
   addAABB(2, -169.30, -164.65, 5.00, 5.70, 'attractions', '1f-rollerwa-vest-s');
   // Game On Sports Hub portal solid enclosure walls (iconicAttractions.js:4718-4768; central golden rainbow arch stays OPEN!)
   // (Round-30: protruding flankWallL/R flaps removed by @attractions-fixer -> flush side-return walls only!)
@@ -1264,19 +1275,19 @@ function buildCollisionRegistry() {
   addAABB(2, -176.10, -172.35, -17.50, -17.15, 'attractions', '1f-gameon-seal-l');
   addAABB(2, -168.85, -165.10, -17.35, -17.00, 'attractions', '1f-gameon-seal-r');
 
-  // 6D. 2F (Floor 3): WindLab Skydiving Cylinder, PJPAC Box Office & Foyer Perimeter, Starship Galactica Perimeter, Banquette, Saranghae Finger-Heart
-  addCyl(3, -170.5, -12.8, 3.12, 'attractions', '2f-windlab-cylinder');
-  addBox(3, -164.5, -10.2, 0.90, 0.56, 'attractions', '2f-windlab-stand');
-  addBox(3, -169.5, -7.8, 2.55, 0.78, 'attractions', '2f-windlab-bench');
-  addAABB(3, -179.0, -177.8, -6.05, -2.95, 'attractions', '2f-pjpac-boxoffice');
+  // 6D. 2F (Floor 3): 1UE NextGen 4-Sided Tenant Bay, Relocated WindLab Skydiving Cylinder, PJPAC Box Office & Foyer Perimeter, Starship Galactica Perimeter, Banquette, Saranghae Finger-Heart
+  // 2F 1UE NextGen 4-sided tenant bay (#496/#497 — leaves 6.9m North PJPAC promenade z∈[-19.5,-12.6], 25.5m South concourse & open E/W aisles!)
+  addAABB(3, -180.0, -155.0, -12.6, -6.5, 'attractions', '2f-nextgen-bay');
+  // Relocated S601 WINDLAB cylinder, console & curved bench (#499/#518 — cleanly South of North Promenade & NextGen bay!)
+  addCyl(3, -166.5, 10.8, 3.12, 'attractions', '2f-windlab-cylinder');
+  addBox(3, -162.85, 10.8, 1.40, 0.50, 'attractions', '2f-windlab-stand');
+  addBox(3, -166.5, 6.7, 3.40, 0.88, 'attractions', '2f-windlab-bench');
+  // Tucked PJPAC Box Office & West foyer wall (#518 — stale 2f-pjpac-bench-1..4 purged!)
+  addAABB(3, -180.0, -178.8, 0.72, 3.68, 'attractions', '2f-pjpac-boxoffice');
   addAABB(3, -182.2, -179.0, -9.20, -0.40, 'attractions', '2f-pjpac-foyer-wall');
-  addOBB(3, -173.2, 2.4, 2.2, 0.76, 0.25, 'attractions', '2f-pjpac-bench-1');
-  addOBB(3, -170.6, 5.2, 2.2, 0.76, -0.35, 'attractions', '2f-pjpac-bench-2');
-  addOBB(3, -175.8, 5.4, 2.2, 0.76, 0.45, 'attractions', '2f-pjpac-bench-3');
-  addOBB(3, -171.4, -1.4, 2.2, 0.76, -0.20, 'attractions', '2f-pjpac-bench-4');
-  // Starship Galactica 2F compact outer enclosure perimeter (iconicAttractions.js:2316-2638, 11.16m x 5.42m bay, rotY=0.24; South entrance open, POV-29 clear!)
+  // Starship Galactica 2F shifted into column-free Highstreet bay (#518: sgCx=92.4, sgCz=1.4, rotY=0.08, 11.16m x 5.46m; South entrance open, POV-29 (93.0,7.7) clear!)
   {
-    const sgCx = 85.5, sgCz = -0.8, sgRot = 0.24;
+    const sgCx = 92.4, sgCz = 1.4, sgRot = 0.08;
     const sgCos = Math.cos(sgRot), sgSin = Math.sin(sgRot);
     const addSgWall = (lx, lz, w, d, tag) => {
       const wx = sgCx + lx * sgCos + lz * sgSin;
@@ -1295,8 +1306,10 @@ function buildCollisionRegistry() {
     }
   }
 
-  // 6E. 3F (Floor 4): Hologate VR Arena Pod, SKYWALKER Feature Wall
+  // 6E. 3F (Floor 4): PJPAC Stage 1 Theatre 4-Sided Volume, Hologate VR Arena Pod, SKYWALKER Feature Wall
   // (Per #165, 3F-LEDGE Art Gallery partitions/pedestals sit strictly inside behind 3F North storefront z = -22.4!)
+  // 3F 1UE PJPAC Stage 1 Theatre 4-sided volume (#496/#497 — leaves 6.45m North purple gallery z∈[-19.45,-13.0], 22m South concourse & open E/W links; 3F-02 at (-159,-2.5) stays clear!)
+  addAABB(4, -180.0, -155.0, -13.0, -3.0, 'attractions', '3f-pjpac-theatre');
   addAABB(4, -173.2, -165.8, -6.2, 1.2, 'attractions', '3f-hologate-vr-arena');
   addBox(4, -164.1, -4.3, 1.45, 3.35, 'attractions', '3f-hologate-checkin');
   addBox(4, -164.1, -0.1, 0.65, 1.35, 'attractions', '3f-hologate-tv');

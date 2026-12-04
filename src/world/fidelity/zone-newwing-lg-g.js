@@ -11,6 +11,64 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = t
   return createFidelityCanvasTexture(THREE, key || `nwlg_${w}x${h}_${++_nwlgTexIdx}`, w, h, drawFn, { repeatX, repeatY, srgb });
 }
 
+function pruneArchBoxes(THREE, root, boxes) {
+  if (!root || typeof root.traverse !== 'function') return;
+  root.updateMatrixWorld(true);
+  const v0 = new THREE.Vector3();
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const meshBox = new THREE.Box3();
+  const inBox = (v, b) =>
+    v.x >= b.minX && v.x <= b.maxX &&
+    v.y >= b.minY && v.y <= b.maxY &&
+    v.z >= b.minZ && v.z <= b.maxZ;
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh || obj.isReflector || !obj.geometry) return;
+    const g = obj.geometry;
+    const pos = g.attributes && g.attributes.position;
+    if (!pos) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    meshBox.copy(g.boundingBox).applyMatrix4(obj.matrixWorld);
+    const active = boxes.filter(
+      (b) =>
+        meshBox.max.x >= b.minX && meshBox.min.x <= b.maxX &&
+        meshBox.max.y >= b.minY && meshBox.min.y <= b.maxY &&
+        meshBox.max.z >= b.minZ && meshBox.min.z <= b.maxZ
+    );
+    if (active.length === 0) return;
+    const idx = g.index;
+    const triTotal = Math.floor((idx ? idx.count : pos.count) / 3);
+    let modified = false;
+    for (let t = 0; t < triTotal; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      v0.fromBufferAttribute(pos, i0).applyMatrix4(obj.matrixWorld);
+      v1.fromBufferAttribute(pos, i1).applyMatrix4(obj.matrixWorld);
+      v2.fromBufferAttribute(pos, i2).applyMatrix4(obj.matrixWorld);
+      for (let bi = 0; bi < active.length; bi++) {
+        const b = active[bi];
+        if (inBox(v0, b) && inBox(v1, b) && inBox(v2, b)) {
+          if (idx) {
+            idx.setX(t * 3 + 1, i0);
+            idx.setX(t * 3 + 2, i0);
+          } else {
+            const x0 = pos.getX(i0), y0 = pos.getY(i0), z0 = pos.getZ(i0);
+            pos.setXYZ(i1, x0, y0, z0);
+            pos.setXYZ(i2, x0, y0, z0);
+          }
+          modified = true;
+          break;
+        }
+      }
+    }
+    if (modified) {
+      if (idx) idx.needsUpdate = true;
+      else pos.needsUpdate = true;
+    }
+  });
+}
+
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const animatedObjects = [];
@@ -435,20 +493,33 @@ export function build(ctx) {
     roughness: 0.30,
     metalness: 0.30
   });
-  const signRodGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.92, 8);
-  // Placed at z=12.0 (facing -Z on face 5, mirrored +Z on face 4) + North LUXE G at (96,-15.2)
-  for (const [sx, sz] of [[79.5, 12.0], [96.0, -15.2]]) {
+  const signRodGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.08, 8);
+  // Valet hall LUXE G sign positioned cleanly at z=16.70, y=gfY+4.04 (3.73m headroom, 100% framed in POV-26
+  // & cleanly ahead of Island 2/3 centered 3-lamp pin-spot clusters -> ZERO clip!) + North LUXE G at (96,-15.2)
+  for (const [sx, sz, sy, sw, sh] of [
+    [79.5, 16.70, gfY + 4.04, 2.55, 0.62],
+    [96.0, -15.2, gfY + 4.36, 3.35, 0.80]
+  ]) {
     const board = new THREE.Mesh(
-      new THREE.BoxGeometry(3.35, 0.80, 0.08),
+      new THREE.BoxGeometry(sw, sh, 0.08),
       [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, luxeSignBackMat, luxeSignMat]
     );
-    board.position.set(sx, gfY + 4.36, sz);
+    board.position.set(sx, sy, sz);
     addStatic(board);
-    for (const dx of [-1.30, 1.30]) {
+    for (const dx of [-sw * 0.38, sw * 0.38]) {
       const rod = new THREE.Mesh(signRodGeo, matteBlackMat);
-      rod.position.set(sx + dx, gfY + 5.06, sz);
+      rod.position.set(sx + dx, sy + sh * 0.5 + 0.52, sz);
       addStatic(rod);
     }
+  }
+
+  // Surgically prune legacy mallArchitecture valet-lobby vestibule (z=22.7..25.35, eliminates dark floating car silhouette
+  // above our 3D white SUV!) AND G309 Coach stray hot-pink neon X scissors (x=62.85, z=24.95)!
+  if (ctx.architecture && ctx.architecture.root) {
+    pruneArchBoxes(THREE, ctx.architecture.root, [
+      { minX: 73.3, maxX: 85.9, minY: gfY - 0.1, maxY: gfY + 5.15, minZ: 22.65, maxZ: 25.35 },
+      { minX: 62.2, maxX: 63.5, minY: gfY + 1.85, maxY: gfY + 2.85, minZ: 24.50, maxZ: 25.40 }
+    ]);
   }
 
   // ==========================================================================
@@ -545,65 +616,66 @@ export function build(ctx) {
     });
 
     // 1. 3 Sculpted Matte-White Floating Plaster Ceiling Islands w/ Warm Amber Perimeter Cove Halos,
-    //    Recessed 3-Lamp Pin-Spot Clusters & Symmetric Discrete Metallic Linear AC Diffuser Grilles!
-    const islandGeo = new THREE.BoxGeometry(5.30, 0.22, 3.05);
-    const coveRimXGeo = new THREE.BoxGeometry(5.42, 0.048, 0.065);
-    const coveRimZGeo = new THREE.BoxGeometry(0.065, 0.048, 3.18);
-    const coveHaloGeo = new THREE.PlaneGeometry(7.0, 4.5);
-    const clusterHousingGeo = new THREE.BoxGeometry(0.42, 0.024, 0.12);
-    const pinLensGeo = new THREE.CircleGeometry(0.036, 8);
-    const acGrilleGeo = new THREE.PlaneGeometry(0.24, 1.38);
+    //    Exact Real-Photo Centered 3-Lamp Pin-Spot Clusters (ZERO corner-clip behind LUXE G sign!) & Linear AC Grilles!
+    const islandGeo = new THREE.BoxGeometry(4.65, 0.22, 2.35);
+    const coveRimXGeo = new THREE.BoxGeometry(4.78, 0.048, 0.065);
+    const coveRimZGeo = new THREE.BoxGeometry(0.065, 0.048, 2.48);
+    const coveHaloGeo = new THREE.PlaneGeometry(6.2, 3.6);
+    const clusterHousingGeo = new THREE.BoxGeometry(0.46, 0.026, 0.14);
+    const pinLensGeo = new THREE.CircleGeometry(0.040, 8);
+    const acGrilleGeo = new THREE.PlaneGeometry(0.24, 1.28);
+
+    // Cohesive matte-white Valet hall ceiling plenum cleanly spanning overhead above z=12.2..22.8 (headroom 5.40m!)
+    const valetPlenumCeil = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.08, 10.6), matteWhiteMat);
+    valetPlenumCeil.position.set(79.5, gfY + 5.41, 17.5);
+    addStatic(valetPlenumCeil);
 
     // Continuous stepped white luxury side soffits (pure overhead y=gfY+5.34m -> ZERO floor obstruction!)
-    for (const sx of [75.40, 83.60]) {
-      const sideSoffit = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.14, 12.6), matteWhiteMat);
-      sideSoffit.position.set(sx, gfY + 5.34, 16.3);
+    for (const sx of [75.35, 83.65]) {
+      const sideSoffit = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.14, 10.4), matteWhiteMat);
+      sideSoffit.position.set(sx, gfY + 5.34, 17.5);
       addStatic(sideSoffit);
       // Warm amber recessed uplight cove lip tucked along inner stepped edge facing hall centerline
-      const sideCove = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.040, 12.2), warmAmberCoveMat);
-      sideCove.position.set(sx + (sx < 79.5 ? 1.02 : -1.02), gfY + 5.31, 16.3);
+      const sideCove = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.040, 10.1), warmAmberCoveMat);
+      sideCove.position.set(sx + (sx < 79.5 ? 1.04 : -1.04), gfY + 5.31, 17.5);
       addStatic(sideCove);
-      // 4 Symmetric discrete rectangular metallic linear AC slot diffuser grilles recessed into each white side soffit
-      for (const gz of [11.6, 14.7, 17.8, 20.9]) {
+      // 3 Symmetric discrete rectangular metallic linear AC slot diffuser grilles recessed into each white side soffit
+      for (const gz of [15.4, 18.4, 21.2]) {
         const grille = new THREE.Mesh(acGrilleGeo, acGrilleMat);
         grille.rotation.x = Math.PI / 2;
-        grille.position.set(sx + (sx < 79.5 ? 0.52 : -0.52), gfY + 5.262, gz);
+        grille.position.set(sx + (sx < 79.5 ? 0.50 : -0.50), gfY + 5.262, gz);
         addStatic(grille);
       }
     }
 
-    for (const iz of [11.4, 15.5, 19.6]) {
+    for (const iz of [16.4, 19.2, 21.6]) {
       const island = new THREE.Mesh(islandGeo, matteWhiteMat);
       island.position.set(79.5, gfY + 5.18, iz);
       addStatic(island);
       // Soft warm amber perimeter halo cast onto upper ceiling plenum around every floating island
       const halo = new THREE.Mesh(coveHaloGeo, coveHaloMat);
       halo.rotation.x = Math.PI / 2;
-      halo.position.set(79.5, gfY + 5.365, iz);
+      halo.position.set(79.5, gfY + 5.362, iz);
       addStatic(halo);
-      for (const dz of [-1.54, 1.54]) {
+      for (const dz of [-1.19, 1.19]) {
         const cX = new THREE.Mesh(coveRimXGeo, warmAmberCoveMat);
         cX.position.set(79.5, gfY + 5.305, iz + dz);
         addStatic(cX);
       }
-      for (const dx of [-2.68, 2.68]) {
+      for (const dx of [-2.35, 2.35]) {
         const cZ = new THREE.Mesh(coveRimZGeo, warmAmberCoveMat);
         cZ.position.set(79.5 + dx, gfY + 5.305, iz);
         addStatic(cZ);
       }
-      // 4 Recessed matte-black 3-lamp pin-spot clusters on underside of each floating white island
-      for (const px of [-1.78, 1.78]) {
-        for (const pz of [-0.95, 0.95]) {
-          const housing = new THREE.Mesh(clusterHousingGeo, matteBlackMat);
-          housing.position.set(79.5 + px, gfY + 5.065, iz + pz);
-          addStatic(housing);
-          for (const lx of [-0.13, 0, 0.13]) {
-            const lens = new THREE.Mesh(pinLensGeo, pinSpotMat);
-            lens.rotation.x = Math.PI / 2;
-            lens.position.set(79.5 + px + lx, gfY + 5.052, iz + pz);
-            addStatic(lens);
-          }
-        }
+      // Single centered matte-black 3-lamp pin-spot cluster on underside of each floating white island (matches real photo 1:1!)
+      const housing = new THREE.Mesh(clusterHousingGeo, matteBlackMat);
+      housing.position.set(79.5, gfY + 5.065, iz);
+      addStatic(housing);
+      for (const lx of [-0.14, 0, 0.14]) {
+        const lens = new THREE.Mesh(pinLensGeo, pinSpotMat);
+        lens.rotation.x = Math.PI / 2;
+        lens.position.set(79.5 + lx, gfY + 5.051, iz);
+        addStatic(lens);
       }
     }
 
@@ -868,9 +940,10 @@ export function build(ctx) {
       c.shadowBlur = 6;
       c.shadowOffsetY = 2.5;
       c.fillStyle = '#edf6ff';
-      c.fillText('M I C H A E L   K O R S', w * 0.50, h * 0.50, w * 0.84);
+      // Positioned cleanly across visible Valet hall sweep z=17.4..22.2 (u=0.60 on -X face -> 100% uncropped!)
+      c.fillText('M I C H A E L   K O R S', w * 0.60, h * 0.50, w * 0.72);
       c.shadowBlur = 0;
-    }, { key: 'luxeg_mk_fascia_r30' });
+    }, { key: 'luxeg_mk_fascia_r31' });
     const mkFasciaMat = new THREE.MeshStandardMaterial({
       map: mkFasciaTex,
       emissive: '#dbeeff',
@@ -981,8 +1054,9 @@ export function build(ctx) {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '700 44px Georgia, "Times New Roman", serif';
-      c.fillText('C O A C H', w * 0.50, h * 0.52, w * 0.72);
-    }, { key: 'luxeg_coach_fascia_r30' });
+      // Positioned cleanly across visible Valet hall sweep z=17.4..22.2 (u=0.40 on +X face -> 100% uncropped!)
+      c.fillText('C O A C H', w * 0.40, h * 0.52, w * 0.64);
+    }, { key: 'luxeg_coach_fascia_r31' });
     const coachFasciaMat = new THREE.MeshStandardMaterial({
       map: coachFasciaTex,
       emissive: '#ffffff',
@@ -1284,12 +1358,15 @@ export function build(ctx) {
       addStatic(card);
     }
 
-    // 2 Grounded Sculpted Curved Multi-Part 3D Luxury Sedans / SUVs (ExtrudeGeometry curved profiles + dark glass + alloy wheels + soft AO!)
-    const carPaintPearl = new THREE.MeshStandardMaterial({ color: '#dde3ea', roughness: 0.20, metalness: 0.62 });
-    const carPaintObsidian = new THREE.MeshStandardMaterial({ color: '#1b222e', roughness: 0.16, metalness: 0.72 });
-    const carGlassMat = new THREE.MeshStandardMaterial({ color: '#0c121c', roughness: 0.06, metalness: 0.75 });
-    const carHeadlightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.38, 1.32, 1.12), toneMapped: false });
-    const carTaillightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.32, 0.18, 0.14), toneMapped: false });
+    // 2 Grounded Sculpted Curved Multi-Part 3D Luxury Sedans / SUVs w/ Proud Dark Tinted Glass, A/B/C Pillars,
+    // Specular Window Reflections, Mirrors, Roof Rails & Bright LED Headlights!
+    const carPaintPearl = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.16, metalness: 0.58 });
+    const carPaintObsidian = new THREE.MeshStandardMaterial({ color: '#1a2230', roughness: 0.14, metalness: 0.74 });
+    const carGlassMat = new THREE.MeshStandardMaterial({ color: '#0c1829', roughness: 0.05, metalness: 0.86 });
+    const carGlassGlintMat = new THREE.MeshBasicMaterial({ color: '#7ea4c4', transparent: true, opacity: 0.36 });
+    const carPillarMat = new THREE.MeshStandardMaterial({ color: '#111419', roughness: 0.28, metalness: 0.45 });
+    const carHeadlightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.48, 1.42, 1.24), toneMapped: false });
+    const carTaillightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.38, 0.20, 0.16), toneMapped: false });
     const carAoTex = makeCanvasTex(THREE, 128, 64, (c, w, h) => {
       c.clearRect(0, 0, w, h);
       const rg = c.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, w * 0.48);
@@ -1345,38 +1422,74 @@ export function build(ctx) {
       const bodyMesh = new THREE.Mesh(bodyGeo, paintMat);
       vg.add(bodyMesh);
 
-      // Sleek curved dark-tinted greenhouse side window band + raked windshield/rear glass
+      // Sleek curved dark-tinted greenhouse side window band (depth=1.53 -> cleanly proud of 1.48m beveled painted body!)
       const winShape = new THREE.Shape();
       if (isSuv) {
         winShape.moveTo(-1.38, 0.86);
-        winShape.lineTo(0.80, 0.88);
-        winShape.lineTo(0.42, 1.31);
-        winShape.quadraticCurveTo(-0.32, 1.38, -1.20, 1.29);
+        winShape.lineTo(0.82, 0.88);
+        winShape.lineTo(0.42, 1.32);
+        winShape.quadraticCurveTo(-0.32, 1.39, -1.22, 1.30);
         winShape.closePath();
       } else {
-        winShape.moveTo(-1.24, 0.82);
-        winShape.lineTo(0.76, 0.82);
+        winShape.moveTo(-1.24, 0.81);
+        winShape.lineTo(0.76, 0.81);
         winShape.lineTo(0.28, 1.19);
         winShape.quadraticCurveTo(-0.32, 1.25, -0.88, 1.14);
         winShape.closePath();
       }
-      const winGeo = new THREE.ExtrudeGeometry(winShape, { depth: 1.41, bevelEnabled: false });
-      winGeo.translate(0, 0, -0.705);
+      const winGeo = new THREE.ExtrudeGeometry(winShape, { depth: 1.53, bevelEnabled: false });
+      winGeo.translate(0, 0, -0.765);
       const winMesh = new THREE.Mesh(winGeo, carGlassMat);
       vg.add(winMesh);
 
-      // Dark matte B-pillar & lower chrome rocker trim accent
-      const rocker = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.05, 1.46), brushedChromeMat);
+      // Contrasting A/B/C roof pillars, chrome window beltline trim, subtle sky-reflection window glint, side mirrors & door handles!
+      const beltY = isSuv ? 0.86 : 0.80;
+      const topY = isSuv ? 1.34 : 1.20;
+      const pilH = topY - beltY;
+      for (const [px, tiltZ, pw] of [
+        [isSuv ? 0.62 : 0.54, 0.56, 0.07],   // A-pillar
+        [isSuv ? -0.10 : -0.14, 0.04, 0.09], // B-pillar
+        [isSuv ? -0.86 : -0.84, -0.36, 0.09] // C-pillar
+      ]) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(pw, pilH, 1.55), carPillarMat);
+        pil.position.set(px, beltY + pilH * 0.5, 0);
+        pil.rotation.z = tiltZ;
+        vg.add(pil);
+      }
+      // Subtle angled sky reflection glint across dark-tinted side glass + brushed chrome beltline & door handles
+      const glint = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.075, 1.545), carGlassGlintMat);
+      glint.position.set(-0.22, beltY + pilH * 0.58, 0);
+      const beltTrim = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.032, 1.545), brushedChromeMat);
+      beltTrim.position.set(-0.22, beltY - 0.01, 0);
+      vg.add(glint, beltTrim);
+      for (const sz of [-0.79, 0.79]) {
+        const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.14), paintMat);
+        mirror.position.set(0.68, beltY + 0.02, sz);
+        vg.add(mirror);
+        for (const hx of [0.16, -0.54]) {
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.04), brushedChromeMat);
+          handle.position.set(hx, beltY - 0.12, sz * 0.96);
+          vg.add(handle);
+        }
+      }
+      if (isSuv) {
+        for (const rz of [-0.52, 0.52]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.055, 0.045), brushedChromeMat);
+          rail.position.set(-0.34, 1.44, rz);
+          vg.add(rail);
+        }
+      }
+
+      // Lower chrome rocker trim, metallic grille & bright LED DRL headlights + ruby taillights (visible side & front!)
+      const rocker = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.055, 1.50), brushedChromeMat);
       rocker.position.set(0, 0.29, 0);
-      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.72), brushedChromeMat);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.78), brushedChromeMat);
       grille.position.set(1.78, 0.48, 0);
-      const headL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.28), carHeadlightMat);
-      headL.position.set(1.78, 0.62, -0.46);
-      const headR = headL.clone(); headR.position.z = 0.46;
-      const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.30), carTaillightMat);
-      tailL.position.set(-1.76, 0.66, -0.46);
-      const tailR = tailL.clone(); tailR.position.z = 0.46;
-      vg.add(rocker, grille, headL, headR, tailL, tailR);
+      const headBand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 1.52), carHeadlightMat);
+      headBand.position.set(1.68, 0.65, 0);
+      const tailBand = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.10, 1.52), carTaillightMat);
+      tailBand.position.set(-1.66, 0.68, 0);
+      vg.add(rocker, grille, headBand, tailBand);
 
       // 4 Deep recessed wheel arches + 3D rubber tires + 5-spoke metallic alloy rims
       const wellGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.16, 16);

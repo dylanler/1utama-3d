@@ -426,12 +426,21 @@ export function build(ctx) {
     }
 
     const ledRefl = c.createLinearGradient(0, h * 0.02, 0, h * 0.42);
-    ledRefl.addColorStop(0.0, 'rgba(255, 248, 232, 0.22)');
-    ledRefl.addColorStop(0.28, 'rgba(255, 253, 246, 0.52)');
-    ledRefl.addColorStop(0.50, 'rgba(255, 251, 242, 0.28)');
+    ledRefl.addColorStop(0.0, 'rgba(255, 248, 232, 0.24)');
+    ledRefl.addColorStop(0.28, 'rgba(255, 253, 246, 0.58)');
+    ledRefl.addColorStop(0.50, 'rgba(255, 251, 242, 0.34)');
     ledRefl.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
     c.fillStyle = ledRefl;
     c.fillRect(0, 0, w, h * 0.44);
+
+    // Subtle overhead warm corridor sheen + cool slate-blue column reflection band along void rim
+    const midRefl = c.createLinearGradient(0, h * 0.40, 0, h * 0.98);
+    midRefl.addColorStop(0.0, 'rgba(68, 74, 84, 0.12)');
+    midRefl.addColorStop(0.45, 'rgba(255, 254, 248, 0.28)');
+    midRefl.addColorStop(0.80, 'rgba(52, 96, 128, 0.16)');
+    midRefl.addColorStop(1.0, 'rgba(26, 58, 86, 0.22)');
+    c.fillStyle = midRefl;
+    c.fillRect(0, h * 0.40, w, h * 0.58);
   }, 5.5, 1.0);
 
   // 9. Narrow Pale Washed-Ash Timber Shopfront Border Texture
@@ -462,7 +471,80 @@ export function build(ctx) {
     }
   }, 7.0, 1.0);
 
-  // 10. Grounded Contact AO Shadow Texture
+  // 10. Editorial 'Spring' Illuminated Mall Promo Standee Texture (256x512)
+  const standeeTex = makeTexture(THREE, 256, 512, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.0, '#fff5f7');
+    bg.addColorStop(0.28, '#ffffff');
+    bg.addColorStop(0.76, '#fbf8f4');
+    bg.addColorStop(1.0, '#f1ebe2');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    const petals = [
+      [26, 32, 16, '#fbcfe8'], [48, 22, 12, '#f9a8d4'], [68, 34, 9, '#fce7f3'],
+      [226, 36, 15, '#fbcfe8'], [204, 24, 11, '#f9a8d4'], [184, 38, 8, '#fce7f3']
+    ];
+    for (const [px, py, pr, col] of petals) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.arc(px, py, pr, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    c.fillStyle = '#9d174d';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = 'italic 700 46px Georgia, serif';
+    c.fillText('Spring', w * 0.5, 84);
+    c.fillStyle = '#be185d';
+    c.font = '700 18px "Montserrat", Arial, sans-serif';
+    c.fillText('BEAUTY & STYLE', w * 0.5, 122);
+
+    const cards = [
+      { x: 20, y: 150, cw: 102, ch: 122, tint: '#fdf2f8', bottle: '#d97706', cap: '#92400e', lbl: 'ELIXIR' },
+      { x: 134, y: 150, cw: 102, ch: 122, tint: '#f0f9ff', bottle: '#be123c', cap: '#18181b', lbl: 'ROSE' },
+      { x: 20, y: 286, cw: 102, ch: 122, tint: '#fefce8', bottle: '#0f766e', cap: '#d4af37', lbl: 'SERUM' },
+      { x: 134, y: 286, cw: 102, ch: 122, tint: '#f5f3ff', bottle: '#1e3a5f', cap: '#cbd5e1', lbl: 'BLOOM' }
+    ];
+    for (const cd of cards) {
+      c.fillStyle = cd.tint;
+      roundRectPath(c, cd.x, cd.y, cd.cw, cd.ch, 10);
+      c.fill();
+      c.strokeStyle = 'rgba(180, 165, 150, 0.35)';
+      c.lineWidth = 1.5;
+      c.stroke();
+      const bx = cd.x + cd.cw * 0.5;
+      const by = cd.y + 62;
+      const bg2 = c.createLinearGradient(bx - 18, by - 26, bx + 18, by + 26);
+      bg2.addColorStop(0, '#ffffff');
+      bg2.addColorStop(0.28, cd.bottle);
+      bg2.addColorStop(1, '#111827');
+      c.fillStyle = bg2;
+      roundRectPath(c, bx - 18, by - 24, 36, 52, 6);
+      c.fill();
+      c.fillStyle = cd.cap;
+      roundRectPath(c, bx - 9, by - 40, 18, 16, 3);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.88)';
+      c.fillRect(bx - 12, by - 8, 24, 18);
+      c.fillStyle = '#334155';
+      c.font = '700 11px "Inter", Arial, sans-serif';
+      c.fillText(cd.lbl, bx, cd.y + 106);
+    }
+
+    const banG = c.createLinearGradient(20, 428, 236, 480);
+    banG.addColorStop(0, '#f59e0b');
+    banG.addColorStop(1, '#d97706');
+    c.fillStyle = banG;
+    roundRectPath(c, 20, 428, w - 40, 52, 12);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.font = '800 19px "Montserrat", Arial, sans-serif';
+    c.fillText('BUY 2 SAVE 20%', w * 0.5, 455);
+  });
+
+  // 11. Grounded Contact AO Shadow Texture
   const aoTex = makeTexture(THREE, 256, 256, (c, w, h) => {
     const g = c.createRadialGradient(w * 0.5, h * 0.5, w * 0.06, w * 0.5, h * 0.5, w * 0.5);
     g.addColorStop(0.0, 'rgba(8, 12, 20, 0.72)');
@@ -521,8 +603,9 @@ export function build(ctx) {
   const walnutWoodMat = new THREE.MeshStandardMaterial({ color: '#5a3a22', roughness: 0.38, metalness: 0.08 });
   const goldNecklaceMat = new THREE.MeshStandardMaterial({ color: '#dcb75e', roughness: 0.22, metalness: 0.84 });
   const taupeBagMat = new THREE.MeshStandardMaterial({ color: '#bfb4a6', roughness: 0.36, metalness: 0.08 });
-  const satinPorcelainMat = new THREE.MeshStandardMaterial({ color: '#dfd8cb', map: satinPorcelainTex, roughness: 0.22, metalness: 0.08 });
+  const satinPorcelainMat = new THREE.MeshStandardMaterial({ color: '#dfd8cb', map: satinPorcelainTex, roughness: 0.20, metalness: 0.12, envMapIntensity: 0.80 });
   const paleTimberMat = new THREE.MeshStandardMaterial({ color: '#d8d0c2', map: paleTimberTex, roughness: 0.24, metalness: 0.06 });
+  const standeeMat = new THREE.MeshStandardMaterial({ color: '#ddd9d2', map: standeeTex, emissive: '#f5ecee', emissiveMap: standeeTex, emissiveIntensity: 0.12, roughness: 0.28 });
   const aoMat = new THREE.MeshStandardMaterial({ map: aoTex, transparent: true, opacity: 0.92, depthWrite: false, roughness: 1.0, metalness: 0.0 });
 
   // ==========================================================================
@@ -865,6 +948,24 @@ export function build(ctx) {
     for (const side of [-1, 1]) {
       addM(new THREE.PlaneGeometry(lenX, 1.14), paleTimberMat, midX, y1F + 0.029, side * 8.68, -Math.PI / 2, 0, 0);
       addM(new THREE.BoxGeometry(lenX, 0.008, 0.024), revealSilverMat, midX, y1F + 0.030, side * 8.12);
+    }
+
+    // Crisp double-sided 'Spring' editorial promo standee tucked right beside the foreground fluted column (-7.5, -4.1)
+    // Strictly along column line z = -4.18 (clear of 4.2m main walkway z∈[-8.8,-4.6] & 2.3m clear of NPC lane z=-6.8!)
+    {
+      const stX = -8.48;
+      const stZ = -4.18;
+      addM(new THREE.PlaneGeometry(0.96, 0.72), aoMat, stX, y1F + 0.033, stZ, -Math.PI / 2, 0, 0, root, 4);
+      addM(new THREE.BoxGeometry(0.24, 0.052, 0.64), plinthDarkMat, stX, y1F + 0.054, stZ);
+      addM(new THREE.BoxGeometry(0.20, 0.020, 0.60), revealSilverMat, stX, y1F + 0.085, stZ);
+      const stBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.075, 1.44, 0.58),
+        [standeeMat, standeeMat, revealSilverMat, revealSilverMat, revealSilverMat, revealSilverMat]
+      );
+      stBoard.position.set(stX, y1F + 0.81, stZ);
+      stBoard.castShadow = false;
+      stBoard.receiveShadow = false;
+      root.add(stBoard);
     }
 
     // Brushed-stainless cylindrical waste bin neatly tucked right beside the (-21.2, -4.1) column

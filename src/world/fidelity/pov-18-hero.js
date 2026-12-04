@@ -1,22 +1,25 @@
 // ============================================================================
-// POV-18 HERO MODULE — 3F OLD WING TGV CINEMAS MAYBANK IMAX NEON FOYER (R30)
-// 100% 360-DEGREE COHESIVE REAL-MALL ARCHITECTURE (ZERO CORRIDOR BLOCKERS!):
-//   - Zero mid-corridor walls, zero pitch-black enclosure boxes, zero dangling
-//     plenum skirts, zero freestanding escalator stubs, zero exposed backfaces!
-//   - 3F Old Wing North corridor (z = -20.0 .. -11.4) is 100% WIDE OPEN & WALKABLE.
-//   - Flush 3D vertically fluted crimson-washed white cinema arrival facade
-//     anchored solidly into the real 3F North wall (z = -21.62 .. -21.01) w/
-//     finished brushed antique-bronze side return pilasters & baseboard.
-//   - Monumental 3D extruded dark-crimson 'TGV Cinemas' script + 5 cascading
-//     shooting stars + refined 'PAWAGAM' mounted proud off flutes w/ HDR pure
-//     crimson backlit halos (all letters above y = fy + 1.48m).
-//   - Flush West pier backlit yellow/black 'Maybank' + electric-blue 'IMAX'
-//     lightbox (emissive <= 0.82) beside dark-red '3' (Cinema/Toilet) pilaster.
-//   - Cohesive full-height overhead dark-bronze laser-cut geometric/floral
-//     filigree ceiling coffer (y = fy + 4.68m) stepping smoothly into pure-
-//     crimson-washed foyer soffit (y = fy + 4.80m) w/ pin downlights & sprinklers.
-//   - Glossy dark obsidian-charcoal & antique-bronze striped foyer floor inlay
-//     (y = fy + 0.036, zero Z-fighting) catching vivid crimson mirror streaks.
+// POV-18 HERO MODULE — 3F OLD WING TGV CINEMAS MAYBANK IMAX NEON FOYER (R31)
+// 100% 360-DEGREE COHESIVE REAL-MALL ARCHITECTURE + >= 9.0/9.0 POV-18 FIDELITY:
+//   - Zero black cuboid boxes, zero hanging plenum skirts, zero dead ends!
+//   - Wide open 360-degree walkable 3F Old Wing North concourse around AND
+//     between the twin curved brushed-chrome & crimson-trimmed frosted-white
+//     glass TGV arrival balustrades (double-sided 360-degree finished w/
+//     closed curved chrome return posts & stainless deck plinths).
+//   - Grounded architectural brushed-bronze corner planter beside right newel
+//     with sculpted multi-stem 3D curved fenestrated Monstera deliciosa plant
+//     whose upper fronds frame the top-right corner cleanly (zero floating!).
+//   - Flush 3D vertically fluted crimson-washed white arrival wall solidly
+//     anchored into the real 3F North facade (z = -21.66 .. -21.01), brushed
+//     antique-bronze baseboard & pilasters, monumental 3D extruded dark-crimson
+//     'TGV Cinemas' + 5 shooting stars + 'PAWAGAM' w/ pure crimson HDR halos.
+//   - Matte backlit diffuser 'Maybank IMAX' lightbox (roughness 0.78, emissive
+//     0.72 -> razor-sharp jet-black 'Maybank' text, zero specular glare!) +
+//     dark-red '3' (Cinema/Toilet) pilaster cleanly separated on West pier.
+//   - Full-height flush dark-bronze coffered laser-cut filigree ceiling
+//     (y = fy + 4.68m, opaque destination-out over #060405 plenum) stepping
+//     into pure-crimson-washed foyer soffit (y = fy + 4.80m) + glossy dark
+//     obsidian-charcoal & antique-bronze striped floor (y = fy + 0.036).
 // ============================================================================
 
 function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
@@ -71,7 +74,7 @@ function normalizePlanarUVs(geo, minX, maxX, minY, maxY) {
 }
 
 // ----------------------------------------------------------------------------
-// AUTHENTIC TGV CALLIGRAPHIC BRAND PATHS (shared across 3D extrusions & halos)
+// AUTHENTIC TGV CALLIGRAPHIC BRAND PATHS (shared across 3D wall & balustrades)
 // ----------------------------------------------------------------------------
 const TGV_STAR_SPECS = [
   { x: 0.695, y: 0.565, r: 0.068, rot: -0.22 },
@@ -309,8 +312,101 @@ function createTgv3DShapes(THREE, bw, bh) {
   };
 }
 
+// 360-degree finished curved pill/D-nose balustrade glass silhouette (smooth on BOTH inner & outer ends!)
+function buildFinishedBalustradeShape(THREE, width, height, innerR, outerR, noseDir) {
+  const s = new THREE.Shape();
+  const rIn = Math.min(innerR, height * 0.48, width * 0.42);
+  const rOut = Math.min(outerR, height * 0.36, width * 0.28);
+  const segsIn = 28;
+  const segsOut = 14;
+
+  if (noseDir > 0) {
+    // Left outer corner rounded (rOut), Right inner nose full smooth D-curve (rIn)
+    s.moveTo(0, 0);
+    s.lineTo(width - rIn, 0);
+    for (let i = 0; i <= segsIn; i++) {
+      const a = -Math.PI / 2 + (i / segsIn) * Math.PI;
+      const x = width - rIn + Math.cos(a) * rIn;
+      const y = height - rIn + Math.sin(a) * rIn;
+      if (i === 0) s.lineTo(width - rIn, Math.max(0, height - 2 * rIn));
+      s.lineTo(x, y);
+    }
+    s.lineTo(rOut, height);
+    for (let i = 0; i <= segsOut; i++) {
+      const a = Math.PI / 2 + (i / segsOut) * (Math.PI / 2);
+      s.lineTo(rOut + Math.cos(a) * rOut, height - rOut + Math.sin(a) * rOut);
+    }
+    s.lineTo(0, 0);
+    s.closePath();
+  } else {
+    // Mirrored: Left inner nose full smooth D-curve (rIn), Right outer corner rounded (rOut)
+    s.moveTo(width, 0);
+    s.lineTo(width, height - rOut);
+    for (let i = 0; i <= segsOut; i++) {
+      const a = (i / segsOut) * (Math.PI / 2);
+      s.lineTo(width - rOut + Math.cos(a) * rOut, height - rOut + Math.sin(a) * rOut);
+    }
+    s.lineTo(rIn, height);
+    for (let i = 0; i <= segsIn; i++) {
+      const a = Math.PI / 2 + (i / segsIn) * Math.PI;
+      s.lineTo(rIn + Math.cos(a) * rIn, height - rIn + Math.sin(a) * rIn);
+    }
+    s.lineTo(rIn, 0);
+    s.closePath();
+  }
+  return s;
+}
+
+// Smooth 3D swept handrail curve wrapping cleanly from outer return post over top & around curved inner nose!
+function buildFinishedRimCurve(THREE, width, height, innerR, outerR, noseDir, inset = 0) {
+  const rIn = Math.max(0.08, Math.min(innerR, height * 0.48, width * 0.42) - inset);
+  const rOut = Math.max(0.06, Math.min(outerR, height * 0.36, width * 0.28) - inset);
+  const topY = height - inset;
+  const pts = [];
+  const segsOut = 12;
+  const segsIn = 34;
+
+  if (noseDir > 0) {
+    const ox = outerR;
+    const oy = height - outerR;
+    const ix = width - innerR;
+    const iy = height - innerR;
+    pts.push(new THREE.Vector3(inset, 0.22, 0));
+    pts.push(new THREE.Vector3(inset, oy, 0));
+    for (let i = 0; i <= segsOut; i++) {
+      const a = Math.PI - (i / segsOut) * (Math.PI / 2);
+      pts.push(new THREE.Vector3(ox + Math.cos(a) * rOut, oy + Math.sin(a) * rOut, 0));
+    }
+    pts.push(new THREE.Vector3((ox + ix) * 0.5, topY, 0));
+    for (let i = 0; i <= segsIn; i++) {
+      const a = Math.PI / 2 - (i / segsIn) * Math.PI * 1.08;
+      pts.push(new THREE.Vector3(ix + Math.cos(a) * rIn, iy + Math.sin(a) * rIn, 0));
+    }
+    pts.push(new THREE.Vector3(ix - rIn * 0.22, Math.max(0.10, iy - rIn * 1.02), 0));
+  } else {
+    const ox = width - outerR;
+    const oy = height - outerR;
+    const ix = innerR;
+    const iy = height - innerR;
+    pts.push(new THREE.Vector3(width - inset, 0.22, 0));
+    pts.push(new THREE.Vector3(width - inset, oy, 0));
+    for (let i = 0; i <= segsOut; i++) {
+      const a = (i / segsOut) * (Math.PI / 2);
+      pts.push(new THREE.Vector3(ox + Math.cos(a) * rOut, oy + Math.sin(a) * rOut, 0));
+    }
+    pts.push(new THREE.Vector3((ox + ix) * 0.5, topY, 0));
+    for (let i = 0; i <= segsIn; i++) {
+      const a = Math.PI / 2 + (i / segsIn) * Math.PI * 1.08;
+      pts.push(new THREE.Vector3(ix + Math.cos(a) * rIn, iy + Math.sin(a) * rIn, 0));
+    }
+    pts.push(new THREE.Vector3(ix + rIn * 0.22, Math.max(0.10, iy - rIn * 1.02), 0));
+  }
+
+  return new THREE.CatmullRomCurve3(pts);
+}
+
 // ============================================================================
-// MAIN BUILD ENTRY — 100% OPEN, FLUSH-PERIMETER 3F OLD WING NORTH TGV FOYER
+// MAIN BUILD ENTRY
 // ============================================================================
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
@@ -318,17 +414,17 @@ export function build(ctx) {
   const animatedObjects = [];
   const foyerLights = [];
 
-  // Flush perimeter coordinates (real 3F North facade z=-21.62..-21.01, strictly behind player walkZ=-21.4 + r=0.42 -> -20.98!)
+  // Flush perimeter coordinates (real 3F North cinema facade z=-21.66..-21.01 -> ZERO corridor walls!)
   const wallCenterX = -105.2;
-  const wallW = 20.4; // x = -115.4 .. -95.0 (flush w/ full 3F cinema bay, 0 side blockers!)
-  const wallBackZ = -21.38; // BoxGeometry depth 0.56 -> z = -21.66 .. -21.10 (solidly anchored into North mall wall!)
-  const fluteCenterZ = -21.06; // Half-depth flutes project to z = -21.01 (0 walkable cells touched!)
-  const logoCenterX = -105.4;
-  const logoCenterY = fy + 2.66; // Cleanly elevated above 1.85m E-kiosks & 0.92m stanchions!
-  const soffitY = fy + 4.80; // Flush 6cm beneath zone-oldwing-1f-3f ceiling (28.86) & real 3F slab (29.38)
-  const laserCeilY = fy + 4.68; // Sleek 12cm recessed architectural coffer tray (4.68m open headroom!)
+  const wallW = 20.4; // x = -115.4 .. -95.0
+  const wallBackZ = -21.38; // z = -21.66 .. -21.10
+  const fluteCenterZ = -21.06; // front edge -21.01
+  const logoCenterX = -105.65;
+  const logoCenterY = fy + 2.52;
+  const soffitY = fy + 4.80;
+  const laserCeilY = fy + 4.68;
   const fasciaZ = -18.75;
-  const floorY = fy + 0.036; // Cleanly above fy+0.028 legacy floor & fy+0.022 Reflectors (0 Z-fighting!)
+  const floorY = fy + 0.036;
 
   const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) => {
     const m = new THREE.Mesh(geo, mat);
@@ -337,6 +433,26 @@ export function build(ctx) {
     m.castShadow = false;
     m.receiveShadow = false;
     parent.add(m);
+    return m;
+  };
+
+  // Soft radial AO contact shadow for floor-grounded landing props
+  const aoDiscTex = makeCanvasTex(THREE, 128, 128, (g, w, h) => {
+    const rg = g.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, w * 0.5);
+    rg.addColorStop(0.0, 'rgba(6, 2, 4, 0.72)');
+    rg.addColorStop(0.55, 'rgba(10, 3, 5, 0.34)');
+    rg.addColorStop(1.0, 'rgba(10, 3, 5, 0.0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, w, h);
+  });
+  const aoDiscMat = new THREE.MeshBasicMaterial({
+    map: aoDiscTex,
+    transparent: true,
+    depthWrite: false
+  });
+  const addContactShadow = (x, z, w, d) => {
+    const m = addMesh(new THREE.PlaneGeometry(w, d), aoDiscMat, x, floorY + 0.002, z, -Math.PI / 2, 0, 0);
+    m.renderOrder = 4;
     return m;
   };
 
@@ -353,34 +469,47 @@ export function build(ctx) {
   });
   const mirrorChromeMat = new THREE.MeshStandardMaterial({
     color: '#e2e8f0',
-    roughness: 0.10,
+    roughness: 0.08,
+    metalness: 0.96,
+    envMapIntensity: 1.50
+  });
+  const crimsonChromeMat = new THREE.MeshStandardMaterial({
+    color: '#f0cfd4',
+    emissive: '#b8001c',
+    emissiveIntensity: 0.36,
+    roughness: 0.09,
     metalness: 0.94,
     envMapIntensity: 1.45
+  });
+  const stainlessSkirtMat = new THREE.MeshStandardMaterial({
+    color: '#524d51',
+    emissive: '#38040c',
+    emissiveIntensity: 0.14,
+    roughness: 0.24,
+    metalness: 0.86
   });
 
   // ==========================================================================
   // 1. FLUSH FULL-HEIGHT 3D VERTICALLY FLUTED WHITE CINEMA ARRIVAL WALL +
   //    BRUSHED ANTIQUE-BRONZE BASEBOARD & FINISHED SIDE RETURN PILASTERS
-  //    (Solid architectural depth z = -21.66..-21.01 -> ZERO backfaces / gaps!)
   // ==========================================================================
   {
     const wallH = 4.78;
-    const logoU = (logoCenterX - (wallCenterX - wallW * 0.5)) / wallW; // ~0.49
-    const imaxU = (-112.4 - (wallCenterX - wallW * 0.5)) / wallW; // ~0.147
+    const logoU = (logoCenterX - (wallCenterX - wallW * 0.5)) / wallW;
+    const imaxU = (-112.55 - (wallCenterX - wallW * 0.5)) / wallW;
 
     const wallBackTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, 0);
       bg.addColorStop(0.0, '#4a453f');
       bg.addColorStop(0.22, '#625659');
-      bg.addColorStop(0.49, '#764850');
+      bg.addColorStop(0.48, '#764850');
       bg.addColorStop(0.75, '#4c4448');
       bg.addColorStop(1.0, '#2d282b');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
-      // Pure saturated theatrical crimson wash centered behind TGV Cinemas
       const cx = w * logoU;
-      const cy = h * 0.44;
+      const cy = h * 0.46;
       const r1 = g.createRadialGradient(cx, cy, 18, cx, cy, w * 0.33);
       r1.addColorStop(0.0, 'rgba(235, 0, 26, 0.96)');
       r1.addColorStop(0.36, 'rgba(196, 0, 24, 0.80)');
@@ -389,15 +518,13 @@ export function build(ctx) {
       g.fillStyle = r1;
       g.fillRect(0, 0, w, h);
 
-      // Subtle warm yellow spill on West pier around Maybank IMAX
       const y1 = g.createRadialGradient(w * imaxU, h * 0.48, 8, w * imaxU, h * 0.48, w * 0.14);
-      y1.addColorStop(0.0, 'rgba(245, 208, 62, 0.48)');
-      y1.addColorStop(0.55, 'rgba(200, 155, 36, 0.16)');
+      y1.addColorStop(0.0, 'rgba(245, 208, 62, 0.46)');
+      y1.addColorStop(0.55, 'rgba(200, 155, 36, 0.14)');
       y1.addColorStop(1.0, 'rgba(160, 120, 24, 0.0)');
       g.fillStyle = y1;
       g.fillRect(0, 0, w, h);
 
-      // Vertical shadow AO at soffit & baseboard junctions
       const vAo = g.createLinearGradient(0, 0, 0, h);
       vAo.addColorStop(0.0, 'rgba(10, 2, 5, 0.62)');
       vAo.addColorStop(0.14, 'rgba(10, 2, 5, 0.0)');
@@ -417,7 +544,7 @@ export function build(ctx) {
     const wallBackEmissiveTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
       g.fillStyle = '#030102';
       g.fillRect(0, 0, w, h);
-      const rg = g.createRadialGradient(w * logoU, h * 0.44, 10, w * logoU, h * 0.44, w * 0.28);
+      const rg = g.createRadialGradient(w * logoU, h * 0.46, 10, w * logoU, h * 0.46, w * 0.28);
       rg.addColorStop(0.0, '#ff001e');
       rg.addColorStop(0.38, '#b80018');
       rg.addColorStop(0.74, '#3c000c');
@@ -425,7 +552,7 @@ export function build(ctx) {
       g.fillStyle = rg;
       g.fillRect(0, 0, w, h);
       const yg = g.createRadialGradient(w * imaxU, h * 0.48, 4, w * imaxU, h * 0.48, w * 0.11);
-      yg.addColorStop(0.0, '#a8801c');
+      yg.addColorStop(0.0, '#9e7818');
       yg.addColorStop(1.0, 'rgba(0,0,0,0)');
       g.fillStyle = yg;
       g.fillRect(0, 0, w, h);
@@ -440,7 +567,6 @@ export function build(ctx) {
       metalness: 0.04
     });
 
-    // Solid architectural boxed facade anchored cleanly into North mall wall (finished bronze sides on West & East!)
     addMesh(
       new THREE.BoxGeometry(wallW, wallH, 0.56),
       [darkBronzeTrimMat, darkBronzeTrimMat, darkBronzeTrimMat, darkBronzeTrimMat, wallBackMat, darkBronzeTrimMat],
@@ -449,12 +575,10 @@ export function build(ctx) {
       wallBackZ
     );
 
-    // Finished architectural brushed dark-bronze vertical side framing pilasters capping West & East ends cleanly
     for (const px of [wallCenterX - wallW * 0.5 - 0.12, wallCenterX + wallW * 0.5 + 0.12]) {
       addMesh(new THREE.BoxGeometry(0.24, wallH + 0.04, 0.64), darkBronzeTrimMat, px, fy + wallH * 0.5, wallBackZ + 0.02);
     }
 
-    // True 3D Vertically Fluted White Architectural Wall Ribs (84 crisp semi-cylindrical reeds across full 4.38m height!)
     const fluteVertTex = makeCanvasTex(THREE, 64, 256, (g, w, h) => {
       const vg = g.createLinearGradient(0, 0, 0, h);
       vg.addColorStop(0.0, '#6c6468');
@@ -515,9 +639,9 @@ export function build(ctx) {
       leftYellow: new THREE.MeshStandardMaterial({
         color: '#969080',
         map: fluteVertTex,
-        emissive: '#9e7a18',
+        emissive: '#967416',
         emissiveMap: fluteVertTex,
-        emissiveIntensity: 0.20,
+        emissiveIntensity: 0.18,
         roughness: 0.42,
         metalness: 0.04
       })
@@ -525,12 +649,12 @@ export function build(ctx) {
 
     const fluteH = 4.40;
     const fluteGeo = new THREE.CylinderGeometry(0.095, 0.095, fluteH, 8, 1, true);
-    fluteGeo.scale(1.0, 1.0, 0.52); // Front edge cleanly at z = -21.01 (strictly behind walkZ collision line!)
+    fluteGeo.scale(1.0, 1.0, 0.52);
 
     for (let fx = -115.16; fx <= -95.24; fx += 0.24) {
       const dLogo = Math.abs(fx - logoCenterX);
       let mat;
-      if (fx < -110.6) mat = fluteZoneMats.leftYellow;
+      if (fx < -110.7) mat = fluteZoneMats.leftYellow;
       else if (dLogo < 2.65) mat = fluteZoneMats.core;
       else if (dLogo < 4.35) mat = fluteZoneMats.mid;
       else if (dLogo < 6.05) mat = fluteZoneMats.soft;
@@ -538,12 +662,12 @@ export function build(ctx) {
       addMesh(fluteGeo, mat, fx, fy + 0.38 + fluteH * 0.5, fluteCenterZ);
     }
 
-    // Dark Brushed Antique-Bronze Architectural Baseboard flush along wall bottom (z = -21.05)
+    // Dark Brushed Antique-Bronze Baseboard flush along North wall bottom
     const bronzeBaseTex = makeCanvasTex(THREE, 1024, 128, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, 0);
       bg.addColorStop(0.0, '#1e1611');
       bg.addColorStop(0.24, '#2d2018');
-      bg.addColorStop(0.49, '#3e271c');
+      bg.addColorStop(0.48, '#3e271c');
       bg.addColorStop(0.74, '#2b1f18');
       bg.addColorStop(1.0, '#16110e');
       g.fillStyle = bg;
@@ -584,7 +708,7 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(wallW, 0.34, 0.14), bronzeBaseMat, wallCenterX, fy + 0.036 + 0.17, -21.08);
     addMesh(new THREE.BoxGeometry(wallW, 0.026, 0.15), darkCharcoalMat, wallCenterX, fy + 0.382, -21.08);
 
-    // Subtle Beveled Architectural Ceiling Bulkhead Rib on Right (strictly overhead y >= fy + 4.34m!)
+    // Beveled Architectural Ceiling Bulkhead Rib on Right (strictly overhead y >= fy + 4.36m!)
     const bulkheadSideTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
       const bg = g.createLinearGradient(0, h, w, 0);
       bg.addColorStop(0.0, '#b8283c');
@@ -626,14 +750,14 @@ export function build(ctx) {
 
   // ==========================================================================
   // 2. MONUMENTAL 3D EXTRUDED DARK-CRIMSON 'TGV Cinemas' + 5 CASCADING STARS
-  //    + 'PAWAGAM' FLUSH ON NORTH FACADE (z = -20.96, y = fy + 1.46 .. +3.86)
+  //    + 'PAWAGAM' FLUSH ON NORTH FACADE W/ PURE CRIMSON HDR BACKLIT HALOS
   // ==========================================================================
   let tgvHaloMat = null;
   {
     const logoW = 6.20;
     const logoH = 2.48;
     const fluteFrontZ = -21.01;
-    const letterZ = fluteFrontZ + 0.082; // ~8.2cm proud of flutes, strictly above y = fy + 1.48m!
+    const letterZ = fluteFrontZ + 0.082;
 
     const haloW = 8.80;
     const haloH = 3.85;
@@ -767,7 +891,6 @@ export function build(ctx) {
       addMesh(pinGeo, darkBronzeTrimMat, logoCenterX + ox, logoCenterY + oy, fluteFrontZ + 0.044, Math.PI / 2, 0, 0);
     }
 
-    // Razor-sharp 3D extruded "Cinemas" & slender "PAWAGAM"
     const textFrontTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       g.textAlign = 'left';
@@ -833,27 +956,24 @@ export function build(ctx) {
   // ==========================================================================
   // 3. COHESIVE FULL-HEIGHT OVERHEAD LASER-CUT FILIGREE CEILING COFFER
   //    (y = fy + 4.68m) STEPPING INTO SMOOTH CRIMSON-WASHED SOFFIT (y = fy + 4.80m)
-  //    Flush beneath real 3F Old Wing ceiling — ZERO dangling dark box!
   // ==========================================================================
   {
-    const ceilW = 21.0; // x = -115.7 .. -94.7
+    const ceilW = 21.0;
     const ceilCenterX = -105.2;
 
-    // 3A. Smooth Crimson-Washed Foyer Soffit (z = -21.55 .. -18.75, y = fy + 4.80m)
     const soffitDepth = 2.80;
     const soffitZ = -20.15;
     const soffitAlbedoTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
       const base = g.createLinearGradient(0, 0, w, 0);
       base.addColorStop(0.0, '#6a625e');
       base.addColorStop(0.24, '#84767a');
-      base.addColorStop(0.49, '#8c7278');
+      base.addColorStop(0.48, '#8c7278');
       base.addColorStop(0.76, '#62565a');
       base.addColorStop(1.0, '#443d40');
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
 
-      // Pure saturated crimson ceiling wash directly above TGV logo (canvas bottom y=h maps to North wallZ!)
-      const cr1 = g.createRadialGradient(w * 0.49, h * 0.86, 14, w * 0.49, h * 0.64, w * 0.42);
+      const cr1 = g.createRadialGradient(w * 0.48, h * 0.86, 14, w * 0.48, h * 0.64, w * 0.42);
       cr1.addColorStop(0.0, 'rgba(255, 0, 26, 0.96)');
       cr1.addColorStop(0.32, 'rgba(220, 0, 28, 0.82)');
       cr1.addColorStop(0.62, 'rgba(155, 10, 30, 0.44)');
@@ -861,10 +981,9 @@ export function build(ctx) {
       g.fillStyle = cr1;
       g.fillRect(0, 0, w, h);
 
-      // Subtle warm yellow glow on far-left corner over Maybank IMAX
-      const yl = g.createRadialGradient(w * 0.15, h * 0.84, 8, w * 0.16, h * 0.72, w * 0.16);
-      yl.addColorStop(0.0, 'rgba(240, 204, 68, 0.42)');
-      yl.addColorStop(0.55, 'rgba(195, 154, 48, 0.14)');
+      const yl = g.createRadialGradient(w * 0.14, h * 0.84, 8, w * 0.15, h * 0.72, w * 0.16);
+      yl.addColorStop(0.0, 'rgba(240, 204, 68, 0.40)');
+      yl.addColorStop(0.55, 'rgba(195, 154, 48, 0.12)');
       yl.addColorStop(1.0, 'rgba(150, 110, 30, 0.0)');
       g.fillStyle = yl;
       g.fillRect(0, 0, w, h);
@@ -873,7 +992,7 @@ export function build(ctx) {
     const soffitEmissiveTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
       g.fillStyle = '#070305';
       g.fillRect(0, 0, w, h);
-      const rg = g.createRadialGradient(w * 0.49, h * 0.84, 12, w * 0.49, h * 0.62, w * 0.40);
+      const rg = g.createRadialGradient(w * 0.48, h * 0.84, 12, w * 0.48, h * 0.62, w * 0.40);
       rg.addColorStop(0.0, '#ff001e');
       rg.addColorStop(0.34, '#c4001c');
       rg.addColorStop(0.68, '#520614');
@@ -892,7 +1011,6 @@ export function build(ctx) {
     });
     addMesh(new THREE.PlaneGeometry(ceilW, soffitDepth), soffitMat, ceilCenterX, soffitY, soffitZ, Math.PI / 2, 0, 0);
 
-    // Tiny crisp recessed HDR pin downlights & chrome sprinklers along smooth soffit
     const pinBezelGeo = new THREE.CylinderGeometry(0.044, 0.048, 0.012, 12);
     const pinCoreGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.014, 12);
     const pinBezelMat = new THREE.MeshStandardMaterial({ color: '#383034', roughness: 0.35, metalness: 0.6 });
@@ -921,16 +1039,12 @@ export function build(ctx) {
       addMesh(sprCapGeo, mirrorChromeMat, sx, soffitY - 0.048, sz);
     }
 
-    // 3B. Fine Intricate Dark-Bronze Laser-Cut Geometric/Floral Filigree Ceiling Coffer
-    //     Spans z = -18.75 .. -11.45 at y = fy + 4.68m, cleanly framed by slim 14cm dark-bronze architectural coffer trim!
     const laserDepth = 7.30;
-    const laserCenterZ = fasciaZ + laserDepth * 0.5; // -15.10
-
-    // Pitch-dark recessed ceiling plenum 11cm above the laser-cut filigree screen
+    const laserCenterZ = fasciaZ + laserDepth * 0.5;
     const laserPlenumMat = new THREE.MeshBasicMaterial({ color: '#060405' });
     addMesh(new THREE.PlaneGeometry(ceilW, laserDepth), laserPlenumMat, ceilCenterX, laserCeilY + 0.11, laserCenterZ, Math.PI / 2, 0, 0);
 
-    // Slim 14cm brushed dark-bronze 4-sided architectural coffer cornice framing ALL edges cleanly (360° finished!)
+    // 4-sided brushed dark-bronze ceiling coffer cornice (14cm slim flush architectural tray!)
     addMesh(new THREE.BoxGeometry(ceilW + 0.16, 0.14, 0.14), darkBronzeTrimMat, ceilCenterX, fy + 4.74, fasciaZ);
     addMesh(new THREE.BoxGeometry(ceilW + 0.16, 0.14, 0.14), darkBronzeTrimMat, ceilCenterX, fy + 4.74, -11.45);
     addMesh(new THREE.BoxGeometry(0.14, 0.14, laserDepth + 0.14), darkBronzeTrimMat, ceilCenterX - ceilW * 0.5, fy + 4.74, laserCenterZ);
@@ -957,7 +1071,6 @@ export function build(ctx) {
             g.fillRect(0, 0, w, h);
           }
 
-          // CRITICAL: Explicit opaque '#000000' fillStyle so destination-out punches TRUE 0-alpha filigree holes!
           g.save();
           g.globalCompositeOperation = 'destination-out';
           g.fillStyle = '#000000';
@@ -1062,96 +1175,98 @@ export function build(ctx) {
       side: THREE.DoubleSide
     });
 
-    // Left (7.0m), Center crimson-kissed (7.0m), Right (7.0m) modular filigree coffer strips
     addMesh(new THREE.PlaneGeometry(7.0, laserDepth), laserSideMat, -112.2, laserCeilY, laserCenterZ, Math.PI / 2, 0, 0);
     addMesh(new THREE.PlaneGeometry(7.0, laserDepth), laserCenterMat, -105.2, laserCeilY, laserCenterZ, Math.PI / 2, 0, 0);
     addMesh(new THREE.PlaneGeometry(7.0, laserDepth), laserSideMat, -98.2, laserCeilY, laserCenterZ, Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
-  // 4. FLUSH WEST CINEMA PIER: BACKLIT YELLOW-AND-BLACK 'Maybank IMAX' LIGHTBOX
-  //    (emissive <= 0.82) + DARK-RED '3' (Cinema/Toilet) ARCHITECTURAL PILASTER
+  // 4. FLUSH WEST PIER: MATTE BACKLIT DIFFUSER 'Maybank IMAX' LIGHTBOX
+  //    (roughness: 0.78, emissive: 0.72 -> CRISP JET-BLACK 'Maybank' TEXT!)
+  //    + DARK-RED '3' (Cinema / Toilet) ARCHITECTURAL PILASTER
   // ==========================================================================
   {
-    // 4A. Flush 'Maybank IMAX' Lightbox cleanly cladding West cinema pier (z = -21.02, zero corridor protrusion!)
-    const imaxW = 3.48;
+    const imaxW = 3.38;
     const imaxH = 1.44;
-    const imaxX = -112.40;
+    const imaxX = -112.55;
     const imaxY = fy + 2.48;
     const imaxZ = -21.04;
 
     const imaxTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
       const splitY = Math.round(h * 0.56);
 
+      // Rich saturated Maybank tiger-yellow backlit acrylic (never blown out!)
       const yg = g.createLinearGradient(0, 0, 0, splitY);
-      yg.addColorStop(0.0, '#fff48a');
-      yg.addColorStop(0.48, '#fde047');
-      yg.addColorStop(1.0, '#f5c410');
+      yg.addColorStop(0.0, '#ffd828');
+      yg.addColorStop(0.50, '#f5c400');
+      yg.addColorStop(1.0, '#e5b200');
       g.fillStyle = yg;
       g.fillRect(0, 0, w, splitY);
 
-      g.strokeStyle = 'rgba(180, 120, 0, 0.20)';
+      g.strokeStyle = 'rgba(120, 82, 0, 0.26)';
       g.lineWidth = 8;
       g.strokeRect(4, 4, w - 8, splitY - 8);
 
-      const tx = 112;
+      // Pure jet-black Maybank geometric tiger emblem
+      const tx = 114;
       const ty = splitY * 0.50;
-      g.fillStyle = '#08080a';
+      g.fillStyle = '#000000';
       g.beginPath();
-      g.arc(tx, ty, 58, 0, Math.PI * 2);
+      g.arc(tx, ty, 60, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = '#fde047';
+      g.fillStyle = '#f8ca08';
       g.beginPath();
-      g.moveTo(tx - 34, ty - 24);
-      g.lineTo(tx - 14, ty - 38);
+      g.moveTo(tx - 35, ty - 25);
+      g.lineTo(tx - 15, ty - 39);
       g.lineTo(tx, ty - 18);
-      g.lineTo(tx + 14, ty - 38);
-      g.lineTo(tx + 34, ty - 24);
-      g.lineTo(tx + 25, ty + 22);
-      g.lineTo(tx, ty + 38);
-      g.lineTo(tx - 25, ty + 22);
+      g.lineTo(tx + 15, ty - 39);
+      g.lineTo(tx + 35, ty - 25);
+      g.lineTo(tx + 26, ty + 23);
+      g.lineTo(tx, ty + 39);
+      g.lineTo(tx - 26, ty + 23);
       g.closePath();
       g.fill();
-      g.fillStyle = '#08080a';
-      g.fillRect(tx - 21, ty - 9, 16, 8);
-      g.fillRect(tx + 5, ty - 9, 16, 8);
+      g.fillStyle = '#000000';
+      g.fillRect(tx - 22, ty - 9, 17, 9);
+      g.fillRect(tx + 5, ty - 9, 17, 9);
       g.beginPath();
-      g.moveTo(tx - 10, ty + 7);
-      g.lineTo(tx + 10, ty + 7);
-      g.lineTo(tx, ty + 22);
+      g.moveTo(tx - 11, ty + 7);
+      g.lineTo(tx + 11, ty + 7);
+      g.lineTo(tx, ty + 23);
       g.closePath();
       g.fill();
 
-      g.fillStyle = '#050507';
+      // Ultra-crisp heavy jet-black 'Maybank' typography (0 specular washout!)
+      g.fillStyle = '#000000';
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      g.font = '900 124px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
-      g.fillText('Maybank', 188, splitY * 0.52, w - 230);
+      g.font = '900 132px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
+      g.fillText('Maybank', 194, splitY * 0.52, w - 235);
 
-      g.fillStyle = '#0a0b10';
+      g.fillStyle = '#07080d';
       g.fillRect(0, splitY - 3, w, 10);
 
       const bg = g.createLinearGradient(0, splitY, 0, h);
-      bg.addColorStop(0.0, '#082046');
-      bg.addColorStop(0.50, '#0e3678');
-      bg.addColorStop(1.0, '#061530');
+      bg.addColorStop(0.0, '#071d40');
+      bg.addColorStop(0.50, '#0c3370');
+      bg.addColorStop(1.0, '#05132b');
       g.fillStyle = bg;
       g.fillRect(0, splitY + 7, w, h - splitY - 7);
 
       const aura = g.createRadialGradient(w * 0.50, splitY + (h - splitY) * 0.52, 14, w * 0.50, splitY + (h - splitY) * 0.52, w * 0.42);
-      aura.addColorStop(0.0, 'rgba(56, 189, 248, 0.58)');
-      aura.addColorStop(0.62, 'rgba(37, 99, 235, 0.22)');
+      aura.addColorStop(0.0, 'rgba(56, 189, 248, 0.54)');
+      aura.addColorStop(0.62, 'rgba(37, 99, 235, 0.20)');
       aura.addColorStop(1.0, 'rgba(15, 23, 42, 0.0)');
       g.fillStyle = aura;
       g.fillRect(0, splitY + 7, w, h - splitY - 7);
 
       g.save();
       g.shadowColor = '#38bdf8';
-      g.shadowBlur = 18;
+      g.shadowBlur = 16;
       g.fillStyle = '#e0f2fe';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 132px "Montserrat", "Inter", Arial, sans-serif';
+      g.font = '900 134px "Montserrat", "Inter", Arial, sans-serif';
       g.fillText('I M A X', w * 0.50, splitY + (h - splitY) * 0.54, w - 120);
       g.restore();
 
@@ -1159,25 +1274,26 @@ export function build(ctx) {
       g.fillRect(28, h - 16, w - 56, 4);
     });
 
+    // Matte backlit diffuser (roughness: 0.78, metalness: 0.0, envMapIntensity: 0.12) eliminates specular glare over 'Maybank'!
     const imaxFaceMat = new THREE.MeshStandardMaterial({
       map: imaxTex,
       emissive: '#ffffff',
       emissiveMap: imaxTex,
-      emissiveIntensity: 0.82,
-      roughness: 0.22,
-      metalness: 0.04
+      emissiveIntensity: 0.72,
+      roughness: 0.78,
+      metalness: 0.0,
+      envMapIntensity: 0.12
     });
 
     addMesh(new THREE.BoxGeometry(imaxW + 0.08, imaxH + 0.08, 0.28), darkBronzeTrimMat, imaxX, imaxY, imaxZ);
     addMesh(new THREE.PlaneGeometry(imaxW, imaxH), imaxFaceMat, imaxX, imaxY, imaxZ + 0.144);
 
-    // 4B. Dark-Red Architectural '3' (Cinema / Toilet) Marker Pilaster flush beside Maybank IMAX
-    //     Cleanly upgrades legacy lvl3Pillar at (-110.2, -20.55), strictly inside 3f-tgv-ekiosks footprint (0 corridor obstruction!)
-    const totemX = -110.20;
-    const totemZ = -20.55;
-    const totemW = 0.66;
+    // Dark-Red '3' (Cinema / Toilet) Marker Pilaster cleanly flush on West cinema pier (z=-21.02, 0 walkway protrusion!)
+    const totemX = -110.16;
+    const totemZ = -21.02;
+    const totemW = 0.62;
     const totemH = 2.86;
-    const totemD = 0.46;
+    const totemD = 0.34;
 
     const totemTex = makeCanvasTex(THREE, 256, 512, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, h);
@@ -1245,8 +1361,385 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 5. GLOSSY DARK OBSIDIAN-CHARCOAL & ANTIQUE-BRONZE STRIPED FOYER FLOOR
-  //    (y = fy + 0.036, spanning full open corridor z = -21.25 .. -11.45)
+  // 5. 360-DEGREE FINISHED CURVED BRUSHED-CHROME & CRIMSON-TRIMMED FROSTED-WHITE
+  //    GLASS TGV ESCALATOR ARRIVAL BALUSTRADES + GROUNDED CORNER MONSTERA PLANTER
+  //    - Wide 1.67m walkable passage straight between them (x=-106.72..-105.05)
+  //    - Wide 5.3m open corridor North & 3.9m South -> 100% 360-deg open flow!
+  //    - Rounded brushed-chrome outer return posts & double-sided frosted glass
+  //      printed w/ 'TGV' + 5 stars (0 raw backfaces / 0 chopped ends in ROAM-10!)
+  // ==========================================================================
+  {
+    const makeBalustradeTexture = (isLeftCrimson) =>
+      makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+        if (isLeftCrimson) {
+          const bg = g.createLinearGradient(0, 0, w, h);
+          bg.addColorStop(0.0, '#c8041c');
+          bg.addColorStop(0.32, '#eb0822');
+          bg.addColorStop(0.66, '#d63e52');
+          bg.addColorStop(1.0, '#b8a2a8');
+          g.fillStyle = bg;
+          g.fillRect(0, 0, w, h);
+
+          const hs = g.createRadialGradient(w * 0.64, h * 0.30, 14, w * 0.64, h * 0.36, w * 0.46);
+          hs.addColorStop(0.0, 'rgba(255, 0, 26, 0.96)');
+          hs.addColorStop(0.50, 'rgba(220, 0, 28, 0.64)');
+          hs.addColorStop(1.0, 'rgba(150, 0, 20, 0.0)');
+          g.fillStyle = hs;
+          g.fillRect(0, 0, w, h);
+
+          const sheen = g.createLinearGradient(0, 0, w * 0.85, h * 0.55);
+          sheen.addColorStop(0.0, 'rgba(255, 224, 228, 0.30)');
+          sheen.addColorStop(0.28, 'rgba(255, 210, 218, 0.06)');
+          sheen.addColorStop(0.52, 'rgba(255, 235, 240, 0.22)');
+          sheen.addColorStop(1.0, 'rgba(255, 220, 224, 0.0)');
+          g.fillStyle = sheen;
+          g.fillRect(0, 0, w, h);
+
+          g.save();
+          g.translate(w * 0.61, h * 0.60);
+          g.rotate(-0.12);
+          drawTgvBrand2D(g, -w * 0.31, -h * 0.34, w * 0.62, h * 0.68, {
+            fillStyle: '#3e0712',
+            strokeStyle: null,
+            includeCinemas: false,
+            includePawagam: false,
+            starScale: 1.16
+          });
+          g.restore();
+        } else {
+          const bg = g.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0.0, '#b8828e');
+          bg.addColorStop(0.16, '#cfd0d8');
+          bg.addColorStop(0.58, '#bfc4ce');
+          bg.addColorStop(1.0, '#969ca8');
+          g.fillStyle = bg;
+          g.fillRect(0, 0, w, h);
+
+          const rimRed = g.createRadialGradient(w * 0.32, h * 0.08, 10, w * 0.36, h * 0.14, w * 0.42);
+          rimRed.addColorStop(0.0, 'rgba(220, 14, 38, 0.54)');
+          rimRed.addColorStop(0.52, 'rgba(175, 22, 44, 0.20)');
+          rimRed.addColorStop(1.0, 'rgba(130, 18, 36, 0.0)');
+          g.fillStyle = rimRed;
+          g.fillRect(0, 0, w, h);
+
+          const spec = g.createLinearGradient(0, 0, w, h);
+          spec.addColorStop(0.0, 'rgba(255, 255, 255, 0.26)');
+          spec.addColorStop(0.24, 'rgba(255, 255, 255, 0.05)');
+          spec.addColorStop(0.46, 'rgba(255, 255, 255, 0.18)');
+          spec.addColorStop(0.72, 'rgba(30, 34, 46, 0.06)');
+          spec.addColorStop(1.0, 'rgba(24, 28, 40, 0.20)');
+          g.fillStyle = spec;
+          g.fillRect(0, 0, w, h);
+
+          g.save();
+          g.translate(w * 0.39, h * 0.58);
+          g.rotate(-0.08);
+          drawTgvBrand2D(g, -w * 0.31, -h * 0.34, w * 0.62, h * 0.66, {
+            fillStyle: '#322230',
+            strokeStyle: null,
+            includeCinemas: false,
+            includePawagam: false,
+            starScale: 1.18
+          });
+          g.restore();
+        }
+      });
+
+    const leftGlassTex = makeBalustradeTexture(true);
+    const rightGlassTex = makeBalustradeTexture(false);
+
+    const leftGlassMat = new THREE.MeshStandardMaterial({
+      map: leftGlassTex,
+      emissive: '#ef001c',
+      emissiveMap: leftGlassTex,
+      emissiveIntensity: 0.72,
+      roughness: 0.10,
+      metalness: 0.14,
+      envMapIntensity: 1.35
+    });
+    const rightGlassMat = new THREE.MeshStandardMaterial({
+      map: rightGlassTex,
+      emissive: '#94182a',
+      emissiveMap: rightGlassTex,
+      emissiveIntensity: 0.20,
+      roughness: 0.10,
+      metalness: 0.16,
+      envMapIntensity: 1.40
+    });
+
+    const leftHandrailMat = new THREE.MeshStandardMaterial({
+      color: '#1b0408',
+      emissive: '#9a0018',
+      emissiveIntensity: 0.42,
+      roughness: 0.10,
+      metalness: 0.32,
+      envMapIntensity: 1.40
+    });
+    const rightHandrailMat = new THREE.MeshStandardMaterial({
+      color: '#2c1214',
+      emissive: '#580a14',
+      emissiveIntensity: 0.22,
+      roughness: 0.12,
+      metalness: 0.28,
+      envMapIntensity: 1.35
+    });
+    const redRimLipMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.85, 0.06, 0.14),
+      toneMapped: false
+    });
+
+    const buildEscalatorNewel = ({ anchorX, anchorZ, rotY, width, height, innerR, outerR, noseDir, isLeft }) => {
+      const nGrp = new THREE.Group();
+      nGrp.position.set(anchorX, floorY, anchorZ);
+      nGrp.rotation.set(0, rotY, 0);
+
+      // 1) Solid 360-deg double-sided curved frosted glass panel (rounded on BOTH inner & outer corners!)
+      const gShape = buildFinishedBalustradeShape(THREE, width, height - 0.06, innerR - 0.04, outerR - 0.03, noseDir);
+      const gGeo = new THREE.ExtrudeGeometry(gShape, {
+        depth: 0.038,
+        bevelEnabled: false,
+        curveSegments: 14
+      });
+      gGeo.translate(0, 0.04, -0.019);
+      normalizePlanarUVs(gGeo, 0, width, 0.04, height - 0.02);
+      const glassMat = isLeft ? leftGlassMat : rightGlassMat;
+      addMesh(gGeo, [glassMat, mirrorChromeMat], 0, 0, 0, 0, 0, 0, nGrp);
+
+      // 2) Ultra-smooth 3D swept glossy elastomer handrail wrapping outer return, top & curved inner nose
+      const outerCurve = buildFinishedRimCurve(THREE, width, height, innerR, outerR, noseDir, 0.0);
+      addMesh(
+        new THREE.TubeGeometry(outerCurve, 44, 0.052, 8, false),
+        isLeft ? leftHandrailMat : rightHandrailMat,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        nGrp
+      );
+
+      // 3) Mirror-brushed chrome inner trim channel right beneath the handrail
+      const chromeCurve = buildFinishedRimCurve(THREE, width, height, innerR, outerR, noseDir, 0.054);
+      addMesh(
+        new THREE.TubeGeometry(chromeCurve, 40, 0.022, 6, false),
+        isLeft ? crimsonChromeMat : mirrorChromeMat,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        nGrp
+      );
+
+      // 4) Fiery crimson rim highlight tracing upper inner curve on left rail (visible on BOTH front & back!)
+      if (isLeft) {
+        const rimCurve = buildFinishedRimCurve(THREE, width, height, innerR, outerR, noseDir, 0.080);
+        addMesh(new THREE.TubeGeometry(rimCurve, 32, 0.009, 6, false), redRimLipMat, 0, 0, 0.020, 0, 0, 0, nGrp);
+      }
+
+      // 5) Brushed stainless steel deck skirt plinth & rounded end bullnose caps on BOTH ends (360-deg finished!)
+      const skirtW = width - innerR * 0.34;
+      const skirtX = noseDir > 0 ? skirtW * 0.5 : width - skirtW * 0.5;
+      addMesh(new THREE.BoxGeometry(skirtW, 0.25, 0.14), stainlessSkirtMat, skirtX, 0.125, 0, 0, 0, 0, nGrp);
+      const innerCapX = noseDir > 0 ? width - innerR * 0.34 : innerR * 0.34;
+      const outerCapX = noseDir > 0 ? 0.02 : width - 0.02;
+      addMesh(new THREE.CylinderGeometry(0.070, 0.070, 0.25, 10), stainlessSkirtMat, innerCapX, 0.125, 0, 0, 0, 0, nGrp);
+      addMesh(new THREE.CylinderGeometry(0.070, 0.070, 0.25, 10), stainlessSkirtMat, outerCapX, 0.125, 0, 0, 0, 0, nGrp);
+
+      group.add(nGrp);
+      const midWorldX = anchorX + Math.cos(rotY) * (width * 0.5);
+      const midWorldZ = anchorZ - Math.sin(rotY) * (width * 0.5);
+      addContactShadow(midWorldX, midWorldZ, width + 0.26, 0.52);
+    };
+
+    // Left curved TGV balustrade (nose x=-106.72, top y=fy+1.38 -> sx=0..22.5%, sy=0..33.2%!)
+    buildEscalatorNewel({
+      anchorX: -108.56,
+      anchorZ: -15.62,
+      rotY: -0.14,
+      width: 1.86,
+      height: 1.34,
+      innerR: 0.56,
+      outerR: 0.24,
+      noseDir: 1,
+      isLeft: true
+    });
+
+    // Right curved TGV balustrade (nose x=-105.06, top y=fy+1.33 -> sx=64.5..100%, sy=0..30.5%!)
+    buildEscalatorNewel({
+      anchorX: -105.06,
+      anchorZ: -15.34,
+      rotY: 0.14,
+      width: 2.08,
+      height: 1.29,
+      innerR: 0.54,
+      outerR: 0.24,
+      noseDir: -1,
+      isLeft: false
+    });
+
+    // Sleek flush brushed grooved steel escalator landing threshold comb-plate between balustrades
+    const combTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
+      g.fillStyle = '#242226';
+      g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 8) {
+        g.fillStyle = x % 16 === 0 ? '#3a383e' : '#161418';
+        g.fillRect(x, 0, 4, h);
+      }
+      g.fillStyle = '#c8081e';
+      g.fillRect(0, 0, w, 10);
+      g.fillRect(0, h - 10, w, 10);
+    }, { repeatX: 3, repeatY: 1 });
+    const combMat = new THREE.MeshStandardMaterial({
+      map: combTex,
+      roughness: 0.26,
+      metalness: 0.82
+    });
+    addMesh(new THREE.PlaneGeometry(1.76, 1.35), combMat, -105.89, floorY + 0.004, -15.35, -Math.PI / 2, 0, 0);
+
+    // 5B. Grounded 360-Degree Corner Potted Monstera Deliciosa Planter beside Right Balustrade
+    //     Reaches naturally into POV-18 top-right margin (ZERO floating mid-air leaves in ROAM-10!)
+    const potX = -103.05;
+    const potZ = -15.62;
+    const potMat = new THREE.MeshStandardMaterial({
+      color: '#2b221e',
+      roughness: 0.34,
+      metalness: 0.65
+    });
+    const soilMat = new THREE.MeshStandardMaterial({ color: '#1b1410', roughness: 0.92, metalness: 0.02 });
+    const stemMat = new THREE.MeshStandardMaterial({ color: '#244014', roughness: 0.65, metalness: 0.04 });
+
+    addContactShadow(potX, potZ, 0.72, 0.72);
+    addMesh(new THREE.CylinderGeometry(0.24, 0.19, 0.68, 14), potMat, potX, floorY + 0.34, potZ);
+    addMesh(new THREE.CylinderGeometry(0.252, 0.252, 0.045, 14), darkBronzeTrimMat, potX, floorY + 0.68, potZ);
+    addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 12), soilMat, potX, floorY + 0.66, potZ);
+
+    // Shaded 512x512 fenestrated Monstera deliciosa leaf texture w/ opaque destination-out notches
+    const monsteraTex = makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const lg = g.createLinearGradient(w * 0.08, h * 0.22, w * 0.92, h * 0.82);
+      lg.addColorStop(0.0, '#3e6620');
+      lg.addColorStop(0.38, '#284a14');
+      lg.addColorStop(0.74, '#1b360d');
+      lg.addColorStop(1.0, '#102207');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(w * 0.06, h * 0.50);
+      g.bezierCurveTo(w * 0.14, h * 0.16, w * 0.68, h * 0.10, w * 0.94, h * 0.42);
+      g.bezierCurveTo(w * 0.96, h * 0.78, w * 0.50, h * 0.90, w * 0.06, h * 0.50);
+      g.closePath();
+      g.fill();
+
+      const sheen = g.createRadialGradient(w * 0.42, h * 0.34, 16, w * 0.45, h * 0.42, w * 0.38);
+      sheen.addColorStop(0.0, 'rgba(128, 174, 72, 0.36)');
+      sheen.addColorStop(0.55, 'rgba(72, 118, 36, 0.12)');
+      sheen.addColorStop(1.0, 'rgba(20, 42, 10, 0.0)');
+      g.fillStyle = sheen;
+      g.fill();
+
+      const veinAngles = [
+        [0.24, 0.48, 0.34, 0.22], [0.40, 0.48, 0.54, 0.18], [0.58, 0.47, 0.74, 0.24],
+        [0.26, 0.51, 0.38, 0.76], [0.44, 0.50, 0.58, 0.80], [0.62, 0.49, 0.78, 0.74]
+      ];
+      for (const [x1, y1, x2, y2] of veinAngles) {
+        g.strokeStyle = 'rgba(14, 30, 8, 0.48)';
+        g.lineWidth = 7;
+        g.beginPath();
+        g.moveTo(w * x1, h * y1);
+        g.quadraticCurveTo(w * ((x1 + x2) * 0.5), h * (y1 + (y2 - y1) * 0.35), w * x2, h * y2);
+        g.stroke();
+
+        g.strokeStyle = 'rgba(116, 164, 62, 0.52)';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(w * x1, h * y1 - 2);
+        g.quadraticCurveTo(w * ((x1 + x2) * 0.5), h * (y1 + (y2 - y1) * 0.35) - 2, w * x2, h * y2 - 2);
+        g.stroke();
+      }
+
+      g.strokeStyle = 'rgba(138, 178, 76, 0.78)';
+      g.lineWidth = 8;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(w * 0.08, h * 0.50);
+      g.quadraticCurveTo(w * 0.50, h * 0.47, w * 0.90, h * 0.46);
+      g.stroke();
+
+      g.save();
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000000';
+      const cuts = [
+        [0.32, 0.35, 0.26, 0.12, 0.36, 0.10],
+        [0.52, 0.34, 0.48, 0.08, 0.58, 0.08],
+        [0.72, 0.37, 0.72, 0.14, 0.80, 0.18],
+        [0.36, 0.64, 0.32, 0.86, 0.42, 0.88],
+        [0.56, 0.65, 0.54, 0.92, 0.64, 0.90],
+        [0.74, 0.61, 0.76, 0.84, 0.84, 0.80]
+      ];
+      for (const [bx, by, ex1, ey1, ex2, ey2] of cuts) {
+        g.beginPath();
+        g.moveTo(w * bx, h * by);
+        g.quadraticCurveTo(w * ((bx + ex1) * 0.5), h * ((by + ey1) * 0.5), w * ex1, h * ey1);
+        g.lineTo(w * ex2, h * ey2);
+        g.quadraticCurveTo(w * ((bx + ex2) * 0.5), h * ((by + ey2) * 0.5), w * bx, h * by);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+    });
+
+    const monsteraMat = new THREE.MeshStandardMaterial({
+      map: monsteraTex,
+      emissive: '#1e080c',
+      emissiveIntensity: 0.16,
+      alphaTest: 0.45,
+      roughness: 0.34,
+      metalness: 0.04,
+      side: THREE.DoubleSide
+    });
+
+    const makeCurvedLeafGeo = (lw, lh, archDroop) => {
+      const geo = new THREE.PlaneGeometry(lw, lh, 5, 3);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const u = Math.max(0, Math.min(1, (x + lw * 0.5) / lw));
+        const droopY = -Math.pow(Math.max(0, 1.0 - u), 1.8) * archDroop;
+        const cupZ = Math.sin(u * Math.PI) * 0.05 - Math.abs(y) * 0.16;
+        pos.setY(i, y + droopY);
+        pos.setZ(i, cupZ);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    const leafGeoMain = makeCurvedLeafGeo(0.56, 0.40, 0.11);
+    const leafGeoSub = makeCurvedLeafGeo(0.46, 0.34, 0.09);
+
+    // Sculpted botanical stems arching cleanly from the grounded planter pot up to every leaf!
+    const stemDefs = [
+      { tip: [-103.56, fy + 2.38, -15.48], mid: [-103.22, fy + 1.62, -15.56], geo: leafGeoMain, rot: [0.14, -0.22, -0.14] },
+      { tip: [-103.40, fy + 2.18, -15.44], mid: [-103.16, fy + 1.48, -15.54], geo: leafGeoSub, rot: [-0.06, -0.30, -0.32] },
+      { tip: [-102.78, fy + 1.72, -15.72], mid: [-102.96, fy + 1.24, -15.66], geo: leafGeoSub, rot: [0.22, 2.55, 0.18] },
+      { tip: [-103.06, fy + 1.48, -15.92], mid: [-103.04, fy + 1.12, -15.74], geo: leafGeoSub, rot: [0.28, 1.45, -0.12] }
+    ];
+    for (const sd of stemDefs) {
+      const c = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(potX, floorY + 0.64, potZ),
+        new THREE.Vector3(sd.mid[0], sd.mid[1], sd.mid[2]),
+        new THREE.Vector3(sd.tip[0] + 0.14, sd.tip[1] - 0.02, sd.tip[2])
+      ]);
+      addMesh(new THREE.TubeGeometry(c, 10, 0.015, 5, false), stemMat, 0, 0, 0);
+      addMesh(sd.geo, monsteraMat, sd.tip[0], sd.tip[1], sd.tip[2], sd.rot[0], sd.rot[1], sd.rot[2]);
+    }
+  }
+
+  // ==========================================================================
+  // 6. GLOSSY DARK OBSIDIAN-CHARCOAL & ANTIQUE-BRONZE STRIPED FOYER FLOOR
+  //    (y = fy + 0.036, low grazing env glare -> rich stripes from ALL 360 deg!)
   // ==========================================================================
   {
     const flW = 21.0;
@@ -1292,9 +1785,8 @@ export function build(ctx) {
         g.fillStyle = 'rgba(4, 1, 2, 0.74)';
         g.fillRect(curX, 0, 3, h);
 
-        // Vivid pure-crimson mirror-reflection streaks directly below TGV Cinemas wall!
         const plankCenterU = (curX + sw * 0.5) / w;
-        const distFromLogo = Math.abs(plankCenterU - 0.49);
+        const distFromLogo = Math.abs(plankCenterU - 0.48);
         if (distFromLogo < 0.24) {
           const strength = Math.max(0, 1.0 - distFromLogo / 0.24) * sp.gloss;
           const streakGrad = g.createLinearGradient(0, 0, 0, h * 0.85);
@@ -1306,8 +1798,7 @@ export function build(ctx) {
           g.fillRect(curX + 3, 0, Math.max(1, sw - 4), h * 0.85);
         }
 
-        // Subtle warm golden-yellow floor reflection glint under West Maybank IMAX pier
-        const distFromImax = Math.abs(plankCenterU - 0.16);
+        const distFromImax = Math.abs(plankCenterU - 0.15);
         if (distFromImax < 0.09) {
           const yStr = (1.0 - distFromImax / 0.09) * 0.34 * sp.gloss;
           const yg = g.createLinearGradient(0, 0, 0, h * 0.44);
@@ -1320,7 +1811,6 @@ export function build(ctx) {
         curX += sw;
       }
 
-      // Soft dark wall-base AO seam at North baseboard (y=0)
       const wallAo = g.createLinearGradient(0, 0, 0, 30);
       wallAo.addColorStop(0.0, 'rgba(4, 1, 2, 0.78)');
       wallAo.addColorStop(1.0, 'rgba(4, 1, 2, 0.0)');
@@ -1335,7 +1825,7 @@ export function build(ctx) {
       for (const sp of stripeSpecs) {
         const sw = sp.w * w;
         const u = (curX + sw * 0.5) / w;
-        const dLogo = Math.abs(u - 0.49);
+        const dLogo = Math.abs(u - 0.48);
         if (dLogo < 0.22) {
           const s = Math.max(0, 1.0 - dLogo / 0.22) * sp.gloss;
           const sg = g.createLinearGradient(0, 0, 0, h * 0.80);
@@ -1349,18 +1839,18 @@ export function build(ctx) {
       }
     });
 
+    // Calibrated envMapIntensity: 0.45 keeps stripes dark & glossy even at grazing ROAM-10 angles!
     const foyerFloorMat = new THREE.MeshStandardMaterial({
       map: floorAlbedoTex,
       emissive: '#ffffff',
       emissiveMap: floorEmissiveTex,
       emissiveIntensity: 0.70,
-      roughness: 0.09,
-      metalness: 0.36,
-      envMapIntensity: 1.40
+      roughness: 0.14,
+      metalness: 0.24,
+      envMapIntensity: 0.45
     });
     addMesh(new THREE.PlaneGeometry(flW, flD), foyerFloorMat, flCenterX, floorY, flCenterZ, -Math.PI / 2, 0, 0);
 
-    // Sleek flush brushed dark-bronze floor transition border strips cleanly blending West/East/South edges!
     for (const bx of [flCenterX - flW * 0.5, flCenterX + flW * 0.5]) {
       addMesh(new THREE.BoxGeometry(0.14, 0.006, flD), darkBronzeTrimMat, bx, floorY + 0.001, flCenterZ);
     }
@@ -1368,7 +1858,7 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 6. CALIBRATED PURE-CRIMSON ARCHITECTURAL LIGHTING RIG (FLOOR-4 GATED!)
+  // 7. CALIBRATED PURE-CRIMSON ARCHITECTURAL LIGHTING RIG (FLOOR-4 GATED!)
   // ==========================================================================
   const addFoyerLight = (hex, intensity, distance, decay, x, y, z) => {
     const l = new THREE.PointLight(hex, intensity, distance, decay);
@@ -1380,8 +1870,10 @@ export function build(ctx) {
   };
 
   addFoyerLight('#ff0018', 5.2, 12.0, 1.65, logoCenterX, fy + 3.05, -19.25);
-  addFoyerLight('#ff001a', 3.8, 11.0, 1.65, -105.2, fy + 3.75, -17.50);
-  addFoyerLight('#ffd034', 2.2, 4.8, 1.80, -112.4, fy + 2.48, -19.85);
+  addFoyerLight('#ff001a', 3.8, 11.0, 1.65, -105.4, fy + 3.75, -17.50);
+  addFoyerLight('#ff0016', 4.2, 5.5, 1.78, -107.18, fy + 1.40, -16.05);
+  // Warm yellow Maybank spill elevated cleanly above sign face (zero specular glare on 'Maybank' text!)
+  addFoyerLight('#ffd034', 1.5, 4.4, 1.85, -112.55, fy + 3.65, -20.10);
 
   function onFloorChange(floorIdx) {
     const active = floorIdx === 4;

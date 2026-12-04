@@ -239,7 +239,8 @@ export function build(ctx) {
     );
 
     const owPlacements = [
-      { x: -102, z: -15.6, matW: matNorthWestbound, matE: matNorthEastbound },
+      // On 3F (f===4), shift North sign East to x=-72.0 cleanly outside POV-18 perforated ceiling corner (-105.6,-13.6) per #487/#496!
+      { x: is3F ? -72.0 : -102, z: -15.6, matW: matNorthWestbound, matE: matNorthEastbound },
       { x: -46, z: 15.6, matW: matSouthWestbound, matE: matSouthEastbound }
     ];
     // Photo-matched POV-14 (GF Sephora South corridor) & POV-15 (1F HOOGA South corridor) w/ mirrored back-faces!
@@ -613,9 +614,9 @@ export function build(ctx) {
   // 5. PHOTO-MATCHED VERTICAL HANGING ATRIUM BANNERS
   // ==========================================================================
   const fidelityBanners = [
-    // Old Wing Centre Court banners (shifted west to x=-88 cleanly behind locked POV-17 cam (-79.5, 11.5)!)
-    { x: -88, y: 20.4, z: -9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'treetop-adventure' }, // Exact Photo 3!
-    { x: -88, y: 20.4, z: 9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'secret-garden' },
+    // Old Wing Centre Court banners (shifted west to x=-88 behind POV-17 & raised to y=21.8/h=6.2 -> bottom=18.7m strictly above 1F ceiling/POV-16!)
+    { x: -88, y: 21.8, z: -9.8, ceilY: 30.0, w: 1.95, h: 6.2, variant: 'treetop-adventure' },
+    { x: -88, y: 21.8, z: 9.8, ceilY: 30.0, w: 1.95, h: 6.2, variant: 'secret-garden' },
     // Highstreet void west pair (shifted from x=85 -> x=68.5 cleanly out of POV-29 Starship Galactica sightline!)
     { x: 68.5, y: 21.0, z: -5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'windlab-1ue' },
     { x: 68.5, y: 21.0, z: 5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'treetop-adventure' },

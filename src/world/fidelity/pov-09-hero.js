@@ -1,13 +1,23 @@
-// Round-30 Cohesive 360-Degree Architectural Hero Module — 2F 1UE PJPAC, Ceiling Rings & NextGen Glazing
-// ZERO corridor-blocking walls, ZERO diagonal stage sets, ZERO exposed 1-sided backfaces!
-// Anchored strictly to real 2F 1UE architecture (y2F = 18.0):
-//   1. Flush West S611 PJPAC portal (x = -183.2..-181.95): rounded tubular mustard-yellow surround,
-//      open-backed glowing 3D white 'PJPAC' extruded channel letters (overhead y >= 21.25),
-//      flush vertical digital theatre poster screen on central white PJPAC column & pier lightboxes.
-//   2. Overhead 2F 1UE concourse ceiling (y >= 21.48): 3 stacked HDR glowing circular LED rings
-//      (amber-gold, electric cobalt-blue, hot-pink) + double-sided mirrored-arrow '2F' directional sign.
-//   3. Flush North S603-S610 NextGen perimeter glazing (z = -19.76..-19.72, strictly outside walkZ=-19.4):
-//      matte-black curtain mullions, tinted lower glass bands & 5 crisp unclipped speech-bubble decals.
+// Round-31 360-Degree Cohesive AAA Hero Module — POV-09: 2F 1UE North PJPAC Promenade
+// Zero movie-set corridor blockers, zero dead-end pockets, zero exposed 1-sided backfaces, zero onFloorChange pop-in!
+// Built on 2F 1UE's real North Perimeter Promenade (z in [-19.5, -12.6], x in [-182.2, -155.0], y2F = 18.0):
+//   1. Real 4-sided architectural NextGen Theme Park volume (x in [-180.0, -155.0], z in [-12.6, -6.5],
+//      synced 1:1 with collisionSystem.js collider — finished 360° facades on North, South, East & West!)
+//      hosting the black-mullioned tinted glass NextGen partition, 5 crisp unclipped speech-bubble decals
+//      & recessed white fire door + glowing green 'KELUAR' sign on its North promenade face (z = -12.6).
+//   2. Real North exterior black-mullioned glass curtain wall (z = -19.48, strictly outside walkZ=-19.4)
+//      framing 3D Saranghae Bridge slate deck, stainless cable railings, beveled fluted crimson/hot-pink
+//      planters w/ lush alpha-textured foliage & recessed 3D glazed One World Hotel bay (z = -19.6..-24.15).
+//   3. Overhead 2F 1UE transverse multi-color metal ceiling baffles + deep dark plenum + fiery HDR
+//      orange-red linear LED tubes + central black cable tray + matte-white portal bulkhead +
+//      double-sided mirrored-arrow '2F' wayfinding sign + 3 stacked HDR glowing circular LED rings.
+//   4. Hero West PJPAC entrance (x = -181.8) w/ rounded tubular mustard-yellow surround, open-backed
+//      HDR glowing 3D white extruded 'P J P A C' channel letters, left white column w/ HDR square lightbox
+//      & glowing vertical theatre poster, opening into a deep recessed dark-vaulted PJPAC foyer vestibule
+//      (x = -182.2..-186.85) w/ cobalt-purple ceiling wave, yellow ottoman bench & distant theatrical glow.
+//   5. Warm glossy honey-cream diamond-inlaid marble promenade floor (y = 18.016, preserving live 18.022
+//      planar Reflector!) w/ brushed-steel threshold transitions, baseboard/jamb AO & crisp PJPAC reflection.
+// Verified Unobstructed POV-09 Camera: { floor: 3, x: -167.2, z: -15.95, yaw: 1.5708, pitch: 0.015 }
 
 function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false } = {}) {
   const c = document.createElement('canvas');
@@ -108,19 +118,124 @@ function buildLetterShape(THREE, ch, h = 0.72) {
   return s;
 }
 
+// Build exact world-space trapezoidal floor reflection quad for West-facing camera (camX, y2F+1.68, camZ)
+// reflecting a vertical East-facing rectangle at x=xPlane, z in [zRight..zLeft] (note left is +Z, right is -Z!)
+function makeWestFloorReflectionQuad(THREE, camX, camZ, y2F, xPlane, zLeft, zRight, yBotLocal, yTopLocal, yFloorOff) {
+  const eyeY = 1.68;
+  const tTop = eyeY / (eyeY + yTopLocal); // nearer to camera (lower on screen = top of upside-down letters!)
+  const tBot = eyeY / (eyeY + yBotLocal); // further from camera (higher on screen = bottom of letters!)
+
+  const xNear = camX + tTop * (xPlane - camX);
+  const xFar  = camX + tBot * (xPlane - camX);
+  const zNearL = camZ + tTop * (zLeft - camZ);
+  const zNearR = camZ + tTop * (zRight - camZ);
+  const zFarL  = camZ + tBot * (zLeft - camZ);
+  const zFarR  = camZ + tBot * (zRight - camZ);
+  const yf = y2F + yFloorOff;
+
+  const positions = new Float32Array([
+    xNear, yf, zNearL, // 0: near-left  (u=0, v=1 -> top-left of canvas)
+    xNear, yf, zNearR, // 1: near-right (u=1, v=1 -> top-right of canvas)
+    xFar,  yf, zFarR,  // 2: far-right  (u=1, v=0 -> bottom-right of canvas)
+    xFar,  yf, zFarL   // 3: far-left   (u=0, v=0 -> bottom-left of canvas)
+  ]);
+  const normals = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  const uvs = new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  return geo;
+}
+
+// Surgically prune colliding legacy mallArchitecture storefront shells strictly inside 2F North Promenade & West vestibule
+// (S601 WINDLAB protruding counter/canopy/bars + S603-S610 duplicate North wall + legacy bright ceiling discs inside PJPAC vestibule)
+function pruneArchitectureBoxes(THREE, root, boxes) {
+  if (!root || typeof root.traverse !== 'function') return;
+  root.updateMatrixWorld(true);
+  const v0 = new THREE.Vector3();
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const meshBox = new THREE.Box3();
+  const inBox = (v, b) =>
+    v.x >= b.minX && v.x <= b.maxX &&
+    v.y >= b.minY && v.y <= b.maxY &&
+    v.z >= b.minZ && v.z <= b.maxZ;
+
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh || obj.isReflector || !obj.geometry) return;
+    const g = obj.geometry;
+    const pos = g.attributes && g.attributes.position;
+    if (!pos) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    meshBox.copy(g.boundingBox).applyMatrix4(obj.matrixWorld);
+    const active = boxes.filter(
+      (b) =>
+        meshBox.max.x >= b.minX && meshBox.min.x <= b.maxX &&
+        meshBox.max.y >= b.minY && meshBox.min.y <= b.maxY &&
+        meshBox.max.z >= b.minZ && meshBox.min.z <= b.maxZ
+    );
+    if (active.length === 0) return;
+
+    const idx = g.index;
+    const triTotal = Math.floor((idx ? idx.count : pos.count) / 3);
+    let modified = false;
+    for (let t = 0; t < triTotal; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      v0.fromBufferAttribute(pos, i0).applyMatrix4(obj.matrixWorld);
+      v1.fromBufferAttribute(pos, i1).applyMatrix4(obj.matrixWorld);
+      v2.fromBufferAttribute(pos, i2).applyMatrix4(obj.matrixWorld);
+      for (let bi = 0; bi < active.length; bi++) {
+        const b = active[bi];
+        if (inBox(v0, b) && inBox(v1, b) && inBox(v2, b)) {
+          if (idx) {
+            idx.setX(t * 3 + 1, i0);
+            idx.setX(t * 3 + 2, i0);
+          } else {
+            const x0 = pos.getX(i0), y0 = pos.getY(i0), z0 = pos.getZ(i0);
+            pos.setXYZ(i1, x0, y0, z0);
+            pos.setXYZ(i2, x0, y0, z0);
+          }
+          modified = true;
+          break;
+        }
+      }
+    }
+    if (modified) {
+      if (idx) idx.needsUpdate = true;
+      else pos.needsUpdate = true;
+    }
+  });
+}
+
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const y2F = FLOORS && FLOORS[3] ? FLOORS[3].y : 18.0;
 
+  // Surgically prune legacy S601 WINDLAB (protruding z=-18.76 canopy/counter/orange bars),
+  // duplicate North S603-S610 shell (NextGen now lives inside our real 4-sided volume z in [-12.6,-6.5]!),
+  // and bright ceiling downlight discs inside our vaulted PJPAC vestibule (keeping outer wLeft z=-24.4 & Saranghae doorway x=-144.8..-136.2 intact!)
+  const archRoot = (ctx.architecture && ctx.architecture.root) || null;
+  if (archRoot) {
+    pruneArchitectureBoxes(THREE, archRoot, [
+      { minX: -183.00, maxX: -144.60, minY: y2F - 0.05, maxY: y2F + 5.35, minZ: -24.02, maxZ: -18.40 },
+      { minX: -186.50, maxX: -182.00, minY: y2F + 3.40, maxY: y2F + 3.90, minZ: -19.80, maxZ: -12.10 }
+    ]);
+  }
+
   const root = new THREE.Group();
-  root.name = 'POV09_2F_1UE_PJPAC_Cohesive';
+  root.name = 'POV09_2F_North_PJPAC_Promenade';
   group.add(root);
 
-  const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, renderOrder = 0) => {
+  const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, renderOrder = 0, noMerge = false) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     if (renderOrder) m.renderOrder = renderOrder;
+    if (noMerge) m.userData.noMerge = true;
     m.castShadow = false;
     m.receiveShadow = false;
     parent.add(m);
@@ -130,16 +245,29 @@ export function build(ctx) {
   // =========================================================================
   // SHARED CALIBRATED AAA PBR MATERIALS (Zero MeshPhysicalMaterial transmission!)
   // =========================================================================
-  const blackMullionMat = new THREE.MeshStandardMaterial({
-    color: '#12151b',
-    roughness: 0.28,
-    metalness: 0.72
+  const plasterTex = makeCanvasTexture(THREE, 256, 256, (g, w, h) => {
+    const vg = g.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0.0, '#ddd9d1');
+    vg.addColorStop(0.08, '#edeae4');
+    vg.addColorStop(0.88, '#ebe8e1');
+    vg.addColorStop(1.0, '#cecac0');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 600; i++) {
+      const px = (i * 73) % w;
+      const py = (i * 139) % h;
+      g.fillStyle = i % 2 === 0 ? 'rgba(130,124,116,0.05)' : 'rgba(255,255,255,0.06)';
+      g.fillRect(px, py, 2, 2);
+    }
   });
-  const darkBaseMat = new THREE.MeshStandardMaterial({
-    color: '#252830',
-    roughness: 0.40,
-    metalness: 0.36
-  });
+  const whiteWallMat = new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.54, metalness: 0.02 });
+  const warmWhiteSoffitMat = new THREE.MeshStandardMaterial({ color: '#e4e0d8', roughness: 0.50, metalness: 0.03 });
+  const portalJambGreyMat = new THREE.MeshStandardMaterial({ color: '#4d5158', roughness: 0.44, metalness: 0.24 });
+  const baseboardMat = new THREE.MeshStandardMaterial({ color: '#2a2d34', roughness: 0.38, metalness: 0.36 });
+  const blackMullionMat = new THREE.MeshStandardMaterial({ color: '#11141a', roughness: 0.28, metalness: 0.72 });
+  const plenumDarkMat = new THREE.MeshStandardMaterial({ color: '#0c0e13', roughness: 0.90, metalness: 0.08 });
+  const cableTrayMat = new THREE.MeshStandardMaterial({ color: '#12141a', roughness: 0.34, metalness: 0.66 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#d4dce6', roughness: 0.18, metalness: 0.88 });
   const mustardTubularMat = new THREE.MeshStandardMaterial({
     color: '#dba61a',
     emissive: '#4d3504',
@@ -147,256 +275,516 @@ export function build(ctx) {
     roughness: 0.26,
     metalness: 0.30
   });
-  const pjpacFaceGlowMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(2.25, 2.18, 1.98),
-    toneMapped: false
-  });
+  const pjpacFaceGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.25, 2.18, 1.98), toneMapped: false });
   const pjpacSideMat = new THREE.MeshStandardMaterial({
     color: '#e6e0d2',
     emissive: '#fff4d4',
-    emissiveIntensity: 0.30,
+    emissiveIntensity: 0.32,
     roughness: 0.32,
     metalness: 0.40
   });
-  const whiteTrimMat = new THREE.MeshStandardMaterial({
-    color: '#ece9e2',
-    roughness: 0.48,
-    metalness: 0.04
+
+  // Curtain-wall glass with diagonal sky/interior specular sheen
+  const curtainGlassTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+    const vg = g.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0.0, 'rgba(218, 236, 252, 0.34)');
+    vg.addColorStop(0.28, 'rgba(204, 224, 242, 0.12)');
+    vg.addColorStop(0.74, 'rgba(186, 210, 232, 0.10)');
+    vg.addColorStop(1.0, 'rgba(195, 212, 224, 0.26)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255, 255, 255, 0.17)';
+    g.beginPath(); g.moveTo(w * 0.12, 0); g.lineTo(w * 0.26, 0); g.lineTo(w * 0.04, h); g.lineTo(0, h); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    g.beginPath(); g.moveTo(w * 0.56, 0); g.lineTo(w * 0.65, 0); g.lineTo(w * 0.38, h); g.lineTo(w * 0.30, h); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255, 198, 152, 0.10)';
+    g.fillRect(0, h * 0.06, w, h * 0.05);
+  }, { alpha: true });
+  const curtainGlassMat = new THREE.MeshStandardMaterial({
+    map: curtainGlassTex,
+    roughness: 0.05,
+    metalness: 0.38,
+    transparent: true,
+    opacity: 0.70,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const clearGlassMat = new THREE.MeshStandardMaterial({
+    color: '#d8ebf8',
+    roughness: 0.06,
+    metalness: 0.32,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const nextGenGlassTex = makeCanvasTexture(THREE, 256, 256, (g, w, h) => {
+    const vg = g.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0.0, 'rgba(32, 38, 52, 0.42)');
+    vg.addColorStop(0.5, 'rgba(38, 44, 58, 0.24)');
+    vg.addColorStop(1.0, 'rgba(28, 32, 42, 0.36)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(232, 244, 255, 0.12)';
+    g.beginPath(); g.moveTo(w * 0.22, 0); g.lineTo(w * 0.38, 0); g.lineTo(w * 0.14, h); g.lineTo(0, h); g.closePath(); g.fill();
+  }, { alpha: true });
+  const nextGenGlassMat = new THREE.MeshStandardMaterial({
+    map: nextGenGlassTex,
+    roughness: 0.07,
+    metalness: 0.28,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    side: THREE.DoubleSide
   });
 
-  // Grounded soft dark AO disc for perimeter base collars
+  // Grounded AO contact-shadow textures (radial disc + linear baseboard crease)
   const aoDiscTex = makeCanvasTexture(THREE, 128, 128, (g, w, h) => {
     const gr = g.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, w * 0.5);
-    gr.addColorStop(0.0, 'rgba(8,10,16,0.52)');
-    gr.addColorStop(0.55, 'rgba(8,10,16,0.22)');
+    gr.addColorStop(0.0, 'rgba(8,10,16,0.56)');
+    gr.addColorStop(0.55, 'rgba(8,10,16,0.24)');
     gr.addColorStop(1.0, 'rgba(8,10,16,0.0)');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
   }, { alpha: true });
-  const aoShadowMat = new THREE.MeshBasicMaterial({
-    map: aoDiscTex,
-    transparent: true,
-    depthWrite: false
+  const aoShadowMat = new THREE.MeshBasicMaterial({ map: aoDiscTex, transparent: true, depthWrite: false });
+  const aoEdgeTex = makeCanvasTexture(THREE, 128, 64, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0.0, 'rgba(10, 12, 18, 0.44)');
+    gr.addColorStop(0.32, 'rgba(10, 12, 18, 0.18)');
+    gr.addColorStop(1.0, 'rgba(10, 12, 18, 0.0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+  }, { alpha: true });
+  const aoEdgeMat = new THREE.MeshBasicMaterial({ map: aoEdgeTex, transparent: true, depthWrite: false });
+
+  // Reusable editorial performing-arts show poster textures (shared across West portal + NextGen West aisle!)
+  const symphonyPosterTex = makeCanvasTexture(THREE, 512, 896, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.0, '#f4f6fa');
+    bg.addColorStop(0.56, '#e2e8f2');
+    bg.addColorStop(0.62, '#141a2e');
+    bg.addColorStop(1.0, '#090d1a');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    const beam = g.createLinearGradient(w * 0.2, 0, w * 0.55, h * 0.65);
+    beam.addColorStop(0.0, 'rgba(99, 102, 241, 0.24)');
+    beam.addColorStop(1.0, 'rgba(99, 102, 241, 0.0)');
+    g.fillStyle = beam;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w * 0.45, 0); g.lineTo(w * 0.85, h * 0.65); g.lineTo(w * 0.2, h * 0.65); g.closePath(); g.fill();
+    g.fillStyle = '#c81e3a';
+    g.fillRect(36, 34, w - 72, 66);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 32px Arial, sans-serif';
+    g.fillText('PJPAC • STAGE 1', w * 0.5, 68);
+    const halo = g.createRadialGradient(w * 0.5, h * 0.36, 16, w * 0.5, h * 0.36, 175);
+    halo.addColorStop(0.0, 'rgba(250, 204, 21, 0.46)');
+    halo.addColorStop(0.6, 'rgba(236, 72, 153, 0.16)');
+    halo.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    g.fillStyle = halo;
+    g.fillRect(36, 110, w - 72, 420);
+    g.fillStyle = '#181f38';
+    g.beginPath();
+    g.moveTo(w * 0.50, h * 0.24);
+    g.bezierCurveTo(w * 0.36, h * 0.34, w * 0.24, h * 0.52, w * 0.20, h * 0.60);
+    g.lineTo(w * 0.80, h * 0.60);
+    g.bezierCurveTo(w * 0.72, h * 0.48, w * 0.62, h * 0.34, w * 0.50, h * 0.24);
+    g.closePath();
+    g.fill();
+    g.beginPath(); g.arc(w * 0.50, h * 0.20, 26, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#181f38';
+    g.lineWidth = 14;
+    g.lineCap = 'round';
+    g.beginPath(); g.moveTo(w * 0.46, h * 0.26); g.quadraticCurveTo(w * 0.32, h * 0.20, w * 0.26, h * 0.14); g.stroke();
+    g.beginPath(); g.moveTo(w * 0.54, h * 0.26); g.quadraticCurveTo(w * 0.68, h * 0.21, w * 0.74, h * 0.16); g.stroke();
+    g.fillStyle = '#facc15';
+    g.fillRect(58, h * 0.635, w - 116, 4);
+    g.fillStyle = '#ffffff';
+    g.font = '900 46px "Georgia", serif';
+    g.fillText('SYMPHONY', w * 0.5, h * 0.705);
+    g.font = '800 38px "Georgia", serif';
+    g.fillStyle = '#fde68a';
+    g.fillText('GALA LIVE', w * 0.5, h * 0.768);
+    g.fillStyle = '#cbd5e1';
+    g.font = '600 22px Arial, sans-serif';
+    g.fillText('NERO EVENT SPACE • 1 UTAMA E', w * 0.5, h * 0.845);
+    g.fillStyle = '#38bdf8';
+    g.font = '700 20px Arial, sans-serif';
+    g.fillText('TICKETS AT ONETIX.COM.MY', w * 0.5, h * 0.905);
+  });
+  const symphonyPosterMat = new THREE.MeshStandardMaterial({
+    map: symphonyPosterTex,
+    emissive: '#ffffff',
+    emissiveMap: symphonyPosterTex,
+    emissiveIntensity: 1.38,
+    roughness: 0.18
   });
 
   // =========================================================================
-  // 1. REAL 2F WEST S611 PJPAC PORTAL (x = -183.2..-181.95, z = -6.6..+6.6)
-  //    Flush against the real West PJPAC storefront — ZERO corridor blockage!
+  // 1. WARM GLOSSY CREAM DIAMOND-INLAID MARBLE FLOOR + SPECULAR PJPAC REFLECTION
+  //    Spans real North PJPAC Promenade (x in [-182.2, -154.8], z in [-19.5, -12.6])
+  //    at y = 18.016 (strictly below 18.022 live planar Reflector -> 0 Z-fighting!)
   // =========================================================================
   {
-    // 1A. Continuous Rounded Tubular Mustard-Yellow Architectural Surround (split cleanly into flush
-    // vertical legs strictly behind walkXMin=-182.2 + overhead rounded header strictly y >= 21.46!)
-    const legX = -182.38;
-    const topX = -181.72;
-    const topY = y2F + 3.96;
-    const elbowStartY = y2F + 3.48; // 21.48 (> 21.20 torso ceiling!)
-    const halfSpan = 6.02;
-    const elbowR = 0.48;
-    // Flush vertical side legs along real West yellow piers (strictly maxX = -182.215 < walkXMin -182.2!)
-    const legCylGeo = new THREE.CylinderGeometry(0.165, 0.165, elbowStartY - (y2F + 0.04), 10);
-    const legMidY = (elbowStartY + y2F + 0.04) * 0.5;
-    for (const sz of [-halfSpan, +halfSpan]) {
-      add(root, legCylGeo, mustardTubularMat, legX, legMidY, sz);
-    }
-    // Overhead smooth curved tubular top beam + twin 3D rounded elbows (strictly y >= 21.46 -> 0 torso cells!)
-    const topPath = new THREE.CurvePath();
-    topPath.add(new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(legX, elbowStartY, -halfSpan),
-      new THREE.Vector3(topX, topY, -halfSpan),
-      new THREE.Vector3(topX, topY, -halfSpan + elbowR)
-    ));
-    topPath.add(new THREE.LineCurve3(
-      new THREE.Vector3(topX, topY, -halfSpan + elbowR),
-      new THREE.Vector3(topX, topY, +halfSpan - elbowR)
-    ));
-    topPath.add(new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(topX, topY, +halfSpan - elbowR),
-      new THREE.Vector3(topX, topY, +halfSpan),
-      new THREE.Vector3(legX, elbowStartY, +halfSpan)
-    ));
-    const surTopGeo = new THREE.TubeGeometry(topPath, 34, 0.165, 10, false);
-    add(root, surTopGeo, mustardTubularMat, 0, 0, 0);
-
-    // Grounded steel base collars & soft AO under both tubular surround legs
-    const collarGeo = new THREE.CylinderGeometry(0.19, 0.20, 0.09, 12);
-    const aoLegGeo = new THREE.PlaneGeometry(0.92, 0.92);
-    for (const sz of [-halfSpan, +halfSpan]) {
-      add(root, collarGeo, darkBaseMat, legX, y2F + 0.045, sz);
-      add(root, aoLegGeo, aoShadowMat, legX, y2F + 0.027, sz, -Math.PI * 0.5, 0, 0, 4);
-    }
-
-    // 1B. Open-Backed Glowing 3D White 'P J P A C' Channel Letters (Strictly Overhead y = 21.24..21.88!)
-    // Facing +X East straight into the 2F 1UE concourse, cleanly proud of mallArchitecture yCanopy (-181.85)!
-    const letterX = -181.72;
-    const letterY = y2F + 3.56; // Bottom = 21.24 (> 21.20 torso ceiling!), Top = 21.88
-    const letterChars = ['P', 'J', 'P', 'A', 'C'];
-    // Reading left-to-right when facing West (-X): left is +Z (South), right is -Z (North)!
-    const letterZs = [+2.52, +1.26, 0.00, -1.28, -2.58];
-
-    // Slim dark-steel mounting carrier bar & vertical hanger struts connecting to yellow top tube
-    add(root, new THREE.BoxGeometry(0.05, 0.05, 6.10), blackMullionMat, letterX - 0.08, letterY + 0.20, -0.03);
-    for (const bz of [+2.52, 0.00, -2.58]) {
-      add(root, new THREE.BoxGeometry(0.05, 0.28, 0.04), blackMullionMat, letterX - 0.08, letterY + 0.34, bz);
-    }
-
-    const extrudeOpts = {
-      depth: 0.16,
-      bevelEnabled: true,
-      bevelThickness: 0.016,
-      bevelSize: 0.012,
-      bevelSegments: 1,
-      curveSegments: 8
-    };
-    const letterGeoCache = new Map();
-    for (let i = 0; i < letterChars.length; i++) {
-      const ch = letterChars[i];
-      let geo = letterGeoCache.get(ch);
-      if (!geo) {
-        geo = new THREE.ExtrudeGeometry(buildLetterShape(THREE, ch, 0.64), extrudeOpts);
-        geo.translate(0, 0, -0.08);
-        letterGeoCache.set(ch, geo);
+    const floorTex = makeCanvasTexture(THREE, 1024, 1024, (g, w, h) => {
+      g.fillStyle = '#b4a793';
+      g.fillRect(0, 0, w, h);
+      const cols = 4;
+      const rows = 4;
+      const tw = w / cols;
+      const th = h / rows;
+      const creams = ['#d3c6b2', '#ccc0ab', '#d8ccb9', '#cabca3', '#d5c8b5', '#cfc2ae'];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x0 = c * tw;
+          const y0 = r * th;
+          g.fillStyle = creams[(r * 5 + c * 3) % creams.length];
+          g.fillRect(x0 + 2, y0 + 2, tw - 4, th - 4);
+          const vg = g.createLinearGradient(x0, y0, x0 + tw, y0 + th);
+          vg.addColorStop(0, 'rgba(255,252,244,0.14)');
+          vg.addColorStop(0.5, 'rgba(176,158,134,0.08)');
+          vg.addColorStop(1, 'rgba(244,236,222,0.12)');
+          g.fillStyle = vg;
+          g.fillRect(x0 + 2, y0 + 2, tw - 4, th - 4);
+          g.strokeStyle = 'rgba(156,142,122,0.24)';
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.moveTo(x0 + 18 + ((r * 37 + c * 53) % 40), y0 + 12);
+          g.bezierCurveTo(x0 + tw * 0.4, y0 + th * 0.36, x0 + tw * 0.65, y0 + th * 0.62, x0 + tw - 16, y0 + th - 14 - ((r * 29 + c * 19) % 32));
+          g.stroke();
+        }
       }
-      // Rotate +PI/2 around Y so letter front (+Z) faces +X East and left-to-right reads along -Z (South->North)!
-      add(root, geo, [pjpacFaceGlowMat, pjpacSideMat], letterX, letterY, letterZs[i], 0, Math.PI * 0.5);
-    }
+      const diamondCols = [
+        ['#9e2a27', '#c56a24', '#395574', '#9e2a27'],
+        ['#395574', '#9e2a27', '#cc762a', '#395574'],
+        ['#c56a24', '#395574', '#9e2a27', '#c56a24'],
+        ['#9e2a27', '#cc762a', '#395574', '#9e2a27']
+      ];
+      const dRad = 18;
+      for (let r = 0; r <= rows; r++) {
+        for (let c = 0; c <= cols; c++) {
+          const cx = c * tw;
+          const cy = r * th;
+          g.save();
+          g.translate(cx, cy);
+          g.rotate(Math.PI * 0.25);
+          g.fillStyle = '#8f8474';
+          g.fillRect(-dRad - 2, -dRad - 2, (dRad + 2) * 2, (dRad + 2) * 2);
+          g.fillStyle = diamondCols[r % rows][c % cols];
+          g.fillRect(-dRad, -dRad, dRad * 2, dRad * 2);
+          g.fillStyle = 'rgba(255,255,255,0.16)';
+          g.fillRect(-dRad, -dRad, dRad * 2, dRad * 0.7);
+          g.restore();
+        }
+      }
+    }, { repeatX: 5.5, repeatY: 1.8 });
 
-    // 1C. Glowing Vertical Digital Theatre Poster Screen Flush on Real Central Matte-White PJPAC Column!
-    // Sits cleanly at x = -182.03 (flush on front +X face of mallArchitecture.js pjCol at x=-182.08, z=0),
-    // directly beneath the existing square PJPAC monogram lightbox (y = 19.95..20.81).
-    const posterTex = makeCanvasTexture(THREE, 512, 896, (g, w, h) => {
-      const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0.0, '#f4f6fa');
-      bg.addColorStop(0.56, '#e2e8f2');
-      bg.addColorStop(0.62, '#141a2e');
-      bg.addColorStop(1.0, '#090d1a');
-      g.fillStyle = bg;
+    // Sunlit foreground promenade marble floor (x = -175.1 .. -154.8, z = -19.5 .. -12.6)
+    const fgFloorMat = new THREE.MeshStandardMaterial({
+      map: floorTex,
+      color: '#eee5d7',
+      roughness: 0.13,
+      metalness: 0.07,
+      envMapIntensity: 0.96
+    });
+    add(root, new THREE.PlaneGeometry(20.3, 6.9), fgFloorMat, -164.95, y2F + 0.016, -16.05, -Math.PI * 0.5);
+
+    // Slightly warmer shaded inner PJPAC lobby floor (x = -182.2 .. -175.1, z = -19.5 .. -12.6)
+    const midFloorTex = floorTex.clone();
+    midFloorTex.repeat.set(1.9, 1.8);
+    midFloorTex.needsUpdate = true;
+    const midFloorMat = new THREE.MeshStandardMaterial({
+      map: midFloorTex,
+      color: '#ccc0ae',
+      roughness: 0.15,
+      metalness: 0.06,
+      envMapIntensity: 0.84
+    });
+    add(root, new THREE.PlaneGeometry(7.1, 6.9), midFloorMat, -178.65, y2F + 0.016, -16.05, -Math.PI * 0.5);
+
+    // Sleek brushed-stainless architectural floor threshold transition strips (East entry -154.8 & Portal -175.05)
+    add(root, new THREE.BoxGeometry(0.11, 0.008, 6.92), steelMat, -154.82, y2F + 0.019, -16.05);
+    add(root, new THREE.BoxGeometry(0.10, 0.008, 6.90), steelMat, -175.05, y2F + 0.019, -16.05);
+    add(root, new THREE.BoxGeometry(0.10, 0.008, 6.40), baseboardMat, -182.18, y2F + 0.019, -16.10);
+
+    // Grounded soft floor-wall baseboard contact AO strips along North curtain wall & South NextGen wall
+    add(root, new THREE.PlaneGeometry(0.45, 25.2), aoEdgeMat, -167.4, y2F + 0.026, -12.82, -Math.PI * 0.5, 0, Math.PI * 0.5);
+    add(root, new THREE.PlaneGeometry(0.45, 26.8), aoEdgeMat, -168.4, y2F + 0.026, -19.24, -Math.PI * 0.5, 0, -Math.PI * 0.5);
+    // Portal jamb base contact AO pools
+    add(root, new THREE.PlaneGeometry(0.90, 0.90), aoShadowMat, -175.05, y2F + 0.026, -12.85, -Math.PI * 0.5);
+    add(root, new THREE.PlaneGeometry(0.90, 0.90), aoShadowMat, -175.05, y2F + 0.026, -19.25, -Math.PI * 0.5);
+
+    // Deep dark indigo-slate floor inside recessed PJPAC vaulted foyer vestibule (x = -182.2 .. -186.9)
+    const vestFloorTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, 0);
+      gr.addColorStop(0.0, '#131d38');
+      gr.addColorStop(0.55, '#1b2542');
+      gr.addColorStop(1.0, '#242d44');
+      g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
+      const lg = g.createRadialGradient(w * 0.25, h * 0.5, 14, w * 0.30, h * 0.5, w * 0.45);
+      lg.addColorStop(0.0, 'rgba(96, 138, 250, 0.42)');
+      lg.addColorStop(0.55, 'rgba(130, 82, 226, 0.22)');
+      lg.addColorStop(1.0, 'rgba(19, 29, 56, 0.0)');
+      g.fillStyle = lg;
+      g.fillRect(0, 0, w, h);
+    });
+    const vestFloorMat = new THREE.MeshStandardMaterial({ map: vestFloorTex, roughness: 0.28, metalness: 0.12 });
+    add(root, new THREE.PlaneGeometry(4.5, 6.2), vestFloorMat, -184.25, y2F + 0.082, -16.10, -Math.PI * 0.5);
+    // Sleek brushed-steel threshold ramp bridging promenade floor (18.016) to vestibule carpet (18.082) cleanly
+    add(root, new THREE.BoxGeometry(0.32, 0.07, 6.2), steelMat, -182.00, y2F + 0.048, -16.10, 0, 0, -0.18);
 
-      const beam = g.createLinearGradient(w * 0.2, 0, w * 0.55, h * 0.65);
-      beam.addColorStop(0.0, 'rgba(99, 102, 241, 0.24)');
-      beam.addColorStop(1.0, 'rgba(99, 102, 241, 0.0)');
-      g.fillStyle = beam;
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(w * 0.45, 0); g.lineTo(w * 0.85, h * 0.65); g.lineTo(w * 0.2, h * 0.65); g.closePath(); g.fill();
-
-      g.fillStyle = '#c81e3a';
-      g.fillRect(36, 34, w - 72, 66);
-      g.fillStyle = '#ffffff';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = '900 32px Arial, sans-serif';
-      g.fillText('PJPAC • STAGE 1', w * 0.5, 68);
-
-      const halo = g.createRadialGradient(w * 0.5, h * 0.36, 16, w * 0.5, h * 0.36, 175);
-      halo.addColorStop(0.0, 'rgba(250, 204, 21, 0.46)');
-      halo.addColorStop(0.6, 'rgba(236, 72, 153, 0.16)');
-      halo.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    // Crisp perspective-matched specular reflection of glowing 'PJPAC' + left lightbox on foreground cream marble!
+    const pjpacReflTex = makeCanvasTexture(THREE, 1024, 256, (g, w, h) => {
+      const halo = g.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.46);
+      halo.addColorStop(0.0, 'rgba(255, 253, 242, 0.26)');
+      halo.addColorStop(0.7, 'rgba(255, 248, 228, 0.08)');
+      halo.addColorStop(1.0, 'rgba(255, 248, 228, 0.0)');
       g.fillStyle = halo;
-      g.fillRect(36, 110, w - 72, 420);
-
-      g.fillStyle = '#181f38';
-      g.beginPath();
-      g.moveTo(w * 0.50, h * 0.24);
-      g.bezierCurveTo(w * 0.36, h * 0.34, w * 0.24, h * 0.52, w * 0.20, h * 0.60);
-      g.lineTo(w * 0.80, h * 0.60);
-      g.bezierCurveTo(w * 0.72, h * 0.48, w * 0.62, h * 0.34, w * 0.50, h * 0.24);
-      g.closePath();
-      g.fill();
-      g.beginPath();
-      g.arc(w * 0.50, h * 0.20, 26, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = '#181f38';
-      g.lineWidth = 14;
-      g.lineCap = 'round';
-      g.beginPath(); g.moveTo(w * 0.46, h * 0.26); g.quadraticCurveTo(w * 0.32, h * 0.20, w * 0.26, h * 0.14); g.stroke();
-      g.beginPath(); g.moveTo(w * 0.54, h * 0.26); g.quadraticCurveTo(w * 0.68, h * 0.21, w * 0.74, h * 0.16); g.stroke();
-
-      g.fillStyle = '#facc15';
-      g.fillRect(58, h * 0.635, w - 116, 4);
-      g.fillStyle = '#ffffff';
-      g.font = '900 46px "Georgia", serif';
-      g.fillText('SYMPHONY', w * 0.5, h * 0.705);
-      g.font = '800 38px "Georgia", serif';
-      g.fillStyle = '#fde68a';
-      g.fillText('GALA LIVE', w * 0.5, h * 0.768);
-      g.fillStyle = '#cbd5e1';
-      g.font = '600 22px Arial, sans-serif';
-      g.fillText('NERO EVENT SPACE • 1 UTAMA E', w * 0.5, h * 0.845);
-      g.fillStyle = '#38bdf8';
-      g.font = '700 20px Arial, sans-serif';
-      g.fillText('TICKETS AT ONETIX.COM.MY', w * 0.5, h * 0.905);
-    });
-    const posterGlowMat = new THREE.MeshStandardMaterial({
-      map: posterTex,
-      emissive: '#ffffff',
-      emissiveMap: posterTex,
-      emissiveIntensity: 1.32,
-      roughness: 0.18
-    });
-    const posterBoxMats = [posterGlowMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat];
-    // Solid 6-sided sleek digital poster bezel flush on central PJPAC column + flanking West piers (x <= -182.04)
-    add(root, new THREE.BoxGeometry(0.06, 1.32, 0.78), blackMullionMat, -182.05, y2F + 1.16, 0.0);
-    add(root, new THREE.BoxGeometry(0.04, 1.24, 0.70), posterBoxMats, -182.03, y2F + 1.16, 0.0);
-
-    // Secondary editorial performing-arts show poster on flanking West PJPAC piers (strictly x = -182.26 < walkXMin!)
-    const show2Tex = makeCanvasTexture(THREE, 512, 896, (g, w, h) => {
-      const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0.0, '#121024');
-      bg.addColorStop(0.55, '#2b164e');
-      bg.addColorStop(1.0, '#0c0d18');
-      g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
-
-      const spot = g.createRadialGradient(w * 0.5, h * 0.36, 18, w * 0.5, h * 0.36, 210);
-      spot.addColorStop(0.0, 'rgba(250, 204, 21, 0.55)');
-      spot.addColorStop(0.5, 'rgba(168, 85, 247, 0.30)');
-      spot.addColorStop(1.0, 'rgba(18, 16, 36, 0.0)');
-      g.fillStyle = spot;
-      g.fillRect(0, 0, w, h);
-
-      g.strokeStyle = '#eab308';
-      g.lineWidth = 6;
-      g.strokeRect(28, 28, w - 56, h - 56);
-      g.fillStyle = '#fde047';
+      g.save();
+      g.shadowColor = 'rgba(255, 254, 246, 0.96)';
+      g.shadowBlur = 7;
+      g.fillStyle = 'rgba(255, 255, 252, 0.96)';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '800 28px Arial, sans-serif';
-      g.fillText('PETALING JAYA', w * 0.5, 92);
-      g.fillText('PERFORMING ARTS CENTRE', w * 0.5, 130);
+      g.font = '900 176px "Arial Black", "Inter", Arial, sans-serif';
+      const letters = ['P', 'J', 'P', 'A', 'C'];
+      const xs = [0.10, 0.30, 0.50, 0.70, 0.90];
+      for (let i = 0; i < letters.length; i++) g.fillText(letters[i], w * xs[i], h * 0.52);
+      g.shadowBlur = 0;
+      g.fillStyle = '#ffffff';
+      for (let i = 0; i < letters.length; i++) g.fillText(letters[i], w * xs[i], h * 0.52);
+      g.restore();
+    }, { alpha: true });
+    const pjpacReflMat = new THREE.MeshBasicMaterial({
+      map: pjpacReflTex,
+      color: new THREE.Color(1.32, 1.28, 1.20),
+      transparent: true,
+      opacity: 0.66,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const pjpacReflGeo = makeWestFloorReflectionQuad(THREE, -167.2, -15.95, y2F, -181.82, -13.95, -18.25, 3.06, 3.78, 0.025);
+    add(root, pjpacReflGeo, pjpacReflMat, 0, 0, 0, 0, 0, 0, 3, true);
 
-      // Stylized golden theatre curtain arch motif
-      g.strokeStyle = 'rgba(253, 224, 71, 0.72)';
-      g.lineWidth = 10;
-      g.beginPath(); g.arc(w * 0.5, h * 0.44, 132, Math.PI, 0, false); g.stroke();
-      g.fillStyle = '#ffffff';
-      g.font = '900 54px "Georgia", serif';
-      g.fillText('THE WORLD', w * 0.5, h * 0.54);
-      g.fillStyle = '#facc15';
-      g.font = '900 52px "Georgia", serif';
-      g.fillText('BALLET', w * 0.5, h * 0.62);
-      g.fillStyle = '#ffffff';
-      g.font = '800 44px "Georgia", serif';
-      g.fillText('SEASON', w * 0.5, h * 0.695);
-      g.fillStyle = '#cbd5e1';
-      g.font = '600 22px Arial, sans-serif';
-      g.fillText('STAGE 1 THEATRE • LEVEL 2', w * 0.5, h * 0.82);
-      g.fillStyle = '#38bdf8';
-      g.font = '700 20px Arial, sans-serif';
-      g.fillText('1 UTAMA E • PJPAC.COM.MY', w * 0.5, h * 0.88);
+    const sqReflTex = makeCanvasTexture(THREE, 256, 256, (g, w, h) => {
+      g.fillStyle = 'rgba(255, 254, 248, 0.25)';
+      g.fillRect(18, 18, w - 36, h - 36);
+      g.shadowColor = 'rgba(255, 253, 242, 0.95)';
+      g.shadowBlur = 12;
+      g.fillStyle = 'rgba(255, 255, 250, 0.92)';
+      g.fillRect(36, 36, w - 72, h - 72);
+    }, { alpha: true });
+    const sqReflMat = new THREE.MeshBasicMaterial({
+      map: sqReflTex,
+      color: new THREE.Color(1.26, 1.23, 1.16),
+      transparent: true,
+      opacity: 0.60,
+      depthWrite: false,
+      toneMapped: false
     });
-    const show2GlowMat = new THREE.MeshStandardMaterial({
-      map: show2Tex,
-      emissive: '#ffffff',
-      emissiveMap: show2Tex,
-      emissiveIntensity: 1.25,
-      roughness: 0.18
-    });
-    const show2BoxMats = [show2GlowMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat];
-    for (const pz of [-6.60, +6.60]) {
-      add(root, new THREE.BoxGeometry(0.08, 1.56, 0.92), blackMullionMat, -182.28, y2F + 1.85, pz);
-      add(root, new THREE.BoxGeometry(0.05, 1.46, 0.82), show2BoxMats, -182.25, y2F + 1.85, pz);
+    const sqReflGeo = makeWestFloorReflectionQuad(THREE, -167.2, -15.95, y2F, -179.08, -12.64, -13.40, 2.88, 3.60, 0.025);
+    add(root, sqReflGeo, sqReflMat, 0, 0, 0, 0, 0, 0, 3, true);
+  }
+
+  // =========================================================================
+  // 2. REAL 4-SIDED ENCLOSED ARCHITECTURAL NEXTGEN THEME PARK VOLUME
+  //    Strictly aligned to collisionSystem.js collider: x in [-180.0, -155.0],
+  //    z in [-12.6, -6.5] (100% 360°-finished facades on N, S, E & W — zero
+  //    dead ends, zero blank backfaces, wide open walkways on all 4 sides!)
+  // =========================================================================
+  {
+    const xMin = -180.0;
+    const xMax = -155.0;
+    const zN = -12.6;
+    const zS = -6.5;
+    const volW = xMax - xMin; // 25.0m
+    const volD = zS - zN;     // 6.1m
+    const volCx = (xMin + xMax) * 0.5; // -167.5
+    const volCz = (zN + zS) * 0.5;     // -9.55
+    const volH = 5.36; // Seals cleanly flush into 2F ceiling soffit (y = 23.36)!
+
+    // ---- 2A. SOLID CORE & ROOF CAP (seals internal volume cleanly from all angles) ----
+    add(root, new THREE.BoxGeometry(volW, 0.16, volD), whiteWallMat, volCx, y2F + volH - 0.08, volCz);
+    // Recessed solid interior backing behind North glass bays (z = -11.40 -> leaves 1.20m real 3D glass depth!)
+    const ngInteriorTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, '#181b24');
+      bg.addColorStop(0.38, '#262b38');
+      bg.addColorStop(0.72, '#363a48');
+      bg.addColorStop(1.0, '#585c66');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+      const glow1 = g.createRadialGradient(w * 0.28, h * 0.36, 12, w * 0.28, h * 0.36, 140);
+      glow1.addColorStop(0.0, 'rgba(236, 72, 153, 0.32)');
+      glow1.addColorStop(1.0, 'rgba(236, 72, 153, 0.0)');
+      g.fillStyle = glow1;
+      g.fillRect(0, 0, w, h);
+      const glow2 = g.createRadialGradient(w * 0.72, h * 0.42, 12, w * 0.72, h * 0.42, 150);
+      glow2.addColorStop(0.0, 'rgba(56, 189, 248, 0.26)');
+      glow2.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
+      g.fillStyle = glow2;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(18, 20, 26, 0.46)';
+      g.fillRect(w * 0.16, 0, 26, h);
+      g.fillRect(w * 0.56, 0, 26, h);
+      g.fillRect(w * 0.86, 0, 24, h);
+      g.fillStyle = 'rgba(220, 226, 236, 0.18)';
+      g.fillRect(0, h * 0.72, w, h * 0.28);
+    }, { repeatX: 3, repeatY: 1 });
+    const ngInteriorMat = new THREE.MeshStandardMaterial({ map: ngInteriorTex, roughness: 0.62 });
+    const ngIntFloorMat = new THREE.MeshStandardMaterial({ color: '#868990', roughness: 0.28, metalness: 0.08 });
+
+    // Solid enclosed tenant body spanning x = -180.0..-155.0, z = -11.40..-6.50
+    add(root, new THREE.BoxGeometry(volW, volH, 4.90), whiteWallMat, volCx, y2F + volH * 0.5, -8.95);
+    // Lit interior depth shadowbox behind North glass partition (x = -173.85..-155.15, z = -12.55..-11.40)
+    add(root, new THREE.BoxGeometry(18.7, 3.90, 0.12), ngInteriorMat, -164.5, y2F + 2.02, -11.42);
+    add(root, new THREE.BoxGeometry(18.7, 0.08, 1.16), ngIntFloorMat, -164.5, y2F + 0.04, -12.00);
+    add(root, new THREE.BoxGeometry(18.7, 0.12, 1.16), plenumDarkMat, -164.5, y2F + 3.96, -12.00);
+    const ngUpperRedLed = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.45, 0.18), toneMapped: false });
+    add(root, new THREE.BoxGeometry(18.0, 0.05, 0.08), ngUpperRedLed, -164.5, y2F + 3.60, -11.82);
+    add(root, new THREE.BoxGeometry(18.0, 0.06, 0.06), steelMat, -164.5, y2F + 0.90, -11.90);
+
+    // ---- 2B. NORTH PROMENADE FACE (z = -12.60, facing -Z into North PJPAC Promenade!) ----
+    // Matte-white header above recessed NextGen glass (x = -173.9..-155.0, y = 22.00..23.36)
+    add(root, new THREE.BoxGeometry(19.0, 1.38, 1.24), whiteWallMat, -164.5, y2F + 4.68, -12.00);
+    // Dark anodized baseboard curb under glass
+    add(root, new THREE.BoxGeometry(18.9, 0.14, 0.20), baseboardMat, -164.5, y2F + 0.07, zN + 0.06);
+    // East white corner return pier closing glass recess cleanly at x = -155.12
+    add(root, new THREE.BoxGeometry(0.28, volH, 1.24), whiteWallMat, -155.14, y2F + volH * 0.5, -12.00);
+
+    // Semi-transparent tinted glass sheet across the full NextGen North frontage
+    add(root, new THREE.PlaneGeometry(18.6, 3.84), nextGenGlassMat, -164.5, y2F + 2.02, zN + 0.08, 0, Math.PI);
+
+    // Matte-black aluminum curtain-mullion grid across North glass (4 hero decal panes x = -170.3..-173.7 + clean East extension)
+    const ngVertXs = [-155.3, -157.8, -160.3, -162.8, -165.3, -167.8, -169.45, -170.30, -171.15, -172.00, -172.85, -173.70];
+    const ngVertGeo = new THREE.BoxGeometry(0.06, 3.86, 0.10);
+    for (const mx of ngVertXs) {
+      add(root, ngVertGeo, blackMullionMat, mx, y2F + 2.02, zN + 0.04);
+    }
+    const ngHorizGeo = new THREE.BoxGeometry(18.6, 0.06, 0.10);
+    for (const hy of [0.16, 1.10, 1.78, 3.06, 3.92]) {
+      add(root, ngHorizGeo, blackMullionMat, -164.5, y2F + hy, zN + 0.04);
     }
 
-    // Glowing Malaysian Green 'KELUAR' Exit Sign flush on West PJPAC South flank (x = -182.26, overhead y = 20.68)
+    // Translucent pastel olive/plum lower-mid tinted panes (y = 1.12..1.74)
+    const heroPaneXs = [-169.88, -170.725, -171.575, -172.425, -173.275];
+    const tintCols = ['#4d563c', '#5b6743', '#6e7648', '#684049', '#534a5d'];
+    const tintGeo = new THREE.PlaneGeometry(0.79, 0.62);
+    for (let i = 0; i < heroPaneXs.length; i++) {
+      const tMat = new THREE.MeshStandardMaterial({
+        color: tintCols[i],
+        roughness: 0.16,
+        metalness: 0.14,
+        transparent: true,
+        opacity: 0.54,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      add(root, tintGeo, tMat, heroPaneXs[i], y2F + 1.44, zN + 0.06, 0, Math.PI);
+    }
+
+    // 5 Crisp Unclipped Alpha-Cutout Speech-Bubble Vinyl Decals strictly INSIDE their individual panes!
+    const makeSpeechBubbleMat = (bgCol, accentCol, lines, { fontSizes, textCols, tailDir = 'right', sparks = false, badge = false }) => {
+      const tex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+        const cx = w * 0.5;
+        const cy = h * 0.44;
+        const rx = w * 0.42;
+        const ry = h * 0.36;
+        if (sparks) {
+          g.strokeStyle = '#fde047';
+          g.lineWidth = 10;
+          g.lineCap = 'round';
+          g.beginPath(); g.moveTo(92, 68); g.lineTo(126, 108); g.stroke();
+          g.beginPath(); g.moveTo(138, 40); g.lineTo(156, 86); g.stroke();
+        }
+        g.save();
+        g.fillStyle = bgCol;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 14;
+        g.lineJoin = 'round';
+        g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        const txBase = tailDir === 'right' ? cx + rx * 0.12 : cx - rx * 0.12;
+        const txTip  = tailDir === 'right' ? cx + rx * 0.42 : cx - rx * 0.40;
+        g.beginPath(); g.moveTo(txBase - 34, cy + ry * 0.80); g.lineTo(txTip, cy + ry * 1.30); g.lineTo(txBase + 34, cy + ry * 0.78); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(txBase - 34, cy + ry * 0.86); g.lineTo(txTip, cy + ry * 1.30); g.lineTo(txBase + 34, cy + ry * 0.84); g.stroke();
+        g.beginPath(); g.ellipse(cx, cy, rx - 7, ry - 7, 0, 0, Math.PI * 2); g.fill();
+        const sheen = g.createLinearGradient(cx, cy - ry, cx, cy + ry);
+        sheen.addColorStop(0.0, 'rgba(255,255,255,0.14)');
+        sheen.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+        sheen.addColorStop(1.0, 'rgba(0,0,0,0.14)');
+        g.fillStyle = sheen;
+        g.beginPath(); g.ellipse(cx, cy, rx - 8, ry - 8, 0, 0, Math.PI * 2); g.fill();
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        const n = lines.length;
+        const totalSpan = n === 1 ? 0 : n === 2 ? 98 : 134;
+        for (let i = 0; i < n; i++) {
+          const ly = n === 1 ? cy : (cy - totalSpan * 0.5) + (i / (n - 1)) * totalSpan;
+          const fs = fontSizes[i] || 56;
+          g.font = `900 ${fs}px "Trebuchet MS", "Arial Black", Arial, sans-serif`;
+          if (accentCol && i === 0 && n === 2 && sparks) {
+            g.lineWidth = 9;
+            g.strokeStyle = '#ffffff';
+            g.strokeText(lines[i], cx, ly, rx * 1.65);
+            g.fillStyle = accentCol;
+            g.fillText(lines[i], cx, ly, rx * 1.65);
+          } else {
+            g.fillStyle = (textCols && textCols[i]) || '#ffffff';
+            g.fillText(lines[i], cx, ly, rx * 1.66);
+          }
+        }
+        if (badge) {
+          g.fillStyle = '#ffffff';
+          g.beginPath(); g.arc(w * 0.80, h * 0.82, 34, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1f2937';
+          g.beginPath(); g.arc(w * 0.77, h * 0.80, 5, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(w * 0.83, h * 0.80, 5, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#1f2937';
+          g.lineWidth = 4;
+          g.beginPath(); g.arc(w * 0.80, h * 0.82, 14, 0.2, Math.PI - 0.2); g.stroke();
+        }
+        g.restore();
+      }, { alpha: true });
+
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: '#ffffff',
+        emissiveMap: tex,
+        emissiveIntensity: 0.24,
+        roughness: 0.26,
+        transparent: false,
+        alphaTest: 0.45,
+        side: THREE.DoubleSide
+      });
+    };
+
+    const midBubbleGeo = new THREE.PlaneGeometry(0.72, 1.06);
+    const topBubbleGeo = new THREE.PlaneGeometry(0.68, 0.72);
+    const dZ = zN + 0.04; // Facing -Z North (rotY = Math.PI -> canvas reads cleanly left-to-right from promenade!)
+    add(root, midBubbleGeo, makeSpeechBubbleMat('#3b4232', null, ['COOL!'], { fontSizes: [112], tailDir: 'right' }), -170.725, y2F + 2.38, dZ, 0, Math.PI);
+    add(root, midBubbleGeo, makeSpeechBubbleMat('#5b326c', '#4b2560', ["LET'S", 'PARTY'], { fontSizes: [88, 92], textCols: ['#ffffff', '#ec4899'], tailDir: 'right', sparks: true }), -171.575, y2F + 2.36, dZ, 0, Math.PI);
+    add(root, topBubbleGeo, makeSpeechBubbleMat('#6ba442', null, ['We are', 'the Next Gen', 'Family!'], { fontSizes: [54, 52, 60], tailDir: 'right' }), -172.425, y2F + 3.48, dZ, 0, Math.PI);
+    add(root, midBubbleGeo, makeSpeechBubbleMat('#612842', null, ['I am the', 'Next Gen', 'Mom!'], { fontSizes: [56, 62, 74], tailDir: 'right' }), -172.425, y2F + 2.34, dZ, 0, Math.PI);
+    add(root, midBubbleGeo, makeSpeechBubbleMat('#b82d38', null, ['I am the', 'Next Gen', 'Dad!'], { fontSizes: [56, 62, 74], tailDir: 'right', badge: true }), -173.275, y2F + 2.34, dZ, 0, Math.PI);
+
+    // ---- 2C. NORTH WHITE FIRE-DOOR BAY + GLOWING GREEN 'KELUAR' SIGN (x = -173.70..-180.0, z = -12.60) ----
+    // Solid matte-white plaster wall closing West end of NextGen volume (x = -173.70..-180.00, z = -12.60..-11.40)
+    add(root, new THREE.BoxGeometry(6.30, volH, 1.24), whiteWallMat, -176.85, y2F + volH * 0.5, -12.00);
+    // Dark baseboard along inner-left lobby wall (x = -175.1..-180.0)
+    add(root, new THREE.BoxGeometry(4.90, 0.12, 0.08), baseboardMat, -177.55, y2F + 0.06, zN - 0.02);
+    // Recessed flush white steel fire door + stainless kickplate & lever handle (centered at x = -174.38)
+    add(root, new THREE.BoxGeometry(0.92, 2.32, 0.06), baseboardMat, -174.38, y2F + 1.16, zN - 0.01);
+    const fireDoorMat = new THREE.MeshStandardMaterial({ map: plasterTex, color: '#e8e5df', roughness: 0.42, metalness: 0.14 });
+    add(root, new THREE.BoxGeometry(0.84, 2.24, 0.06), fireDoorMat, -174.38, y2F + 1.14, zN - 0.02);
+    add(root, new THREE.BoxGeometry(0.82, 0.24, 0.065), steelMat, -174.38, y2F + 0.14, zN - 0.025);
+    add(root, new THREE.BoxGeometry(0.06, 0.24, 0.04), steelMat, -174.08, y2F + 1.06, zN - 0.05);
+    add(root, new THREE.BoxGeometry(0.15, 0.03, 0.06), steelMat, -174.12, y2F + 1.08, zN - 0.07);
+
+    // Glowing Malaysian Green 'KELUAR' Exit Sign flush above fire door (y = 20.66)
     const keluarTex = makeCanvasTexture(THREE, 256, 96, (g, w, h) => {
       g.fillStyle = '#0c9a68';
       g.fillRect(0, 0, w, h);
@@ -421,45 +809,215 @@ export function build(ctx) {
       map: keluarTex,
       emissive: '#34d399',
       emissiveMap: keluarTex,
-      emissiveIntensity: 2.05,
+      emissiveIntensity: 2.15,
       roughness: 0.18
     });
-    add(root, new THREE.BoxGeometry(0.08, 0.18, 0.46), [keluarGlowMat, darkBaseMat, darkBaseMat, darkBaseMat, darkBaseMat, darkBaseMat], -182.28, y2F + 2.68, +8.15);
+    // BoxGeometry face 5 is -Z (facing North into promenade!)
+    add(root, new THREE.BoxGeometry(0.48, 0.18, 0.08), [baseboardMat, baseboardMat, baseboardMat, baseboardMat, baseboardMat, keluarGlowMat], -174.38, y2F + 2.64, zN - 0.04);
+
+    // ---- 2D. FINISHED SOUTH CONCOURSE FACADE (z = -6.50, facing +Z into wide-open 2F South 1UE concourse!) ----
+    const ngSouthSignTex = makeCanvasTexture(THREE, 1024, 256, (g, w, h) => {
+      g.fillStyle = '#f8fafc';
+      g.fillRect(0, 0, w, h);
+      const rCols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+      for (let i = 0; i < rCols.length; i++) {
+        g.fillStyle = rCols[i];
+        g.fillRect(0, i * 10, w, 10);
+      }
+      g.fillStyle = '#1e1b4b';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '900 94px "Trebuchet MS", Arial, sans-serif';
+      g.fillText('NEXT GEN', w * 0.5, h * 0.50);
+      g.fillStyle = '#ec4899';
+      g.font = '800 32px Arial, sans-serif';
+      g.fillText('FAMILY EDUTAINMENT THEME PARK  •  S603–S610  •  LEVEL 2', w * 0.5, h * 0.80);
+    });
+    const ngSouthSignMat = new THREE.MeshStandardMaterial({
+      map: ngSouthSignTex,
+      emissive: '#ffffff',
+      emissiveMap: ngSouthSignTex,
+      emissiveIntensity: 0.48,
+      roughness: 0.28
+    });
+    add(root, new THREE.BoxGeometry(10.8, 1.12, 0.10), [whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat, ngSouthSignMat, whiteWallMat], volCx, y2F + 4.25, zS + 0.04);
+    add(root, new THREE.BoxGeometry(volW, 0.14, 0.08), baseboardMat, volCx, y2F + 0.07, zS + 0.03);
+    // Iconic 6-stripe NextGen rainbow vertical accent bands flanking the South storefront vitrines
+    const rbCols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+    const rbMats = rbCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.30, metalness: 0.10 }));
+    const rbStripGeo = new THREE.BoxGeometry(0.14, 3.62, 0.06);
+    for (const bx of [-177.2, -158.6]) {
+      for (let i = 0; i < 6; i++) {
+        add(root, rbStripGeo, rbMats[i], bx + i * 0.18, y2F + 1.92, zS + 0.03);
+      }
+    }
+    // Backlit playful NextGen South vitrine display panels
+    const ngVitrineTex = makeCanvasTexture(THREE, 512, 384, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, h);
+      gr.addColorStop(0, '#312e81');
+      gr.addColorStop(0.5, '#6d28d9');
+      gr.addColorStop(1, '#db2777');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#fde047';
+      g.lineWidth = 10;
+      g.strokeRect(18, 18, w - 36, h - 36);
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '900 54px "Trebuchet MS", Arial, sans-serif';
+      g.fillText('PLAY • CLIMB • PARTY', w * 0.5, h * 0.42);
+      g.fillStyle = '#fde047';
+      g.font = '700 28px Arial, sans-serif';
+      g.fillText('NINJA CHALLENGE • KIDS CAFE • PARTY ROOMS', w * 0.5, h * 0.66);
+    });
+    const ngVitrineMat = new THREE.MeshStandardMaterial({
+      map: ngVitrineTex,
+      emissive: '#ffffff',
+      emissiveMap: ngVitrineTex,
+      emissiveIntensity: 0.65,
+      roughness: 0.20
+    });
+    for (const vx of [-171.6, -163.4]) {
+      add(root, new THREE.BoxGeometry(4.6, 2.85, 0.08), blackMullionMat, vx, y2F + 1.65, zS + 0.03);
+      add(root, new THREE.BoxGeometry(4.36, 2.62, 0.06), [blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, ngVitrineMat, blackMullionMat], vx, y2F + 1.65, zS + 0.06);
+    }
+
+    // ---- 2E. FINISHED EAST FACADE (x = -155.0, facing +X toward walkers from Old Wing / Saranghae!) ----
+    const ngEastTex = makeCanvasTexture(THREE, 512, 768, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#1e1b4b');
+      gr.addColorStop(0.55, '#4c1d95');
+      gr.addColorStop(1, '#831843');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#38bdf8';
+      g.lineWidth = 10;
+      g.strokeRect(20, 20, w - 40, h - 40);
+      g.fillStyle = '#fde047';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '900 58px "Trebuchet MS", Arial, sans-serif';
+      g.fillText('NEXT GEN', w * 0.5, h * 0.24);
+      g.fillStyle = '#ffffff';
+      g.font = '700 30px Arial, sans-serif';
+      g.fillText('THEME PARK • 2F', w * 0.5, h * 0.36);
+      g.fillStyle = '#ec4899';
+      g.fillRect(64, h * 0.48, w - 128, 76);
+      g.fillStyle = '#ffffff';
+      g.font = '900 34px Arial, sans-serif';
+      g.fillText('PJPAC PROMENADE →', w * 0.5, h * 0.48 + 38);
+      g.fillStyle = '#cbd5e1';
+      g.font = '600 24px Arial, sans-serif';
+      g.fillText('HAPPY MEMORIES IN THE MAKING', w * 0.5, h * 0.72);
+    });
+    const ngEastMat = new THREE.MeshStandardMaterial({
+      map: ngEastTex,
+      emissive: '#ffffff',
+      emissiveMap: ngEastTex,
+      emissiveIntensity: 0.72,
+      roughness: 0.22
+    });
+    add(root, new THREE.BoxGeometry(0.08, 0.14, volD), baseboardMat, xMax + 0.03, y2F + 0.07, volCz);
+    add(root, new THREE.BoxGeometry(0.08, 2.85, 2.25), blackMullionMat, xMax + 0.03, y2F + 1.85, volCz);
+    add(root, new THREE.BoxGeometry(0.06, 2.66, 2.06), [ngEastMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat], xMax + 0.06, y2F + 1.85, volCz);
+
+    // ---- 2F. FINISHED WEST FACADE (x = -180.0, facing -X into open 2.2m West cross-aisle!) ----
+    add(root, new THREE.BoxGeometry(0.08, 0.14, volD), baseboardMat, xMin - 0.03, y2F + 0.07, volCz);
+    const westPosterMats = [blackMullionMat, symphonyPosterMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat];
+    for (const wz of [-10.9, -8.1]) {
+      add(root, new THREE.BoxGeometry(0.08, 1.56, 0.94), blackMullionMat, xMin - 0.03, y2F + 1.92, wz);
+      add(root, new THREE.BoxGeometry(0.05, 1.46, 0.84), westPosterMats, xMin - 0.06, y2F + 1.92, wz);
+    }
   }
 
   // =========================================================================
-  // 2. OVERHEAD 2F 1UE STACKED GLOWING CIRCULAR LED RINGS + DOUBLE-SIDED '2F'
-  //    WAYFINDING SIGN (Strictly Overhead y >= 21.48 -> ZERO corridor collision!)
-  //    Clear of mallArchitecture.js dkHalos (-156.5,-1.8 & -150.5,-3.2) and
-  //    pjpacSkybridgeGroup ceiling wells (x <= -167.3).
+  // 3. OVERHEAD FOREGROUND & INNER LOBBY CEILING: DEEP DARK PLENUM + SLIM
+  //    3D TRANSVERSE MULTI-COLOR METAL BAFFLES + FIERY HDR ORANGE-RED LINEAR
+  //    LED TUBES + CENTRAL CABLE TRAY + WHITE PORTAL BULKHEAD + DOUBLE-SIDED
+  //    '2F' SIGN + 3 STACKED HDR GLOWING CIRCULAR LED RINGS (STRICTLY y >= 21.46!)
   // =========================================================================
   {
-    const ringSpecs = [
-      { x: -162.8, y: y2F + 4.10, z: +2.4, r: 1.42, h: 0.155, hdr: new THREE.Color(2.65, 1.62, 0.14) }, // Warm glowing amber-gold
-      { x: -163.8, y: y2F + 3.82, z: +1.6, r: 1.22, h: 0.145, hdr: new THREE.Color(0.38, 0.96, 3.55) }, // Vivid electric cobalt-blue
-      { x: -164.9, y: y2F + 3.56, z: +2.6, r: 0.96, h: 0.125, hdr: new THREE.Color(3.15, 0.34, 1.52) }  // Vibrant glowing magenta-pink
+    const promCz = -16.05;
+    const promW = 7.05;
+
+    // 3A. Sealed deep charcoal acoustic plenum over entire North Promenade (x = -182.2..-154.8, y = 22.74 < 22.95 baffles!)
+    add(root, new THREE.BoxGeometry(27.5, 0.14, promW), plenumDarkMat, -168.5, y2F + 4.74, promCz);
+    // Crisp matte-white flanking border soffits along South NextGen wall (-12.95) & North curtain wall (-19.15)
+    add(root, new THREE.BoxGeometry(20.3, 0.56, 0.72), warmWhiteSoffitMat, -164.95, y2F + 4.46, -12.96);
+    add(root, new THREE.BoxGeometry(20.3, 0.56, 0.72), warmWhiteSoffitMat, -164.95, y2F + 4.46, -19.14);
+
+    // 3B. Slim 3D TRANSVERSE (North-South across Z!) multi-color metal baffles + fiery HDR orange-red linear LED tubes!
+    const bafflePalette = [
+      new THREE.MeshStandardMaterial({ color: '#c4c7cc', roughness: 0.34, metalness: 0.48 }), // 0: brushed silver-grey
+      new THREE.MeshStandardMaterial({ color: '#e1e2e4', roughness: 0.36, metalness: 0.34 }), // 1: light grey-white
+      new THREE.MeshStandardMaterial({ color: '#c83428', roughness: 0.32, metalness: 0.24 }), // 2: crimson-red
+      new THREE.MeshStandardMaterial({ color: '#e46224', roughness: 0.32, metalness: 0.22 }), // 3: warm burnt orange
+      new THREE.MeshStandardMaterial({ color: '#2b5d8c', roughness: 0.34, metalness: 0.28 }), // 4: steel denim blue
+      new THREE.MeshStandardMaterial({ color: '#d89c22', roughness: 0.32, metalness: 0.26 })  // 5: mustard gold
     ];
-    const ceilAnchorY = y2F + 5.36; // Flush into real 2F ceiling soffit (y = 23.36)
-    for (const rs of ringSpecs) {
-      const bandGlowMat = new THREE.MeshBasicMaterial({
-        color: rs.hdr,
-        toneMapped: false,
-        side: THREE.DoubleSide
-      });
-      add(root, new THREE.CylinderGeometry(rs.r, rs.r, rs.h, 30, 1, true), bandGlowMat, rs.x, rs.y, rs.z);
-      add(root, new THREE.TorusGeometry(rs.r, rs.h * 0.36, 7, 30), bandGlowMat, rs.x, rs.y - rs.h * 0.44, rs.z, Math.PI * 0.5);
-      add(root, new THREE.TorusGeometry(rs.r, 0.030, 6, 28), blackMullionMat, rs.x, rs.y + rs.h * 0.52, rs.z, Math.PI * 0.5);
-      const rodBot = rs.y + rs.h * 0.52;
-      const rodLen = Math.max(0.20, ceilAnchorY - rodBot);
-      const rodGeo = new THREE.CylinderGeometry(0.014, 0.014, rodLen, 5);
-      for (let k = 0; k < 3; k++) {
-        const ang = (k / 3) * Math.PI * 2 + 0.4;
-        add(root, rodGeo, blackMullionMat, rs.x + Math.cos(ang) * rs.r, rodBot + rodLen * 0.5, rs.z + Math.sin(ang) * rs.r);
+    const leftSeq  = [0, 4, 2, 1, 3, 0, 5, 2, 1, 4, 3, 0, 2, 1, 5, 4, 0, 3, 2, 1];
+    const rightSeq = [1, 0, 1, 0, 1, 0, 2, 0, 1, 0, 1, 3, 0, 1, 0, 1, 4, 0, 1, 0];
+
+    const leftBaffleGeo  = new THREE.BoxGeometry(0.048, 0.115, 2.58);
+    const rightBaffleGeo = new THREE.BoxGeometry(0.048, 0.115, 2.52);
+    const ledTubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.15, 0.62, 0.10), toneMapped: false });
+    const ledHaloMat = new THREE.MeshStandardMaterial({ color: '#ff6a28', emissive: '#ff4212', emissiveIntensity: 1.45, roughness: 0.4 });
+    const ledLeftGeo  = new THREE.BoxGeometry(0.058, 0.048, 2.38);
+    const ledLHaloGeo = new THREE.BoxGeometry(0.14,  0.025, 2.44);
+    const ledRightGeo = new THREE.BoxGeometry(0.055, 0.045, 1.85);
+    const ledRHaloGeo = new THREE.BoxGeometry(0.13,  0.025, 1.90);
+
+    // Run across visible foreground & East promenade (x = -155.4 .. -174.8, crisp 0.40m architectural baffle pitch)
+    let bIdx = 0;
+    for (let bx = -155.4; bx >= -174.85; bx -= 0.40) {
+      const lMat = bafflePalette[leftSeq[bIdx % leftSeq.length]];
+      const rMat = bafflePalette[rightSeq[bIdx % rightSeq.length]];
+      // Left = +Z (-14.55), Right = -Z (-17.50)
+      add(root, leftBaffleGeo, lMat, bx, y2F + 4.46, -14.55);
+      add(root, rightBaffleGeo, rMat, bx, y2F + 4.46, -17.50);
+
+      // Fiery glowing orange-red linear LED tubes in open dark slat gaps (especially dense across POV-09 visible ceiling x=-171..-174.8!)
+      if (bIdx % 4 === 1 || (bx <= -171.2 && bx >= -174.6 && bIdx % 2 === 0)) {
+        const gx = bx - 0.20;
+        add(root, ledLeftGeo, ledTubeMat, gx, y2F + 4.42, -14.55);
+        add(root, ledLHaloGeo, ledHaloMat, gx, y2F + 4.54, -14.55);
+        if (bIdx % 4 === 1) {
+          add(root, ledRightGeo, ledTubeMat, gx, y2F + 4.42, -17.20);
+          add(root, ledRHaloGeo, ledHaloMat, gx, y2F + 4.54, -17.20);
+        }
       }
+      bIdx++;
     }
 
-    // Double-sided suspended dark-red & matte-black '2F' wayfinding sign with true mirrored directional arrows!
-    // Positioned cleanly overhead at x = -159.4, y = 21.82..22.24, z = +3.8 (perpendicular to E-W walkway).
+    // Central matte-black steel cable tray / raceway running cleanly along promenade centerline (z = -15.95)
+    add(root, new THREE.BoxGeometry(20.0, 0.18, 0.42), cableTrayMat, -165.0, y2F + 4.42, -15.95);
+    add(root, new THREE.BoxGeometry(20.0, 0.05, 0.48), blackMullionMat, -165.0, y2F + 4.32, -15.95);
+    const clampGeo = new THREE.BoxGeometry(0.10, 0.06, 0.52);
+    for (let cx = -156.0; cx >= -174.5; cx -= 1.25) {
+      add(root, clampGeo, blackMullionMat, cx, y2F + 4.31, -15.95);
+    }
+    // Crisp round matte-white ceiling fire-alarm/speaker disc right of spine (authentic photo detail!)
+    add(root, new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12), whiteWallMat, -172.0, y2F + 4.34, -16.65);
+
+    // 3C. WHITE ARCHITECTURAL PORTAL BULKHEAD (x = -175.05 — strictly OVERHEAD y >= 22.14 + slim perimeter reveals!)
+    add(root, new THREE.BoxGeometry(0.38, 0.62, 6.94), whiteWallMat, -175.05, y2F + 4.45, promCz);
+    add(root, new THREE.BoxGeometry(0.40, 0.035, 6.42), portalJambGreyMat, -175.05, y2F + 4.14, promCz);
+    // Slim dark-grey vertical reveal pilasters tucked strictly against the perimeter walls (z = -12.69 & z = -19.39 -> 6.5m wide open walkway!)
+    add(root, new THREE.BoxGeometry(0.42, 4.14, 0.18), portalJambGreyMat, -175.05, y2F + 2.07, -12.69);
+    add(root, new THREE.BoxGeometry(0.42, 4.14, 0.18), portalJambGreyMat, -175.05, y2F + 2.07, -19.39);
+
+    // 3D. INNER LOBBY CEILING LINEAR LIGHT FINS (x = -175.25 .. -181.85, y = 22.52)
+    const innerSlatWhite = new THREE.MeshStandardMaterial({ color: '#eef2f6', emissive: '#e2e8f0', emissiveIntensity: 0.54, roughness: 0.34 });
+    const innerSlatOrange = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.65, 0.16), toneMapped: false });
+    const innerSlatGeo = new THREE.BoxGeometry(6.5, 0.12, 0.09);
+    for (let i = 0; i < 11; i++) {
+      const sz = -13.10 - i * 0.58;
+      add(root, innerSlatGeo, (i === 2 || i === 8) ? innerSlatOrange : innerSlatWhite, -178.55, y2F + 4.52, sz);
+    }
+
+    // 3E. DOUBLE-SIDED SUSPENDED DARK-RED & BLACK '2F' WAYFINDING SIGN (x = -175.85, y = 21.48..21.92 -> 3.48m+ OVERHEAD!)
+    // Clean 3.5% gap below white portal bulkhead lintel (sy=72.9% vs 69.4%) + mirrored East/West directional arrows!
     const makeWayPanelTex = (bgHex, line1, line2, subCol) => makeCanvasTexture(THREE, 320, 128, (g, w, h) => {
       g.fillStyle = bgHex;
       g.fillRect(0, 0, w, h);
@@ -486,198 +1044,607 @@ export function build(ctx) {
       g.textBaseline = 'middle';
       g.fillText('2F', w * 0.5, h * 0.54);
     });
-    const mkSignMat = (tex, emI = 0.42) => new THREE.MeshStandardMaterial({
+    const mkSignMat = (tex, emI = 0.44) => new THREE.MeshStandardMaterial({
       map: tex,
       emissive: '#ffffff',
       emissiveMap: tex,
       emissiveIntensity: emI,
       roughness: 0.28
     });
+    const eastLeftMat  = mkSignMat(makeWayPanelTex('#5e1620', '↑  Lift • Toilet', '←  NextGen Theme Park', '#fca5a5'), 0.36);
+    const eastRightMat = mkSignMat(makeWayPanelTex('#8b2121', '↑  PJPAC Theatre', '→  Saranghae Bridge', '#fde68a'), 0.42);
+    const westLeftMat  = mkSignMat(makeWayPanelTex('#8b2121', '←  Saranghae Bridge', '↑  Old Wing • Promenade', '#fde68a'), 0.42);
+    const westRightMat = mkSignMat(makeWayPanelTex('#5e1620', '→  NextGen • WindLab', '↑  Escalators • Lift', '#fca5a5'), 0.36);
+    const hub2FMat     = mkSignMat(sign2FTex, 0.52);
 
-    // Facing +X (East — seen by walkers approaching West toward PJPAC!): North is Right (→), South is Left (←)
-    const eastLeftMat  = mkSignMat(makeWayPanelTex('#5e1620', '←  Lift • Toilet', '↑  PJPAC Theatre', '#fca5a5'), 0.36);
-    const eastRightMat = mkSignMat(makeWayPanelTex('#8b2121', '→  NextGen • WindLab', '→  Saranghae Bridge', '#fde68a'), 0.40);
-    // Facing -X (West — seen by walkers exiting PJPAC heading East toward Old Wing!): North is Left (←), South is Right (→)
-    const westLeftMat  = mkSignMat(makeWayPanelTex('#8b2121', '←  NextGen • Saranghae', '↑  Old Wing • Promenade', '#fde68a'), 0.40);
-    const westRightMat = mkSignMat(makeWayPanelTex('#5e1620', '→  Giant Chess View', '↑  Escalators • Lift', '#fca5a5'), 0.36);
-    const hub2FMat     = mkSignMat(sign2FTex, 0.50);
+    const sx = -175.65;
+    const sy = y2F + 3.84;
+    const sz = -15.85;
+    // South wing (+Z): Left when facing West (eastLeftMat on +X), Right when facing East (westRightMat on -X)
+    add(root, new THREE.BoxGeometry(0.08, 0.34, 1.02), [eastLeftMat, westRightMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat], sx, sy + 0.02, sz + 0.78);
+    add(root, new THREE.BoxGeometry(0.11, 0.44, 0.50), [hub2FMat, hub2FMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat], sx, sy, sz);
+    add(root, new THREE.BoxGeometry(0.08, 0.34, 1.02), [eastRightMat, westLeftMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat], sx, sy + 0.02, sz - 0.78);
+    add(root, new THREE.BoxGeometry(0.06, 0.28, 0.68), cableTrayMat, sx - 0.36, sy - 0.08, sz - 1.56);
+    const signRodGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.72, 6);
+    for (const rz of [sz - 0.98, sz, sz + 0.98]) {
+      add(root, signRodGeo, blackMullionMat, sx, sy + 0.54, rz);
+    }
 
-    // BoxGeometry material slots: [0:+X(East), 1:-X(West), 2:+Y, 3:-Y, 4:+Z, 5:-Z]
-    const sx = -159.4;
-    const sy = y2F + 4.02;
-    const sz = +3.8;
-    // South wing panel (+Z from center): Left when facing West (eastLeftMat on +X), Right when facing East (westRightMat on -X)
-    add(root, new THREE.BoxGeometry(0.08, 0.32, 0.96), [eastLeftMat, westRightMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat], sx, sy, sz + 0.72);
-    // Central proud matte-black '2F' hub
-    add(root, new THREE.BoxGeometry(0.11, 0.42, 0.46), [hub2FMat, hub2FMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat], sx, sy - 0.02, sz);
-    // North wing panel (-Z from center): Right when facing West (eastRightMat on +X), Left when facing East (westLeftMat on -X)
-    add(root, new THREE.BoxGeometry(0.08, 0.32, 0.96), [eastRightMat, westLeftMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat], sx, sy, sz - 0.72);
-    // Suspension rods up to real ceiling (y = 23.36)
-    const sRodBot = sy + 0.18;
-    const sRodLen = ceilAnchorY - sRodBot;
-    const sRodGeo = new THREE.CylinderGeometry(0.015, 0.015, sRodLen, 6);
-    for (const rz of [sz - 0.96, sz, sz + 0.96]) {
-      add(root, sRodGeo, blackMullionMat, sx, sRodBot + sRodLen * 0.5, rz);
+    // 3F. 3 THICKER HDR GLOWING STACKED CIRCULAR LED RINGS (Strictly Overhead y >= 21.62, Clean Separation: Lintel > 2F > Amber > Blue > Pink > PJPAC!)
+    const ringSpecs = [
+      { x: -178.15, y: y2F + 3.98, z: -15.85, r: 1.28, h: 0.15, hdr: new THREE.Color(2.65, 1.62, 0.14) }, // Warm glowing amber-gold
+      { x: -178.85, y: y2F + 3.82, z: -16.02, r: 1.12, h: 0.14, hdr: new THREE.Color(0.38, 0.96, 3.55) }, // Vivid electric cobalt-blue
+      { x: -179.55, y: y2F + 3.68, z: -15.05, r: 0.88, h: 0.12, hdr: new THREE.Color(3.15, 0.34, 1.52) }  // Vibrant glowing magenta-pink
+    ];
+    for (const rs of ringSpecs) {
+      const bandGlowMat = new THREE.MeshBasicMaterial({ color: rs.hdr, toneMapped: false, side: THREE.DoubleSide });
+      add(root, new THREE.CylinderGeometry(rs.r, rs.r, rs.h, 24, 1, true), bandGlowMat, rs.x, rs.y, rs.z);
+      add(root, new THREE.TorusGeometry(rs.r, rs.h * 0.36, 6, 24), bandGlowMat, rs.x, rs.y - rs.h * 0.44, rs.z, Math.PI * 0.5);
+      add(root, new THREE.TorusGeometry(rs.r, 0.026, 5, 22), blackMullionMat, rs.x, rs.y + rs.h * 0.52, rs.z, Math.PI * 0.5);
+      const rTop = y2F + 4.70;
+      const rBot = rs.y + rs.h * 0.52;
+      const rLen = Math.max(0.12, rTop - rBot);
+      const rRodGeo = new THREE.CylinderGeometry(0.013, 0.013, rLen, 5);
+      for (let k = 0; k < 3; k++) {
+        const ang = (k / 3) * Math.PI * 2 + 0.5;
+        add(root, rRodGeo, blackMullionMat, rs.x + Math.cos(ang) * rs.r, rBot + rLen * 0.5, rs.z + Math.sin(ang) * rs.r);
+      }
     }
   }
 
   // =========================================================================
-  // 3. REAL 2F NORTH S603-S610 NEXTGEN PERIMETER GLAZING & SPEECH-BUBBLE DECALS
-  //    Strictly flush at z = -19.76..-19.72 (strictly behind walkZ = -19.4!)
-  //    Left bay of S603-S610 NextGen (x = -160.0..-154.72) — ZERO corridor cells!
+  // 4. INNER-RIGHT LIT GLASS ARCADE / RETAIL WALL (z = -19.45, x = -175.3..-181.6)
+  //    Strictly flush along North perimeter wall (outside walkZ = -19.4!)
   // =========================================================================
   {
-    const gZ = -19.76; // Strictly behind walkZ = -19.4 and clear of carousel (-152.5,-17.6) & pillar (-156.8,-17.6)!
-    const xStart = -160.00;
-    const paneW = 1.30; // 4 crisp panes spanning x = -160.00 .. -154.80 (stops clear of rainbow col at -154.53!)
-    const totalW = paneW * 4;
-    const xMid = xStart + totalW * 0.5;
+    const arcadeTex = makeCanvasTexture(THREE, 1024, 512, (g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, '#0c0e16');
+      bg.addColorStop(0.65, '#171a26');
+      bg.addColorStop(1.0, '#272a34');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e11d74'; g.fillRect(36, 78, 170, 220);
+      g.fillStyle = '#fdf2f8'; g.font = '900 32px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('ARCADE', 121, 148);
+      g.fillStyle = '#facc15'; g.fillRect(58, 178, 126, 20);
+      g.fillStyle = '#38bdf8'; g.fillRect(58, 212, 126, 20);
+      g.fillStyle = '#fde68a'; g.fillRect(46, 326, 150, 126);
+      g.fillStyle = '#06b6d4'; g.fillRect(256, 62, 198, 250);
+      for (let r = 0; r < 6; r++) { g.fillStyle = r % 2 === 0 ? '#a7f3d0' : '#fef08a'; g.fillRect(276, 82 + r * 36, 158, 20); }
+      g.fillStyle = '#ec4899'; g.fillRect(276, 336, 158, 96);
+      g.fillStyle = '#1e293b'; g.fillRect(500, 56, 196, 420);
+      const warmIn = g.createRadialGradient(598, 220, 15, 598, 220, 140);
+      warmIn.addColorStop(0.0, 'rgba(253, 224, 71, 0.78)');
+      warmIn.addColorStop(0.6, 'rgba(249, 115, 22, 0.36)');
+      warmIn.addColorStop(1.0, 'rgba(30, 41, 59, 0.0)');
+      g.fillStyle = warmIn; g.fillRect(500, 56, 196, 420);
+      g.fillStyle = '#10b981'; g.fillRect(746, 68, 224, 185);
+      for (let r = 0; r < 5; r++) { g.fillStyle = r % 2 === 0 ? '#ecfdf5' : '#6ee7b7'; g.fillRect(764, 84 + r * 32, 188, 16); }
+      g.fillStyle = '#f97316'; g.fillRect(746, 272, 224, 158);
+      g.fillStyle = '#fff7ed'; g.font = '900 30px Arial, sans-serif'; g.fillText('PLAY ZONE', 858, 355);
+    });
+    const arcadeGlowMat = new THREE.MeshStandardMaterial({
+      map: arcadeTex,
+      emissive: '#ffffff',
+      emissiveMap: arcadeTex,
+      emissiveIntensity: 1.38,
+      roughness: 0.22
+    });
+    // Solid recessed backing strictly North of z = -19.50 (facing +Z South into inner lobby!)
+    add(root, new THREE.BoxGeometry(6.2, 3.82, 0.14), [cableTrayMat, cableTrayMat, cableTrayMat, cableTrayMat, arcadeGlowMat, cableTrayMat], -178.4, y2F + 1.98, -19.72);
+    // HDR neon vertical accent bars inside arcade vitrine
+    const arcPinkNeon  = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.7, 0.28, 1.25), toneMapped: false });
+    const arcCyanNeon  = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 2.25, 1.75), toneMapped: false });
+    const arcAmberNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.55, 1.35, 0.18), toneMapped: false });
+    add(root, new THREE.BoxGeometry(0.09, 2.15, 0.05), arcPinkNeon,  -176.25, y2F + 2.35, -19.62);
+    add(root, new THREE.BoxGeometry(0.09, 2.35, 0.05), arcCyanNeon,  -177.55, y2F + 2.25, -19.62);
+    add(root, new THREE.BoxGeometry(0.09, 2.15, 0.05), arcAmberNeon, -180.45, y2F + 2.05, -19.62);
 
-    // Clean white perimeter framing header & dark anodized curb flush on NextGen facade
-    add(root, new THREE.BoxGeometry(totalW + 0.24, 0.24, 0.14), whiteTrimMat, xMid, y2F + 3.84, gZ);
-    add(root, new THREE.BoxGeometry(totalW + 0.24, 0.12, 0.14), darkBaseMat, xMid, y2F + 0.06, gZ);
-
-    // Matte-black anodized aluminum curtain-mullion grid (5 vertical posts + 5 horizontal rails)
-    const vMulGeo = new THREE.BoxGeometry(0.065, 3.68, 0.08);
-    for (let i = 0; i <= 4; i++) {
-      add(root, vMulGeo, blackMullionMat, xStart + i * paneW, y2F + 1.94, gZ);
+    add(root, new THREE.BoxGeometry(6.4, 0.72, 0.36), cableTrayMat, -178.4, y2F + 4.30, -19.56);
+    add(root, new THREE.BoxGeometry(6.4, 0.14, 0.36), baseboardMat, -178.4, y2F + 0.07, -19.56);
+    add(root, new THREE.PlaneGeometry(6.2, 3.82), clearGlassMat, -178.4, y2F + 1.98, -19.44);
+    const arcMulGeo = new THREE.BoxGeometry(0.07, 3.88, 0.09);
+    for (const ax of [-175.4, -176.6, -177.8, -179.0, -180.2, -181.4]) {
+      add(root, arcMulGeo, blackMullionMat, ax, y2F + 1.98, -19.45);
     }
-    const hMulGeo = new THREE.BoxGeometry(totalW + 0.06, 0.06, 0.08);
-    for (const hy of [0.14, 1.04, 1.72, 2.98, 3.74]) {
-      add(root, hMulGeo, blackMullionMat, xMid, y2F + hy, gZ);
+    add(root, new THREE.BoxGeometry(6.2, 0.07, 0.09), blackMullionMat, -178.4, y2F + 2.86, -19.45);
+    add(root, new THREE.BoxGeometry(6.2, 0.07, 0.09), blackMullionMat, -178.4, y2F + 3.86, -19.45);
+  }
+
+  // =========================================================================
+  // 5. HERO WEST PJPAC ENTRANCE (x = -181.75) + LEFT WHITE POSTER COLUMN +
+  //    OPEN-BACKED HDR GLOWING 3D 'P J P A C' LETTERS + DEEP VAULTED FOYER
+  //    VESTIBULE (x = -182.2..-186.85) — West cross-aisle x=-182..-180 stays OPEN!
+  // =========================================================================
+  {
+    // 5A. Left White Square Architectural Column sealed flush against NextGen NW corner (x = -179.55, z = -13.02)
+    // Strictly East of x = -180.0 so the West cross-aisle (x in [-182.2, -180.0]) stays 100% open South, leaving 6.0m wide North walkway!
+    const colX = -179.55;
+    const colZ = -13.02;
+    add(root, new THREE.BoxGeometry(0.90, 4.08, 0.86), whiteWallMat, colX, y2F + 2.04, colZ);
+    add(root, new THREE.BoxGeometry(0.92, 0.11, 0.88), baseboardMat, colX, y2F + 0.055, colZ);
+    add(root, new THREE.PlaneGeometry(1.62, 1.62), aoShadowMat, colX, y2F + 0.026, colZ, -Math.PI * 0.5);
+
+    // Upper HDR glowing square warm-white illuminated PJPAC lightbox plaque (faces +X East down promenade, sits cleanly BELOW yellow bar!)
+    const colLightTex = makeCanvasTexture(THREE, 256, 256, (g, w, h) => {
+      const gr = g.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.62);
+      gr.addColorStop(0.0, '#ffffff');
+      gr.addColorStop(0.75, '#fffdf4');
+      gr.addColorStop(1.0, '#f3ebd6');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(180, 145, 70, 0.34)';
+      g.lineWidth = 8;
+      g.strokeRect(22, 22, w - 44, h - 44);
+      g.fillStyle = 'rgba(165, 128, 52, 0.40)';
+      g.font = '800 32px Arial, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('PJPAC', w * 0.5, h * 0.50);
+    });
+    const colLightMat = new THREE.MeshBasicMaterial({ map: colLightTex, color: new THREE.Color(1.75, 1.70, 1.58), toneMapped: false });
+    add(root, new THREE.BoxGeometry(0.06, 0.72, 0.76), [colLightMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat], colX + 0.46, y2F + 3.24, colZ);
+
+    // Lower glowing vertical digital theatre poster screen inside sleek matte-black bezel (faces +X East!)
+    const colPosterMats = [symphonyPosterMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat];
+    add(root, new THREE.BoxGeometry(0.06, 1.40, 0.78), blackMullionMat, colX + 0.46, y2F + 1.94, colZ);
+    add(root, new THREE.BoxGeometry(0.04, 1.30, 0.70), colPosterMats, colX + 0.48, y2F + 1.94, colZ);
+
+    // 5B. Rounded Tubular Mustard-Yellow Architectural Surround (x = -181.75, sweeping top y = 22.08 + North vertical leg z = -19.02!)
+    // Overhead top bar spans z = -12.60 .. -19.02 (leaving South cross-aisle x in [-182.2,-180.0] wide open underneath!)
+    const sX = -181.75;
+    const topY = y2F + 4.08;
+    const rightZ = -18.96;
+    const elbowR = 0.50;
+    const surPath = new THREE.CurvePath();
+    surPath.add(new THREE.LineCurve3(new THREE.Vector3(sX, topY, -12.60), new THREE.Vector3(sX, topY, rightZ + elbowR)));
+    surPath.add(new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(sX, topY, rightZ + elbowR),
+      new THREE.Vector3(sX, topY, rightZ),
+      new THREE.Vector3(sX, topY - elbowR, rightZ)
+    ));
+    surPath.add(new THREE.LineCurve3(new THREE.Vector3(sX, topY - elbowR, rightZ), new THREE.Vector3(sX, y2F + 0.04, rightZ)));
+    add(root, new THREE.TubeGeometry(surPath, 30, 0.18, 10, false), mustardTubularMat, 0, 0, 0);
+    add(root, new THREE.CylinderGeometry(0.22, 0.23, 0.09, 12), baseboardMat, sX, y2F + 0.045, rightZ);
+    add(root, new THREE.PlaneGeometry(0.98, 0.98), aoShadowMat, sX, y2F + 0.026, rightZ, -Math.PI * 0.5);
+    // Overhead dark plenum fascia + inner acoustic soffit beam cleanly masking legacy S611 trim at x=-181.85 / banner at x=-182.57
+    add(root, new THREE.BoxGeometry(0.32, 0.84, 6.80), plenumDarkMat, sX - 0.18, y2F + 4.34, -16.05);
+    add(root, new THREE.BoxGeometry(0.28, 0.36, 6.80), plenumDarkMat, -181.88, y2F + 3.74, -16.05);
+    add(root, new THREE.BoxGeometry(0.10, 0.42, 6.10), plenumDarkMat, -182.45, y2F + 3.92, -16.15);
+
+    // 5C. Open-Backed HDR Glowing 3D White 'P J P A C' Channel Letters (x = -181.68, y = 21.00..21.72, STRICTLY OVERHEAD!)
+    const letterX = -181.68;
+    const letterY = y2F + 3.36;
+    const letterChars = ['P', 'J', 'P', 'A', 'C'];
+    // Reading left-to-right facing West (-X): left is +Z (-14.25), right is -Z (-17.95)!
+    const letterZs = [-14.25, -15.16, -16.08, -17.02, -17.96];
+    add(root, new THREE.BoxGeometry(0.05, 0.05, 4.45), blackMullionMat, letterX - 0.08, letterY + 0.24, -16.10);
+    for (const bz of [-14.25, -16.08, -17.96]) {
+      add(root, new THREE.BoxGeometry(0.05, 0.44, 0.04), blackMullionMat, letterX - 0.08, letterY + 0.46, bz);
+    }
+    const extrudeOpts = { depth: 0.16, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.012, bevelSegments: 1, curveSegments: 8 };
+    const letterGeoCache = new Map();
+    for (let i = 0; i < letterChars.length; i++) {
+      const ch = letterChars[i];
+      let geo = letterGeoCache.get(ch);
+      if (!geo) {
+        geo = new THREE.ExtrudeGeometry(buildLetterShape(THREE, ch, 0.72), extrudeOpts);
+        geo.translate(0, 0, -0.08);
+        letterGeoCache.set(ch, geo);
+      }
+      add(root, geo, [pjpacFaceGlowMat, pjpacSideMat], letterX, letterY, letterZs[i], 0, Math.PI * 0.5);
     }
 
-    // Translucent pastel-tinted lower-mid glass bands (y = 1.08..1.68) matching real NextGen storefront panes
-    const tintCols = ['#525d40', '#636f48', '#684049', '#534a5d'];
-    const tintGeo = new THREE.PlaneGeometry(paneW - 0.08, 0.62);
-    for (let i = 0; i < 4; i++) {
-      const tMat = new THREE.MeshStandardMaterial({
-        color: tintCols[i],
-        roughness: 0.16,
-        metalness: 0.14,
-        transparent: true,
-        opacity: 0.52,
-        depthWrite: false,
-        side: THREE.DoubleSide
+    // 5D. DEEP RECESSED DARK-VAULTED PJPAC THEATRE VESTIBULE (x = -182.22..-186.38, z = -19.2..-13.2)
+    // Strictly behind walkXMin (-182.2) & cleanly in front of legacy S611 backwall (-186.57) -> 0 walkable blockers, 0 white bleed!
+    const vestLen = 4.22;
+    const vestMidX = -184.32;
+
+    // Smooth curved matte-grey vaulted South/left arch curving up over the theatre tunnel
+    const vaultTex = makeCanvasTexture(THREE, 256, 512, (g, w, h) => {
+      const vg = g.createLinearGradient(0, h, 0, 0);
+      vg.addColorStop(0.0, '#b5a694');
+      vg.addColorStop(0.24, '#8b8a92');
+      vg.addColorStop(0.56, '#666976');
+      vg.addColorStop(1.0, '#44495a');
+      g.fillStyle = vg;
+      g.fillRect(0, 0, w, h);
+    });
+    const vaultMat = new THREE.MeshStandardMaterial({ map: vaultTex, roughness: 0.62, metalness: 0.08, side: THREE.DoubleSide });
+    // Arch profile in (z, yLocal) curving from South base (-13.65, 0.02) up to crown (-16.15, 3.92)
+    const archPts = [
+      [-13.65, 0.02],
+      [-13.65, 1.25],
+      [-13.65, 2.20],
+      [-13.78, 2.75],
+      [-14.08, 3.22],
+      [-14.55, 3.58],
+      [-15.18, 3.80],
+      [-16.15, 3.92]
+    ];
+    for (let s = 0; s < archPts.length - 1; s++) {
+      const [z0, y0] = archPts[s];
+      const [z1, y1] = archPts[s + 1];
+      const segLen = Math.hypot(z1 - z0, y1 - y0);
+      const angX = Math.atan2(y1 - y0, z1 - z0);
+      add(root, new THREE.BoxGeometry(vestLen, 0.12, segLen + 0.04), vaultMat, vestMidX, y2F + (y0 + y1) * 0.5, (z0 + z1) * 0.5, -angX);
+    }
+    // Slender matte-black structural arch ribs receding inside vestibule
+    for (const rx of [-182.75, -184.25, -185.75]) {
+      for (let s = 2; s < archPts.length - 1; s++) {
+        const [z0, y0] = archPts[s];
+        const [z1, y1] = archPts[s + 1];
+        const segLen = Math.hypot(z1 - z0, y1 - y0);
+        const angX = Math.atan2(y1 - y0, z1 - z0);
+        add(root, new THREE.BoxGeometry(0.08, 0.06, segLen + 0.02), blackMullionMat, rx, y2F + (y0 + y1) * 0.5 - 0.03, (z0 + z1) * 0.5 - 0.04, -angX);
+      }
+    }
+    // Warm linear golden floor cove uplight washing vault base
+    const vaultCoveMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.6, 0.55), toneMapped: false });
+    add(root, new THREE.BoxGeometry(vestLen - 0.3, 0.04, 0.08), vaultCoveMat, vestMidX, y2F + 0.04, -13.74);
+
+    // North dark-mullioned tunnel wall inside vestibule (z = -19.08, extended to x=-181.75 to seal corner cleanly!) + dark acoustic roof cap
+    add(root, new THREE.BoxGeometry(vestLen + 0.65, 4.10, 0.24), new THREE.MeshStandardMaterial({ color: '#191d2c', roughness: 0.36, metalness: 0.34 }), vestMidX + 0.30, y2F + 2.05, -19.12);
+    add(root, new THREE.BoxGeometry(vestLen + 0.3, 0.14, 5.80), plenumDarkMat, vestMidX, y2F + 4.12, -16.25);
+
+    // Glowing Cobalt-Blue / Violet-Indigo Tunnel Wave Ceiling Soffit visible directly beneath 'PJPAC'!
+    const tunCeilTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+      const cg = g.createLinearGradient(0, 0, w, h);
+      cg.addColorStop(0.0, '#1e3a8a');
+      cg.addColorStop(0.45, '#3b5bdb');
+      cg.addColorStop(0.75, '#6d28d9');
+      cg.addColorStop(1.0, '#1d4ed8');
+      g.fillStyle = cg;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(219, 234, 254, 0.45)';
+      g.lineWidth = 4;
+      for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    });
+    const tunCeilBlueMat = new THREE.MeshStandardMaterial({
+      map: tunCeilTex,
+      emissive: '#4f6ef7',
+      emissiveMap: tunCeilTex,
+      emissiveIntensity: 1.55,
+      roughness: 0.24,
+      side: THREE.DoubleSide
+    });
+    add(root, new THREE.PlaneGeometry(4.10, 2.75), tunCeilBlueMat, vestMidX, y2F + 3.48, -17.55, Math.PI * 0.5 + 0.14);
+
+    // Plush Rounded Canary-Yellow Upholstered Ottoman Bench inside vaulted vestibule (x = -184.6, z = -17.0)
+    const yellowBenchMat = new THREE.MeshStandardMaterial({ color: '#eab308', emissive: '#854d0e', emissiveIntensity: 0.28, roughness: 0.56 });
+    const bx = -184.6, bz = -17.0;
+    add(root, new THREE.BoxGeometry(1.75, 0.24, 0.72), yellowBenchMat, bx, y2F + 0.36, bz);
+    const bEdgeGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.75, 10);
+    add(root, bEdgeGeo, yellowBenchMat, bx, y2F + 0.36, bz - 0.36, 0, 0, Math.PI * 0.5);
+    add(root, bEdgeGeo, yellowBenchMat, bx, y2F + 0.36, bz + 0.36, 0, 0, Math.PI * 0.5);
+    const bLegGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.24, 6);
+    for (const lx of [-0.68, +0.68]) {
+      for (const lz of [-0.26, +0.26]) add(root, bLegGeo, steelMat, bx + lx, y2F + 0.12, bz + lz);
+    }
+    add(root, new THREE.PlaneGeometry(2.15, 1.25), aoShadowMat, bx, y2F + 0.026, bz, -Math.PI * 0.5);
+
+    // Distant Deep Receding Perspective Illuminated Blue/Purple & Warm-Amber Theatre Foyer Backdrop (x = -186.38, cleanly in front of -186.57!)
+    const farFoyerTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, '#101836');
+      bg.addColorStop(0.45, '#1e2756');
+      bg.addColorStop(0.80, '#2a224a');
+      bg.addColorStop(1.0, '#151a2e');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+      // Perspective receding curved corridor rings creating deep optical gallery illusion!
+      for (let r = 0; r < 5; r++) {
+        const s = 1 - r * 0.14;
+        g.strokeStyle = `rgba(96, 165, 250, ${0.14 + r * 0.08})`;
+        g.lineWidth = 4;
+        g.strokeRect(w * (1 - s) * 0.5, h * (1 - s) * 0.5, w * s, h * s);
+      }
+      const bGlow = g.createRadialGradient(w * 0.54, h * 0.34, 14, w * 0.54, h * 0.34, 210);
+      bGlow.addColorStop(0.0, 'rgba(96, 165, 250, 0.90)');
+      bGlow.addColorStop(0.5, 'rgba(139, 92, 246, 0.52)');
+      bGlow.addColorStop(1.0, 'rgba(17, 25, 54, 0.0)');
+      g.fillStyle = bGlow; g.fillRect(0, 0, w, h);
+      const wGlow = g.createRadialGradient(w * 0.48, h * 0.68, 10, w * 0.48, h * 0.68, 130);
+      wGlow.addColorStop(0.0, 'rgba(253, 224, 71, 0.85)');
+      wGlow.addColorStop(0.55, 'rgba(245, 158, 11, 0.36)');
+      wGlow.addColorStop(1.0, 'rgba(22, 27, 48, 0.0)');
+      g.fillStyle = wGlow; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fde68a'; g.fillRect(w * 0.24, h * 0.52, 34, 78);
+      g.fillStyle = '#93c5fd'; g.fillRect(w * 0.68, h * 0.46, 42, 92);
+    });
+    const farFoyerMat = new THREE.MeshStandardMaterial({
+      map: farFoyerTex,
+      emissive: '#818cf8',
+      emissiveMap: farFoyerTex,
+      emissiveIntensity: 1.48,
+      roughness: 0.30
+    });
+    add(root, new THREE.BoxGeometry(0.14, 4.02, 5.55), [farFoyerMat, plenumDarkMat, plenumDarkMat, plenumDarkMat, plenumDarkMat, plenumDarkMat], -186.38, y2F + 2.02, -16.30);
+    const blueFinMat   = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.36, 1.15, 3.2), toneMapped: false });
+    const purpleFinMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 0.55, 3.0), toneMapped: false });
+    add(root, new THREE.BoxGeometry(0.14, 2.50, 0.07), blueFinMat,   -185.55, y2F + 1.55, -13.85);
+    add(root, new THREE.BoxGeometry(0.14, 2.50, 0.07), purpleFinMat, -185.85, y2F + 1.55, -18.88);
+  }
+
+  // =========================================================================
+  // 6. RIGHT FULL-HEIGHT BLACK-MULLIONED NORTH CURTAIN WALL (z = -19.48) +
+  //    3D OUTDOOR SARANGHAE DECK, STAINLESS RAILINGS, BEVELED FLUTED HOT-PINK
+  //    PLANTERS W/ LUSH ALPHA FOLIAGE & RECESSED 3D GLAZED ONE WORLD HOTEL BAY
+  //    Strictly inside z in [-24.15, -19.46], x in [-180.5, -155.0] (100% outside
+  //    walkable concourse & leaving Saranghae doorway x=-144.8..-136.2 WIDE OPEN!)
+  // =========================================================================
+  {
+    // ---- 6A. FULL-HEIGHT BLACK-MULLIONED CURTAIN WALL (z = -19.48, x = -175.05..-145.05 — seamlessly meeting Saranghae Bridge doorway!) ----
+    const cwLen = 30.0;
+    const cwCx = -160.05;
+    add(root, new THREE.BoxGeometry(cwLen, 0.24, 0.20), whiteWallMat, cwCx, y2F + 4.24, -19.48);
+    add(root, new THREE.BoxGeometry(cwLen, 0.14, 0.24), baseboardMat, cwCx, y2F + 0.07, -19.48);
+    // Glossy tempered curtain-wall glazing w/ subtle sky & interior specular sheen
+    add(root, new THREE.PlaneGeometry(cwLen, 4.02), curtainGlassMat, cwCx, y2F + 2.15, -19.50);
+    // Crisp matte-black anodized aluminum horizontal transoms & vertical mullions
+    const cwHorizGeo = new THREE.BoxGeometry(cwLen, 0.10, 0.14);
+    for (const hy of [0.16, 1.14, 4.12]) {
+      add(root, cwHorizGeo, blackMullionMat, cwCx, y2F + hy, -19.48);
+    }
+    const cwVertGeo = new THREE.BoxGeometry(0.10, 4.04, 0.14);
+    for (let vx = -145.10; vx >= -175.0; vx -= 1.65) {
+      add(root, cwVertGeo, blackMullionMat, vx, y2F + 2.14, -19.48);
+    }
+    // Clean East jamb return pier joining curtain wall seamlessly to Saranghae Bridge doorway (strictly West of x = -145.0!)
+    add(root, new THREE.BoxGeometry(0.24, 4.82, 4.76), whiteWallMat, -145.14, y2F + 2.41, -21.86);
+    // Subtle foreground-right exterior perforated metallic sunshade louver fin
+    const finTex = makeCanvasTexture(THREE, 128, 256, (g, w, h) => {
+      g.fillStyle = '#8b949e'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#38414d';
+      for (let y = 4; y < h; y += 8) for (let x = 4; x < w; x += 8) g.fillRect(x, y, 4, 4);
+    });
+    add(root, new THREE.BoxGeometry(0.06, 3.92, 0.36), new THREE.MeshStandardMaterial({ map: finTex, roughness: 0.42, metalness: 0.65 }), -170.35, y2F + 2.10, -19.78, -0.08, 0.28, 0);
+
+    // ---- 6B. 3D OUTDOOR SARANGHAE SLATE DECK & STAINLESS CABLE RAILINGS (z = -19.58..-24.10, x = -180.35..-145.15) ----
+    const deckTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+      g.fillStyle = '#8d949b'; g.fillRect(0, 0, w, h);
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const v = 138 + ((r * 7 + c * 11) % 5) * 6;
+        g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+        g.fillRect(c * 64 + 2, r * 64 + 2, 60, 60);
+      }
+      g.strokeStyle = '#6c737c'; g.lineWidth = 2;
+      for (let k = 0; k <= 512; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 512); g.stroke(); g.beginPath(); g.moveTo(0, k); g.lineTo(512, k); g.stroke(); }
+    }, { repeatX: 8, repeatY: 2 });
+    const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, emissive: '#dbeafe', emissiveIntensity: 0.14, roughness: 0.72, metalness: 0.05 });
+    const extLen = 35.1;
+    const extCx = -162.75;
+    add(root, new THREE.BoxGeometry(extLen, 0.10, 4.55), deckMat, extCx, y2F + 0.06, -21.85);
+    const extConcMat = new THREE.MeshStandardMaterial({ color: '#cfd5dc', emissive: '#e2e8f0', emissiveIntensity: 0.14, roughness: 0.56 });
+    add(root, new THREE.BoxGeometry(extLen - 0.6, 0.24, 0.26), extConcMat, extCx, y2F + 0.18, -21.55);
+    add(root, new THREE.PlaneGeometry(0.45, extLen - 1.0), aoEdgeMat, extCx, y2F + 0.114, -21.22, -Math.PI * 0.5, 0, -Math.PI * 0.5);
+
+    // Brushed stainless-steel tubular top rail, stanchions & 4 taut horizontal cables along z = -21.55
+    add(root, new THREE.CylinderGeometry(0.032, 0.032, extLen - 1.0, 8), steelMat, extCx, y2F + 1.24, -21.55, 0, 0, Math.PI * 0.5);
+    const cableGeo = new THREE.CylinderGeometry(0.009, 0.009, extLen - 1.0, 6);
+    for (const cy of [0.50, 0.70, 0.90, 1.08]) {
+      add(root, cableGeo, steelMat, extCx, y2F + cy, -21.55, 0, 0, Math.PI * 0.5);
+    }
+    const postGeo = new THREE.BoxGeometry(0.045, 1.12, 0.045);
+    for (let px = -146.2; px >= -179.4; px -= 1.85) {
+      add(root, postGeo, steelMat, px, y2F + 0.70, -21.55, 0.06);
+    }
+
+    // ---- 6C. BEVELED FLUTED HOT-PINK & CRIMSON PLANTERS W/ LUSH ALPHA-TEXTURED TROPICAL FOLIAGE ----
+    const makePlanterMat = (baseHex, hiHex, shadowHex) => {
+      const tex = makeCanvasTexture(THREE, 256, 256, (g, w, h) => {
+        const vg = g.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0.0, hiHex);
+        vg.addColorStop(0.12, baseHex);
+        vg.addColorStop(0.78, baseHex);
+        vg.addColorStop(1.0, shadowHex);
+        g.fillStyle = vg; g.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x += 16) {
+          g.fillStyle = 'rgba(255, 255, 255, 0.10)'; g.fillRect(x, 0, 4, h);
+          g.fillStyle = 'rgba(30, 8, 22, 0.14)'; g.fillRect(x + 10, 0, 3, h);
+        }
+        g.fillStyle = 'rgba(35, 6, 20, 0.34)'; g.fillRect(0, 22, w, 10);
       });
-      add(root, tintGeo, tMat, xStart + (i + 0.5) * paneW, y2F + 1.38, gZ + 0.01);
-    }
-
-    // Alpha-cutout DoubleSide crisp NextGen speech-bubble vinyl decals (zero transparency sorting issues,
-    // zero exposed backfaces, 100% batchable with 0 noMerge overhead!)
-    const makeSpeechBubbleMat = (bgCol, accentCol, lines, { fontSizes, textCols, tailDir = 'right', sparks = false, badge = false }) => {
-      const tex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
-        const cx = w * 0.5;
-        const cy = h * 0.44;
-        const rx = w * 0.42;
-        const ry = h * 0.36;
-
-        if (sparks) {
-          g.strokeStyle = '#fde047';
-          g.lineWidth = 10;
-          g.lineCap = 'round';
-          g.beginPath(); g.moveTo(92, 68); g.lineTo(126, 108); g.stroke();
-          g.beginPath(); g.moveTo(138, 40); g.lineTo(156, 86); g.stroke();
-        }
-
-        g.save();
-        g.fillStyle = bgCol;
-        g.strokeStyle = '#ffffff';
-        g.lineWidth = 14;
-        g.lineJoin = 'round';
-
-        g.beginPath();
-        g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-
-        const txBase = tailDir === 'right' ? cx + rx * 0.12 : cx - rx * 0.12;
-        const txTip = tailDir === 'right' ? cx + rx * 0.42 : cx - rx * 0.40;
-        g.beginPath();
-        g.moveTo(txBase - 34, cy + ry * 0.80);
-        g.lineTo(txTip, cy + ry * 1.30);
-        g.lineTo(txBase + 34, cy + ry * 0.78);
-        g.closePath();
-        g.fill();
-        g.beginPath();
-        g.moveTo(txBase - 34, cy + ry * 0.86);
-        g.lineTo(txTip, cy + ry * 1.30);
-        g.lineTo(txBase + 34, cy + ry * 0.84);
-        g.stroke();
-        g.beginPath();
-        g.ellipse(cx, cy, rx - 7, ry - 7, 0, 0, Math.PI * 2);
-        g.fill();
-
-        const sheen = g.createLinearGradient(cx, cy - ry, cx, cy + ry);
-        sheen.addColorStop(0.0, 'rgba(255,255,255,0.14)');
-        sheen.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-        sheen.addColorStop(1.0, 'rgba(0,0,0,0.14)');
-        g.fillStyle = sheen;
-        g.beginPath();
-        g.ellipse(cx, cy, rx - 8, ry - 8, 0, 0, Math.PI * 2);
-        g.fill();
-
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        const n = lines.length;
-        const totalSpan = n === 1 ? 0 : n === 2 ? 98 : 134;
-        for (let i = 0; i < n; i++) {
-          const ly = n === 1 ? cy : (cy - totalSpan * 0.5) + (i / (n - 1)) * totalSpan;
-          const fs = fontSizes[i] || 56;
-          g.font = `900 ${fs}px "Trebuchet MS", "Arial Black", Arial, sans-serif`;
-          if (accentCol && i === 0 && n === 2 && sparks) {
-            g.lineWidth = 9;
-            g.strokeStyle = '#ffffff';
-            g.strokeText(lines[i], cx, ly, rx * 1.65);
-            g.fillStyle = accentCol;
-            g.fillText(lines[i], cx, ly, rx * 1.65);
-          } else {
-            g.fillStyle = (textCols && textCols[i]) || '#ffffff';
-            g.fillText(lines[i], cx, ly, rx * 1.66);
-          }
-        }
-
-        if (badge) {
-          g.fillStyle = '#ffffff';
-          g.beginPath();
-          g.arc(w * 0.80, h * 0.82, 34, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = '#1f2937';
-          g.beginPath(); g.arc(w * 0.77, h * 0.80, 5, 0, Math.PI * 2); g.fill();
-          g.beginPath(); g.arc(w * 0.83, h * 0.80, 5, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = '#1f2937';
-          g.lineWidth = 4;
-          g.beginPath(); g.arc(w * 0.80, h * 0.82, 14, 0.2, Math.PI - 0.2); g.stroke();
-        }
-        g.restore();
-      }, { alpha: true });
-
-      return new THREE.MeshStandardMaterial({
-        map: tex,
-        emissive: '#ffffff',
-        emissiveMap: tex,
-        emissiveIntensity: 0.22,
-        roughness: 0.26,
-        transparent: false,
-        alphaTest: 0.45,
-        side: THREE.DoubleSide
-      });
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.32, metalness: 0.14 });
     };
+    const hotPinkPlanterMat = makePlanterMat('#e62075', '#ff5da2', '#8f0d48');
+    const crimsonPlanterMat = makePlanterMat('#d62436', '#f25768', '#7f111c');
+    const soilMat = new THREE.MeshStandardMaterial({ color: '#2b211a', roughness: 0.94 });
 
-    const midBubbleGeo = new THREE.PlaneGeometry(1.04, 1.06);
-    const topBubbleGeo = new THREE.PlaneGeometry(0.92, 0.62);
-    const dZ = gZ + 0.045; // Strictly z = -19.715 (outside walkZ = -19.4!)
+    const potPts = [
+      new THREE.Vector2(0.24, 0.00), new THREE.Vector2(0.26, 0.05), new THREE.Vector2(0.28, 0.07),
+      new THREE.Vector2(0.34, 0.65), new THREE.Vector2(0.375, 0.68), new THREE.Vector2(0.38, 0.74),
+      new THREE.Vector2(0.35, 0.76), new THREE.Vector2(0.31, 0.73)
+    ];
+    const potLatheGeo = new THREE.LatheGeometry(potPts, 12);
 
-    // Pane 1: "COOL!"
-    add(root, midBubbleGeo, makeSpeechBubbleMat('#3b4232', null, ['COOL!'], { fontSizes: [112], tailDir: 'right' }), xStart + 0.5 * paneW, y2F + 2.34, dZ);
-    // Pane 2: "LET'S PARTY"
-    add(root, midBubbleGeo, makeSpeechBubbleMat('#5b326c', '#4b2560', ["LET'S", 'PARTY'], { fontSizes: [88, 92], textCols: ['#ffffff', '#ec4899'], tailDir: 'right', sparks: true }), xStart + 1.5 * paneW, y2F + 2.34, dZ);
-    // Pane 3 Top: "We are the Next Gen Family!"
-    add(root, topBubbleGeo, makeSpeechBubbleMat('#6ba442', null, ['We are', 'the Next Gen', 'Family!'], { fontSizes: [54, 52, 60], tailDir: 'right' }), xStart + 2.5 * paneW, y2F + 3.36, dZ);
-    // Pane 3 Mid: "I am the Next Gen Mom!"
-    add(root, midBubbleGeo, makeSpeechBubbleMat('#612842', null, ['I am the', 'Next Gen', 'Mom!'], { fontSizes: [56, 62, 74], tailDir: 'right' }), xStart + 2.5 * paneW, y2F + 2.34, dZ);
-    // Pane 4 Mid: "I am the Next Gen Dad!"
-    add(root, midBubbleGeo, makeSpeechBubbleMat('#b82d38', null, ['I am the', 'Next Gen', 'Dad!'], { fontSizes: [56, 62, 74], tailDir: 'right', badge: true }), xStart + 3.5 * paneW, y2F + 2.34, dZ);
+    const lushFoliageTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+      const drawLeaf = (bx, by, len, wid, ang, cD, cM, cH) => {
+        g.save(); g.translate(bx, by); g.rotate(ang);
+        const lg = g.createLinearGradient(0, 0, 0, -len);
+        lg.addColorStop(0.0, cD); lg.addColorStop(0.45, cM); lg.addColorStop(1.0, cH);
+        g.fillStyle = lg;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.bezierCurveTo(-wid * 0.25, -len * 0.15, -wid, -len * 0.45, -wid * 0.72, -len * 0.76);
+        g.quadraticCurveTo(-wid * 0.35, -len * 0.96, 0, -len);
+        g.quadraticCurveTo(wid * 0.35, -len * 0.96, wid * 0.72, -len * 0.76);
+        g.bezierCurveTo(wid, -len * 0.45, wid * 0.25, -len * 0.15, 0, 0);
+        g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(20, 48, 12, 0.26)'; g.lineWidth = 2.5; g.stroke();
+        g.strokeStyle = 'rgba(218, 245, 168, 0.48)'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(0, -8); g.lineTo(0, -len * 0.90); g.stroke();
+        g.restore();
+      };
+      drawLeaf(245, 470, 290, 82, -0.78, '#173812', '#24521c', '#366e26');
+      drawLeaf(270, 470, 305, 86, +0.76, '#173812', '#24521c', '#366e26');
+      drawLeaf(256, 468, 345, 92, -0.34, '#1b4214', '#2d6220', '#44822e');
+      drawLeaf(262, 468, 355, 90, +0.32, '#1b4214', '#2d6220', '#44822e');
+      drawLeaf(256, 462, 378, 86, +0.02, '#1e4816', '#336c24', '#4d8f32');
+      drawLeaf(248, 472, 265, 76, -1.02, '#1f4916', '#3a7c24', '#65a30d');
+      drawLeaf(266, 472, 272, 78, +1.00, '#1f4916', '#3a7c24', '#65a30d');
+      drawLeaf(254, 466, 310, 84, -0.52, '#24541a', '#438828', '#74b522');
+      drawLeaf(258, 466, 316, 82, +0.50, '#24541a', '#438828', '#74b522');
+      drawLeaf(256, 474, 248, 68, -0.18, '#2d661e', '#559e28', '#8cd428');
+      drawLeaf(258, 474, 240, 66, +0.20, '#2d661e', '#559e28', '#8cd428');
+      drawLeaf(256, 478, 185, 58, +0.01, '#367522', '#68b22c', '#a3e635');
+    }, { alpha: true });
+    const leafCardMat = new THREE.MeshStandardMaterial({
+      map: lushFoliageTex,
+      roughness: 0.48,
+      metalness: 0.04,
+      transparent: false,
+      alphaTest: 0.42,
+      side: THREE.DoubleSide
+    });
+
+    const planterSpecs = [
+      { x: -162.5, z: -20.85, mat: hotPinkPlanterMat, s: 1.00 },
+      { x: -167.0, z: -20.85, mat: hotPinkPlanterMat, s: 1.00 },
+      { x: -172.3, z: -20.85, mat: crimsonPlanterMat, s: 1.02 },
+      { x: -174.4, z: -21.05, mat: hotPinkPlanterMat, s: 1.04 },
+      { x: -176.6, z: -21.12, mat: hotPinkPlanterMat, s: 1.04 },
+      { x: -179.0, z: -21.15, mat: hotPinkPlanterMat, s: 0.98 }
+    ];
+    const leafGeoMain = new THREE.PlaneGeometry(0.96, 0.80);
+    const leafGeoLow  = new THREE.PlaneGeometry(0.78, 0.58);
+    const soilGeo = new THREE.CylinderGeometry(0.31, 0.31, 0.03, 10);
+    for (const ps of planterSpecs) {
+      const pot = add(root, potLatheGeo, ps.mat, ps.x, y2F + 0.11, ps.z);
+      pot.scale.set(ps.s, ps.s, ps.s);
+      add(root, soilGeo, soilMat, ps.x, y2F + 0.11 + 0.72 * ps.s, ps.z);
+      const fy = y2F + 0.11 + 0.72 * ps.s + 0.32;
+      add(root, leafGeoMain, leafCardMat, ps.x, fy, ps.z, 0.08, 0.25);
+      add(root, leafGeoMain, leafCardMat, ps.x, fy, ps.z, -0.06, 1.30);
+      add(root, leafGeoMain, leafCardMat, ps.x, fy, ps.z, 0.05, 2.35);
+      add(root, leafGeoLow,  leafCardMat, ps.x, fy - 0.10, ps.z, 0.38, 0.78);
+      add(root, new THREE.PlaneGeometry(1.10, 1.10), aoShadowMat, ps.x, y2F + 0.114, ps.z, -Math.PI * 0.5);
+    }
+
+    // ---- 6D. 3D RECESSED GLAZED ONE WORLD HOTEL FACADE (z = -23.15..-24.08) + SUNLIT SKY CAP ----
+    const owhSpandrelTex = makeCanvasTexture(THREE, 512, 128, (g, w, h) => {
+      const vg = g.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0.0, '#f0f2f5');
+      vg.addColorStop(0.14, '#dfe4ea');
+      vg.addColorStop(0.72, '#cfd6df');
+      vg.addColorStop(0.88, '#9aa5b2');
+      vg.addColorStop(1.0, '#6a7584');
+      g.fillStyle = vg; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(72, 82, 96, 0.36)'; g.lineWidth = 2;
+      for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,0.34)'; g.fillRect(0, 4, w, 5);
+    }, { repeatX: 5, repeatY: 1 });
+    const owhSpandrelMat = new THREE.MeshStandardMaterial({ map: owhSpandrelTex, roughness: 0.40, metalness: 0.22 });
+    const owhSoffitAoMat = new THREE.MeshStandardMaterial({ color: '#4b5563', roughness: 0.65, metalness: 0.18 });
+    const owhTrimSilverMat = new THREE.MeshStandardMaterial({ color: '#9aa4b0', roughness: 0.32, metalness: 0.56 });
+
+    const owhGlazeTex = makeCanvasTexture(THREE, 1024, 512, (g, w, h) => {
+      const gg = g.createLinearGradient(0, 0, 0, h);
+      gg.addColorStop(0.0, '#4d6f8a');
+      gg.addColorStop(0.28, '#365066');
+      gg.addColorStop(0.65, '#25394a');
+      gg.addColorStop(1.0, '#334859');
+      g.fillStyle = gg; g.fillRect(0, 0, w, h);
+      for (let col = 0; col < 8; col++) {
+        const bx = col * 128;
+        g.fillStyle = (col % 3 === 1) ? 'rgba(255, 240, 206, 0.18)' : 'rgba(18, 28, 38, 0.28)';
+        g.fillRect(bx + 10, 44, 108, h - 88);
+        g.fillStyle = 'rgba(195, 212, 228, 0.12)';
+        for (let by = 52; by < 168; by += 14) g.fillRect(bx + 14, by, 100, 4);
+      }
+      g.fillStyle = 'rgba(219, 238, 254, 0.22)';
+      g.beginPath(); g.moveTo(0, h * 0.14); g.lineTo(w, 0); g.lineTo(w, h * 0.24); g.lineTo(0, h * 0.42); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(12, 18, 26, 0.42)'; g.fillRect(0, 0, w, 36);
+      g.strokeStyle = '#1b2430'; g.lineWidth = 5;
+      for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      g.lineWidth = 4;
+      for (let y = 128; y < h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    }, { repeatX: 3.5, repeatY: 1 });
+    const owhGlazeMat = new THREE.MeshStandardMaterial({
+      map: owhGlazeTex,
+      emissive: '#385168',
+      emissiveMap: owhGlazeTex,
+      emissiveIntensity: 0.34,
+      roughness: 0.12,
+      metalness: 0.58
+    });
+
+    // Recessed glazed OWH wall core at z = -24.02 (strictly inside z = -24.4 exterior wall, facing +Z South!)
+    add(root, new THREE.BoxGeometry(extLen, 4.65, 0.12), [owhSpandrelMat, owhSpandrelMat, owhSpandrelMat, owhSpandrelMat, owhGlazeMat, owhSpandrelMat], extCx, y2F + 2.38, -24.04);
+
+    // Projecting 3D architectural clad horizontal spandrel floor slabs + dark underside soffit AO!
+    const spandrelGeo = new THREE.BoxGeometry(extLen, 0.42, 0.58);
+    const soffitAoGeo = new THREE.BoxGeometry(extLen, 0.08, 0.54);
+    for (const sy of [0.30, 1.72, 3.12, 4.44]) {
+      add(root, spandrelGeo, owhSpandrelMat, extCx, y2F + sy, -23.72);
+      add(root, soffitAoGeo, owhSoffitAoMat, extCx, y2F + sy - 0.24, -23.76);
+    }
+    const owhPierGeo = new THREE.BoxGeometry(0.56, 4.62, 0.64);
+    for (const px of [-147.5, -153.5, -159.5, -165.5, -171.5, -177.5]) {
+      add(root, owhPierGeo, owhSpandrelMat, px, y2F + 2.36, -23.70);
+    }
+    const owhMulGeo = new THREE.BoxGeometry(0.08, 4.48, 0.28);
+    for (let mx = -146.0; mx >= -179.4; mx -= 1.55) {
+      add(root, owhMulGeo, owhTrimSilverMat, mx, y2F + 2.32, -23.86);
+    }
+
+    // Projecting 3D curved glazed corner rotunda bay bulging toward +Z South (facing curtain wall at x = -174.8!)
+    // CylinderGeometry theta in [-0.45*PI, +0.45*PI] -> cos(theta) > 0 bulges straight toward +Z South!
+    const bayCx = -174.8;
+    const bayCz = -23.85;
+    add(root, new THREE.CylinderGeometry(1.18, 1.18, 4.28, 16, 1, true, -Math.PI * 0.45, Math.PI * 0.90), owhGlazeMat, bayCx, y2F + 2.26, bayCz);
+    const bayBandGeo   = new THREE.CylinderGeometry(1.34, 1.34, 0.34, 16, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
+    const bayShadowGeo = new THREE.CylinderGeometry(1.28, 1.28, 0.09, 16, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
+    for (const ry of [1.72, 3.12, 4.38]) {
+      add(root, bayBandGeo, owhSpandrelMat, bayCx, y2F + ry, bayCz);
+      add(root, bayShadowGeo, owhSoffitAoMat, bayCx, y2F + ry - 0.21, bayCz);
+    }
+    const bayMulGeo = new THREE.BoxGeometry(0.08, 4.24, 0.08);
+    for (let k = 0; k <= 5; k++) {
+      const th = -Math.PI * 0.40 + (k / 5) * Math.PI * 0.80;
+      add(root, bayMulGeo, owhTrimSilverMat, bayCx + Math.sin(th) * 1.22, y2F + 2.26, bayCz + Math.cos(th) * 1.22);
+    }
+
+    // Projecting exterior laminated-glass & brushed-steel canopy awning visible in upper-right panes
+    const canopyGlassMat = new THREE.MeshStandardMaterial({
+      color: '#bae6fd',
+      emissive: '#7dd3fc',
+      emissiveIntensity: 0.22,
+      roughness: 0.08,
+      metalness: 0.38,
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    add(root, new THREE.BoxGeometry(8.4, 0.05, 1.25), canopyGlassMat, -175.6, y2F + 3.55, -22.75, -0.06);
+    const canopyArmGeo = new THREE.BoxGeometry(0.06, 0.06, 1.28);
+    for (const ax of [-172.0, -174.4, -176.8, -179.2]) {
+      add(root, canopyArmGeo, steelMat, ax, y2F + 3.52, -22.75, -0.06);
+    }
+
+    // Sunlit Malaysian afternoon sky cap sealing outdoor vista cleanly below upper indoor baffles (y = 22.78)
+    const skyTex = makeCanvasTexture(THREE, 512, 256, (g, w, h) => {
+      const sg = g.createLinearGradient(0, 0, 0, h);
+      sg.addColorStop(0.0, '#b5daf6');
+      sg.addColorStop(0.55, '#daeefa');
+      sg.addColorStop(1.0, '#f4f9fd');
+      g.fillStyle = sg; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,255,255,0.72)';
+      g.beginPath(); g.ellipse(w * 0.28, h * 0.42, 130, 42, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(w * 0.68, h * 0.56, 148, 48, 0, 0, Math.PI * 2); g.fill();
+    });
+    const skyCapMat = new THREE.MeshStandardMaterial({
+      map: skyTex,
+      emissive: '#e0f2fe',
+      emissiveMap: skyTex,
+      emissiveIntensity: 0.72,
+      roughness: 0.85,
+      side: THREE.DoubleSide
+    });
+    add(root, new THREE.PlaneGeometry(extLen, 4.70), skyCapMat, extCx, y2F + 4.78, -21.82, Math.PI * 0.5);
+    add(root, new THREE.PlaneGeometry(4.70, 4.74), skyCapMat, -180.35, y2F + 2.40, -21.82, 0, Math.PI * 0.5);
   }
 
   return { group };

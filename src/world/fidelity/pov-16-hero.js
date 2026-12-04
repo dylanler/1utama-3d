@@ -144,12 +144,13 @@ export function build(ctx) {
   const fy = FLOORS && FLOORS[2] ? FLOORS[2].y : 12.0;
   const ceilY = fy + 5.12; // Flush cohesive 1F Old Wing soffit height (17.12m, 27.5cm below 17.395m slab!)
 
-  // Surgically prune F120/F121 internal demising pilaster, projecting blade signs & front mullions
-  // strictly inside AEON's 2-bay footprint (leaving outer neighboring storefronts 100% untouched!)
+  // Surgically prune F120/F121 internal demising pilaster/mullions/blade signs AND East half of F118
+  // (re-tenanted flush inside perimeter as sunlit ivory VINCCI boutique — 0.00m corridor intrusion!)
   const archRoot = (ctx.architecture && ctx.architecture.root) || null;
   if (archRoot) {
     pruneArchitectureBoxes(THREE, archRoot, [
-      { minX: -54.85, maxX: -41.50, minY: fy, maxY: fy + 5.30, minZ: -25.80, maxZ: -20.20 }
+      { minX: -54.85, maxX: -41.50, minY: fy, maxY: fy + 5.30, minZ: -25.80, maxZ: -20.20 },
+      { minX: -66.15, maxX: -56.70, minY: fy, maxY: fy + 5.30, minZ: -24.50, maxZ: -20.20 }
     ]);
   }
 
@@ -914,6 +915,70 @@ export function build(ctx) {
     g.strokeRect(10, 10, w - 20, h - 20);
   });
 
+  // 1K. Sunlit Champagne-Ivory VINCCI Real Perimeter Boutique Fascia & Glowing Shoe/Handbag Wall (1024x512)
+  const vincciFasciaTex = makeCanvasTex(THREE, 1024, 192, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0.0, '#f4ede0');
+    gr.addColorStop(0.6, '#eae0ce');
+    gr.addColorStop(1.0, '#ddd0b9');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#a88c66';
+    g.fillRect(0, h - 10, w, 10);
+    g.fillStyle = '#1d1612';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '700 84px Georgia, serif';
+    g.fillText('V I N C C I', w * 0.5, h * 0.48);
+  });
+
+  const vincciInteriorTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    const bg = g.createRadialGradient(w * 0.5, 220, 40, w * 0.5, 250, 480);
+    bg.addColorStop(0.0, '#faf3e6');
+    bg.addColorStop(0.55, '#e8dcc8');
+    bg.addColorStop(1.0, '#c8b69c');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    // Warm recessed overhead spotlights
+    for (const sx of [160, 385, 620, 845]) {
+      const cone = g.createRadialGradient(sx, 26, 8, sx, 160, 150);
+      cone.addColorStop(0, 'rgba(255, 248, 224, 0.85)');
+      cone.addColorStop(1, 'rgba(255, 244, 210, 0)');
+      g.fillStyle = cone;
+      g.fillRect(sx - 140, 0, 280, 260);
+    }
+
+    // 4 Illuminated luxury arched shoe & handbag display alcoves
+    for (let a = 0; a < 4; a++) {
+      const ax = 68 + a * 228;
+      const aw = 186;
+      const aG = g.createLinearGradient(ax, 74, ax, 412);
+      aG.addColorStop(0, '#fdf8ee');
+      aG.addColorStop(1, '#decfb8');
+      g.fillStyle = aG;
+      g.fillRect(ax, 124, aw, 288);
+      g.beginPath(); g.arc(ax + aw * 0.5, 124, aw * 0.5, Math.PI, 0); g.fill();
+      g.strokeStyle = '#a48458';
+      g.lineWidth = 3;
+      g.strokeRect(ax + 2, 124, aw - 4, 288);
+      for (let sh = 0; sh < 4; sh++) {
+        const sy = 178 + sh * 58;
+        g.fillStyle = '#92724a';
+        g.fillRect(ax + 16, sy, aw - 32, 6);
+        // Sculpted handbags & heels silhouettes
+        g.fillStyle = sh % 2 === 0 ? '#6e361c' : '#261e1a';
+        g.fillRect(ax + 28, sy - 26, 36, 25);
+        g.fillStyle = '#b48a54';
+        g.fillRect(ax + 80, sy - 20, 32, 19);
+        g.fillStyle = '#d4c4ac';
+        g.fillRect(ax + 126, sy - 24, 34, 23);
+      }
+    }
+    g.fillStyle = '#d4c3aa';
+    g.fillRect(0, 424, w, 88);
+  });
+
   // 1L. Sleek Old Wing Maroon Hanging Directional Wayfinding Sign (512x128 — symmetrical text for 360° clarity!)
   const maroonSignTex = makeCanvasTex(THREE, 512, 128, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
@@ -1196,6 +1261,35 @@ export function build(ctx) {
       emissiveIntensity: 0.48,
       roughness: 0.24
     }),
+    vincciFascia: new THREE.MeshStandardMaterial({
+      map: vincciFasciaTex,
+      emissive: '#fff4df',
+      emissiveMap: vincciFasciaTex,
+      emissiveIntensity: 0.26,
+      roughness: 0.30
+    }),
+    vincciInterior: new THREE.MeshStandardMaterial({
+      map: vincciInteriorTex,
+      emissive: '#fff3dc',
+      emissiveMap: vincciInteriorTex,
+      emissiveIntensity: 0.42,
+      roughness: 0.36
+    }),
+    travertineCream: new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 0.30, metalness: 0.05 }),
+    warmChromeCol: new THREE.MeshStandardMaterial({
+      color: '#ded8ce',
+      roughness: 0.16,
+      metalness: 0.88,
+      envMapIntensity: 1.45
+    }),
+    honeyFloorSheen: new THREE.MeshStandardMaterial({
+      color: '#e5d4b7',
+      roughness: 0.14,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false
+    }),
     goldAccent: new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.20, metalness: 0.90 }),
     flaconAmber: new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.08, metalness: 0.42 }),
     flaconRose: new THREE.MeshStandardMaterial({ color: '#9d174d', roughness: 0.08, metalness: 0.38 }),
@@ -1229,22 +1323,23 @@ export function build(ctx) {
   };
 
   // ==========================================================================
-  // 3. ZONE 1: RIGHT — GRAND 1F AEON DEPARTMENT STORE PORTAL (strictly recessed z <= -21.42!)
+  // 3. ZONE 1: RIGHT — GRAND 1F AEON DEPARTMENT STORE PORTAL (strictly recessed z <= -21.48!)
   //    Aligned flush w/ real Old Wing North storefront line (walkZ = -21.40) -> 0 corridor intrusion!
   // ==========================================================================
   {
     const zFront = -21.48;
     const zBack = -24.10;
-    const portalH = 3.92;
+    const portalH = 3.60; // Clean architectural opening height w/ subtle warm bronze/oak lintel (0 hot-pink bar!)
     const pierD = 1.48;
     const pierCz = zFront - pierD * 0.5; // -22.22 -> spans -22.96..-21.48
 
-    // 3A. Near-Right Foreground Fine-Grain Veined Carrara Marble Pier (x = -42.55..-40.65)
-    addMesh(new THREE.BoxGeometry(1.90, ceilY - fy - 0.16, pierD), M.marblePier, -41.60, fy + 0.16 + (ceilY - fy - 0.16) * 0.5, pierCz);
-    addMesh(new THREE.BoxGeometry(1.92, 0.16, pierD + 0.02), M.darkPlinth, -41.60, fy + 0.08, pierCz);
-    addMesh(new THREE.BoxGeometry(0.11, portalH, pierD - 0.04), M.honeyOak, -42.57, fy + portalH * 0.5, pierCz);
-    // Crisp brushed-bronze BUSINESS HOURS wall plaque flush on marble pier
-    addMesh(new THREE.BoxGeometry(0.60, 0.56, 0.024), M.bizHours, -42.08, fy + 1.54, zFront + 0.016);
+    // 3A. Near-Right Foreground Fine-Grain Veined Carrara Marble Pier (x = -43.55..-40.65)
+    //     Shifted inner reveal West to -43.55 so BUSINESS HOURS plaque sits unclipped at sx=92..97%!
+    addMesh(new THREE.BoxGeometry(2.90, ceilY - fy - 0.16, pierD), M.marblePier, -42.10, fy + 0.16 + (ceilY - fy - 0.16) * 0.5, pierCz);
+    addMesh(new THREE.BoxGeometry(2.92, 0.16, pierD + 0.02), M.darkPlinth, -42.10, fy + 0.08, pierCz);
+    addMesh(new THREE.BoxGeometry(0.11, portalH, pierD - 0.04), M.honeyOak, -43.57, fy + portalH * 0.5, pierCz);
+    // Crisp brushed-bronze BUSINESS HOURS wall plaque centered cleanly inside right Carrara marble pier!
+    addMesh(new THREE.BoxGeometry(0.58, 0.54, 0.024), M.bizHours, -43.10, fy + 1.56, zFront + 0.016);
 
     // 3B. Middle Pier: Pale Blush-Cream Inner Jamb + Veined Carrara Marble Pier (x = -49.55..-47.52)
     addMesh(new THREE.BoxGeometry(0.78, 4.46, pierD), M.blushJamb, -47.92, fy + 2.23, pierCz);
@@ -1257,101 +1352,102 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(0.80, ceilY - fy - 0.16, pierD + 0.02), M.marblePier, -55.15, fy + 0.16 + (ceilY - fy - 0.16) * 0.5, pierCz);
     addMesh(new THREE.BoxGeometry(0.82, 0.16, pierD + 0.04), M.darkPlinth, -55.15, fy + 0.08, pierCz);
 
-    // 3D. Continuous AEON Upper Transom Bulkhead, Pale Blush Fascia & Honey-Oak Crown Beam
-    //     Overhead fascia (y = fy+3.92..5.12) sits strictly above head height & cleanly wraps legacy header!
-    const fasciaFront = -21.24;
-    const fasciaD = 1.72;
+    // 3D. Continuous AEON Upper Transom Bulkhead, Pale Blush Fascia, Refined Warm Bronze/Oak Lintel & Honey-Oak Crown
+    const fasciaFront = -21.22;
+    const fasciaD = 1.74;
     const fasciaCz = fasciaFront - fasciaD * 0.5;
-    addMesh(new THREE.BoxGeometry(14.95, 0.96, fasciaD), M.blushJamb, -48.10, fy + 4.40, fasciaCz);
+    addMesh(new THREE.BoxGeometry(14.95, 1.28, fasciaD), M.blushJamb, -48.10, fy + 4.24, fasciaCz);
     addMesh(new THREE.BoxGeometry(15.05, 0.24, fasciaD + 0.04), M.honeyOak, -48.10, fy + 5.00, fasciaCz);
-    addMesh(new THREE.BoxGeometry(12.40, 0.065, 0.16), M.bronzeTrim, -48.80, fy + portalH, zFront - 0.04);
+    // Subtle warm bronze + honey-oak lintel trim underlining the blush fascia (ZERO hot-pink bar!)
+    addMesh(new THREE.BoxGeometry(12.20, 0.055, 0.22), M.bronzeTrim, -49.10, fy + portalH, zFront - 0.02);
+    addMesh(new THREE.BoxGeometry(12.20, 0.035, 0.18), M.honeyOak, -49.10, fy + portalH + 0.045, fasciaFront - 0.08);
     // Warm recessed under-lintel wash LED strip along Bay 1 & Bay 2
-    addMesh(new THREE.BoxGeometry(4.85, 0.03, 0.10), M.troughLedGlow, -45.05, fy + portalH - 0.025, zFront - 0.28);
+    addMesh(new THREE.BoxGeometry(3.85, 0.03, 0.10), M.troughLedGlow, -45.55, fy + portalH - 0.025, zFront - 0.28);
     addMesh(new THREE.BoxGeometry(5.05, 0.03, 0.10), M.troughLedGlow, -52.20, fy + portalH - 0.025, zFront - 0.28);
 
     // 3E. BOLD 3D SCULPTED GLOWING MAGENTA-PINK "AEON" CHANNEL LETTERS
     {
       const lz = fasciaFront + 0.065;
-      const ly = fy + 4.40;
+      const ly = fy + 4.26;
       const d = 0.090;
       const t = 0.090;
       const lh = 0.52;
 
-      addMesh(new THREE.PlaneGeometry(2.42, 0.70), M.aeonHaloGlow, -45.12, ly, fasciaFront + 0.010);
+      addMesh(new THREE.PlaneGeometry(2.42, 0.70), M.aeonHaloGlow, -45.52, ly, fasciaFront + 0.010);
 
       const addStroke = (w, h, x, y, rz = 0) => {
         addMesh(new THREE.BoxGeometry(w, h, d), M.aeonPinkSide, x, y, lz - 0.014, 0, 0, rz);
         addMesh(new THREE.BoxGeometry(w - 0.012, h - 0.012, 0.018), M.aeonPinkGlow, x, y, lz + d * 0.5 - 0.008, 0, 0, rz);
       };
 
-      const ax = -45.95;
+      const ax = -46.35;
       addStroke(t, lh * 1.04, ax - 0.105, ly, -0.30);
       addStroke(t, lh * 1.04, ax + 0.105, ly, 0.30);
       addStroke(0.27, t * 0.85, ax, ly - 0.065, 0);
 
-      const ex = -45.40;
+      const ex = -45.80;
       addStroke(t, lh, ex - 0.135, ly, 0);
       addStroke(0.31, t * 0.86, ex + 0.01, ly + lh * 0.5 - t * 0.43, 0);
       addStroke(0.26, t * 0.80, ex - 0.01, ly + 0.01, 0);
       addStroke(0.31, t * 0.86, ex + 0.01, ly - lh * 0.5 + t * 0.43, 0);
 
-      const ox = -44.84;
+      const ox = -45.24;
       addMesh(new THREE.TorusGeometry(0.198, 0.050, 6, 16), M.aeonPinkSide, ox, ly, lz - 0.01);
       addMesh(new THREE.TorusGeometry(0.198, 0.040, 6, 16), M.aeonPinkGlow, ox, ly, lz + 0.030);
 
-      const nx = -44.28;
+      const nx = -44.68;
       addStroke(t, lh, nx - 0.145, ly, 0);
       addStroke(t, lh, nx + 0.145, ly, 0);
       addStroke(t * 0.90, lh * 1.08, nx, ly, 0.54);
     }
 
-    // 3F. ULTRA-SLEEK CLEAR ACRYLIC CHROME-FRAMED EAS SECURITY GATES strictly inside threshold (z = -21.74)
-    const easBaseGeo = new THREE.BoxGeometry(0.14, 0.32, 0.50);
-    const easStripeGeo = new THREE.BoxGeometry(0.146, 0.075, 0.508);
-    const easStileGeo = new THREE.BoxGeometry(0.028, 1.22, 0.034);
-    const easGlassGeo = new THREE.BoxGeometry(0.018, 1.18, 0.43);
-    const easCapGeo = new THREE.BoxGeometry(0.034, 0.030, 0.48);
+    // 3F. ULTRA-SLEEK CLEAR ACRYLIC CHROME-FRAMED EAS SECURITY GATES strictly inside threshold (z = -21.66)
+    const easBaseGeo = new THREE.BoxGeometry(0.11, 0.26, 0.46);
+    const easStripeGeo = new THREE.BoxGeometry(0.116, 0.055, 0.468);
+    const easStileGeo = new THREE.BoxGeometry(0.024, 1.24, 0.030);
+    const easGlassGeo = new THREE.BoxGeometry(0.016, 1.20, 0.40);
+    const easCapGeo = new THREE.BoxGeometry(0.030, 0.026, 0.45);
 
     const addSleekEasGate = (gx, gz) => {
-      addMesh(easBaseGeo, M.easBaseGrey, gx, fy + 0.16, gz);
-      addMesh(easStripeGeo, M.darkPlinth, gx, fy + 0.17, gz);
-      addMesh(easGlassGeo, M.easClearAcrylic, gx, fy + 0.92, gz);
-      addMesh(easStileGeo, M.brushedSilver, gx, fy + 0.92, gz - 0.22);
-      addMesh(easStileGeo, M.brushedSilver, gx, fy + 0.92, gz + 0.22);
-      addMesh(easCapGeo, M.brushedSilver, gx, fy + 1.53, gz);
-      addContactShadow(gx, gz, 0.36, 0.68);
+      addMesh(easBaseGeo, M.easBaseGrey, gx, fy + 0.13, gz);
+      addMesh(easStripeGeo, M.darkPlinth, gx, fy + 0.13, gz);
+      addMesh(easGlassGeo, M.easClearAcrylic, gx, fy + 0.88, gz);
+      addMesh(easStileGeo, M.brushedSilver, gx, fy + 0.88, gz - 0.205);
+      addMesh(easStileGeo, M.brushedSilver, gx, fy + 0.88, gz + 0.205);
+      addMesh(easCapGeo, M.brushedSilver, gx, fy + 1.50, gz);
+      addContactShadow(gx, gz, 0.34, 0.62);
     };
 
-    for (const gx of [-43.55, -44.62, -45.68, -46.75]) {
-      addSleekEasGate(gx, -21.74);
+    for (const gx of [-44.22, -45.08, -45.94, -46.80]) {
+      addSleekEasGate(gx, -21.66);
     }
     for (const gx of [-50.85, -52.20, -53.55]) {
-      addSleekEasGate(gx, -21.74);
+      addSleekEasGate(gx, -21.66);
     }
 
     // Clean subtle threshold joint flush at AEON perimeter line
-    addMesh(new THREE.BoxGeometry(4.90, 0.004, 0.05), M.darkPlinth, -45.05, fy + 0.028, zFront - 0.06);
+    addMesh(new THREE.BoxGeometry(3.92, 0.004, 0.05), M.darkPlinth, -45.55, fy + 0.028, zFront - 0.06);
     addMesh(new THREE.BoxGeometry(5.20, 0.004, 0.05), M.darkPlinth, -52.15, fy + 0.028, zFront - 0.06);
 
     // 3G. Deep Warmly Lit 3D AEON Sales Floor Interior (Bay 1 & Bay 2, z = -21.52..-24.10)
     const intD = zFront - zBack; // 2.62m
     const intCz = (zFront + zBack) * 0.5;
-    addMesh(new THREE.BoxGeometry(4.95, 0.006, intD), M.aeonFloor, -45.05, fy + 0.028, intCz);
+    addMesh(new THREE.BoxGeometry(3.96, 0.006, intD), M.aeonFloor, -45.55, fy + 0.028, intCz);
     addMesh(new THREE.BoxGeometry(5.25, 0.006, intD), M.aeonFloor, -52.15, fy + 0.028, intCz);
     addMesh(new THREE.BoxGeometry(12.6, 0.06, intD + 0.04), M.satinWhite, -48.80, fy + portalH + 0.01, intCz);
 
     const intPotHaloGeo = new THREE.PlaneGeometry(0.55, 0.55);
     const intPotLensGeo = new THREE.CircleGeometry(0.085, 12);
-    for (const lx of [-43.5, -44.8, -46.1, -47.0, -50.6, -52.1, -53.6]) {
+    for (const lx of [-44.3, -45.6, -46.9, -50.6, -52.1, -53.6]) {
       addMesh(intPotHaloGeo, M.potHaloMat, lx, fy + portalH - 0.018, intCz, Math.PI / 2, 0, 0);
       addMesh(intPotLensGeo, M.potLightGlow, lx, fy + portalH - 0.022, intCz, Math.PI / 2, 0, 0);
     }
 
-    // Continuous sunlit AEON interior panorama backwall spanning x=-55.5..-42.5 at z=-24.10
-    addMesh(new THREE.PlaneGeometry(13.0, portalH), M.aeonIntBack, -49.00, fy + portalH * 0.5, zBack);
+    // Continuous sunlit AEON interior panorama backwall spanning x=-55.5..-43.5 at z=-24.10
+    addMesh(new THREE.PlaneGeometry(12.2, portalH), M.aeonIntBack, -49.50, fy + portalH * 0.5, zBack);
 
-    const shelfGeo = new THREE.BoxGeometry(4.65, 0.045, 0.36);
-    const shelfLedGeo = new THREE.BoxGeometry(4.56, 0.018, 0.036);
+    const shelfGeo = new THREE.BoxGeometry(3.80, 0.045, 0.36);
+    const shelfLedGeo = new THREE.BoxGeometry(3.72, 0.018, 0.036);
     const wheelGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.025, 6);
     const rodGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.14, 6);
     const gripGeo = new THREE.BoxGeometry(0.11, 0.022, 0.022);
@@ -1375,10 +1471,10 @@ export function build(ctx) {
 
     for (let tier = 0; tier < 2; tier++) {
       const sy = fy + 0.78 + tier * 0.92;
-      addMesh(shelfGeo, M.honeyOak, -45.05, sy, zBack + 0.24);
-      addMesh(shelfLedGeo, M.troughLedGlow, -45.05, sy - 0.028, zBack + 0.38);
-      for (let ci = 0; ci < 6; ci++) {
-        const sx = -46.95 + ci * 0.68;
+      addMesh(shelfGeo, M.honeyOak, -45.55, sy, zBack + 0.24);
+      addMesh(shelfLedGeo, M.troughLedGlow, -45.55, sy - 0.028, zBack + 0.38);
+      for (let ci = 0; ci < 5; ci++) {
+        const sx = -47.00 + ci * 0.72;
         const sm = M.luggageMats[(tier * 2 + ci) % M.luggageMats.length];
         const isLarge = (tier + ci) % 2 === 0;
         addRidgedSuitcase(
@@ -1394,7 +1490,7 @@ export function build(ctx) {
 
     // Refined Dark-Oak & Brushed-Chrome Luggage Merchandising Gondola inside Bay 1
     {
-      const gx = -45.40, gz = -22.85;
+      const gx = -45.55, gz = -22.85;
       addMesh(new THREE.BoxGeometry(1.18, 0.68, 0.56), M.darkOak, gx, fy + 0.34, gz);
       addMesh(new THREE.BoxGeometry(1.22, 0.04, 0.60), M.satinWhite, gx, fy + 0.70, gz);
       addMesh(new THREE.BoxGeometry(0.18, 0.94, 0.54), M.darkOak, gx, fy + 1.19, gz);
@@ -1405,8 +1501,8 @@ export function build(ctx) {
     }
 
     // Sleek Illuminated Vertical AEON Promo Stand flush inside near-right pier alcove
-    addMesh(new THREE.BoxGeometry(0.24, 1.68, 0.56), M.charcoalSteel, -42.85, fy + 0.84, -22.35);
-    addMesh(new THREE.PlaneGeometry(0.50, 1.56), M.aeonPromo, -42.98, fy + 0.84, -22.35, 0, -Math.PI / 2, 0);
+    addMesh(new THREE.BoxGeometry(0.24, 1.68, 0.56), M.charcoalSteel, -43.82, fy + 0.84, -22.55);
+    addMesh(new THREE.PlaneGeometry(0.50, 1.56), M.aeonPromo, -43.95, fy + 0.84, -22.55, 0, -Math.PI / 2, 0);
 
     const addApparelRack = (rx, rz, len = 1.6) => {
       addMesh(new THREE.BoxGeometry(len, 0.036, 0.036), M.brushedSilver, rx, fy + 1.48, rz);
@@ -1422,6 +1518,45 @@ export function build(ctx) {
     };
     addApparelRack(-46.85, -23.10, 1.25);
     addApparelRack(-51.85, -23.15, 2.25);
+
+    // 3H. SUNLIT CHAMPAGNE-IVORY "V I N C C I" REAL PERIMETER BOUTIQUE (x = -66.15..-56.95, z <= -21.52!)
+    //     Re-tenants East half of F118 strictly flush behind walkZ=-21.4 -> 0.00m corridor intrusion,
+    //     reads crystal-clear straight down the open right corridor wall in POV-16!
+    {
+      const vxMin = -66.15, vxMax = -56.95;
+      const vw = vxMax - vxMin; // 9.20m
+      const vCx = (vxMin + vxMax) * 0.5; // -61.55
+      const vFront = -21.52;
+      const vBack = -24.10;
+      const vD = vFront - vBack;
+      const vCz = (vFront + vBack) * 0.5;
+      const vOpenH = 3.72;
+
+      // Flanking warm champagne-travertine piers + dark plinths
+      for (const px of [vxMin + 0.45, vxMax - 0.45]) {
+        addMesh(new THREE.BoxGeometry(0.90, ceilY - fy - 0.14, 1.38), M.travertineCream, px, fy + 0.14 + (ceilY - fy - 0.14) * 0.5, vFront - 0.69);
+        addMesh(new THREE.BoxGeometry(0.92, 0.14, 1.40), M.darkPlinth, px, fy + 0.07, vFront - 0.69);
+      }
+      // Illuminated champagne-ivory upper fascia w/ bold dark-espresso serif "V I N C C I"
+      addMesh(new THREE.BoxGeometry(vw, 1.38, 1.38), M.travertineCream, vCx, fy + 4.43, vFront - 0.69);
+      addMesh(new THREE.PlaneGeometry(vw - 0.24, 1.24), M.vincciFascia, vCx, fy + 4.42, vFront + 0.012);
+      addMesh(new THREE.BoxGeometry(vw - 1.80, 0.032, 0.10), M.troughLedGlow, vCx, fy + vOpenH - 0.02, vFront - 0.24);
+
+      // Deep warmly illuminated VINCCI boutique interior (glowing arched shoe & handbag wall + display tables!)
+      addMesh(new THREE.BoxGeometry(vw - 1.80, 0.008, vD), M.aeonFloor, vCx, fy + 0.028, vCz);
+      addMesh(new THREE.BoxGeometry(vw - 1.80, 0.06, vD), M.satinWhite, vCx, fy + vOpenH + 0.02, vCz);
+      addMesh(new THREE.PlaneGeometry(vw - 1.80, vOpenH), M.vincciInterior, vCx, fy + vOpenH * 0.5, vBack);
+      for (const tx of [vCx - 1.65, vCx + 1.65]) {
+        addMesh(new THREE.BoxGeometry(1.45, 0.78, 0.72), M.travertineCream, tx, fy + 0.40, vCz);
+        addMesh(new THREE.BoxGeometry(1.50, 0.04, 0.76), M.honeyOak, tx, fy + 0.81, vCz);
+        addMesh(new THREE.BoxGeometry(0.28, 0.24, 0.18), M.darkOak, tx - 0.36, fy + 0.95, vCz);
+        addMesh(new THREE.BoxGeometry(0.24, 0.18, 0.16), M.goldAccent, tx + 0.30, fy + 0.92, vCz);
+      }
+      for (const lx of [vCx - 2.4, vCx, vCx + 2.4]) {
+        addMesh(intPotHaloGeo, M.potHaloMat, lx, fy + vOpenH - 0.018, vCz, Math.PI / 2, 0, 0);
+        addMesh(intPotLensGeo, M.potLightGlow, lx, fy + vOpenH - 0.022, vCz, Math.PI / 2, 0, 0);
+      }
+    }
   }
 
   // ==========================================================================
@@ -1498,20 +1633,20 @@ export function build(ctx) {
       }
     }
 
-    // Closed 4-Sided Matte-Black Architectural Overhead Track-Light Gantry Frame anchored cleanly to ceilY!
-    const gy = fy + 2.92;
+    // Closed 4-Sided Matte-Black Architectural Overhead Track-Light Gantry Frame
+    // Slim twin rear hanger rods tucked along z=-11.55 (clears sx=15% foreground!) w/ capped rosettes!
+    const gy = fy + 3.08;
     addMesh(new THREE.BoxGeometry(kw + 0.12, 0.16, 0.12), M.matteBlack, kx, gy, kz - kd * 0.5);
     addMesh(new THREE.BoxGeometry(kw + 0.12, 0.16, 0.12), M.matteBlack, kx, gy, kz + kd * 0.5);
     addMesh(new THREE.BoxGeometry(0.12, 0.16, kd + 0.12), M.matteBlack, kx + kw * 0.5, gy, kz);
     addMesh(new THREE.BoxGeometry(0.12, 0.16, kd + 0.12), M.matteBlack, kx - kw * 0.5, gy, kz);
-    const capFlangeGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.028, 10);
-    const hangerGeo = new THREE.CylinderGeometry(0.022, 0.022, ceilY - gy, 8);
-    for (const sx of [-kw * 0.44, kw * 0.44]) {
-      for (const sz of [-kd * 0.44, kd * 0.44]) {
-        addMesh(hangerGeo, M.matteBlack, kx + sx, (gy + ceilY) * 0.5, kz + sz);
-        addMesh(capFlangeGeo, M.matteBlack, kx + sx, ceilY - 0.014, kz + sz);
-        addMesh(capFlangeGeo, M.matteBlack, kx + sx, gy + 0.085, kz + sz);
-      }
+    const capFlangeGeo = new THREE.CylinderGeometry(0.058, 0.058, 0.026, 10);
+    const hangerGeo = new THREE.CylinderGeometry(0.015, 0.015, ceilY - gy, 8);
+    const rearRodZ = kz + kd * 0.5 - 0.12; // -11.52 (cleanly tucked behind gantry, zero foreground rod slice!)
+    for (const sx of [-kw * 0.42, kw * 0.42]) {
+      addMesh(hangerGeo, M.matteBlack, kx + sx, (gy + ceilY) * 0.5, rearRodZ);
+      addMesh(capFlangeGeo, M.matteBlack, kx + sx, ceilY - 0.013, rearRodZ);
+      addMesh(capFlangeGeo, M.matteBlack, kx + sx, gy + 0.085, rearRodZ);
     }
     const spotGeo = new THREE.CylinderGeometry(0.044, 0.050, 0.15, 8);
     const spotLensGeo = new THREE.CircleGeometry(0.044, 8);
@@ -1561,10 +1696,14 @@ export function build(ctx) {
     addMesh(new THREE.PlaneGeometry(canW - 0.64, canH - 0.06), M.boostFascia, canCx, canY, czMin - 0.012, 0, Math.PI, 0);
     addMesh(new THREE.PlaneGeometry(canW - 0.64, canH - 0.06), M.boostFascia, canCx, canY, czMax + 0.012);
 
-    // 5B. Painterly Shaded Fruit-Graphic Wrapped Structural Column Pillar (encases col -49,-11.3!)
+    // 5B. Painterly Shaded Fruit-Graphic Wrapped Structural Column + Sleek Brushed-Chrome Cylindrical Column Above Roof!
+    //     Replaces giant plain white cube monolith w/ authentic Old Wing cylindrical brushed-chrome column & ceiling bezel!
     const pilX = -49.00, pilZ = -11.30;
     addMesh(new THREE.BoxGeometry(1.38, 1.94, 1.40), M.boostPillar, pilX, fy + 2.00, pilZ);
-    addMesh(new THREE.BoxGeometry(1.42, ceilY - (fy + 3.36) + 0.04, 1.44), M.plasterCeil, pilX, (fy + 3.36 + ceilY) * 0.5, pilZ);
+    const upperColH = ceilY - (fy + 3.38) + 0.02;
+    addMesh(new THREE.CylinderGeometry(0.56, 0.56, upperColH, 24), M.warmChromeCol, pilX, fy + 3.38 + upperColH * 0.5, pilZ);
+    addMesh(new THREE.CylinderGeometry(0.64, 0.68, 0.08, 24), M.bronzeTrim, pilX, fy + 3.41, pilZ);
+    addMesh(new THREE.TorusGeometry(0.60, 0.036, 8, 24), M.brushedSilver, pilX, ceilY - 0.015, pilZ, Math.PI / 2, 0, 0);
     addMesh(new THREE.BoxGeometry(0.28, 1.92, 0.28), M.boostLimeDeep, -49.68, fy + 2.00, -12.95);
     addMesh(new THREE.BoxGeometry(0.24, 1.92, 0.24), M.boostLimeDeep, -46.62, fy + 2.00, -10.90);
 
@@ -1663,22 +1802,26 @@ export function build(ctx) {
 
   // ==========================================================================
   // 6. OVERHEAD HANGING WAYFINDING SIGNS ONLY (ZERO CORRIDOR-BLOCKING WALLS!)
-  //    Suspended cleanly above y = fy + 4.0m -> 100% unobstructed 360° Old Wing flow!
+  //    Suspended cleanly above y = fy + 3.65m -> 100% unobstructed 360° Old Wing flow!
   // ==========================================================================
   {
-    const msX = -52.80, msZ = -14.80, msY = fy + 4.18;
+    const msX = -52.80, msZ = -15.10, msY = fy + 3.84;
     addMesh(new THREE.BoxGeometry(0.09, 0.38, 2.28), [
       M.maroonSign, M.maroonSign, M.brushedSilver, M.brushedSilver, M.brushedSilver, M.brushedSilver
     ], msX, msY, msZ);
     addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.19, 6), M.brushedSilver, msX, (msY + 0.19 + ceilY) * 0.5, msZ - 0.84);
     addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.19, 6), M.brushedSilver, msX, (msY + 0.19 + ceilY) * 0.5, msZ + 0.84);
 
-    const cbX = -52.20, cbZ = -19.40, cbY = fy + 4.26;
+    const cbX = -52.20, cbZ = -19.40, cbY = fy + 3.96;
     addMesh(new THREE.BoxGeometry(0.08, 0.34, 0.94), [
       M.compactBlade, M.compactBlade, M.matteBlack, M.matteBlack, M.matteBlack, M.matteBlack
     ], cbX, cbY, cbZ);
     addMesh(new THREE.CylinderGeometry(0.011, 0.011, ceilY - cbY - 0.17, 6), M.brushedSilver, cbX, (cbY + 0.17 + ceilY) * 0.5, cbZ - 0.32);
     addMesh(new THREE.CylinderGeometry(0.011, 0.011, ceilY - cbY - 0.17, 6), M.brushedSilver, cbX, (cbY + 0.17 + ceilY) * 0.5, cbZ + 0.32);
+
+    // Subtle warm honey-cream satin marble floor wash strictly BELOW planar Reflector (y = fy + 0.014 < 0.022)
+    // Warms pale sterile corridor tile toward honey-cream marble while preserving crisp live planar reflections!
+    addMesh(new THREE.PlaneGeometry(30.0, 10.82), M.honeyFloorSheen, -51.50, fy + 0.014, -16.00, -Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================

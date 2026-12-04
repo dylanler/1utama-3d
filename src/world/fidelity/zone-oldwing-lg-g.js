@@ -133,11 +133,12 @@ export function build(ctx) {
   // A. OLD WING GF & LG ARCHITECTURAL FINISHES
   // ============================================================================
 
-  // A1. Single Continuous Terracotta-Red Hairline Floor Accent Stripe along GF Shopfront Concourses (y + 0.008)
+  // A1. Single Continuous Terracotta-Red Hairline Floor Accent Stripe along GF North Shopfront Concourse only
+  //     (Removed South sz=+19.4 stripe running straight through POV-14 Sephora foreground per #494!)
   const floorStripeGeo = new THREE.BoxGeometry(92.0, 0.004, 0.075);
-  for (const sz of [-19.4, 19.4]) {
+  {
     const stripe = new THREE.Mesh(floorStripeGeo, terracottaStripeMat);
-    stripe.position.set(-78.0, 6.008, sz);
+    stripe.position.set(-78.0, 6.008, -19.4);
     stripe.receiveShadow = true;
     group.add(stripe);
   }
@@ -156,32 +157,8 @@ export function build(ctx) {
   // B. PHOTO-MATCHED STOREFRONT ARCHITECTURAL HERO DETAILS (GF & LG)
   // ============================================================================
 
-  // B1. SEPHORA (G139C, x=-97.36, z=22.2, side='S', y=6.0): Iconic Horizontal Black-and-White Zebra Piers + Threshold
-  //     (Removed flat 2D drJartBox board & colliding LOVE & CO. blade sign under STARBUCKS RESERVE for clean POV-14!)
-  {
-    const zebraTex = createCanvasTex(THREE, 128, 512, (c, w, h) => {
-      const stripes = 14;
-      const sh = h / stripes;
-      for (let i = 0; i < stripes; i++) {
-        c.fillStyle = i % 2 === 0 ? '#f8fafc' : '#111113';
-        c.fillRect(0, i * sh, w, sh + 1);
-      }
-    });
-    const zebraMat = new THREE.MeshStandardMaterial({ map: zebraTex, roughness: 0.32, metalness: 0.08 });
-    const pierGeo = new THREE.BoxGeometry(1.15, 3.85, 0.56);
-    for (const px of [-97.36 - 7.85, -97.36 + 7.85]) {
-      const pier = new THREE.Mesh(pierGeo, zebraMat);
-      pier.position.set(px, 6.0 + 1.925, 21.62);
-      group.add(pier);
-    }
-
-    // Black-and-white graphic Sephora threshold mat on floor (strictly <= y + 0.011, below Reflector +0.022)
-    const rug = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.006, 1.25), darkCharcoalMat);
-    rug.position.set(-97.36, 6.006, 21.15);
-    const rugInlay = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.004, 0.72), matteWhiteMat);
-    rugInlay.position.set(-97.36, 6.009, 21.15);
-    group.add(rug, rugInlay);
-  }
+  // (Purged B1 legacy duplicate SEPHORA zebra piers & harsh white threshold rugInlay at z=21.15 —
+  //  pov-14-hero.js exclusively owns AAA G139C SEPHORA pilasters, curved B&W floor & showcase per #494/#496!)
 
   // (Purged B1b legacy cottonSign protruding 5cm past pov-13-hero.js recessed G108-G109 COTTON ON
   //  3D channel-letter fascia & floating 4.8m mid-air antaWrap corridor plane per #436/#440/#456!)

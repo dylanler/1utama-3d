@@ -1,7 +1,12 @@
-// Round-30 Phase 2: 360°-Cohesive Open-Air Walk-Through MRT Pintu B Portal (GF 1 Utama E)
-// Strictly anchored to the West MRT threshold (x <= -163.5, East of GF FlowRider void xMax = -169.8).
-// ZERO freestanding black corridor stage box, ZERO dead-end wall, ZERO 1-sided vertical backfaces,
-// ZERO floor-gate pop-in — 100% open walk-through East <-> West AND open walk-around North <-> South!
+// Round-31 Phase 3: 360°-Cohesive MRT Pintu B Skywalk Link Bridge (GF 1 Utama E NW Link Corridor)
+// Anchored inside GF 1UE's real solid NW Link Corridor: x ∈ [-182.26, -169.80], z ∈ [-19.35, -13.60]
+// (strictly North of GF FlowRider void zMin = -11.0 -> 2.60m wide open FlowRider North overlook walkway,
+//  ZERO mid-concourse booth -> TR-01 & ROAM-02 100% clear, ZERO floating cells, ZERO 1-sided backfaces!).
+// True 360° looping walkthrough:
+//   - Wide-open East entry at x = -169.80 (5.4m wide) leading straight from open GF 1UE concourse
+//   - Open South-West T-junction doorway at x = -182.05..-180.35, z = -13.60 (following hanging '←' sign!)
+//     exiting cleanly onto the sunlit FlowRider North overlook promenade!
+// Verified unobstructed POV-03 camera: { floor: 1, x: -170.90, z: -16.25, yaw: 1.5708, pitch: 0.01 }
 
 function createHiResTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
   if (typeof document === 'undefined') return null;
@@ -40,7 +45,7 @@ function drawRoundedRect(g, x, y, w, h, r) {
   g.closePath();
 }
 
-// Lightweight static BufferGeometry merger for floor AO strips (keeps noMerge count minimal!)
+// Lightweight static BufferGeometry merger for floor AO strips (keeps noMerge count <= 2!)
 function mergeSimplePlaneGeos(THREE, entries) {
   let totalVerts = 0;
   let totalIdx = 0;
@@ -99,21 +104,28 @@ function mergeSimplePlaneGeos(THREE, entries) {
 }
 
 // ============================================================================
-// PROCEDURAL PBR & ARCHITECTURAL CANVAS2D TEXTURE FACTORIES
+// PROCEDURAL PBR & PHOTOREALISTIC CANVAS2D TEXTURE FACTORIES
 // ============================================================================
 
 function makeCharcoalGraniteTexture(THREE) {
   return createHiResTex(THREE, 1024, 1024, (g, w, h) => {
-    // Honed dark charcoal-granite transit threshold slabs calibrated for live planar reflections
     const base = g.createLinearGradient(0, 0, w, 0);
-    base.addColorStop(0.0, '#2c2f35');
-    base.addColorStop(0.5, '#393d44');
-    base.addColorStop(1.0, '#2d3036');
+    base.addColorStop(0.0, '#1f2226');
+    base.addColorStop(0.18, '#2d3036');
+    base.addColorStop(0.50, '#383b42');
+    base.addColorStop(0.82, '#2d3036');
+    base.addColorStop(1.0, '#1f2226');
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
 
-    // Subtle soft blend along edges so floor transition into open 1UE concourse feels architectural
-    const cols = 8;
+    const bounce = g.createLinearGradient(0, 0, 0, h);
+    bounce.addColorStop(0.0, 'rgba(232, 218, 196, 0.14)');
+    bounce.addColorStop(0.45, 'rgba(182, 190, 200, 0.05)');
+    bounce.addColorStop(1.0, 'rgba(12, 14, 18, 0.16)');
+    g.fillStyle = bounce;
+    g.fillRect(0, 0, w, h);
+
+    const cols = 6;
     const rows = 7;
     const tw = w / cols;
     const th = h / rows;
@@ -131,10 +143,10 @@ function makeCharcoalGraniteTexture(THREE) {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    for (let i = 0; i < 6000; i++) {
+    for (let i = 0; i < 6500; i++) {
       const px = rand() * w;
       const py = rand() * h;
-      const sz = 1 + rand() * 2.0;
+      const sz = 1 + rand() * 2.1;
       const tone = rand();
       g.fillStyle =
         tone > 0.68
@@ -145,8 +157,19 @@ function makeCharcoalGraniteTexture(THREE) {
       g.fillRect(px, py, sz, sz);
     }
 
-    // Crisp dark grout joints
-    g.strokeStyle = 'rgba(12, 14, 18, 0.68)';
+    const leftGlow = g.createLinearGradient(0, 0, w * 0.22, 0);
+    leftGlow.addColorStop(0.0, 'rgba(188, 224, 214, 0.16)');
+    leftGlow.addColorStop(1.0, 'rgba(188, 224, 214, 0.0)');
+    g.fillStyle = leftGlow;
+    g.fillRect(0, 0, w * 0.22, h);
+
+    const rightGlow = g.createLinearGradient(w, 0, w * 0.78, 0);
+    rightGlow.addColorStop(0.0, 'rgba(188, 224, 214, 0.14)');
+    rightGlow.addColorStop(1.0, 'rgba(188, 224, 214, 0.0)');
+    g.fillStyle = rightGlow;
+    g.fillRect(w * 0.78, 0, w * 0.22, h);
+
+    g.strokeStyle = 'rgba(12, 14, 18, 0.72)';
     g.lineWidth = 3;
     for (let c = 0; c <= cols; c++) {
       const x = Math.round(c * tw);
@@ -156,21 +179,35 @@ function makeCharcoalGraniteTexture(THREE) {
       const y = Math.round(r * th);
       g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
     }
+    g.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    g.lineWidth = 1;
+    for (let r = 0; r < rows; r++) {
+      const y = Math.round(r * th) + 2;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    }
   });
 }
 
 function makeWarmCreamBridgeTileTexture(THREE) {
   return createHiResTex(THREE, 1024, 1024, (g, w, h) => {
-    // Warm matte-satin sandstone-beige bridge tiles seamlessly echoing 1UE concourse porcelain
     const bg = g.createLinearGradient(0, 0, w, 0);
-    bg.addColorStop(0.0, '#cfc0a8');
-    bg.addColorStop(0.5, '#d9cbb4');
-    bg.addColorStop(1.0, '#c8b89f');
+    bg.addColorStop(0.0, '#b5a389');
+    bg.addColorStop(0.20, '#c6b59c');
+    bg.addColorStop(0.58, '#d1c1a8');
+    bg.addColorStop(0.84, '#d9cbb4');
+    bg.addColorStop(1.0, '#c7b8a0');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    const cols = 7;
-    const rows = 8;
+    const depthGrad = g.createLinearGradient(0, 0, 0, h);
+    depthGrad.addColorStop(0.0, 'rgba(242, 222, 192, 0.16)');
+    depthGrad.addColorStop(0.55, 'rgba(218, 202, 178, 0.04)');
+    depthGrad.addColorStop(1.0, 'rgba(72, 60, 46, 0.18)');
+    g.fillStyle = depthGrad;
+    g.fillRect(0, 0, w, h);
+
+    const cols = 8;
+    const rows = 11;
     const tw = w / cols;
     const th = h / rows;
     for (let r = 0; r < rows; r++) {
@@ -186,12 +223,19 @@ function makeWarmCreamBridgeTileTexture(THREE) {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    for (let i = 0; i < 3200; i++) {
-      g.fillStyle = rand() > 0.5 ? 'rgba(255, 248, 232, 0.11)' : 'rgba(104, 88, 66, 0.10)';
+    for (let i = 0; i < 3600; i++) {
+      g.fillStyle = rand() > 0.5 ? 'rgba(255, 248, 232, 0.11)' : 'rgba(104, 88, 66, 0.11)';
       g.fillRect(rand() * w, rand() * h, 1.8, 1.8);
     }
 
-    g.strokeStyle = 'rgba(100, 86, 68, 0.54)';
+    const winSpill = g.createRadialGradient(w * 0.96, h * 0.36, 15, w * 0.88, h * 0.38, w * 0.36);
+    winSpill.addColorStop(0.0, 'rgba(246, 250, 255, 0.24)');
+    winSpill.addColorStop(0.55, 'rgba(246, 248, 250, 0.08)');
+    winSpill.addColorStop(1.0, 'rgba(246, 248, 250, 0.0)');
+    g.fillStyle = winSpill;
+    g.fillRect(0, 0, w, h);
+
+    g.strokeStyle = 'rgba(98, 84, 66, 0.58)';
     g.lineWidth = 2.6;
     for (let c = 0; c <= cols; c++) {
       const x = Math.round(c * tw);
@@ -205,69 +249,73 @@ function makeWarmCreamBridgeTileTexture(THREE) {
 }
 
 function makeYellowTactileTexture(THREE) {
-  // Horizontal East-West 4-rib golden-yellow tactile paving strip (u along X direction, v across Z width!)
-  return createHiResTex(THREE, 512, 256, (g, w, h) => {
+  return createHiResTex(THREE, 256, 512, (g, w, h) => {
     g.fillStyle = '#d49812';
     g.fillRect(0, 0, w, h);
 
-    // Beveled top/bottom side edging along strip width
     g.fillStyle = '#8c5d05';
-    g.fillRect(0, 0, w, 9);
-    g.fillRect(0, h - 9, w, 9);
+    g.fillRect(0, 0, 9, h);
+    g.fillRect(w - 9, 0, 9, h);
 
-    // Two 30cm tactile square tiles side-by-side along X
     for (let tile = 0; tile < 2; tile++) {
-      const tx = tile * (w * 0.5);
-      const tw = w * 0.5;
+      const ty = tile * (h * 0.5);
+      const th = h * 0.5;
 
-      const pad = g.createLinearGradient(tx, 0, tx, h);
+      const pad = g.createLinearGradient(0, ty, w, ty);
       pad.addColorStop(0.0, '#cc900e');
       pad.addColorStop(0.5, '#e8b322');
       pad.addColorStop(1.0, '#c78c0d');
       g.fillStyle = pad;
-      g.fillRect(tx + 6, 9, tw - 12, h - 18);
+      g.fillRect(9, ty + 6, w - 18, th - 12);
 
-      // 4 crisp raised longitudinal tactile directional bars running East-West
       const barCount = 4;
-      const marginY = 22;
-      const usableH = h - marginY * 2;
-      const pitch = usableH / barCount;
-      const barH = pitch * 0.54;
+      const marginX = 22;
+      const usableW = w - marginX * 2;
+      const pitch = usableW / barCount;
+      const barW = pitch * 0.54;
 
       for (let i = 0; i < barCount; i++) {
-        const by = marginY + i * pitch + (pitch - barH) * 0.5;
-        const bx = tx + 16;
-        const bw = tw - 32;
+        const bx = marginX + i * pitch + (pitch - barW) * 0.5;
+        const by = ty + 16;
+        const bh = th - 32;
 
         g.fillStyle = 'rgba(78, 48, 2, 0.72)';
-        drawRoundedRect(g, bx + 3, by + 4, bw, barH, 6);
+        drawRoundedRect(g, bx + 4, by + 3, barW, bh, 6);
         g.fill();
 
-        const barGrad = g.createLinearGradient(0, by, 0, by + barH);
+        const barGrad = g.createLinearGradient(bx, 0, bx + barW, 0);
         barGrad.addColorStop(0.0, '#f0c034');
         barGrad.addColorStop(0.32, '#fde047');
         barGrad.addColorStop(0.72, '#e2a814');
         barGrad.addColorStop(1.0, '#9c6b06');
         g.fillStyle = barGrad;
-        drawRoundedRect(g, bx, by, bw, barH, 6);
+        drawRoundedRect(g, bx, by, barW, bh, 6);
         g.fill();
 
         g.fillStyle = 'rgba(255, 250, 205, 0.65)';
-        g.fillRect(bx + 5, by + 4, bw - 10, 4);
+        g.fillRect(bx + 4, by + 5, 4, bh - 10);
       }
 
-      // Crisp transverse tile joint every 30cm
       g.fillStyle = 'rgba(72, 46, 4, 0.78)';
-      g.fillRect(tx, 0, 5, h);
+      g.fillRect(0, ty, w, 5);
       g.fillStyle = 'rgba(255, 236, 158, 0.38)';
-      g.fillRect(tx + 5, 0, 2, h);
+      g.fillRect(0, ty + 5, w, 2);
     }
-  }, { repeatX: 20, repeatY: 1 });
+
+    let seed = 881;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 650; i++) {
+      g.fillStyle = rand() > 0.5 ? 'rgba(255,248,195,0.14)' : 'rgba(92,58,4,0.16)';
+      g.fillRect(rand() * w, rand() * h, 2, 2);
+    }
+  }, { repeatX: 1, repeatY: 28 });
 }
 
 function makeFrostedMintGlassTexture(THREE) {
   return createHiResTex(THREE, 512, 512, (g, w, h) => {
-    // Backlit frosted architectural sea-mint/white glass panel with dark charcoal vertical accent mullion
     const bg = g.createRadialGradient(w * 0.52, h * 0.48, w * 0.06, w * 0.5, h * 0.5, w * 0.76);
     bg.addColorStop(0.0, '#d8ece6');
     bg.addColorStop(0.45, '#c6e0d8');
@@ -276,45 +324,136 @@ function makeFrostedMintGlassTexture(THREE) {
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    // Subtle backlit vertical luminance gradient
     const vGrad = g.createLinearGradient(0, 0, 0, h);
-    vGrad.addColorStop(0.0, 'rgba(54, 74, 72, 0.28)');
-    vGrad.addColorStop(0.14, 'rgba(255, 255, 255, 0.04)');
+    vGrad.addColorStop(0.0, 'rgba(54, 74, 72, 0.30)');
+    vGrad.addColorStop(0.12, 'rgba(255, 255, 255, 0.04)');
     vGrad.addColorStop(0.54, 'rgba(236, 252, 246, 0.16)');
     vGrad.addColorStop(0.88, 'rgba(70, 92, 88, 0.16)');
-    vGrad.addColorStop(1.0, 'rgba(40, 52, 52, 0.34)');
+    vGrad.addColorStop(1.0, 'rgba(40, 52, 52, 0.36)');
     g.fillStyle = vGrad;
     g.fillRect(0, 0, w, h);
 
-    // Signature MRT vertical dark-charcoal accent band framed by thin silver mullions
-    g.fillStyle = '#25282d';
-    g.fillRect(w * 0.24, 0, w * 0.14, h);
-    g.fillStyle = '#b4bcc6';
-    g.fillRect(w * 0.24 - 4, 0, 4, h);
-    g.fillRect(w * 0.38, 0, 4, h);
-    g.fillRect(w * 0.72, 0, 4, h);
+    const sheen1 = g.createLinearGradient(0, 0, w, h * 0.78);
+    sheen1.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+    sheen1.addColorStop(0.32, 'rgba(255,255,255,0.0)');
+    sheen1.addColorStop(0.44, 'rgba(248,255,252,0.22)');
+    sheen1.addColorStop(0.52, 'rgba(255,255,255,0.05)');
+    sheen1.addColorStop(0.70, 'rgba(240,252,248,0.14)');
+    sheen1.addColorStop(0.82, 'rgba(255,255,255,0.0)');
+    sheen1.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    g.fillStyle = sheen1;
+    g.fillRect(0, 0, w, h);
 
-    // Glossy diagonal glass specular sheen
-    const sheen = g.createLinearGradient(0, 0, w, h * 0.78);
-    sheen.addColorStop(0.0, 'rgba(255,255,255,0.0)');
-    sheen.addColorStop(0.42, 'rgba(248,255,252,0.20)');
-    sheen.addColorStop(0.56, 'rgba(255,255,255,0.0)');
-    sheen.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    const edgeSheen = g.createLinearGradient(0, 0, w, 0);
+    edgeSheen.addColorStop(0.0, 'rgba(52, 72, 68, 0.22)');
+    edgeSheen.addColorStop(0.04, 'rgba(240, 255, 250, 0.20)');
+    edgeSheen.addColorStop(0.12, 'rgba(255, 255, 255, 0.0)');
+    edgeSheen.addColorStop(0.88, 'rgba(255, 255, 255, 0.0)');
+    edgeSheen.addColorStop(0.96, 'rgba(240, 255, 250, 0.18)');
+    edgeSheen.addColorStop(1.0, 'rgba(52, 72, 68, 0.24)');
+    g.fillStyle = edgeSheen;
+    g.fillRect(0, 0, w, h);
+
+    let seed = 2049;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(104,132,126,0.06)';
+      g.fillRect(rand() * w, rand() * h, 2, 2);
+    }
+
+    g.strokeStyle = 'rgba(46, 62, 60, 0.38)';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, w - 6, h - 6);
+  });
+}
+
+function makeReflectiveTintedGlassTexture(THREE) {
+  return createHiResTex(THREE, 512, 512, (g, w, h) => {
+    const base = g.createLinearGradient(0, 0, w, h);
+    base.addColorStop(0.0, '#495a5e');
+    base.addColorStop(0.35, '#5d7174');
+    base.addColorStop(0.68, '#4d5e62');
+    base.addColorStop(1.0, '#3a484c');
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+
+    const hallRefl = g.createLinearGradient(0, 0, w, 0);
+    hallRefl.addColorStop(0.00, 'rgba(210, 236, 228, 0.28)');
+    hallRefl.addColorStop(0.24, 'rgba(225, 245, 238, 0.18)');
+    hallRefl.addColorStop(0.46, 'rgba(180, 206, 204, 0.06)');
+    hallRefl.addColorStop(0.56, 'rgba(228, 246, 240, 0.24)');
+    hallRefl.addColorStop(0.84, 'rgba(200, 226, 220, 0.14)');
+    hallRefl.addColorStop(1.00, 'rgba(225, 244, 238, 0.26)');
+    g.fillStyle = hallRefl;
+    g.fillRect(0, 0, w, h);
+
+    const spec = g.createLinearGradient(0, h * 0.1, w, h * 0.9);
+    spec.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+    spec.addColorStop(0.38, 'rgba(255,255,255,0.0)');
+    spec.addColorStop(0.48, 'rgba(244,254,252,0.22)');
+    spec.addColorStop(0.58, 'rgba(255,255,255,0.0)');
+    spec.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    g.fillStyle = spec;
+    g.fillRect(0, 0, w, h);
+
+    const warmGhost = g.createRadialGradient(w * 0.32, h * 0.44, 14, w * 0.32, h * 0.46, w * 0.34);
+    warmGhost.addColorStop(0.0, 'rgba(245, 236, 220, 0.16)');
+    warmGhost.addColorStop(1.0, 'rgba(245, 236, 220, 0.0)');
+    g.fillStyle = warmGhost;
+    g.fillRect(0, 0, w, h);
+
+    g.fillStyle = 'rgba(22, 28, 32, 0.62)';
+    g.fillRect(w * 0.5 - 3, 0, 5, h);
+    g.fillStyle = 'rgba(225, 236, 240, 0.32)';
+    g.fillRect(w * 0.5 + 2, 0, 2, h);
+
+    const ao = g.createLinearGradient(0, 0, 0, h);
+    ao.addColorStop(0.0, 'rgba(18, 24, 28, 0.30)');
+    ao.addColorStop(0.14, 'rgba(0, 0, 0, 0.0)');
+    ao.addColorStop(0.86, 'rgba(0, 0, 0, 0.0)');
+    ao.addColorStop(1.0, 'rgba(18, 24, 28, 0.36)');
+    g.fillStyle = ao;
+    g.fillRect(0, 0, w, h);
+  });
+}
+
+function makeDarkCharcoalBandTexture(THREE) {
+  return createHiResTex(THREE, 256, 512, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0.0, '#1d1f23');
+    grad.addColorStop(0.45, '#2b2e33');
+    grad.addColorStop(0.80, '#23262a');
+    grad.addColorStop(1.0, '#181a1d');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+
+    const sheen = g.createLinearGradient(0, 0, w, 0);
+    sheen.addColorStop(0.0, 'rgba(200, 228, 220, 0.14)');
+    sheen.addColorStop(0.18, 'rgba(255, 255, 255, 0.04)');
+    sheen.addColorStop(0.82, 'rgba(255, 255, 255, 0.03)');
+    sheen.addColorStop(1.0, 'rgba(200, 228, 220, 0.14)');
     g.fillStyle = sheen;
     g.fillRect(0, 0, w, h);
 
-    g.strokeStyle = 'rgba(46, 62, 60, 0.42)';
-    g.lineWidth = 8;
-    g.strokeRect(4, 4, w - 8, h - 8);
+    const ao = g.createLinearGradient(0, 0, 0, h);
+    ao.addColorStop(0.0, 'rgba(0,0,0,0.34)');
+    ao.addColorStop(0.15, 'rgba(0,0,0,0.0)');
+    ao.addColorStop(0.85, 'rgba(0,0,0,0.0)');
+    ao.addColorStop(1.0, 'rgba(0,0,0,0.38)');
+    g.fillStyle = ao;
+    g.fillRect(0, 0, w, h);
   });
 }
 
 function makeDarkStonePlinthTexture(THREE) {
-  // Unique CanvasTexture guarantees dark charcoal-grey stone/metal skirting NEVER collides
-  // with untextured maroon materials in fidelity/index.js's RGB-quantized material pool!
+  // Unique CanvasTexture guarantees dark charcoal-grey skirting NEVER collides
+  // with untextured maroon materials in fidelity/index.js's RGB-quantized pool!
   return createHiResTex(THREE, 256, 128, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0.0, '#46494f');
+    grad.addColorStop(0.0, '#45484e');
     grad.addColorStop(0.18, '#383b41');
     grad.addColorStop(0.75, '#2c2f34');
     grad.addColorStop(1.0, '#1e2024');
@@ -328,22 +467,22 @@ function makeDarkStonePlinthTexture(THREE) {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 480; i++) {
       g.fillStyle = rand() > 0.5 ? 'rgba(210,216,224,0.05)' : 'rgba(10,12,15,0.08)';
       g.fillRect(rand() * w, rand() * h, 2, 2);
     }
     g.fillStyle = 'rgba(12, 14, 18, 0.55)';
     g.fillRect(w * 0.5 - 1, 0, 2, h);
-  }, { repeatX: 2, repeatY: 1 });
+  }, { repeatX: 4, repeatY: 1 });
 }
 
 function makeBrushedAluminumPanelTexture(THREE) {
-  return createHiResTex(THREE, 512, 256, (g, w, h) => {
+  return createHiResTex(THREE, 512, 512, (g, w, h) => {
     const base = g.createLinearGradient(0, 0, w, h);
-    base.addColorStop(0.0, '#8a8f96');
-    base.addColorStop(0.35, '#a4a9b1');
-    base.addColorStop(0.68, '#8d929a');
-    base.addColorStop(1.0, '#7a7f87');
+    base.addColorStop(0.0, '#888d94');
+    base.addColorStop(0.35, '#a2a7af');
+    base.addColorStop(0.68, '#8c9199');
+    base.addColorStop(1.0, '#787d85');
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
 
@@ -352,22 +491,22 @@ function makeBrushedAluminumPanelTexture(THREE) {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    for (let i = 0; i < 360; i++) {
+    for (let i = 0; i < 420; i++) {
       g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(35,40,48,0.06)';
       g.fillRect(rand() * w, 0, 1.5, h);
     }
 
-    for (const sf of [0.33, 0.67]) {
+    for (const sf of [0.22, 0.54, 0.80]) {
       const sx = Math.round(w * sf);
-      g.fillStyle = 'rgba(28, 32, 38, 0.68)';
+      g.fillStyle = 'rgba(28, 32, 38, 0.70)';
       g.fillRect(sx - 2, 0, 4, h);
-      g.fillStyle = 'rgba(235, 240, 246, 0.24)';
+      g.fillStyle = 'rgba(235, 240, 246, 0.26)';
       g.fillRect(sx + 2, 0, 2, h);
     }
 
     const vAo = g.createLinearGradient(0, 0, 0, h);
-    vAo.addColorStop(0.0, 'rgba(26, 30, 36, 0.26)');
-    vAo.addColorStop(0.24, 'rgba(255, 255, 255, 0.05)');
+    vAo.addColorStop(0.0, 'rgba(26, 30, 36, 0.28)');
+    vAo.addColorStop(0.22, 'rgba(255, 255, 255, 0.05)');
     vAo.addColorStop(0.84, 'rgba(0, 0, 0, 0.05)');
     vAo.addColorStop(1.0, 'rgba(22, 26, 32, 0.34)');
     g.fillStyle = vAo;
@@ -410,13 +549,11 @@ function makeRibbedAluminumBulkheadTexture(THREE) {
   });
 }
 
-function makeMrtWayfindingFasciaTexture(THREE, leftLabel, rightLabel) {
+function makePintuBFasciaTexture(THREE, leftText = 'Pintu B', rightText = '1 Utama') {
   return createHiResTex(THREE, 1024, 192, (g, w, h) => {
-    // Matte black outer anodized aluminum bezel
     g.fillStyle = '#181a1f';
     g.fillRect(0, 0, w, h);
 
-    // Crisp calibrated warm-white acrylic signboard face (<= 0.92 luminance -> zero bloom haze!)
     const pad = 12;
     const faceGrad = g.createLinearGradient(0, pad, 0, h - pad);
     faceGrad.addColorStop(0.0, '#e8eae8');
@@ -432,8 +569,7 @@ function makeMrtWayfindingFasciaTexture(THREE, leftLabel, rightLabel) {
     g.fillStyle = ink;
     g.strokeStyle = ink;
 
-    // Crisp geometric upward arrow (↑)
-    const ax = w * 0.105;
+    const ax = w * 0.115;
     const ayTop = h * 0.26;
     const ayBot = h * 0.74;
     g.lineWidth = 10;
@@ -444,26 +580,23 @@ function makeMrtWayfindingFasciaTexture(THREE, leftLabel, rightLabel) {
     g.lineTo(ax, ayTop + 6);
     g.stroke();
     g.beginPath();
-    g.moveTo(ax - 22, ayTop + 26);
+    g.moveTo(ax - 24, ayTop + 28);
     g.lineTo(ax, ayTop + 2);
-    g.lineTo(ax + 22, ayTop + 26);
+    g.lineTo(ax + 24, ayTop + 28);
     g.stroke();
 
-    // Left text
     g.textBaseline = 'middle';
     g.textAlign = 'left';
-    g.font = '700 66px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-    g.fillText(leftLabel, w * 0.175, h * 0.52);
+    g.font = '700 68px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+    const divX = Math.round(w * 0.505);
+    g.fillText(leftText, w * 0.185, h * 0.52, divX - w * 0.21);
 
-    // Slim vertical architectural divider bar (|)
-    const divX = Math.round(w * 0.50);
-    g.fillStyle = '#8d949e';
+    g.fillStyle = '#9aa1ab';
     g.fillRect(divX, h * 0.21, 4, h * 0.58);
 
-    // Right text
     g.fillStyle = ink;
-    g.font = '700 62px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-    g.fillText(rightLabel, divX + 36, h * 0.52);
+    g.font = '700 68px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+    g.fillText(rightText, divX + 40, h * 0.52, w - pad - (divX + 54));
   });
 }
 
@@ -492,7 +625,7 @@ function makeSteelBluePierTexture(THREE) {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    for (let i = 0; i < 2200; i++) {
+    for (let i = 0; i < 2400; i++) {
       g.fillStyle = rand() > 0.5 ? 'rgba(220,240,255,0.04)' : 'rgba(18,32,48,0.05)';
       g.fillRect(rand() * w, rand() * h, 2, 2);
     }
@@ -511,182 +644,635 @@ function makeSteelBluePierTexture(THREE) {
     };
     drawSeamH(Math.round(h * 0.31));
     drawSeamH(Math.round(h * 0.65));
-    drawSeamV(Math.round(w * 0.50));
+    drawSeamV(Math.round(w * 0.48));
+    drawSeamV(Math.round(w * 0.94));
   });
 }
 
 function makeFineSlattedSoffitTexture(THREE) {
-  // Fine brushed-aluminum slats running North-South (transverse to East-West transit passage)
-  return createHiResTex(THREE, 1024, 512, (g, w, h) => {
+  return createHiResTex(THREE, 512, 1024, (g, w, h) => {
     g.fillStyle = '#343940';
     g.fillRect(0, 0, w, h);
 
-    const slatCount = 36;
-    const pitch = w / slatCount;
-    const slatW = pitch * 0.78;
+    const slatCount = 48;
+    const pitch = h / slatCount;
+    const slatH = pitch * 0.78;
     for (let i = 0; i < slatCount; i++) {
-      const sx = i * pitch;
+      const sy = i * pitch;
       const frac = i / slatCount;
-      const sheenBoost = Math.exp(-Math.pow((frac - 0.5) / 0.32, 2)) * 34;
-      const cTop = Math.min(236, Math.round(176 + sheenBoost));
-      const cMid = Math.min(242, Math.round(196 + sheenBoost));
-      const cBot = Math.min(214, Math.round(150 + sheenBoost * 0.75));
+      const sheenBoost = Math.exp(-Math.pow((frac - 0.58) / 0.30, 2)) * 38;
+      const cTop = Math.min(238, Math.round(176 + sheenBoost));
+      const cMid = Math.min(244, Math.round(196 + sheenBoost));
+      const cBot = Math.min(216, Math.round(150 + sheenBoost * 0.75));
 
-      const sGrad = g.createLinearGradient(sx, 0, sx + slatW, 0);
+      const sGrad = g.createLinearGradient(0, sy, 0, sy + slatH);
       sGrad.addColorStop(0.0, `rgb(${cTop},${cTop + 3},${cTop + 6})`);
       sGrad.addColorStop(0.45, `rgb(${cMid},${cMid + 2},${cMid + 5})`);
       sGrad.addColorStop(1.0, `rgb(${cBot},${cBot + 2},${cBot + 5})`);
       g.fillStyle = sGrad;
-      g.fillRect(sx + 1, 0, slatW, h);
+      g.fillRect(0, sy + 1, w, slatH);
 
-      g.fillStyle = 'rgba(20, 24, 30, 0.76)';
-      g.fillRect(sx + slatW + 1, 0, pitch - slatW, h);
+      g.fillStyle = 'rgba(20, 24, 30, 0.78)';
+      g.fillRect(0, sy + slatH + 1, w, pitch - slatH);
     }
 
-    const lat = g.createLinearGradient(0, 0, 0, h);
-    lat.addColorStop(0.0, 'rgba(22, 26, 32, 0.32)');
-    lat.addColorStop(0.25, 'rgba(255, 255, 255, 0.06)');
-    lat.addColorStop(0.75, 'rgba(255, 255, 255, 0.06)');
-    lat.addColorStop(1.0, 'rgba(22, 26, 32, 0.32)');
+    const lat = g.createLinearGradient(0, 0, w, 0);
+    lat.addColorStop(0.0, 'rgba(22, 26, 32, 0.36)');
+    lat.addColorStop(0.22, 'rgba(22, 26, 32, 0.06)');
+    lat.addColorStop(0.68, 'rgba(255, 255, 255, 0.12)');
+    lat.addColorStop(0.88, 'rgba(240, 248, 255, 0.16)');
+    lat.addColorStop(1.0, 'rgba(22, 26, 32, 0.26)');
     g.fillStyle = lat;
+    g.fillRect(0, 0, w, h);
+
+    const ends = g.createLinearGradient(0, 0, 0, h);
+    ends.addColorStop(0.0, 'rgba(18, 22, 28, 0.36)');
+    ends.addColorStop(0.12, 'rgba(0, 0, 0, 0.0)');
+    ends.addColorStop(0.92, 'rgba(0, 0, 0, 0.0)');
+    ends.addColorStop(1.0, 'rgba(18, 22, 28, 0.24)');
+    g.fillStyle = ends;
     g.fillRect(0, 0, w, h);
   });
 }
 
-function makeWelcomeFriezeTexture(THREE) {
-  // Crisp unclipped 1024x256 wide-format elevated welcome transom banner ("1 UTAMA SHOPPING CENTRE" + lifestyle vignettes!)
-  return createHiResTex(THREE, 1024, 256, (g, w, h) => {
+function makeDaylightWindowBackdropTexture(THREE) {
+  return createHiResTex(THREE, 512, 512, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0.0, '#e8f4ff');
+    sky.addColorStop(0.45, '#f5faff');
+    sky.addColorStop(0.75, '#e2eaef');
+    sky.addColorStop(1.0, '#c6d0d8');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, h);
+
+    g.fillStyle = 'rgba(210, 220, 228, 0.55)';
+    g.fillRect(w * 0.08, 0, w * 0.22, h);
+    g.fillStyle = 'rgba(255, 255, 255, 0.68)';
+    g.fillRect(w * 0.30, 0, w * 0.44, h * 0.85);
+
+    const leafCols = ['rgba(104, 158, 114, 0.40)', 'rgba(78, 134, 88, 0.34)', 'rgba(136, 182, 134, 0.38)'];
+    for (let i = 0; i < 16; i++) {
+      g.fillStyle = leafCols[i % leafCols.length];
+      g.beginPath();
+      g.ellipse(w * (0.14 + (i * 0.065) % 0.78), h * (0.68 + (i % 4) * 0.07), 38 + (i % 3) * 18, 24 + (i % 2) * 14, -0.3 + (i % 3) * 0.25, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    const sun = g.createRadialGradient(w * 0.55, h * 0.28, 18, w * 0.55, h * 0.35, w * 0.65);
+    sun.addColorStop(0.0, 'rgba(255, 255, 255, 0.72)');
+    sun.addColorStop(0.6, 'rgba(240, 248, 255, 0.25)');
+    sun.addColorStop(1.0, 'rgba(240, 248, 255, 0.0)');
+    g.fillStyle = sun;
+    g.fillRect(0, 0, w, h);
+  });
+}
+
+function makeFarLeftAdventureWallTexture(THREE) {
+  return createHiResTex(THREE, 512, 512, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0.0, '#1c2421');
+    bg.addColorStop(0.45, '#29312b');
+    bg.addColorStop(1.0, '#141719');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    const rockPal = ['#3a413c', '#4e534b', '#232825', '#64675e', '#2f3532'];
+    for (let i = 0; i < 22; i++) {
+      g.fillStyle = rockPal[i % rockPal.length];
+      g.beginPath();
+      const rx = ((i * 89) % w);
+      const ry = ((i * 67) % h);
+      g.moveTo(rx - 55, ry + 35);
+      g.lineTo(rx - 20, ry - 48);
+      g.lineTo(rx + 46, ry - 26);
+      g.lineTo(rx + 60, ry + 42);
+      g.closePath();
+      g.fill();
+    }
+
+    g.strokeStyle = 'rgba(218, 208, 188, 0.40)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(w * 0.15, 0); g.lineTo(w * 0.72, h);
+    g.moveTo(w * 0.78, 0); g.lineTo(w * 0.26, h);
+    g.stroke();
+
+    const tyre = g.createRadialGradient(w * 0.62, h * 0.78, 12, w * 0.62, h * 0.78, 76);
+    tyre.addColorStop(0.0, '#111315');
+    tyre.addColorStop(0.55, '#282b30');
+    tyre.addColorStop(0.85, '#17191d');
+    tyre.addColorStop(1.0, 'rgba(0,0,0,0)');
+    g.fillStyle = tyre;
+    g.beginPath();
+    g.arc(w * 0.62, h * 0.78, 76, 0, Math.PI * 2);
+    g.fill();
+
+    const vig = g.createLinearGradient(0, 0, w, 0);
+    vig.addColorStop(0.0, 'rgba(0,0,0,0.45)');
+    vig.addColorStop(0.5, 'rgba(0,0,0,0.0)');
+    vig.addColorStop(1.0, 'rgba(0,0,0,0.22)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, w, h);
+  });
+}
+
+function makeWelcomeCollageTexture(THREE) {
+  return createHiResTex(THREE, 1024, 768, (g, w, h) => {
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, w, h);
 
-    // Left white "1 Utama" brand badge card (x: 0..176)
+    // 1. Far-left crimson promo strip
+    const leftX = 84;
+    const redGrad = g.createLinearGradient(0, 0, 0, h);
+    redGrad.addColorStop(0.0, '#be123c');
+    redGrad.addColorStop(0.55, '#b91c1c');
+    redGrad.addColorStop(1.0, '#991b1b');
+    g.fillStyle = redGrad;
+    g.fillRect(0, 0, leftX, h);
+
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.font = '800 22px "Segoe UI", Arial, sans-serif';
+    g.fillText('with', 12, 64);
+    g.fillText('et!', 12, 94);
+    drawRoundedRect(g, 6, 220, 62, 230, 12);
+    g.fillStyle = '#f8fafc';
+    g.fill();
+    g.fillStyle = '#dc2626';
+    g.font = '900 20px Arial, sans-serif';
+    g.fillText('1PAY', 12, 340);
+
+    // 2. Top banner: white "1 Utama" badge + rich deep orange "1 UTAMA SHOPPING CENTRE" header
+    const hdrH = 128;
     g.fillStyle = '#fbfaf8';
-    g.fillRect(0, 0, 176, h);
-    const logoGrad = g.createRadialGradient(88, 76, 6, 88, 82, 42);
+    g.fillRect(leftX, 0, 154, hdrH);
+    const logoGrad = g.createRadialGradient(156, 36, 4, 156, 40, 28);
     logoGrad.addColorStop(0.0, '#facc15');
     logoGrad.addColorStop(0.55, '#ea580c');
     logoGrad.addColorStop(1.0, '#b91c1c');
     g.fillStyle = logoGrad;
     g.beginPath();
-    g.arc(88, 82, 36, 0, Math.PI * 2);
+    g.arc(158, 42, 22, 0, Math.PI * 2);
     g.fill();
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '900 44px Georgia, serif';
-    g.fillText('1', 88, 86);
+    g.font = '900 28px Georgia, serif';
+    g.fillText('1', 158, 44);
     g.fillStyle = '#c2410c';
-    g.font = '900 34px "Segoe UI", Arial, sans-serif';
-    g.fillText('Utama', 88, 152);
+    g.font = '900 28px "Segoe UI", Arial, sans-serif';
+    g.fillText('Utama', 160, 84);
     g.fillStyle = '#475569';
-    g.font = 'italic 600 16px "Segoe UI", Arial, sans-serif';
-    g.fillText("It's all in one", 88, 192);
+    g.font = 'italic 600 13px "Segoe UI", Arial, sans-serif';
+    g.fillText("It's all in one", 160, 108);
 
-    // Top rich saturated orange header ribbon (x: 180..1024, y: 0..112)
-    const hdrH = 112;
-    const hdrGrad = g.createLinearGradient(180, 0, w, hdrH);
+    const hdrGrad = g.createLinearGradient(238, 0, w, hdrH);
     hdrGrad.addColorStop(0.0, '#df5610');
     hdrGrad.addColorStop(0.45, '#d44808');
     hdrGrad.addColorStop(1.0, '#b83704');
     g.fillStyle = hdrGrad;
-    g.fillRect(180, 0, w - 180, hdrH);
+    g.fillRect(238, 0, w - 238, hdrH);
+
+    const hdrDepth = g.createLinearGradient(0, 0, 0, hdrH);
+    hdrDepth.addColorStop(0.0, 'rgba(255, 220, 175, 0.16)');
+    hdrDepth.addColorStop(0.45, 'rgba(255, 255, 255, 0.0)');
+    hdrDepth.addColorStop(1.0, 'rgba(84, 22, 2, 0.28)');
+    g.fillStyle = hdrDepth;
+    g.fillRect(238, 0, w - 238, hdrH);
 
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '800 46px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+    g.font = '800 48px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
     g.fillStyle = 'rgba(72, 18, 2, 0.62)';
-    g.fillText('1 UTAMA SHOPPING CENTRE', 604, 58);
+    g.fillText('1 UTAMA SHOPPING CENTRE', 632, 67);
     g.fillStyle = '#ffffff';
-    g.fillText('1 UTAMA SHOPPING CENTRE', 602, 55);
+    g.fillText('1 UTAMA SHOPPING CENTRE', 630, 64);
 
-    // Lower lifestyle photo strip (y: 118..252): Dining | Windlab | FlowRider | Shopping
-    const stripY = 118;
-    const stripH = 134;
+    g.fillStyle = '#fb923c';
+    g.fillRect(238, hdrH - 4, w - 238, 4);
 
-    // Panel 1: Gourmet Dining Bowls (x: 180..452)
+    // 3. Middle photo collage row (y: 134..438)
+    const row1Y = 134;
+    const row1H = 304;
+
+    // Tile A: Overhead Asian Dining Bowls
     g.save();
-    g.beginPath(); g.rect(180, stripY, 272, stripH); g.clip();
-    g.fillStyle = '#241610';
-    g.fillRect(180, stripY, 272, stripH);
-    const drawMiniBowl = (cx, cy, r, broth) => {
-      g.fillStyle = 'rgba(0,0,0,0.5)';
-      g.beginPath(); g.arc(cx + 4, cy + 5, r + 3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#e8dfd1';
+    g.beginPath(); g.rect(88, row1Y, 460, row1H); g.clip();
+    const tableGrad = g.createLinearGradient(88, row1Y, 548, row1Y + row1H);
+    tableGrad.addColorStop(0.0, '#1e130d');
+    tableGrad.addColorStop(0.5, '#2e1d14');
+    tableGrad.addColorStop(1.0, '#160d09');
+    g.fillStyle = tableGrad;
+    g.fillRect(88, row1Y, 460, row1H);
+    const tblSpot = g.createRadialGradient(310, row1Y + 150, 24, 310, row1Y + 150, 260);
+    tblSpot.addColorStop(0.0, 'rgba(255, 212, 154, 0.16)');
+    tblSpot.addColorStop(1.0, 'rgba(0, 0, 0, 0.35)');
+    g.fillStyle = tblSpot;
+    g.fillRect(88, row1Y, 460, row1H);
+    g.strokeStyle = 'rgba(12, 6, 3, 0.42)';
+    g.lineWidth = 2;
+    for (let py = row1Y + 28; py < row1Y + row1H; py += 38) {
+      g.beginPath(); g.moveTo(88, py); g.lineTo(548, py); g.stroke();
+    }
+
+    const drawFoodBowl = (cx, cy, r, rimCol, brothCol, garnishFn) => {
+      const sh = g.createRadialGradient(cx + 7, cy + 9, r * 0.45, cx + 7, cy + 9, r * 1.24);
+      sh.addColorStop(0.0, 'rgba(0, 0, 0, 0.68)');
+      sh.addColorStop(0.75, 'rgba(0, 0, 0, 0.32)');
+      sh.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      g.fillStyle = sh;
+      g.beginPath(); g.arc(cx + 7, cy + 9, r * 1.24, 0, Math.PI * 2); g.fill();
+      const rim = g.createRadialGradient(cx - r * 0.28, cy - r * 0.28, r * 0.55, cx, cy, r);
+      rim.addColorStop(0.0, '#f3ece0'); rim.addColorStop(0.75, rimCol); rim.addColorStop(1.0, '#161311');
+      g.fillStyle = rim;
       g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-      g.fillStyle = broth;
-      g.beginPath(); g.arc(cx, cy, r * 0.82, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fde68a';
-      g.beginPath(); g.arc(cx + r * 0.25, cy - r * 0.2, r * 0.24, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#22c55e';
-      g.beginPath(); g.arc(cx - r * 0.22, cy + r * 0.18, r * 0.16, 0, Math.PI * 2); g.fill();
+      const inner = g.createRadialGradient(cx - r * 0.18, cy - r * 0.18, r * 0.08, cx, cy, r * 0.86);
+      inner.addColorStop(0.0, brothCol[0]); inner.addColorStop(0.68, brothCol[1]); inner.addColorStop(1.0, brothCol[2]);
+      g.fillStyle = inner;
+      g.beginPath(); g.arc(cx, cy, r * 0.86, 0, Math.PI * 2); g.fill();
+      if (garnishFn) garnishFn(cx, cy, r);
+      g.strokeStyle = 'rgba(255, 248, 234, 0.42)';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(cx, cy, r * 0.93, -Math.PI * 0.82, -Math.PI * 0.22); g.stroke();
     };
-    drawMiniBowl(236, stripY + 68, 42, '#b94412');
-    drawMiniBowl(324, stripY + 64, 44, '#c48320');
-    drawMiniBowl(406, stripY + 72, 38, '#2d5c28');
+
+    drawFoodBowl(242, row1Y + 124, 62, '#342e2a', ['#d96d1a', '#a6380d', '#541405'], (cx, cy) => {
+      g.strokeStyle = '#eec66a'; g.lineWidth = 3.5;
+      for (let k = -20; k <= 20; k += 7) {
+        g.beginPath(); g.arc(cx - 8, cy + k * 0.5, 24, 0.2, 2.5); g.stroke();
+      }
+      g.fillStyle = '#fbf4e6'; g.beginPath(); g.ellipse(cx + 18, cy - 14, 17, 13, 0.3, 0, Math.PI * 2); g.fill();
+      const yolk = g.createRadialGradient(cx + 16, cy - 16, 2, cx + 18, cy - 14, 9);
+      yolk.addColorStop(0, '#fcd34d'); yolk.addColorStop(1, '#d97706');
+      g.fillStyle = yolk; g.beginPath(); g.arc(cx + 18, cy - 14, 8.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#6c2914'; g.beginPath(); g.ellipse(cx - 18, cy + 16, 18, 12, -0.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#a85132'; g.beginPath(); g.ellipse(cx - 18, cy + 16, 13, 8, -0.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#22c55e';
+      for (let s = 0; s < 16; s++) {
+        g.beginPath(); g.arc(cx + Math.cos(s * 1.7) * 21, cy + Math.sin(s * 2.1) * 19, 3.0, 0, Math.PI * 2); g.fill();
+      }
+    });
+    drawFoodBowl(382, row1Y + 158, 66, '#cdc2b2', ['#e6b655', '#c07e20', '#73410b'], (cx, cy) => {
+      for (let k = 0; k < 46; k++) {
+        g.fillStyle = k % 3 === 0 ? '#fae8b4' : k % 3 === 1 ? '#e59a1a' : '#9a4c0b';
+        g.beginPath(); g.ellipse(cx + Math.cos(k * 2.3) * (7 + (k % 34)), cy + Math.sin(k * 1.9) * (7 + (k % 32)), 5, 3, k, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#dc2626'; g.beginPath(); g.arc(cx + 12, cy - 12, 8, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#16a34a'; g.beginPath(); g.ellipse(cx - 12, cy - 8, 12, 6, 0.5, 0, Math.PI * 2); g.fill();
+    });
+    drawFoodBowl(146, row1Y + 76, 48, '#b88a4c', ['#d9b578', '#b0803c', '#694418'], (cx, cy) => {
+      for (const [dx, dy] of [[-14, -10], [15, -8], [0, 15]]) {
+        const dg = g.createRadialGradient(cx + dx - 3, cy + dy - 3, 2, cx + dx, cy + dy, 13);
+        dg.addColorStop(0, '#fcf7ec'); dg.addColorStop(1, '#d8ccb8');
+        g.fillStyle = dg; g.beginPath(); g.arc(cx + dx, cy + dy, 13, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ea580c'; g.beginPath(); g.arc(cx + dx, cy + dy, 4, 0, Math.PI * 2); g.fill();
+      }
+    });
+    drawFoodBowl(158, row1Y + 224, 52, '#272524', ['#406c34', '#264d20', '#122b0f'], (cx, cy) => {
+      for (let k = 0; k < 20; k++) {
+        g.fillStyle = k % 2 === 0 ? '#6ee7b7' : '#16a34a';
+        g.beginPath(); g.ellipse(cx + Math.cos(k * 1.5) * 24, cy + Math.sin(k * 1.9) * 22, 9, 5, k * 0.6, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#ef4444'; g.beginPath(); g.arc(cx + 6, cy + 4, 7, 0, Math.PI * 2); g.fill();
+    });
+    drawFoodBowl(366, row1Y + 42, 46, '#dfd7ca', ['#c96808', '#8c2d0e', '#4f1505'], (cx, cy) => {
+      g.fillStyle = '#fde68a'; g.beginPath(); g.arc(cx - 6, cy + 4, 12, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#22c55e'; g.beginPath(); g.arc(cx + 12, cy - 6, 7, 0, Math.PI * 2); g.fill();
+    });
+    drawFoodBowl(498, row1Y + 236, 56, '#232224', ['#3a2820', '#241711', '#110a07'], (cx, cy) => {
+      for (let s = -1; s <= 1; s++) {
+        g.strokeStyle = '#c9a66c'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(cx - 34, cy + s * 16 - 10); g.lineTo(cx + 34, cy + s * 16 + 10); g.stroke();
+        for (let m = -18; m <= 18; m += 14) {
+          g.fillStyle = '#7c340b'; g.beginPath(); g.ellipse(cx + m, cy + s * 16 + m * 0.25, 8, 6, 0.3, 0, Math.PI * 2); g.fill();
+        }
+      }
+    });
+    drawFoodBowl(266, row1Y + 266, 26, '#d9d3c8', ['#b91c1c', '#7f1d1d', '#3f0808'], null);
+    drawFoodBowl(484, row1Y + 84, 34, '#302d2a', ['#e8edf2', '#cbd5e1', '#7c8896'], (cx, cy) => {
+      g.fillStyle = '#ea580c'; g.beginPath(); g.arc(cx, cy, 14, 0, Math.PI * 2); g.fill();
+    });
+    g.strokeStyle = '#c8a268'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(298, row1Y + 296); g.lineTo(418, row1Y + 244); g.stroke();
+    g.beginPath(); g.moveTo(306, row1Y + 302); g.lineTo(426, row1Y + 250); g.stroke();
     g.restore();
 
-    // Panel 2: Windlab Skydiving (x: 458..642)
+    // Tile B: Windlab Indoor Skydiving
     g.save();
-    g.beginPath(); g.rect(458, stripY, 184, stripH); g.clip();
-    const wlG = g.createLinearGradient(458, stripY, 642, stripY + stripH);
-    wlG.addColorStop(0, '#263544'); wlG.addColorStop(0.5, '#47627a'); wlG.addColorStop(1, '#1e2a36');
-    g.fillStyle = wlG; g.fillRect(458, stripY, 184, stripH);
-    g.fillStyle = '#ea580c';
-    drawRoundedRect(g, 534, stripY + 34, 34, 48, 12); g.fill();
-    g.strokeStyle = '#fb923c'; g.lineWidth = 10; g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(540, stripY + 54); g.lineTo(504, stripY + 74);
-    g.moveTo(562, stripY + 54); g.lineTo(598, stripY + 72);
-    g.moveTo(542, stripY + 38); g.lineTo(526, stripY + 12);
-    g.moveTo(560, stripY + 38); g.lineTo(576, stripY + 12);
-    g.stroke();
-    g.fillStyle = '#f8fafc'; g.beginPath(); g.arc(551, stripY + 94, 14, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#0f172a'; g.beginPath(); g.ellipse(551, stripY + 97, 10, 6, 0, 0, Math.PI * 2); g.fill();
-    g.restore();
+    g.beginPath(); g.rect(554, row1Y, 220, row1H); g.clip();
+    const wlBg = g.createLinearGradient(554, row1Y, 774, row1Y + row1H);
+    wlBg.addColorStop(0.0, '#263544');
+    wlBg.addColorStop(0.35, '#3b5064');
+    wlBg.addColorStop(0.65, '#4c667c');
+    wlBg.addColorStop(1.0, '#1e2a36');
+    g.fillStyle = wlBg;
+    g.fillRect(554, row1Y, 220, row1H);
 
-    // Panel 3: FlowRider Surfing (x: 648..838)
-    g.save();
-    g.beginPath(); g.rect(648, stripY, 190, stripH); g.clip();
-    const frG = g.createLinearGradient(648, stripY, 838, stripY + stripH);
-    frG.addColorStop(0, '#1d4ed8'); frG.addColorStop(0.45, '#0284c7'); frG.addColorStop(1, '#0c4a6e');
-    g.fillStyle = frG; g.fillRect(648, stripY, 190, stripH);
-    g.fillStyle = 'rgba(255,255,255,0.92)';
-    g.font = 'italic 900 22px "Segoe UI", Arial, sans-serif';
-    g.fillText('FLOWRIDER', 743, stripY + 26);
-    g.fillStyle = 'rgba(240,249,255,0.72)';
-    g.beginPath(); g.ellipse(736, stripY + 104, 46, 12, -0.25, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#eab308';
-    g.beginPath(); g.ellipse(746, stripY + 98, 28, 8, -0.25, 0, Math.PI * 2); g.fill();
+    const wlGlow = g.createRadialGradient(664, row1Y + 150, 12, 664, row1Y + 155, 138);
+    wlGlow.addColorStop(0.0, 'rgba(255, 224, 178, 0.45)');
+    wlGlow.addColorStop(0.45, 'rgba(148, 198, 232, 0.22)');
+    wlGlow.addColorStop(1.0, 'rgba(24, 34, 46, 0.35)');
+    g.fillStyle = wlGlow;
+    g.fillRect(554, row1Y, 220, row1H);
+
+    g.fillStyle = '#1e293b';
+    g.fillRect(554, row1Y + 252, 220, 52);
+    g.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+    g.lineWidth = 3;
+    g.beginPath(); g.ellipse(664, row1Y + 254, 108, 18, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(664, row1Y + 28, 108, 16, 0, 0, Math.PI * 2); g.stroke();
+
+    const sx = 668, sy = row1Y + 148;
+    const drawLimb = (x1, y1, x2, y2, w1, w2, cLight, cDark) => {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+      const lg = g.createLinearGradient(x1 + nx * w1, y1 + ny * w1, x1 - nx * w1, y1 - ny * w1);
+      lg.addColorStop(0.0, cLight); lg.addColorStop(0.55, cDark); lg.addColorStop(1.0, '#7c2408');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(x1 + nx * w1, y1 + ny * w1);
+      g.lineTo(x2 + nx * w2, y2 + ny * w2);
+      g.lineTo(x2 - nx * w2, y2 - ny * w2);
+      g.lineTo(x1 - nx * w1, y1 - ny * w1);
+      g.closePath();
+      g.fill();
+    };
+    drawLimb(sx - 12, sy - 8, sx - 28, sy - 68, 13, 9, '#fb923c', '#ea580c');
+    drawLimb(sx + 12, sy - 8, sx + 30, sy - 66, 13, 9, '#fb923c', '#ea580c');
+    g.fillStyle = '#1e293b';
+    g.beginPath(); g.ellipse(sx - 21, sy - 38, 10, 7, -0.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(sx + 22, sy - 36, 10, 7, 0.3, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#0f172a';
-    drawRoundedRect(g, 734, stripY + 52, 22, 34, 8); g.fill();
+    g.beginPath(); g.ellipse(sx - 30, sy - 74, 13, 7, -0.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(sx + 32, sy - 72, 13, 7, 0.3, 0, Math.PI * 2); g.fill();
+
+    const torsoGrad = g.createLinearGradient(sx - 28, sy - 16, sx + 28, sy + 52);
+    torsoGrad.addColorStop(0.0, '#fdba74'); torsoGrad.addColorStop(0.32, '#f97316'); torsoGrad.addColorStop(0.75, '#c2410c'); torsoGrad.addColorStop(1.0, '#7c2d12');
+    g.fillStyle = torsoGrad;
+    g.beginPath();
+    g.moveTo(sx - 22, sy - 12);
+    g.quadraticCurveTo(sx - 30, sy + 20, sx - 25, sy + 46);
+    g.quadraticCurveTo(sx, sy + 58, sx + 25, sy + 46);
+    g.quadraticCurveTo(sx + 30, sy + 20, sx + 22, sy - 12);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#1e293b';
+    g.fillRect(sx - 25, sy - 6, 5, 48);
+    g.fillRect(sx + 20, sy - 6, 5, 48);
+
+    drawLimb(sx - 22, sy + 32, sx - 58, sy + 52, 10, 7.5, '#fb923c', '#ea580c');
+    drawLimb(sx + 22, sy + 32, sx + 56, sy + 48, 10, 7.5, '#fb923c', '#ea580c');
+    g.fillStyle = '#1e293b';
+    g.beginPath(); g.arc(sx - 62, sy + 54, 7, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(sx + 60, sy + 50, 7, 0, Math.PI * 2); g.fill();
+
+    const helm = g.createRadialGradient(sx - 6, sy + 64, 4, sx, sy + 72, 23);
+    helm.addColorStop(0.0, '#ffffff'); helm.addColorStop(0.65, '#cbd5e1'); helm.addColorStop(1.0, '#475569');
+    g.fillStyle = helm;
+    g.beginPath(); g.arc(sx, sy + 70, 21, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0f172a';
+    g.beginPath(); g.ellipse(sx, sy + 75, 15, 9, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(186, 230, 253, 0.65)';
+    g.beginPath(); g.ellipse(sx - 5, sy + 72, 6, 2.8, -0.25, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1e293b';
+    g.fillRect(554, row1Y + 234, 220, 7);
     g.restore();
 
-    // Panel 4: Warm Golden Mall Lifestyle (x: 844..1020)
+    // Tile C: FlowRider Surfing
     g.save();
-    g.beginPath(); g.rect(844, stripY, 176, stripH); g.clip();
-    const gBg = g.createLinearGradient(844, stripY, 844, stripY + stripH);
-    gBg.addColorStop(0, '#331b0a'); gBg.addColorStop(0.55, '#b45309'); gBg.addColorStop(1, '#451a03');
-    g.fillStyle = gBg; g.fillRect(844, stripY, 176, stripH);
-    const gl = g.createRadialGradient(932, stripY + 68, 6, 932, stripY + 68, 76);
-    gl.addColorStop(0, '#fef08a'); gl.addColorStop(0.5, 'rgba(217,119,6,0.5)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gl; g.fillRect(844, stripY, 176, stripH);
-    g.fillStyle = '#ffffff';
-    g.font = '800 18px "Segoe UI", Arial, sans-serif';
-    g.fillText('WELCOME TO', 932, stripY + 56);
-    g.fillText('1 UTAMA E', 932, stripY + 82);
+    g.beginPath(); g.rect(780, row1Y, 240, row1H); g.clip();
+    const frSky = g.createLinearGradient(780, row1Y, 780, row1Y + 110);
+    frSky.addColorStop(0.0, '#132a46'); frSky.addColorStop(0.58, '#1d4ed8'); frSky.addColorStop(1.0, '#0284c7');
+    g.fillStyle = frSky;
+    g.fillRect(780, row1Y, 240, 115);
+    g.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    g.textAlign = 'center';
+    g.font = 'italic 900 28px "Segoe UI", Arial, sans-serif';
+    g.fillText('FLOWRIDER', 900, row1Y + 54);
+    g.font = '700 13px Arial, sans-serif';
+    g.fillStyle = '#bae6fd';
+    g.fillText('1 UTAMA E • LG', 900, row1Y + 78);
+
+    const waveGrad = g.createLinearGradient(780, row1Y + 95, 1020, row1Y + row1H);
+    waveGrad.addColorStop(0.0, '#38bdf8'); waveGrad.addColorStop(0.35, '#0284c7'); waveGrad.addColorStop(0.75, '#0369a1'); waveGrad.addColorStop(1.0, '#0c4a6e');
+    g.fillStyle = waveGrad;
+    g.fillRect(780, row1Y + 95, 240, row1H - 95);
+
+    for (let k = 0; k < 14; k++) {
+      g.fillStyle = k % 2 === 0 ? 'rgba(240, 249, 255, 0.62)' : 'rgba(186, 230, 253, 0.42)';
+      g.beginPath(); g.ellipse(796 + k * 18, row1Y + 114 + Math.sin(k * 0.9) * 14, 24, 9, -0.25, 0, Math.PI * 2); g.fill();
+    }
+    const bx = 908, by = row1Y + 218;
+    const spray = g.createRadialGradient(bx - 16, by + 12, 6, bx - 16, by + 12, 54);
+    spray.addColorStop(0.0, 'rgba(255,255,255,0.92)'); spray.addColorStop(0.55, 'rgba(224,242,254,0.45)'); spray.addColorStop(1.0, 'rgba(224,242,254,0.0)');
+    g.fillStyle = spray;
+    g.beginPath(); g.ellipse(bx - 16, by + 12, 54, 20, -0.32, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#eab308';
+    g.beginPath(); g.ellipse(bx, by + 6, 36, 10, -0.28, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0f172a';
+    g.beginPath(); g.moveTo(bx - 16, by + 2); g.lineTo(bx - 10, by - 36); g.lineTo(bx + 14, by - 36); g.lineTo(bx + 20, by - 2); g.lineTo(bx + 8, by - 2); g.lineTo(bx + 2, by - 22); g.lineTo(bx - 6, by + 2); g.closePath(); g.fill();
+    drawRoundedRect(g, bx - 18, by - 68, 32, 38, 11);
+    g.fillStyle = '#1e293b'; g.fill();
+    g.strokeStyle = '#c48a5c'; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(bx - 14, by - 56); g.lineTo(bx - 46, by - 38); g.stroke();
+    g.beginPath(); g.moveTo(bx + 14, by - 56); g.lineTo(bx + 44, by - 64); g.stroke();
+    g.fillStyle = '#c48a5c'; g.beginPath(); g.arc(bx - 2, by - 80, 12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#18181b'; g.beginPath(); g.arc(bx - 2, by - 84, 12, Math.PI, Math.PI * 2); g.fill();
     g.restore();
 
-    // Crisp white grid dividers
+    // 4. Bottom photo collage row (y: 444..764)
+    const row2Y = 444;
+    const row2H = 320;
+
+    // Tile D: Candid Varied-Pose Editorial Mall Shoppers
+    g.save();
+    g.beginPath(); g.rect(88, row2Y, 584, row2H); g.clip();
+    const mallBg = g.createLinearGradient(88, row2Y, 672, row2Y + row2H);
+    mallBg.addColorStop(0.0, '#c8b39b'); mallBg.addColorStop(0.35, '#decbb5'); mallBg.addColorStop(0.68, '#d4bfa6'); mallBg.addColorStop(1.0, '#9c8670');
+    g.fillStyle = mallBg;
+    g.fillRect(88, row2Y, 584, row2H);
+    for (let i = 0; i < 4; i++) {
+      const rx = 98 + i * 144;
+      const bayG = g.createLinearGradient(rx, row2Y, rx, row2Y + 215);
+      bayG.addColorStop(0.0, 'rgba(64, 48, 36, 0.55)'); bayG.addColorStop(0.35, 'rgba(255, 240, 214, 0.42)'); bayG.addColorStop(1.0, 'rgba(138, 112, 88, 0.35)');
+      g.fillStyle = bayG;
+      g.fillRect(rx, row2Y + 14, 108, 204);
+      const colG = g.createLinearGradient(rx + 108, 0, rx + 144, 0);
+      colG.addColorStop(0.0, '#8d7964'); colG.addColorStop(0.45, '#d6c4ae'); colG.addColorStop(1.0, '#72604e');
+      g.fillStyle = colG;
+      g.fillRect(rx + 108, row2Y, 36, 222);
+    }
+    const floorG = g.createLinearGradient(88, row2Y + 218, 88, row2Y + row2H);
+    floorG.addColorStop(0.0, '#b5a28d'); floorG.addColorStop(0.4, '#d3c2ae'); floorG.addColorStop(1.0, '#9a8772');
+    g.fillStyle = floorG;
+    g.fillRect(88, row2Y + 218, 584, row2H - 218);
+
+    const drawCandidShopper = (px, py, sc, opts) => {
+      g.save();
+      g.translate(px, py);
+      g.scale(opts.flip ? -sc : sc, sc);
+      const fsh = g.createRadialGradient(0, 126, 4, 0, 126, 40);
+      fsh.addColorStop(0.0, 'rgba(38, 26, 18, 0.58)'); fsh.addColorStop(0.6, 'rgba(38, 26, 18, 0.24)'); fsh.addColorStop(1.0, 'rgba(38, 26, 18, 0.0)');
+      g.fillStyle = fsh;
+      g.beginPath(); g.ellipse(0, 126, 40, 10, 0, 0, Math.PI * 2); g.fill();
+      const stride = opts.stride || 18;
+      const drawLeg = (x0, y0, x1, y1, skin) => {
+        const lg = g.createLinearGradient(x0 - 8, y0, x0 + 8, y0);
+        lg.addColorStop(0.0, skin[0]); lg.addColorStop(0.55, skin[1]); lg.addColorStop(1.0, skin[2]);
+        g.fillStyle = lg;
+        g.beginPath();
+        g.moveTo(x0 - 7, y0); g.lineTo(x0 + 7, y0);
+        g.lineTo(x1 + 4.5, y1); g.lineTo(x1 - 4.5, y1);
+        g.closePath(); g.fill();
+        g.fillStyle = opts.shoeCol;
+        g.beginPath(); g.ellipse(x1 + 4, y1 + 3, 10, 4.5, 0.12, 0, Math.PI * 2); g.fill();
+      };
+      drawLeg(-8, 52, -stride * 1.15, 118, opts.legCols);
+      drawLeg(8, 54, stride * 0.95, 122, opts.legCols);
+
+      const botG = g.createLinearGradient(-26, 6, 30, 94);
+      botG.addColorStop(0.0, opts.botLight); botG.addColorStop(0.52, opts.botMid); botG.addColorStop(1.0, opts.botDark);
+      g.fillStyle = botG;
+      if (opts.style === 'pants') {
+        g.beginPath();
+        g.moveTo(-16, 4); g.lineTo(16, 4);
+        g.lineTo(stride * 0.95 + 7, 112); g.lineTo(stride * 0.95 - 5, 112);
+        g.lineTo(1, 44);
+        g.lineTo(-stride * 1.15 + 6, 108); g.lineTo(-stride * 1.15 - 6, 108);
+        g.closePath(); g.fill();
+      } else {
+        const hemY = opts.style === 'long' ? 104 : 78;
+        const flare = opts.style === 'long' ? 28 : 34;
+        g.beginPath();
+        g.moveTo(-17, 6); g.lineTo(16, 6);
+        g.quadraticCurveTo(26, hemY * 0.55, flare + stride * 0.25, hemY);
+        g.quadraticCurveTo(0, hemY + 8, -flare + stride * 0.1, hemY - 2);
+        g.quadraticCurveTo(-24, hemY * 0.52, -17, 6);
+        g.closePath(); g.fill();
+      }
+
+      const lean = opts.lean || 3;
+      const topG = g.createLinearGradient(-24, -48, 24, 14);
+      topG.addColorStop(0.0, opts.topLight); topG.addColorStop(0.55, opts.topMid); topG.addColorStop(1.0, opts.topDark);
+      g.fillStyle = topG;
+      g.beginPath();
+      g.moveTo(-12 + lean, -50); g.lineTo(10 + lean, -50);
+      g.quadraticCurveTo(24 + lean, -45, 22, -22);
+      g.lineTo(18, 12); g.lineTo(-19, 12); g.lineTo(-24, -22);
+      g.quadraticCurveTo(-24 + lean, -44, -12 + lean, -50);
+      g.closePath(); g.fill();
+
+      g.strokeStyle = opts.topMid; g.lineWidth = 8.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-20 + lean, -36); g.lineTo(-30, -8); g.stroke();
+      g.beginPath(); g.moveTo(19 + lean, -36); g.lineTo(29, -10); g.stroke();
+      g.strokeStyle = opts.armCol || '#d4a686'; g.lineWidth = 6.5;
+      g.beginPath(); g.moveTo(-30, -8); g.lineTo(-22, 14); g.stroke();
+      g.beginPath(); g.moveTo(29, -10); g.lineTo(35, 14); g.stroke();
+
+      if (opts.bagLight) {
+        g.strokeStyle = '#3f2e24'; g.lineWidth = 2;
+        g.beginPath(); g.arc(35, 16, 8, Math.PI, Math.PI * 2); g.stroke();
+        const bagG = g.createLinearGradient(21, 18, 51, 54);
+        bagG.addColorStop(0.0, opts.bagLight); bagG.addColorStop(0.75, opts.bagDark); bagG.addColorStop(1.0, '#2e1c12');
+        g.fillStyle = bagG;
+        g.fillRect(21, 18, 28, 36);
+        if (opts.bag2Light) {
+          g.fillStyle = opts.bag2Light;
+          g.fillRect(13, 26, 22, 30);
+        }
+      }
+
+      const hx = lean * 1.1;
+      if (opts.hijab) {
+        const hg = g.createLinearGradient(hx - 18, -92, hx + 20, -40);
+        hg.addColorStop(0.0, opts.hijab[0]); hg.addColorStop(1.0, opts.hijab[1]);
+        g.fillStyle = hg;
+        g.beginPath(); g.ellipse(hx, -66, 20, 27, 0.08, 0, Math.PI * 2); g.fill();
+      } else {
+        g.fillStyle = opts.hairCol;
+        g.beginPath(); g.ellipse(hx - 3, -68, opts.shortHair ? 14 : 20, opts.shortHair ? 17 : 26, -0.1, 0, Math.PI * 2); g.fill();
+      }
+      if (!opts.backView) {
+        const faceG = g.createRadialGradient(hx + 3, -76, 3, hx + 2, -72, 15);
+        faceG.addColorStop(0.0, '#edd0b8'); faceG.addColorStop(0.7, '#d0a282'); faceG.addColorStop(1.0, '#96684b');
+        g.fillStyle = faceG;
+        g.beginPath(); g.ellipse(hx + 3, -73, 11.5, 14.5, 0.05, 0, Math.PI * 2); g.fill();
+        if (!opts.hijab) {
+          g.fillStyle = opts.hairCol;
+          g.beginPath(); g.arc(hx + 1, -78, 13, Math.PI * 0.92, Math.PI * 2.02); g.fill();
+        }
+      }
+      g.restore();
+    };
+
+    drawCandidShopper(268, row2Y + 158, 0.86, {
+      style: 'pants', shortHair: true, backView: true, flip: true, stride: 14, lean: 2,
+      topLight: '#334155', topMid: '#1e293b', topDark: '#0f172a', armCol: '#c69978',
+      botLight: '#b4a28b', botMid: '#948069', botDark: '#635342',
+      legCols: ['#948069', '#7a6854', '#544638'], shoeCol: '#f1f5f9',
+      bagLight: '#475569', bagDark: '#1e293b', hairCol: '#18181b'
+    });
+    drawCandidShopper(188, row2Y + 184, 1.04, {
+      style: 'midi', flip: false, stride: 22, lean: 4,
+      topLight: '#f6efe4', topMid: '#dfd2c0', topDark: '#b4a38d', armCol: '#e0b796',
+      botLight: '#c25934', botMid: '#9a3d1e', botDark: '#63220c',
+      legCols: ['#e6bfa0', '#cb9c7b', '#986e50'], shoeCol: '#78350f',
+      bagLight: '#fb923c', bagDark: '#c2410c', hairCol: '#241712'
+    });
+    drawCandidShopper(426, row2Y + 186, 1.08, {
+      style: 'midi', flip: true, stride: 20, lean: 5,
+      topLight: '#ffffff', topMid: '#e6dfd6', topDark: '#c2b6a8', armCol: '#e4bd9e',
+      botLight: '#3b4a5e', botMid: '#243040', botDark: '#111824',
+      legCols: ['#eac4a4', '#cf9f7e', '#9c7152'], shoeCol: '#1e293b',
+      bagLight: '#f472b6', bagDark: '#be185d', bag2Light: '#fde68a', hairCol: '#2c1b12'
+    });
+    drawCandidShopper(548, row2Y + 174, 0.96, {
+      style: 'long', flip: true, stride: 16, lean: 3,
+      hijab: ['#9ab09e', '#657d6b'],
+      topLight: '#e8e0d2', topMid: '#cfc4b2', topDark: '#9e917e', armCol: '#cfc4b2',
+      botLight: '#6b7f70', botMid: '#4f6354', botDark: '#304035',
+      legCols: ['#304035', '#222e26', '#141c17'], shoeCol: '#453428',
+      bagLight: '#f59e0b', bagDark: '#b45309', hairCol: '#1c1917'
+    });
+    g.restore();
+
+    // Tile E: Warm Golden Architectural Lanes Vista
+    g.save();
+    g.beginPath(); g.rect(678, row2Y, 342, row2H); g.clip();
+    const goldBg = g.createLinearGradient(678, row2Y, 678, row2Y + row2H);
+    goldBg.addColorStop(0.0, '#160d06'); goldBg.addColorStop(0.45, '#331b0a'); goldBg.addColorStop(0.78, '#662d0b'); goldBg.addColorStop(1.0, '#381503');
+    g.fillStyle = goldBg;
+    g.fillRect(678, row2Y, 342, row2H);
+    const vx = 849, vy = row2Y + 182;
+    const glow = g.createRadialGradient(vx, vy, 8, vx, vy, 175);
+    glow.addColorStop(0.0, '#fde68a'); glow.addColorStop(0.32, '#d97706'); glow.addColorStop(0.72, 'rgba(146, 64, 14, 0.35)'); glow.addColorStop(1.0, 'rgba(22, 13, 6, 0.0)');
+    g.fillStyle = glow;
+    g.fillRect(678, row2Y, 342, row2H);
+    for (let i = -5; i <= 5; i++) {
+      g.strokeStyle = i % 2 === 0 ? 'rgba(253, 224, 118, 0.65)' : 'rgba(217, 119, 6, 0.42)';
+      g.lineWidth = i % 2 === 0 ? 4 : 2.5;
+      g.beginPath(); g.moveTo(vx + i * 10, vy + 12); g.lineTo(vx + i * 54, row2Y + row2H); g.stroke();
+    }
+    for (let r = 0; r < 5; r++) {
+      g.strokeStyle = `rgba(245, 192, 68, ${(0.20 + r * 0.11).toFixed(2)})`;
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(vx, vy + 18, 48 + r * 36, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+    }
+    g.restore();
+
+    // Crisp white collage photo grid divider borders
     g.fillStyle = '#ffffff';
-    g.fillRect(176, 0, 5, h);
-    g.fillRect(176, hdrH, w - 176, 6);
-    g.fillRect(452, stripY, 6, stripH);
-    g.fillRect(642, stripY, 6, stripH);
-    g.fillRect(838, stripY, 6, stripH);
+    g.fillRect(leftX - 2, 0, 6, h);
+    g.fillRect(leftX, row1Y - 6, w - leftX, 6);
+    g.fillRect(leftX, row2Y - 6, w - leftX, 6);
+    g.fillRect(548, row1Y, 6, row1H);
+    g.fillRect(774, row1Y, 6, row1H);
+    g.fillRect(672, row2Y, 6, row2H);
   });
 }
 
-function makeHangingDirectionalSignTexture(THREE, arrowDir = 'left') {
+function makeHangingDirectionalSignTexture(THREE) {
   return createHiResTex(THREE, 512, 192, (g, w, h) => {
     g.fillStyle = '#242930';
     g.fillRect(0, 0, w, h);
@@ -697,57 +1283,47 @@ function makeHangingDirectionalSignTexture(THREE, arrowDir = 'left') {
     g.fillRect(8, 8, w - 16, 5);
     g.fillRect(8, h - 13, w - 16, 5);
 
-    // Bold dark arrow
+    // Bold high-contrast dark-charcoal LEFT ARROW (← pointing directly toward the open South-West T-junction into 1UE!)
     g.fillStyle = '#14171c';
     g.beginPath();
-    if (arrowDir === 'left') {
-      g.moveTo(44, h * 0.50);
-      g.lineTo(106, h * 0.23);
-      g.lineTo(106, h * 0.38);
-      g.lineTo(164, h * 0.38);
-      g.lineTo(164, h * 0.62);
-      g.lineTo(106, h * 0.62);
-      g.lineTo(106, h * 0.77);
-    } else {
-      g.moveTo(164, h * 0.50);
-      g.lineTo(102, h * 0.23);
-      g.lineTo(102, h * 0.38);
-      g.lineTo(44, h * 0.38);
-      g.lineTo(44, h * 0.62);
-      g.lineTo(102, h * 0.62);
-      g.lineTo(102, h * 0.77);
-    }
+    g.moveTo(44, h * 0.50);
+    g.lineTo(106, h * 0.23);
+    g.lineTo(106, h * 0.38);
+    g.lineTo(164, h * 0.38);
+    g.lineTo(164, h * 0.62);
+    g.lineTo(106, h * 0.62);
+    g.lineTo(106, h * 0.77);
     g.closePath();
     g.fill();
 
     const badgeY = h * 0.37;
     g.fillStyle = '#d97706';
-    g.beginPath(); g.arc(244, badgeY, 22, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(246, badgeY, 23, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ffffff';
     g.font = '900 18px Arial, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('1U', 244, badgeY + 1);
+    g.fillText('1U', 246, badgeY + 1);
 
     g.fillStyle = '#dc2626';
-    g.beginPath(); g.arc(356, badgeY, 22, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(362, badgeY, 23, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ffffff';
     g.font = '900 20px Georgia, serif';
-    g.fillText('1', 356, badgeY + 1);
+    g.fillText('1', 362, badgeY + 1);
 
     g.fillStyle = '#334155';
-    g.fillRect(274, badgeY - 3, 52, 6);
-    drawRoundedRect(g, 392, badgeY - 14, 86, 28, 5);
+    g.fillRect(278, badgeY - 3, 52, 6);
+    drawRoundedRect(g, 396, badgeY - 14, 82, 28, 5);
     g.fillStyle = '#1e293b';
     g.fill();
     g.fillStyle = '#ffffff';
     g.font = '800 14px Arial, sans-serif';
-    g.fillText('1UE • GF', 435, badgeY + 1);
+    g.fillText('1UE • GF', 437, badgeY + 1);
 
     const row2Y = h * 0.72;
     g.fillStyle = '#1e293b';
     g.font = '800 19px "Segoe UI", Arial, sans-serif';
     g.textAlign = 'left';
-    g.fillText(arrowDir === 'left' ? 'FlowRider • Mixue' : 'Old Wing • New Wing', 196, row2Y);
+    g.fillText('Old Wing  •  New Wing', 198, row2Y);
 
     for (let i = 0; i < 3; i++) {
       drawRoundedRect(g, 404 + i * 29, row2Y - 12, 24, 24, 4);
@@ -812,9 +1388,9 @@ function makeWetFloorSignTexture(THREE) {
 function makeLinearAoTexture(THREE) {
   return createHiResTex(THREE, 64, 256, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0.0, 'rgba(6, 8, 12, 0.80)');
-    grad.addColorStop(0.28, 'rgba(6, 8, 12, 0.42)');
-    grad.addColorStop(0.68, 'rgba(6, 8, 12, 0.12)');
+    grad.addColorStop(0.0, 'rgba(6, 8, 12, 0.84)');
+    grad.addColorStop(0.24, 'rgba(6, 8, 12, 0.46)');
+    grad.addColorStop(0.62, 'rgba(6, 8, 12, 0.14)');
     grad.addColorStop(1.0, 'rgba(6, 8, 12, 0.0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
@@ -841,36 +1417,36 @@ export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const yGF = FLOORS && FLOORS[1] ? FLOORS[1].y : 6.0;
 
-  // Orthogonal world-aligned root on GF (y = yGF) — ZERO diagonal corridor-cutting stage rotation!
+  // Root group seated squarely inside GF 1UE's real solid NW Link Corridor:
+  // Origin: (-170.90, yGF, -16.25), rotY = +Math.PI/2 (local -Z = DUE WEST -X, local +X = NORTH -Z, local -X = SOUTH +Z)
+  // World footprint:
+  //   X: [-182.25 .. -169.80] (West mural flush at x=-182.12, East entry wide-open into GF 1UE at x=-169.80!)
+  //   Z: [-19.35 .. -13.60]  (North flush inside z=-19.4 wall; South exterior finished at z=-13.60 -> 2.60m clear FlowRider North walkway!)
+  //   Y: [yGF+0.00 .. yGF+4.68] (cleanly below 1UE ceiling baffles y >= yGF+4.82!)
   const portal = new THREE.Group();
-  portal.name = 'POV03_MRT_PintuB_OpenPortal';
-  portal.position.set(0, yGF, 0);
+  portal.name = 'POV03_MRT_PintuB_NW_LinkBridge';
+  portal.position.set(-170.90, yGF, -16.25);
+  portal.rotation.set(0, Math.PI * 0.5, 0);
   group.add(portal);
 
-  // Strict Round-30 architectural envelope:
-  // - All vertical structures strictly anchored at West MRT threshold: x in [-167.2 .. -163.7] (x <= -163.5!)
-  // - Strictly East of GF FlowRider void (xMax = -169.8): West floor edge ends cleanly at x = -169.3
-  // - Completely OPEN walk-through East <-> West (4.60m clear width, z = -0.80 .. +3.80, headroom >= 2.70m!)
-  // - Completely OPEN walk-around North (z < -1.62) & South (z > +4.62) around both portal piers!
-  // - Canopy roof height y = 4.58m sits 0.24m cleanly BELOW 1UE colorful ceiling baffles (y >= 4.82m)!
-  const PZ = 1.50;
-  const X_PIER_E = -164.00;
-  const X_PIER_W = -166.40;
-  const X_RAIL_W = -167.30;
-  const X_FLOOR_E = -156.80;
-  const X_FLOOR_W = -169.30;
-  const X_EXP1 = -164.20;
-  const X_EXP2 = -167.45;
+  // Local corridor coordinates (exact proven Phase 5 composition!)
+  const CX = 0.30;
+  const X_FG_L = -2.43; // South inner wall (worldZ = -13.82); finished exterior at -2.65 (worldZ = -13.60)
+  const X_FG_R = 3.03;  // North inner wall (worldZ = -19.28); outer flush at +3.10 (worldZ = -19.35)
+  const X_BR_L = -2.06; // Bridge left (South) pier rear inner edge (worldZ = -14.19)
+  const X_BR_R = 2.68;  // Bridge right (North) daylight window bay mullions (worldZ = -18.93)
 
-  const Z_OUT_N = PZ - 3.08; // -1.58 (North outer face of North pier)
-  const Z_OUT_S = PZ + 3.08; // +4.58 (South outer face of South pier)
-  const Z_IN_E_N = PZ - 2.46; // -0.96 (North inner angled pier face East)
-  const Z_IN_W_N = PZ - 2.30; // -0.80 (North inner angled pier face West)
-  const Z_IN_E_S = PZ + 2.46; // +3.96 (South inner angled pier face East)
-  const Z_IN_W_S = PZ + 2.30; // +3.80 (South inner angled pier face West)
+  const Z_FG_START = 0.62;    // worldX = -170.28 (wide-open architectural entry into GF 1UE, cleanly West of walnut bench!)
+  const Z_PIER_FRONT = -4.35; // worldX = -175.25
+  const Z_EXP1 = -4.85;       // worldX = -175.75 (charcoal granite -> warm sandstone-beige bridge tiles)
+  const Z_PIER_BACK = -6.55;  // worldX = -177.45 (rear edge of satin steel-blue angled piers)
+  const Z_BRIDGE_END = -8.65; // worldX = -179.55 (bridge -> 1UE vestibule expansion joint #2)
+  const Z_SW_DOOR = -9.43;    // worldX = -180.33 (South-West open T-junction exit doorway: z_l = -9.43..-11.15!)
+  const Z_MURAL = -11.20;     // worldX = -182.10 (flush against real West exterior perimeter wall x = -182.2!)
 
-  const Y_SOFFIT = 3.68;
-  const Y_CANOPY_TOP = 4.56;
+  const Y_BULKHEAD_BOT = 3.74;
+  const Y_FG_CEIL = 4.68;     // Past top viewport edge (sy=104%) AND 14cm cleanly below 1UE baffles (4.82m)!
+  const Y_LOBBY_CEIL = 3.78;
 
   const addMesh = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -883,31 +1459,34 @@ export function build(ctx) {
   };
 
   // ==========================================================================
-  // SHARED CALIBRATED PBR MATERIALS (0 maroon quantization risk, 0 bloom glare!)
+  // SHARED CALIBRATED PBR MATERIALS
   // ==========================================================================
   const graniteTex = makeCharcoalGraniteTexture(THREE);
   const creamTileTex = makeWarmCreamBridgeTileTexture(THREE);
   const tactileTex = makeYellowTactileTexture(THREE);
   const frostedMintTex = makeFrostedMintGlassTexture(THREE);
+  const reflectiveGlassTex = makeReflectiveTintedGlassTexture(THREE);
+  const charcoalBandTex = makeDarkCharcoalBandTexture(THREE);
   const darkPlinthTex = makeDarkStonePlinthTexture(THREE);
   const brushedAlumTex = makeBrushedAluminumPanelTexture(THREE);
   const ribbedBulkheadTex = makeRibbedAluminumBulkheadTexture(THREE);
-  const eastFasciaTex = makeMrtWayfindingFasciaTexture(THREE, 'Pintu B', '1 Utama');
-  const westFasciaTex = makeMrtWayfindingFasciaTexture(THREE, '1 Utama E', 'Concourse');
+  const pintuBFasciaTex = makePintuBFasciaTexture(THREE, 'Pintu B', '1 Utama');
+  const eastEntryFasciaTex = makePintuBFasciaTexture(THREE, 'Pintu B', 'MRT Link');
   const steelBluePierTex = makeSteelBluePierTexture(THREE);
   const slattedSoffitTex = makeFineSlattedSoffitTexture(THREE);
-  const welcomeFriezeTex = makeWelcomeFriezeTexture(THREE);
-  const hangSignEastTex = makeHangingDirectionalSignTexture(THREE, 'left');
-  const hangSignWestTex = makeHangingDirectionalSignTexture(THREE, 'right');
+  const daylightWinTex = makeDaylightWindowBackdropTexture(THREE);
+  const adventureWallTex = makeFarLeftAdventureWallTexture(THREE);
+  const welcomeCollageTex = makeWelcomeCollageTexture(THREE);
+  const hangingSignTex = makeHangingDirectionalSignTexture(THREE);
   const wetFloorTex = makeWetFloorSignTexture(THREE);
   const linearAoTex = makeLinearAoTexture(THREE);
   const radialAoTex = makeRadialAoTexture(THREE);
 
   const graniteFloorMat = new THREE.MeshStandardMaterial({
     map: graniteTex,
-    roughness: 0.18,
+    roughness: 0.16,
     metalness: 0.14,
-    envMapIntensity: 1.15
+    envMapIntensity: 1.18
   });
   const creamFloorMat = new THREE.MeshStandardMaterial({
     map: creamTileTex,
@@ -925,9 +1504,24 @@ export function build(ctx) {
     emissive: '#c4e4da',
     emissiveMap: frostedMintTex,
     emissiveIntensity: 0.14,
-    roughness: 0.12,
+    roughness: 0.10,
     metalness: 0.14,
-    envMapIntensity: 1.20
+    envMapIntensity: 1.25
+  });
+  const matteCharcoalBandMat = new THREE.MeshStandardMaterial({
+    map: charcoalBandTex,
+    roughness: 0.36,
+    metalness: 0.24,
+    envMapIntensity: 0.85
+  });
+  const reflectiveTintedGlassMat = new THREE.MeshStandardMaterial({
+    map: reflectiveGlassTex,
+    emissive: '#9cbcb6',
+    emissiveMap: reflectiveGlassTex,
+    emissiveIntensity: 0.08,
+    roughness: 0.08,
+    metalness: 0.42,
+    envMapIntensity: 1.45
   });
   const darkPlinthMat = new THREE.MeshStandardMaterial({
     map: darkPlinthTex,
@@ -951,19 +1545,19 @@ export function build(ctx) {
     metalness: 0.78,
     envMapIntensity: 1.10
   });
-  const eastFasciaMat = new THREE.MeshStandardMaterial({
-    map: eastFasciaTex,
+  const pintuBFasciaMat = new THREE.MeshStandardMaterial({
+    map: pintuBFasciaTex,
     emissive: '#ffffff',
-    emissiveMap: eastFasciaTex,
+    emissiveMap: pintuBFasciaTex,
     emissiveIntensity: 0.18,
     roughness: 0.36,
     metalness: 0.04
   });
-  const westFasciaMat = new THREE.MeshStandardMaterial({
-    map: westFasciaTex,
+  const eastEntryFasciaMat = new THREE.MeshStandardMaterial({
+    map: eastEntryFasciaTex,
     emissive: '#ffffff',
-    emissiveMap: westFasciaTex,
-    emissiveIntensity: 0.18,
+    emissiveMap: eastEntryFasciaTex,
+    emissiveIntensity: 0.16,
     roughness: 0.36,
     metalness: 0.04
   });
@@ -995,31 +1589,56 @@ export function build(ctx) {
     metalness: 0.62,
     envMapIntensity: 0.85
   });
-  const whiteTrimMat = new THREE.MeshStandardMaterial({
-    color: '#ebe8e2',
-    roughness: 0.48,
-    metalness: 0.04
-  });
-  const welcomeFriezeMat = new THREE.MeshStandardMaterial({
-    map: welcomeFriezeTex,
-    emissive: '#ffffff',
-    emissiveMap: welcomeFriezeTex,
-    emissiveIntensity: 0.08,
-    roughness: 0.50,
+  const whitePlasterMat = new THREE.MeshStandardMaterial({
+    color: '#e8e5df',
+    emissive: '#fff8ec',
+    emissiveIntensity: 0.05,
+    roughness: 0.54,
     metalness: 0.02
   });
-  const hangSignEastMat = new THREE.MeshStandardMaterial({
-    map: hangSignEastTex,
-    emissive: '#ffffff',
-    emissiveMap: hangSignEastTex,
-    emissiveIntensity: 0.14,
-    roughness: 0.38,
-    metalness: 0.04
+  const fgCeilMat = new THREE.MeshStandardMaterial({
+    color: '#cfd4dc',
+    roughness: 0.56,
+    metalness: 0.06
   });
-  const hangSignWestMat = new THREE.MeshStandardMaterial({
-    map: hangSignWestTex,
+  const blackMullionMat = new THREE.MeshStandardMaterial({
+    color: '#17191d',
+    roughness: 0.32,
+    metalness: 0.65
+  });
+  const daylightBackdropMat = new THREE.MeshStandardMaterial({
+    map: daylightWinTex,
+    emissive: '#eef7ff',
+    emissiveMap: daylightWinTex,
+    emissiveIntensity: 0.78,
+    roughness: 0.42,
+    metalness: 0.0
+  });
+  const clearWindowGlassMat = new THREE.MeshStandardMaterial({
+    color: '#e6f4ff',
+    roughness: 0.06,
+    metalness: 0.22,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false
+  });
+  const adventureWallMat = new THREE.MeshStandardMaterial({
+    map: adventureWallTex,
+    roughness: 0.46,
+    metalness: 0.06
+  });
+  const welcomeCollageMat = new THREE.MeshStandardMaterial({
+    map: welcomeCollageTex,
     emissive: '#ffffff',
-    emissiveMap: hangSignWestTex,
+    emissiveMap: welcomeCollageTex,
+    emissiveIntensity: 0.06,
+    roughness: 0.56,
+    metalness: 0.02
+  });
+  const hangingSignFaceMat = new THREE.MeshStandardMaterial({
+    map: hangingSignTex,
+    emissive: '#ffffff',
+    emissiveMap: hangingSignTex,
     emissiveIntensity: 0.14,
     roughness: 0.38,
     metalness: 0.04
@@ -1037,7 +1656,7 @@ export function build(ctx) {
   const ledTrofferMat = new THREE.MeshStandardMaterial({
     color: '#fffef8',
     emissive: '#fff6e4',
-    emissiveIntensity: 1.12,
+    emissiveIntensity: 1.15,
     roughness: 0.24,
     metalness: 0.0
   });
@@ -1059,108 +1678,254 @@ export function build(ctx) {
   });
 
   // ==========================================================================
-  // 1. FLUSH ARCHITECTURAL FLOOR INLAY & CONTINUOUS YELLOW TACTILE GUIDE STRIP
-  //    Sits cleanly at y = +0.012 (strictly below GF planar Reflector y = +0.022)
-  //    so players walk seamlessly from GF 1UE onto honed charcoal-granite ->
-  //    stainless expansion joint -> warm sandstone-beige portal tiles!
+  // 1. GLOSSY CHARCOAL-GRANITE FOREGROUND -> EXPANSION STRIPS -> WARM BEIGE
+  //    BRIDGE TILES + CONTINUOUS TEXTURED GOLDEN-YELLOW TACTILE GUIDE STRIP
+  //    Seated at y=+0.012 strictly below GF planar Reflector (y=+0.022) for
+  //    live real-time anisotropic reflections! Extends smoothly East into GF 1UE.
   // ==========================================================================
   {
-    const floorW = Z_OUT_S - Z_OUT_N + 0.16; // 6.32m wide
+    const floorW = 5.72; // localX = -2.61..+3.11 -> worldZ = -13.64..-19.36 (strictly inside North wall & clear of bench!)
+    const floorCX = 0.25;
+    const eastFloorEdge = Z_FG_START + 1.00; // Extends 1.0m seamlessly into open GF 1UE concourse!
 
-    // Glossy charcoal-granite MRT approach floor (x = -164.05 .. -156.80)
-    const eastLen = X_FLOOR_E - X_EXP1;
+    // Glossy charcoal-granite approach floor (z_l = +1.62 .. -4.85)
+    const fgLen = eastFloorEdge - Z_EXP1;
     addMesh(
       portal,
-      new THREE.PlaneGeometry(eastLen, floorW),
+      new THREE.PlaneGeometry(floorW, fgLen),
       graniteFloorMat,
-      (X_FLOOR_E + X_EXP1) * 0.5, 0.012, PZ,
+      floorCX, 0.012, (eastFloorEdge + Z_EXP1) * 0.5,
       -Math.PI / 2
     );
 
-    // Warm matte-satin sandstone-beige portal threshold floor (x = -169.30 .. -164.05)
-    const westLen = X_EXP1 - X_FLOOR_W;
+    // Warm matte-satin sandstone-beige bridge & vestibule floor (z_l = -4.85 .. -11.25)
+    const brEnd = Z_MURAL - 0.05;
+    const brLen = Z_EXP1 - brEnd;
     addMesh(
       portal,
-      new THREE.PlaneGeometry(westLen, floorW),
+      new THREE.PlaneGeometry(floorW, brLen),
       creamFloorMat,
-      (X_EXP1 + X_FLOOR_W) * 0.5, 0.012, PZ,
+      floorCX, 0.012, (Z_EXP1 + brEnd) * 0.5,
       -Math.PI / 2
     );
 
-    // Sleek flush stainless perimeter border framing the MRT floor inlay cleanly into GF 1UE marble
-    const totalFloorLen = X_FLOOR_E - X_FLOOR_W;
-    const midFloorX = (X_FLOOR_E + X_FLOOR_W) * 0.5;
-    addMesh(portal, new THREE.BoxGeometry(totalFloorLen, 0.006, 0.055), satinSilverTrimMat, midFloorX, 0.024, Z_OUT_N - 0.06);
-    addMesh(portal, new THREE.BoxGeometry(totalFloorLen, 0.006, 0.055), satinSilverTrimMat, midFloorX, 0.024, Z_OUT_S + 0.06);
-    addMesh(portal, new THREE.BoxGeometry(0.055, 0.006, floorW), satinSilverTrimMat, X_FLOOR_E, 0.024, PZ);
-
-    // Brushed stainless-steel expansion joint strips (#1 granite -> beige, #2 portal -> FlowRider terrace)
-    const expPlateGeo = new THREE.BoxGeometry(0.072, 0.008, floorW - 0.12);
-    const expGasketGeo = new THREE.BoxGeometry(0.015, 0.007, floorW - 0.12);
-    for (const ex of [X_EXP1, X_EXP2]) {
-      addMesh(portal, expPlateGeo, satinSilverTrimMat, ex, 0.025, PZ);
-      addMesh(portal, expGasketGeo, darkRevealMat, ex - 0.044, 0.0245, PZ);
-      addMesh(portal, expGasketGeo, darkRevealMat, ex + 0.044, 0.0245, PZ);
+    // Brushed stainless-steel threshold trim at open East entry + twin expansion joint strips
+    const expPlateGeo = new THREE.BoxGeometry(5.52, 0.008, 0.072);
+    const expGasketGeo = new THREE.BoxGeometry(5.52, 0.007, 0.015);
+    addMesh(portal, expPlateGeo, satinSilverTrimMat, CX, 0.0245, eastFloorEdge);
+    for (const ez of [Z_EXP1, Z_BRIDGE_END]) {
+      addMesh(portal, expPlateGeo, satinSilverTrimMat, CX, 0.025, ez);
+      addMesh(portal, expGasketGeo, darkRevealMat, CX, 0.0245, ez - 0.044);
+      addMesh(portal, expGasketGeo, darkRevealMat, CX, 0.0245, ez + 0.044);
     }
 
-    // Continuous textured golden-yellow 4-rib tactile guide strip leading straight through portal into GF 1UE!
-    const tactileLen = (X_FLOOR_E - 0.08) - (X_FLOOR_W + 0.18);
+    // Continuous textured golden-yellow 4-rib tactile guide strip leading smoothly from GF 1UE straight to West vestibule!
+    const tacStart = eastFloorEdge - 0.08;
+    const tacEnd = Z_MURAL + 0.16;
     addMesh(
       portal,
-      new THREE.BoxGeometry(tactileLen, 0.009, 0.36),
+      new THREE.BoxGeometry(0.35, 0.009, tacStart - tacEnd),
       tactileMat,
-      ((X_FLOOR_E - 0.08) + (X_FLOOR_W + 0.18)) * 0.5, 0.0265, PZ + 0.65
+      -0.52, 0.0265, (tacStart + tacEnd) * 0.5
     );
   }
 
   // ==========================================================================
-  // 2. TWIN 360°-FINISHED SATIN STEEL-BLUE ANGLED STRUCTURAL PORTAL PIERS
-  //    Compact 2.5m-deep solid columns strictly at x in [-166.3..-163.8]:
-  //    - Inner/End faces: Satin metallic steel-blue architectural cladding w/ seams
-  //    - Outer N/S faces: Backlit frosted mint-white glass w/ dark charcoal accent
-  //      band, brushed-aluminum upper panels & dark charcoal-stone plinth!
-  //    - ZERO blank black backfaces, ZERO thin 1-sided walls!
+  // 2. BAY 1 FOREGROUND LEFT (SOUTH) & RIGHT (NORTH) SOLID DOUBLE-SIDED WALLS
+  //    - NO foreground railings!
+  //    - South wall (worldZ = -13.82 .. -13.60) is 100% 360°-FINISHED on its
+  //      outer South face overlooking the FlowRider North walkway!
+  //    - Wide-open East entrance at z_l = +1.10 (worldX = -169.80) crowned by
+  //      a sleek East-facing "↑ MRT Pintu B | Skywalk" lintel fascia!
   // ==========================================================================
   {
-    const pierLen = X_PIER_E - X_PIER_W; // 2.50m
-    const pierMidX = (X_PIER_E + X_PIER_W) * 0.5;
-    const plinthH = 0.22;
+    const fgDepth = Z_FG_START - Z_PIER_FRONT; // 5.45m
+    const fgMidZ = (Z_FG_START + Z_PIER_FRONT) * 0.5;
+    const plinthH = 0.24;
+    const midY0 = plinthH;
+    const midY1 = 2.76;
+    const revY0 = midY1;
+    const revY1 = 2.83;
 
-    const buildArchitecturalPier = (isSouth) => {
-      const zOut = isSouth ? Z_OUT_S : Z_OUT_N;
-      const zInE = isSouth ? Z_IN_E_S : Z_IN_E_N;
-      const zInW = isSouth ? Z_IN_W_S : Z_IN_W_N;
+    const addWallPanel = (side, zStart, zEnd, yBot, yTop, mat, inset = 0.0) => {
+      const len = Math.abs(zStart - zEnd);
+      const h = yTop - yBot;
+      const thick = side < 0 ? 0.12 : 0.10; // North wall flush strictly South of z = -19.40!
+      const wallX = side < 0 ? X_FG_L - thick * 0.5 - inset : X_FG_R + thick * 0.5 + inset;
+      addMesh(portal, new THREE.BoxGeometry(thick, h, len), mat, wallX, (yBot + yTop) * 0.5, (zStart + zEnd) * 0.5);
+    };
 
-      // Extrude solid trapezoidal column footprint vertically (0..Y_SOFFIT)
-      // Shape in (x, y_shape = -z) -> rotateX(-PI/2) maps (x, y_shape, z_ext) -> (x, z_ext, -y_shape) = (x, y, z)!
+    const addGasketSeam = (side, zPos, yBot, yTop, mat = satinSilverTrimMat) => {
+      const gx = side < 0 ? X_FG_L - 0.005 : X_FG_R + 0.005;
+      addMesh(portal, new THREE.BoxGeometry(0.036, yTop - yBot, 0.028), mat, gx, (yBot + yTop) * 0.5, zPos);
+    };
+
+    // --- LEFT (SOUTH) FOREGROUND WALL (DOUBLE-SIDED SOLID ARCHITECTURAL PARTITION!) ---
+    // Inner face (facing North into MRT link bridge, x_l = -2.43):
+    addWallPanel(-1, Z_FG_START, Z_PIER_FRONT, 0.03, plinthH, darkPlinthMat, -0.022);
+    addWallPanel(-1, Z_FG_START, Z_PIER_FRONT, 0.0, 0.035, darkRevealMat, -0.01);
+    addMesh(portal, new THREE.BoxGeometry(0.045, 0.016, fgDepth), satinSilverTrimMat, X_FG_L + 0.012, plinthH + 0.004, fgMidZ);
+
+    // Exact frustum-calibrated left wall rhythm (sx=0..25%):
+    // L1 frosted mint glass (+1.10..-2.29) | L2 iconic dark-charcoal accent band (-2.31..-2.73) | L3 & L4 frosted mint glass!
+    addWallPanel(-1, Z_FG_START, -2.29, midY0, midY1, frostedMintMat, 0.0);
+    addWallPanel(-1, -2.31, -2.73, midY0, midY1, matteCharcoalBandMat, 0.006);
+    addWallPanel(-1, -2.75, -3.58, midY0, midY1, frostedMintMat, 0.0);
+    addWallPanel(-1, -3.60, Z_PIER_FRONT, midY0, midY1, frostedMintMat, 0.0);
+    addGasketSeam(-1, -2.30, midY0, midY1);
+    addGasketSeam(-1, -2.74, midY0, midY1);
+    addGasketSeam(-1, -3.59, midY0, midY1);
+    addMesh(portal, new THREE.BoxGeometry(0.055, Y_FG_CEIL, 0.050), satinSilverTrimMat, X_FG_L + 0.014, Y_FG_CEIL * 0.5, Z_PIER_FRONT + 0.025);
+
+    addWallPanel(-1, Z_FG_START, Z_PIER_FRONT, revY0, revY1, darkRevealMat, 0.010);
+    addWallPanel(-1, Z_FG_START, Z_PIER_FRONT, revY1, Y_FG_CEIL, brushedAlumMat, -0.006);
+
+    // FINISHED 360° SOUTH EXTERIOR FACE (overlooking FlowRider North walkway, worldZ = -13.60 -> ZERO matte-black back wall!)
+    // Stepped clean roofline: full 4.68m height over Bay 1 portal, sleek 3.86m height over Bay 2-3 bridge!
+    const extSouthX = X_FG_L - 0.19; // worldZ = -13.63
+    const extBay1Len = Z_FG_START - Z_PIER_FRONT;
+    const extBay1MidZ = (Z_FG_START + Z_PIER_FRONT) * 0.5;
+    const extBay23Len = Z_PIER_FRONT - Z_SW_DOOR;
+    const extBay23MidZ = (Z_PIER_FRONT + Z_SW_DOOR) * 0.5;
+    const extSouthLen = Z_FG_START - Z_SW_DOOR;
+    const extSouthMidZ = (Z_FG_START + Z_SW_DOOR) * 0.5;
+    const bridgeRoofTop = Y_BULKHEAD_BOT + 0.12; // 3.86m flush with bridge roof!
+    addMesh(portal, new THREE.BoxGeometry(0.10, plinthH, extSouthLen), darkPlinthMat, extSouthX, plinthH * 0.5, extSouthMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.08, midY1 - midY0, extSouthLen), frostedMintMat, extSouthX, (midY0 + midY1) * 0.5, extSouthMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.09, revY1 - revY0, extSouthLen), darkRevealMat, extSouthX, (revY0 + revY1) * 0.5, extSouthMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.10, Y_FG_CEIL - revY1, extBay1Len), brushedAlumMat, extSouthX, (Y_FG_CEIL + revY1) * 0.5, extBay1MidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.10, bridgeRoofTop - revY1, extBay23Len), brushedAlumMat, extSouthX, (bridgeRoofTop + revY1) * 0.5, extBay23MidZ);
+    // Crisp brushed-silver vertical exterior architectural mullions along South FlowRider gallery wall
+    for (let ez = Z_FG_START; ez >= Z_SW_DOOR; ez -= 2.00) {
+      const mH = ez >= Z_PIER_FRONT - 0.05 ? Y_FG_CEIL : bridgeRoofTop;
+      addMesh(portal, new THREE.BoxGeometry(0.11, mH, 0.055), satinSilverTrimMat, extSouthX - 0.01, mH * 0.5, ez);
+    }
+
+    // --- RIGHT (NORTH) FOREGROUND WALL (flush inside z = -19.4 real North perimeter wall) ---
+    addWallPanel(1, Z_FG_START, Z_PIER_FRONT, 0.03, plinthH, darkPlinthMat, -0.022);
+    addWallPanel(1, Z_FG_START, Z_PIER_FRONT, 0.0, 0.035, darkRevealMat, -0.01);
+    addMesh(portal, new THREE.BoxGeometry(0.045, 0.016, fgDepth), satinSilverTrimMat, X_FG_R - 0.012, plinthH + 0.004, fgMidZ);
+
+    // Exact frustum-calibrated right glass rhythm (ZERO opaque matte-black wall!):
+    addWallPanel(1, Z_FG_START, -3.14, midY0, midY1, frostedMintMat, 0.0);
+    addWallPanel(1, -3.16, -4.08, midY0, midY1, reflectiveTintedGlassMat, 0.005);
+    addWallPanel(1, -4.10, Z_PIER_FRONT, midY0, midY1, frostedMintMat, 0.0);
+    addGasketSeam(1, -3.15, midY0, midY1);
+    addGasketSeam(1, -4.09, midY0, midY1);
+    addMesh(portal, new THREE.BoxGeometry(0.055, Y_FG_CEIL, 0.050), satinSilverTrimMat, X_FG_R - 0.014, Y_FG_CEIL * 0.5, Z_PIER_FRONT + 0.025);
+
+    addWallPanel(1, Z_FG_START, Z_PIER_FRONT, revY0, revY1, darkRevealMat, 0.010);
+    addWallPanel(1, Z_FG_START, Z_PIER_FRONT, revY1, Y_FG_CEIL, brushedAlumMat, -0.006);
+
+    // Sleek finished East Entrance Portal Jambs & Overhead Header (worldX = -170.22 facing open GF 1UE concourse!)
+    // Strictly inside localX = -2.67..+3.13 -> worldZ = -13.58..-19.38 (cleanly South of -19.40 & North of walnut bench -13.51!)
+    addMesh(portal, new THREE.BoxGeometry(0.24, Y_FG_CEIL, 0.16), brushedAlumMat, X_FG_L - 0.12, Y_FG_CEIL * 0.5, Z_FG_START + 0.06);
+    addMesh(portal, new THREE.BoxGeometry(0.10, Y_FG_CEIL, 0.16), brushedAlumMat, X_FG_R + 0.05, Y_FG_CEIL * 0.5, Z_FG_START + 0.06);
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(5.80, 0.72, 0.22),
+      [brushedAlumMat, brushedAlumMat, brushedAlumMat, darkRevealMat, ribbedBulkheadMat, ribbedBulkheadMat],
+      0.23, Y_FG_CEIL - 0.36, Z_FG_START + 0.06
+    );
+    // East-facing sign above open entrance so players roaming GF 1UE immediately see the MRT Pintu B Skywalk!
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(2.65, 0.44, 0.055),
+      [darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat, eastEntryFasciaMat, darkRevealMat],
+      CX, Y_FG_CEIL - 0.36, Z_FG_START + 0.18
+    );
+
+    // Solid double-sided architectural roof deck sealing overhead cleanly below 1UE's 4.82m ceiling baffles!
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(5.80, 0.10, fgDepth),
+      [brushedAlumMat, brushedAlumMat, brushedAlumMat, fgCeilMat, brushedAlumMat, brushedAlumMat],
+      0.23, Y_FG_CEIL - 0.05, fgMidZ
+    );
+  }
+
+  // ==========================================================================
+  // 3. BAY 2 — RIBBED SILVER-ALUMINUM UPPER BULKHEAD, FLUSH '↑ Pintu B | 1 Utama'
+  //    FASCIA, TOP-LEFT CCTV CAMERA & SATIN STEEL-BLUE ANGLED STRUCTURAL PIERS
+  // ==========================================================================
+  {
+    const bulkW = X_FG_R - X_FG_L + 0.16;
+    const bulkH = Y_FG_CEIL - Y_BULKHEAD_BOT; // 0.94m tall (y = 3.74..4.68 -> fills past top edge, below baffles!)
+
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(bulkW, bulkH, 0.18),
+      [satinSilverTrimMat, satinSilverTrimMat, brushedAlumMat, darkRevealMat, ribbedBulkheadMat, ribbedBulkheadMat],
+      CX, Y_BULKHEAD_BOT + bulkH * 0.5, Z_PIER_FRONT - 0.09
+    );
+
+    addMesh(portal, new THREE.BoxGeometry(bulkW, 0.032, 0.06), darkRevealMat, CX, Y_BULKHEAD_BOT - 0.008, Z_PIER_FRONT - 0.02);
+    addMesh(portal, new THREE.CylinderGeometry(0.014, 0.014, 1.45, 8), satinSilverTrimMat, -1.72, Y_BULKHEAD_BOT + 0.032, Z_PIER_FRONT + 0.022, 0, 0, Math.PI / 2);
+
+    // Flush-mounted black-on-white "↑ Pintu B | 1 Utama" MRT wayfinding fascia sign
+    const signW = 2.74;
+    const signH = 0.48;
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(signW, signH, 0.055),
+      [darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat, pintuBFasciaMat, darkRevealMat],
+      0.56, 4.07, Z_PIER_FRONT + 0.028
+    );
+
+    // Top-left security CCTV camera mounted to ribbed silver bulkhead
+    {
+      const cctv = new THREE.Group();
+      cctv.position.set(-1.94, 3.96, Z_PIER_FRONT + 0.01);
+      portal.add(cctv);
+
+      addMesh(cctv, new THREE.BoxGeometry(0.09, 0.11, 0.022), satinSilverTrimMat, 0, 0, 0.01);
+      addMesh(cctv, new THREE.CylinderGeometry(0.014, 0.014, 0.15, 8), satinSilverTrimMat, 0.02, -0.02, 0.08, Math.PI * 0.44, 0, -0.25);
+      addMesh(cctv, new THREE.SphereGeometry(0.024, 8, 8), darkRevealMat, 0.04, -0.035, 0.145);
+
+      const camHead = new THREE.Group();
+      camHead.position.set(0.04, -0.035, 0.155);
+      camHead.rotation.set(-0.24, -0.38, 0.06);
+      cctv.add(camHead);
+      addMesh(camHead, new THREE.BoxGeometry(0.11, 0.092, 0.24), cctvBodyMat, 0, 0, 0.04);
+      addMesh(camHead, new THREE.BoxGeometry(0.122, 0.016, 0.285), cctvBodyMat, 0, 0.052, 0.06);
+      addMesh(camHead, new THREE.BoxGeometry(0.094, 0.076, 0.02), darkRevealMat, 0, -0.002, 0.158);
+      addMesh(camHead, new THREE.CylinderGeometry(0.028, 0.028, 0.026, 12), cctvLensMat, 0, -0.002, 0.168, Math.PI / 2);
+      addMesh(camHead, new THREE.SphereGeometry(0.007, 6, 6), cctvIrLedMat, 0.032, 0.022, 0.169);
+    }
+
+    // Satin Metallic Steel-Blue Angled Structural Portal Piers (Left/South & Right/North)
+    const buildAngledPier = (side) => {
       const s = new THREE.Shape();
-      if (!isSouth) {
-        // North pier: zOut = -1.58 (y_shape=+1.58), zInE = -0.96 (+0.96), zInW = -0.80 (+0.80)
-        s.moveTo(X_PIER_W, -zInW);
-        s.lineTo(X_PIER_E, -zInE);
-        s.lineTo(X_PIER_E, -zOut);
-        s.lineTo(X_PIER_W, -zOut);
+      const xOuter = side < 0 ? X_FG_L - 0.16 : X_FG_R + 0.08;
+      const xFront = side < 0 ? X_FG_L + 0.03 : X_FG_R - 0.03;
+      const xBack = side < 0 ? X_BR_L : X_BR_R;
+      const yF = -Z_PIER_FRONT;
+      const yB = -Z_PIER_BACK;
+
+      if (side < 0) {
+        s.moveTo(xOuter, yF);
+        s.lineTo(xFront, yF);
+        s.lineTo(xBack, yB);
+        s.lineTo(xOuter, yB);
       } else {
-        // South pier: zOut = +4.58 (y_shape=-4.58), zInE = +3.96 (-3.96), zInW = +3.80 (-3.80)
-        s.moveTo(X_PIER_W, -zOut);
-        s.lineTo(X_PIER_E, -zOut);
-        s.lineTo(X_PIER_E, -zInE);
-        s.lineTo(X_PIER_W, -zInW);
+        s.moveTo(xFront, yF);
+        s.lineTo(xOuter, yF);
+        s.lineTo(xOuter, yB);
+        s.lineTo(xBack, yB);
       }
       s.closePath();
 
       const extrudeGeo = new THREE.ExtrudeGeometry(s, {
-        depth: Y_SOFFIT,
+        depth: Y_BULKHEAD_BOT,
         bevelEnabled: false
       });
-      // Normalize UVs cleanly onto [0..1] for crisp panel seams on all vertical steel-blue faces
       const pos = extrudeGeo.attributes.position;
       const uv = extrudeGeo.attributes.uv;
       for (let i = 0; i < pos.count; i++) {
-        const px = pos.getX(i);
+        const py = pos.getY(i);
         const pz = pos.getZ(i);
-        const u = (px - X_PIER_W) / pierLen;
-        const v = pz / Y_SOFFIT;
+        const u = (py - yF) / (yB - yF);
+        const v = pz / Y_BULKHEAD_BOT;
         uv.setXY(i, Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, v)));
       }
       uv.needsUpdate = true;
@@ -1172,34 +1937,15 @@ export function build(ctx) {
       pierMesh.receiveShadow = false;
       portal.add(pierMesh);
 
-      // Sleek dark charcoal-stone wraparound plinth collar at base (all 4 sides finished!)
-      const pierThickAvg = Math.abs(zOut - (zInE + zInW) * 0.5);
-      const zMid = (zOut + (zInE + zInW) * 0.5) * 0.5;
-      addMesh(portal, new THREE.BoxGeometry(pierLen + 0.05, plinthH, pierThickAvg + 0.05), darkPlinthMat, pierMidX, plinthH * 0.5, zMid);
-
-      // Brushed-silver corner reveal trims on East & West pier edges
-      for (const [cx, cz] of [[X_PIER_E, zInE], [X_PIER_E, zOut], [X_PIER_W, zInW], [X_PIER_W, zOut]]) {
-        addMesh(portal, new THREE.BoxGeometry(0.042, Y_SOFFIT, 0.042), satinSilverTrimMat, cx, Y_SOFFIT * 0.5, cz);
-      }
-
-      // Finished 360° OUTER ARCHITECTURAL FEATURE CLADDING (North face of North pier & South face of South pier!)
-      // Seen by free-roaming players in ROAM-02 & GF 1UE concourse: backlit frosted mint-white glass w/
-      // dark charcoal accent band, dark reveal channel, brushed silver-aluminum upper panel & dark plinth!
-      const outSign = isSouth ? 1 : -1;
-      const zFace = zOut + outSign * 0.032;
-      addMesh(portal, new THREE.BoxGeometry(pierLen - 0.10, 2.40, 0.045), frostedMintMat, pierMidX, plinthH + 1.20, zFace);
-      addMesh(portal, new THREE.BoxGeometry(pierLen - 0.06, 0.065, 0.050), darkRevealMat, pierMidX, plinthH + 2.43, zFace);
-      addMesh(portal, new THREE.BoxGeometry(pierLen - 0.08, Y_SOFFIT - (plinthH + 2.46), 0.048), brushedAlumMat, pierMidX, (Y_SOFFIT + plinthH + 2.46) * 0.5, zFace);
-      addMesh(portal, new THREE.BoxGeometry(pierLen + 0.02, 0.022, 0.060), satinSilverTrimMat, pierMidX, plinthH + 0.008, zFace);
+      addMesh(portal, new THREE.BoxGeometry(0.034, Y_BULKHEAD_BOT, 0.034), darkRevealMat, xFront, Y_BULKHEAD_BOT * 0.5, Z_PIER_FRONT + 0.01);
     };
-
-    buildArchitecturalPier(false);
-    buildArchitecturalPier(true);
+    buildAngledPier(-1);
+    buildAngledPier(1);
   }
 
   // ==========================================================================
-  // 3. SYMMETRIC STAINLESS VERTICAL PICKET FLANK RAILINGS (STRICTLY HUGGING
-  //    INNER PIER THRESHOLD EDGES — 4.24m WIDE OPEN CENTRAL WALK-THROUGH!)
+  // 4. BAY 3 — SYMMETRIC STAINLESS VERTICAL PICKET RAILINGS (STRICTLY INSIDE
+  //    BRIDGE GAP BEYOND PIERS!) + RECESSED FINE-SLATTED BRUSHED-ALUMINUM SOFFIT
   // ==========================================================================
   {
     const curbH = 0.14;
@@ -1208,17 +1954,16 @@ export function build(ctx) {
     const flangeGeo = new THREE.CylinderGeometry(0.042, 0.046, 0.016, 8);
     const bracketGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.11, 8);
 
-    const buildFlankRailing = (isSouth) => {
-      const side = isSouth ? 1 : -1;
-      const z0 = (isSouth ? Z_IN_E_S : Z_IN_E_N) - side * 0.12;
-      const z1 = (isSouth ? Z_IN_W_S : Z_IN_W_N) - side * 0.12;
-      const x0 = X_PIER_E - 0.08;
-      const x1 = X_PIER_W;
-      const x2 = X_RAIL_W;
+    const buildBridgeRailing = (side) => {
+      const p0x = side < 0 ? X_FG_L + 0.14 : X_FG_R - 0.14;
+      const p1x = side < 0 ? X_BR_L + 0.10 : X_BR_R - 0.10;
+      const z0 = Z_PIER_FRONT - 0.10;
+      const z1 = Z_PIER_BACK;
+      const z2 = Z_BRIDGE_END + 0.07;
 
       const segs = [
-        { ax: x0, az: z0, bx: x1, bz: z1 },
-        { ax: x1, az: z1, bx: x2, bz: z1 }
+        { ax: p0x, az: z0, bx: p1x, bz: z1 },
+        { ax: p1x, az: z1, bx: p1x, bz: z2 }
       ];
 
       for (const seg of segs) {
@@ -1229,9 +1974,8 @@ export function build(ctx) {
         const mz = (seg.az + seg.bz) * 0.5;
         const yaw = Math.atan2(dx, dz);
 
-        // Grounded low honed stone curb + recessed toe-kick
-        addMesh(portal, new THREE.BoxGeometry(0.22, curbH - 0.02, len + 0.04), bridgeCurbMat, mx, 0.02 + (curbH - 0.02) * 0.5, mz + side * 0.03, 0, yaw, 0);
-        addMesh(portal, new THREE.BoxGeometry(0.20, 0.024, len + 0.04), darkRevealMat, mx, 0.012, mz + side * 0.03, 0, yaw, 0);
+        addMesh(portal, new THREE.BoxGeometry(0.24, curbH - 0.02, len + 0.04), bridgeCurbMat, mx - side * 0.04, 0.02 + (curbH - 0.02) * 0.5, mz, 0, yaw, 0);
+        addMesh(portal, new THREE.BoxGeometry(0.22, 0.024, len + 0.04), darkRevealMat, mx - side * 0.04, 0.012, mz, 0, yaw, 0);
 
         const railG = new THREE.Group();
         railG.position.set(mx, 0, mz);
@@ -1242,235 +1986,277 @@ export function build(ctx) {
         addMesh(railG, new THREE.BoxGeometry(0.024, 0.030, len + 0.02), stainlessMat, 0, 0.90, 0);
         addMesh(railG, new THREE.BoxGeometry(0.024, 0.030, len + 0.02), stainlessMat, 0, 0.19, 0);
 
-        const picketCount = Math.max(6, Math.round(len / 0.145));
+        const picketCount = Math.max(8, Math.round(len / 0.145));
         for (let i = 1; i < picketCount; i++) {
           const lz = -len * 0.5 + (i / picketCount) * len;
           addMesh(railG, picketGeo, stainlessMat, 0, 0.545, lz);
         }
 
-        for (const t of [0.04, 0.50, 0.96]) {
+        for (const t of [0.02, 0.50, 0.98]) {
           const lz = -len * 0.5 + t * len;
           addMesh(railG, postGeo, stainlessMat, 0, curbH + 0.45, lz);
           addMesh(railG, flangeGeo, satinSilverTrimMat, 0, curbH + 0.008, lz);
         }
       }
 
-      // Clean wall-return bracket into steel-blue pier East edge + rounded end cap at West post
-      addMesh(portal, bracketGeo, stainlessMat, x0, 1.04, z0 + side * 0.055, Math.PI / 2, 0, 0);
-      addMesh(portal, new THREE.SphereGeometry(0.031, 8, 8), stainlessMat, x2, 1.04, z1);
+      addMesh(portal, bracketGeo, stainlessMat, p0x - side * 0.055, 1.04, z0, 0, 0, Math.PI / 2);
+      addMesh(portal, bracketGeo, stainlessMat, p1x - side * 0.055, 1.04, z2, 0, 0, Math.PI / 2);
     };
+    buildBridgeRailing(-1);
+    buildBridgeRailing(1);
 
-    buildFlankRailing(false);
-    buildFlankRailing(true);
+    // Solid double-sided recessed fine-slatted brushed-aluminum bridge roof soffit (y = 3.74..3.86m)
+    const brSoffitLen = Z_PIER_FRONT - Z_BRIDGE_END;
+    const brSoffitMidZ = (Z_PIER_FRONT + Z_BRIDGE_END) * 0.5;
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(5.80, 0.12, brSoffitLen),
+      [brushedAlumMat, brushedAlumMat, brushedAlumMat, slattedSoffitMat, brushedAlumMat, brushedAlumMat],
+      0.23, Y_BULKHEAD_BOT + 0.06, brSoffitMidZ
+    );
+
+    const finGeo = new THREE.BoxGeometry(X_FG_R - X_FG_L, 0.018, 0.032);
+    for (let fz = Z_PIER_FRONT - 0.35; fz >= Z_BRIDGE_END + 0.25; fz -= 0.44) {
+      addMesh(portal, finGeo, satinSilverTrimMat, CX, Y_BULKHEAD_BOT - 0.009, fz);
+    }
+
+    // Crisp white bridge-to-1UE architectural lintel beam at z_l = -8.65
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(X_BR_R - X_BR_L + 0.72, 0.26, 0.22),
+      whitePlasterMat,
+      CX, Y_BULKHEAD_BOT - 0.08, Z_BRIDGE_END
+    );
+
+    // Left (South) recessed frosted-glass reveal behind left railing (solid backing sealed cleanly to exterior wall)
+    const leftGapLen = Z_PIER_BACK - Z_BRIDGE_END;
+    const leftGapMidZ = (Z_PIER_BACK + Z_BRIDGE_END) * 0.5;
+    addMesh(portal, new THREE.BoxGeometry(0.10, Y_BULKHEAD_BOT, leftGapLen), frostedMintMat, X_BR_L - 0.18, Y_BULKHEAD_BOT * 0.5, leftGapMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.10, Y_BULKHEAD_BOT, 0.10), blackMullionMat, X_BR_L - 0.08, Y_BULKHEAD_BOT * 0.5, Z_PIER_BACK - 0.06);
+    addMesh(portal, new THREE.BoxGeometry(0.10, Y_BULKHEAD_BOT, 0.10), blackMullionMat, X_BR_L - 0.08, Y_BULKHEAD_BOT * 0.5, leftGapMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.10, 0.10, leftGapLen), blackMullionMat, X_BR_L - 0.08, Y_BULKHEAD_BOT - 0.05, leftGapMidZ);
   }
 
   // ==========================================================================
-  // 4. OVERHEAD RIBBED SILVER-ALUMINUM PORTAL CANOPY, DOUBLE-SIDED WAYFINDING
-  //    FASCIAS ('↑ Pintu B | 1 Utama' EAST / '↑ 1 Utama E | Concourse' WEST),
-  //    RECESSED FINE-SLATTED SOFFIT, CCTV CAMERA, ELEVATED WALK-UNDER WELCOME
-  //    FRIEZE & HANGING DIRECTIONAL SIGN — CLEANLY SUSPENDED BELOW 1UE BAFFLES!
+  // 5. BAY 4 — FAR-RIGHT (NORTH) FULL-HEIGHT BLACK-MULLIONED DAYLIGHT WINDOWS,
+  //    FAR-LEFT ADVENTURE PIER + YELLOW WET-FLOOR CONE, OPEN SOUTH-WEST
+  //    T-JUNCTION EXIT TO FLOWRIDER WALKWAY, HANGING '←' SIGN & FULL-HEIGHT
+  //    '1 UTAMA SHOPPING CENTRE' WELCOME MURAL FLUSH ON REAL WEST WALL (x=-182.2)!
   // ==========================================================================
   {
-    const canopyXMin = X_PIER_W - 0.16; // -166.56
-    const canopyXMax = X_PIER_E + 0.10; // -163.90 (CCTV tip stays strictly <= -163.55!)
-    const canopyD = canopyXMax - canopyXMin; // 2.66m
-    const canopyMidX = (canopyXMin + canopyXMax) * 0.5;
-    const canopyW = Z_OUT_S - Z_OUT_N + 0.10; // 6.26m
-    const canopyH = Y_CANOPY_TOP - Y_SOFFIT;  // 0.88m (y = 3.68..4.56, cleanly below 1UE baffles y >= 4.82!)
+    // --- FAR-RIGHT (NORTH) FULL-HEIGHT BLACK-MULLIONED DAYLIGHT WINDOW BAY ---
+    const winStart = Z_PIER_BACK;
+    const winEnd = Z_MURAL - 0.04;
+    const winLen = winStart - winEnd;
+    const winMidZ = (winStart + winEnd) * 0.5;
+    const winH = Y_LOBBY_CEIL;
 
-    // Solid 360°-clad ribbed brushed silver-aluminum overhead portal bulkhead box
+    // Bright sunlit Malaysian afternoon exterior backdrop recessed cleanly inside z = -19.35 North wall!
     addMesh(
       portal,
-      new THREE.BoxGeometry(canopyD, canopyH, canopyW),
-      [ribbedBulkheadMat, ribbedBulkheadMat, brushedAlumMat, slattedSoffitMat, ribbedBulkheadMat, ribbedBulkheadMat],
-      canopyMidX, Y_SOFFIT + canopyH * 0.5, PZ
+      new THREE.BoxGeometry(0.08, winH, winLen + 0.30),
+      [daylightBackdropMat, daylightBackdropMat, whitePlasterMat, darkPlinthMat, whitePlasterMat, whitePlasterMat],
+      X_BR_R + 0.36, winH * 0.5, winMidZ
+    );
+    addMesh(portal, new THREE.BoxGeometry(0.42, winH, 0.12), whitePlasterMat, X_BR_R + 0.18, winH * 0.5, Z_MURAL - 0.04);
+
+    // Subtle clear window glass pane inside black mullions
+    addMesh(
+      portal,
+      new THREE.PlaneGeometry(winLen, winH - 0.26),
+      clearWindowGlassMat,
+      X_BR_R + 0.08, (winH + 0.18) * 0.5, winMidZ,
+      0, -Math.PI / 2, 0
     );
 
-    // Slim recessed dark drip-edge collar around bottom perimeter of canopy
-    addMesh(portal, new THREE.BoxGeometry(canopyD + 0.04, 0.032, 0.045), darkRevealMat, canopyMidX, Y_SOFFIT - 0.008, Z_OUT_N - 0.04);
-    addMesh(portal, new THREE.BoxGeometry(canopyD + 0.04, 0.032, 0.045), darkRevealMat, canopyMidX, Y_SOFFIT - 0.008, Z_OUT_S + 0.04);
-    addMesh(portal, new THREE.BoxGeometry(0.045, 0.032, canopyW + 0.04), darkRevealMat, canopyXMax + 0.01, Y_SOFFIT - 0.008, PZ);
-    addMesh(portal, new THREE.BoxGeometry(0.045, 0.032, canopyW + 0.04), darkRevealMat, canopyXMin - 0.01, Y_SOFFIT - 0.008, PZ);
+    // Matte black-anodized perimeter window frame + sill curb + 5 vertical mullions
+    addMesh(portal, new THREE.BoxGeometry(0.24, 0.18, winLen), darkPlinthMat, X_BR_R + 0.14, 0.09, winMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.14, 0.09, winLen), blackMullionMat, X_BR_R + 0.08, 0.20, winMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.14, 0.10, winLen), blackMullionMat, X_BR_R + 0.08, winH - 0.05, winMidZ);
+    addMesh(portal, new THREE.BoxGeometry(0.10, 0.065, winLen), blackMullionMat, X_BR_R + 0.08, 2.74, winMidZ);
+    const vMulGeo = new THREE.BoxGeometry(0.12, winH, 0.088);
+    const mulCount = 4;
+    for (let i = 0; i <= mulCount; i++) {
+      const mz = winStart - (i / mulCount) * winLen;
+      addMesh(portal, vMulGeo, blackMullionMat, X_BR_R + 0.08, winH * 0.5, mz);
+    }
 
-    // 6 slender brushed-stainless vertical hanger tie-rods suspending canopy cleanly up into 1UE plenum
-    const rodGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.48, 8);
-    for (const rx of [canopyXMin + 0.35, canopyXMax - 0.35]) {
-      for (const rz of [Z_OUT_N + 0.35, PZ, Z_OUT_S - 0.35]) {
-        addMesh(portal, rodGeo, satinSilverTrimMat, rx, Y_CANOPY_TOP + 0.24, rz);
+    // --- FAR-LEFT ADVENTURE GRAPHIC PIER (ends at z_l = -9.43 -> OPEN 1.77m SW T-JUNCTION DOORWAY!) ---
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(0.56, winH, 0.78),
+      [adventureWallMat, brushedAlumMat, whitePlasterMat, darkPlinthMat, adventureWallMat, whitePlasterMat],
+      X_BR_L - 0.08, winH * 0.5, Z_BRIDGE_END - 0.39
+    );
+    // Clean recessed architectural lintel over open SW T-junction doorway (flush w/ 3.90m vestibule roof) + South-facing MRT sign!
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(0.24, 0.48, Z_SW_DOOR - Z_MURAL + 0.12),
+      [whitePlasterMat, brushedAlumMat, brushedAlumMat, whitePlasterMat, brushedAlumMat, brushedAlumMat],
+      X_FG_L - 0.12, Y_LOBBY_CEIL + 0.12 - 0.24, (Z_SW_DOOR + Z_MURAL) * 0.5
+    );
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(1.56, 0.34, 0.045),
+      [darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat, eastEntryFasciaMat, darkRevealMat],
+      X_FG_L - 0.26, Y_LOBBY_CEIL - 0.12, (Z_SW_DOOR + Z_MURAL) * 0.5,
+      0, -Math.PI / 2, 0
+    );
+    addMesh(portal, new THREE.BoxGeometry(0.22, winH, 0.20), whitePlasterMat, X_BR_R - 0.02, winH * 0.5, Z_MURAL + 0.08);
+    addMesh(portal, new THREE.BoxGeometry(X_BR_R - X_FG_L + 0.38, 0.16, 0.20), whitePlasterMat, CX, winH - 0.06, Z_MURAL + 0.08);
+
+    // --- YELLOW A-FRAME WET-FLOOR CONE / WARNING SIGN (proudly in front of dark far-left adventure pier!) ---
+    const wetConeX = -1.54;
+    const wetConeZ = Z_BRIDGE_END + 0.16;
+    {
+      const cone = new THREE.Group();
+      cone.position.set(wetConeX, 0.014, wetConeZ);
+      cone.rotation.set(0, 0.18, 0);
+      portal.add(cone);
+
+      const boardH = 0.65;
+      const boardGeo = new THREE.BoxGeometry(0.30, boardH, 0.020);
+      const frontBoardMats = [wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorFaceMat, wetFloorSideMat];
+      const backBoardMats = [wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorFaceMat];
+
+      addMesh(cone, boardGeo, frontBoardMats, 0, boardH * 0.48, 0.095, -0.23, 0, 0);
+      addMesh(cone, boardGeo, backBoardMats, 0, boardH * 0.48, -0.095, 0.23, 0, 0);
+      addMesh(cone, new THREE.CylinderGeometry(0.022, 0.022, 0.30, 8), wetFloorSideMat, 0, boardH * 0.96, 0, 0, 0, Math.PI / 2);
+      const footGeo = new THREE.BoxGeometry(0.04, 0.018, 0.03);
+      for (const fx of [-0.12, 0.12]) {
+        for (const fz of [-0.17, 0.17]) {
+          addMesh(cone, footGeo, darkRevealMat, fx, 0.012, fz);
+        }
       }
     }
 
-    // Fine-slatted brushed-aluminum soffit fins + glowing recessed warm-white linear LED troffer underneath
-    const finGeo = new THREE.BoxGeometry(0.032, 0.018, Z_IN_E_S - Z_IN_E_N - 0.08);
-    for (let fx = canopyXMax - 0.30; fx >= canopyXMin + 0.30; fx -= 0.42) {
-      addMesh(portal, finGeo, satinSilverTrimMat, fx, Y_SOFFIT - 0.009, PZ);
-    }
-    addMesh(portal, new THREE.BoxGeometry(0.38, 0.028, 1.48), satinSilverTrimMat, canopyMidX, Y_SOFFIT - 0.010, PZ);
-    addMesh(portal, new THREE.PlaneGeometry(0.28, 1.38), ledTrofferMat, canopyMidX, Y_SOFFIT - 0.026, PZ, Math.PI / 2);
-
-    // DOUBLE-SIDED Flush Black-on-White MRT Wayfinding Fascias!
-    // BoxGeometry material slots: [+X (East), -X (West), +Y, -Y, +Z, -Z]
-    const signW = 3.16;
-    const signH = 0.50;
-    const signY = Y_SOFFIT + 0.44;
-    // East face (facing players walking West from 1UE / POV-03 / ROAM-02 / spawn-mrt-pintu-b): "↑ Pintu B | 1 Utama"
+    // --- 1UE VESTIBULE WHITE CEILING + GLOWING RECESSED RECTANGULAR LED TROFFER ---
+    const lobbyLen = Z_BRIDGE_END - (Z_MURAL - 0.12);
+    const lobbyMidZ = (Z_BRIDGE_END + Z_MURAL - 0.12) * 0.5;
     addMesh(
       portal,
-      new THREE.BoxGeometry(0.06, signH, signW),
-      [eastFasciaMat, darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat],
-      canopyXMax + 0.03, signY, PZ - 0.20
+      new THREE.BoxGeometry(5.80, 0.12, lobbyLen),
+      [brushedAlumMat, brushedAlumMat, brushedAlumMat, whitePlasterMat, brushedAlumMat, brushedAlumMat],
+      0.23, Y_LOBBY_CEIL + 0.06, lobbyMidZ
     );
-    // West face (facing commuters walking East from MRT/FlowRider overlook into 1UE): "↑ 1 Utama E | Concourse"
-    addMesh(
-      portal,
-      new THREE.BoxGeometry(0.06, signH, signW),
-      [darkRevealMat, westFasciaMat, darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat],
-      canopyXMin - 0.03, signY, PZ
-    );
+    addMesh(portal, new THREE.BoxGeometry(1.26, 0.032, 0.38), satinSilverTrimMat, CX, Y_LOBBY_CEIL - 0.012, Z_BRIDGE_END - 1.05);
+    addMesh(portal, new THREE.PlaneGeometry(1.16, 0.28), ledTrofferMat, CX, Y_LOBBY_CEIL - 0.030, Z_BRIDGE_END - 1.05, Math.PI / 2);
 
-    // Top-left Security CCTV Camera mounted on South-East corner of ribbed bulkhead (visible from POV-03 & ROAM-02!)
+    // --- HANGING WHITE MALL DIRECTIONAL SIGN ('←' pointing straight into the open SW T-junction exit!) ---
     {
-      const cctv = new THREE.Group();
-      cctv.position.set(canopyXMax + 0.01, Y_SOFFIT + 0.24, Z_OUT_S - 0.42);
-      portal.add(cctv);
-
-      addMesh(cctv, new THREE.BoxGeometry(0.022, 0.11, 0.09), satinSilverTrimMat, 0.01, 0, 0);
-      addMesh(cctv, new THREE.CylinderGeometry(0.014, 0.014, 0.15, 8), satinSilverTrimMat, 0.08, -0.02, -0.02, 0.25, 0, -Math.PI * 0.44);
-      addMesh(cctv, new THREE.SphereGeometry(0.024, 8, 8), darkRevealMat, 0.145, -0.035, -0.04);
-
-      const camHead = new THREE.Group();
-      camHead.position.set(0.155, -0.035, -0.04);
-      camHead.rotation.set(0.06, 0.38, -0.24);
-      cctv.add(camHead);
-      addMesh(camHead, new THREE.BoxGeometry(0.24, 0.092, 0.11), cctvBodyMat, 0.04, 0, 0);
-      addMesh(camHead, new THREE.BoxGeometry(0.285, 0.016, 0.122), cctvBodyMat, 0.06, 0.052, 0);
-      addMesh(camHead, new THREE.BoxGeometry(0.02, 0.076, 0.094), darkRevealMat, 0.158, -0.002, 0);
-      addMesh(camHead, new THREE.CylinderGeometry(0.028, 0.028, 0.026, 12), cctvLensMat, 0.168, -0.002, 0, 0, 0, Math.PI / 2);
-      addMesh(camHead, new THREE.SphereGeometry(0.007, 6, 6), cctvIrLedMat, 0.169, 0.022, -0.032);
-    }
-
-    // ELEVATED WALK-UNDER DOUBLE-SIDED '1 UTAMA SHOPPING CENTRE' WELCOME TRANSOM FRIEZE
-    // Spans cleanly at y = 2.86..3.66m (2.86m open walk-under headroom -> ZERO floor/torso blocker!)
-    {
-      const friezeW = Z_IN_W_S - Z_IN_W_N; // 4.60m
-      const friezeH = 0.78;
-      const friezeY = Y_SOFFIT - friezeH * 0.5 - 0.02; // 3.27 (bottom at 2.88m!)
-      addMesh(
-        portal,
-        new THREE.BoxGeometry(0.12, friezeH, friezeW),
-        [welcomeFriezeMat, welcomeFriezeMat, whiteTrimMat, whiteTrimMat, whiteTrimMat, whiteTrimMat],
-        X_PIER_W + 0.08, friezeY, PZ
-      );
-    }
-
-    // HANGING DOUBLE-SIDED WHITE MALL DIRECTIONAL SIGN (2.74m clear headroom!)
-    {
-      const signX = canopyMidX + 0.25;
-      const signY = 2.94; // Bottom at 2.74m -> 100% walk-under clearance for players & NPCs!
-      const sw = 1.44;
-      const sh = 0.40;
-      const sd = 0.064;
+      const signX = 0.56;
+      const signY = 2.48; // Cleanly below "1 UTAMA SHOPPING CENTRE" header text!
+      const signZ = Z_BRIDGE_END - 0.62;
+      const sw = 1.36;
+      const sh = 0.43;
+      const sd = 0.068;
 
       addMesh(
         portal,
-        new THREE.BoxGeometry(sd, sh, sw),
-        [hangSignEastMat, hangSignWestMat, darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat],
-        signX, signY, PZ - 0.18
+        new THREE.BoxGeometry(sw, sh, sd),
+        [darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat, hangingSignFaceMat, hangingSignFaceMat],
+        signX, signY, signZ
       );
 
-      const dropH = Y_SOFFIT - (signY + sh * 0.5);
-      const dropGeo = new THREE.CylinderGeometry(0.011, 0.011, dropH, 8);
+      const rodH = Y_LOBBY_CEIL - (signY + sh * 0.5);
+      const rodGeo = new THREE.CylinderGeometry(0.011, 0.011, rodH, 8);
       const rosGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.016, 10);
-      for (const rzOff of [-0.42, 0.42]) {
-        addMesh(portal, dropGeo, stainlessMat, signX, signY + sh * 0.5 + dropH * 0.5, PZ - 0.18 + rzOff);
-        addMesh(portal, rosGeo, satinSilverTrimMat, signX, Y_SOFFIT - 0.008, PZ - 0.18 + rzOff);
+      for (const rxOff of [-0.40, 0.40]) {
+        addMesh(portal, rodGeo, stainlessMat, signX + rxOff, signY + sh * 0.5 + rodH * 0.5, signZ);
+        addMesh(portal, rosGeo, satinSilverTrimMat, signX + rxOff, Y_LOBBY_CEIL - 0.008, signZ);
       }
     }
-  }
 
-  // ==========================================================================
-  // 5. YELLOW A-FRAME WET-FLOOR WARNING SIGN (GROUNDED BESIDE SOUTH-WEST PIER)
-  // ==========================================================================
-  const wetConeX = -166.95;
-  const wetConeZ = Z_IN_W_S - 0.42; // +3.38 (cleanly beside South railing curb, clear of z=1.8 walk path!)
-  {
-    const cone = new THREE.Group();
-    cone.position.set(wetConeX, 0.014, wetConeZ);
-    cone.rotation.set(0, Math.PI * 0.5 - 0.22, 0);
-    portal.add(cone);
-
-    const boardH = 0.65;
-    const boardGeo = new THREE.BoxGeometry(0.30, boardH, 0.020);
-    const frontBoardMats = [wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorFaceMat, wetFloorSideMat];
-    const backBoardMats = [wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorSideMat, wetFloorFaceMat];
-
-    addMesh(cone, boardGeo, frontBoardMats, 0, boardH * 0.48, 0.095, -0.23, 0, 0);
-    addMesh(cone, boardGeo, backBoardMats, 0, boardH * 0.48, -0.095, 0.23, 0, 0);
-    addMesh(cone, new THREE.CylinderGeometry(0.022, 0.022, 0.30, 8), wetFloorSideMat, 0, boardH * 0.96, 0, 0, 0, Math.PI / 2);
-    const footGeo = new THREE.BoxGeometry(0.04, 0.018, 0.03);
-    for (const fx of [-0.12, 0.12]) {
-      for (const fz of [-0.17, 0.17]) {
-        addMesh(cone, footGeo, darkRevealMat, fx, 0.012, fz);
-      }
-    }
+    // --- FULL-HEIGHT VIBRANT '1 UTAMA SHOPPING CENTRE' WELCOME COLLAGE (FLUSH ON REAL WEST WALL x = -182.2!) ---
+    const muralLeftX = X_FG_L - 0.16; // Extends cleanly behind SW adventure pillar so zero seam gap!
+    const muralRightX = X_BR_R + 0.02;
+    const muralW = muralRightX - muralLeftX; // 5.29m
+    const muralH = Y_LOBBY_CEIL - 0.04;      // 3.74m
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(muralW, muralH, 0.14),
+      [whitePlasterMat, brushedAlumMat, whitePlasterMat, darkPlinthMat, welcomeCollageMat, brushedAlumMat],
+      (muralLeftX + muralRightX) * 0.5, muralH * 0.5, Z_MURAL - 0.07
+    );
+    addMesh(portal, new THREE.BoxGeometry(muralW, 0.07, 0.025), darkPlinthMat, (muralLeftX + muralRightX) * 0.5, 0.035, Z_MURAL + 0.012);
   }
 
   // ==========================================================================
   // 6. GROUNDED ARCHITECTURAL AO CONTACT SHADOWS (y = +0.027, renderOrder = 4)
-  //    All pier & curb edge AO strips merged into 1 single draw call (+ 1 cone
-  //    radial shadow = only 2 noMerge meshes total!) cleanly above Reflector.
+  //    All linear edge AO strips merged into 1 draw call (+ 1 cone radial shadow
+  //    = strictly 2 noMerge meshes total!) cleanly above GF planar Reflector.
   // ==========================================================================
   {
     const linearAoMat = new THREE.MeshBasicMaterial({
       map: linearAoTex,
       transparent: true,
       depthWrite: false,
-      opacity: 0.94
+      opacity: 0.96
     });
     const radialAoMat = new THREE.MeshBasicMaterial({
       map: radialAoTex,
       transparent: true,
       depthWrite: false,
-      opacity: 0.95
+      opacity: 0.96
     });
 
-    const railSpan = X_PIER_E - X_RAIL_W;
-    const railMidX = (X_PIER_E + X_RAIL_W) * 0.5;
-    const pierLen = X_PIER_E - X_PIER_W;
-    const pierMidX = (X_PIER_E + X_PIER_W) * 0.5;
+    const fgLen = Z_FG_START - Z_PIER_FRONT;
+    const fgMidZ = (Z_FG_START + Z_PIER_FRONT) * 0.5;
+    const pierDx = X_BR_L - X_FG_L;
+    const pierDz = Z_PIER_BACK - Z_PIER_FRONT;
+    const pierSlopeLen = Math.hypot(pierDx, pierDz);
+    const pierAngle = Math.atan2(pierDx, -pierDz);
+    const leftBridgeLen = Z_PIER_BACK - Z_SW_DOOR;
+    const leftBridgeMidZ = (Z_PIER_BACK + Z_SW_DOOR) * 0.5;
+    const rightBridgeLen = Z_PIER_BACK - Z_MURAL;
+    const rightBridgeMidZ = (Z_PIER_BACK + Z_MURAL) * 0.5;
+    const extSouthLen = Z_FG_START - Z_SW_DOOR;
+    const extSouthMidZ = (Z_FG_START + Z_SW_DOOR) * 0.5;
 
     const mergedAoGeo = mergeSimplePlaneGeos(THREE, [
-      // Inner passage curb AO strips along North (-Z dark -> +Z fade) & South (+Z dark -> -Z fade) railings
-      { w: 0.44, l: railSpan, x: railMidX, y: 0.027, z: Z_IN_W_N + 0.14, rz: -Math.PI / 2 },
-      { w: 0.44, l: railSpan, x: railMidX, y: 0.027, z: Z_IN_W_S - 0.14, rz: Math.PI / 2 },
-      // Outer North (+Z dark -> -Z fade) & South (-Z dark -> +Z fade) pier base AO strips
-      { w: 0.42, l: pierLen, x: pierMidX, y: 0.027, z: Z_OUT_N - 0.21, rz: Math.PI / 2 },
-      { w: 0.42, l: pierLen, x: pierMidX, y: 0.027, z: Z_OUT_S + 0.21, rz: -Math.PI / 2 }
+      // Foreground interior left & right plinth AO strips
+      { w: 0.50, l: fgLen, x: X_FG_L + 0.25, y: 0.027, z: fgMidZ, rz: 0 },
+      { w: 0.50, l: fgLen, x: X_FG_R - 0.25, y: 0.027, z: fgMidZ, rz: Math.PI },
+      // Angled steel-blue pier base AO strips
+      { w: 0.48, l: pierSlopeLen, x: (X_FG_L + X_BR_L) * 0.5 + 0.30, y: 0.027, z: (Z_PIER_FRONT + Z_PIER_BACK) * 0.5, rz: -pierAngle },
+      { w: 0.48, l: pierSlopeLen, x: (X_FG_R + X_BR_R) * 0.5 - 0.30, y: 0.027, z: (Z_PIER_FRONT + Z_PIER_BACK) * 0.5, rz: Math.PI + pierAngle },
+      // Straight bridge curb & right daylight window sill AO strips
+      { w: 0.48, l: leftBridgeLen, x: X_BR_L + 0.30, y: 0.027, z: leftBridgeMidZ, rz: 0 },
+      { w: 0.48, l: rightBridgeLen, x: X_BR_R - 0.30, y: 0.027, z: rightBridgeMidZ, rz: Math.PI },
+      // Far welcome mural base AO strip
+      { w: 0.46, l: X_BR_R - X_BR_L, x: CX, y: 0.027, z: Z_MURAL + 0.23, rz: -Math.PI / 2 },
+      // Exterior South gallery wall base AO strip (grounds wall along FlowRider North walkway!)
+      { w: 0.44, l: extSouthLen, x: X_FG_L - 0.44, y: 0.027, z: extSouthMidZ, rz: Math.PI }
     ]);
     const aoBatchMesh = new THREE.Mesh(mergedAoGeo, linearAoMat);
     aoBatchMesh.renderOrder = 4;
     aoBatchMesh.userData.noMerge = true;
     portal.add(aoBatchMesh);
 
-    const coneAo = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.70), radialAoMat);
-    coneAo.rotation.set(-Math.PI / 2, 0, -0.22);
-    coneAo.position.set(wetConeX, 0.027, wetConeZ);
+    const coneAo = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.72), radialAoMat);
+    coneAo.rotation.set(-Math.PI / 2, 0, 0.18);
+    coneAo.position.set(-1.54, 0.027, Z_BRIDGE_END + 0.16);
     coneAo.renderOrder = 4;
     coneAo.userData.noMerge = true;
     portal.add(coneAo);
   }
 
   // ==========================================================================
-  // 7. SUBTLE CALIBRATED PORTAL ACCENT LIGHTS (2 pooled PointLights)
+  // 7. PHYSICALLY CALIBRATED INTERIOR ARCHITECTURAL POINT LIGHTS
+  //    Balanced intensities & soffit clearance prevent specular ceiling glare.
   // ==========================================================================
   {
-    const eastKey = new THREE.PointLight('#eef4ff', 2.0, 12.0, 1.85);
-    eastKey.position.set(X_PIER_E + 1.4, 3.0, PZ);
-    portal.add(eastKey);
+    const fgCoolKey = new THREE.PointLight('#e6eef8', 2.0, 13.0, 1.85);
+    fgCoolKey.position.set(CX, 3.05, -1.6);
+    portal.add(fgCoolKey);
 
-    const westWarm = new THREE.PointLight('#ffe9cc', 1.8, 12.0, 1.85);
-    westWarm.position.set(X_PIER_W - 0.8, 2.9, PZ);
-    portal.add(westWarm);
+    const winDaylightFill = new THREE.PointLight('#e6f2fc', 2.6, 14.0, 1.85);
+    winDaylightFill.position.set(X_BR_R - 0.85, 2.25, -8.35);
+    portal.add(winDaylightFill);
+
+    const lobbyWarmKey = new THREE.PointLight('#ffe8c8', 1.8, 13.0, 1.85);
+    lobbyWarmKey.position.set(CX, 2.55, Z_BRIDGE_END + 0.55);
+    portal.add(lobbyWarmKey);
   }
 
   return { group };

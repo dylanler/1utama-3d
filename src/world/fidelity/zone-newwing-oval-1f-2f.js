@@ -28,6 +28,64 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, key = nu
   return createFidelityCanvasTexture(THREE, key || `ov12f_${w}x${h}_${++_ovTexIdx}`, w, h, drawFn, { repeatX, repeatY });
 }
 
+function pruneArchBoxes(THREE, root, boxes) {
+  if (!root || typeof root.traverse !== 'function') return;
+  root.updateMatrixWorld(true);
+  const v0 = new THREE.Vector3();
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const meshBox = new THREE.Box3();
+  const inBox = (v, b) =>
+    v.x >= b.minX && v.x <= b.maxX &&
+    v.y >= b.minY && v.y <= b.maxY &&
+    v.z >= b.minZ && v.z <= b.maxZ;
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh || obj.isReflector || !obj.geometry) return;
+    const g = obj.geometry;
+    const pos = g.attributes && g.attributes.position;
+    if (!pos) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    meshBox.copy(g.boundingBox).applyMatrix4(obj.matrixWorld);
+    const active = boxes.filter(
+      (b) =>
+        meshBox.max.x >= b.minX && meshBox.min.x <= b.maxX &&
+        meshBox.max.y >= b.minY && meshBox.min.y <= b.maxY &&
+        meshBox.max.z >= b.minZ && meshBox.min.z <= b.maxZ
+    );
+    if (active.length === 0) return;
+    const idx = g.index;
+    const triTotal = Math.floor((idx ? idx.count : pos.count) / 3);
+    let modified = false;
+    for (let t = 0; t < triTotal; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      v0.fromBufferAttribute(pos, i0).applyMatrix4(obj.matrixWorld);
+      v1.fromBufferAttribute(pos, i1).applyMatrix4(obj.matrixWorld);
+      v2.fromBufferAttribute(pos, i2).applyMatrix4(obj.matrixWorld);
+      for (let bi = 0; bi < active.length; bi++) {
+        const b = active[bi];
+        if (inBox(v0, b) && inBox(v1, b) && inBox(v2, b)) {
+          if (idx) {
+            idx.setX(t * 3 + 1, i0);
+            idx.setX(t * 3 + 2, i0);
+          } else {
+            const x0 = pos.getX(i0), y0 = pos.getY(i0), z0 = pos.getZ(i0);
+            pos.setXYZ(i1, x0, y0, z0);
+            pos.setXYZ(i2, x0, y0, z0);
+          }
+          modified = true;
+          break;
+        }
+      }
+    }
+    if (modified) {
+      if (idx) idx.needsUpdate = true;
+      else pos.needsUpdate = true;
+    }
+  });
+}
+
 function createWayfindingTexture(THREE, bgHex, pillHex, levelCode, leftTxt, midTxt, rightTxt) {
   return makeCanvasTex(THREE, 512, 128, (ctx, w, h) => {
     ctx.fillStyle = bgHex;
@@ -497,6 +555,96 @@ export function build(ctx) {
     p2Scr.position.set(171.40, Y2F + 2.05, -6.5);
     p2Scr.rotation.y = -Math.PI * 0.5;
     addStatic(p2Scr);
+
+    // ROUND-31 POV-31 FIX (#489): Suppress stray duplicate 1F & 2F SK-II cosmetics backwall murals inside East Parkson
+    // (SK-II belongs strictly inside GF Parkson G320!) and replace with floor-accurate 1F Apparel & 2F Home/Kids galleries!
+    if (ctx.architecture && ctx.architecture.root) {
+      pruneArchBoxes(THREE, ctx.architecture.root, [
+        { minX: 176.28, maxX: 176.50, minY: Y1F - 0.1, maxY: Y2F + 4.8, minZ: -22.9, maxZ: 22.9 }
+      ]);
+    }
+    function makeParksonDeptBackwallMat(key, deptTitle, subTitle, palette) {
+      const tex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, palette.top);
+        bg.addColorStop(0.65, palette.mid);
+        bg.addColorStop(1, palette.bot);
+        c.fillStyle = bg;
+        c.fillRect(0, 0, w, h);
+        // 4 Illuminated luxury department bays (ZERO SK-II red banners!)
+        for (let b = 0; b < 4; b++) {
+          const bx = 18 + b * 122;
+          c.fillStyle = palette.bay;
+          c.fillRect(bx, 56, 108, 178);
+          c.strokeStyle = palette.trim;
+          c.lineWidth = 3;
+          c.strokeRect(bx, 56, 108, 178);
+          // Warm backlit shelving / garment rail glow
+          const gl = c.createLinearGradient(bx, 60, bx, 145);
+          gl.addColorStop(0, 'rgba(255, 244, 214, 0.52)');
+          gl.addColorStop(1, 'rgba(255, 244, 214, 0)');
+          c.fillStyle = gl;
+          c.fillRect(bx + 4, 60, 100, 82);
+          for (let sh = 0; sh < 3; sh++) {
+            const sy = 104 + sh * 42;
+            c.fillStyle = palette.shelf;
+            c.fillRect(bx + 10, sy, 88, 5);
+            for (let it = 0; it < 4; it++) {
+              c.fillStyle = palette.items[(b + sh + it) % palette.items.length];
+              c.fillRect(bx + 14 + it * 21, sy - 22, 15, 21);
+            }
+          }
+        }
+        // Refined architectural header band
+        c.fillStyle = palette.hdrBg;
+        c.fillRect(0, 0, w, 44);
+        c.fillStyle = palette.hdrFg;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '700 18px Georgia, serif';
+        c.fillText(deptTitle, w * 0.5, 16);
+        c.font = '600 11px "Inter", Arial, sans-serif';
+        c.fillStyle = palette.trim;
+        c.fillText(subTitle, w * 0.5, 34);
+      }, { repeatX: 3, repeatY: 1, key });
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: '#fff6e4',
+        emissiveMap: tex,
+        emissiveIntensity: 0.22,
+        roughness: 0.44
+      });
+    }
+    const p1ApparelMat = makeParksonDeptBackwallMat(
+      'parkson_1f_apparel_backwall_r31',
+      'PARKSON Elite  •  APPAREL & MENSWEAR',
+      'TAILORING  •  CONTEMPORARY FASHION  •  LEVEL 1',
+      {
+        top: '#dfd8cc', mid: '#cfc6b8', bot: '#9e9588',
+        bay: '#ece6db', trim: '#b89b5e', shelf: '#6e5842',
+        hdrBg: '#23252a', hdrFg: '#f8fafc',
+        items: ['#2d3a4b', '#8b6f56', '#d6cfc4', '#4b5563', '#7c2d3a']
+      }
+    );
+    const p2HomeMat = makeParksonDeptBackwallMat(
+      'parkson_2f_home_backwall_r31',
+      'PARKSON Elite  •  HOME & KIDS LIVING',
+      'BEDDING  •  KITCHENWARE  •  TOYS & LIFESTYLE  •  LEVEL 2',
+      {
+        top: '#e7e2d8', mid: '#dad2c4', bot: '#afa596',
+        bay: '#f3eee4', trim: '#c59d4a', shelf: '#8c6945',
+        hdrBg: '#1e2430', hdrFg: '#f8fafc',
+        items: ['#3b82f6', '#e2d7c5', '#d97706', '#64748b', '#10b981']
+      }
+    );
+    const p1Back = new THREE.Mesh(new THREE.PlaneGeometry(44.6, 4.35), p1ApparelMat);
+    p1Back.rotation.y = -Math.PI / 2;
+    p1Back.position.set(176.28, Y1F + 2.18, 0);
+    const p2Back = new THREE.Mesh(new THREE.PlaneGeometry(44.6, 4.35), p2HomeMat);
+    p2Back.rotation.y = -Math.PI / 2;
+    p2Back.position.set(176.28, Y2F + 2.18, 0);
+    addStatic(p1Back);
+    addStatic(p2Back);
   }
 
   // 2C. 1F BATH & BODY WORKS (F342: x=166.76, z=23.2, y=12.0) — Blue-white gingham pilasters & tiered candle tables

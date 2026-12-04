@@ -116,35 +116,37 @@ function pruneArchitectureBoxes(THREE, root, boxes) {
 // ----------------------------------------------------------------------------
 function createBrushedChromeTex(THREE) {
   return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+    // Rich warm champagne-bronze/silver mirror reflections matching 1 Utama Old Wing corridor!
     const grad = g.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0.00, '#38332e');
-    grad.addColorStop(0.09, '#7a756f');
-    grad.addColorStop(0.17, '#ffffff');
-    grad.addColorStop(0.22, '#e6edf4');
-    grad.addColorStop(0.29, '#524a42');
-    grad.addColorStop(0.38, '#28231f');
-    grad.addColorStop(0.47, '#645c53');
-    grad.addColorStop(0.54, '#f8fafc');
-    grad.addColorStop(0.60, '#cbd2da');
-    grad.addColorStop(0.70, '#322a23');
-    grad.addColorStop(0.80, '#6e645a');
-    grad.addColorStop(0.89, '#f2f5f8');
-    grad.addColorStop(0.96, '#847e77');
-    grad.addColorStop(1.00, '#38332e');
+    grad.addColorStop(0.00, '#4a3d31');
+    grad.addColorStop(0.09, '#94826f');
+    grad.addColorStop(0.17, '#fffdf8');
+    grad.addColorStop(0.23, '#ece5da');
+    grad.addColorStop(0.30, '#6e5c4a');
+    grad.addColorStop(0.39, '#3e3228');
+    grad.addColorStop(0.48, '#8a7662');
+    grad.addColorStop(0.55, '#fffcf5');
+    grad.addColorStop(0.62, '#d8cfc2');
+    grad.addColorStop(0.72, '#4f4032');
+    grad.addColorStop(0.82, '#9a8670');
+    grad.addColorStop(0.90, '#faf5ec');
+    grad.addColorStop(0.96, '#a49380');
+    grad.addColorStop(1.00, '#4a3d31');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
 
+    // Subtle icy-blue recessed halo bounce near top + warm golden floor bounce near bottom
     const vGrad = g.createLinearGradient(0, 0, 0, h);
-    vGrad.addColorStop(0.00, 'rgba(225, 240, 255, 0.42)');
-    vGrad.addColorStop(0.16, 'rgba(255, 255, 255, 0.12)');
-    vGrad.addColorStop(0.48, 'rgba(18, 14, 10, 0.12)');
-    vGrad.addColorStop(0.86, 'rgba(236, 226, 208, 0.20)');
-    vGrad.addColorStop(1.00, 'rgba(165, 156, 142, 0.14)');
+    vGrad.addColorStop(0.00, 'rgba(218, 240, 255, 0.52)');
+    vGrad.addColorStop(0.14, 'rgba(255, 250, 240, 0.22)');
+    vGrad.addColorStop(0.45, 'rgba(42, 32, 22, 0.08)');
+    vGrad.addColorStop(0.84, 'rgba(246, 226, 192, 0.30)');
+    vGrad.addColorStop(1.00, 'rgba(196, 178, 152, 0.22)');
     g.fillStyle = vGrad;
     g.fillRect(0, 0, w, h);
 
     for (let y = 0; y < h; y += 3) {
-      g.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.028)' : 'rgba(16,18,22,0.024)';
+      g.fillStyle = y % 6 === 0 ? 'rgba(255,252,244,0.032)' : 'rgba(28,22,16,0.022)';
       g.fillRect(0, y, w, 1);
     }
   });
@@ -486,6 +488,96 @@ function createWarmArtWallTex(THREE) {
   });
 }
 
+function createMaroonWayfindingTex(THREE, line1, line2, badgeOnRight = true) {
+  return makeCanvasTex(THREE, 768, 160, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.0, '#781d2b');
+    bg.addColorStop(0.5, '#681724');
+    bg.addColorStop(1.0, '#50101a');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#3a2228';
+    g.fillRect(0, 0, w, 10);
+    g.fillRect(0, h - 10, w, 10);
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.fillRect(0, 10, w, 2);
+
+    const badgeX = badgeOnRight ? w - 122 : 14;
+    const iconBase = badgeOnRight ? 30 : 144;
+    const textX = badgeOnRight ? 250 : 360;
+
+    // 3 Crisp white mall pictogram icons (WC, Escalator, Lift)
+    for (const ix of [iconBase, iconBase + 72, iconBase + 144]) {
+      g.strokeStyle = 'rgba(255,255,255,0.88)';
+      g.lineWidth = 3;
+      g.strokeRect(ix, 38, 52, 52);
+    }
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(iconBase + 16, 53, 5.5, 0, Math.PI * 2); g.fill();
+    g.fillRect(iconBase + 12, 60, 8, 20);
+    g.beginPath(); g.arc(iconBase + 35, 53, 5.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(iconBase + 35, 59); g.lineTo(iconBase + 28, 80); g.lineTo(iconBase + 42, 80); g.closePath(); g.fill();
+
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 4;
+    g.beginPath(); g.moveTo(iconBase + 82, 77); g.lineTo(iconBase + 92, 77); g.lineTo(iconBase + 106, 53); g.lineTo(iconBase + 116, 53); g.stroke();
+
+    g.fillStyle = '#ffffff';
+    g.fillRect(iconBase + 158, 49, 24, 32);
+    g.fillStyle = '#681724';
+    g.fillRect(iconBase + 162, 53, 7, 24);
+    g.fillRect(iconBase + 171, 53, 7, 24);
+
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    g.fillStyle = '#ffffff';
+    g.font = '800 26px "Inter", Arial, sans-serif';
+    g.fillText(line1, textX, 56, 385);
+    g.fillStyle = '#fde68a';
+    g.font = '700 22px "Inter", Arial, sans-serif';
+    g.fillText(line2, textX, 106, 385);
+
+    g.fillStyle = '#430d15';
+    g.fillRect(badgeX, 12, 108, h - 24);
+    g.fillStyle = '#f4f0e8';
+    g.fillRect(badgeX + 9, 22, 90, 28);
+    g.fillStyle = '#681724';
+    g.textAlign = 'center';
+    g.font = '800 19px "Inter", Arial, sans-serif';
+    g.fillText('LEVEL', badgeX + 54, 37);
+    g.fillStyle = '#ffffff';
+    g.font = '900 72px "Inter", Arial, sans-serif';
+    g.fillText('1', badgeX + 54, 102);
+  });
+}
+
+function createDirectoryTotemTex(THREE) {
+  return makeCanvasTex(THREE, 256, 512, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.0, '#eab308');
+    bg.addColorStop(0.55, '#ea580c');
+    bg.addColorStop(1.0, '#b91c1c');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f8f5ef';
+    g.beginPath(); g.arc(w * 0.5, h * 0.34, 82, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#dc2626';
+    g.beginPath(); g.arc(w * 0.5, h * 0.34, 62, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fef08a';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 32px "Inter", Arial, sans-serif';
+    g.fillText('1 UTAMA', w * 0.5, h * 0.31);
+    g.font = '800 22px "Inter", Arial, sans-serif';
+    g.fillText('OLD WING', w * 0.5, h * 0.39);
+    g.fillStyle = '#ffffff';
+    g.font = '800 26px "Inter", Arial, sans-serif';
+    g.fillText('LEVEL 1', w * 0.5, h * 0.68);
+    g.font = '700 20px "Inter", Arial, sans-serif';
+    g.fillText('DIRECTORY', w * 0.5, h * 0.76);
+  });
+}
+
 function createAoShadowTex(THREE) {
   return makeCanvasTex(THREE, 128, 128, (g, w, h) => {
     const rad = g.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, w * 0.5);
@@ -687,15 +779,18 @@ export function build(ctx) {
   const sprigTex = createBotanicalSprigTex(THREE);
   const mirrorGlassTex = createMirrorGlassTex(THREE);
   const warmArtWallTex = createWarmArtWallTex(THREE);
+  const maroonSignFrontTex = createMaroonWayfindingTex(THREE, '←  Escalator  •  Lift  •  AEON', '↑  Centre Court  •  Old Wing', true);
+  const maroonSignBackTex = createMaroonWayfindingTex(THREE, '→  Escalator  •  HOOGA  •  1UE', '↑  Nitori  •  Old Wing  •  MRT', false);
+  const dirTotemTex = createDirectoryTotemTex(THREE);
   const aoShadowTex = createAoShadowTex(THREE);
   const showroomFloorTex = createShowroomFloorTex(THREE);
 
   const brushedChromeMat = new THREE.MeshStandardMaterial({
     map: chromeTex,
-    color: '#eff3f8',
-    roughness: 0.13,
-    metalness: 0.92,
-    envMapIntensity: 1.55
+    color: '#f5efe6',
+    roughness: 0.11,
+    metalness: 0.90,
+    envMapIntensity: 1.75
   });
   const satinChromeMat = new THREE.MeshStandardMaterial({
     color: '#cfd6df',
@@ -799,9 +894,36 @@ export function build(ctx) {
     metalness: 0.04
   });
   const darkThresholdMat = new THREE.MeshStandardMaterial({
-    color: '#34271e',
-    roughness: 0.34,
-    metalness: 0.08
+    map: walnutFasciaTex,
+    color: '#7a593f',
+    roughness: 0.28,
+    metalness: 0.10
+  });
+  const maroonHousingMat = new THREE.MeshStandardMaterial({
+    color: '#4f121d',
+    roughness: 0.36,
+    metalness: 0.32
+  });
+  const maroonSignFrontMat = new THREE.MeshStandardMaterial({
+    map: maroonSignFrontTex,
+    emissive: '#ffd6d6',
+    emissiveMap: maroonSignFrontTex,
+    emissiveIntensity: 0.34,
+    roughness: 0.30
+  });
+  const maroonSignBackMat = new THREE.MeshStandardMaterial({
+    map: maroonSignBackTex,
+    emissive: '#ffd6d6',
+    emissiveMap: maroonSignBackTex,
+    emissiveIntensity: 0.34,
+    roughness: 0.30
+  });
+  const dirTotemMat = new THREE.MeshStandardMaterial({
+    map: dirTotemTex,
+    emissive: '#ffe6b0',
+    emissiveMap: dirTotemTex,
+    emissiveIntensity: 0.28,
+    roughness: 0.34
   });
   const showroomFloorMat = new THREE.MeshStandardMaterial({
     map: showroomFloorTex,
@@ -1035,12 +1157,12 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + fgCeilH - 0.009, grilleZ - grilleD * 0.5);
     addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + fgCeilH - 0.009, grilleZ + grilleD * 0.5);
 
-    // Subtle recessed cool-white linear architectural light trough in y = 17.08m soffit bay
-    const coveLen = 8.0;
-    const coveX = -104.0, coveZ = 19.25;
-    addMesh(new THREE.BoxGeometry(coveLen, 0.064, 0.28), drywallCeilMat, coveX, fy + fgCeilH - 0.032, coveZ - 0.18);
-    addMesh(new THREE.BoxGeometry(coveLen, 0.064, 0.28), drywallCeilMat, coveX, fy + fgCeilH - 0.032, coveZ + 0.18);
-    addMesh(new THREE.PlaneGeometry(coveLen, 0.20), coolCoveLedMat, coveX, fy + fgCeilH - 0.010, coveZ, Math.PI / 2, 0, 0);
+    // Smooth flush recessed cool-white linear architectural ceiling light slot (ZERO abruptly cut drop molding!)
+    const coveLen = 11.4;
+    const coveX = -104.3, coveZ = 19.25;
+    addMesh(new THREE.PlaneGeometry(coveLen, 0.18), coolCoveLedMat, coveX, fy + fgCeilH - 0.008, coveZ, Math.PI / 2, 0, 0);
+    addMesh(new THREE.BoxGeometry(coveLen, 0.012, 0.022), satinChromeMat, coveX, fy + fgCeilH - 0.006, coveZ - 0.10);
+    addMesh(new THREE.BoxGeometry(coveLen, 0.012, 0.022), satinChromeMat, coveX, fy + fgCeilH - 0.006, coveZ + 0.10);
 
     // Crisp recessed circular LED pot downlights in y = 17.08m smooth drywall ceiling
     const potBezelGeo = new THREE.TorusGeometry(0.112, 0.016, 6, 18);
@@ -1130,7 +1252,9 @@ export function build(ctx) {
   // --- 3C. Recessed Interior Envelope ---
   {
     addMesh(new THREE.BoxGeometry(innerW, 0.010, 3.05), showroomFloorMat, 0, 0.076, -1.52, 0, 0, 0, hoogaG);
-    addMesh(new THREE.BoxGeometry(storeW - 0.08, 0.012, 0.44), darkThresholdMat, 0, 0.078, 0.26, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(storeW - 0.04, 0.012, 0.62), darkThresholdMat, 0, 0.078, 0.28, 0, 0, 0, hoogaG);
+    // Rich dark-walnut timber floor threshold runner right along HOOGA's open concourse entrance (strictly y+0.028 above Reflector!)
+    addMesh(new THREE.BoxGeometry(storeW, 0.008, 0.88), darkThresholdMat, 0, 0.028, 0.74, 0, 0, 0, hoogaG);
     addMesh(new THREE.PlaneGeometry(innerW, 3.0), darkSideWallMat, 0, eaveY - 0.11, -1.50, Math.PI / 2, 0, 0, hoogaG);
     addMesh(new THREE.PlaneGeometry(innerW, eaveY - 0.12), grazedRearWallMat, 0, (eaveY - 0.12) * 0.5 + 0.06, -2.76, 0, 0, 0, hoogaG);
     addMesh(new THREE.PlaneGeometry(2.55, 3.45), warmArtWallMat, -innerW * 0.5 + 0.02, 1.82, -1.48, 0, Math.PI / 2, 0, hoogaG);
@@ -1308,6 +1432,44 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(0.028, mH, 0.034), champagneBrassMat, mW * 0.5, 0, 0, 0, 0, 0, mirG);
     addMesh(new THREE.BoxGeometry(mW + 0.028, 0.028, 0.034), champagneBrassMat, 0, mH * 0.5, 0, 0, 0, 0, mirG);
     addMesh(new THREE.BoxGeometry(mW + 0.028, 0.028, 0.034), champagneBrassMat, 0, -mH * 0.5, 0, 0, 0, 0, mirG);
+  }
+
+  // ==========================================================================
+  // 4. OVERHEAD DOUBLE-SIDED OLD WING MAROON 'LEVEL 1' WAYFINDING SIGN
+  //    + FLUSH PERIMETER DIRECTORY TOTEM (100% 360° OPEN WALKABLE CORRIDOR!)
+  // ==========================================================================
+  {
+    // Double-sided maroon ceiling hanging sign (y = 15.44m -> 3.21m clear walkable headroom underneath!)
+    // POV-15 sx=13..27%, sy=26..33%; BUG-02 sx=-42% (off-screen); separate mirrored front & back arrows!
+    const signX = -108.0, signZ = 19.60, signY = fy + 3.44;
+    const signW = 2.60, signH = 0.46;
+    const signG = new THREE.Group();
+    signG.position.set(signX, signY, signZ);
+    signG.rotation.set(0, Math.PI - 0.14, 0);
+    group.add(signG);
+    addMesh(
+      new THREE.BoxGeometry(signW, signH, 0.10),
+      [maroonHousingMat, maroonHousingMat, maroonHousingMat, maroonHousingMat, maroonSignFrontMat, maroonSignBackMat],
+      0, 0, 0, 0, 0, 0, signG
+    );
+    const rodH = (fy + fgCeilH) - (signY + signH * 0.5);
+    for (const rx of [-signW * 0.38, signW * 0.38]) {
+      addMesh(new THREE.CylinderGeometry(0.014, 0.014, rodH, 6), matteBlackSteelMat, rx, signH * 0.5 + rodH * 0.5, 0, 0, 0, 0, signG);
+    }
+
+    // Compact 360°-finished '1 UTAMA OLD WING LEVEL 1' directory totem tucked flush against the real
+    // iORA / THE FACE SHOP perimeter marble demising pier (x=-102.20, z=21.30 -> ZERO walkway intrusion!)
+    const totG = new THREE.Group();
+    totG.position.set(-102.20, fy, 21.30);
+    totG.rotation.set(0, Math.PI, 0);
+    group.add(totG);
+    addMesh(
+      new THREE.BoxGeometry(0.54, 1.56, 0.14),
+      [matteBlackSteelMat, matteBlackSteelMat, matteBlackSteelMat, matteBlackSteelMat, dirTotemMat, matteBlackSteelMat],
+      0, 1.06, 0, 0, 0, 0, totG
+    );
+    addMesh(new THREE.BoxGeometry(0.60, 0.28, 0.22), matteBlackSteelMat, 0, 0.14, 0, 0, 0, 0, totG);
+    addMesh(new THREE.PlaneGeometry(0.84, 0.44), aoShadowMat, 0, 0.027, 0, -Math.PI / 2, 0, 0, totG);
   }
 
   // Subtle maroon floor promotional sticker accent near hero column (strictly flush above Reflector)
