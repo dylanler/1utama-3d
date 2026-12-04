@@ -3121,22 +3121,7 @@ export function buildIconicAttractions(scene, interactables) {
       }
     }
 
-    // Unified 3-Story Emerald-Jade Perforated Louver Fins aligned inside BOUNDS.chessCourtyardVoid!
-    const finOffsetX = -139.0 - chessG.position.x;
-    const finOffsetZ = 14.85 - chessG.position.z;
-    for (let f = -4; f <= 4; f++) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 16.4, 0.86), greenFinMat);
-      fin.position.set(finOffsetX + f * 0.82, 8.2, finOffsetZ);
-      fin.rotation.y = 0.36;
-      fin.castShadow = false;
-      chessG.add(fin);
-    }
-    for (const railY of [3.2, 7.6, 12.0, 16.1]) {
-      const tieRail = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.12, 0.14), finRailMat);
-      tieRail.position.set(finOffsetX, railY, finOffsetZ);
-      tieRail.castShadow = false;
-      chessG.add(tieRail);
-    }
+    // (Round-31 Phase 5 #551: removed legacy 3-story emerald-jade louver fins & tie rails at z=14.85 that sliced vertically across POV-05's far-left glass lightwell rail!)
     root.add(chessG);
   }
 
@@ -5700,9 +5685,8 @@ export function buildIconicAttractions(scene, interactables) {
     const r21CyanNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 2.0, 2.55), toneMapped: false });
     const r21PinkNeon = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.35, 1.45), toneMapped: false });
 
-    // 1. NEXT GEN [FAMILY EDUTAINMENT PARK] (2F North S603-S610, 2F South S606 Ninja Arena & 1F North F602-F603)
+    // 1. NEXT GEN [FAMILY EDUTAINMENT PARK] (2F South S606 Ninja Arena & 1F North F602-F603 — 2F North z=-21.65 removed per #550 so POV-09 Saranghae Bridge / One World Hotel vista stays 100% open!)
     const nextGenShowcases = [
-      { x: -152.68, y: 18.08, z: -21.65, rotY: 0, span: 13.6 },
       { x: -171.60, y: 18.08, z: 21.65, rotY: Math.PI, span: 18.0 },
       { x: -157.28, y: 12.08, z: -21.65, rotY: 0, span: 13.2 }
     ];
@@ -5775,45 +5759,7 @@ export function buildIconicAttractions(scene, interactables) {
       root.add(ng);
     }
 
-    // 2. S601 WINDLAB INDOOR SKYDIVING INTERIOR FLIGHT BRIEFING & GEAR PREP BAY (2F 1UE North wall x=-171.8, z=-21.6)
-    {
-      const wl = new THREE.Group();
-      wl.position.set(-171.8, 18.08, -21.65);
-      const suitOrangeMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.36 });
-      const suitBlueMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.36 });
-
-      // Illuminated Flight Gear Locker Wall with 8 Hanging Flight Suits & Full-Face Helmets
-      const lockerBack = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.2, 0.24), r21DarkMat);
-      lockerBack.position.set(-4.2, 1.62, -0.75);
-      const lockerFrame = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.08, 0.45), r21CyanNeon);
-      lockerFrame.position.set(-4.2, 3.18, -0.68);
-      wl.add(lockerBack, lockerFrame);
-      for (let s = 0; s < 8; s++) {
-        const sx = -7.7 + s * 1.0;
-        const suit = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.92, 4, 8), s % 2 === 0 ? suitOrangeMat : suitBlueMat);
-        suit.position.set(sx, 1.48, -0.45);
-        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), s % 2 === 0 ? r21WhiteMat : suitOrangeMat);
-        helm.position.set(sx, 2.48, -0.42);
-        const visor = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), r21DarkMat);
-        visor.position.set(sx, 2.48, -0.35);
-        wl.add(suit, helm, visor);
-      }
-
-      // Pre-Flight Briefing Glass Pod & Dual Telemetry Screens + Check-In Desk
-      const briefDesk = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.02, 0.95), r21DarkMat);
-      briefDesk.position.set(4.2, 0.51, 0.15);
-      const briefTrim = new THREE.Mesh(new THREE.BoxGeometry(4.48, 0.07, 1.02), r21GoldNeon);
-      briefTrim.position.set(4.2, 1.02, 0.15);
-      const teleBoard = new THREE.Mesh(
-        new THREE.PlaneGeometry(4.2, 1.15),
-        new THREE.MeshBasicMaterial({
-          map: createSignBoardTexture('WINDLAB FLIGHT DECK • S601', 'PRE-FLIGHT BRIEFING • GEAR CHECK • TUNNEL 250 KM/H', '#0b1324', '#38bdf8', '#f97316', 768, 192)
-        })
-      );
-      teleBoard.position.set(4.2, 2.42, -0.62);
-      wl.add(briefDesk, briefTrim, teleBoard);
-      root.add(wl);
-    }
+    // (Round-31 Phase 5 #550: removed legacy 2F North S601 WINDLAB flight-gear locker wall at z=-21.65 that blocked One World Hotel outside POV-09's North curtain wall — WINDLAB cylinder + schedule stand now live cleanly on 2F South plaza at (-166.5, 18.0, 10.8)!)
 
     // 3. F625 MISSION Q ESCAPE ROOM CYBER-VAULT PORTAL & PUZZLE PEDESTALS (1F 1UE East-South wall x=-130.8, z=15.0)
     {
@@ -7815,11 +7761,11 @@ export function buildIconicAttractions(scene, interactables) {
       m.castShadow = true;
       mx5Group.add(m);
     };
-    // 'M'
+    // 'M' (upright outer legs + V-shaped center valley dipping downward from top corners!)
     addBar(-2.22, letH * 0.5, strokeT, letH);
     addBar(-1.38, letH * 0.5, strokeT, letH);
-    addBar(-2.00, letH * 0.58, strokeT, 0.62, -0.46);
-    addBar(-1.60, letH * 0.58, strokeT, 0.62, 0.46);
+    addBar(-2.00, letH * 0.68, strokeT, 0.66, 0.54);
+    addBar(-1.60, letH * 0.68, strokeT, 0.66, -0.54);
     // 'X'
     addBar(-0.46, letH * 0.5, strokeT, 1.14, 0.52);
     addBar(-0.46, letH * 0.5, strokeT, 1.14, -0.52);
@@ -8337,7 +8283,7 @@ export function buildIconicAttractions(scene, interactables) {
   {
     const lgShopperSpots = [
       [-8.8, 0.16, 5.8, 0.7], [-8.6, 0.16, 1.0, 1.3], [-8.8, 0.16, -4.8, 0.5], [-2.8, 0.16, -5.8, 0.2],
-      [0.6, 0.16, -6.0, -0.3], [0.4, 0.16, 6.6, -2.6], [7.8, 0.16, 5.8, -2.1], [8.4, 0.16, 0.8, -1.5],
+      [0.6, 0.16, -6.0, -0.3], [4.4, 0.16, 6.5, -2.4], [7.8, 0.16, 5.8, -2.1], [8.4, 0.16, 0.8, -1.5],
       [-11.4, 0.0, 2.4, 1.1], [-11.2, 0.0, -4.6, 0.4], [11.0, 0.0, 3.8, -1.8], [11.4, 0.0, -3.4, -0.8],
       [-4.8, 0.0, 9.0, 3.0], [3.6, 0.0, 8.8, -2.8]
     ];

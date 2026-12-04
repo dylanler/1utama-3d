@@ -262,9 +262,9 @@ function createFeatheredWarmMarbleSheenTexture(THREE) {
   return makeCanvasTex(THREE, 512, 512, (g, W, H) => {
     g.clearRect(0, 0, W, H);
     const base = g.createLinearGradient(0, 0, W, H);
-    base.addColorStop(0.0, '#e5d3b4');
-    base.addColorStop(0.5, '#dfcca8');
-    base.addColorStop(1.0, '#e6d5b8');
+    base.addColorStop(0.0, '#dcc6a2');
+    base.addColorStop(0.5, '#d5bd96');
+    base.addColorStop(1.0, '#dec8a5');
     g.fillStyle = base;
     g.fillRect(0, 0, W, H);
 
@@ -1363,21 +1363,19 @@ function createLoveAndCoBladeTexture(THREE) {
 
 function createUrbanRevivoFasciaTexture(THREE) {
   return makeCanvasTex(THREE, 1024, 256, (g, W, H) => {
-    g.fillStyle = '#090a0e';
+    // Bold high-contrast glowing white URBAN REVIVO centered dead-on the South corridor axis (z ~ 16.3)
+    // Pure #040507 obsidian fascia + crisp luminous white strokes ensure razor-sharp live upside-down floor reflection!
+    g.fillStyle = '#040507';
     g.fillRect(0, 0, W, H);
-    const sh = g.createLinearGradient(0, 0, 0, H);
-    sh.addColorStop(0, 'rgba(255,255,255,0.05)');
-    sh.addColorStop(0.5, 'rgba(255,255,255,0)');
-    sh.addColorStop(1, 'rgba(0,0,0,0.28)');
-    g.fillStyle = sh;
-    g.fillRect(0, 0, W, H);
-
-    // Centered on the South Sephora corridor sightline (u = 0.42..0.52 along z in [9.60..22.02], z ~ 16.4 -> u ~ 0.45)
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '800 72px "Montserrat", "Inter", Arial, sans-serif';
-    g.fillText('URBAN REVIVO', W * 0.46, H * 0.68);
+    g.shadowColor = 'rgba(255, 255, 255, 0.55)';
+    g.shadowBlur = 10;
+    g.font = '900 84px "Montserrat", "Inter", Arial, sans-serif';
+    g.fillText('URBAN REVIVO', W * 0.46, H * 0.62);
+    g.shadowBlur = 0;
+    g.fillText('URBAN REVIVO', W * 0.46, H * 0.62);
   });
 }
 
@@ -1613,15 +1611,15 @@ export function build(ctx) {
   //    Strictly below real-time planar Reflector at y = 6.022 so live upside-down URBAN REVIVO reflections shine!
   // ==========================================================================
   {
-    // Subtle feathered warm champagne marble sheen (blends seamlessly into Old Wing marble & Centre Court!)
+    // Subtle feathered warm champagne marble sheen (enhances live Reflector contrast & golden-beige tone!)
     const warmSheenTex = createFeatheredWarmMarbleSheenTexture(THREE);
     const warmSheenMat = new THREE.MeshStandardMaterial({
       map: warmSheenTex,
-      roughness: 0.07,
-      metalness: 0.06,
-      envMapIntensity: 1.15,
+      roughness: 0.04,
+      metalness: 0.14,
+      envMapIntensity: 1.45,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.34,
       depthWrite: false
     });
     const floorSheen = new THREE.Mesh(new THREE.PlaneGeometry(39.0, 7.8), warmSheenMat);
@@ -1846,8 +1844,8 @@ export function build(ctx) {
       addBox(0.08, 1.98, shelfDepth + 0.02, sephoraBlackMat, vx, fy + 1.70, zBack - shelfDepth * 0.5);
     }
 
-    const prodBottleGeo = new THREE.CylinderGeometry(0.034, 0.038, 0.15, 8);
-    const prodJarGeo = new THREE.CylinderGeometry(0.046, 0.044, 0.078, 8);
+    const prodBottleGeo = new THREE.CylinderGeometry(0.034, 0.038, 0.15, 6);
+    const prodJarGeo = new THREE.CylinderGeometry(0.046, 0.044, 0.078, 6);
     const prodBoxGeo = new THREE.BoxGeometry(0.078, 0.14, 0.058);
     const prodPalette = [
       new THREE.MeshStandardMaterial({ color: '#34d399', roughness: 0.22, metalness: 0.08 }),
@@ -1918,27 +1916,34 @@ export function build(ctx) {
     const chainCurves = [
       [
         new THREE.Vector3(-91.50, realCeilY - 0.10, islZSouth + 0.025),
-        new THREE.Vector3(-91.38, fy + 3.05, islZSouth + 0.042),
-        new THREE.Vector3(-91.02, fy + 1.82, islZSouth + 0.046),
-        new THREE.Vector3(-90.52, fy + 1.92, islZSouth + 0.042),
-        new THREE.Vector3(-90.22, fy + 3.25, islZSouth + 0.032),
+        new THREE.Vector3(-91.45, fy + 3.85, islZSouth + 0.036),
+        new THREE.Vector3(-91.34, fy + 2.85, islZSouth + 0.042),
+        new THREE.Vector3(-91.16, fy + 2.08, islZSouth + 0.045),
+        new THREE.Vector3(-90.82, fy + 1.72, islZSouth + 0.046),
+        new THREE.Vector3(-90.48, fy + 2.06, islZSouth + 0.044),
+        new THREE.Vector3(-90.28, fy + 2.95, islZSouth + 0.036),
+        new THREE.Vector3(-90.18, fy + 4.05, islZSouth + 0.030),
         new THREE.Vector3(-90.12, realCeilY - 0.10, islZSouth + 0.025)
       ],
       [
         new THREE.Vector3(-91.26, realCeilY - 0.10, islZSouth + 0.025),
-        new THREE.Vector3(-91.12, fy + 3.55, islZSouth + 0.038),
-        new THREE.Vector3(-90.76, fy + 2.75, islZSouth + 0.042),
-        new THREE.Vector3(-90.38, fy + 3.58, islZSouth + 0.038),
+        new THREE.Vector3(-91.20, fy + 4.18, islZSouth + 0.034),
+        new THREE.Vector3(-91.08, fy + 3.35, islZSouth + 0.039),
+        new THREE.Vector3(-90.92, fy + 2.82, islZSouth + 0.042),
+        new THREE.Vector3(-90.76, fy + 2.68, islZSouth + 0.043),
+        new THREE.Vector3(-90.58, fy + 2.86, islZSouth + 0.041),
+        new THREE.Vector3(-90.40, fy + 3.45, islZSouth + 0.037),
+        new THREE.Vector3(-90.30, fy + 4.25, islZSouth + 0.031),
         new THREE.Vector3(-90.26, realCeilY - 0.10, islZSouth + 0.025)
       ]
     ];
-    const beadGeo = new THREE.SphereGeometry(0.028, 8, 6);
+    const beadGeo = new THREE.SphereGeometry(0.026, 8, 6);
     for (const pts of chainCurves) {
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.016, 6, false), goldChainMat);
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 52, 0.016, 8, false), goldChainMat);
       group.add(tube);
-      for (let b = 1; b <= 5; b++) {
-        const bp = curve.getPoint(b / 6);
+      for (let b = 1; b <= 7; b++) {
+        const bp = curve.getPoint(b / 8);
         const bead = new THREE.Mesh(beadGeo, goldChainMat);
         bead.position.set(bp.x, bp.y, bp.z);
         group.add(bead);
@@ -2015,7 +2020,7 @@ export function build(ctx) {
       metalness: 0.05,
       side: THREE.DoubleSide
     });
-    const leafGeo = new THREE.PlaneGeometry(0.25, 0.35, 4, 6);
+    const leafGeo = new THREE.PlaneGeometry(0.25, 0.35, 3, 5);
     const lPos = leafGeo.attributes.position;
     for (let vi = 0; vi < lPos.count; vi++) {
       const lx = lPos.getX(vi);
@@ -2163,29 +2168,33 @@ export function build(ctx) {
     const urFasciaH = fasciaTopY - urEaveY; // 2.06m
 
     // 3A. Monolithic Pitch-Black Overhead Fascia w/ Luminous White "URBAN REVIVO" Letters (live marble reflection!)
+    //     CRITICAL: userData.noMerge = true keeps fascia (cx=-125.43 < -122, cy=10.24 >= 9.0) out of FidelityCell_F2_ue
+    //     so it NEVER culls when viewing from Ground Floor Old Wing (dx=34.8m > 14m)!
     const urFasciaTex = createUrbanRevivoFasciaTexture(THREE);
     const urFasciaMat = new THREE.MeshStandardMaterial({
       map: urFasciaTex,
       emissive: '#ffffff',
       emissiveMap: urFasciaTex,
-      emissiveIntensity: 1.55,
-      roughness: 0.22,
+      emissiveIntensity: 1.95,
+      roughness: 0.20,
       metalness: 0.14
     });
     const urFascia = new THREE.Mesh(
-      new THREE.BoxGeometry(1.06, urFasciaH, urW),
+      new THREE.BoxGeometry(1.12, urFasciaH, urW),
       [urFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat]
     );
-    // Overhead fascia (y >= 9.20m) extends cleanly to -124.94 to swallow G146 overhead canopy (-124.96) & bulbs (-125.08)
-    urFascia.position.set(-125.47, urEaveY + urFasciaH * 0.5, urCz);
+    // Overhead fascia (y >= 9.20m) extends cleanly to x = -124.87 (proud of G146 canopy -124.96 & fascia -125.22!)
+    urFascia.position.set(-125.43, urEaveY + urFasciaH * 0.5, urCz);
+    urFascia.userData.noMerge = true;
     group.add(urFascia);
 
     // Flanking matte-black obsidian piers swallowing G146 wooden side louvers cleanly
     addBox(0.76, urEaveY - fy, 1.38, sephoraBlackMat, urFrontX - 0.38, (fy + urEaveY) * 0.5, urZMax - 0.69);
     addBox(0.76, urEaveY - fy, 1.38, sephoraBlackMat, urFrontX - 0.38, (fy + urEaveY) * 0.5, urZMin + 0.69);
 
-    // Recessed showcase ceiling & floor plinth
-    addBox(0.56, 0.08, urW - 2.6, sephoraCeilWhiteMat, urFrontX - 0.24, urEaveY - 0.04, urCz);
+    // Recessed showcase ceiling & floor plinth (ceiling noMerge so y=9.16 stays visible on GF!)
+    const urCeilMesh = addBox(0.62, 0.08, urW - 2.6, sephoraCeilWhiteMat, urFrontX - 0.22, urEaveY - 0.04, urCz);
+    urCeilMesh.userData.noMerge = true;
     addBox(0.46, 0.16, urW - 2.6, champagneMarbleMat, urFrontX - 0.22, fy + 0.08, urCz);
     addBox(0.48, 0.03, urW - 2.8, trofferGlowMat, urFrontX - 0.22, fy + 0.02, urCz);
 
@@ -2275,7 +2284,8 @@ export function build(ctx) {
     urNorthBack.rotation.set(0, Math.PI * 0.5, 0);
     urNorthBack.position.set(urBackX, (fy + urEaveY) * 0.5, 12.43);
     group.add(urNorthBack);
-    addBox(0.16, 0.05, 8.6, trofferGlowMat, urFrontX - 0.14, urEaveY - 0.06, 16.4);
+    const urCorniceLed = addBox(0.16, 0.05, 8.6, trofferGlowMat, urFrontX - 0.14, urEaveY - 0.06, 16.4);
+    urCorniceLed.userData.noMerge = true;
   }
 
   // ==========================================================================
@@ -2302,7 +2312,8 @@ export function build(ctx) {
     const revH = realCeilY - cofferY; // 0.04m
     const revCy = cofferY + revH * 0.5;
     addBox(cofW, revH, 0.04, whitePlasterMat, cofCx, revCy, cofZMin);
-    addBox(0.04, revH, cofD, whitePlasterMat, cofXMin, revCy, cofCz);
+    const revWest = addBox(0.04, revH, cofD, whitePlasterMat, cofXMin, revCy, cofCz);
+    revWest.userData.noMerge = true;
     addBox(0.04, revH, cofD, whitePlasterMat, cofXMax, revCy, cofCz);
 
     // 4B. Continuous Recessed White Aluminum Egg-Crate Ventilation Grille along Sephora (z in [20.10, 21.58])

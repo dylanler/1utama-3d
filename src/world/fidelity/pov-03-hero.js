@@ -1484,15 +1484,15 @@ export function build(ctx) {
 
   const graniteFloorMat = new THREE.MeshStandardMaterial({
     map: graniteTex,
-    roughness: 0.16,
-    metalness: 0.14,
-    envMapIntensity: 1.18
+    roughness: 0.14,
+    metalness: 0.16,
+    envMapIntensity: 1.32
   });
   const creamFloorMat = new THREE.MeshStandardMaterial({
     map: creamTileTex,
-    roughness: 0.42,
+    roughness: 0.44,
     metalness: 0.03,
-    envMapIntensity: 0.55
+    envMapIntensity: 0.52
   });
   const tactileMat = new THREE.MeshStandardMaterial({
     map: tactileTex,
@@ -1680,8 +1680,9 @@ export function build(ctx) {
   // ==========================================================================
   // 1. GLOSSY CHARCOAL-GRANITE FOREGROUND -> EXPANSION STRIPS -> WARM BEIGE
   //    BRIDGE TILES + CONTINUOUS TEXTURED GOLDEN-YELLOW TACTILE GUIDE STRIP
-  //    Seated at y=+0.012 strictly below GF planar Reflector (y=+0.022) for
-  //    live real-time anisotropic reflections! Extends smoothly East into GF 1UE.
+  //    Seated at y=+0.0175: strictly +4.5mm ABOVE pov-04-hero.js's GF diamond
+  //    floor (+0.0130, zero bleed/Z-fighting) AND -4.5mm strictly BELOW the
+  //    GF planar Reflector (+0.0220) for live real-time mirror reflections!
   // ==========================================================================
   {
     const floorW = 5.72; // localX = -2.61..+3.11 -> worldZ = -13.64..-19.36 (strictly inside North wall & clear of bench!)
@@ -1694,7 +1695,7 @@ export function build(ctx) {
       portal,
       new THREE.PlaneGeometry(floorW, fgLen),
       graniteFloorMat,
-      floorCX, 0.012, (eastFloorEdge + Z_EXP1) * 0.5,
+      floorCX, 0.0175, (eastFloorEdge + Z_EXP1) * 0.5,
       -Math.PI / 2
     );
 
@@ -1705,28 +1706,34 @@ export function build(ctx) {
       portal,
       new THREE.PlaneGeometry(floorW, brLen),
       creamFloorMat,
-      floorCX, 0.012, (Z_EXP1 + brEnd) * 0.5,
+      floorCX, 0.0175, (Z_EXP1 + brEnd) * 0.5,
       -Math.PI / 2
     );
 
-    // Brushed stainless-steel threshold trim at open East entry + twin expansion joint strips
+    // Brushed stainless-steel threshold trims at open East & SW entries + twin expansion joint strips (cleanly above 0.022 Reflector!)
     const expPlateGeo = new THREE.BoxGeometry(5.52, 0.008, 0.072);
     const expGasketGeo = new THREE.BoxGeometry(5.52, 0.007, 0.015);
-    addMesh(portal, expPlateGeo, satinSilverTrimMat, CX, 0.0245, eastFloorEdge);
+    addMesh(portal, expPlateGeo, satinSilverTrimMat, floorCX, 0.0255, eastFloorEdge);
+    addMesh(
+      portal,
+      new THREE.BoxGeometry(0.068, 0.008, Z_SW_DOOR - Z_MURAL),
+      satinSilverTrimMat,
+      X_FG_L - 0.17, 0.0255, (Z_SW_DOOR + Z_MURAL) * 0.5
+    );
     for (const ez of [Z_EXP1, Z_BRIDGE_END]) {
-      addMesh(portal, expPlateGeo, satinSilverTrimMat, CX, 0.025, ez);
-      addMesh(portal, expGasketGeo, darkRevealMat, CX, 0.0245, ez - 0.044);
-      addMesh(portal, expGasketGeo, darkRevealMat, CX, 0.0245, ez + 0.044);
+      addMesh(portal, expPlateGeo, satinSilverTrimMat, CX, 0.0260, ez);
+      addMesh(portal, expGasketGeo, darkRevealMat, CX, 0.0255, ez - 0.044);
+      addMesh(portal, expGasketGeo, darkRevealMat, CX, 0.0255, ez + 0.044);
     }
 
-    // Continuous textured golden-yellow 4-rib tactile guide strip leading smoothly from GF 1UE straight to West vestibule!
+    // Continuous textured golden-yellow 4-rib tactile guide strip (y = 0.025..0.035 cleanly proud above Reflector & expansion strips!)
     const tacStart = eastFloorEdge - 0.08;
     const tacEnd = Z_MURAL + 0.16;
     addMesh(
       portal,
-      new THREE.BoxGeometry(0.35, 0.009, tacStart - tacEnd),
+      new THREE.BoxGeometry(0.35, 0.010, tacStart - tacEnd),
       tactileMat,
-      -0.52, 0.0265, (tacStart + tacEnd) * 0.5
+      -0.52, 0.030, (tacStart + tacEnd) * 0.5
     );
   }
 
@@ -2215,18 +2222,18 @@ export function build(ctx) {
 
     const mergedAoGeo = mergeSimplePlaneGeos(THREE, [
       // Foreground interior left & right plinth AO strips
-      { w: 0.50, l: fgLen, x: X_FG_L + 0.25, y: 0.027, z: fgMidZ, rz: 0 },
-      { w: 0.50, l: fgLen, x: X_FG_R - 0.25, y: 0.027, z: fgMidZ, rz: Math.PI },
+      { w: 0.50, l: fgLen, x: X_FG_L + 0.25, y: 0.0275, z: fgMidZ, rz: 0 },
+      { w: 0.50, l: fgLen, x: X_FG_R - 0.25, y: 0.0275, z: fgMidZ, rz: Math.PI },
       // Angled steel-blue pier base AO strips
-      { w: 0.48, l: pierSlopeLen, x: (X_FG_L + X_BR_L) * 0.5 + 0.30, y: 0.027, z: (Z_PIER_FRONT + Z_PIER_BACK) * 0.5, rz: -pierAngle },
-      { w: 0.48, l: pierSlopeLen, x: (X_FG_R + X_BR_R) * 0.5 - 0.30, y: 0.027, z: (Z_PIER_FRONT + Z_PIER_BACK) * 0.5, rz: Math.PI + pierAngle },
+      { w: 0.48, l: pierSlopeLen, x: (X_FG_L + X_BR_L) * 0.5 + 0.30, y: 0.0275, z: (Z_PIER_FRONT + Z_PIER_BACK) * 0.5, rz: -pierAngle },
+      { w: 0.48, l: pierSlopeLen, x: (X_FG_R + X_BR_R) * 0.5 - 0.30, y: 0.0275, z: (Z_PIER_FRONT + Z_PIER_BACK) * 0.5, rz: Math.PI + pierAngle },
       // Straight bridge curb & right daylight window sill AO strips
-      { w: 0.48, l: leftBridgeLen, x: X_BR_L + 0.30, y: 0.027, z: leftBridgeMidZ, rz: 0 },
-      { w: 0.48, l: rightBridgeLen, x: X_BR_R - 0.30, y: 0.027, z: rightBridgeMidZ, rz: Math.PI },
+      { w: 0.48, l: leftBridgeLen, x: X_BR_L + 0.30, y: 0.0275, z: leftBridgeMidZ, rz: 0 },
+      { w: 0.48, l: rightBridgeLen, x: X_BR_R - 0.30, y: 0.0275, z: rightBridgeMidZ, rz: Math.PI },
       // Far welcome mural base AO strip
-      { w: 0.46, l: X_BR_R - X_BR_L, x: CX, y: 0.027, z: Z_MURAL + 0.23, rz: -Math.PI / 2 },
+      { w: 0.46, l: X_BR_R - X_BR_L, x: CX, y: 0.0275, z: Z_MURAL + 0.23, rz: -Math.PI / 2 },
       // Exterior South gallery wall base AO strip (grounds wall along FlowRider North walkway!)
-      { w: 0.44, l: extSouthLen, x: X_FG_L - 0.44, y: 0.027, z: extSouthMidZ, rz: Math.PI }
+      { w: 0.44, l: extSouthLen, x: X_FG_L - 0.44, y: 0.0275, z: extSouthMidZ, rz: Math.PI }
     ]);
     const aoBatchMesh = new THREE.Mesh(mergedAoGeo, linearAoMat);
     aoBatchMesh.renderOrder = 4;
@@ -2235,7 +2242,7 @@ export function build(ctx) {
 
     const coneAo = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.72), radialAoMat);
     coneAo.rotation.set(-Math.PI / 2, 0, 0.18);
-    coneAo.position.set(-1.54, 0.027, Z_BRIDGE_END + 0.16);
+    coneAo.position.set(-1.54, 0.0275, Z_BRIDGE_END + 0.16);
     coneAo.renderOrder = 4;
     coneAo.userData.noMerge = true;
     portal.add(coneAo);

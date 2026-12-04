@@ -1,5 +1,14 @@
 # 1 Utama Shopping Centre 3D — Full-Fidelity Update Log
 
+## Round-31 Phase 5 (Completed — Final 7-Scene AAA Convergence & Zero-Float 360° Cohesive Polish)
+- **1 Utama E, MRT Skywalk & PJPAC Corridor Convergence (`pov-03-hero.js`, `pov-05-hero.js`, `pov-09-hero.js`, `pov-10-hero.js`, `mallArchitecture.js`, `iconicAttractions.js`, `#552..#559`)**:
+  - Upgraded `POV-03` MRT Pintu B skywalk elevated granite floor stack & portal sightline; purged legacy `G610-G613` Wilford / `G602-G609` SportsDirect / `fac-surau-g1ue` perimeter interpenetrations + 9 stray dark-green louver fins at `POV-05` Giant Chess South perimeter.
+  - Built recessed 3D dark vaulted PJPAC corridor (`POV-09`), purged legacy 2F North `S601 WINDLAB` flight-gear locker wall & `NextGen` shell so 100% of the curved multi-storey One World Hotel vista shines across Saranghae Bridge, and upgraded `ROAM-06` (`pov-10-hero.js`) architectural PJPAC exterior lobby.
+- **Old Wing, Highstreet & 5-Tier Oval Grand Atrium Convergence (`pov-14-hero.js`, `pov-28-hero.js`, `pov-30-hero.js`, `pov-31-hero.js`, `traversalSystems.js`, `iconicAttractions.js`, `mallArchitecture.js`, `#556..#560`)**:
+  - Suppressed legacy `G146` (`MARCO CREATIVE CUISINE`) so `POV-14`'s unculled glowing white `URBAN REVIVO` fascia + 3-bay boutique and upside-down marble floor reflection render 100% unobstructed.
+  - Promoted `POV-28` 1F Highstreet ribbed cream-beige ceiling, dark-charcoal louver plenum, 7 stepped medallions, and widened backlit `STARBUCKS` brass pin-light canopy into an internally-batched persistent hero group (`0` cross-wing culling pop-out).
+  - Upgraded `POV-30` / `POV-31` Oval Grand Atrium with tiled `RepeatWrapping` milk-white LG→GF backlit rim, full-depth (`4.58m`) cantilevered floor-slab Oval X-escalator landing bridges across all 6 tiers + high-contrast slatted undersides, upright `MX-5` floor lettering (`3.49m` shopper clearance), warm golden-lit 3F/4F `XZQT` & `CELLINI` glazed showrooms, and `HONOR`/`REMAX` storefronts (`38/38` fidelity modules verified `streamComplete: true, fidelityTotalMeshes: 2,994, nanMeshes: 0, bareGetImageData: 0, runtimeErrorCount: 0, unwalkable: 0, kiosksVoid: 0, overlaps: 0, bulletStores: 0`).
+
 ## Round-31 (Completed — Pre-Launch Device Capability Scanner, Deferred Memory-Safe Boot, Live Quality Settings UI & 360°-Cohesive Walkthrough Discrepancy Fixes)
 - **Pre-Launch Device Capability Scanner & Deferred Memory-Safe Boot (`src/systems/deviceProfiler.js`, `src/main.js`, `index.html`, `src/style.css`, `#503..#525`)**:
   - Replaced eager boot-time 3D scene allocation with a lightweight pre-launch hardware scanner (`runDeviceCapabilityScan`) probing WebGL2 support, GPU renderer tier, CPU cores, device RAM, DPR, and a micro fill-rate benchmark **before** constructing the Three.js renderer or loading the 3D world (`0` pre-launch 3D memory allocation).

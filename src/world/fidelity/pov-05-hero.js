@@ -841,20 +841,21 @@ export function build(ctx) {
 
   // ==========================================================================
   // 3. REAL SOUTH GF PERIMETER LEFT: MATTE-BLACK '太二 / SICHUAN CUISINE / TAI ER'
-  //    Flush at z = 19.48..20.55 (> walkZ = 19.40!), x = -148.6..-137.8
-  //    Solid 6-sided architectural housing -> ZERO exposed backfaces, ZERO wall cells!
+  //    Flush at z = 19.44..20.55 (> walkZ = 19.40!), x = -148.6..-131.6
+  //    Solid 6-sided architectural housing -> ZERO exposed backfaces, ZERO wall cells,
+  //    cleanly fronting legacy SPORTS DIRECT fascia across sx = 0..45%!
   // ==========================================================================
   {
     const xL = -148.6; // West edge meeting left white architectural pier
-    const xR = -137.8; // East edge
-    const zFront = 19.48;
-    const fullH = 5.44; // y = 6.00 .. 11.44 (flush floor-to-soffit!)
+    const xR = -131.6; // East edge covering full left FOV cleanly
+    const zFront = 19.44;
+    const fullH = 5.46; // y = 6.00 .. 11.46 (flush floor-to-soffit!)
 
     // Main matte-black Tai Er facade wall (x = -148.6 .. -142.2)
     const signBayW = 6.4; // -148.6 .. -142.2 (center -145.4)
     const signBayCx = (xL + -142.2) * 0.5;
     // Upper matte-black fascia housing holding the glowing 3D stacked sign
-    placeMesh(root, new THREE.BoxGeometry(signBayW, 2.74, 0.96), matteBlackCladMat, signBayCx, yGF + 4.07, zFront + 0.48);
+    placeMesh(root, new THREE.BoxGeometry(signBayW, 2.74, 0.96), matteBlackCladMat, signBayCx, yGF + 4.09, zFront + 0.48);
 
     // Protruding 3D Glowing Stacked Channel-Letter Sign Box ('太二 / SICHUAN CUISINE / TAI ER') facing North (-Z)
     // BoxGeometry material slots: [0:+X, 1:-X, 2:+Y, 3:-Y, 4:+Z, 5:-Z]
@@ -862,7 +863,7 @@ export function build(ctx) {
       matteBlackCladMat, matteBlackCladMat, matteBlackCladMat,
       matteBlackCladMat, matteBlackCladMat, taiErSignMat
     ];
-    placeMesh(root, new THREE.BoxGeometry(4.45, 2.24, 0.14), signBoxMats, -145.1, yGF + 4.02, zFront - 0.04);
+    placeMesh(root, new THREE.BoxGeometry(4.45, 2.24, 0.14), signBoxMats, -145.1, yGF + 4.02, zFront - 0.02);
 
     // Lower glazed Tai Er restaurant bay beneath the sign (x = -148.6 .. -142.2, y = 6.00 .. 8.70)
     placeMesh(root, new THREE.BoxGeometry(signBayW, 2.70, 0.18), matteBlackCladMat, signBayCx, yGF + 1.35, zFront + 1.15);
@@ -872,7 +873,7 @@ export function build(ctx) {
       taiErInteriorMat,
       signBayCx,
       yGF + 1.35,
-      zFront + 1.04,
+      zFront + 0.24,
       0,
       Math.PI,
       0
@@ -891,33 +892,28 @@ export function build(ctx) {
       placeMesh(root, new THREE.BoxGeometry(0.05, 0.46, 0.34), silverFlangeMat, cx - 0.64, yGF + 0.64, zFront - 0.18);
     }
 
-    // Warm Wood-Slatted Pendant-Lit Dining Recess (x = -142.2 .. -137.8, matching warm amber top-left dining glow!)
-    const dinW = xR - -142.2; // 4.4m
+    // Warm Wood-Slatted Pendant-Lit Dining Recess (x = -142.2 .. -131.6, flush at z=19.44 covering SPORTS DIRECT!)
+    const dinW = xR - -142.2; // 10.6m
     const dinCx = (-142.2 + xR) * 0.5;
-    placeMesh(root, new THREE.BoxGeometry(dinW, fullH, 0.20), matteBlackCladMat, dinCx, yGF + fullH * 0.5, zFront + 1.25);
-    placeMesh(
-      root,
-      new THREE.PlaneGeometry(dinW - 0.24, fullH - 0.24),
-      taiErInteriorMat,
-      dinCx,
-      yGF + fullH * 0.5,
-      zFront + 1.12,
-      0,
-      Math.PI,
-      0
-    );
-    // Warm timber slatted ceiling soffit & 3 glowing amber pendant lamps inside recess
-    for (let sx = -141.9; sx <= -138.1; sx += 0.32) {
-      placeMesh(root, new THREE.BoxGeometry(0.08, 0.22, 1.02), warmTimberMat, sx, yGF + fullH - 0.28, zFront + 0.58);
+    // Solid boxed Tai Er warm amber dining wall seated cleanly proud of legacy z=19.64 storefront!
+    const dinBoxMats = [
+      matteBlackCladMat, matteBlackCladMat, matteBlackCladMat,
+      matteBlackCladMat, matteBlackCladMat, taiErInteriorMat
+    ];
+    placeMesh(root, new THREE.BoxGeometry(dinW, fullH - 0.32, 0.18), dinBoxMats, dinCx, yGF + (fullH - 0.32) * 0.5, zFront + 0.12);
+    // Upper matte-black cornice beam + warm honey-timber slatted valance + glowing amber pendant lamps!
+    placeMesh(root, new THREE.BoxGeometry(dinW + 0.28, 0.34, 0.32), matteBlackCladMat, dinCx, yGF + fullH - 0.17, zFront + 0.12);
+    for (let sx = -141.8; sx <= -132.0; sx += 0.42) {
+      placeMesh(root, new THREE.BoxGeometry(0.08, 0.24, 0.22), warmTimberMat, sx, yGF + fullH - 0.46, zFront + 0.04);
     }
-    for (const px of [-141.1, -140.0, -138.9]) {
-      placeMesh(root, new THREE.CylinderGeometry(0.015, 0.015, 0.62, 6), matteBlackCladMat, px, yGF + fullH - 0.64, zFront + 0.56);
-      placeMesh(root, new THREE.CylinderGeometry(0.14, 0.22, 0.26, 12), warmPendantGlowMat, px, yGF + fullH - 1.02, zFront + 0.56);
+    for (const px of [-140.8, -138.6, -136.4, -134.2]) {
+      placeMesh(root, new THREE.CylinderGeometry(0.015, 0.015, 0.55, 6), matteBlackCladMat, px, yGF + fullH - 0.72, zFront + 0.03);
+      placeMesh(root, new THREE.CylinderGeometry(0.14, 0.22, 0.24, 12), warmPendantGlowMat, px, yGF + fullH - 1.06, zFront + 0.03);
     }
-    // Solid East return bulkhead closing Tai Er cleanly
-    placeMesh(root, new THREE.BoxGeometry(0.28, fullH, 1.32), matteBlackCladMat, xR, yGF + fullH * 0.5, zFront + 0.62);
-    placeMesh(root, new THREE.BoxGeometry(dinW + 0.28, 0.30, 1.12), matteBlackCladMat, dinCx, yGF + fullH - 0.15, zFront + 0.52);
-    placeMesh(root, new THREE.PlaneGeometry(dinW - 0.28, fullH - 0.36), temperedGlassMat, dinCx, yGF + fullH * 0.5 - 0.12, zFront + 0.06, 0, Math.PI, 0, 2);
+    // Crisp dark architectural window mullions dividing the Tai Er amber dining bay cleanly
+    for (const mx of [-139.6, -136.9, -134.2, xR]) {
+      placeMesh(root, new THREE.BoxGeometry(0.14, fullH, 0.24), matteBlackCladMat, mx, yGF + fullH * 0.5, zFront + 0.08);
+    }
   }
 
   // ==========================================================================
@@ -928,12 +924,12 @@ export function build(ctx) {
   {
     const xL = -148.6;
     const xR = -154.4;
-    const zFront = 19.48;
+    const zFront = 19.44;
     const zBack = 23.75;
-    const recessD = zBack - zFront; // 4.27m
-    const fullH = 5.44;
-    const headerH = 0.84;
-    const clearH = fullH - headerH; // 4.60m
+    const recessD = zBack - zFront; // 4.31m
+    const fullH = 5.46;
+    const headerH = 0.92;
+    const clearH = fullH - headerH; // 4.54m
 
     // Left & Right Crisp White Architectural Concrete Piers
     const pierW = 0.68;

@@ -679,59 +679,61 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
 
   // ==========================================================================
   // 1B. THE OVAL ICONIC 5-TIER STACKED CRISSCROSSING X-ESCALATORS (POV-30 & POV-31!)
-  //     Persistent 360°-walkable crisscrossing X-flights cleanly inside open North Oval void
-  //     (x = 132.2..143.8, zFront = -10.35, zRear = -11.75; anchored solidly at both ends
-  //     into cantilevered white slab bridges tying into North curved balcony rim — ZERO
-  //     walkway blockage, ZERO onFloorChange pop-in, >10m clear of dome hoist!)
+  //     Persistent 360°-walkable crisscrossing X-flights hugging North Oval void rim
+  //     (x = 132.0..144.0, zFront = -11.05, zRear = -12.35), anchored solidly at BOTH
+  //     ends on EVERY floor (G..5F) via full-depth continuous cantilevered floor-slab
+  //     landing bridges extending back to z=-14.6 into the real Oval floor slabs (ZERO
+  //     floating white tabs, ZERO corridor blockage, thick dark brushed-stainless side
+  //     trusses + high-contrast #0a0d12 dark-gapped illuminated white slatted undersides!)
   // ==========================================================================
   {
     const ovalXEscGroup = new THREE.Group();
     ovalXEscGroup.name = 'EscZone_oval_xstack';
     root.add(ovalXEscGroup);
 
-    // 1) High-Contrast Dark-Gapped Illuminated Ribbed White Slatted Underside Texture (POV-30 & POV-31 signature!)
+    // 1) High-Contrast Dark-Gapped (#0a0d12 trough / #ffffff glowing louver) Ribbed Transverse Slatted Underside (POV-30 & POV-31!)
     const ovalCrispSlatTex = (() => {
       const c = document.createElement('canvas');
       c.width = 512;
       c.height = 128;
       const ctx = c.getContext('2d', { willReadFrequently: true });
-      ctx.fillStyle = '#202630';
+      ctx.fillStyle = '#0a0d12';
       ctx.fillRect(0, 0, 512, 128);
-      // Alternating crisp illuminated bright-white transverse louver slats & deep charcoal shadow gaps!
+      // Razor-crisp alternating pure-white glowing transverse diffuser ribs (10px) & deep jet-charcoal shadow troughs (6px)!
       for (let x = 0; x < 512; x += 16) {
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x + 2, 6, 11, 116);
-        ctx.fillStyle = '#d6dde6';
-        ctx.fillRect(x + 13, 6, 1, 116);
+        ctx.fillRect(x + 3, 10, 10, 108);
+        ctx.fillStyle = '#d4dce6';
+        ctx.fillRect(x + 12, 10, 1, 108);
       }
-      // Crisp aluminum side rails framing the illuminated slatted underside
-      ctx.fillStyle = '#8b95a5';
-      ctx.fillRect(0, 0, 512, 6);
-      ctx.fillRect(0, 122, 512, 6);
+      // Heavy dark-stainless longitudinal perimeter channels framing the glowing slatted underside
+      ctx.fillStyle = '#1b212a';
+      ctx.fillRect(0, 0, 512, 10);
+      ctx.fillRect(0, 118, 512, 10);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 1);
+      tex.repeat.set(6, 1);
       tex.anisotropy = 4;
       return tex;
     })();
     const ovalCrispSlatMat = new THREE.MeshStandardMaterial({
-      color: '#f8f6f0',
+      color: '#ffffff',
       map: ovalCrispSlatTex,
-      emissive: '#fff4de',
+      emissive: '#fff6e6',
       emissiveMap: ovalCrispSlatTex,
-      emissiveIntensity: 0.78,
-      roughness: 0.28,
-      metalness: 0.08
+      emissiveIntensity: 0.94,
+      roughness: 0.24,
+      metalness: 0.06
     });
 
     // 2) Branded Side-Wrap Textures: 1F->2F Green Directional Wrap & 2F->3F Black-and-Yellow "WINDLAB / FLY" Wrap!
-    const makeOvalWrapMat = (drawFn, emInt = 0.14) => {
+    const makeOvalWrapMat = (drawFn, emInt = 0.16) => {
       const c = document.createElement('canvas');
       c.width = 1024;
-      c.height = 192;
+      c.height = 224;
       const ctx = c.getContext('2d', { willReadFrequently: true });
-      drawFn(ctx, 1024, 192);
+      drawFn(ctx, 1024, 224);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
@@ -740,7 +742,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
         emissive: '#ffffff',
         emissiveMap: tex,
         emissiveIntensity: emInt,
-        roughness: 0.30,
+        roughness: 0.28,
         metalness: 0.14
       });
     };
@@ -752,54 +754,52 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#bbf7d0';
-      ctx.fillRect(0, 0, w, 8);
-      ctx.fillRect(0, h - 8, w, 8);
-      // Bold diagonal arrow accent motif
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(0, 0, w, 9);
+      ctx.fillRect(0, h - 9, w, 9);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
       for (let i = 0; i < 4; i++) {
         const ax = 780 + i * 44;
         ctx.beginPath();
-        ctx.moveTo(ax, 26); ctx.lineTo(ax + 26, 26); ctx.lineTo(ax + 52, h * 0.5); ctx.lineTo(ax + 26, h - 26); ctx.lineTo(ax, h - 26); ctx.lineTo(ax + 26, h * 0.5);
+        ctx.moveTo(ax, 28); ctx.lineTo(ax + 26, 28); ctx.lineTo(ax + 54, h * 0.5); ctx.lineTo(ax + 26, h - 28); ctx.lineTo(ax, h - 28); ctx.lineTo(ax + 28, h * 0.5);
         ctx.closePath();
         ctx.fill();
       }
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 54px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('2F  •  RAINFOREST  •  HIGHSTREET', 56, h * 0.44);
+      ctx.font = '900 58px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('2F  •  RAINFOREST  •  HIGHSTREET', 52, h * 0.43);
       ctx.fillStyle = '#dcfce7';
-      ctx.font = '700 28px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('1 UTAMA NEW WING  •  STARSHIP GALACTICA  •  FOOD DISTRICT', 58, h * 0.77);
+      ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('1 UTAMA NEW WING  •  STARSHIP GALACTICA  •  FOOD DISTRICT', 54, h * 0.77);
     }, 0.16);
 
     const windlabWrapMat = makeOvalWrapMat((ctx, w, h) => {
       ctx.fillStyle = '#11151d';
       ctx.fillRect(0, 0, w, h);
-      // Iconic bold canary-yellow diagonal racing bands flanking WINDLAB / FLY logo!
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.lineTo(235, 0); ctx.lineTo(180, h); ctx.lineTo(0, h);
+      ctx.moveTo(0, 0); ctx.lineTo(240, 0); ctx.lineTo(182, h); ctx.lineTo(0, h);
       ctx.closePath();
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(w - 190, 0); ctx.lineTo(w, 0); ctx.lineTo(w, h); ctx.lineTo(w - 245, h);
+      ctx.moveTo(w - 195, 0); ctx.lineTo(w, 0); ctx.lineTo(w, h); ctx.lineTo(w - 252, h);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#11151d';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'italic 900 78px "Segoe UI", Arial, sans-serif';
+      ctx.font = 'italic 900 84px "Segoe UI", Arial, sans-serif';
       ctx.fillText('FLY', 102, h * 0.52);
       ctx.fillStyle = '#facc15';
-      ctx.font = '900 72px "Segoe UI", Arial, sans-serif';
+      ctx.font = '900 78px "Segoe UI", Arial, sans-serif';
       ctx.fillText('WINDLAB', w * 0.50, h * 0.42);
       ctx.fillStyle = '#f8fafc';
-      ctx.font = '800 26px "Segoe UI", Arial, sans-serif';
+      ctx.font = '800 28px "Segoe UI", Arial, sans-serif';
       ctx.fillText('INDOOR SKYDIVING  •  2F 1 UTAMA E  •  EXPERIENCE FLIGHT', w * 0.50, h * 0.78);
       ctx.fillStyle = '#11151d';
-      ctx.font = 'italic 900 54px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('FLY!', w - 96, h * 0.52);
+      ctx.font = 'italic 900 58px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('FLY!', w - 98, h * 0.52);
     }, 0.15);
 
     const ovalCurvedWhiteMat = new THREE.MeshStandardMaterial({
@@ -808,12 +808,37 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       metalness: 0.08,
       envMapIntensity: 0.92
     });
-    const ovalUpperSteelMat = new THREE.MeshStandardMaterial({
-      color: '#cdd5df',
+    const ovalBalconyTaupeMat = new THREE.MeshStandardMaterial({
+      color: '#c9c1b4',
+      roughness: 0.36,
+      metalness: 0.08,
+      envMapIntensity: 0.72
+    });
+    const ovalMilkBacklitMat = new THREE.MeshStandardMaterial({
+      color: '#f4f2ec',
+      emissive: '#fff4df',
+      emissiveIntensity: 0.76,
+      roughness: 0.26,
+      metalness: 0.04
+    });
+    // Heavy substantial dark brushed-stainless side truss cladding (#2d333d, metalness: 0.84) for upper crisscrossed flights (POV-31!)
+    const ovalDarkStainlessMat = new THREE.MeshStandardMaterial({
+      color: '#2d333d',
       map: satinCladSoffitTex,
-      roughness: 0.24,
-      metalness: 0.82,
-      envMapIntensity: 1.42
+      roughness: 0.26,
+      metalness: 0.84,
+      envMapIntensity: 1.48
+    });
+    const ovalChromeRailMat = new THREE.MeshStandardMaterial({
+      color: '#d4dce6',
+      roughness: 0.20,
+      metalness: 0.90,
+      envMapIntensity: 1.55
+    });
+    const ovalBronzeMullionMat = new THREE.MeshStandardMaterial({
+      color: '#20242c',
+      roughness: 0.36,
+      metalness: 0.72
     });
     const ovalStepStaticMat = new THREE.MeshStandardMaterial({
       color: '#dde3eb',
@@ -821,11 +846,11 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       metalness: 0.65
     });
 
-    const xW = 132.2;
-    const xE = 143.8;
-    const zFront = -10.35;
-    const zRear = -11.75;
-    const escW = 1.32;
+    const xW = 132.0;
+    const xE = 144.0;
+    const zFront = -10.85;
+    const zRear = -12.05;
+    const escW = 1.24;
 
     const addCrisscrossFlight = (y0, y1, fromWestToEast, zPos, tierIdx, isFront) => {
       const xs = fromWestToEast ? xW : xE;
@@ -844,69 +869,80 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       inc.rotation.z = dx >= 0 ? absAng : -absAng;
       fg.add(inc);
 
-      const posInc = (mesh, H, zOff = 0) => {
-        mesh.position.set(dirSign * (H * sinA), H * cosA, zOff);
+      const posInc = (mesh, H, zOff = 0, xShift = 0) => {
+        mesh.position.set(dirSign * (H * sinA + xShift), H * cosA, zOff);
       };
 
-      // Sculpted truss side cladding: G->1F curved white architectural fairing; 1F->2F green directional wrap; 2F->3F WINDLAB black/yellow wrap; 3F->5F brushed steel!
+      // Heavy substantial truss cladding (h=0.88m on G->1F curved white; h=1.04m dark brushed-stainless #2d333d on upper flights!)
+      // Trimmed cleanly at lower nose so ZERO diagonal beam tips poke below landing bridge soffits!
       const isGto1F = tierIdx === 0;
-      const sideMat = isGto1F ? ovalCurvedWhiteMat : ovalUpperSteelMat;
-      const trussCore = new THREE.Mesh(new THREE.BoxGeometry(len, 0.54, escW * 0.90), sideMat);
-      posInc(trussCore, -0.44, 0);
+      const trussH = isGto1F ? 0.86 : 1.04;
+      const trussCenterH = isGto1F ? -0.46 : -0.54;
+      const botTrim = Math.min(1.55, (Math.abs(trussCenterH) + trussH * 0.45 * cosA - 0.56) / Math.max(0.32, sinA));
+      const trimmedLen = Math.max(4.0, len - Math.max(0, botTrim));
+      const xOff = Math.max(0, botTrim) * 0.5;
+      const sideMat = isGto1F ? ovalCurvedWhiteMat : ovalDarkStainlessMat;
+
+      const trussCore = new THREE.Mesh(new THREE.BoxGeometry(trimmedLen, trussH, escW * 0.90), sideMat);
+      posInc(trussCore, trussCenterH, 0, xOff);
       inc.add(trussCore);
 
-      // Sculpted curved architectural white belly fairing on G->1F matching real Oval entrance escalators!
-      if (isGto1F) {
+      // Gleaming brushed-chrome architectural top & bottom truss trim rails flanking heavy dark stainless sides!
+      if (!isGto1F) {
+        for (const zS of [-1, 1]) {
+          const topCh = new THREE.Mesh(new THREE.BoxGeometry(trimmedLen, 0.055, 0.045), ovalChromeRailMat);
+          posInc(topCh, trussCenterH + trussH * 0.5 - 0.02, zS * (escW * 0.46), xOff);
+          const botCh = new THREE.Mesh(new THREE.BoxGeometry(trimmedLen, 0.055, 0.045), ovalChromeRailMat);
+          posInc(botCh, trussCenterH - trussH * 0.5 + 0.02, zS * (escW * 0.46), xOff);
+          inc.add(topCh, botCh);
+        }
+      } else {
+        // Sculpted curved white architectural cheek fairing on G->1F cleanly trimmed inside GF landing piers!
         for (const zS of [-1, 1]) {
           const curvedCheek = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.32, 0.32, len, 8, 1, false, 0, Math.PI),
+            new THREE.CylinderGeometry(0.42, 0.42, trimmedLen, 8, 1, false, 0, Math.PI),
             ovalCurvedWhiteMat
           );
           curvedCheek.rotation.z = Math.PI / 2;
           curvedCheek.rotation.x = zS > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-          posInc(curvedCheek, -0.44, zS * (escW * 0.44));
+          posInc(curvedCheek, -0.46, zS * (escW * 0.44), xOff);
           inc.add(curvedCheek);
         }
       }
 
-      // Branded South-facing (+Z) architectural side wraps on Front 1F->2F (Green) & Front 2F->3F (Black-and-Yellow WINDLAB / FLY)!
+      // Bold full-height branded South-facing (+Z) wraps inlaid cleanly onto Front 1F->2F (Green) & Front 2F->3F (WINDLAB / FLY)!
       if (isFront && (tierIdx === 1 || tierIdx === 2)) {
         const wrapMesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(len - 0.55, 0.62),
+          new THREE.PlaneGeometry(trimmedLen - 0.45, 0.86),
           tierIdx === 1 ? greenDirWrapMat : windlabWrapMat
         );
-        posInc(wrapMesh, -0.42, escW * 0.475);
+        posInc(wrapMesh, trussCenterH, escW * 0.478, xOff);
         inc.add(wrapMesh);
-        // Slim dark frame top & bottom borders framing the branded wrap crisply
-        for (const hOff of [-0.11, -0.73]) {
-          const trimB = new THREE.Mesh(new THREE.BoxGeometry(len - 0.50, 0.032, 0.04), skirtDarkMat);
-          posInc(trimB, hOff, escW * 0.468);
-          inc.add(trimB);
-        }
       }
 
-      // High-Contrast Dark-Gapped Illuminated Ribbed White Slatted Underside Soffit on EVERY crisscrossed flight!
-      const crispSoffit = new THREE.Mesh(new THREE.BoxGeometry(len - 0.14, 0.06, escW * 0.86), ovalCrispSlatMat);
-      posInc(crispSoffit, -0.74, 0);
+      // High-Contrast Dark-Gapped (#0a0d12) Illuminated White Transverse Ribbed Slatted Underside Soffit!
+      const soffitH = trussCenterH - trussH * 0.5 - 0.032;
+      const crispSoffit = new THREE.Mesh(new THREE.BoxGeometry(trimmedLen - 0.08, 0.064, escW * 0.86), ovalCrispSlatMat);
+      posInc(crispSoffit, soffitH, 0, xOff);
       inc.add(crispSoffit);
       for (const zS of [-1, 1]) {
-        const soffitEdge = new THREE.Mesh(new THREE.BoxGeometry(len - 0.10, 0.055, 0.055), trussMat);
-        posInc(soffitEdge, -0.72, zS * (escW * 0.45));
-        inc.add(soffitEdge);
+        const soffitRail = new THREE.Mesh(new THREE.BoxGeometry(trimmedLen - 0.06, 0.075, 0.065), ovalDarkStainlessMat);
+        posInc(soffitRail, soffitH + 0.01, zS * (escW * 0.45), xOff);
+        inc.add(soffitRail);
       }
 
       // Frameless low-iron glass balustrades + sleek black moving handrails + slim stainless clamps!
       for (const zS of [-escW * 0.44, escW * 0.44]) {
         const glassP = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.82 * cosA, 0.022), ovalFramelessGlassMat);
         posInc(glassP, 0.43, zS);
-        const clampP = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.036, 0.048), trussMat);
+        const clampP = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.038, 0.052), ovalChromeRailMat);
         posInc(clampP, 0.01, zS);
-        const railP = new THREE.Mesh(new THREE.BoxGeometry(len + 0.08, 0.062, 0.082), handrailBlackMat);
+        const railP = new THREE.Mesh(new THREE.BoxGeometry(len + 0.08, 0.064, 0.086), handrailBlackMat);
         posInc(railP, 0.86, zS);
         inc.add(glassP, clampP, railP);
       }
 
-      // Crisp static stepped brushed-aluminum treads along flight (batched into 1 lean draw call!)
+      // Crisp static stepped brushed-aluminum treads along flight
       const treadSteps = 12;
       for (let st = 1; st < treadSteps; st++) {
         const t = st / treadSteps;
@@ -918,27 +954,76 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       ovalXEscGroup.add(fg);
     };
 
-    // 5 Stacked Crisscrossing X-Tiers: G->1F (y=6..12), 1F->2F (12..18), 2F->3F (18..24), 3F->4F (24..30), 4F->5F (30..36)!
+    // 5 Stacked Crisscrossing X-Tiers rising cleanly from GF (6.0) -> 1F (12) -> 2F (18) -> 3F (24) -> 4F (30) -> 5F Clerestory Ring (36.85)!
+    const tierHeights = [6.0, 12.0, 18.0, 24.0, 30.0, 36.85];
     for (let tier = 0; tier < 5; tier++) {
-      const y0 = 6.0 + tier * 6.0;
-      const y1 = y0 + 6.0;
-      // Front flight alternates direction vs rear flight creating unmistakable dramatic X-crisscross silhouettes!
+      const y0 = tierHeights[tier];
+      const y1 = tierHeights[tier + 1];
       const frontWestToEast = tier % 2 === 0;
       addCrisscrossFlight(y0, y1, frontWestToEast, zFront, tier, true);
       addCrisscrossFlight(y0, y1, !frontWestToEast, zRear, tier, false);
     }
 
-    // Anchored Sculpted White Cantilevered Architectural Slab Landing Bridges at BOTH ends (x=131.6 & x=144.4) on EVERY floor (y=6..36)
-    // Ties BOTH truss ends solidly back into the North elliptical Oval floor slab (z=-13.05..-9.65 -> ZERO floating ends, ZERO corridor blockage!)
-    for (const fy of [6.0, 12.0, 18.0, 24.0, 30.0, 36.0]) {
-      for (const xAnchor of [131.6, 144.4]) {
-        const bridgeSlab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.38, 3.45), ovalCurvedWhiteMat);
-        bridgeSlab.position.set(xAnchor, fy - 0.19, -11.38);
-        const bridgeNosing = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.055, 0.06), trussMat);
-        bridgeNosing.position.set(xAnchor, fy - 0.03, -9.66);
-        const bridgeSoffitStrip = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.04, 3.20), ovalCrispSlatMat);
-        bridgeSoffitStrip.position.set(xAnchor, fy - 0.39, -11.38);
-        ovalXEscGroup.add(bridgeSlab, bridgeNosing, bridgeSoffitStrip);
+    // Solid Full-Depth Continuous Architectural Cantilevered Floor-Slab Landing Bridges at BOTH ends (x=131.3 & x=144.7)
+    // Extending all the way from z=-10.30 back to z=-14.70 solidly INTO the real North Oval floor slabs (ZERO floating white tabs, ZERO air gaps, ZERO floor bumps!)
+    for (let li = 0; li < tierHeights.length; li++) {
+      const fy = tierHeights[li];
+      const isGF = li === 0;
+      const isTopRing = li === tierHeights.length - 1;
+      const slabDepth = isGF ? 1.60 : isTopRing ? 0.78 : 0.74;
+      const bridgeZMin = -14.70;
+      const bridgeZMax = -10.12;
+      const bridgeLenZ = bridgeZMax - bridgeZMin; // 4.58m deep structural cantilever solidly inside North Oval floor slab!
+      const bridgeCz = (bridgeZMin + bridgeZMax) * 0.5;
+
+      for (const xAnchor of [131.3, 144.7]) {
+        const bridgeW = 3.25;
+        // Core structural landing bridge deck flush at y = fy - 0.015 (extends downward only -> 0 walkable floor disruption!)
+        const bridgeCore = new THREE.Mesh(
+          new THREE.BoxGeometry(bridgeW, slabDepth, bridgeLenZ),
+          isGF ? ovalMilkBacklitMat : ovalCurvedWhiteMat
+        );
+        bridgeCore.position.set(xAnchor, fy - 0.015 - slabDepth * 0.5, bridgeCz);
+        ovalXEscGroup.add(bridgeCore);
+
+        // Matching architectural void-facing fascia edge, brushed-chrome nosing & dark-bronze shadow reveal
+        const fasciaBand = new THREE.Mesh(
+          new THREE.BoxGeometry(bridgeW + 0.06, isGF ? 1.54 : 0.62, 0.12),
+          isGF ? ovalMilkBacklitMat : ovalBalconyTaupeMat
+        );
+        fasciaBand.position.set(xAnchor, fy - 0.04 - (isGF ? 0.77 : 0.31), bridgeZMax + 0.02);
+        const topRailTrim = new THREE.Mesh(new THREE.BoxGeometry(bridgeW + 0.08, 0.065, 0.14), isGF ? ovalBronzeMullionMat : ovalChromeRailMat);
+        topRailTrim.position.set(xAnchor, fy - 0.03, bridgeZMax + 0.03);
+        const botRailTrim = new THREE.Mesh(new THREE.BoxGeometry(bridgeW + 0.08, 0.075, 0.14), ovalBronzeMullionMat);
+        botRailTrim.position.set(xAnchor, fy - 0.015 - slabDepth, bridgeZMax + 0.03);
+        const bridgeSoffit = new THREE.Mesh(new THREE.BoxGeometry(bridgeW - 0.14, 0.05, bridgeLenZ - 0.25), ovalCrispSlatMat);
+        bridgeSoffit.position.set(xAnchor, fy - 0.02 - slabDepth, bridgeCz);
+        ovalXEscGroup.add(fasciaBand, topRailTrim, botRailTrim, bridgeSoffit);
+
+        if (isGF) {
+          // Thin dark-bronze vertical mullions tying GF landing piers seamlessly into the curved backlit milk-white LG->GF Oval rim!
+          for (const mx of [-1.45, 0.0, 1.45]) {
+            const mul = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.62, 0.16), ovalBronzeMullionMat);
+            mul.position.set(xAnchor + mx, fy - 0.815, bridgeZMax + 0.04);
+            ovalXEscGroup.add(mul);
+          }
+        } else if (!isTopRing) {
+          // Frameless clear glass landing balustrade strictly along outer void edge (z = -10.32 -> 0 corridor obstruction!)
+          const landGlass = new THREE.Mesh(new THREE.BoxGeometry(bridgeW, 0.96, 0.024), ovalFramelessGlassMat);
+          landGlass.position.set(xAnchor, fy + 0.48, bridgeZMax - 0.02);
+          const landCap = new THREE.Mesh(new THREE.BoxGeometry(bridgeW + 0.04, 0.038, 0.055), ovalChromeRailMat);
+          landCap.position.set(xAnchor, fy + 0.97, bridgeZMax - 0.02);
+          ovalXEscGroup.add(landGlass, landCap);
+        }
+      }
+
+      // On the top 5F clerestory collar (y=36.85), tie BOTH top cantilevered landings seamlessly together along the North dome ring!
+      if (isTopRing) {
+        const topTieBeam = new THREE.Mesh(new THREE.BoxGeometry(16.65, 0.68, 3.60), ovalCurvedWhiteMat);
+        topTieBeam.position.set(138.0, fy - 0.36, -13.10);
+        const topTieTrim = new THREE.Mesh(new THREE.BoxGeometry(16.70, 0.09, 0.12), ovalBronzeMullionMat);
+        topTieTrim.position.set(138.0, fy - 0.68, -11.30);
+        ovalXEscGroup.add(topTieBeam, topTieTrim);
       }
     }
 

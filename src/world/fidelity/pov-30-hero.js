@@ -21,7 +21,7 @@
 //        Oval X-escalators & keeping Parkson Elite (x=173) 100% intact for POV-32!
 // ============================================================================
 
-function makeCanvasTexture(THREE, width, height, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
+function makeCanvasTexture(THREE, width, height, drawFn, { repeatX = 1, repeatY = 1, wrapRepeat = false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -29,7 +29,7 @@ function makeCanvasTexture(THREE, width, height, drawFn, { repeatX = 1, repeatY 
   drawFn(ctx, width, height);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  if (repeatX !== 1 || repeatY !== 1) {
+  if (wrapRepeat || repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
@@ -194,33 +194,34 @@ function createDarkTaupeDiamondCeilingTextures(THREE) {
 }
 
 function createBacklitMilkDiffuserTextures(THREE) {
-  // Frosted backlit ivory-cream glass panel w/ crisp vertical dark-bronze mullion seam & soft warm center vignette
+  // Continuous luminous frosted milk-white backlit translucent lightbox panels w/ crisp slim vertical dark mullions!
+  // wrapRepeat: true is CRITICAL because buildEllipticalBandGeo tiles U across 0..28 panels!
   const draw = (ctx, w, h, isEmissive) => {
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 18, w * 0.5, h * 0.5, w * 0.62);
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.68);
     if (isEmissive) {
-      bg.addColorStop(0.0, '#fff7e4');
-      bg.addColorStop(0.75, '#ebe0c6');
-      bg.addColorStop(1.0, '#b8ad94');
+      bg.addColorStop(0.0, '#fffbf0');
+      bg.addColorStop(0.76, '#f4ecdc');
+      bg.addColorStop(1.0, '#ddd4c0');
     } else {
-      bg.addColorStop(0.0, '#fffcf5');
-      bg.addColorStop(0.75, '#f2ead9');
-      bg.addColorStop(1.0, '#d8cfbe');
+      bg.addColorStop(0.0, '#ffffff');
+      bg.addColorStop(0.76, '#f6f1e6');
+      bg.addColorStop(1.0, '#e4ddd0');
     }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Crisp vertical dark-bronze panel mullion dividing every curved diffuser panel
-    ctx.fillStyle = isEmissive ? '#000000' : '#24262c';
-    ctx.fillRect(0, 0, 10, h);
-    ctx.fillRect(w - 10, 0, 10, h);
-    // Crisp top & bottom dark-bronze shadow reveal trims
-    ctx.fillRect(0, 0, w, 12);
-    ctx.fillRect(0, h - 12, w, 12);
+    // Crisp slim dark-bronze vertical panel mullions dividing every curved diffuser panel
+    ctx.fillStyle = isEmissive ? '#000000' : '#262a32';
+    ctx.fillRect(0, 0, 5, h);
+    ctx.fillRect(w - 5, 0, 5, h);
+    // Crisp slim top & bottom dark-bronze shadow reveal trims
+    ctx.fillRect(0, 0, w, 8);
+    ctx.fillRect(0, h - 8, w, 8);
   };
 
   return {
-    map: makeCanvasTexture(THREE, 256, 256, (c, w, h) => draw(c, w, h, false), { repeatX: 1, repeatY: 1 }),
-    emissiveMap: makeCanvasTexture(THREE, 256, 256, (c, w, h) => draw(c, w, h, true), { repeatX: 1, repeatY: 1 })
+    map: makeCanvasTexture(THREE, 256, 256, (c, w, h) => draw(c, w, h, false), { repeatX: 1, repeatY: 1, wrapRepeat: true }),
+    emissiveMap: makeCanvasTexture(THREE, 256, 256, (c, w, h) => draw(c, w, h, true), { repeatX: 1, repeatY: 1, wrapRepeat: true })
   };
 }
 
@@ -332,6 +333,51 @@ function createStorefrontBayTextures(THREE, spec) {
         for (let r = 0; r < 3; r++) {
           ctx.fillRect(w * 0.14, bodyY + 54 + r * 54, w * 0.72, 8);
         }
+      }
+    } else if (spec.interiorStyle === 'honor-azure') {
+      // Crisp glowing azure-blue HONOR flagship showroom interior (eliminates blank grey shutter!)
+      const az = ctx.createLinearGradient(0, bodyY, 0, h);
+      if (isEmissive) {
+        az.addColorStop(0.0, '#38bdf8');
+        az.addColorStop(0.45, '#0284c7');
+        az.addColorStop(1.0, '#0c2d48');
+      } else {
+        az.addColorStop(0.0, '#bae6fd');
+        az.addColorStop(0.45, '#38bdf8');
+        az.addColorStop(1.0, '#1e3a5f');
+      }
+      ctx.fillStyle = az;
+      ctx.fillRect(22, bodyY + 10, w - 44, bodyH - 12);
+      // Glowing flagship digital hero screen & backlit white smartphone demo tables
+      ctx.fillStyle = isEmissive ? '#e0f2fe' : '#ffffff';
+      ctx.fillRect(w * 0.18, bodyY + 34, w * 0.64, bodyH * 0.36);
+      ctx.fillStyle = isEmissive ? '#0ea5e9' : '#0369a1';
+      ctx.fillRect(w * 0.20, bodyY + 42, w * 0.60, bodyH * 0.30);
+      // Crisp illuminated white display tables + cyan under-edge strip
+      ctx.fillStyle = isEmissive ? '#93c5fd' : '#f1f5f9';
+      ctx.fillRect(w * 0.16, bodyY + bodyH * 0.68, w * 0.28, bodyH * 0.16);
+      ctx.fillRect(w * 0.56, bodyY + bodyH * 0.68, w * 0.28, bodyH * 0.16);
+      ctx.fillStyle = isEmissive ? '#7dd3fc' : '#38bdf8';
+      ctx.fillRect(28, bodyY + 14, w - 56, 8);
+    } else if (spec.interiorStyle === 'remax-tech') {
+      // Vivid illuminated REMAX mobile-tech gallery (cyan/white shelving + glowing product niches!)
+      const rg = ctx.createLinearGradient(0, bodyY, 0, h);
+      if (isEmissive) {
+        rg.addColorStop(0.0, '#2c5878');
+        rg.addColorStop(0.55, '#19354a');
+        rg.addColorStop(1.0, '#0d1b26');
+      } else {
+        rg.addColorStop(0.0, '#d8eef8');
+        rg.addColorStop(0.55, '#7fa4bc');
+        rg.addColorStop(1.0, '#253542');
+      }
+      ctx.fillStyle = rg;
+      ctx.fillRect(22, bodyY + 10, w - 44, bodyH - 12);
+      for (const sx of [w * 0.14, w * 0.42, w * 0.70]) {
+        ctx.fillStyle = isEmissive ? '#67e8f9' : '#e0f2fe';
+        ctx.fillRect(sx, bodyY + 32, w * 0.18, bodyH * 0.48);
+        ctx.fillStyle = isEmissive ? '#fbbf24' : '#f59e0b';
+        ctx.fillRect(sx + 10, bodyY + 52, w * 0.18 - 20, 14);
       }
     } else if (!isEmissive) {
       // Clean boutique vertical shelving & vitrine pillars
@@ -526,8 +572,8 @@ export function build(ctx) {
     map: milkPair.map,
     emissive: '#ffffff',
     emissiveMap: milkPair.emissiveMap,
-    emissiveIntensity: 0.80, // Warm frosted milk-white diffuser glow w/ crisp bronze mullions!
-    roughness: 0.30,
+    emissiveIntensity: 0.84, // Luminous warm frosted milk-white backlit Oval glow across all 28 curved panels!
+    roughness: 0.28,
     metalness: 0.04,
     side: THREE.DoubleSide
   });
@@ -714,28 +760,33 @@ export function build(ctx) {
       intTop: '#dfe5ee', intMid: '#98a4b4', intBot: '#46505e',
       intEmTop: '#4e5866', intEmMid: '#2a3038', emInt: 1.12
     });
-    addPerimeterBay(2, 133.2, 143.4, 'N', {
+    addPerimeterBay(2, 131.8, 144.6, 'N', {
       brand: 'breo', label: 'breo', tracked: false, fontSize: 88,
       intTop: '#e6e8ec', intMid: '#9aa4b2', intBot: '#424a54',
       intEmTop: '#56606e', intEmMid: '#30363e', emInt: 1.22
     });
-    addPerimeterBay(2, 149.4, 159.6, 'N', {
+    addPerimeterBay(2, 144.8, 159.6, 'N', {
       brand: 'SELECTIV', label: "SELECTIV'", tracked: true, fontSize: 70,
       intTop: '#f5efe4', intMid: '#d2c6b4', intBot: '#6a6054',
       intEmTop: '#6c6254', intEmMid: '#40382e', emInt: 1.24
     });
 
     // ---- 2F NORTH OVAL PERIMETER ARC (z = -22.52, floor 3) ----
-    // Left: HONOR | Center V-gap: REMAX | Right unobstructed: Hot-Pink POP MART!
-    addPerimeterBay(3, 120.0, 131.6, 'N', {
-      brand: 'HONOR', label: 'HONOR', tracked: true, fontSize: 76,
-      intTop: '#dceaf8', intMid: '#8aa4c4', intBot: '#324258',
-      intEmTop: '#4a6280', intEmMid: '#28384c', emInt: 1.18
+    // Clean transition bay behind Col 6 shadow (121.8..125.4) -> unclipped azure-blue HONOR (125.6..135.2)
+    // -> warm gallery behind X-escalator -> glowing REMAX replacing GETHA (141.6..149.2) -> Hot-Pink POP MART (149.4..161.2)!
+    addPerimeterBay(3, 121.8, 125.4, 'N', {
+      brand: 'WOOD', interiorStyle: 'warm-wood-boutique', emInt: 0.94
     });
-    addPerimeterBay(3, 133.2, 143.6, 'N', {
-      brand: 'REMAX', label: 'REMAX', tracked: true, fontSize: 76, fgHex: '#67e8f9',
-      intTop: '#e0f0f8', intMid: '#809cb0', intBot: '#303e4a',
-      intEmTop: '#486070', intEmMid: '#24323c', emInt: 1.22
+    addPerimeterBay(3, 125.6, 135.2, 'N', {
+      brand: 'HONOR', label: 'HONOR', tracked: true, fontSize: 78,
+      interiorStyle: 'honor-azure', emInt: 1.24
+    });
+    addPerimeterBay(3, 135.4, 141.4, 'N', {
+      brand: 'WOOD', interiorStyle: 'warm-wood-boutique', emInt: 0.96
+    });
+    addPerimeterBay(3, 141.6, 149.2, 'N', {
+      brand: 'REMAX', label: 'REMAX', tracked: true, fontSize: 78, fgHex: '#67e8f9',
+      interiorStyle: 'remax-tech', emInt: 1.28
     });
     addPerimeterBay(3, 149.4, 161.2, 'N', {
       brand: 'POP_MART', interiorStyle: 'popmart-pink', emInt: 1.26

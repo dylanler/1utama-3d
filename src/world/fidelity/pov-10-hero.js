@@ -683,84 +683,237 @@ export function build(ctx) {
     placeMesh(rootG, westExitGeo, bulkheadPlasterMat, X_THEATRE_W - 0.18, 0, 0, 0, Math.PI * 0.5);
 
     // 6B. Solid 4-Sided Enclosed PJPAC Stage 1 Theatre Building Volume (x=-180..-155, z=-13..-3, y=0.03..5.42)
-    //     Capped solidly on top + finished luxury fluted charcoal & warm-walnut facades on East/South/West!
-    const theatreFacadeTex = makeTex(512, 512, (g, w, h) => {
-      g.fillStyle = '#262830';
+    //     Finished 360° Luxury Performing Arts Centre Lobby on West (ROAM-06), South & East (TR-06):
+    //     Warm architectural light-grey plaster, fluted honey-oak pilasters, double oak/bronze acoustic doors,
+    //     warm brass up/down wall sconces, illuminated PJPAC • STAGE 1 headers & backlit Broadway show posters!
+    const lobbyPlasterTex = makeTex(512, 512, (g, w, h) => {
+      const vg = g.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0.00, '#c0bdb7'); // subtle top cornice shadow
+      vg.addColorStop(0.10, '#d2cfc9'); // warm architectural light-grey plaster
+      vg.addColorStop(0.65, '#cbc8c1');
+      vg.addColorStop(0.92, '#c2beb6');
+      vg.addColorStop(1.00, '#aba7a0'); // subtle grounded baseboard crease
+      g.fillStyle = vg;
       g.fillRect(0, 0, w, h);
-      // Sleek vertical fluted acoustic theatre wall ribs
-      for (let x = 0; x < w; x += 16) {
-        g.fillStyle = 'rgba(255, 250, 240, 0.07)';
-        g.fillRect(x, 0, 5, h);
-        g.fillStyle = 'rgba(8, 8, 12, 0.28)';
-        g.fillRect(x + 8, 0, 5, h);
+      // Subtle recessed architectural plaster shadow-gap panel lines
+      g.strokeStyle = 'rgba(65, 62, 58, 0.16)';
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, h * 0.34); g.lineTo(w, h * 0.34); g.stroke();
+      for (let x = 128; x < w; x += 128) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
       }
-      // Warm bottom uplight wash + top ceiling cove ambient band
-      const wg = g.createLinearGradient(0, h, 0, h * 0.65);
-      wg.addColorStop(0.0, 'rgba(235, 185, 115, 0.28)');
-      wg.addColorStop(1.0, 'rgba(235, 185, 115, 0.0)');
-      g.fillStyle = wg;
-      g.fillRect(0, h * 0.65, w, h * 0.35);
-      // Brushed champagne-gold horizontal dado rail
-      g.fillStyle = '#b9935a';
-      g.fillRect(0, h * 0.22, w, 10);
-    }, { repeatX: 5, repeatY: 1 });
-    const theatreWallMat = new THREE.MeshStandardMaterial({ map: theatreFacadeTex, roughness: 0.54, metalness: 0.18 });
-    const walnutSlatMat = new THREE.MeshStandardMaterial({ color: '#5b3d29', roughness: 0.52, metalness: 0.08 });
+      const rand = seededRand(61803);
+      for (let i = 0; i < 2600; i++) {
+        const s = 1 + rand() * 3.0;
+        g.fillStyle = rand() > 0.5 ? 'rgba(255,252,246,0.042)' : 'rgba(60,56,52,0.034)';
+        g.fillRect(rand() * w, rand() * h, s, s);
+      }
+    }, { repeatX: 4, repeatY: 1 });
+    const lobbyPlasterMat = new THREE.MeshStandardMaterial({ map: lobbyPlasterTex, roughness: 0.68, metalness: 0.03 });
+
+    const oakPilasterTex = makeTex(256, 512, (g, w, h) => {
+      const hg = g.createLinearGradient(0, 0, w, 0);
+      hg.addColorStop(0.00, '#9c6e40');
+      hg.addColorStop(0.18, '#be8f5c');
+      hg.addColorStop(0.50, '#c99b68');
+      hg.addColorStop(0.82, '#b68654');
+      hg.addColorStop(1.00, '#8d6136');
+      g.fillStyle = hg;
+      g.fillRect(0, 0, w, h);
+      // Crisp fluted vertical warm honey-oak wood slats + fine grain
+      for (let x = 0; x < w; x += 16) {
+        g.fillStyle = 'rgba(255, 236, 205, 0.12)';
+        g.fillRect(x, 0, 5, h);
+        g.fillStyle = 'rgba(54, 32, 12, 0.22)';
+        g.fillRect(x + 11, 0, 4, h);
+      }
+      const rand = seededRand(90912);
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = rand() > 0.5 ? 'rgba(255,242,216,0.06)' : 'rgba(52,30,12,0.06)';
+        g.fillRect(rand() * w, rand() * h, 2, 18 + rand() * 44);
+      }
+      // Crisp dark-charcoal architectural base plinth + champagne collar baked seamlessly into pilaster
+      g.fillStyle = '#191b20';
+      g.fillRect(0, h - 18, w, 18);
+      g.fillStyle = '#c9a66b';
+      g.fillRect(0, h - 22, w, 4);
+    });
+    const oakPilasterMat = new THREE.MeshStandardMaterial({ map: oakPilasterTex, roughness: 0.46, metalness: 0.06 });
+    const oakDoorMat = new THREE.MeshStandardMaterial({ map: oakPilasterTex, color: '#a87d52', roughness: 0.44, metalness: 0.08 });
+    const sconceGlowMat = new THREE.MeshStandardMaterial({
+      color: '#fff9ea',
+      emissive: '#ffda92',
+      emissiveIntensity: 1.55,
+      roughness: 0.16
+    });
+    const sconceWashTex = makeTex(64, 128, (g, w, h) => {
+      const topG = g.createRadialGradient(w * 0.5, h * 0.34, 2, w * 0.5, h * 0.14, w * 0.48);
+      topG.addColorStop(0.0, 'rgba(255, 224, 158, 0.50)');
+      topG.addColorStop(0.55, 'rgba(255, 214, 138, 0.16)');
+      topG.addColorStop(1.0, 'rgba(255, 214, 138, 0.0)');
+      g.fillStyle = topG;
+      g.fillRect(0, 0, w, h * 0.50);
+      const botG = g.createRadialGradient(w * 0.5, h * 0.66, 2, w * 0.5, h * 0.86, w * 0.48);
+      botG.addColorStop(0.0, 'rgba(255, 224, 158, 0.46)');
+      botG.addColorStop(0.55, 'rgba(255, 214, 138, 0.14)');
+      botG.addColorStop(1.0, 'rgba(255, 214, 138, 0.0)');
+      g.fillStyle = botG;
+      g.fillRect(0, h * 0.50, w, h * 0.50);
+    }, { alpha: true });
+    const sconceWashMat = new THREE.MeshBasicMaterial({
+      map: sconceWashTex,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1
+    });
 
     // Core enclosed theatre auditorium structural mass (strictly inside [-180.0..-155.0] x [-13.0..-3.0])
     // Note: Keep z <= -13.02 clear on North face so our 40-segment curved vault surface shows cleanly!
-    placeMesh(rootG, new THREE.BoxGeometry(24.96, 5.38, 9.92), theatreWallMat, -167.50, 2.72, -7.98);
+    placeMesh(rootG, new THREE.BoxGeometry(24.96, 5.38, 9.92), lobbyPlasterMat, -167.50, 2.72, -7.98);
     // Solid ceiling hood sealing top of curved vault flush to 3F ceiling slab (x=-180..-155, z=-16.2..-13.0)
     placeMesh(rootG, new THREE.BoxGeometry(25.10, 0.84, 3.24), whiteTrimMat, -167.50, 5.00, -14.60);
 
-    // Finished East PJPAC Theatre Entrance Facade (x = -155.0, z = -10.4..-3.0, facing +X toward Escalators!)
-    placeMesh(rootG, new THREE.BoxGeometry(0.08, 4.90, 7.36), walnutSlatMat, X_THEATRE_E + 0.02, 2.50, -6.70);
-    placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.14, 7.42), bronzeTrimMat, X_THEATRE_E + 0.04, 3.65, -6.70);
-    // Double acoustic theatre doors + stainless handles on East facade
-    for (const dz of [-7.55, -5.85]) {
-      placeMesh(rootG, new THREE.BoxGeometry(0.08, 2.55, 1.35), matteBlackMat, X_THEATRE_E + 0.05, 1.30, dz);
-      placeMesh(rootG, new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), brushedSilverMat, X_THEATRE_E + 0.12, 1.25, dz + (dz < -6.7 ? 0.45 : -0.45));
-    }
-    // Backlit East PJPAC Stage 1 Theatre Header Fascia
+    // Backlit Champagne-Gold & Obsidian PJPAC Stage 1 Architectural Header Fascia
     const stage1SignTex = makeTex(512, 128, (g, w, h) => {
-      g.fillStyle = '#14131a';
+      const bg = g.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0.0, '#18171e');
+      bg.addColorStop(0.5, '#121118');
+      bg.addColorStop(1.0, '#1b1922');
+      g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#d4af37';
+      g.strokeStyle = '#d8b464';
       g.lineWidth = 4;
       g.strokeRect(6, 6, w - 12, h - 12);
       g.fillStyle = '#fef3c7';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '800 42px Georgia, serif';
-      g.fillText('P J P A C   •   S T A G E  1', w * 0.5, h * 0.44);
-      g.fillStyle = '#cbd5e1';
-      g.font = '600 18px Arial, sans-serif';
-      g.fillText('PERFORMING ARTS CENTRE  •  NERO EVENT SPACE', w * 0.5, h * 0.78);
+      g.font = '800 40px Georgia, serif';
+      g.fillText('P J P A C   •   S T A G E  1', w * 0.5, h * 0.42);
+      g.fillStyle = '#d4c39c';
+      g.font = '600 17px Arial, sans-serif';
+      g.fillText('PERFORMING ARTS CENTRE  •  NERO EVENT SPACE', w * 0.5, h * 0.77);
     });
     const stage1SignMat = new THREE.MeshStandardMaterial({
       map: stage1SignTex,
       emissive: '#fde68a',
       emissiveMap: stage1SignTex,
-      emissiveIntensity: 0.75,
+      emissiveIntensity: 0.82,
       roughness: 0.24
     });
-    placeMesh(rootG, new THREE.PlaneGeometry(5.2, 1.05), stage1SignMat, X_THEATRE_E + 0.09, 4.30, -6.70, 0, Math.PI * 0.5);
 
-    // Finished South PJPAC Auditorium Facade (z = -3.0, x = -180..-155, facing +Z into wide 22m South Concourse!)
-    for (let px = -179.8; px <= -155.1; px += 5.0) {
-      placeMesh(rootG, new THREE.BoxGeometry(0.46, 5.36, 0.20), bulkheadPlasterMat, px, 2.71, Z_THEATRE_S + 0.04);
+    // Shared sleek architectural rectangular brass up/down wall sconce + door handle geometries (< 12k tris!)
+    const sconceBodyGeo = new THREE.BoxGeometry(0.085, 0.28, 0.055);
+    const sconceGlowGeo = new THREE.BoxGeometry(0.068, 0.305, 0.042);
+    const sconceWashGeo = new THREE.PlaneGeometry(0.44, 1.35);
+    const doorHandleGeo = new THREE.BoxGeometry(0.026, 0.92, 0.032);
+
+    function addLobbySconce(x, y, z, ry) {
+      const sg = new THREE.Group();
+      sg.position.set(x, y, z);
+      if (ry) sg.rotation.set(0, ry, 0);
+      placeMesh(sg, sconceBodyGeo, bronzeTrimMat, 0, 0, 0.028);
+      placeMesh(sg, sconceGlowGeo, sconceGlowMat, 0, 0, 0.026);
+      placeMesh(sg, sconceWashGeo, sconceWashMat, 0, 0, 0.008);
+      rootG.add(sg);
     }
-    placeMesh(rootG, new THREE.BoxGeometry(25.0, 0.14, 0.14), matteBlackMat, -167.50, Y_FLOOR + 0.07, Z_THEATRE_S + 0.05);
-    placeMesh(rootG, new THREE.PlaneGeometry(6.8, 1.25), stage1SignMat, -167.50, 4.20, Z_THEATRE_S + 0.05);
-    // Acoustic double exit doors + brushed handles along South facade (clear of 3F Hologate VR at x=-173.2..-165.8!)
-    for (const dx of [-176.8, -159.2]) {
-      placeMesh(rootG, new THREE.BoxGeometry(2.20, 2.55, 0.08), matteBlackMat, dx, 1.30, Z_THEATRE_S + 0.03);
-      placeMesh(rootG, new THREE.CylinderGeometry(0.02, 0.02, 0.80, 6), brushedSilverMat, dx - 0.16, 1.25, Z_THEATRE_S + 0.10);
-      placeMesh(rootG, new THREE.CylinderGeometry(0.02, 0.02, 0.80, 6), brushedSilverMat, dx + 0.16, 1.25, Z_THEATRE_S + 0.10);
+
+    function addOakDoubleDoor(x, z, ry) {
+      const dg = new THREE.Group();
+      dg.position.set(x, Y_FLOOR, z);
+      if (ry) dg.rotation.set(0, ry, 0);
+      // Brushed champagne-bronze portal frame + twin fluted oak acoustic door leaves + bar handles
+      placeMesh(dg, new THREE.BoxGeometry(2.32, 2.66, 0.06), bronzeTrimMat, 0, 1.33, 0.03);
+      placeMesh(dg, new THREE.BoxGeometry(1.04, 2.54, 0.06), oakDoorMat, -0.55, 1.27, 0.05);
+      placeMesh(dg, new THREE.BoxGeometry(1.04, 2.54, 0.06), oakDoorMat, +0.55, 1.27, 0.05);
+      placeMesh(dg, new THREE.BoxGeometry(0.03, 2.54, 0.07), deepBlackMat, 0, 1.27, 0.055);
+      placeMesh(dg, doorHandleGeo, bronzeTrimMat, -0.14, 1.26, 0.105);
+      placeMesh(dg, doorHandleGeo, bronzeTrimMat, +0.14, 1.26, 0.105);
+      rootG.add(dg);
     }
-    // Finished West Return Wall Cladding (x = -180.0, z = -10.4..-3.0, facing -X into open West cross-aisle!)
-    placeMesh(rootG, new THREE.BoxGeometry(0.08, 5.36, 7.40), walnutSlatMat, X_THEATRE_W - 0.02, 2.71, -6.70);
-    placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.12, 7.42), bronzeTrimMat, X_THEATRE_W - 0.04, 3.65, -6.70);
+
+    // 6B-1. WEST PJPAC THEATRE LOBBY FACADE (x = -180.0, z = -10.4..-3.0, facing -X — HERO OF ROAM-06!)
+    {
+      const xW = X_THEATRE_W;
+      // Continuous matte-black baseboard, champagne-bronze dado rail & crisp white crown cornice
+      placeMesh(rootG, new THREE.BoxGeometry(0.08, 0.14, 7.42), matteBlackMat, xW - 0.03, Y_FLOOR + 0.07, -6.70);
+      placeMesh(rootG, new THREE.BoxGeometry(0.07, 0.08, 7.42), bronzeTrimMat, xW - 0.03, 3.58, -6.70);
+      placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.16, 7.44), whiteTrimMat, xW - 0.05, 5.34, -6.70);
+      // 4 sculpted fluted honey-oak pilasters + 4 warm brass up/down sconces framing 3 rhythmic lobby bays
+      for (const pz of [-10.22, -8.00, -5.40, -3.18]) {
+        placeMesh(rootG, new THREE.BoxGeometry(0.11, 5.24, 0.28), oakPilasterMat, xW - 0.05, 2.65, pz);
+        addLobbySconce(xW - 0.105, 2.48, pz, -Math.PI * 0.5);
+      }
+      // Center bay: double oak & bronze Stage 1 Theatre Doors + backlit PJPAC • STAGE 1 header
+      addOakDoubleDoor(xW - 0.01, -6.70, -Math.PI * 0.5);
+      placeMesh(rootG, new THREE.BoxGeometry(0.06, 0.80, 3.60), matteBlackMat, xW - 0.03, 4.30, -6.70);
+      placeMesh(rootG, new THREE.PlaneGeometry(3.48, 0.72), stage1SignMat, xW - 0.065, 4.30, -6.70, 0, -Math.PI * 0.5);
+
+      // Sleek dark baseboard + brushed-bronze directional plaque on West arch pier (x = -180.18, z = -11.70)
+      placeMesh(rootG, new THREE.BoxGeometry(0.03, 0.12, 2.60), matteBlackMat, xW - 0.19, Y_FLOOR + 0.06, -11.70);
+      const westDirTex = makeTex(384, 160, (g, w, h) => {
+        g.fillStyle = '#1b1a22';
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#d4af62';
+        g.lineWidth = 6;
+        g.strokeRect(5, 5, w - 10, h - 10);
+        g.fillStyle = '#f8e6b8';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = '800 30px Georgia, serif';
+        g.fillText('←  PJPAC GALLERY', w * 0.5, h * 0.38);
+        g.fillStyle = '#cbd5e1';
+        g.font = '600 18px Arial, sans-serif';
+        g.fillText('SKYWALKER  •  RESTROOMS', w * 0.5, h * 0.72);
+      });
+      const westDirMat = new THREE.MeshStandardMaterial({
+        map: westDirTex,
+        emissive: '#f5d48a',
+        emissiveMap: westDirTex,
+        emissiveIntensity: 0.42,
+        roughness: 0.28,
+        metalness: 0.45
+      });
+      placeMesh(rootG, new THREE.BoxGeometry(0.025, 0.40, 0.96), matteBlackMat, xW - 0.192, 2.15, -11.70);
+      placeMesh(rootG, new THREE.PlaneGeometry(0.92, 0.36), westDirMat, xW - 0.207, 2.15, -11.70, 0, -Math.PI * 0.5);
+    }
+
+    // 6B-2. SOUTH PJPAC AUDITORIUM LOBBY FACADE (z = -3.0, x = -180..-155, facing +Z into open 3F Concourse!)
+    {
+      const zS = Z_THEATRE_S;
+      placeMesh(rootG, new THREE.BoxGeometry(25.00, 0.14, 0.08), matteBlackMat, -167.50, Y_FLOOR + 0.07, zS + 0.03);
+      placeMesh(rootG, new THREE.BoxGeometry(25.00, 0.08, 0.07), bronzeTrimMat, -167.50, 3.58, zS + 0.03);
+      placeMesh(rootG, new THREE.BoxGeometry(25.06, 0.16, 0.12), whiteTrimMat, -167.50, 5.34, zS + 0.05);
+      // 6 sculpted fluted honey-oak pilasters + 6 warm brass sconces dividing 25m frontage into 5 grand bays
+      for (const px of [-179.75, -174.80, -169.80, -164.80, -159.80, -155.25]) {
+        placeMesh(rootG, new THREE.BoxGeometry(0.32, 5.24, 0.10), oakPilasterMat, px, 2.65, zS + 0.035);
+        addLobbySconce(px, 2.48, zS + 0.085, 0);
+      }
+      // Grand backlit PJPAC • STAGE 1 marquee headers (clear above Hologate VR + framing open West/East bays)
+      placeMesh(rootG, new THREE.BoxGeometry(5.80, 0.94, 0.06), matteBlackMat, -167.50, 4.32, zS + 0.03);
+      placeMesh(rootG, new THREE.PlaneGeometry(5.68, 0.86), stage1SignMat, -167.50, 4.32, zS + 0.065);
+      placeMesh(rootG, new THREE.PlaneGeometry(3.40, 0.72), stage1SignMat, -177.28, 4.30, zS + 0.065);
+      placeMesh(rootG, new THREE.PlaneGeometry(3.40, 0.72), stage1SignMat, -157.52, 4.30, zS + 0.065);
+      // Double oak & bronze acoustic entrance doors in open West & East bays (100% clear of Hologate VR!)
+      addOakDoubleDoor(-177.28, zS + 0.01, 0);
+      addOakDoubleDoor(-157.52, zS + 0.01, 0);
+    }
+
+    // 6B-3. EAST PJPAC THEATRE LOBBY FACADE (x = -155.0, z = -10.4..-3.0, facing +X toward 3F Escalators & TR-06!)
+    {
+      const xE = X_THEATRE_E;
+      placeMesh(rootG, new THREE.BoxGeometry(0.08, 0.14, 7.42), matteBlackMat, xE + 0.03, Y_FLOOR + 0.07, -6.70);
+      placeMesh(rootG, new THREE.BoxGeometry(0.07, 0.08, 7.42), bronzeTrimMat, xE + 0.03, 3.58, -6.70);
+      placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.16, 7.44), whiteTrimMat, xE + 0.05, 5.34, -6.70);
+      for (const pz of [-10.22, -8.00, -5.40, -3.18]) {
+        placeMesh(rootG, new THREE.BoxGeometry(0.11, 5.24, 0.28), oakPilasterMat, xE + 0.05, 2.65, pz);
+        addLobbySconce(xE + 0.105, 2.48, pz, Math.PI * 0.5);
+      }
+      addOakDoubleDoor(xE + 0.01, -6.70, Math.PI * 0.5);
+      placeMesh(rootG, new THREE.BoxGeometry(0.06, 0.80, 3.60), matteBlackMat, xE + 0.03, 4.30, -6.70);
+      placeMesh(rootG, new THREE.PlaneGeometry(3.48, 0.72), stage1SignMat, xE + 0.065, 4.30, -6.70, 0, Math.PI * 0.5);
+    }
   }
 
   // =========================================================================
@@ -968,6 +1121,37 @@ export function build(ctx) {
     1.50,
     -12.58
   );
+
+  // 7B. Backlit Framed PJPAC Broadway Theatre Show Posters on West (ROAM-06), South & East Lobby Facades
+  //     (Reuses high-res poster1Tex..poster4Tex inside sleek matte-black + brushed-gold shadowboxes; 0 POV-10 change!)
+  {
+    function addBacklitLobbyPoster(tex, x, y, z, w, h, ry) {
+      const pg = new THREE.Group();
+      pg.position.set(x, y, z);
+      if (ry) pg.rotation.set(0, ry, 0);
+      placeMesh(pg, new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.045), matteBlackMat, 0, 0, 0.022);
+      placeMesh(pg, new THREE.BoxGeometry(w + 0.05, h + 0.05, 0.050), bronzeTrimMat, 0, 0, 0.024);
+      const artMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: '#fff4df',
+        emissiveMap: tex,
+        emissiveIntensity: 0.34,
+        roughness: 0.22,
+        metalness: 0.04
+      });
+      placeMesh(pg, new THREE.PlaneGeometry(w, h), artMat, 0, 0, 0.053);
+      rootG.add(pg);
+    }
+    // West Lobby Facade (ROAM-06 hero view, flanking central Stage 1 oak double doors at z=-6.70!)
+    addBacklitLobbyPoster(poster4Tex, X_THEATRE_W - 0.01, 1.88, -9.11, 1.12, 1.50, -Math.PI * 0.5);
+    addBacklitLobbyPoster(poster1Tex, X_THEATRE_W - 0.01, 1.88, -4.29, 1.12, 1.50, -Math.PI * 0.5);
+    // South Lobby Facade (open concourse bay East of Hologate VR, x=-164.80..-159.80!)
+    addBacklitLobbyPoster(poster2Tex, -163.35, 1.88, Z_THEATRE_S + 0.01, 1.16, 1.54, 0);
+    addBacklitLobbyPoster(poster4Tex, -161.25, 1.88, Z_THEATRE_S + 0.01, 1.16, 1.54, 0);
+    // East Lobby Facade (facing 3F 1UE escalator plaza & TR-06!)
+    addBacklitLobbyPoster(poster1Tex, X_THEATRE_E + 0.01, 1.88, -9.11, 1.12, 1.50, Math.PI * 0.5);
+    addBacklitLobbyPoster(poster2Tex, X_THEATRE_E + 0.01, 1.88, -4.29, 1.12, 1.50, Math.PI * 0.5);
+  }
 
   // =========================================================================
   // 8. DROPPED TEXTURED WHITE FOREGROUND SOFFIT BULKHEAD (x=-152.4..-155.35) +

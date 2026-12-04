@@ -4760,10 +4760,15 @@ export function buildMallArchitecture(scene, interactables) {
   for (const store of STORES) {
     // Skip duplicate LG West `lg-ue-w` FlowRider storefront fascia behind iconicAttractions.js FlowRider_LG mural in POV-06,
     // skip non-wall venue/rooftop `directoryOnly` entries (Secret Garden, ASCARO Padel, Padang Futsal, Baseball, Treetop, Starship),
-    // and skip 2F/3F 1UE North exterior glass curtain-wall perimeter lots (T601 SKYWALKER & S601/S603-S610) so POV-09 & POV-10 look cleanly outdoors (#495/#496/#499)!
+    // skip 2F/3F 1UE North exterior glass curtain-wall perimeter lots (T601 SKYWALKER & S601/S603-S610) so POV-09 & POV-10 look cleanly outdoors (#495/#496/#499),
+    // skip GF 1UE South Giant Chess lots (G610-G613 WILFORD & G602-G609 SPORTSDIRECT.COM) owned 100% by pov-05-hero.js TAI ER / stairwell / diagonal steel glazing (#543/#549/#551),
+    // and skip GF Old Wing West T-junction lot G146 (MARCO CREATIVE CUISINE) owned 100% by pov-14-hero.js glowing URBAN REVIVO flagship (#546/#549)!
     if (
       store.id === 'lg-ue-w' ||
+      store.id === 'g146-marco' ||
+      store.lot === 'G146' ||
       store.directoryOnly ||
+      (store.floor === 1 && store.side === 'S' && (store.lot === 'G610-G613' || store.lot === 'G602-G609')) ||
       (store.floor === 4 && store.side === 'N' && store.x < -130) ||
       (store.floor === 3 && store.side === 'N' && (store.lot === 'S601' || store.lot === 'S603-S610' || store.x < -145))
     ) continue;
@@ -10322,7 +10327,8 @@ export function buildMallArchitecture(scene, interactables) {
 
   for (const fac of MALL_FACILITIES) {
     // Skip legacy GF West MRT Pintu B wall/gantry at x=-183.2 (POV-06 open 3-storey FlowRider courtyard occupies x=-183..-172.8; pov-03-hero.js owns MRT Pintu B East of -172.8!)
-    if (fac.id === 'fac-mrt-pintu-b') continue;
+    // and skip legacy GF 1UE South `fac-surau-g1ue` (x=-166.7..-158.9, z=20.2) behind pov-05-hero.js diagonal steel-strut glazed curtain wall (#543/#549/#551)!
+    if (fac.id === 'fac-mrt-pintu-b' || fac.id === 'fac-surau-g1ue') continue;
     const floor = FLOORS[fac.floor];
     if (!floor) continue;
     const facH = floor.index === 5 ? 6.0 : 5.25;

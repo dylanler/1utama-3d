@@ -516,25 +516,33 @@ export function build(ctx) {
     add(root, new THREE.PlaneGeometry(0.90, 0.90), aoShadowMat, -175.05, y2F + 0.026, -12.85, -Math.PI * 0.5);
     add(root, new THREE.PlaneGeometry(0.90, 0.90), aoShadowMat, -175.05, y2F + 0.026, -19.25, -Math.PI * 0.5);
 
-    // Deep dark indigo-slate floor inside recessed PJPAC vaulted foyer vestibule (x = -182.2 .. -186.9)
+    // Deep dark midnight-slate theatre corridor floor inside recessed PJPAC vaulted foyer (x = -182.0 .. -186.45)
     const vestFloorTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, w, 0);
-      gr.addColorStop(0.0, '#131d38');
-      gr.addColorStop(0.55, '#1b2542');
-      gr.addColorStop(1.0, '#242d44');
+      gr.addColorStop(0.0, '#111622');
+      gr.addColorStop(0.45, '#1b2436');
+      gr.addColorStop(0.85, '#253047');
+      gr.addColorStop(1.0, '#303b52');
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
-      const lg = g.createRadialGradient(w * 0.25, h * 0.5, 14, w * 0.30, h * 0.5, w * 0.45);
-      lg.addColorStop(0.0, 'rgba(96, 138, 250, 0.42)');
-      lg.addColorStop(0.55, 'rgba(130, 82, 226, 0.22)');
-      lg.addColorStop(1.0, 'rgba(19, 29, 56, 0.0)');
-      g.fillStyle = lg;
+      // Subtle linear woven carpet ribs running along corridor depth
+      g.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+      g.lineWidth = 2;
+      for (let y = 8; y < h; y += 16) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+      }
+      // Faint cool indigo vault bounce along tunnel center
+      const sheen = g.createLinearGradient(0, 0, 0, h);
+      sheen.addColorStop(0.0, 'rgba(8, 10, 18, 0.42)');
+      sheen.addColorStop(0.5, 'rgba(56, 86, 148, 0.14)');
+      sheen.addColorStop(1.0, 'rgba(8, 10, 18, 0.36)');
+      g.fillStyle = sheen;
       g.fillRect(0, 0, w, h);
     });
-    const vestFloorMat = new THREE.MeshStandardMaterial({ map: vestFloorTex, roughness: 0.28, metalness: 0.12 });
+    const vestFloorMat = new THREE.MeshStandardMaterial({ map: vestFloorTex, roughness: 0.42, metalness: 0.08 });
     add(root, new THREE.PlaneGeometry(4.5, 6.2), vestFloorMat, -184.25, y2F + 0.082, -16.10, -Math.PI * 0.5);
-    // Sleek brushed-steel threshold ramp bridging promenade floor (18.016) to vestibule carpet (18.082) cleanly
-    add(root, new THREE.BoxGeometry(0.32, 0.07, 6.2), steelMat, -182.00, y2F + 0.048, -16.10, 0, 0, -0.18);
+    // Sleek dark-anodized threshold ramp bridging cream marble (18.016) to dark theatre carpet (18.082) cleanly
+    add(root, new THREE.BoxGeometry(0.32, 0.07, 6.2), baseboardMat, -182.00, y2F + 0.048, -16.10, 0, 0, -0.18);
 
     // Crisp perspective-matched specular reflection of glowing 'PJPAC' + left lightbox on foreground cream marble!
     const pjpacReflTex = makeCanvasTexture(THREE, 1024, 256, (g, w, h) => {
@@ -961,8 +969,8 @@ export function build(ctx) {
 
     const leftBaffleGeo  = new THREE.BoxGeometry(0.048, 0.115, 2.58);
     const rightBaffleGeo = new THREE.BoxGeometry(0.048, 0.115, 2.52);
-    const ledTubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.15, 0.62, 0.10), toneMapped: false });
-    const ledHaloMat = new THREE.MeshStandardMaterial({ color: '#ff6a28', emissive: '#ff4212', emissiveIntensity: 1.45, roughness: 0.4 });
+    const ledTubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.35, 0.32, 0.03), toneMapped: false });
+    const ledHaloMat = new THREE.MeshStandardMaterial({ color: '#e64918', emissive: '#e0360a', emissiveIntensity: 1.35, roughness: 0.4 });
     const ledLeftGeo  = new THREE.BoxGeometry(0.058, 0.048, 2.38);
     const ledLHaloGeo = new THREE.BoxGeometry(0.14,  0.025, 2.44);
     const ledRightGeo = new THREE.BoxGeometry(0.055, 0.045, 1.85);
@@ -1070,11 +1078,11 @@ export function build(ctx) {
       add(root, signRodGeo, blackMullionMat, sx, sy + 0.54, rz);
     }
 
-    // 3F. 3 THICKER HDR GLOWING STACKED CIRCULAR LED RINGS (Strictly Overhead y >= 21.62, Clean Separation: Lintel > 2F > Amber > Blue > Pink > PJPAC!)
+    // 3F. 3 THICKER HDR GLOWING STACKED CIRCULAR LED RINGS (Rich vivid ACES-calibrated amber, electric cobalt-blue & hot magenta-pink!)
     const ringSpecs = [
-      { x: -178.15, y: y2F + 3.98, z: -15.85, r: 1.28, h: 0.15, hdr: new THREE.Color(2.65, 1.62, 0.14) }, // Warm glowing amber-gold
-      { x: -178.85, y: y2F + 3.82, z: -16.02, r: 1.12, h: 0.14, hdr: new THREE.Color(0.38, 0.96, 3.55) }, // Vivid electric cobalt-blue
-      { x: -179.55, y: y2F + 3.68, z: -15.05, r: 0.88, h: 0.12, hdr: new THREE.Color(3.15, 0.34, 1.52) }  // Vibrant glowing magenta-pink
+      { x: -178.15, y: y2F + 3.98, z: -15.85, r: 1.28, h: 0.15, hdr: new THREE.Color(1.95, 1.02, 0.04) }, // Rich glowing golden-amber
+      { x: -178.85, y: y2F + 3.82, z: -16.02, r: 1.12, h: 0.14, hdr: new THREE.Color(0.08, 0.34, 2.35) }, // Deep electric royal-blue
+      { x: -179.55, y: y2F + 3.68, z: -15.05, r: 0.88, h: 0.12, hdr: new THREE.Color(2.25, 0.14, 0.62) }  // Rich hot magenta-pink
     ];
     for (const rs of ringSpecs) {
       const bandGlowMat = new THREE.MeshBasicMaterial({ color: rs.hdr, toneMapped: false, side: THREE.DoubleSide });
@@ -1165,25 +1173,28 @@ export function build(ctx) {
     add(root, new THREE.BoxGeometry(0.92, 0.11, 0.88), baseboardMat, colX, y2F + 0.055, colZ);
     add(root, new THREE.PlaneGeometry(1.62, 1.62), aoShadowMat, colX, y2F + 0.026, colZ, -Math.PI * 0.5);
 
-    // Upper HDR glowing square warm-white illuminated PJPAC lightbox plaque (faces +X East down promenade, sits cleanly BELOW yellow bar!)
+    // Upper HDR glowing square warm-white illuminated PJPAC lightbox plaque inside slim recessed architectural trim (faces +X East!)
     const colLightTex = makeCanvasTexture(THREE, 256, 256, (g, w, h) => {
-      const gr = g.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.62);
+      const gr = g.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, w * 0.64);
       gr.addColorStop(0.0, '#ffffff');
-      gr.addColorStop(0.75, '#fffdf4');
-      gr.addColorStop(1.0, '#f3ebd6');
+      gr.addColorStop(0.72, '#fffcf0');
+      gr.addColorStop(1.0, '#ebe0c6');
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(180, 145, 70, 0.34)';
+      g.strokeStyle = 'rgba(148, 118, 56, 0.45)';
       g.lineWidth = 8;
-      g.strokeRect(22, 22, w - 44, h - 44);
-      g.fillStyle = 'rgba(165, 128, 52, 0.40)';
+      g.strokeRect(18, 18, w - 36, h - 36);
+      g.fillStyle = 'rgba(138, 108, 46, 0.48)';
       g.font = '800 32px Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('PJPAC', w * 0.5, h * 0.50);
+      g.fillText('PJPAC', w * 0.5, h * 0.44);
+      g.font = '700 18px Arial, sans-serif';
+      g.fillText('STAGE 1 • 2F', w * 0.5, h * 0.62);
     });
-    const colLightMat = new THREE.MeshBasicMaterial({ map: colLightTex, color: new THREE.Color(1.75, 1.70, 1.58), toneMapped: false });
-    add(root, new THREE.BoxGeometry(0.06, 0.72, 0.76), [colLightMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat], colX + 0.46, y2F + 3.24, colZ);
+    const colLightMat = new THREE.MeshBasicMaterial({ map: colLightTex, color: new THREE.Color(1.52, 1.48, 1.38), toneMapped: false });
+    add(root, new THREE.BoxGeometry(0.05, 0.78, 0.82), portalJambGreyMat, colX + 0.45, y2F + 3.24, colZ);
+    add(root, new THREE.BoxGeometry(0.05, 0.70, 0.74), [colLightMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat], colX + 0.47, y2F + 3.24, colZ);
 
     // Lower glowing vertical digital theatre poster screen inside sleek matte-black bezel (faces +X East!)
     const colPosterMats = [symphonyPosterMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat];
@@ -1235,32 +1246,42 @@ export function build(ctx) {
       add(root, geo, [pjpacFaceGlowMat, pjpacSideMat], letterX, letterY, letterZs[i], 0, Math.PI * 0.5);
     }
 
-    // 5D. DEEP RECESSED DARK-VAULTED PJPAC THEATRE VESTIBULE (x = -182.22..-186.38, z = -19.2..-13.2)
-    // Strictly behind walkXMin (-182.2) & cleanly in front of legacy S611 backwall (-186.57) -> 0 walkable blockers, 0 white bleed!
-    const vestLen = 4.22;
-    const vestMidX = -184.32;
+    // 5D. GENUINE RECESSED 3D DARK-GREY/INDIGO CURVED VAULTED PJPAC CORRIDOR (x = -182.05..-186.42, z = -19.12..-13.75)
+    // Strictly behind walkXMin (-182.2) & cleanly in front of legacy S611 backwall (-186.57) — authentic deep dark theatre perspective!
+    const vestLen = 4.42;
+    const vestMidX = -184.22;
 
-    // Smooth curved matte-grey vaulted South/left arch curving up over the theatre tunnel
+    // Smooth 11-segment curved matte-grey vaulted South/left arch shaded realistically from warm floor-bounce to moody slate crown
     const vaultTex = makeCanvasTexture(THREE, 256, 512, (g, w, h) => {
       const vg = g.createLinearGradient(0, h, 0, 0);
-      vg.addColorStop(0.0, '#b5a694');
-      vg.addColorStop(0.24, '#8b8a92');
-      vg.addColorStop(0.56, '#666976');
-      vg.addColorStop(1.0, '#44495a');
+      vg.addColorStop(0.0, '#968e84');
+      vg.addColorStop(0.22, '#737680');
+      vg.addColorStop(0.55, '#505564');
+      vg.addColorStop(0.85, '#343a4b');
+      vg.addColorStop(1.0, '#202636');
       g.fillStyle = vg;
       g.fillRect(0, 0, w, h);
+      // Subtle plaster-panel seam tone variation along tunnel depth
+      const dg = g.createLinearGradient(0, 0, w, 0);
+      dg.addColorStop(0.0, 'rgba(8, 12, 22, 0.46)');
+      dg.addColorStop(0.5, 'rgba(12, 16, 26, 0.16)');
+      dg.addColorStop(1.0, 'rgba(255, 250, 240, 0.06)');
+      g.fillStyle = dg;
+      g.fillRect(0, 0, w, h);
     });
-    const vaultMat = new THREE.MeshStandardMaterial({ map: vaultTex, roughness: 0.62, metalness: 0.08, side: THREE.DoubleSide });
-    // Arch profile in (z, yLocal) curving from South base (-13.65, 0.02) up to crown (-16.15, 3.92)
+    const vaultMat = new THREE.MeshStandardMaterial({ map: vaultTex, roughness: 0.66, metalness: 0.08, side: THREE.DoubleSide });
+    // Smooth 11-point arch profile in (z, yLocal) curving gracefully from South base (-13.75, 0.06) over crown (-16.25, 3.88)
     const archPts = [
-      [-13.65, 0.02],
-      [-13.65, 1.25],
-      [-13.65, 2.20],
-      [-13.78, 2.75],
-      [-14.08, 3.22],
-      [-14.55, 3.58],
-      [-15.18, 3.80],
-      [-16.15, 3.92]
+      [-13.75, 0.06],
+      [-13.75, 1.10],
+      [-13.78, 1.95],
+      [-13.88, 2.52],
+      [-14.06, 2.96],
+      [-14.34, 3.30],
+      [-14.70, 3.56],
+      [-15.14, 3.74],
+      [-15.66, 3.84],
+      [-16.25, 3.88]
     ];
     for (let s = 0; s < archPts.length - 1; s++) {
       const [z0, y0] = archPts[s];
@@ -1269,102 +1290,222 @@ export function build(ctx) {
       const angX = Math.atan2(y1 - y0, z1 - z0);
       add(root, new THREE.BoxGeometry(vestLen, 0.12, segLen + 0.04), vaultMat, vestMidX, y2F + (y0 + y1) * 0.5, (z0 + z1) * 0.5, -angX);
     }
-    // Slender matte-black structural arch ribs receding inside vestibule
-    for (const rx of [-182.75, -184.25, -185.75]) {
-      for (let s = 2; s < archPts.length - 1; s++) {
+    // 5 slender matte-black structural arch ribs receding rhythmically inside the curved vault
+    for (const rx of [-182.45, -183.35, -184.25, -185.15, -186.05]) {
+      for (let s = 1; s < archPts.length - 1; s++) {
         const [z0, y0] = archPts[s];
         const [z1, y1] = archPts[s + 1];
         const segLen = Math.hypot(z1 - z0, y1 - y0);
         const angX = Math.atan2(y1 - y0, z1 - z0);
-        add(root, new THREE.BoxGeometry(0.08, 0.06, segLen + 0.02), blackMullionMat, rx, y2F + (y0 + y1) * 0.5 - 0.03, (z0 + z1) * 0.5 - 0.04, -angX);
+        add(root, new THREE.BoxGeometry(0.06, 0.05, segLen + 0.02), blackMullionMat, rx, y2F + (y0 + y1) * 0.5 - 0.025, (z0 + z1) * 0.5 - 0.035, -angX);
       }
     }
-    // Warm linear golden floor cove uplight washing vault base
-    const vaultCoveMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.6, 0.55), toneMapped: false });
-    add(root, new THREE.BoxGeometry(vestLen - 0.3, 0.04, 0.08), vaultCoveMat, vestMidX, y2F + 0.04, -13.74);
+    // Subtle dark springline shadow rail & soft warm-gold baseboard floor cove along curve foot
+    add(root, new THREE.BoxGeometry(vestLen, 0.06, 0.06), blackMullionMat, vestMidX, y2F + 2.22, -13.84);
+    const vaultCoveMat = new THREE.MeshStandardMaterial({ color: '#c89b44', emissive: '#b8832c', emissiveIntensity: 0.72, roughness: 0.40 });
+    add(root, new THREE.BoxGeometry(vestLen - 0.2, 0.05, 0.08), vaultCoveMat, vestMidX, y2F + 0.095, -13.84);
 
-    // North dark-mullioned tunnel wall inside vestibule (z = -19.08, extended to x=-181.75 to seal corner cleanly!) + dark acoustic roof cap
-    add(root, new THREE.BoxGeometry(vestLen + 0.65, 4.10, 0.24), new THREE.MeshStandardMaterial({ color: '#191d2c', roughness: 0.36, metalness: 0.34 }), vestMidX + 0.30, y2F + 2.05, -19.12);
+    // North dark-mullioned theatre foyer wall inside vestibule (z = -19.12, extended East to -181.58 to seal corner!) + dark roof cap
+    const tunRightWallMat = new THREE.MeshStandardMaterial({ color: '#141926', roughness: 0.34, metalness: 0.38 });
+    add(root, new THREE.BoxGeometry(vestLen + 0.45, 4.10, 0.24), tunRightWallMat, vestMidX + 0.20, y2F + 2.05, -19.12);
+    const tunRightMulGeo = new THREE.BoxGeometry(0.07, 3.70, 0.09);
+    for (const mx of [-182.55, -183.45, -184.35, -185.25, -186.10]) {
+      add(root, tunRightMulGeo, blackMullionMat, mx, y2F + 1.92, -18.96);
+    }
     add(root, new THREE.BoxGeometry(vestLen + 0.3, 0.14, 5.80), plenumDarkMat, vestMidX, y2F + 4.12, -16.25);
 
-    // Glowing Cobalt-Blue / Violet-Indigo Tunnel Wave Ceiling Soffit visible directly beneath 'PJPAC'!
-    const tunCeilTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
-      const cg = g.createLinearGradient(0, 0, w, h);
-      cg.addColorStop(0.0, '#1e3a8a');
-      cg.addColorStop(0.45, '#3b5bdb');
-      cg.addColorStop(0.75, '#6d28d9');
-      cg.addColorStop(1.0, '#1d4ed8');
-      g.fillStyle = cg;
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(219, 234, 254, 0.45)';
-      g.lineWidth = 4;
-      for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-      for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    });
-    const tunCeilBlueMat = new THREE.MeshStandardMaterial({
-      map: tunCeilTex,
-      emissive: '#4f6ef7',
-      emissiveMap: tunCeilTex,
-      emissiveIntensity: 1.55,
-      roughness: 0.24,
+    // Authentic moody 3D stepped dark cobalt-indigo vaulted ceiling wave soffit (subdued architectural lighting, zero neon grid!)
+    const tunWaveMat = new THREE.MeshStandardMaterial({
+      color: '#1c335e',
+      emissive: '#1e3a73',
+      emissiveIntensity: 0.48,
+      roughness: 0.42,
+      metalness: 0.24,
       side: THREE.DoubleSide
     });
-    add(root, new THREE.PlaneGeometry(4.10, 2.75), tunCeilBlueMat, vestMidX, y2F + 3.48, -17.55, Math.PI * 0.5 + 0.14);
-
-    // Plush Rounded Canary-Yellow Upholstered Ottoman Bench inside vaulted vestibule (x = -184.6, z = -17.0)
-    const yellowBenchMat = new THREE.MeshStandardMaterial({ color: '#eab308', emissive: '#854d0e', emissiveIntensity: 0.28, roughness: 0.56 });
-    const bx = -184.6, bz = -17.0;
-    add(root, new THREE.BoxGeometry(1.75, 0.24, 0.72), yellowBenchMat, bx, y2F + 0.36, bz);
-    const bEdgeGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.75, 10);
-    add(root, bEdgeGeo, yellowBenchMat, bx, y2F + 0.36, bz - 0.36, 0, 0, Math.PI * 0.5);
-    add(root, bEdgeGeo, yellowBenchMat, bx, y2F + 0.36, bz + 0.36, 0, 0, Math.PI * 0.5);
-    const bLegGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.24, 6);
-    for (const lx of [-0.68, +0.68]) {
-      for (const lz of [-0.26, +0.26]) add(root, bLegGeo, steelMat, bx + lx, y2F + 0.12, bz + lz);
+    const tunWaveDarkMat = new THREE.MeshStandardMaterial({
+      color: '#132242',
+      emissive: '#152852',
+      emissiveIntensity: 0.34,
+      roughness: 0.48,
+      metalness: 0.28,
+      side: THREE.DoubleSide
+    });
+    // 3 sculpted architectural wave soffit tiers curving down along the upper-right tunnel ceiling
+    add(root, new THREE.BoxGeometry(vestLen, 0.10, 1.05), tunWaveMat,     vestMidX, y2F + 3.68, -16.78, +0.18);
+    add(root, new THREE.BoxGeometry(vestLen, 0.10, 1.05), tunWaveDarkMat, vestMidX, y2F + 3.44, -17.68, +0.26);
+    add(root, new THREE.BoxGeometry(vestLen, 0.10, 0.95), tunWaveMat,     vestMidX, y2F + 3.16, -18.48, +0.34);
+    // Subtle dark transverse acoustic ribs across the indigo wave ceiling
+    const waveRibGeo = new THREE.BoxGeometry(0.06, 0.08, 2.85);
+    for (const wx of [-182.65, -183.65, -184.65, -185.65]) {
+      add(root, waveRibGeo, plenumDarkMat, wx, y2F + 3.38, -17.62, +0.25);
     }
-    add(root, new THREE.PlaneGeometry(2.15, 1.25), aoShadowMat, bx, y2F + 0.026, bz, -Math.PI * 0.5);
+    // Authentic tiny glowing green 'KELUAR' sign tucked high inside the dim right tunnel wall (visible below 'A'/'C' in real photo!)
+    const miniKeluarMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.24, 1.55, 0.92), toneMapped: false });
+    add(root, new THREE.BoxGeometry(0.06, 0.11, 0.30), [miniKeluarMat, baseboardMat, baseboardMat, baseboardMat, baseboardMat, baseboardMat], -184.95, y2F + 2.48, -18.25);
 
-    // Distant Deep Receding Perspective Illuminated Blue/Purple & Warm-Amber Theatre Foyer Backdrop (x = -186.38, cleanly in front of -186.57!)
-    const farFoyerTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
+    // TWO receding plush rounded canary-yellow upholstered ottoman benches tucked along right side of dark tunnel
+    const yellowBenchMat = new THREE.MeshStandardMaterial({ color: '#d8a212', emissive: '#6e4706', emissiveIntensity: 0.20, roughness: 0.58 });
+    const yellowBenchFarMat = new THREE.MeshStandardMaterial({ color: '#9e7612', emissive: '#422c04', emissiveIntensity: 0.14, roughness: 0.62 });
+    const bEdgeGeo = new THREE.CylinderGeometry(0.11, 0.11, 1.48, 8);
+    const bLegGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.24, 6);
+    for (const [bx, bz, sc, bMat] of [[-184.45, -17.42, 1.0, yellowBenchMat], [-185.72, -17.52, 0.78, yellowBenchFarMat]]) {
+      const bw = 1.48 * sc, bd = 0.64 * sc;
+      add(root, new THREE.BoxGeometry(bw, 0.22 * sc, bd), bMat, bx, y2F + 0.36 * sc + 0.06, bz);
+      const e1 = add(root, bEdgeGeo, bMat, bx, y2F + 0.36 * sc + 0.06, bz - bd * 0.5, 0, 0, Math.PI * 0.5);
+      e1.scale.set(sc, sc, sc);
+      const e2 = add(root, bEdgeGeo, bMat, bx, y2F + 0.36 * sc + 0.06, bz + bd * 0.5, 0, 0, Math.PI * 0.5);
+      e2.scale.set(sc, sc, sc);
+      for (const lx of [-0.54 * sc, +0.54 * sc]) {
+        for (const lz of [-0.22 * sc, +0.22 * sc]) add(root, bLegGeo, steelMat, bx + lx, y2F + 0.18, bz + lz);
+      }
+      add(root, new THREE.PlaneGeometry(1.85 * sc, 1.05 * sc), aoShadowMat, bx, y2F + 0.088, bz, -Math.PI * 0.5);
+    }
+
+    // Photorealistic Deep-Receding Curved Dark-Grey/Indigo PJPAC Vaulted Corridor Continuation (x = -186.42)
+    // ZERO concentric squares, ZERO glowing sun orb, ZERO floating neon rectangles — authentic shadowed architectural tunnel depth!
+    const farFoyerTex = makeCanvasTexture(THREE, 1024, 768, (g, w, h) => {
+      // Base deep moody midnight-slate theatre hallway darkness
       const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0.0, '#101836');
-      bg.addColorStop(0.45, '#1e2756');
-      bg.addColorStop(0.80, '#2a224a');
-      bg.addColorStop(1.0, '#151a2e');
+      bg.addColorStop(0.0, '#0d1324');
+      bg.addColorStop(0.45, '#131b30');
+      bg.addColorStop(0.75, '#172034');
+      bg.addColorStop(1.0, '#141b2c');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
-      // Perspective receding curved corridor rings creating deep optical gallery illusion!
-      for (let r = 0; r < 5; r++) {
-        const s = 1 - r * 0.14;
-        g.strokeStyle = `rgba(96, 165, 250, ${0.14 + r * 0.08})`;
-        g.lineWidth = 4;
-        g.strokeRect(w * (1 - s) * 0.5, h * (1 - s) * 0.5, w * s, h * s);
+
+      const vpX = w * 0.50;
+      const vpY = h * 0.58;
+
+      // 1. Receding dark-navy carpeted floor wedge converging cleanly to vanishing point
+      const flGrad = g.createLinearGradient(0, h, 0, vpY);
+      flGrad.addColorStop(0.0, '#1c2538');
+      flGrad.addColorStop(0.55, '#141c2c');
+      flGrad.addColorStop(1.0, '#0d1320');
+      g.fillStyle = flGrad;
+      g.beginPath();
+      g.moveTo(0, h);
+      g.lineTo(w, h);
+      g.lineTo(vpX + 95, vpY + 34);
+      g.lineTo(vpX - 88, vpY + 34);
+      g.closePath();
+      g.fill();
+
+      // 2. Left receding curved matte-grey vaulted wall sweeping seamlessly from outer edge to vanishing arch!
+      const archGrad = g.createLinearGradient(0, 0, vpX, 0);
+      archGrad.addColorStop(0.0, '#5a5f6c');
+      archGrad.addColorStop(0.45, '#3b4150');
+      archGrad.addColorStop(0.82, '#222838');
+      archGrad.addColorStop(1.0, '#131826');
+      g.fillStyle = archGrad;
+      g.beginPath();
+      g.moveTo(0, h);
+      g.lineTo(0, 0);
+      g.lineTo(w * 0.54, 0);
+      g.quadraticCurveTo(vpX + 26, vpY - 125, vpX + 12, vpY - 48);
+      g.quadraticCurveTo(vpX - 42, vpY - 44, vpX - 78, vpY + 34);
+      g.closePath();
+      g.fill();
+
+      // 3. Upper-right receding moody dark cobalt-indigo curved wave ceiling soffit
+      const ceilGrad = g.createLinearGradient(w, 0, vpX, vpY);
+      ceilGrad.addColorStop(0.0, '#1d3460');
+      ceilGrad.addColorStop(0.48, '#17294d');
+      ceilGrad.addColorStop(1.0, '#0f182e');
+      g.fillStyle = ceilGrad;
+      g.beginPath();
+      g.moveTo(w * 0.44, 0);
+      g.lineTo(w, 0);
+      g.lineTo(w, h * 0.34);
+      g.lineTo(vpX + 86, vpY - 26);
+      g.lineTo(vpX - 18, vpY - 46);
+      g.closePath();
+      g.fill();
+
+      // 4. Right receding dark mullioned theatre-gallery wall with subtle dim warm architectural door recesses
+      const rWallGrad = g.createLinearGradient(w, h * 0.5, vpX + 86, vpY);
+      rWallGrad.addColorStop(0.0, '#141926');
+      rWallGrad.addColorStop(0.6, '#101522');
+      rWallGrad.addColorStop(1.0, '#0c101b');
+      g.fillStyle = rWallGrad;
+      g.beginPath();
+      g.moveTo(w, h * 0.30);
+      g.lineTo(w, h);
+      g.lineTo(vpX + 86, vpY + 34);
+      g.lineTo(vpX + 86, vpY - 32);
+      g.closePath();
+      g.fill();
+
+      // 5. Perspective-foreshortened curved matte-black structural arch ribs receding deep down the corridor!
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5.5; // 0 = near edge, 1 = deep distance
+        const xBase = w * (0.04 + t * 0.37);
+        const yBot  = h * (0.96 - t * 0.35);
+        const ySpring = h * (0.44 + t * 0.10);
+        const xCrown = w * (0.50 + (1 - t) * 0.04);
+        const yCrown = h * (0.04 + t * 0.45);
+        g.strokeStyle = `rgba(10, 12, 18, ${0.72 - t * 0.35})`;
+        g.lineWidth = Math.max(2, 9 - i * 1.2);
+        g.beginPath();
+        g.moveTo(xBase, yBot);
+        g.lineTo(xBase, ySpring);
+        g.quadraticCurveTo(xBase + (xCrown - xBase) * 0.14, yCrown + 8, xCrown, yCrown);
+        g.stroke();
+
+        // Matching dark right mullion bay post
+        const rx = w * (0.94 - t * 0.34);
+        const rTop = h * (0.28 + t * 0.25);
+        const rBot = h * (0.95 - t * 0.34);
+        g.strokeStyle = `rgba(8, 10, 16, ${0.65 - t * 0.25})`;
+        g.lineWidth = Math.max(2, 7 - i);
+        g.beginPath();
+        g.moveTo(rx, rTop);
+        g.lineTo(rx, rBot);
+        g.stroke();
       }
-      const bGlow = g.createRadialGradient(w * 0.54, h * 0.34, 14, w * 0.54, h * 0.34, 210);
-      bGlow.addColorStop(0.0, 'rgba(96, 165, 250, 0.90)');
-      bGlow.addColorStop(0.5, 'rgba(139, 92, 246, 0.52)');
-      bGlow.addColorStop(1.0, 'rgba(17, 25, 54, 0.0)');
-      g.fillStyle = bGlow; g.fillRect(0, 0, w, h);
-      const wGlow = g.createRadialGradient(w * 0.48, h * 0.68, 10, w * 0.48, h * 0.68, 130);
-      wGlow.addColorStop(0.0, 'rgba(253, 224, 71, 0.85)');
-      wGlow.addColorStop(0.55, 'rgba(245, 158, 11, 0.36)');
-      wGlow.addColorStop(1.0, 'rgba(22, 27, 48, 0.0)');
-      g.fillStyle = wGlow; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#fde68a'; g.fillRect(w * 0.24, h * 0.52, 34, 78);
-      g.fillStyle = '#93c5fd'; g.fillRect(w * 0.68, h * 0.46, 42, 92);
+
+      // 6. Subtle dim warm architectural sconce & recessed far-end foyer doorway depth (realistic dim theatre ambience!)
+      const farDoor = g.createLinearGradient(vpX - 30, vpY - 32, vpX - 30, vpY + 34);
+      farDoor.addColorStop(0.0, 'rgba(130, 148, 178, 0.26)');
+      farDoor.addColorStop(0.55, 'rgba(198, 182, 148, 0.30)');
+      farDoor.addColorStop(1.0, 'rgba(92, 82, 68, 0.18)');
+      g.fillStyle = farDoor;
+      g.fillRect(vpX - 42, vpY - 28, 72, 60);
+
+      // Subtle vertical warm dim lobby pillar reflection on far right & tiny distant ceiling pin-spots
+      const dimWarm = g.createRadialGradient(vpX + 96, vpY + 2, 4, vpX + 96, vpY + 2, 56);
+      dimWarm.addColorStop(0.0, 'rgba(214, 174, 102, 0.26)');
+      dimWarm.addColorStop(1.0, 'rgba(18, 22, 34, 0.0)');
+      g.fillStyle = dimWarm;
+      g.fillRect(vpX + 40, vpY - 54, 120, 112);
+
+      // Subtle warm left floor baseboard cove line converging neatly toward vanishing point
+      g.strokeStyle = 'rgba(212, 168, 86, 0.42)';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(0, h * 0.96);
+      g.lineTo(vpX - 78, vpY + 34);
+      g.stroke();
+
+      // Tiny realistic ceiling recessed downlight pinpricks receding down the tunnel centerline
+      for (let d = 0; d < 4; d++) {
+        const dt = d / 3.6;
+        const dx = vpX + 18 - dt * 16;
+        const dy = h * (0.14 + dt * 0.34);
+        const dr = 5 - d * 0.9;
+        g.fillStyle = `rgba(218, 232, 255, ${0.46 - dt * 0.24})`;
+        g.beginPath(); g.ellipse(dx, dy, dr * 1.8, dr * 0.7, 0, 0, Math.PI * 2); g.fill();
+      }
     });
     const farFoyerMat = new THREE.MeshStandardMaterial({
       map: farFoyerTex,
-      emissive: '#818cf8',
+      emissive: '#ffffff',
       emissiveMap: farFoyerTex,
-      emissiveIntensity: 1.48,
-      roughness: 0.30
+      emissiveIntensity: 0.32,
+      roughness: 0.62,
+      metalness: 0.06
     });
-    add(root, new THREE.BoxGeometry(0.14, 4.02, 5.55), [farFoyerMat, plenumDarkMat, plenumDarkMat, plenumDarkMat, plenumDarkMat, plenumDarkMat], -186.38, y2F + 2.02, -16.30);
-    const blueFinMat   = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.36, 1.15, 3.2), toneMapped: false });
-    const purpleFinMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 0.55, 3.0), toneMapped: false });
-    add(root, new THREE.BoxGeometry(0.14, 2.50, 0.07), blueFinMat,   -185.55, y2F + 1.55, -13.85);
-    add(root, new THREE.BoxGeometry(0.14, 2.50, 0.07), purpleFinMat, -185.85, y2F + 1.55, -18.88);
+    add(root, new THREE.BoxGeometry(0.14, 4.02, 5.55), [farFoyerMat, plenumDarkMat, plenumDarkMat, plenumDarkMat, plenumDarkMat, plenumDarkMat], -186.42, y2F + 2.02, -16.30);
   }
 
   // =========================================================================
@@ -1535,25 +1676,25 @@ export function build(ctx) {
       for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
       g.fillStyle = 'rgba(255,255,255,0.34)'; g.fillRect(0, 4, w, 5);
     }, { repeatX: 5, repeatY: 1 });
-    const owhSpandrelMat = new THREE.MeshStandardMaterial({ map: owhSpandrelTex, roughness: 0.40, metalness: 0.22 });
+    const owhSpandrelMat = new THREE.MeshStandardMaterial({ map: owhSpandrelTex, emissive: '#dce8f5', emissiveIntensity: 0.22, roughness: 0.38, metalness: 0.18 });
     const owhSoffitAoMat = new THREE.MeshStandardMaterial({ color: '#4b5563', roughness: 0.65, metalness: 0.18 });
     const owhTrimSilverMat = new THREE.MeshStandardMaterial({ color: '#9aa4b0', roughness: 0.32, metalness: 0.56 });
 
     const owhGlazeTex = makeCanvasTexture(THREE, 1024, 512, (g, w, h) => {
       const gg = g.createLinearGradient(0, 0, 0, h);
-      gg.addColorStop(0.0, '#4d6f8a');
-      gg.addColorStop(0.28, '#365066');
-      gg.addColorStop(0.65, '#25394a');
-      gg.addColorStop(1.0, '#334859');
+      gg.addColorStop(0.0, '#6288a8');
+      gg.addColorStop(0.28, '#42607a');
+      gg.addColorStop(0.65, '#2b4154');
+      gg.addColorStop(1.0, '#3b5368');
       g.fillStyle = gg; g.fillRect(0, 0, w, h);
       for (let col = 0; col < 8; col++) {
         const bx = col * 128;
-        g.fillStyle = (col % 3 === 1) ? 'rgba(255, 240, 206, 0.18)' : 'rgba(18, 28, 38, 0.28)';
+        g.fillStyle = (col % 3 === 1) ? 'rgba(246, 236, 214, 0.24)' : 'rgba(18, 28, 38, 0.26)';
         g.fillRect(bx + 10, 44, 108, h - 88);
-        g.fillStyle = 'rgba(195, 212, 228, 0.12)';
+        g.fillStyle = 'rgba(205, 222, 236, 0.14)';
         for (let by = 52; by < 168; by += 14) g.fillRect(bx + 14, by, 100, 4);
       }
-      g.fillStyle = 'rgba(219, 238, 254, 0.22)';
+      g.fillStyle = 'rgba(225, 242, 255, 0.26)';
       g.beginPath(); g.moveTo(0, h * 0.14); g.lineTo(w, 0); g.lineTo(w, h * 0.24); g.lineTo(0, h * 0.42); g.closePath(); g.fill();
       g.fillStyle = 'rgba(12, 18, 26, 0.42)'; g.fillRect(0, 0, w, 36);
       g.strokeStyle = '#1b2430'; g.lineWidth = 5;
@@ -1563,22 +1704,22 @@ export function build(ctx) {
     }, { repeatX: 3.5, repeatY: 1 });
     const owhGlazeMat = new THREE.MeshStandardMaterial({
       map: owhGlazeTex,
-      emissive: '#385168',
+      emissive: '#4d6c88',
       emissiveMap: owhGlazeTex,
-      emissiveIntensity: 0.34,
+      emissiveIntensity: 0.42,
       roughness: 0.12,
-      metalness: 0.58
+      metalness: 0.54
     });
 
-    // Recessed glazed OWH wall core at z = -24.02 (strictly inside z = -24.4 exterior wall, facing +Z South!)
+    // Recessed glazed OWH wall core at z = -24.04 (strictly inside z = -24.4 exterior wall, facing +Z South!)
     add(root, new THREE.BoxGeometry(extLen, 4.65, 0.12), [owhSpandrelMat, owhSpandrelMat, owhSpandrelMat, owhSpandrelMat, owhGlazeMat, owhSpandrelMat], extCx, y2F + 2.38, -24.04);
 
-    // Projecting 3D architectural clad horizontal spandrel floor slabs + dark underside soffit AO!
-    const spandrelGeo = new THREE.BoxGeometry(extLen, 0.42, 0.58);
+    // Projecting 3D architectural clad horizontal spandrel floor slabs + dark underside soffit AO (4 crisp hotel storeys!)
+    const spandrelGeo = new THREE.BoxGeometry(extLen, 0.38, 0.58);
     const soffitAoGeo = new THREE.BoxGeometry(extLen, 0.08, 0.54);
-    for (const sy of [0.30, 1.72, 3.12, 4.44]) {
+    for (const sy of [0.28, 1.48, 2.74, 4.02]) {
       add(root, spandrelGeo, owhSpandrelMat, extCx, y2F + sy, -23.72);
-      add(root, soffitAoGeo, owhSoffitAoMat, extCx, y2F + sy - 0.24, -23.76);
+      add(root, soffitAoGeo, owhSoffitAoMat, extCx, y2F + sy - 0.22, -23.76);
     }
     const owhPierGeo = new THREE.BoxGeometry(0.56, 4.62, 0.64);
     for (const px of [-147.5, -153.5, -159.5, -165.5, -171.5, -177.5]) {
@@ -1589,21 +1730,20 @@ export function build(ctx) {
       add(root, owhMulGeo, owhTrimSilverMat, mx, y2F + 2.32, -23.86);
     }
 
-    // Projecting 3D curved glazed corner rotunda bay bulging toward +Z South (facing curtain wall at x = -174.8!)
-    // CylinderGeometry theta in [-0.45*PI, +0.45*PI] -> cos(theta) > 0 bulges straight toward +Z South!
-    const bayCx = -174.8;
-    const bayCz = -23.85;
-    add(root, new THREE.CylinderGeometry(1.18, 1.18, 4.28, 16, 1, true, -Math.PI * 0.45, Math.PI * 0.90), owhGlazeMat, bayCx, y2F + 2.26, bayCz);
-    const bayBandGeo   = new THREE.CylinderGeometry(1.34, 1.34, 0.34, 16, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
-    const bayShadowGeo = new THREE.CylinderGeometry(1.28, 1.28, 0.09, 16, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
-    for (const ry of [1.72, 3.12, 4.38]) {
+    // Projecting 3D curved glazed One World Hotel corner rotunda bay bulging toward +Z South (centered right in curtain wall panes at x = -173.4!)
+    const bayCx = -173.4;
+    const bayCz = -23.95;
+    add(root, new THREE.CylinderGeometry(1.36, 1.36, 4.46, 16, 1, true, -Math.PI * 0.45, Math.PI * 0.90), owhGlazeMat, bayCx, y2F + 2.30, bayCz);
+    const bayBandGeo   = new THREE.CylinderGeometry(1.50, 1.50, 0.34, 16, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
+    const bayShadowGeo = new THREE.CylinderGeometry(1.44, 1.44, 0.09, 16, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
+    for (const ry of [1.48, 2.74, 4.02]) {
       add(root, bayBandGeo, owhSpandrelMat, bayCx, y2F + ry, bayCz);
-      add(root, bayShadowGeo, owhSoffitAoMat, bayCx, y2F + ry - 0.21, bayCz);
+      add(root, bayShadowGeo, owhSoffitAoMat, bayCx, y2F + ry - 0.20, bayCz);
     }
-    const bayMulGeo = new THREE.BoxGeometry(0.08, 4.24, 0.08);
+    const bayMulGeo = new THREE.BoxGeometry(0.08, 4.42, 0.08);
     for (let k = 0; k <= 5; k++) {
       const th = -Math.PI * 0.40 + (k / 5) * Math.PI * 0.80;
-      add(root, bayMulGeo, owhTrimSilverMat, bayCx + Math.sin(th) * 1.22, y2F + 2.26, bayCz + Math.cos(th) * 1.22);
+      add(root, bayMulGeo, owhTrimSilverMat, bayCx + Math.sin(th) * 1.40, y2F + 2.30, bayCz + Math.cos(th) * 1.40);
     }
 
     // Projecting exterior laminated-glass & brushed-steel canopy awning visible in upper-right panes

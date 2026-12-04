@@ -156,31 +156,140 @@ export function build(ctx) {
     side: THREE.DoubleSide
   });
 
-  // Deep architectural warm-charcoal coffered ceiling soffit for 3F & 4F Oval galleries
-  const darkSoffitTex = makeCanvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = '#2a2c32';
+  // Warm sunlit golden-cream luxury showroom coffered ceiling soffit for 3F & 4F Oval galleries
+  // (Replaces pitch-black ceiling stickers w/ authentic warm-lit Italian showroom interior depth!)
+  const warmShowroomSoffitTex = makeCanvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#c8b392';
     c.fillRect(0, 0, w, h);
-    const g = c.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.62);
-    g.addColorStop(0, '#3a3b40');
-    g.addColorStop(1, '#202228');
+    const g = c.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.65);
+    g.addColorStop(0, '#f2e4ca');
+    g.addColorStop(0.65, '#d4be9b');
+    g.addColorStop(1, '#9c8666');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-    c.strokeStyle = 'rgba(15, 17, 22, 0.55)';
+    c.strokeStyle = 'rgba(54, 44, 34, 0.38)';
     c.lineWidth = 4;
     c.strokeRect(2, 2, w - 4, h - 4);
-    // Warm subtle recessed architectural pin-light glow inside each coffer tile
-    const lg = c.createRadialGradient(w * 0.5, h * 0.5, 2, w * 0.5, h * 0.5, 22);
-    lg.addColorStop(0, 'rgba(255, 240, 200, 0.78)');
-    lg.addColorStop(0.45, 'rgba(255, 224, 165, 0.22)');
+    const lg = c.createRadialGradient(w * 0.5, h * 0.5, 3, w * 0.5, h * 0.5, 30);
+    lg.addColorStop(0, 'rgba(255, 250, 232, 0.96)');
+    lg.addColorStop(0.45, 'rgba(255, 232, 178, 0.42)');
     lg.addColorStop(1, 'rgba(255, 224, 165, 0)');
     c.fillStyle = lg;
-    c.fillRect(w * 0.5 - 24, h * 0.5 - 24, 48, 48);
+    c.fillRect(w * 0.5 - 32, h * 0.5 - 32, 64, 64);
   }, { repeatX: 6, repeatY: 3 });
-  const darkSoffitMat = new THREE.MeshStandardMaterial({
-    color: '#c8c4bc',
-    map: darkSoffitTex,
-    roughness: 0.76,
-    metalness: 0.08,
+  const warmShowroomSoffitMat = new THREE.MeshStandardMaterial({
+    color: '#efe4d0',
+    map: warmShowroomSoffitTex,
+    emissive: '#ffdca2',
+    emissiveMap: warmShowroomSoffitTex,
+    emissiveIntensity: 0.46,
+    roughness: 0.58,
+    metalness: 0.05,
+    side: THREE.DoubleSide
+  });
+
+  // Rich warm golden-lit luxury Italian furniture showroom gallery curtain-wall panorama (1024x512)
+  // Viewed behind crisp dark-anodized window mullions on 3F XZQT & 4F CELLINI!
+  const galleryInteriorTex = makeCanvasTex(1024, 512, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.00, '#463829');
+    bg.addColorStop(0.16, '#8a6f4e');
+    bg.addColorStop(0.46, '#d9bf94');
+    bg.addColorStop(0.76, '#b8986b');
+    bg.addColorStop(1.00, '#3a2d21');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    // 4 Warm-Lit Architectural Luxury Furniture Showroom Bays (fluted walnut piers, golden wall-wash, chandeliers, sofas & decor!)
+    const bayW = w / 4;
+    for (let i = 0; i < 4; i++) {
+      const bx = i * bayW;
+      // Architectural walnut divider pilaster
+      c.fillStyle = '#3c2b1d';
+      c.fillRect(bx, 0, 22, h);
+      c.fillStyle = '#5c432d';
+      c.fillRect(bx + 6, 0, 4, h);
+      c.fillRect(bx + 14, 0, 3, h);
+
+      // Recessed warm plaster feature wall w/ radial spotlight wash
+      const cx = bx + bayW * 0.54;
+      const wash = c.createRadialGradient(cx, h * 0.28, 12, cx, h * 0.42, bayW * 0.68);
+      wash.addColorStop(0.0, 'rgba(255, 246, 218, 0.92)');
+      wash.addColorStop(0.48, 'rgba(235, 198, 138, 0.52)');
+      wash.addColorStop(1.0, 'rgba(72, 54, 36, 0.0)');
+      c.fillStyle = wash;
+      c.fillRect(bx + 22, 10, bayW - 22, h - 20);
+
+      // Glowing golden designer pendant chandelier cluster hanging inside showroom
+      for (const ox of [-38, 0, 38]) {
+        c.strokeStyle = 'rgba(42, 34, 26, 0.72)';
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(cx + ox, 0);
+        c.lineTo(cx + ox, h * (0.24 + (ox === 0 ? 0.05 : 0)));
+        c.stroke();
+        const py = h * (0.26 + (ox === 0 ? 0.05 : 0));
+        const cg = c.createRadialGradient(cx + ox, py, 2, cx + ox, py, 24);
+        cg.addColorStop(0, '#ffffff');
+        cg.addColorStop(0.35, '#ffeab0');
+        cg.addColorStop(1, 'rgba(255, 210, 120, 0)');
+        c.fillStyle = cg;
+        c.beginPath();
+        c.arc(cx + ox, py, 24, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Framed contemporary art / backlit luxury shelving niche
+      c.fillStyle = '#241c15';
+      c.fillRect(cx - 56, h * 0.38, 112, 116);
+      const artG = c.createLinearGradient(cx - 50, h * 0.40, cx + 50, h * 0.60);
+      artG.addColorStop(0, '#efe3ce');
+      artG.addColorStop(0.55, '#c29e6d');
+      artG.addColorStop(1, '#4c3824');
+      c.fillStyle = artG;
+      c.fillRect(cx - 50, h * 0.40, 100, 104);
+
+      // Sculpted designer Italian sofa & marble table silhouettes grounded in lower third of showroom window
+      const sofaCol = i % 2 === 0 ? '#5c3c26' : '#32363e';
+      const cushCol = i % 2 === 0 ? '#8c6242' : '#585e68';
+      c.fillStyle = sofaCol;
+      c.fillRect(bx + 42, h * 0.70, bayW - 68, h * 0.20);
+      c.fillStyle = cushCol;
+      c.fillRect(bx + 50, h * 0.72, bayW - 84, h * 0.10);
+      // Marble coffee table + brass lamp accent
+      c.fillStyle = '#f2ece0';
+      c.fillRect(cx - 38, h * 0.86, 76, 14);
+      c.fillStyle = '#d4af52';
+      c.fillRect(bx + bayW - 44, h * 0.56, 5, h * 0.36);
+      c.fillStyle = '#ffefc2';
+      c.fillRect(bx + bayW - 56, h * 0.50, 28, 22);
+
+      // Warm linear floor-base & ceiling-cove accent lines
+      c.fillStyle = 'rgba(255, 242, 206, 0.58)';
+      c.fillRect(bx + 26, 12, bayW - 32, 6);
+      c.fillStyle = 'rgba(255, 224, 165, 0.36)';
+      c.fillRect(bx + 26, h - 18, bayW - 32, 5);
+    }
+
+    // Subtle diagonal glass specular reflection streaks across the storefront panes
+    c.fillStyle = 'rgba(255, 252, 244, 0.08)';
+    for (let s = 0; s < 5; s++) {
+      c.beginPath();
+      c.moveTo(s * 220, 0);
+      c.lineTo(s * 220 + 64, 0);
+      c.lineTo(s * 220 - 86, h);
+      c.lineTo(s * 220 - 150, h);
+      c.closePath();
+      c.fill();
+    }
+  });
+  const galleryInteriorMat = new THREE.MeshStandardMaterial({
+    map: galleryInteriorTex,
+    emissive: '#ffe0a8',
+    emissiveMap: galleryInteriorTex,
+    emissiveIntensity: 0.66,
+    roughness: 0.28,
+    metalness: 0.14,
     side: THREE.DoubleSide
   });
 
@@ -406,49 +515,49 @@ export function build(ctx) {
     side: THREE.DoubleSide
   });
 
-  // 8. Moody Warm-Lit Luxury Furniture Showroom Backwall Wash (1024x512)
+  // 8. Bright Warm-Lit Luxury Furniture Showroom Backwall Wash (1024x512)
   const showroomWallTex = makeCanvasTex(1024, 512, (c, w, h) => {
     const bg = c.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0.0, '#181512');
-    bg.addColorStop(0.28, '#2c251f');
-    bg.addColorStop(0.74, '#3e3328');
-    bg.addColorStop(1.0, '#1d1915');
+    bg.addColorStop(0.0, '#4a3b2c');
+    bg.addColorStop(0.24, '#8d7456');
+    bg.addColorStop(0.68, '#b99c74');
+    bg.addColorStop(1.0, '#46382a');
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
 
     for (let x = 0; x < w; x += 256) {
-      c.fillStyle = '#241a12';
-      c.fillRect(x, 0, 48, h);
-      for (let s = 4; s < 46; s += 9) {
-        c.fillStyle = '#3b2b1d';
+      c.fillStyle = '#3a291b';
+      c.fillRect(x, 0, 44, h);
+      for (let s = 4; s < 42; s += 9) {
+        c.fillStyle = '#5c432d';
         c.fillRect(x + s, 0, 3, h);
       }
-      const sp = c.createRadialGradient(x + 152, 95, 12, x + 152, 190, 148);
-      sp.addColorStop(0.0, 'rgba(255, 224, 155, 0.92)');
-      sp.addColorStop(0.45, 'rgba(180, 132, 76, 0.42)');
-      sp.addColorStop(1.0, 'rgba(30, 24, 19, 0.0)');
+      const sp = c.createRadialGradient(x + 150, 95, 12, x + 150, 195, 165);
+      sp.addColorStop(0.0, 'rgba(255, 244, 212, 0.96)');
+      sp.addColorStop(0.50, 'rgba(224, 182, 122, 0.55)');
+      sp.addColorStop(1.0, 'rgba(60, 46, 34, 0.0)');
       c.fillStyle = sp;
-      c.fillRect(x + 48, 0, 208, h);
+      c.fillRect(x + 44, 0, 212, h);
 
-      c.fillStyle = '#12100e';
-      c.fillRect(x + 100, 132, 104, 142);
-      const art = c.createLinearGradient(x + 106, 138, x + 198, 268);
-      art.addColorStop(0.0, '#d8c29d');
-      art.addColorStop(0.5, '#8c663d');
-      art.addColorStop(1.0, '#2b221a');
+      c.fillStyle = '#1a1612';
+      c.fillRect(x + 98, 124, 108, 148);
+      const art = c.createLinearGradient(x + 104, 130, x + 200, 266);
+      art.addColorStop(0.0, '#efe1c6');
+      art.addColorStop(0.5, '#b88d58');
+      art.addColorStop(1.0, '#3e3024');
       c.fillStyle = art;
-      c.fillRect(x + 106, 138, 92, 130);
+      c.fillRect(x + 104, 130, 96, 136);
 
-      c.fillStyle = 'rgba(255, 214, 142, 0.45)';
-      c.fillRect(x + 56, h - 22, 192, 6);
+      c.fillStyle = 'rgba(255, 232, 182, 0.65)';
+      c.fillRect(x + 52, h - 22, 196, 6);
     }
   }, { repeatX: 2, repeatY: 1 });
   const showroomWallMat = new THREE.MeshStandardMaterial({
     map: showroomWallTex,
-    emissive: '#ffdfae',
+    emissive: '#ffe4b5',
     emissiveMap: showroomWallTex,
-    emissiveIntensity: 0.62,
-    roughness: 0.54,
+    emissiveIntensity: 0.72,
+    roughness: 0.48,
     metalness: 0.06,
     side: THREE.DoubleSide
   });
@@ -793,31 +902,33 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 3. DEEPENED 3F & 4F DARK-CHARCOAL COFFERED CEILING SOFFITS + OVERHEAD
-  //    CURVED GLAZED TRANSOM VALANCES (`y >= floorY + 3.45m` -> FULL 3.45m
-  //    WALKING HEADROOM UNDERNEATH, ZERO CORRIDOR OBSTRUCTION!)
-  //    Eliminates the empty tan 4F ceiling void & restores glowing `CELLINI`
-  //    + `XZQT` upper gallery presence in POV-31 with ZERO walkway blockage!
+  // 3. WARM GOLDEN-LIT 3F (XZQT) & 4F (CELLINI) MULTI-PANE DARK-MULLIONED
+  //    GLAZED SHOWROOM GALLERY FACADES (`y >= floorY + 2.18m` -> FULL WALKING
+  //    HEADROOM UNDERNEATH, ZERO TORSO OBSTRUCTION, ZERO CORRIDOR WALL CELLS!)
+  //    Replaces flat black ceiling stickers w/ real luminous luxury furniture
+  //    showroom glass facades, crisp dark mullions, horizontal transoms,
+  //    warm chandeliers, backlit CELLINI plaques & bold red/black XZQT SALE!
   // ==========================================================================
   {
-    const globeGeo = new THREE.SphereGeometry(0.22, 8, 6);
+    const globeGeo = new THREE.SphereGeometry(0.18, 7, 5);
     const tierOverheadDefs = [
-      { yFloor: Y3F, isCellini: false },
-      { yFloor: Y4F, isCellini: true }
+      { yFloor: Y3F, isCellini: false, yBotOff: 2.25 }, // 2.25m clear headroom underneath -> 0 torso cells!
+      { yFloor: Y4F, isCellini: true, yBotOff: 2.25 }   // 2.25m clear headroom underneath -> seals 4F opening from rail to ceil!
     ];
     const galleryArcs = [
-      { d0: 192, d1: 236, side: 'NW' },
-      { d0: 304, d1: 344, side: 'NE' }
+      { d0: 190, d1: 236, side: 'NW' },
+      { d0: 304, d1: 348, side: 'NE' }
     ];
 
     for (const td of tierOverheadDefs) {
-      const yCeil = td.yFloor + 5.12;
-      const yValBot = td.yFloor + 3.52; // Strictly 3.52m above walking slab -> ZERO torso blockage!
+      const yCeil = td.yFloor + 5.18;
+      const yValBot = td.yFloor + td.yBotOff;
       const yValTop = yCeil - 0.02;
+      const valH = yValTop - yValBot;
+      const yMid = yValBot + valH * 0.52;
 
-      // Deep shadowed dark-charcoal architectural coffered ceiling soffit covering North NW & NE arcs
-      // (Stops cleanly outside oval-rim escalator band 236..304° so zero escalator clipping!)
       for (const arc of galleryArcs) {
+        // Warm golden-lit coffered showroom ceiling soffit (eliminates pitch-black ceiling boards!)
         const soffitRing = buildEllipseSectorFloor(
           ov.rx + 0.14,
           ov.rz + 0.14,
@@ -827,68 +938,91 @@ export function build(ctx) {
           arc.d0,
           arc.d1,
           12,
-          darkSoffitMat,
+          warmShowroomSoffitMat,
           true
         );
         staticStage.add(soffitRing);
 
-        // Dark recessed drip reveal along inner balcony fascia edge
-        const drip = buildEllipseArcWall(ov.rx + 0.08, ov.rz + 0.08, yCeil - 0.12, yCeil, arc.d0, arc.d1, 12, soffitShadowMat);
+        // Crisp dark-anodized outer fascia drip molding framing the glowing showroom gallery ceiling
+        const drip = buildEllipseArcWall(ov.rx + 0.08, ov.rz + 0.08, yCeil - 0.10, yCeil, arc.d0, arc.d1, 12, darkAnodizedMat);
         staticStage.add(drip);
 
-        // Sleek overhead dark-anodized glazed gallery transom valance (y = yFloor + 3.52 .. +5.10, rx = ov.rx + 1.85)
-        const valRx = ov.rx + 1.85;
-        const valRz = ov.rz + 1.85;
+        // Multi-pane dark-anodized curved showroom storefront curtain wall strictly above walking headroom!
+        //   - Inner mullions & tinted glass at rx = ov.rx + 2.05, rz = ov.rz + 2.05 (cleanly behind 4F LED columns!)
+        //   - Warm golden-lit luxury Italian furniture showroom gallery panorama recessed 0.42m behind glass!
+        const valRx = ov.rx + 2.05;
+        const valRz = ov.rz + 2.05;
+        const backRx = ov.rx + 2.48;
+        const backRz = ov.rz + 2.48;
+
+        const galleryBack = buildEllipseArcWall(backRx, backRz, yValBot, yValTop, arc.d0, arc.d1, 12, galleryInteriorMat);
         const valGlass = buildEllipseArcWall(valRx, valRz, yValBot, yValTop, arc.d0, arc.d1, 10, showroomGlassMat);
         const valBotRail = buildEllipseArcWall(valRx - 0.02, valRz - 0.02, yValBot, yValBot + 0.09, arc.d0, arc.d1, 10, darkAnodizedMat);
+        const valMidTransom = buildEllipseArcWall(valRx - 0.02, valRz - 0.02, yMid - 0.04, yMid + 0.04, arc.d0, arc.d1, 10, darkAnodizedMat);
         const valTopRail = buildEllipseArcWall(valRx - 0.02, valRz - 0.02, yValTop - 0.09, yValTop, arc.d0, arc.d1, 10, darkAnodizedMat);
-        staticStage.add(valGlass, valBotRail, valTopRail);
+        staticStage.add(galleryBack, valGlass, valBotRail, valMidTransom, valTopRail);
 
-        const mulN = 6;
+        // 7 Crisp Vertical Dark-Anodized Window Mullions dividing each curved wing into 7 architectural showroom bays
+        const mulN = 7;
         const bayCenter = (idx) => arc.d0 + ((idx + 0.5) / mulN) * (arc.d1 - arc.d0);
         for (let m = 0; m <= mulN; m++) {
           const a = ((arc.d0 + (m / mulN) * (arc.d1 - arc.d0)) * Math.PI) / 180;
           const mx = ov.cx + Math.cos(a) * (valRx - 0.02);
           const mz = ov.cz + Math.sin(a) * (valRz - 0.02);
-          const mul = new THREE.Mesh(new THREE.BoxGeometry(0.08, yValTop - yValBot, 0.10), darkAnodizedMat);
+          const mul = new THREE.Mesh(new THREE.BoxGeometry(0.085, valH, 0.11), darkAnodizedMat);
           mul.position.set(mx, (yValBot + yValTop) * 0.5, mz);
           mul.rotation.set(0, Math.atan2(-Math.sin(a) * valRx, Math.cos(a) * valRz), 0);
           staticStage.add(mul);
         }
 
-        // Warm glowing designer pendant globes & overhead ceiling spotlight discs inside gallery soffit
+        // Warm glowing designer pendant chandelier globes gleaming just behind the glazed showroom facade
         for (let dl = 0; dl < 5; dl++) {
-          const a = (bayCenter(dl) * Math.PI) / 180;
-          const gx = ov.cx + Math.cos(a) * (valRx + 1.6);
-          const gz = ov.cz + Math.sin(a) * (valRz + 1.6);
+          const a = (bayCenter(dl + 1) * Math.PI) / 180;
+          const gx = ov.cx + Math.cos(a) * (valRx + 0.24);
+          const gz = ov.cz + Math.sin(a) * (valRz + 0.24);
           const globe = new THREE.Mesh(globeGeo, warmDownlightMat);
-          globe.position.set(gx, td.yFloor + 3.92, gz);
-          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.15, 4, 1, true), darkAnodizedMat);
-          cord.position.set(gx, td.yFloor + 4.52, gz);
+          globe.position.set(gx, yValTop - 0.72, gz);
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.68, 4, 1, true), darkAnodizedMat);
+          cord.position.set(gx, yValTop - 0.34, gz);
           staticStage.add(globe, cord);
         }
 
-        // Crisp overhead backlit showroom brand plaques centered cleanly between mullions!
+        // Authentic Showroom Window Signage Mounted Cleanly Inside the Glazed Mullion Bays (matching turn_334_04684s.jpg!)
         if (td.isCellini) {
-          const bayIdxs = arc.side === 'NW' ? [2] : [1, 4];
+          // 4F CELLINI: crisp illuminated single-band plaques framed inside upper window bays on NW & NE wings!
+          const bayIdxs = arc.side === 'NW' ? [1, 4] : [1, 5];
           for (const bi of bayIdxs) {
             const a = (bayCenter(bi) * Math.PI) / 180;
-            const sx = ov.cx + Math.cos(a) * (valRx - 0.06);
-            const sz = ov.cz + Math.sin(a) * (valRz - 0.06);
-            const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3.40, 0.80), celliniMat);
-            plaque.position.set(sx, td.yFloor + 4.32, sz);
-            plaque.lookAt(ov.cx, td.yFloor + 4.32, ov.cz);
+            const sx = ov.cx + Math.cos(a) * (valRx - 0.05);
+            const sz = ov.cz + Math.sin(a) * (valRz - 0.05);
+            const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 0.74), celliniMat);
+            plaque.position.set(sx, yValTop - 0.68, sz);
+            plaque.lookAt(ov.cx, yValTop - 0.68, ov.cz);
             staticStage.add(plaque);
           }
         } else {
-          const bayIdxs = arc.side === 'NW' ? [3] : [2];
-          for (const bi of bayIdxs) {
-            const a = (bayCenter(bi) * Math.PI) / 180;
-            const sx = ov.cx + Math.cos(a) * (valRx - 0.06);
-            const sz = ov.cz + Math.sin(a) * (valRz - 0.06);
-            const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 0.78), xzqtPlaqueMat);
-            plaque.position.set(sx, td.yFloor + 4.30, sz);
-            plaque.lookAt(ov.cx, td.yFloor + 4.30, ov.cz);
+          // 3F XZQT: bold vertical black-with-crimson "XZQT / SALE / STOREWIDE DISCOUNTS" window banners on BOTH NW & NE!
+          const saleBayIdx = arc.side === 'NW' ? 2 : 4;
+          {
+            const a = (bayCenter(saleBayIdx) * Math.PI) / 180;
+            const sx = ov.cx + Math.cos(a) * (valRx - 0.05);
+            const sz = ov.cz + Math.sin(a) * (valRz - 0.05);
+            const saleH = valH - 0.22;
+            const saleW = 1.82;
+            const banner = new THREE.Mesh(new THREE.PlaneGeometry(saleW, saleH), xzqtSaleMat);
+            banner.position.set(sx, (yValBot + yValTop) * 0.5, sz);
+            banner.lookAt(ov.cx, (yValBot + yValTop) * 0.5, ov.cz);
+            staticStage.add(banner);
+          }
+          // Adjacent crisp backlit XZQT header plaque inside upper window bay
+          const plaqueBayIdx = arc.side === 'NW' ? 4 : 2;
+          {
+            const a = (bayCenter(plaqueBayIdx) * Math.PI) / 180;
+            const sx = ov.cx + Math.cos(a) * (valRx - 0.05);
+            const sz = ov.cz + Math.sin(a) * (valRz - 0.05);
+            const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.72), xzqtPlaqueMat);
+            plaque.position.set(sx, yValTop - 0.66, sz);
+            plaque.lookAt(ov.cx, yValTop - 0.66, ov.cz);
             staticStage.add(plaque);
           }
         }
@@ -1093,18 +1227,18 @@ export function build(ctx) {
     }
   }
 
-  // 5A. 3F OV301 XZQT Italian Designer Living (North left/right, East flagship & South right)
-  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 117.5, xMax: 131.5, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
-  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.2, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
-  addFlushEastBay({ yFloor: Y3F, zMin: -20.5, zMax: 20.5, plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
-  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.2, side: 'S', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
+  // 5A. 3F OV301 XZQT Italian Designer Living (North left/right extended to x=108, East flagship & South right)
+  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 108.5, xMax: 131.5, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
+  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.6, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
+  addFlushEastBay({ yFloor: Y3F, zMin: -21.5, zMax: 21.5, plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
+  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.6, side: 'S', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
 
-  // 5B. 4F OV401 CELLINI Contemporary Living (North left/right bays, r >= 23.5m!)
-  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 120.8, xMax: 131.5, side: 'N', plaqueMat: celliniMat });
-  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 144.5, xMax: 171.2, side: 'N', plaqueMat: celliniMat });
+  // 5B. 4F OV401 CELLINI Contemporary Living (North left/right bays extended to x=108, r >= 23.5m!)
+  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 108.5, xMax: 131.5, side: 'N', plaqueMat: celliniMat });
+  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 144.5, xMax: 171.6, side: 'N', plaqueMat: celliniMat });
 
   // 5C. 4F–5F OV501 stanzo Collection (East Oval perimeter bay, r >= 34.2m!)
-  addFlushEastBay({ yFloor: Y4F, zMin: -20.5, zMax: 20.5, plaqueMat: stanzoHeaderMat, bannerMat: stanzoVertMat });
+  addFlushEastBay({ yFloor: Y4F, zMin: -21.5, zMax: 21.5, plaqueMat: stanzoHeaderMat, bannerMat: stanzoVertMat });
 
   // ==========================================================================
   // INTERNAL PURE-THREE STATIC GEOMETRY BATCHER (~20 draw calls, <10k tris!)

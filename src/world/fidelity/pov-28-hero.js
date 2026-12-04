@@ -1255,18 +1255,21 @@ export function build(ctx) {
   const ribbedCeilMat = new THREE.MeshStandardMaterial({
     map: ribbedCeilTex,
     roughness: 0.56,
-    metalness: 0.04
+    metalness: 0.04,
+    side: THREE.DoubleSide
   });
 
   const slateBulkheadMat = new THREE.MeshStandardMaterial({
     color: '#445366',
     roughness: 0.38,
-    metalness: 0.16
+    metalness: 0.16,
+    side: THREE.DoubleSide
   });
   const darkLouverMat = new THREE.MeshStandardMaterial({
-    color: '#2a2f38',
+    color: '#262b34',
     roughness: 0.46,
-    metalness: 0.22
+    metalness: 0.22,
+    side: THREE.DoubleSide
   });
   const warmCoveLedMat = new THREE.MeshStandardMaterial({
     color: '#fffdf4',
@@ -1396,10 +1399,23 @@ export function build(ctx) {
     return m;
   }
 
-  function addSmart(mesh) {
+  // Persistent internally-batched hero group (noMerge=true) for 1F Highstreet ceiling,
+  // stepped medallions, dark louver plenum, LED cove & flush Starbucks canopy!
+  // Prevents index.js's F3_rainforest (cy>=15, cx<62, dx>14m) cell cull from hiding
+  // ceiling slats/bulkhead/medallions/Starbucks canopy when viewed from x=77.2!
+  const persistentStage = new THREE.Group();
+  const persistentHeroGrp = new THREE.Group();
+  persistentHeroGrp.name = 'POV28_HighstreetPersistentHero';
+  persistentHeroGrp.userData.noMerge = true;
+
+  function addSmart(mesh, persist = false) {
     mesh.castShadow = false;
     mesh.receiveShadow = false;
-    group.add(mesh);
+    if (persist) {
+      persistentStage.add(mesh);
+    } else {
+      group.add(mesh);
+    }
     return mesh;
   }
 
@@ -1459,26 +1475,30 @@ export function build(ctx) {
 
   // ============================================================================
   // 2. CURVED RIBBED CREAM-BEIGE ACOUSTIC CEILING, ENCLOSED DARK-CHARCOAL LOUVER
-  //    PLENUM w/ CONTINUOUS WARM LED COVE & 6 SMOOTH 36-SEG STEPPED MEDALLIONS
+  //    PLENUM w/ CONTINUOUS WARM LED COVE & 7 SMOOTH 32-SEG STEPPED MEDALLIONS
+  //    All placed in persistentHeroGrp (noMerge=true, internally batched!) so ZERO
+  //    F3_rainforest spatial-cell culling ever hides the ceiling or medallions!
   // ============================================================================
   {
-    const ceilY = floorY + 4.86; // 16.86m (strictly below legacy 16.91m ceiling -> zero bleed!)
-    const soffitY = floorY + 4.88; // 16.88m (strictly 3cm BELOW legacy 16.91m -> encloses dark louver plenum 100%!)
+    const ceilY = floorY + 4.84; // 16.84m (strictly below legacy 17.26m soffit & 17.35m ceiling!)
+    const soffitY = floorY + 4.88; // 16.88m (solidly encloses dark louver plenum -> ZERO beige gaps!)
 
-    // Curved ceiling ribbon strictly outside the open 1F Rainforest courtyard void (rx=17.6, rz=12.8 at cx=38)
+    // Curved ribbed ceiling sweeping cleanly past camera x=79.2 & North to z=3.2 while staying
+    // strictly outside the open 1F Rainforest courtyard void (cx=38, cz=0, rx=17.6, rz=12.8)!
     const ceilSamples = [
-      { x: 77.6, zL: 15.55, zR: 6.40 },
-      { x: 74.2, zL: 16.25, zR: 6.60 },
-      { x: 70.0, zL: 16.95, zR: 7.00 },
-      { x: 65.0, zL: 17.55, zR: 7.60 },
-      { x: 59.5, zL: 18.00, zR: 8.40 },
-      { x: 53.5, zL: 18.30, zR: 9.80 },
-      { x: 47.0, zL: 18.45, zR: 12.10 },
-      { x: 39.5, zL: 18.55, zR: 13.45 },
-      { x: 33.5, zL: 18.55, zR: 13.30 }
+      { x: 79.4, zL: 15.20, zR: 3.20 },
+      { x: 76.0, zL: 15.90, zR: 3.30 },
+      { x: 72.0, zL: 16.65, zR: 3.50 },
+      { x: 67.5, zL: 17.30, zR: 3.90 },
+      { x: 62.5, zL: 17.85, zR: 4.80 },
+      { x: 57.5, zL: 18.20, zR: 7.10 },
+      { x: 52.0, zL: 18.40, zR: 10.60 },
+      { x: 46.0, zL: 18.50, zR: 12.60 },
+      { x: 39.5, zL: 18.55, zR: 13.55 },
+      { x: 33.5, zL: 18.55, zR: 13.45 }
     ];
     const ceilMesh = new THREE.Mesh(createCurvedCeilingGeo(THREE, ceilSamples, ceilY, 0.42, 0.16), ribbedCeilMat);
-    addSmart(ceilMesh);
+    addSmart(ceilMesh, true);
 
     // Helper: interpolate curved bulkhead Z at any X along ceilSamples
     function sampleBulkheadZ(x) {
@@ -1497,85 +1517,86 @@ export function build(ctx) {
     // Bold sculptural rounded dark slate-blue curved bulkhead hugging the exact louver soffit edge!
     const bhLocalPts = ceilSamples.map((s) => new THREE.Vector3(s.x, 0, s.zL));
     const bhCurve = new THREE.CatmullRomCurve3(bhLocalPts);
-    const bhTubeGeo = new THREE.TubeGeometry(bhCurve, 24, 0.21, 7, false);
-    bhTubeGeo.scale(1.0, 0.72, 1.0);
+    const bhTubeGeo = new THREE.TubeGeometry(bhCurve, 28, 0.23, 8, false);
+    bhTubeGeo.scale(1.0, 0.78, 1.0);
     const bhTube = new THREE.Mesh(bhTubeGeo, slateBulkheadMat);
-    bhTube.position.set(0, ceilY - 0.11, 0);
-    addSmart(bhTube);
+    bhTube.position.set(0, ceilY - 0.12, 0);
+    addSmart(bhTube, true);
 
-    const bhEndCap = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), slateBulkheadMat);
-    bhEndCap.scale.set(1.0, 0.72, 1.0);
-    bhEndCap.position.set(bhLocalPts[0].x, ceilY - 0.11, bhLocalPts[0].z);
-    addSmart(bhEndCap);
+    const bhEndCap = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), slateBulkheadMat);
+    bhEndCap.scale.set(1.0, 0.78, 1.0);
+    bhEndCap.position.set(bhLocalPts[0].x, ceilY - 0.12, bhLocalPts[0].z);
+    addSmart(bhEndCap, true);
 
     // Upper slate-blue fascia apron sealing the bulkhead cleanly into the ribbed ceiling (zero gap!)
-    const bhApronSamples = ceilSamples.map((s) => ({ x: s.x, zL: s.zL + 0.24, zR: s.zL - 0.22 }));
+    const bhApronSamples = ceilSamples.map((s) => ({ x: s.x, zL: s.zL + 0.28, zR: s.zL - 0.26 }));
     const bhCap = new THREE.Mesh(createCurvedCeilingGeo(THREE, bhApronSamples, ceilY - 0.02, 0.2, 0.2), slateBulkheadMat);
-    addSmart(bhCap);
+    addSmart(bhCap, true);
 
-    // ENCLOSED solid dark-charcoal storefront louver plenum strictly below legacy 16.91m ceiling (ZERO bright beige gaps!)
-    const louverSamples = ceilSamples.map((s) => ({ x: s.x, zL: 22.60, zR: s.zL - 0.04 }));
+    // ENCLOSED solid dark-charcoal storefront louver plenum strictly below legacy ceiling (ZERO bright beige gaps!)
+    const louverSamples = ceilSamples.map((s) => ({ x: s.x, zL: 22.85, zR: s.zL - 0.06 }));
     const louverCeil = new THREE.Mesh(createCurvedCeilingGeo(THREE, louverSamples, soffitY, 0.2, 0.2), darkLouverMat);
-    addSmart(louverCeil);
+    addSmart(louverCeil, true);
 
     // Physical 3D transverse dark-charcoal acoustic louver fins flush from bulkhead edge to storefront wall
-    for (let fx = 77.2; fx >= 51.0; fx -= 0.78) {
-      const zStart = sampleBulkheadZ(fx) + 0.22;
-      const zEnd = 22.35;
+    for (let fx = 79.0; fx >= 48.6; fx -= 0.78) {
+      const zStart = sampleBulkheadZ(fx) + 0.18;
+      const zEnd = 22.55;
       const finD = Math.max(1.2, zEnd - zStart);
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.15, finD), darkLouverMat);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.15, finD), darkLouverMat);
       fin.position.set(fx, soffitY - 0.075, (zStart + zEnd) * 0.5);
-      addSmart(fin);
+      addSmart(fin, true);
     }
 
     // Continuous blazing warm-white LED cove strip tucked neatly along the curved slate-blue bulkhead lip!
-    const ledLocalPts = bhLocalPts.map((p) => new THREE.Vector3(p.x, 0, p.z + 0.24));
-    const ledTubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ledLocalPts), 24, 0.042, 5, false);
+    const ledLocalPts = bhLocalPts.map((p) => new THREE.Vector3(p.x, 0, p.z + 0.25));
+    const ledTubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ledLocalPts), 28, 0.048, 6, false);
     const ledStrip = new THREE.Mesh(ledTubeGeo, warmCoveLedMat);
-    ledStrip.position.set(0, soffitY - 0.065, 0);
-    addSmart(ledStrip);
+    ledStrip.position.set(0, soffitY - 0.075, 0);
+    addSmart(ledStrip, true);
 
-    // 6 ULTRA-SMOOTH 36-SEGMENT 6-Ring Deeply Stepped Slate-Blue Concentric Oval Medallions + Milk-Glass Globes!
-    const heroMedGeo = createSteppedMedallionGeo(THREE, 36);
+    // 7 ULTRA-SMOOTH 30-SEGMENT 6-Ring Deeply Stepped Slate-Blue Concentric Oval Medallions + Milk-Glass Globes!
+    const heroMedGeo = createSteppedMedallionGeo(THREE, 30);
     const globeGeo = new THREE.SphereGeometry(0.32, 10, 7);
     const dropRodGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.44, 5, 1, true);
     const coreDiscGeo = new THREE.CircleGeometry(0.45, 16);
 
     const medallions = [
-      { x: 73.2, z: 10.6, sc: 1.00 },
-      { x: 69.2, z: 13.6, sc: 0.98 },
-      { x: 63.6, z: 14.4, sc: 0.94 },
-      { x: 58.0, z: 15.0, sc: 0.90 },
-      { x: 52.4, z: 15.5, sc: 0.86 },
-      { x: 46.8, z: 16.0, sc: 0.82 }
+      { x: 73.2, z: 10.4, sc: 1.02 },
+      { x: 69.2, z: 13.5, sc: 0.98 },
+      { x: 63.6, z: 14.3, sc: 0.94 },
+      { x: 58.0, z: 14.9, sc: 0.90 },
+      { x: 52.4, z: 15.4, sc: 0.86 },
+      { x: 46.8, z: 15.9, sc: 0.82 },
+      { x: 41.2, z: 16.2, sc: 0.78 }
     ];
 
     for (const md of medallions) {
       const dish = new THREE.Mesh(heroMedGeo, medallionMat);
       dish.scale.set(1.24 * md.sc, 1.0, 0.78 * md.sc);
       dish.position.set(md.x, ceilY, md.z);
-      addSmart(dish);
+      addSmart(dish, true);
 
       const core = new THREE.Mesh(coreDiscGeo, medallionCoreMat);
       core.rotation.set(Math.PI / 2, 0, 0);
       core.scale.set(1.18 * md.sc, 0.74 * md.sc, 1.0);
       core.position.set(md.x, ceilY - 0.032, md.z);
-      addSmart(core);
+      addSmart(core, true);
 
       const rod = new THREE.Mesh(dropRodGeo, brushedChromeMat);
       rod.position.set(md.x, ceilY - 0.22, md.z);
-      addSmart(rod);
+      addSmart(rod, true);
 
       const globe = new THREE.Mesh(globeGeo, globePendantMat);
-      globe.position.set(md.x, floorY + 4.44, md.z);
-      addSmart(globe);
+      globe.position.set(md.x, floorY + 4.42, md.z);
+      addSmart(globe, true);
     }
 
     // Grounded soft radial AO contact shadows under real 1F Highstreet columns (zero 3D obstacle!)
     addAoShadow(70.2, 6.8, 2.55, 2.55);
     addAoShadow(85.0, 6.8, 2.55, 2.55);
 
-    // Subtle dusty-rose Highstreet 1F wayfinding blade suspended cleanly BELOW louvered soffit (ZERO bulkhead clip!)
+    // Subtle dusty-rose Highstreet 1F wayfinding blade suspended cleanly BELOW dark louvered soffit (ZERO crop/clip!)
     const bladeTex = createHighstreetBladeTexture(THREE);
     const bladeFaceMat = new THREE.MeshStandardMaterial({
       map: bladeTex,
@@ -1584,7 +1605,7 @@ export function build(ctx) {
       emissiveIntensity: 0.14,
       roughness: 0.38
     });
-    const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.32, 0.07), [
+    const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.30, 0.07), [
       brushedChromeMat,
       brushedChromeMat,
       brushedChromeMat,
@@ -1592,13 +1613,13 @@ export function build(ctx) {
       bladeFaceMat,
       bladeFaceMat
     ]);
-    bladeMesh.position.set(74.8, floorY + 4.42, 16.65);
+    bladeMesh.position.set(72.8, floorY + 4.24, 17.65);
     bladeMesh.rotation.set(0, 1.32, 0);
     addSmart(bladeMesh, true);
-    const bladeRodGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.36, 6);
-    for (const sOff of [-0.55, 0.55]) {
+    const bladeRodGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.48, 6);
+    for (const sOff of [-0.50, 0.50]) {
       const bRod = new THREE.Mesh(bladeRodGeo, brushedChromeMat);
-      bRod.position.set(74.8 + Math.cos(1.32) * sOff, floorY + 4.74, 16.65 - Math.sin(1.32) * sOff);
+      bRod.position.set(72.8 + Math.cos(1.32) * sOff, floorY + 4.62, 17.65 - Math.sin(1.32) * sOff);
       addSmart(bRod, true);
     }
   }
@@ -1970,17 +1991,17 @@ export function build(ctx) {
       addAoShadow(sx, 22.02, 0.62, 0.62);
     }
 
-    // Textured Board-Formed Light-Grey Concrete/Stone Right Pier (x = 57.02 .. 59.56 — tightened flush so Starbucks canopy gleams!)
+    // Textured Board-Formed Light-Grey Concrete/Stone Right Pier (x = 57.60 .. 59.56 — slimmed cleanly so wide Starbucks shines!)
     const pierTex = createConcretePierTexture(THREE);
     const pierMat = new THREE.MeshStandardMaterial({
       map: pierTex,
       roughness: 0.72,
       metalness: 0.05
     });
-    const concretePier = new THREE.Mesh(new THREE.BoxGeometry(2.54, 4.98, 1.24), pierMat);
-    concretePier.position.set(58.29, floorY + 2.49, 22.74);
+    const concretePier = new THREE.Mesh(new THREE.BoxGeometry(1.96, 4.98, 1.24), pierMat);
+    concretePier.position.set(58.58, floorY + 2.49, 22.74);
     addSmart(concretePier);
-    addAoShadow(58.29, 22.36, 3.05, 1.45);
+    addAoShadow(58.58, 22.36, 2.55, 1.45);
 
     // Chunky rustic timber-framed backlit Nando's menu box on front of concrete pier
     const menuTex = createNandosMenuTexture(THREE);
@@ -1992,16 +2013,16 @@ export function build(ctx) {
       roughness: 0.32
     });
     const menuFrame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.52, 0.14), darkWalnutMat);
-    menuFrame.position.set(58.32, floorY + 1.74, 22.06);
+    menuFrame.position.set(58.56, floorY + 1.74, 22.06);
     const menuInset = new THREE.Mesh(new THREE.BoxGeometry(0.94, 1.40, 0.15), warmOakMat);
-    menuInset.position.set(58.32, floorY + 1.74, 22.06);
+    menuInset.position.set(58.56, floorY + 1.74, 22.06);
     const menuPage = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.28), menuFaceMat);
     menuPage.rotation.set(0, Math.PI, 0);
-    menuPage.position.set(58.32, floorY + 1.74, 21.975);
+    menuPage.position.set(58.56, floorY + 1.74, 21.975);
     const menuHood = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.18), champagneGoldMat);
-    menuHood.position.set(58.32, floorY + 2.56, 22.00);
+    menuHood.position.set(58.56, floorY + 2.56, 22.00);
     const menuLed = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.08), warmCoveLedMat);
-    menuLed.position.set(58.32, floorY + 2.52, 21.98);
+    menuLed.position.set(58.56, floorY + 2.52, 21.98);
     addSmart(menuFrame);
     addSmart(menuInset);
     addSmart(menuPage);
@@ -2009,37 +2030,39 @@ export function build(ctx) {
     addSmart(menuLed);
 
     const pierLanternShade = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.18, 10), oliveFabricMat);
-    pierLanternShade.position.set(57.10, floorY + 2.52, 21.90);
+    pierLanternShade.position.set(57.68, floorY + 2.52, 21.92);
     const pierLanternBulb = new THREE.Mesh(bulbGeo, backlitAmberSoffitMat);
-    pierLanternBulb.position.set(57.10, floorY + 2.40, 21.90);
+    pierLanternBulb.position.set(57.68, floorY + 2.40, 21.92);
     addSmart(pierLanternShade);
     addSmart(pierLanternBulb);
   }
 
   // ============================================================================
-  // 5. MID-CENTER-LEFT UNBLOCKED HERO STOREFRONT: STARBUCKS COFFEE PORTAL
-  //    World span: x = 51.38 .. 57.02 — bold cantilevered glowing perforated
-  //    brass/wood pin-light soffit canopy + blazing backlit STARBUCKS letters!
+  // 5. MID-CENTER-LEFT UNBLOCKED FULL-WIDTH HERO STOREFRONT: STARBUCKS PORTAL
+  //    World span: x = 49.60 .. 57.60 (8.00m wide!) — bold cantilevered glowing
+  //    perforated brass/wood pin-light soffit canopy (z = 20.12..22.84) + blazing
+  //    pure-white backlit STARBUCKS channel letters, placed in persistentHeroGrp
+  //    so F3_rainforest spatial culling NEVER hides the glowing canopy or fascia!
   // ============================================================================
   {
-    const sbCx = 54.20;
-    const sbW = 5.72;
+    const sbCx = 53.60;
+    const sbW = 8.00;
 
-    const sbUpperMask = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.18, 0.84, 1.48), espressoTimberMat);
-    sbUpperMask.position.set(sbCx, floorY + 4.58, 22.42);
-    addSmart(sbUpperMask);
+    const sbUpperMask = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.18, 0.72, 1.56), espressoTimberMat);
+    sbUpperMask.position.set(sbCx, floorY + 4.56, 22.10);
+    addSmart(sbUpperMask, true);
 
-    // Signature cantilevered glowing perforated brass/wood pin-light soffit canopy (protrudes cleanly overhead to z = 20.48 >= 19.5!)
+    // Signature cantilevered glowing perforated brass/wood pin-light soffit canopy (overhead z = 20.12..22.84!)
     const pinLightTex = createStarbucksPinLightTexture(THREE);
     const pinLightMat = new THREE.MeshStandardMaterial({
       map: pinLightTex,
       emissive: '#ffd985',
       emissiveMap: pinLightTex,
-      emissiveIntensity: 1.65,
-      roughness: 0.28,
-      metalness: 0.25
+      emissiveIntensity: 1.72,
+      roughness: 0.26,
+      metalness: 0.22
     });
-    const canopyBox = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.22, 0.56, 2.72), [
+    const canopyBox = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.24, 0.56, 2.72), [
       champagneGoldMat,
       champagneGoldMat,
       espressoTimberMat,
@@ -2047,30 +2070,30 @@ export function build(ctx) {
       champagneGoldMat,
       pinLightMat
     ]);
-    canopyBox.position.set(sbCx, floorY + 3.92, 21.84);
-    addSmart(canopyBox);
+    canopyBox.position.set(sbCx, floorY + 3.92, 21.48);
+    addSmart(canopyBox, true);
 
-    const canopyLipTop = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.26, 0.08, 2.76), espressoTimberMat);
-    canopyLipTop.position.set(sbCx, floorY + 4.22, 21.84);
-    const canopyLipBot = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.24, 0.06, 0.09), champagneGoldMat);
-    canopyLipBot.position.set(sbCx, floorY + 3.63, 20.50);
-    const canopyGlowLip = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.16, 0.04, 0.08), warmCoveLedMat);
-    canopyGlowLip.position.set(sbCx, floorY + 3.62, 20.62);
-    addSmart(canopyLipTop);
-    addSmart(canopyLipBot);
-    addSmart(canopyGlowLip);
+    const canopyLipTop = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.28, 0.09, 2.78), espressoTimberMat);
+    canopyLipTop.position.set(sbCx, floorY + 4.24, 21.48);
+    const canopyLipBot = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.26, 0.07, 0.10), champagneGoldMat);
+    canopyLipBot.position.set(sbCx, floorY + 3.63, 20.14);
+    const canopyGlowLip = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.18, 0.048, 0.09), warmCoveLedMat);
+    canopyGlowLip.position.set(sbCx, floorY + 3.61, 20.28);
+    addSmart(canopyLipTop, true);
+    addSmart(canopyLipBot, true);
+    addSmart(canopyGlowLip, true);
 
-    // Matte espresso-timber header fascia + blazing glowing pure-white "STARBUCKS" channel letters
+    // Matte espresso-timber header fascia + blazing pure-white "STARBUCKS" channel letters right under canopy!
     const sbFasciaTex = createStarbucksFasciaTextures(THREE);
     const sbFasciaMat = new THREE.MeshStandardMaterial({
       map: sbFasciaTex.map,
       emissive: '#ffffff',
       emissiveMap: sbFasciaTex.emissiveMap,
-      emissiveIntensity: 1.82,
-      roughness: 0.36,
+      emissiveIntensity: 1.85,
+      roughness: 0.34,
       metalness: 0.08
     });
-    const sbHeader = new THREE.Mesh(new THREE.BoxGeometry(sbW, 0.84, 1.62), [
+    const sbHeader = new THREE.Mesh(new THREE.BoxGeometry(sbW, 0.86, 1.54), [
       espressoTimberMat,
       espressoTimberMat,
       espressoTimberMat,
@@ -2078,30 +2101,30 @@ export function build(ctx) {
       espressoTimberMat,
       sbFasciaMat
     ]);
-    sbHeader.position.set(sbCx, floorY + 3.22, 22.34);
-    addSmart(sbHeader);
+    sbHeader.position.set(sbCx, floorY + 3.20, 21.92);
+    addSmart(sbHeader, true);
 
-    const sbEastPier = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.92, 1.48), espressoTimberMat);
-    sbEastPier.position.set(56.78, floorY + 1.46, 22.38);
-    const sbWestPier = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.92, 1.48), espressoTimberMat);
-    sbWestPier.position.set(51.98, floorY + 1.46, 22.38);
-    addSmart(sbEastPier);
-    addSmart(sbWestPier);
+    const sbEastPier = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.86, 1.48), espressoTimberMat);
+    sbEastPier.position.set(57.36, floorY + 1.43, 22.02);
+    const sbWestPier = new THREE.Mesh(new THREE.BoxGeometry(1.28, 2.86, 1.48), espressoTimberMat);
+    sbWestPier.position.set(50.24, floorY + 1.43, 22.02);
+    addSmart(sbEastPier, true);
+    addSmart(sbWestPier, true);
 
     const sirenTex = createStarbucksSirenTexture(THREE);
     const sirenMat = new THREE.MeshStandardMaterial({
       map: sirenTex,
       emissive: '#10b981',
       emissiveMap: sirenTex,
-      emissiveIntensity: 0.30,
+      emissiveIntensity: 0.36,
       transparent: true,
       alphaTest: 0.1,
       roughness: 0.26
     });
-    const sirenDisc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 18), sirenMat);
+    const sirenDisc = new THREE.Mesh(new THREE.CircleGeometry(0.46, 18), sirenMat);
     sirenDisc.rotation.set(0, Math.PI, 0);
-    sirenDisc.position.set(51.98, floorY + 2.12, 21.62);
-    addSmart(sirenDisc);
+    sirenDisc.position.set(50.24, floorY + 2.12, 21.26);
+    addSmart(sirenDisc, true);
 
     // Warm inviting Starbucks café interior + illuminated pastry display case
     const sbIntTex = createStarbucksInteriorTexture(THREE);
@@ -2109,27 +2132,27 @@ export function build(ctx) {
       map: sbIntTex,
       emissive: '#ffd28a',
       emissiveMap: sbIntTex,
-      emissiveIntensity: 0.44,
+      emissiveIntensity: 0.48,
       roughness: 0.50
     });
-    const sbBackWall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.90), sbIntMat);
+    const sbBackWall = new THREE.Mesh(new THREE.PlaneGeometry(6.35, 2.88), sbIntMat);
     sbBackWall.rotation.set(0, Math.PI, 0);
-    sbBackWall.position.set(54.55, floorY + 1.45, 23.65);
-    addSmart(sbBackWall);
+    sbBackWall.position.set(54.05, floorY + 1.44, 23.38);
+    addSmart(sbBackWall, true);
 
-    const pastryBase = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.92, 0.68), darkWalnutMat);
-    pastryBase.position.set(55.65, floorY + 0.46, 22.65);
-    const pastryGlow = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.56, 0.60), backlitAmberSoffitMat);
-    pastryGlow.position.set(55.65, floorY + 1.22, 22.65);
-    const pastryCap = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.05, 0.70), espressoTimberMat);
-    pastryCap.position.set(55.65, floorY + 1.52, 22.65);
-    addSmart(pastryBase);
-    addSmart(pastryGlow);
-    addSmart(pastryCap);
+    const pastryBase = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.92, 0.68), darkWalnutMat);
+    pastryBase.position.set(55.75, floorY + 0.46, 22.35);
+    const pastryGlow = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.56, 0.60), backlitAmberSoffitMat);
+    pastryGlow.position.set(55.75, floorY + 1.22, 22.35);
+    const pastryCap = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.05, 0.70), espressoTimberMat);
+    pastryCap.position.set(55.75, floorY + 1.52, 22.35);
+    addSmart(pastryBase, true);
+    addSmart(pastryGlow, true);
+    addSmart(pastryCap, true);
 
-    // Warm-oak wooden A-frame chalkboard easel tucked flush beside Starbucks entrance (z = 21.38 >= 19.5)
-    const afX = 55.25;
-    const afZ = 21.38;
+    // Warm-oak wooden A-frame chalkboard easel tucked flush beside Starbucks entrance (z = 21.18 >= 19.5)
+    const afX = 55.65;
+    const afZ = 21.18;
     const afGroup = new THREE.Group();
     afGroup.position.set(afX, floorY, afZ);
     afGroup.rotation.set(0, -0.32, 0);
@@ -2139,7 +2162,7 @@ export function build(ctx) {
       map: afTex,
       emissive: '#fff4d6',
       emissiveMap: afTex,
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.18,
       roughness: 0.55
     });
 
@@ -2154,17 +2177,84 @@ export function build(ctx) {
     hingeTop.rotation.set(0, 0, Math.PI / 2);
     hingeTop.position.set(0, 1.04, 0);
     afGroup.add(frontBoard, backBoard, hingeTop);
-    group.add(afGroup);
+    persistentHeroGrp.add(afGroup);
     addAoShadow(afX, afZ, 1.05, 0.84, -0.32);
 
-    // Warm sunlit distant boutique framing past Starbucks (Shake Shack & Pandora warm glow)
-    const distFascia = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.24, 0.86), satinWhiteMat);
-    distFascia.position.set(45.5, floorY + 4.32, 22.42);
-    const distGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.08, 0.12), warmCoveLedMat);
-    distGlowStrip.position.set(45.5, floorY + 3.68, 21.98);
+    // Warm sunlit distant boutique framing past Starbucks (x = 38.0 .. 49.5)
+    const distFascia = new THREE.Mesh(new THREE.BoxGeometry(11.4, 1.24, 0.86), satinWhiteMat);
+    distFascia.position.set(43.8, floorY + 4.32, 22.38);
+    const distGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.08, 0.12), warmCoveLedMat);
+    distGlowStrip.position.set(43.8, floorY + 3.68, 21.92);
     addSmart(distFascia, true);
     addSmart(distGlowStrip, true);
   }
+
+  // ============================================================================
+  // INTERNAL PURE-THREE STATIC BATCHER FOR persistentHeroGrp (~20 draw calls!)
+  // ============================================================================
+  persistentStage.updateMatrixWorld(true);
+  const pBuckets = new Map();
+  const pPos = new THREE.Vector3();
+  const pNorm = new THREE.Vector3();
+  const pNormMat = new THREE.Matrix3();
+
+  persistentStage.traverse((node) => {
+    if (!node.isMesh || !node.geometry || !node.material) return;
+    const src = node.geometry;
+    const posAttr = src.attributes.position;
+    if (!posAttr) return;
+
+    const g = src.index ? src.toNonIndexed() : src;
+    const pA = g.attributes.position;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const nA = g.attributes.normal;
+    const uA = g.attributes.uv;
+    const mw = node.matrixWorld;
+    pNormMat.getNormalMatrix(mw);
+
+    const pushRange = (mat, start, count) => {
+      if (!mat) return;
+      let b = pBuckets.get(mat.uuid);
+      if (!b) {
+        b = { material: mat, pos: [], norm: [], uv: [] };
+        pBuckets.set(mat.uuid, b);
+      }
+      const end = Math.min(pA.count, start + count);
+      for (let i = start; i < end; i++) {
+        pPos.fromBufferAttribute(pA, i).applyMatrix4(mw);
+        b.pos.push(pPos.x, pPos.y, pPos.z);
+        pNorm.fromBufferAttribute(nA, i).applyMatrix3(pNormMat).normalize();
+        b.norm.push(pNorm.x, pNorm.y, pNorm.z);
+        if (uA) b.uv.push(uA.getX(i), uA.getY(i));
+        else b.uv.push(0, 0);
+      }
+    };
+
+    if (Array.isArray(node.material) && g.groups && g.groups.length > 0) {
+      for (const grp of g.groups) {
+        pushRange(node.material[grp.materialIndex], grp.start, grp.count);
+      }
+    } else if (!Array.isArray(node.material)) {
+      pushRange(node.material, 0, pA.count);
+    }
+    if (g !== src) g.dispose();
+  });
+
+  for (const b of pBuckets.values()) {
+    if (b.pos.length === 0) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, b.material);
+    m.castShadow = false;
+    m.receiveShadow = false;
+    m.userData.noMerge = true;
+    persistentHeroGrp.add(m);
+  }
+  group.add(persistentHeroGrp);
 
   return { group };
 }
