@@ -476,12 +476,18 @@ export function build(ctx) {
     const cobbleMat = new THREE.MeshStandardMaterial({ map: createCobblestonePaverTexture(), roughness: 0.80, metalness: 0.04 });
 
     // C1. Old Wing Mustard-Ochre Horizontally Striped Exterior Cladding
+    // Strictly split around Promenade Bridge (x=-26.85, z=-11..+11) & 1UE <-> Old Wing (x=-128.25, z=-24.4..+24.4)
+    // so ZERO exterior cladding walls ever seal across interior mall corridors!
     const owH = 36.8;
     const owMidY = -6.5 + owH * 0.5;
     addMesh(new THREE.BoxGeometry(101.6, owH, 0.24), oldWingExtMat, -77.5, owMidY, 26.85);
     addMesh(new THREE.BoxGeometry(101.6, owH, 0.24), oldWingExtMat, -77.5, owMidY, -26.85);
-    addMesh(new THREE.BoxGeometry(0.24, owH, 53.8), oldWingExtMat, -128.25, owMidY, 0);
-    addMesh(new THREE.BoxGeometry(0.24, owH, 53.8), oldWingExtMat, -26.85, owMidY, 0);
+    // Old Wing West outer corner cheeks ONLY (leaves entire 1UE <-> Old Wing interior transition z=-24.4..+24.4 100% open!)
+    addMesh(new THREE.BoxGeometry(0.24, owH, 2.5), oldWingExtMat, -128.25, owMidY, -25.65);
+    addMesh(new THREE.BoxGeometry(0.24, owH, 2.5), oldWingExtMat, -128.25, owMidY, 25.65);
+    // Old Wing East flanking cheeks ONLY (leaves entire Promenade Bridge opening z=-11.0..+11.0 100% open across LG..3F!)
+    addMesh(new THREE.BoxGeometry(0.24, owH, 15.9), oldWingExtMat, -26.85, owMidY, -18.95);
+    addMesh(new THREE.BoxGeometry(0.24, owH, 15.9), oldWingExtMat, -26.85, owMidY, 18.95);
 
     // Golden-Ochre (#d49530) Horizontal-Grooved Corner Tower w/ Red/Gold "1" Emblem + AEON/Harvey Norman/UNIQLO Stack!
     const anchorStackTex = createOchreTowerAnchorStackTexture();
@@ -520,21 +526,21 @@ export function build(ctx) {
       }
     }
 
-    // Curved Alternating Ochre/Cream/Terracotta Banded Rotunda Drum at SW Corner (-126.5, z=27.2)
+    // Curved Alternating Ochre/Cream/Terracotta Banded Rotunda Drum at SW Corner (-126.5, z=33.4 -> strictly outside z=26.85 exterior facade!)
     const rotundaMat = new THREE.MeshStandardMaterial({ map: createRotundaBandedDrumTexture(), roughness: 0.58, metalness: 0.06 });
-    addMesh(new THREE.CylinderGeometry(6.4, 6.4, 34.5, 22), rotundaMat, -126.5, 10.75, 27.2);
-    addMesh(new THREE.CylinderGeometry(6.75, 6.75, 0.65, 22), brushedSteelMat, -126.5, 28.1, 27.2);
+    addMesh(new THREE.CylinderGeometry(6.4, 6.4, 34.5, 22), rotundaMat, -126.5, 10.75, 33.4);
+    addMesh(new THREE.CylinderGeometry(6.75, 6.75, 0.65, 22), brushedSteelMat, -126.5, 28.1, 33.4);
     // Cascading greenery encircling open rotunda planter ledges
     for (let a = 0; a < 8; a++) {
       const ang = (a / 8) * Math.PI * 1.4 - 0.2;
-      addMesh(rainCanopyGeo, a % 2 === 0 ? foliageMidMat : foliageDeepMat, -126.5 + Math.cos(ang) * 6.5, 7.2, 27.2 + Math.sin(ang) * 6.5, 0, 0, 0, 1.8, 1.1, 1.6);
+      addMesh(rainCanopyGeo, a % 2 === 0 ? foliageMidMat : foliageDeepMat, -126.5 + Math.cos(ang) * 6.5, 7.2, 33.4 + Math.sin(ang) * 6.5, 0, 0, 0, 1.8, 1.1, 1.6);
     }
 
-    // Bold Magenta-Pink Vertical AEON Exterior Signs & Rooftop "1" Emblems
+    // Bold Magenta-Pink Vertical AEON Exterior Sign mounted on South exterior Old Wing facade (never inside 1UE/Old Wing chase!)
     const aeonTex = createAeonExteriorSignTexture();
     const aeonMat = new THREE.MeshStandardMaterial({ map: aeonTex, emissive: '#ffffff', emissiveMap: aeonTex, emissiveIntensity: 0.28, roughness: 0.34 });
-    addMesh(new THREE.BoxGeometry(0.42, 11.0, 5.6), steelDarkMat, -128.55, 19.5, -18.5);
-    addMesh(new THREE.PlaneGeometry(5.2, 10.6), aeonMat, -128.78, 19.5, -18.5, 0, -Math.PI * 0.5, 0);
+    addMesh(new THREE.BoxGeometry(5.6, 11.0, 0.42), steelDarkMat, -118.5, 19.5, 27.15);
+    addMesh(new THREE.PlaneGeometry(5.2, 10.6), aeonMat, -118.5, 19.5, 27.38, 0, 0, 0);
 
     // True Curved Silver-Aluminum Barrel-Vault Cantilevered Entrance Canopies + Cobblestone Pavers + Bollards!
     for (const [cx, cw, cy] of [[-110.0, 18.0, 10.4], [-74.0, 22.0, 10.8]]) {
@@ -566,13 +572,19 @@ export function build(ctx) {
     }
 
     // C2. 1 Utama E Exterior Cladding + Angled Bronze/Copper Diagonal Facade Fins
+    // Strictly cut around GF West MRT Pintu B diorama & curtain glazing (x=-187.85, y=6.0..12.6),
+    // 3F North SKYWALKER doorway (x=-171.8..-163.2, y=24.0..30.0) & 2F North Saranghae Bridge (x=-148.5..-135.0, y=18.0..30.0)!
     const ueH = 36.5;
     const ueMidY = -6.5 + ueH * 0.5;
     addMesh(new THREE.BoxGeometry(59.6, ueH, 0.24), ueExtMat, -158.0, ueMidY, 24.85);
-    addMesh(new THREE.BoxGeometry(0.24, ueH, 21.6), ueExtMat, -187.85, ueMidY, -14.0);
-    addMesh(new THREE.BoxGeometry(0.24, ueH, 21.6), ueExtMat, -187.85, ueMidY, 14.0);
-    addMesh(new THREE.BoxGeometry(0.24, 17.5, 6.4), ueExtMat, -187.85, 21.25, 0);
-    addMesh(new THREE.BoxGeometry(41.8, ueH, 0.24), ueExtMat, -166.9, ueMidY, -24.85);
+    // West wall (x=-187.85): lower below GF (y=-6.5..6.0) + upper above GF (y=12.6..30.0) leaving GF MRT Pintu B & curtain glazing 100% unblocked!
+    addMesh(new THREE.BoxGeometry(0.24, 12.5, 49.6), ueExtMat, -187.85, -0.25, 0);
+    addMesh(new THREE.BoxGeometry(0.24, 17.4, 49.6), ueExtMat, -187.85, 21.3, 0);
+    // North wall (z=-24.85): split cleanly around 3F SKYWALKER doorway (x=-171.8..-163.2, y=24..30) & 2F Saranghae Bridge (x=-148.5..-135.0, y=18..30)!
+    addMesh(new THREE.BoxGeometry(16.0, ueH, 0.24), ueExtMat, -179.8, ueMidY, -24.85);
+    addMesh(new THREE.BoxGeometry(8.6, 30.45, 0.24), ueExtMat, -167.5, 8.725, -24.85);
+    addMesh(new THREE.BoxGeometry(14.7, ueH, 0.24), ueExtMat, -155.85, ueMidY, -24.85);
+    addMesh(new THREE.BoxGeometry(13.5, 24.45, 0.24), ueExtMat, -141.75, 5.725, -24.85);
     addMesh(new THREE.BoxGeometry(6.8, ueH, 0.24), ueExtMat, -131.6, ueMidY, -24.85);
 
     const finGeo = new THREE.BoxGeometry(0.32, 22.0, 1.45);
@@ -580,6 +592,8 @@ export function build(ctx) {
       addMesh(finGeo, finBronzeMat, fx, 16.5, 25.55, 0, 0, 0.16);
     }
     for (let fx = -184; fx <= -150; fx += 4.2) {
+      // Skip exterior bronze fins across 3F SKYWALKER terrace doorway (x=-172.5..-162.5)!
+      if (fx >= -172.5 && fx <= -162.5) continue;
       addMesh(finGeo, finBronzeMat, fx, 16.5, -25.55, 0, 0, -0.16);
     }
 
@@ -595,9 +609,13 @@ export function build(ctx) {
     addMesh(new THREE.PlaneGeometry(6.1, 36.8), pylonFaceMat, 0, 19.0, -1.14, 0, Math.PI, 0.04, 1, 1, 1, pylonG);
 
     // C3. New Wing Warm Limestone & Bronze Ribbon-Glass Exterior Cladding
+    // South wall (z=+27.85) split cleanly around GF LUXE G Main Entrance & Valet Porte-Cochere (x=73.6..85.6, y=5.9..11.8)!
     const nwH = 42.8;
     const nwMidY = -6.5 + nwH * 0.5;
-    addMesh(new THREE.BoxGeometry(166.8, nwH, 0.24), newWingExtMat, 94.3, nwMidY, 27.85);
+    addMesh(new THREE.BoxGeometry(62.7, nwH, 0.24), newWingExtMat, 42.25, nwMidY, 27.85);
+    addMesh(new THREE.BoxGeometry(92.1, nwH, 0.24), newWingExtMat, 131.65, nwMidY, 27.85);
+    addMesh(new THREE.BoxGeometry(12.0, 12.4, 0.24), newWingExtMat, 79.6, -0.3, 27.85);
+    addMesh(new THREE.BoxGeometry(12.0, 24.5, 0.24), newWingExtMat, 79.6, 24.05, 27.85);
     addMesh(new THREE.BoxGeometry(166.8, nwH, 0.24), newWingExtMat, 94.3, nwMidY, -27.85);
     addMesh(new THREE.BoxGeometry(0.24, nwH, 55.8), newWingExtMat, 177.65, nwMidY, 0);
     // (Removed duplicate seafoam chevron louver fins at x=-129.2 that blocked 1F Tutu Toe & collided with Giant Chess!)

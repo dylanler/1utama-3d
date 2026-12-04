@@ -919,14 +919,14 @@ export const KIOSKS = [
   { id: 'k-popmart-robo', lot: 'GK602', name: 'POP MART ROBO SHOP', sub: 'Yellow Blind-Box Vending Kiosk • Near Mixue (#502)', floor: 1, x: -176.0, z: 9.5, color: '#facc15', accent: '#111827', kind: 'tech' },
   { id: 'k-beutea', lot: 'GK102', name: 'BEUTEA 茶仙子', sub: 'Jasmine Peach Oolong', floor: 1, x: -108, z: 7.5, color: '#065f46', accent: '#a7f3d0', kind: 'cafe' },
   { id: 'k-nespresso', lot: 'GK104', name: 'NESPRESSO', sub: 'Grand Cru Coffee Pavilion • Centre Court West (#442)', floor: 1, x: -91.5, z: -13.5, color: '#1c1917', accent: '#d4af37', kind: 'cafe' },
-  { id: 'k-cinnabon', lot: 'GK108', name: 'CINNABON • WHITTARD', sub: 'Fresh Cinnamon Rolls & Chelsea Tea • Opposite Haidilao (#455)', floor: 1, x: -49.5, z: 12.2, color: '#1e3a8a', accent: '#fde68a', kind: 'bakery' },
+  { id: 'k-cinnabon', lot: 'GK108', name: 'CINNABON • WHITTARD', sub: 'Fresh Cinnamon Rolls & Chelsea Tea • Opposite Haidilao (#455)', floor: 1, x: -56.5, z: 14.0, color: '#1e3a8a', accent: '#fde68a', kind: 'bakery' },
   { id: 'k-nadeje', lot: 'GK101', name: 'NADEJE PATISSERIE', sub: 'Melaka Mille Crêpe • Directly Opposite AEON (#456)', floor: 1, x: -37.0, z: -13.5, color: '#1e3a8a', accent: '#fde68a', kind: 'bakery' },
   { id: 'k-luxe-pop', lot: 'GF-LUXE', name: 'TOM FORD • REPLICA', sub: 'LUXE G Center Fragrance & Bell & Ross Pavilions (#149, #389)', floor: 1, x: 84, z: 0, color: '#09090b', accent: '#fbbf24', kind: 'perfume' },
 
   // 1F Kiosks (Verified #173–#175, #197–#198, #201, #220, #301–#304, #327–#335!)
   { id: 'k-memori', lot: 'FK113', name: 'MEMORI 추억', sub: 'Korean Self-Photo Arch Booth • 1UE Link (#230, #277)', floor: 2, x: -148.5, z: -7.5, color: '#27202b', accent: '#ec4899', kind: 'photobooth' },
   { id: 'k-boost', lot: 'FK101', name: 'BOOST JUICE BARS', sub: 'Mango Magic Smoothie • Old Wing Mid-East (#220)', floor: 2, x: -58.5, z: -15.5, color: '#15803d', accent: '#bef264', kind: 'cafe' },
-  { id: 'k-baskin', lot: 'FK8', name: 'BASKIN-ROBBINS', sub: '31 Handcrafted Flavours • 1F Promenade (#200, #302)', floor: 2, x: -22.5, z: 6.2, color: '#be185d', accent: '#fbcfe8', kind: 'bakery' },
+  { id: 'k-baskin', lot: 'FK8', name: 'BASKIN-ROBBINS', sub: '31 Handcrafted Flavours • 1F Promenade (#200, #302)', floor: 2, x: -15.5, z: 6.3, color: '#be185d', accent: '#fbcfe8', kind: 'bakery' },
   { id: 'k-ogawa', lot: 'FK7', name: 'OGAWA • POKÉMON', sub: 'Wellness Massage Chair Pavilion • 1F Promenade (#201, #301)', floor: 2, x: 9.6, z: -6.4, color: '#991b1b', accent: '#facc15', kind: 'tech' },
   { id: 'k-havaianas', lot: 'FK4', name: 'HAVAIANAS • LiHO TEA', sub: 'Red-Canopy Flip-Flop & Bubble Tea Islands (#197–#198, #335)', floor: 2, x: 64.5, z: 0.0, color: '#dc2626', accent: '#fef08a', kind: 'cafe' },
   { id: 'k-yomaro', lot: 'FK5A', name: 'YOMARO • JUICE WORKS', sub: 'Frozen Yogurt & Fresh Juices • 1F Highstreet (#173, #328)', floor: 2, x: 85.0, z: -11.5, color: '#166534', accent: '#f97316', kind: 'bakery' },
@@ -936,12 +936,12 @@ export const KIOSKS = [
   { id: 'k-tealive', lot: 'SK101', name: 'TEALIVE PLUS', sub: 'Bang Bang Pearl Tea', floor: 3, x: -107, z: 9.2, color: '#4c1d95', accent: '#c084fc', kind: 'cafe' },
   { id: 'k-llaollao', lot: 'SK106A', name: 'LLAOLLAO', sub: 'Biscoff Frozen Yogurt • Opposite U-TWO Centre Court (#063)', floor: 3, x: -52.5, z: -14.8, color: '#166534', accent: '#86efac', kind: 'bakery' },
   { id: 'k-mynews2f', lot: 'SK109', name: 'myNEWS • RAYA BLISS', sub: 'Convenience & Beverage Kiosk • Opposite Soxworld (#047)', floor: 3, x: -42.5, z: 13.8, color: '#ea580c', accent: '#fef08a', kind: 'cafe' },
-  { id: 'k-chizu', lot: 'SK28', name: 'CHIZU チズ • NELSON’S', sub: 'Japanese Cheese Toast & Sweet Corn • 2F Promenade (#031, #140)', floor: 3, x: -22.5, z: 5.8, color: '#78350f', accent: '#fbbf24', kind: 'bakery' },
-  { id: 'k-samsung', lot: 'SK2A', name: 'SAMSUNG EXPERIENCE', sub: 'Galaxy S25 Ultra • Opposite Good2U & Res|Toe|Run (#030, #142)', floor: 3, x: -10.5, z: 6.0, color: '#0f172a', accent: '#38bdf8', kind: 'tech' },
+  { id: 'k-chizu', lot: 'SK28', name: 'CHIZU チズ • NELSON’S', sub: 'Japanese Cheese Toast & Sweet Corn • 2F Promenade (#031, #140)', floor: 3, x: -17.0, z: 6.3, color: '#78350f', accent: '#fbbf24', kind: 'bakery' },
+  { id: 'k-samsung', lot: 'SK2A', name: 'SAMSUNG EXPERIENCE', sub: 'Galaxy S25 Ultra • Opposite Good2U & Res|Toe|Run (#030, #142)', floor: 3, x: -11.0, z: 6.3, color: '#0f172a', accent: '#38bdf8', kind: 'tech' },
   { id: 'k-pokedots', lot: 'SK29', name: 'pokédots. • CHIANG MAI', sub: 'Hot-Pink Pavilion Opposite Celebrity Fitness (#026, #029)', floor: 3, x: 9.6, z: -6.4, color: '#ec1878', accent: '#fce7f3', kind: 'bakery' },
   { id: 'k-haagen', lot: 'SK5', name: 'HÄAGEN-DAZS • NEW ERA', sub: 'Atrium Ice Cream Booth Opposite OPPO (#147, #193)', floor: 3, x: 64.5, z: -9.8, color: '#4c0519', accent: '#fde68a', kind: 'bakery' },
   { id: 'k-zus2f', lot: 'SK9', name: 'ZUS COFFEE', sub: 'Spanish Latte • Back-to-Back w/ Sushi Zanmai (#176, #188)', floor: 3, x: 105.5, z: -7.5, color: '#1e3a8a', accent: '#fbbf24', kind: 'cafe' },
-  { id: 'k-sushizanmai', lot: 'SK9A', name: 'SUSHI ZANMAI 寿司三昧', sub: 'Open-Concept Timber-Slatted Conveyor Sushi Pavilion (#188)', floor: 3, x: 115.2, z: -6.5, color: '#8ab14c', accent: '#dc2626', kind: 'sushi-booth' },
+  { id: 'k-sushizanmai', lot: 'SK9A', name: 'SUSHI ZANMAI 寿司三昧', sub: 'Open-Concept Timber-Slatted Conveyor Sushi Pavilion (#188)', floor: 3, x: 114.2, z: -7.5, color: '#8ab14c', accent: '#dc2626', kind: 'sushi-booth' },
 
   // 3F & 4F Kiosks (Verified #038: TGV Banpresto/Collectibles Kiosk inside 3F TGV Foyer!)
   { id: 'k-tgv-pop', lot: 'EZ101-K', name: 'TGV BANPRESTO • BITES', sub: 'Collectibles Display & Cinema Concessions (#038)', floor: 4, x: -87.0, z: -15.2, color: '#1e293b', accent: '#38bdf8', kind: 'popcorn' },
