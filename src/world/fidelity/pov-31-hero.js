@@ -55,22 +55,23 @@ export function build(ctx) {
     metalness: 0.08
   });
 
-  // Shaded architectural balcony plaster with soft vertical AO gradient (eliminates flat white strips!)
+  // Shaded non-emissive architectural light-grey plaster for balcony fascias & bulkheads
+  // (0 emissive & <= 0.85 albedo so balconies NEVER bloom white under selective UnrealBloom!)
   const balconyPlasterTex = makeCanvasTex(256, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0.0, '#fbfaf7');
-    g.addColorStop(0.55, '#ecebe7');
-    g.addColorStop(0.88, '#cfd2d8');
-    g.addColorStop(1.0, '#9fa5ae');
+    g.addColorStop(0.0, '#dedcd6');
+    g.addColorStop(0.55, '#ceccc6');
+    g.addColorStop(0.88, '#b2b4ba');
+    g.addColorStop(1.0, '#8d929b');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
   });
   const balconyPlasterMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
+    color: '#d8d6d0',
     map: balconyPlasterTex,
-    emissive: '#eceae4',
-    emissiveIntensity: 0.14,
-    roughness: 0.44,
+    emissive: '#000000',
+    emissiveIntensity: 0.0,
+    roughness: 0.54,
     metalness: 0.04,
     side: THREE.DoubleSide
   });
@@ -120,13 +121,13 @@ export function build(ctx) {
     metalness: 0.85
   });
   const gunmetalCladMat = new THREE.MeshStandardMaterial({
-    color: '#5b6370',
+    color: '#303640',
     roughness: 0.28,
-    metalness: 0.82
+    metalness: 0.84
   });
   const catwalkGreyMat = new THREE.MeshStandardMaterial({
-    color: '#6e7582',
-    roughness: 0.44,
+    color: '#5a616e',
+    roughness: 0.46,
     metalness: 0.64
   });
   const winchTealMat = new THREE.MeshStandardMaterial({
@@ -156,80 +157,81 @@ export function build(ctx) {
     side: THREE.DoubleSide
   });
   const escGlassMat = new THREE.MeshStandardMaterial({
-    color: '#d8edf5',
+    color: '#cfe4ee',
     roughness: 0.08,
     metalness: 0.16,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.22,
     depthWrite: false,
     side: THREE.DoubleSide
   });
   const domeDaylightVeilMat = new THREE.MeshStandardMaterial({
-    color: '#eef6fc',
-    emissive: '#e4f0fa',
-    emissiveIntensity: 0.58,
-    roughness: 0.25,
+    color: '#d6e4ef',
+    emissive: '#c8dceb',
+    emissiveIntensity: 0.24,
+    roughness: 0.30,
     metalness: 0.05,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.24,
     depthWrite: false,
     side: THREE.DoubleSide
   });
   const whiteLedBloomMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#fffef5',
-    emissiveIntensity: 1.62,
-    roughness: 0.16,
+    emissiveIntensity: 1.38,
+    roughness: 0.18,
     metalness: 0.0
   });
   const colLedFluteMat = new THREE.MeshStandardMaterial({
     color: '#fffef8',
     emissive: '#fff9ea',
-    emissiveIntensity: 1.48,
+    emissiveIntensity: 1.36,
     roughness: 0.20,
     metalness: 0.0
   });
   const warmDownlightMat = new THREE.MeshStandardMaterial({
-    color: '#fff7dd',
-    emissive: '#ffe4a8',
-    emissiveIntensity: 1.45,
+    color: '#fff6da',
+    emissive: '#ffe09e',
+    emissiveIntensity: 1.34,
     roughness: 0.18,
     metalness: 0.0,
     side: THREE.DoubleSide
   });
+  // Warm softly illuminated landing soffit panel strictly below 1.25 bloom threshold (crisp architectural glow, zero fog!)
   const landingGlowMat = new THREE.MeshStandardMaterial({
-    color: '#fffef9',
-    emissive: '#fff8e8',
-    emissiveIntensity: 1.32,
-    roughness: 0.20,
+    color: '#f2ece0',
+    emissive: '#f0e6d2',
+    emissiveIntensity: 0.68,
+    roughness: 0.32,
     metalness: 0.0,
     side: THREE.DoubleSide
   });
   const hotPinkMat = new THREE.MeshStandardMaterial({
-    color: '#ec1878',
-    emissive: '#ec1878',
-    emissiveIntensity: 1.16,
-    roughness: 0.26,
+    color: '#d9116a',
+    emissive: '#d9116a',
+    emissiveIntensity: 0.72,
+    roughness: 0.28,
     metalness: 0.08
   });
   const popYellowMat = new THREE.MeshStandardMaterial({
-    color: '#fde047',
-    emissive: '#facc15',
-    emissiveIntensity: 0.72,
-    roughness: 0.30,
+    color: '#f5cc27',
+    emissive: '#eab308',
+    emissiveIntensity: 0.42,
+    roughness: 0.34,
     metalness: 0.04
   });
   const honorWhiteMat = new THREE.MeshStandardMaterial({
-    color: '#f4f7fb',
-    emissive: '#dbeafe',
-    emissiveIntensity: 0.42,
-    roughness: 0.24,
+    color: '#dce2ea',
+    emissive: '#000000',
+    emissiveIntensity: 0.0,
+    roughness: 0.34,
     metalness: 0.14
   });
   const neutralApronMat = new THREE.MeshStandardMaterial({
-    color: '#e6e4df',
-    roughness: 0.42,
-    metalness: 0.08
+    color: '#d4d2cc',
+    roughness: 0.48,
+    metalness: 0.06
   });
 
   // Rich moody showroom interior furniture materials
@@ -367,20 +369,20 @@ export function build(ctx) {
   });
 
   // 3. Illuminated Transverse White-Slatted Ribbed Escalator Underside Texture (512x256)
-  //    Paired with physical 3D transverse white louver ribs underneath each front flight!
+  //    High-contrast deep charcoal interstitial gaps between sharp glowing white transverse slats!
   const escSlatTex = makeCanvasTex(512, 256, (c, w, h) => {
-    c.fillStyle = '#1e242d';
+    c.fillStyle = '#0d1016';
     c.fillRect(0, 0, w, h);
-    const step = 18;
+    const step = 24;
     for (let x = 0; x < w; x += step) {
       c.fillStyle = '#ffffff';
-      c.fillRect(x, 12, step - 7, h - 24);
-      c.fillStyle = '#475569';
-      c.fillRect(x + step - 7, 12, 3, h - 24);
-      c.fillStyle = '#0f172a';
-      c.fillRect(x + step - 4, 12, 4, h - 24);
+      c.fillRect(x, 14, 11, h - 28);
+      c.fillStyle = '#2b323e';
+      c.fillRect(x + 11, 14, 4, h - 28);
+      c.fillStyle = '#0a0d12';
+      c.fillRect(x + 15, 14, 9, h - 28);
     }
-    c.fillStyle = '#f8fafc';
+    c.fillStyle = '#2a303a';
     c.fillRect(0, 0, w, 12);
     c.fillRect(0, h - 12, w, 12);
   }, { repeatX: 6, repeatY: 1 });
@@ -389,9 +391,9 @@ export function build(ctx) {
     map: escSlatTex,
     emissive: '#fffdf7',
     emissiveMap: escSlatTex,
-    emissiveIntensity: 1.28,
-    roughness: 0.24,
-    metalness: 0.08
+    emissiveIntensity: 0.96,
+    roughness: 0.28,
+    metalness: 0.10
   });
 
   // 5. 3F XZQT Bold Vertical Black & Red SALE Banner (512x1024)
@@ -650,8 +652,8 @@ export function build(ctx) {
     map: honorSignTex,
     emissive: '#ffffff',
     emissiveMap: honorSignTex,
-    emissiveIntensity: 1.25,
-    roughness: 0.22,
+    emissiveIntensity: 0.68,
+    roughness: 0.26,
     metalness: 0.12
   });
 
@@ -690,8 +692,8 @@ export function build(ctx) {
     map: honorIntTex,
     emissive: '#ffffff',
     emissiveMap: honorIntTex,
-    emissiveIntensity: 0.92,
-    roughness: 0.34,
+    emissiveIntensity: 0.46,
+    roughness: 0.38,
     metalness: 0.05
   });
 
@@ -763,10 +765,10 @@ export function build(ctx) {
   });
   const popMartSignMat = new THREE.MeshStandardMaterial({
     map: popMartSignTex,
-    emissive: '#ff4fa3',
+    emissive: '#ff2f8e',
     emissiveMap: popMartSignTex,
-    emissiveIntensity: 1.38,
-    roughness: 0.22,
+    emissiveIntensity: 0.86,
+    roughness: 0.26,
     metalness: 0.06
   });
 
@@ -808,8 +810,8 @@ export function build(ctx) {
     map: popMartIntTex,
     emissive: '#ffffff',
     emissiveMap: popMartIntTex,
-    emissiveIntensity: 0.96,
-    roughness: 0.30,
+    emissiveIntensity: 0.52,
+    roughness: 0.34,
     metalness: 0.04
   });
 
@@ -1155,14 +1157,7 @@ export function build(ctx) {
       const pt = cwStart.clone().lerp(cwEnd, r / 10);
       addStrut(staticStage, pt.clone().sub(cwSide), pt.clone().add(cwSide), 0.048, catwalkGreyMat, 4);
     }
-
-    // Clean bright satin-white architectural ceiling wrap masking dark-grey top-right lift-bridge overhang (strictly clear of x>=158.7 shaft!)
-    const bridgeSoffitWrap = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.62, 9.35), balconyPlasterMat);
-    bridgeSoffitWrap.position.set(156.30, Y5F - 0.36, 0.0);
-    const bridgeGlowStrip = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 8.7), landingGlowMat);
-    bridgeGlowStrip.rotation.x = Math.PI / 2;
-    bridgeGlowStrip.position.set(156.30, Y5F - 0.68, 0.0);
-    staticStage.add(bridgeSoffitWrap, bridgeGlowStrip);
+    // (Removed glowing white top-right bridgeSoffitWrap + bridgeGlowStrip slab per #345/#358!)
   }
 
   // ==========================================================================
@@ -1467,44 +1462,44 @@ export function build(ctx) {
       mesh.position.set(dirSign * H * sinA, H * cosA, zOff);
     };
 
-    // Thickened architectural brushed-stainless / gunmetal structural side truss (0.96m deep!)
-    const truss = new THREE.Mesh(new THREE.BoxGeometry(len + 0.75, 0.94, w * 0.96), gunmetalCladMat);
-    setH(truss, -0.52, 0);
+    // Thickened architectural darker brushed-stainless / gunmetal structural side truss (1.06m deep!)
+    const truss = new THREE.Mesh(new THREE.BoxGeometry(len + 0.78, 1.06, w * 0.96), gunmetalCladMat);
+    setH(truss, -0.56, 0);
     eg.add(truss);
 
     // Beveled brushed-stainless outer upper & lower structural flange beams
-    for (const hTrim of [-0.04, -0.96]) {
-      const flange = new THREE.Mesh(new THREE.BoxGeometry(len + 0.78, 0.08, w * 1.02), brushedSteelMat);
+    for (const hTrim of [-0.04, -1.06]) {
+      const flange = new THREE.Mesh(new THREE.BoxGeometry(len + 0.80, 0.085, w * 1.04), brushedSteelMat);
       setH(flange, hTrim, 0);
       eg.add(flange);
     }
 
     // Outer branded side graphic panel (WINDLAB) seated 100% FLUSH on solid metallic side truss facing South (+Z)
     if (sideMat) {
-      const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(len + 0.42, 0.82, 0.024), sideMat);
-      setH(sidePanel, -0.52, w * 0.486);
+      const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(len + 0.42, 0.86, 0.024), sideMat);
+      setH(sidePanel, -0.56, w * 0.486);
       eg.add(sidePanel);
     }
 
-    // TRUE 3D TRANSVERSE ILLUMINATED WHITE SLATTED/RIBBED LOUVER UNDERSIDE CHASSIS!
-    const soffitPanel = new THREE.Mesh(new THREE.BoxGeometry(len + 0.55, 0.14, w * 0.92), escSlatMat);
-    setH(soffitPanel, -1.04, 0);
-    eg.add(soffitPanel);
+    // TRUE 3D TRANSVERSE ILLUMINATED WHITE SLATTED/RIBBED LOUVER UNDERSIDE CHASSIS
+    // Deep matte-charcoal recessed louver backing trough so dark interstitial gaps between white slats pop crisply!
+    const soffitBack = new THREE.Mesh(new THREE.BoxGeometry(len + 0.56, 0.14, w * 0.94), isFrontHero ? soffitShadowMat : escSlatMat);
+    setH(soffitBack, -1.14, 0);
+    eg.add(soffitBack);
 
     if (isFrontHero) {
-      // Deep recessed dark-charcoal louver frame + 18 physical 3D glowing white transverse ribs!
-      const louverSideGeo = new THREE.BoxGeometry(len + 0.50, 0.26, 0.06);
+      const louverSideGeo = new THREE.BoxGeometry(len + 0.52, 0.24, 0.075);
       for (const zs of [-1, 1]) {
-        const lSide = new THREE.Mesh(louverSideGeo, brushedSteelMat);
-        setH(lSide, -1.10, zs * (w * 0.45));
+        const lSide = new THREE.Mesh(louverSideGeo, darkAnodizedMat);
+        setH(lSide, -1.20, zs * (w * 0.46));
         eg.add(lSide);
       }
       const slatCount = 14;
-      const slatGeo = new THREE.BoxGeometry(0.18, 0.18, w * 0.88);
+      const slatGeo = new THREE.BoxGeometry(0.15, 0.16, w * 0.86);
       for (let s = 0; s < slatCount; s++) {
         const frac = (s + 0.5) / slatCount - 0.5;
         const slat = new THREE.Mesh(slatGeo, whiteLedBloomMat);
-        slat.position.set(dirSign * (-1.14 * sinA) + frac * (len - 0.4), -1.14 * cosA, 0);
+        slat.position.set(dirSign * (-1.24 * sinA) + frac * (len - 0.45), -1.24 * cosA, 0);
         eg.add(slat);
       }
     }
@@ -1521,7 +1516,7 @@ export function build(ctx) {
 
     if (isFrontHero) {
       // Stepped brushed-aluminum escalator treads + curved handrail end newels
-      const stepN = 7;
+      const stepN = 5;
       for (let s = 0; s < stepN; s++) {
         const f = (s + 0.5) / stepN - 0.5;
         const st = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, w * 0.76), brushedSteelMat);
@@ -1609,28 +1604,38 @@ export function build(ctx) {
       }
     }
 
-    // REFINED SLEEK SLIM-FLUTED LED COLUMNS (Extended cleanly onto 2F, 3F AND 4F — ZERO harsh zebra barcodes!)
-    // Warm gunmetal-charcoal cylinder + 12 ultra-slim 0.024m warm-white LED flutes + brushed chrome divider rings
+    // REFINED SLEEK SLIM-FLUTED LED COLUMNS (2F, 3F, 4F Escalator Flanks + ALL 4F CELLINI Oval Ring Columns!)
+    // Warm gunmetal-charcoal cylinder + slender warm-white LED flutes + brushed chrome divider rings
     const slimFluteGeo = new THREE.BoxGeometry(0.024, 4.78, 0.048);
+    function addLedFlutedColumn(cx, fy, cz, coreR = 0.48, fluteCount = 9) {
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(coreR, coreR, 4.92, 8, 1, true), colFluteCoreMat);
+      core.position.set(cx, fy + 2.52, cz);
+      staticStage.add(core);
+      for (const dy of [0.22, 4.82]) {
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(coreR + 0.032, coreR + 0.032, 0.048, 8, 1, true), brushedSteelMat);
+        ring.position.set(cx, fy + dy, cz);
+        staticStage.add(ring);
+      }
+      for (let r = 0; r < fluteCount; r++) {
+        const ra = (r / fluteCount) * Math.PI * 2;
+        const flute = new THREE.Mesh(slimFluteGeo, colLedFluteMat);
+        flute.position.set(cx + Math.cos(ra) * (coreR + 0.015), fy + 2.52, cz + Math.sin(ra) * (coreR + 0.015));
+        flute.rotation.y = -ra;
+        staticStage.add(flute);
+      }
+    }
     for (const fy of [Y2F, Y3F, Y4F]) {
       for (const cx of [130.6, 145.4]) {
-        const cz = -11.45;
-        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 4.92, 10, 1, true), colFluteCoreMat);
-        core.position.set(cx, fy + 2.52, cz);
-        staticStage.add(core);
-        for (const dy of [0.22, 2.52, 4.82]) {
-          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.515, 0.515, 0.045, 10, 1, true), brushedSteelMat);
-          ring.position.set(cx, fy + dy, cz);
-          staticStage.add(ring);
-        }
-        for (let r = 0; r < 12; r++) {
-          const ra = (r / 12) * Math.PI * 2;
-          const flute = new THREE.Mesh(slimFluteGeo, colLedFluteMat);
-          flute.position.set(cx + Math.cos(ra) * 0.495, fy + 2.52, cz + Math.sin(ra) * 0.495);
-          flute.rotation.y = -ra;
-          staticStage.add(flute);
-        }
+        addLedFlutedColumn(cx, fy, -11.45, 0.48, 9);
       }
+    }
+    // Wrap all 4 visible 4F CELLINI-level Oval perimeter columns (col[5..8] at rx=20.4, rz=13.7, r=0.56)
+    // so 4F matches 1F/2F/3F dark-fluted LED column rhythm seamlessly (zero plain beige 4F columns!)
+    for (const colIdx of [5, 6, 7, 8]) {
+      const a = ((colIdx + 0.5) / 10) * Math.PI * 2;
+      const cx = ov.cx + Math.cos(a) * 20.4;
+      const cz = Math.sin(a) * 13.7;
+      addLedFlutedColumn(cx, Y4F, cz, 0.595, 10);
     }
   }
 

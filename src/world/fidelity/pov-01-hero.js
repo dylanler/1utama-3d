@@ -72,12 +72,13 @@ export function build(ctx) {
   // PROCEDURAL HIGH-RES PBR TEXTURES
   // --------------------------------------------------------------------------
 
-  // 1. Soft radial AO contact-shadow disc texture
+  // 1. Tight crisp radial AO contact-shadow disc texture (deep dark chassis core!)
   const aoTex = makeTex(128, 128, (g, w, h) => {
-    const rg = g.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, w * 0.5);
-    rg.addColorStop(0, 'rgba(8, 12, 16, 0.72)');
-    rg.addColorStop(0.55, 'rgba(10, 14, 20, 0.38)');
-    rg.addColorStop(1, 'rgba(10, 14, 20, 0.0)');
+    const rg = g.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.5);
+    rg.addColorStop(0.0, 'rgba(5, 8, 12, 0.88)');
+    rg.addColorStop(0.48, 'rgba(7, 10, 14, 0.66)');
+    rg.addColorStop(0.76, 'rgba(10, 14, 18, 0.24)');
+    rg.addColorStop(1.0, 'rgba(10, 14, 18, 0.0)');
     g.fillStyle = rg;
     g.fillRect(0, 0, w, h);
   });
@@ -98,88 +99,79 @@ export function build(ctx) {
     return m;
   }
 
-  // 2. Sculpted Sunlit Malaysian Afternoon Cumulus Cloud & Pale Blue Sky-Break Canopy (1024x512)
-  const cloudSkyTex = makeTex(1024, 512, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-
-    // Subtle airy Malaysian afternoon pale-blue sky base gradient fading cleanly to transparent at edges
-    const skyBase = g.createLinearGradient(0, 0, 0, h);
-    skyBase.addColorStop(0.0, 'rgba(162, 194, 224, 0.88)');
-    skyBase.addColorStop(0.45, 'rgba(182, 208, 232, 0.78)');
-    skyBase.addColorStop(0.82, 'rgba(206, 220, 234, 0.42)');
-    skyBase.addColorStop(1.0, 'rgba(218, 228, 238, 0.0)');
-    g.fillStyle = skyBase;
-    g.fillRect(0, 0, w, h);
-
-    // Helper to paint layered cumulus puffs (warm sunlit ivory tops + soft cool silver-blue bellies)
-    const drawCumulusBank = (cx, cy, rx, ry, puffCount, topAlpha, bellyAlpha) => {
-      // Cool silver-grey cloud underside belly
-      for (let i = 0; i < puffCount; i++) {
-        const px = cx + (rand() - 0.5) * rx * 1.5;
-        const py = cy + ry * 0.22 + (rand() - 0.35) * ry * 0.45;
-        const pr = (0.34 + rand() * 0.36) * ry;
-        const bg = g.createRadialGradient(px, py - pr * 0.15, pr * 0.1, px, py, pr);
-        bg.addColorStop(0, `rgba(170, 184, 200, ${bellyAlpha})`);
-        bg.addColorStop(0.6, `rgba(184, 196, 210, ${bellyAlpha * 0.55})`);
-        bg.addColorStop(1, 'rgba(184, 196, 210, 0)');
-        g.fillStyle = bg;
-        g.beginPath();
-        g.ellipse(px, py, pr * 1.55, pr * 0.92, 0, 0, Math.PI * 2);
-        g.fill();
+  // 2. Natural Multi-Octave fBm Malaysian Afternoon Clouds & Pale Blue Sky Breaks (ZERO circular spots!)
+  const cloudSkyTex = makeTex(512, 256, (g, w, h) => {
+    // Fast deterministic 2D smooth value-noise + 5-octave directional fBm for organic wispy cumulus strata
+    const hash2 = (ix, iy) => {
+      let n = (ix * 374761393 + iy * 668265263) ^ 1442695041;
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    };
+    const vnoise = (x, y) => {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    };
+    const fbm = (x, y) => {
+      let val = 0;
+      let amp = 0.52;
+      let freq = 1.0;
+      for (let o = 0; o < 5; o++) {
+        val += amp * vnoise(x * freq, y * freq);
+        freq *= 2.08;
+        amp *= 0.50;
       }
-      // Bright sunlit warm-white cumulus cauliflower crests
-      for (let i = 0; i < puffCount + 4; i++) {
-        const px = cx + (rand() - 0.5) * rx * 1.45;
-        const py = cy - ry * 0.12 + (rand() - 0.55) * ry * 0.55;
-        const pr = (0.30 + rand() * 0.42) * ry;
-        const tg = g.createRadialGradient(px - pr * 0.18, py - pr * 0.24, pr * 0.06, px, py, pr);
-        tg.addColorStop(0, `rgba(250, 252, 255, ${topAlpha})`);
-        tg.addColorStop(0.55, `rgba(236, 241, 248, ${topAlpha * 0.72})`);
-        tg.addColorStop(1, 'rgba(232, 238, 246, 0)');
-        g.fillStyle = tg;
-        g.beginPath();
-        g.ellipse(px, py, pr * 1.45, pr * 0.95, 0, 0, Math.PI * 2);
-        g.fill();
-      }
+      return val;
     };
 
-    // Match the iconic dramatic cumulus formations in turn_000_00002s.jpg!
-    drawCumulusBank(165, 190, 210, 125, 14, 0.88, 0.55); // Left cloud bank behind Sunway
-    drawCumulusBank(460, 130, 260, 145, 18, 0.92, 0.58); // Big sunlit center-top cumulus mass
-    drawCumulusBank(740, 165, 250, 130, 16, 0.88, 0.52); // Right cumulus mass behind 1UE pylon
-    drawCumulusBank(340, 275, 240, 95, 12, 0.74, 0.44);  // Mid-horizon drifting stratocumulus
-    drawCumulusBank(630, 270, 220, 88, 12, 0.76, 0.45);  // Right-horizon soft cloud layer
+    const img = g.createImageData(w, h);
+    const data = img.data;
+    for (let y = 0; y < h; y++) {
+      const v = y / (h - 1); // 0=top sky, 1=horizon
+      const edgeY = v < 0.72 ? 1.0 : Math.max(0, 1 - (v - 0.72) / 0.28);
+      for (let x = 0; x < w; x++) {
+        const u = x / (w - 1);
+        const edgeX = Math.min(1, Math.min(u / 0.08, (1 - u) / 0.08));
+        // Gentle domain warp for natural billowing tropical afternoon wind-sheared cumulus
+        const wx = u * 4.4 + 0.55 * fbm(u * 2.6 + 3.1, v * 2.2 + 1.4);
+        const wy = v * 2.8 + 0.42 * fbm(u * 2.4 + 7.2, v * 2.5 + 5.6);
+        const densRaw = fbm(wx, wy);
+        // Directional sun-shadow derivative (top-left afternoon sun -> shaded cool cloud bellies!)
+        const densSun = fbm(wx - 0.14, wy - 0.16);
+        const cloud = Math.max(0, Math.min(1, (densRaw - 0.39) / 0.34));
+        const lit = Math.max(0, Math.min(1, 0.58 + (densRaw - densSun) * 2.8 + (1 - v) * 0.16));
 
-    // Carve airy pale cerulean-blue tropical sky pockets between cumulus tops
-    g.globalCompositeOperation = 'source-atop';
-    for (const [bx, by, brx, bry] of [[285, 88, 105, 58], [625, 76, 115, 52], [88, 72, 95, 48]]) {
-      const bg = g.createRadialGradient(bx, by, 10, bx, by, brx);
-      bg.addColorStop(0, 'rgba(132, 178, 222, 0.48)');
-      bg.addColorStop(1, 'rgba(132, 178, 222, 0)');
-      g.fillStyle = bg;
-      g.beginPath();
-      g.ellipse(bx, by, brx, bry, 0, 0, Math.PI * 2);
-      g.fill();
+        // Base Malaysian pale cerulean-blue sky breaks (richer near zenith, soft pale mist near horizon)
+        const skyR = 148 + v * 58;
+        const skyG = 186 + v * 34;
+        const skyB = 224 + v * 14;
+
+        // Cloud shading: cool silver-blue undersides (#b4c2d0) to bright sunlit warm-ivory crests (#eef2f6)
+        const cldR = 178 + lit * 64;
+        const cldG = 190 + lit * 56;
+        const cldB = 204 + lit * 44;
+
+        const r = skyR + (cldR - skyR) * cloud;
+        const gr = skyG + (cldG - skyG) * cloud;
+        const b = skyB + (cldB - skyB) * cloud;
+
+        const alpha = edgeX * edgeY * (0.68 + cloud * 0.28);
+        const idx = (y * w + x) * 4;
+        data[idx] = Math.min(242, Math.max(0, r | 0));
+        data[idx + 1] = Math.min(246, Math.max(0, gr | 0));
+        data[idx + 2] = Math.min(250, Math.max(0, b | 0));
+        data[idx + 3] = Math.min(255, Math.max(0, (alpha * 255) | 0));
+      }
     }
-    g.globalCompositeOperation = 'source-over';
-
-    // Feather left/right/bottom margins seamlessly into skyDome
-    g.globalCompositeOperation = 'destination-in';
-    const maskX = g.createLinearGradient(0, 0, w, 0);
-    maskX.addColorStop(0, 'rgba(255,255,255,0)');
-    maskX.addColorStop(0.08, 'rgba(255,255,255,1)');
-    maskX.addColorStop(0.92, 'rgba(255,255,255,1)');
-    maskX.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = maskX;
-    g.fillRect(0, 0, w, h);
-
-    const maskY = g.createLinearGradient(0, 0, 0, h);
-    maskY.addColorStop(0, 'rgba(255,255,255,0.95)');
-    maskY.addColorStop(0.76, 'rgba(255,255,255,0.90)');
-    maskY.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = maskY;
-    g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'source-over';
+    g.putImageData(img, 0, 0);
   });
 
   // 3. Furrowed Dark Rough Tropical Tree-Bark Texture (256x256 — immune to color pooling!)
@@ -801,27 +793,54 @@ export function build(ctx) {
   });
 
   // 17. Lebuh Bandar Utama Sunlit Intersection Asphalt Texture (1024x1024)
-  //     Weathered sunlit Malaysian grey asphalt, subtle desaturated yellow-hatched
-  //     box junction & rich realistic soft-edged viaduct cast shadow!
+  //     Rich macro asphalt grain, curved tire-wear tracks, weathered yellow box
+  //     junction & crisp soft-edged viaduct cast shadow!
   const intersectionTex = makeTex(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#909395';
+    g.fillStyle = '#8b8e90';
     g.fillRect(0, 0, w, h);
 
-    // Fine realistic Malaysian asphalt aggregate texture
-    for (let i = 0; i < 3800; i++) {
-      g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(26,30,34,0.070)';
-      g.fillRect(rand() * w, rand() * h, 3 + rand() * 8, 3 + rand() * 8);
+    // Macro weathered asphalt patches & subtle tonal variation (breaks flat CG look!)
+    for (let i = 0; i < 110; i++) {
+      const px = rand() * w;
+      const py = rand() * h;
+      const rx = 28 + rand() * 72;
+      const ry = 22 + rand() * 58;
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(24,28,32,0.048)';
+      g.beginPath();
+      g.ellipse(px, py, rx, ry, rand() * 3.14, 0, Math.PI * 2);
+      g.fill();
     }
 
-    // Subtle darker worn tire-track ribbons
-    g.strokeStyle = 'rgba(46, 50, 56, 0.14)';
-    g.lineWidth = 34;
+    // Fine realistic Malaysian asphalt aggregate grain
+    for (let i = 0; i < 4200; i++) {
+      g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(22,26,30,0.08)';
+      g.fillRect(rand() * w, rand() * h, 2 + rand() * 6, 2 + rand() * 6);
+    }
+
+    // Subtle hairline tarmac expansion seams & curved tire-wear tracks across crossing lanes
+    g.strokeStyle = 'rgba(30, 34, 40, 0.22)';
+    g.lineWidth = 2;
+    for (const sx of [240, 610]) {
+      g.beginPath();
+      g.moveTo(sx, 0);
+      g.lineTo(sx + 18, h);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(38, 42, 48, 0.18)';
+    g.lineWidth = 28;
     for (const ly of [330, 440, 560, 680]) {
       g.beginPath();
       g.moveTo(0, ly);
-      g.lineTo(w, ly);
+      g.quadraticCurveTo(w * 0.5, ly - 16, w, ly + 8);
       g.stroke();
     }
+    // Curved left-turn oil/tire-wear ribbon entering receding highway under viaduct
+    g.strokeStyle = 'rgba(32, 36, 42, 0.20)';
+    g.lineWidth = 38;
+    g.beginPath();
+    g.moveTo(420, 740);
+    g.quadraticCurveTo(560, 460, 860, 120);
+    g.stroke();
 
     // Weathered, realistically desaturated Malaysian YELLOW-HATCHED BOX JUNCTION!
     const bx = 135;
@@ -832,7 +851,7 @@ export function build(ctx) {
     g.beginPath();
     g.rect(bx, by, bw, bh);
     g.clip();
-    g.strokeStyle = 'rgba(202, 174, 88, 0.62)';
+    g.strokeStyle = 'rgba(198, 170, 84, 0.58)';
     g.lineWidth = 5;
     for (let k = -bh; k < bw + bh; k += 56) {
       g.beginPath();
@@ -845,14 +864,14 @@ export function build(ctx) {
       g.stroke();
     }
     g.restore();
-    g.strokeStyle = 'rgba(206, 178, 92, 0.68)';
+    g.strokeStyle = 'rgba(202, 174, 88, 0.65)';
     g.lineWidth = 7;
     g.strokeRect(bx, by, bw, bh);
 
-    // Crisp faded white lane dividers, stop bars & directional arrows
-    g.fillStyle = 'rgba(232, 236, 240, 0.72)';
+    // Crisp weathered white lane markings, stop bars & directional arrows (albedo <= 0.80 -> zero bloom!)
+    g.fillStyle = 'rgba(208, 214, 220, 0.72)';
     g.fillRect(640, 310, 12, 380);
-    g.strokeStyle = 'rgba(232, 236, 240, 0.68)';
+    g.strokeStyle = 'rgba(208, 214, 220, 0.68)';
     g.lineWidth = 6;
     g.setLineDash([28, 26]);
     for (const ly of [405, 515, 625]) {
@@ -864,7 +883,7 @@ export function build(ctx) {
     g.setLineDash([]);
 
     for (const [ax, ay] of [[750, 665], [750, 765], [520, 815]]) {
-      g.fillStyle = 'rgba(232, 236, 240, 0.70)';
+      g.fillStyle = 'rgba(208, 214, 220, 0.70)';
       g.fillRect(ax - 36, ay - 5, 60, 10);
       g.beginPath();
       g.moveTo(ax - 56, ay);
@@ -876,10 +895,10 @@ export function build(ctx) {
 
     // Rich, realistic SOFT-EDGED VIADUCT CAST SHADOW sweeping diagonally across intersection!
     const sh = g.createLinearGradient(40, 40, 460, 560);
-    sh.addColorStop(0.0, 'rgba(22, 26, 32, 0.68)');
-    sh.addColorStop(0.45, 'rgba(26, 30, 36, 0.54)');
-    sh.addColorStop(0.78, 'rgba(30, 34, 40, 0.24)');
-    sh.addColorStop(1.0, 'rgba(30, 34, 40, 0.0)');
+    sh.addColorStop(0.0, 'rgba(20, 24, 30, 0.70)');
+    sh.addColorStop(0.45, 'rgba(24, 28, 34, 0.56)');
+    sh.addColorStop(0.78, 'rgba(28, 32, 38, 0.24)');
+    sh.addColorStop(1.0, 'rgba(28, 32, 38, 0.0)');
     g.fillStyle = sh;
     g.beginPath();
     g.moveTo(0, 0);
@@ -890,36 +909,44 @@ export function build(ctx) {
     g.fill();
   });
 
-  // 18. Seamless Weathered Highway Asphalt Texture (512x512 — for receding highway lanes!)
+  // 18. Seamless Weathered Highway Asphalt Texture (512x512 — extending crisp lane markings past piers!)
   const highwayAsphaltTex = makeTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#86898c';
+    g.fillStyle = '#828588';
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1800; i++) {
-      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(24,28,34,0.07)';
-      g.fillRect(rand() * w, rand() * h, 4 + rand() * 8, 4 + rand() * 8);
+    for (let i = 0; i < 2200; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(20,24,30,0.08)';
+      g.fillRect(rand() * w, rand() * h, 3 + rand() * 7, 3 + rand() * 7);
     }
-    // Subtle dark tire tracks & crisp white edge stripes
-    g.fillStyle = 'rgba(42, 46, 52, 0.14)';
-    g.fillRect(w * 0.22, 0, 54, h);
-    g.fillRect(w * 0.64, 0, 54, h);
-    g.fillStyle = 'rgba(235, 240, 245, 0.72)';
-    g.fillRect(18, 0, 8, h);
-    g.fillRect(w - 26, 0, 8, h);
-    g.strokeStyle = 'rgba(235, 240, 245, 0.68)';
-    g.lineWidth = 7;
-    g.setLineDash([42, 34]);
-    g.beginPath();
-    g.moveTo(w * 0.5, 0);
-    g.lineTo(w * 0.5, h);
-    g.stroke();
+    // Dual dark worn tire tracks along each receding lane
+    g.fillStyle = 'rgba(34, 38, 44, 0.22)';
+    for (const tx of [w * 0.16, w * 0.30, w * 0.58, w * 0.74]) {
+      g.fillRect(tx, 0, 26, h);
+    }
+    // Crisp continuous shoulder lines & 2 dashed multi-lane dividers extending all the way past Pier 1 & 2!
+    g.fillStyle = 'rgba(212, 218, 224, 0.76)';
+    g.fillRect(16, 0, 9, h);
+    g.fillRect(w - 25, 0, 9, h);
+    g.strokeStyle = 'rgba(214, 220, 226, 0.78)';
+    g.lineWidth = 8;
+    g.setLineDash([42, 30]);
+    for (const lx of [w * 0.36, w * 0.66]) {
+      g.beginPath();
+      g.moveTo(lx, 0);
+      g.lineTo(lx, h);
+      g.stroke();
+    }
     g.setLineDash([]);
-  }, { repeatX: 1, repeatY: 3 });
+  }, { repeatX: 1, repeatY: 4 });
 
-  // 19. Bottom-left diagonal white zebra crossing decal texture (512x256)
+  // 19. Bottom-left diagonal weathered white zebra crossing decal texture (albedo <= 0.80 -> zero neon glow!)
   const zebraTex = makeTex(512, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgba(240, 244, 248, 0.86)';
+    g.fillStyle = 'rgba(206, 212, 218, 0.84)';
     for (let x = 18; x < w - 18; x += 58) g.fillRect(x, 14, 34, h - 28);
+    // Subtle dark tire-scuff tracks wearing across the painted zebra bars
+    g.fillStyle = 'rgba(65, 70, 76, 0.26)';
+    g.fillRect(0, 62, w, 28);
+    g.fillRect(0, 152, w, 32);
   });
 
   // 20. Black-and-white Malaysian traffic signal pole stripes
@@ -1196,10 +1223,12 @@ export function build(ctx) {
   const leafCardGeo = new THREE.PlaneGeometry(1, 1);
   const trunkCylGeo = new THREE.CylinderGeometry(0.13, 0.22, 1.0, 6);
 
-  function addBotanicalTree(x, y, z, scale, mat, trunkH = 3.2) {
+  function addBotanicalTree(x, y, z, scale, mat, trunkH = 3.2, detailedBranches = true) {
     addStatic(trunkCylGeo, barkMat, x, y + trunkH * 0.5, z, 0, 0, 0, scale, trunkH, scale);
-    addStatic(trunkCylGeo, barkMat, x + 0.40 * scale, y + trunkH + 0.62 * scale, z - 0.14 * scale, 0.12, 0, -0.46, scale * 0.58, 1.75 * scale, scale * 0.58);
-    addStatic(trunkCylGeo, barkMat, x - 0.36 * scale, y + trunkH + 0.52 * scale, z + 0.20 * scale, -0.14, 0, 0.48, scale * 0.54, 1.55 * scale, scale * 0.54);
+    if (detailedBranches) {
+      addStatic(trunkCylGeo, barkMat, x + 0.40 * scale, y + trunkH + 0.62 * scale, z - 0.14 * scale, 0.12, 0, -0.46, scale * 0.58, 1.75 * scale, scale * 0.58);
+      addStatic(trunkCylGeo, barkMat, x - 0.36 * scale, y + trunkH + 0.52 * scale, z + 0.20 * scale, -0.14, 0, 0.48, scale * 0.54, 1.55 * scale, scale * 0.54);
+    }
 
     const cards = [
       [0.0, 0.35, 0.0, 4.7, 3.8, 0.22, 0.32],
@@ -1259,20 +1288,30 @@ export function build(ctx) {
     // Textured forested ground verge west of 1UE (x = -380..-196, z = -150..+45)
     addStatic(new THREE.PlaneGeometry(184, 195), turfGroundMat, -288.0, streetY - 0.14, -52.5, -Math.PI * 0.5);
 
-    // Distant hazy Selangor green hillside silhouettes on far-left horizon
-    const hillGeo = new THREE.CylinderGeometry(18, 38, 14, 10);
-    addStatic(hillGeo, hillHazeMat, -356, 21.0, -26, 0, 0.3, 0, 1.5, 1.1, 1.3);
-    addStatic(hillGeo, hillHazeMat, -342, 19.5, -48, 0, 0.8, 0, 1.8, 1.0, 1.4);
-    addStatic(hillGeo, hillHazeMat, -320, 18.0, -72, 0, 0.4, 0, 1.6, 0.9, 1.4);
-
-    // Textured leafy hillside terrace supporting PJ bungalows (zero flat olive wedge!)
+    // Textured leafy hillside terrace supporting PJ bungalows (zero flat pastel-green wedge!)
     addStatic(new THREE.BoxGeometry(68, 14.5, 58), turfGroundMat, -310, 7.2, -14);
 
+    // Layered lush distant forested hillside canopy covering sx = 0..46% behind PJ houses & trees!
+    for (const [hx, hy, hz, sc, mat] of [
+      [-342, 16.5, -18, 3.8, foliageLushMat],
+      [-330, 17.2, -32, 4.0, foliageWarmMat],
+      [-316, 17.0, -46, 4.0, foliageLushMat],
+      [-300, 16.4, -58, 3.8, foliageLushMat],
+      [-284, 15.8, -68, 3.6, foliageWarmMat],
+      [-268, 15.2, -76, 3.5, foliageLushMat],
+      [-254, 14.8, -82, 3.3, foliageLushMat]
+    ]) {
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI + 0.25;
+        addStatic(leafCardGeo, mat, hx, hy + 2.2 * sc, hz, 0.14, a, 0, 5.2 * sc, 3.8 * sc, 1);
+      }
+    }
+
     // Authentic PJ pitched-roof terraced houses & corner bungalow peeking over left viaduct
-    const houseCreamMat = new THREE.MeshStandardMaterial({ color: '#e6dfd4', roughness: 0.78 });
+    const houseCreamMat = new THREE.MeshStandardMaterial({ color: '#dcd5ca', roughness: 0.80 });
     const houseDarkRoofMat = new THREE.MeshStandardMaterial({ color: '#393d42', roughness: 0.74, metalness: 0.08 });
     const houseTerraRoofMat = new THREE.MeshStandardMaterial({ color: '#b45c42', roughness: 0.76, metalness: 0.05 });
-    const houseEaveMat = new THREE.MeshStandardMaterial({ color: '#ece7dd', roughness: 0.70 });
+    const houseEaveMat = new THREE.MeshStandardMaterial({ color: '#e2dcd2', roughness: 0.74 });
 
     const pjHouses = [
       { x: -306, y: 14.5, z: -15.5, w: 12.5, h: 5.2, d: 10.5, roofMat: houseDarkRoofMat, doubleTier: true },
@@ -1291,23 +1330,23 @@ export function build(ctx) {
       }
     }
 
-    // Dense layered Malaysian rain-tree treeline completely clothing the left hillside & behind viaduct!
+    // Dense multi-layered Malaysian rain-tree treeline + lower understory canopy sealing all gaps (sx = 0..50%)!
     const bgTreeline = [
-      [-328, 13.5, 2, 2.4, foliageLushMat],
-      [-318, 13.5, -2, 2.3, foliageWarmMat],
-      [-309, 13.4, -7, 2.2, foliageLushMat],
-      [-298, 13.2, -6, 2.3, foliageLushMat],
-      [-292, 13.0, -18, 2.5, foliageLushMat],
-      [-283, 13.0, -24, 2.7, foliageWarmMat],
-      [-274, 12.8, -32, 2.8, foliageLushMat],
-      [-266, 12.5, -42, 2.6, foliageLushMat],
-      [-258, 12.2, -52, 2.5, foliageWarmMat],
-      [-250, 12.0, -60, 2.4, foliageLushMat],
-      [-286, 13.5, -6, 2.4, foliageLushMat],
-      [-278, 12.8, -14, 2.3, foliageWarmMat]
+      [-328, 12.6, 2, 2.6, foliageLushMat],
+      [-318, 12.6, -2, 2.5, foliageWarmMat],
+      [-309, 12.5, -7, 2.5, foliageLushMat],
+      [-298, 12.2, -6, 2.6, foliageLushMat],
+      [-292, 12.0, -18, 2.8, foliageLushMat],
+      [-283, 12.0, -24, 3.0, foliageWarmMat],
+      [-274, 11.8, -32, 3.1, foliageLushMat],
+      [-266, 11.5, -42, 2.9, foliageLushMat],
+      [-258, 11.2, -52, 2.8, foliageWarmMat],
+      [-250, 11.0, -60, 2.6, foliageLushMat],
+      [-286, 12.4, -6, 2.7, foliageLushMat],
+      [-278, 11.8, -14, 2.6, foliageWarmMat]
     ];
     for (const [tx, ty, tz, sc, mat] of bgTreeline) {
-      addBotanicalTree(tx, ty, tz, sc, mat, 2.3 * sc);
+      addBotanicalTree(tx, ty, tz, sc, mat, 1.5 * sc, false);
     }
 
     // Distant PJ / Damansara High-Rise Skyline Towers (softened atmospheric haze!)
@@ -1580,16 +1619,22 @@ export function build(ctx) {
       }
 
       if (c === 0) {
-        // Sculpted curved aerodynamic lead-car nose facing -Z toward viewer
+        // Sculpted curved aerodynamic Siemens Inspiro lead-car nose facing -Z toward viewer
         addStatic(noseAeroGeo, mrtRoofMat, 0, 0.04, 0.05, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
-        // Gloss-black curved cab windshield & front mask facing oblique camera cleanly!
-        addStatic(new THREE.PlaneGeometry(carW * 0.86, carH * 0.84), mrtCabMat, 0, 1.72, -2.02, 0.46, Math.PI, 0, 1, 1, 1, mrtTrainGroup);
-        // Wrap-around dark side cab quarter-windows so nose glass reads unmistakably at 3/4 oblique angle!
-        addStatic(new THREE.PlaneGeometry(1.75, 1.15), carSideGlassMat, nearSign * (carW * 0.485), 1.98, -0.92, 0, nearSign * Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
-        addStatic(new THREE.PlaneGeometry(1.75, 1.15), carSideGlassMat, farSign * (carW * 0.485), 1.98, -0.92, 0, farSign * Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
-        // Twin glowing warm-white LED headlights
+        // PROUD Curved Wrap-Around Gloss-Black Siemens Inspiro Cab Visor & Destination LED (strictly outside noseAeroGeo!)
+        // Curved cylindrical visor shell wrapping -62°..+62° around the rounded front brow so it reads unmistakably at 3/4 view!
+        const visorArcGeo = new THREE.CylinderGeometry(carW * 0.51, carW * 0.56, 1.85, 10, 1, true, Math.PI - 1.15, 2.30);
+        addStatic(visorArcGeo, mrtCabMat, 0, 2.02, -1.24, 0.36, 0, 0, 1, 1, 1.12, mrtTrainGroup);
+        // Proud front flat-sloped cab mask + glowing amber destination LED header sitting +0.08m proud of nose slope!
+        addStatic(new THREE.PlaneGeometry(carW * 0.86, 2.15), mrtCabMat, 0, 1.82, -2.26, 0.50, Math.PI, 0, 1, 1, 1, mrtTrainGroup);
+        const ledDestMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#f59e0b', emissiveIntensity: 1.45, roughness: 0.2 });
+        addStatic(new THREE.BoxGeometry(1.18, 0.22, 0.08), ledDestMat, 0, 2.74, -1.86, -0.45, 0, 0, 1, 1, 1, mrtTrainGroup);
+        // Wrap-around dark side cab quarter-windows cleanly proud on both flanks
+        addStatic(new THREE.PlaneGeometry(1.65, 1.12), carSideGlassMat, nearSign * (carW * 0.506), 1.98, -0.92, 0, nearSign * Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
+        addStatic(new THREE.PlaneGeometry(1.65, 1.12), carSideGlassMat, farSign * (carW * 0.506), 1.98, -0.92, 0, farSign * Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
+        // Twin glowing warm-white LED headlights + lower Kajang blue/emerald chin spoiler
         for (const hx of [-0.78, 0.78]) {
-          addStatic(new THREE.BoxGeometry(0.42, 0.16, 0.12), headlightMat, hx, 0.86, -2.52, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
+          addStatic(new THREE.BoxGeometry(0.42, 0.16, 0.12), headlightMat, hx, 0.86, -2.68, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
         }
       }
     }
@@ -1843,27 +1888,24 @@ export function build(ctx) {
     addTrafficSignal(-239.0, -6.5, 0.32, false, false, false);
     addStatic(new THREE.CylinderGeometry(0.08, 0.13, 10.2, 6), steelGalvMat, -236.8, 5.1, 17.5);
 
-    // D. 17 SCULPTED MULTI-PART PBR MALAYSIAN VEHICLES (ZERO 2-BOX TOY BRICKS!)
-    //    True 2-tier automotive architecture:
-    //      - Sculpted metallic clearcoat LOWER BODY up to beltline (sloped hood, bumpers, fenders)
-    //      - Narrower recessed GLOSSY TINTED GREENHOUSE CABIN protruding cleanly ABOVE the beltline
-    //        w/ textured reflective side windows + A/B/C pillars + chrome trim, sloped front windshield,
-    //        sloped rear window & painted roof panel!
-    //      - Wing mirrors, dark front grille + chrome upper bar, glowing headlights & wraparound red
-    //        taillights, dark recessed wheel arches, 5-spoke silver alloy wheels & soft AO contact shadows!
-    function createLowerChassisGeo(pts, width, bevel = true) {
+    // D. 17 SCULPTED AERODYNAMIC PBR MALAYSIAN VEHICLES (SLOPED HOODS/WINDSHIELDS & CHAMFERED FENDERS!)
+    //    Smooth curved quadratic silhouettes (ZERO 90° rectangular bricks!), proud sloped reflective
+    //    front & rear windshields, trapezoidal tapered side windows matching A/C pillar rake, metallic
+    //    clearcoat paint, 5-spoke alloy wheels & tight deep-dark underbody contact AO shadows!
+    function createCurvedCarGeo(drawShapeFn, width, bevel = true) {
       const sh = new THREE.Shape();
-      sh.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+      drawShapeFn(sh);
       sh.closePath();
       const geo = new THREE.ExtrudeGeometry(sh, bevel ? {
         depth: width,
+        curveSegments: 2,
         bevelEnabled: true,
-        bevelThickness: 0.06,
-        bevelSize: 0.05,
+        bevelThickness: 0.08,
+        bevelSize: 0.07,
         bevelSegments: 1
       } : {
         depth: width,
+        curveSegments: 2,
         bevelEnabled: false
       });
       geo.translate(0, 0, -width * 0.5);
@@ -1872,57 +1914,121 @@ export function build(ctx) {
       return geo;
     }
 
-    // Lower chassis beltline profiles (stop strictly at y=0.92..1.04 so cabin glass sits cleanly ON TOP!)
-    const sedanLowerGeo = createLowerChassisGeo([
-      [-2.24, 0.28], [2.24, 0.28], [2.28, 0.62], [2.10, 0.86],
-      [1.12, 0.94], [-1.52, 0.95], [-2.18, 0.90], [-2.26, 0.50]
-    ], 1.72, true);
-    const hatchLowerGeo = createLowerChassisGeo([
-      [-1.94, 0.28], [1.94, 0.28], [1.98, 0.64], [1.80, 0.88],
-      [0.95, 0.96], [-1.84, 0.98], [-1.96, 0.58]
-    ], 1.68, true);
-    const mpvLowerGeo = createLowerChassisGeo([
-      [-2.22, 0.30], [2.22, 0.30], [2.26, 0.72], [2.06, 0.98],
-      [1.18, 1.04], [-2.14, 1.06], [-2.24, 0.62]
-    ], 1.76, true);
+    // Sleek Aerodynamic Malaysian Sedan (Honda City / BMW 3 / Bezza) — sloped hood, curved bumpers & tapered tail!
+    const sedanLowerGeo = createCurvedCarGeo((sh) => {
+      sh.moveTo(-2.12, 0.28);
+      sh.lineTo(2.14, 0.28);
+      sh.quadraticCurveTo(2.30, 0.36, 2.26, 0.64);   // aerodynamic front bumper chin
+      sh.quadraticCurveTo(2.18, 0.84, 1.88, 0.88);   // rounded headlight nose
+      sh.quadraticCurveTo(1.48, 0.94, 1.06, 0.96);   // gently sloped hood toward windshield cowl
+      sh.lineTo(-1.46, 0.98);
+      sh.quadraticCurveTo(-1.98, 0.96, -2.18, 0.84); // sculpted tapered rear boot lid
+      sh.quadraticCurveTo(-2.26, 0.56, -2.12, 0.28);
+    }, 1.68, true);
 
-    // Sculpted recessed cabin greenhouse core profiles (narrower than beltline -> realistic tumblehome!)
-    const sedanCabinGeo = createLowerChassisGeo([
-      [-1.46, 0.90], [1.06, 0.90], [0.46, 1.44], [-0.90, 1.44]
-    ], 1.44, false);
-    const hatchCabinGeo = createLowerChassisGeo([
-      [-1.76, 0.92], [0.90, 0.92], [0.34, 1.50], [-1.26, 1.50]
-    ], 1.42, false);
-    const mpvCabinGeo = createLowerChassisGeo([
-      [-2.06, 1.00], [1.14, 1.00], [0.56, 1.66], [-1.62, 1.66]
-    ], 1.50, false);
+    // Aerodynamic Compact Hatchback (Perodua Myvi / Axia)
+    const hatchLowerGeo = createCurvedCarGeo((sh) => {
+      sh.moveTo(-1.86, 0.28);
+      sh.lineTo(1.86, 0.28);
+      sh.quadraticCurveTo(2.00, 0.38, 1.96, 0.66);
+      sh.quadraticCurveTo(1.86, 0.88, 1.56, 0.92);
+      sh.quadraticCurveTo(1.22, 0.96, 0.90, 0.98);
+      sh.lineTo(-1.74, 1.00);
+      sh.quadraticCurveTo(-1.96, 0.86, -1.94, 0.56);
+    }, 1.64, true);
+
+    // Modern Malaysian SUV / MPV (Perodua Alza / Proton X50 / Toyota Innova)
+    const mpvLowerGeo = createCurvedCarGeo((sh) => {
+      sh.moveTo(-2.12, 0.30);
+      sh.lineTo(2.14, 0.30);
+      sh.quadraticCurveTo(2.28, 0.42, 2.24, 0.76);
+      sh.quadraticCurveTo(2.12, 0.98, 1.82, 1.02);
+      sh.quadraticCurveTo(1.44, 1.06, 1.10, 1.08);
+      sh.lineTo(-2.02, 1.08);
+      sh.quadraticCurveTo(-2.24, 0.94, -2.22, 0.58);
+    }, 1.72, true);
+
+    // Smooth curved-roof recessed greenhouse cabin cores (narrower than beltline -> realistic automotive tumblehome!)
+    const sedanCabinGeo = createCurvedCarGeo((sh) => {
+      sh.moveTo(-1.44, 0.94);
+      sh.lineTo(1.04, 0.94);
+      sh.lineTo(0.36, 1.43);
+      sh.quadraticCurveTo(-0.22, 1.49, -0.82, 1.43);
+    }, 1.42, false);
+    const hatchCabinGeo = createCurvedCarGeo((sh) => {
+      sh.moveTo(-1.72, 0.96);
+      sh.lineTo(0.88, 0.96);
+      sh.lineTo(0.26, 1.49);
+      sh.quadraticCurveTo(-0.46, 1.55, -1.24, 1.48);
+    }, 1.40, false);
+    const mpvCabinGeo = createCurvedCarGeo((sh) => {
+      sh.moveTo(-2.00, 1.04);
+      sh.lineTo(1.08, 1.04);
+      sh.lineTo(0.44, 1.65);
+      sh.quadraticCurveTo(-0.52, 1.71, -1.58, 1.64);
+    }, 1.48, false);
+
+    // Tapered trapezoidal side-window panes matching the swept A-pillar & C-pillar rake
+    // Built directly in YZ plane with strictly outward +X (right) and -X (left) normals — ZERO negative scale!
+    function createSideWindowPair(zRearBot, zFrontBot, zFrontTop, zRearTop, yBot, yTop) {
+      const makeFlank = (isRight) => {
+        const sh = new THREE.Shape();
+        if (isRight) {
+          // ry = +PI/2 maps shape +X -> -Z, normal +Z -> +X (outward right)
+          sh.moveTo(-zFrontBot, yBot);
+          sh.lineTo(-zRearBot, yBot);
+          sh.lineTo(-zRearTop, yTop);
+          sh.lineTo(-zFrontTop, yTop);
+        } else {
+          // ry = -PI/2 maps shape +X -> +Z, normal +Z -> -X (outward left)
+          sh.moveTo(zRearBot, yBot);
+          sh.lineTo(zFrontBot, yBot);
+          sh.lineTo(zFrontTop, yTop);
+          sh.lineTo(zRearTop, yTop);
+        }
+        sh.closePath();
+        const geo = new THREE.ShapeGeometry(sh);
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+        const minX = isRight ? -zFrontBot : zRearBot;
+        const spanX = zFrontBot - zRearBot;
+        const spanY = yTop - yBot;
+        for (let i = 0; i < pos.count; i++) {
+          const u = (pos.getX(i) - minX) / spanX;
+          uv.setXY(i, isRight ? 1 - u : u, (pos.getY(i) - yBot) / spanY);
+        }
+        uv.needsUpdate = true;
+        return geo;
+      };
+      return { right: makeFlank(true), left: makeFlank(false) };
+    }
+
+    const sideWinSedan = createSideWindowPair(-1.32, 0.94, 0.34, -0.78, 0.96, 1.41);
+    const sideWinHatch = createSideWindowPair(-1.60, 0.80, 0.24, -1.18, 0.98, 1.47);
+    const sideWinMpv = createSideWindowPair(-1.88, 0.98, 0.42, -1.52, 1.06, 1.63);
 
     const tireCylGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 6);
     const hubCapGeo = new THREE.CircleGeometry(0.30, 6);
-    const mirrorGeo = new THREE.BoxGeometry(0.16, 0.10, 0.14);
-    const bumperDarkGeo = new THREE.BoxGeometry(1.66, 0.18, 0.10);
-    const grilleBarGeo = new THREE.BoxGeometry(1.14, 0.14, 0.08);
+    const mirrorGeo = new THREE.BoxGeometry(0.16, 0.09, 0.14);
+    const bumperDarkGeo = new THREE.BoxGeometry(1.56, 0.16, 0.10);
+    const grilleBarGeo = new THREE.BoxGeometry(1.08, 0.12, 0.08);
     const headLightUnitGeo = new THREE.BoxGeometry(0.36, 0.13, 0.08);
     const tailLightUnitGeo = new THREE.BoxGeometry(0.42, 0.14, 0.08);
 
-    // Shared side-window & windshield plane geometries per vehicle class
-    const sideGlassSedanGeo = new THREE.PlaneGeometry(2.05, 0.44);
-    const sideGlassHatchGeo = new THREE.PlaneGeometry(2.12, 0.46);
-    const sideGlassMpvGeo = new THREE.PlaneGeometry(2.68, 0.52);
-    const windGlassGeo = new THREE.PlaneGeometry(1.38, 0.68);
-    const rearGlassGeo = new THREE.PlaneGeometry(1.34, 0.58);
-    const roofCapSedanGeo = new THREE.BoxGeometry(1.38, 0.06, 1.36);
-    const roofCapHatchGeo = new THREE.BoxGeometry(1.36, 0.06, 1.60);
-    const roofCapMpvGeo = new THREE.BoxGeometry(1.44, 0.06, 2.18);
+    const windGlassGeo = new THREE.PlaneGeometry(1.34, 0.78);
+    const rearGlassGeo = new THREE.PlaneGeometry(1.30, 0.68);
+    const roofCapSedanGeo = new THREE.BoxGeometry(1.36, 0.05, 1.18);
+    const roofCapHatchGeo = new THREE.BoxGeometry(1.34, 0.05, 1.48);
+    const roofCapMpvGeo = new THREE.BoxGeometry(1.42, 0.05, 2.00);
 
-    // Lean metallic clearcoat automotive paint palette (6 shared materials -> tiny draw calls!)
+    // Clearcoat metallic automotive paint palette (6 shared materials -> crisp reflections & low draw calls!)
     const carPaints = {
-      silver: new THREE.MeshStandardMaterial({ color: '#cbc6ba', roughness: 0.17, metalness: 0.68 }),
-      white: new THREE.MeshStandardMaterial({ color: '#edf0f3', roughness: 0.18, metalness: 0.42 }),
-      crimson: new THREE.MeshStandardMaterial({ color: '#b81d2c', roughness: 0.16, metalness: 0.58 }),
-      burgundy: new THREE.MeshStandardMaterial({ color: '#7a1f2d', roughness: 0.18, metalness: 0.56 }),
-      gunmetal: new THREE.MeshStandardMaterial({ color: '#535b64', roughness: 0.18, metalness: 0.66 }),
-      obsidian: new THREE.MeshStandardMaterial({ color: '#21252c', roughness: 0.15, metalness: 0.64 })
+      silver: new THREE.MeshStandardMaterial({ color: '#c8c3b8', roughness: 0.14, metalness: 0.74 }),
+      white: new THREE.MeshStandardMaterial({ color: '#dfe3e8', roughness: 0.16, metalness: 0.44 }),
+      crimson: new THREE.MeshStandardMaterial({ color: '#b41c2b', roughness: 0.14, metalness: 0.62 }),
+      burgundy: new THREE.MeshStandardMaterial({ color: '#751c2a', roughness: 0.15, metalness: 0.60 }),
+      gunmetal: new THREE.MeshStandardMaterial({ color: '#4d555e', roughness: 0.15, metalness: 0.72 }),
+      obsidian: new THREE.MeshStandardMaterial({ color: '#1b2028', roughness: 0.12, metalness: 0.70 })
     };
 
     function addSculptedCar(x, z, ry, paintKey, typeIdx, sc = 1.0) {
@@ -1935,45 +2041,47 @@ export function build(ctx) {
       const paint = carPaints[paintKey];
       const lowerGeo = typeIdx === 0 ? sedanLowerGeo : typeIdx === 1 ? hatchLowerGeo : mpvLowerGeo;
       const cabinGeo = typeIdx === 0 ? sedanCabinGeo : typeIdx === 1 ? hatchCabinGeo : mpvCabinGeo;
-      const sideGlassGeo = typeIdx === 0 ? sideGlassSedanGeo : typeIdx === 1 ? sideGlassHatchGeo : sideGlassMpvGeo;
+      const sideWin = typeIdx === 0 ? sideWinSedan : typeIdx === 1 ? sideWinHatch : sideWinMpv;
       const roofGeo = typeIdx === 0 ? roofCapSedanGeo : typeIdx === 1 ? roofCapHatchGeo : roofCapMpvGeo;
 
-      const halfL = typeIdx === 1 ? 1.96 : 2.24;
-      const wheelZ = typeIdx === 1 ? 1.22 : 1.38;
-      const cabinHalfW = typeIdx === 2 ? 0.805 : typeIdx === 1 ? 0.765 : 0.775;
-      const sideGlassY = typeIdx === 2 ? 1.34 : typeIdx === 1 ? 1.22 : 1.18;
-      const sideGlassZ = typeIdx === 2 ? -0.45 : typeIdx === 1 ? -0.42 : -0.22;
-      const roofY = typeIdx === 2 ? 1.71 : typeIdx === 1 ? 1.55 : 1.49;
-      const roofZ = typeIdx === 2 ? -0.52 : typeIdx === 1 ? -0.46 : -0.22;
-      const frontWindZ = typeIdx === 2 ? 0.86 : typeIdx === 1 ? 0.63 : 0.77;
-      const frontWindY = typeIdx === 2 ? 1.36 : 1.20;
-      const rearWindZ = typeIdx === 2 ? -1.85 : typeIdx === 1 ? -1.52 : -1.19;
-      const rearWindY = typeIdx === 2 ? 1.35 : 1.20;
+      const halfL = typeIdx === 1 ? 1.94 : 2.22;
+      const wheelZ = typeIdx === 1 ? 1.20 : 1.38;
+      const cabinHalfW = typeIdx === 2 ? 0.755 : typeIdx === 1 ? 0.715 : 0.725;
+      const roofY = typeIdx === 2 ? 1.67 : typeIdx === 1 ? 1.51 : 1.45;
+      const roofZ = typeIdx === 2 ? -0.56 : typeIdx === 1 ? -0.49 : -0.23;
 
-      // 1. Metallic clearcoat lower body + recessed dark cabin core + matching painted roof cap
+      // Exact proud (+0.04m) sloped front & rear windshield coordinates matching curved cabin rake!
+      const fWindZ = typeIdx === 2 ? 0.80 : typeIdx === 1 ? 0.61 : 0.74;
+      const fWindY = typeIdx === 2 ? 1.38 : 1.23;
+      const fWindTilt = typeIdx === 2 ? -0.82 : -0.94;
+      const rWindZ = typeIdx === 2 ? -1.83 : typeIdx === 1 ? -1.52 : -1.17;
+      const rWindY = typeIdx === 2 ? 1.38 : 1.23;
+      const rWindTilt = typeIdx === 2 ? 0.68 : typeIdx === 1 ? 0.78 : 0.90;
+
+      // 1. Aerodynamic curved lower chassis + recessed dark cabin core + sleek painted roof cap
       addStatic(lowerGeo, paint, 0, 0, 0, 0, 0, 0, 1, 1, 1, cg);
       addStatic(cabinGeo, steelDarkMat, 0, 0, 0, 0, 0, 0, 1, 1, 1, cg);
       addStatic(roofGeo, paint, 0, roofY, roofZ, 0, 0, 0, 1, 1, 1, cg);
 
-      // 2. Crisp glossy reflective side windows (w/ A/B/C pillars & chrome beltline!) + front & rear windshields!
-      addStatic(sideGlassGeo, carSideGlassMat, cabinHalfW, sideGlassY, sideGlassZ, 0, Math.PI * 0.5, 0, 1, 1, 1, cg);
-      addStatic(sideGlassGeo, carSideGlassMat, -cabinHalfW, sideGlassY, sideGlassZ, 0, -Math.PI * 0.5, 0, 1, 1, 1, cg);
-      addStatic(windGlassGeo, carWindshieldMat, 0, frontWindY, frontWindZ, -0.78, 0, 0, 1, 1, 1, cg);
-      addStatic(rearGlassGeo, carWindshieldMat, 0, rearWindY, rearWindZ, 0.82, Math.PI, 0, 1, 1, 1, cg);
+      // 2. Tapered trapezoidal glossy side windows (+X right outward, -X left outward) + PROUD sloped front & rear windshields!
+      addStatic(sideWin.right, carSideGlassMat, cabinHalfW, 0, 0, 0, Math.PI * 0.5, 0, 1, 1, 1, cg);
+      addStatic(sideWin.left, carSideGlassMat, -cabinHalfW, 0, 0, 0, -Math.PI * 0.5, 0, 1, 1, 1, cg);
+      addStatic(windGlassGeo, carWindshieldMat, 0, fWindY, fWindZ, fWindTilt, 0, 0, 1, 1, 1, cg);
+      addStatic(rearGlassGeo, carWindshieldMat, 0, rWindY, rWindZ, rWindTilt, Math.PI, 0, 1, 1, 1, cg);
 
       // 3. Wing mirrors, lower air dam, chrome front grille, twin headlights & wraparound red taillights
-      for (const mx of [-0.94, 0.94]) {
-        addStatic(mirrorGeo, paint, mx, typeIdx === 2 ? 1.12 : 1.00, typeIdx === 1 ? 0.45 : 0.58, 0, 0, 0, 1, 1, 1, cg);
+      for (const mx of [-0.90, 0.90]) {
+        addStatic(mirrorGeo, paint, mx, typeIdx === 2 ? 1.12 : 1.00, typeIdx === 1 ? 0.45 : 0.56, 0, 0, 0, 1, 1, 1, cg);
       }
-      addStatic(bumperDarkGeo, steelDarkMat, 0, 0.42, halfL + 0.04, 0, 0, 0, 1, 1, 1, cg);
-      addStatic(grilleBarGeo, steelGalvMat, 0, 0.64, halfL + 0.06, 0, 0, 0, 1, 1, 1, cg);
-      for (const lx of [-0.62, 0.62]) {
-        addStatic(headLightUnitGeo, headlightMat, lx, 0.68, halfL + 0.06, 0, 0, 0, 1, 1, 1, cg);
-        addStatic(tailLightUnitGeo, taillightMat, lx, 0.74, -halfL - 0.06, 0, 0, 0, 1, 1, 1, cg);
+      addStatic(bumperDarkGeo, steelDarkMat, 0, 0.40, halfL + 0.04, 0, 0, 0, 1, 1, 1, cg);
+      addStatic(grilleBarGeo, steelGalvMat, 0, 0.62, halfL + 0.06, 0, 0, 0, 1, 1, 1, cg);
+      for (const lx of [-0.60, 0.60]) {
+        addStatic(headLightUnitGeo, headlightMat, lx, 0.66, halfL + 0.05, 0, 0, 0, 1, 1, 1, cg);
+        addStatic(tailLightUnitGeo, taillightMat, lx, 0.72, -halfL - 0.05, 0, 0, 0, 1, 1, 1, cg);
       }
 
       // 4. Sculpted rubber tires + textured 5-spoke silver alloy rims
-      for (const wx of [-0.86, 0.86]) {
+      for (const wx of [-0.84, 0.84]) {
         const s = wx > 0 ? 1 : -1;
         for (const wz of [-wheelZ, wheelZ]) {
           addStatic(tireCylGeo, tireTreadMat, wx, 0.32, wz, 0, 0, Math.PI * 0.5, 1, 1, 1, cg);
@@ -1981,8 +2089,8 @@ export function build(ctx) {
         }
       }
 
-      // 5. Grounded soft radial AO contact shadow directly beneath chassis
-      addAoPad(x, streetY + 0.038, z, 2.55 * sc, 5.25 * sc, ry);
+      // 5. Tight, deep-dark grounded underbody AO shadow directly under rocker panels & tires!
+      addAoPad(x, streetY + 0.038, z, 2.25 * sc, 4.75 * sc, ry);
     }
 
     // All 17 vehicles mathematically spaced >= 4.5m apart & >= 5.8m clear of pedestrian island!

@@ -522,12 +522,12 @@ function ensureBloomComposerAsync() {
       bloomComposer.setSize(window.innerWidth, window.innerHeight);
 
       const rp = wrapRenderPassStats(new RenderPass(scene, camera));
-      // Selective Emissive Bloom: threshold 0.92 keeps white walls & sunlit sky clean while glowing neon & LED coves bloom!
+      // Selective HDR Emissive Bloom: threshold 1.25 / strength 0.14 / radius 0.35 -> ONLY true HDR neon/emissive signs bloom; ZERO white-wall or floor haze!
       ultraBloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
-        0.32,
-        0.45,
-        0.92
+        0.14,
+        0.35,
+        1.25
       );
       const op = new OutputPass();
 
@@ -576,12 +576,12 @@ function ensureUltraComposerAsync() {
 
       renderPass = wrapRenderPassStats(new RenderPass(scene, camera));
 
-      // Half-res Filmic HDR Selective Bloom (threshold 0.92 -> glowing neon & LED coves only, ZERO white-wall blow-out!)
+      // Half-res Filmic HDR Selective Bloom (threshold 1.25 / strength 0.14 / radius 0.35 -> true HDR neon only, ZERO diffuse whiteout haze!)
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(320, Math.floor(window.innerWidth * 0.5)), Math.max(180, Math.floor(window.innerHeight * 0.5))),
-        0.32,
-        0.45,
-        0.92
+        0.14,
+        0.35,
+        1.25
       );
 
       // Unified Linear-HDR Triple-A Post-Processing Pass (Hardware-Depth SSAO + Subtle Calibrated Motion Blur + Anamorphic Lens Flare + Atmospheric Haze + Filmic Contrast & Grain)

@@ -106,8 +106,8 @@ export function build(ctx) {
     toneMapped: true,
     uniforms: {
       uTime: { value: 0 },
-      uZenithColor: { value: new THREE.Color('#7eb4e8') },
-      uHorizonColor: { value: new THREE.Color('#cfe4f8') }
+      uZenithColor: { value: new THREE.Color('#6ca8e2') },
+      uHorizonColor: { value: new THREE.Color('#bdd9f3') }
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -157,34 +157,35 @@ export function build(ctx) {
         float elev = clamp(dir.y, 0.0, 1.0);
 
         // Crisp pale-cerulean Malaysian afternoon sky breaks
-        vec3 skyCol = mix(uHorizonColor, uZenithColor, pow(elev, 0.58));
+        vec3 skyCol = mix(uHorizonColor, uZenithColor, pow(elev, 0.56));
 
-        // Dramatic billowing afternoon cumulus cloud bank sweeping across upper-right sky
-        vec2 cloudUV = dir.xz / (elev + 0.28) * 1.15 + vec2(uTime * 0.0035, -uTime * 0.0018);
-        float baseFbm = fbm(cloudUV * 1.12 + vec2(1.8, -0.9));
-        float puffs = fbm(cloudUV * 2.45 - vec2(3.4, 2.2));
-        float wispy = fbm(cloudUV * 4.80 + vec2(5.1, -4.3));
+        // Fuller sculpted billowing Malaysian afternoon cumulus cloudbank sweeping across upper-right sky
+        vec2 cloudUV = dir.xz / (elev + 0.30) * 1.08 + vec2(uTime * 0.0035, -uTime * 0.0018);
+        float baseFbm = fbm(cloudUV * 1.15 + vec2(2.1, -1.2));
+        float puffs = fbm(cloudUV * 2.55 - vec2(3.6, 2.4));
+        float wispy = fbm(cloudUV * 5.10 + vec2(5.4, -4.1));
 
-        // Compose sculpted cumulus billows w/ clear blue sky break near upper-center-right (matching photo!)
-        float bankShape = baseFbm * 0.56 + puffs * 0.30 + wispy * 0.14;
-        float rightBank = smoothstep(0.05, 0.55, dir.x) * smoothstep(0.02, 0.42, elev) * 0.22;
-        float upperBreak = smoothstep(0.28, 0.46, elev) * smoothstep(0.32, 0.02, dir.x) * 0.18;
-        float density = bankShape + rightBank - upperBreak;
+        // Full dramatic right-side cumulus mass w/ clear pale-blue tropical sky pocket at top-center-right
+        float bankShape = baseFbm * 0.54 + puffs * 0.31 + wispy * 0.15;
+        float rightBank = smoothstep(-0.02, 0.48, dir.x) * smoothstep(0.01, 0.36, elev) * 0.30;
+        float lowerBillow = smoothstep(0.24, 0.04, elev) * smoothstep(-0.08, 0.38, dir.x) * 0.16;
+        float topBreak = smoothstep(0.32, 0.52, elev) * smoothstep(0.36, 0.02, dir.x) * 0.24;
+        float density = bankShape + rightBank + lowerBillow - topBreak;
 
-        float cloudMask = smoothstep(0.42, 0.68, density) * smoothstep(0.0, 0.10, elev);
+        float cloudMask = smoothstep(0.38, 0.62, density) * smoothstep(0.0, 0.08, elev);
 
-        // Volumetric top-lit sunlit bright white cloud crests vs soft cool silver-blue undersides
-        float topSample = fbm((cloudUV + vec2(-0.14, 0.12)) * 1.35 + vec2(1.8, -0.9));
-        float selfShadow = clamp(0.52 + (baseFbm - topSample) * 1.55 + (puffs - 0.48) * 0.65 + elev * 0.22, 0.0, 1.0);
-        vec3 cloudBelly = vec3(0.60, 0.67, 0.75);
-        vec3 cloudMid = vec3(0.79, 0.83, 0.87);
-        vec3 cloudCrest = vec3(0.90, 0.905, 0.91);
-        vec3 cloudCol = mix(cloudBelly, cloudMid, smoothstep(0.15, 0.60, selfShadow));
-        cloudCol = mix(cloudCol, cloudCrest, smoothstep(0.50, 0.92, selfShadow));
+        // Rich sculptural shading: sunlit bright cumulus crests vs soft cool silver-slate bellies
+        float topSample = fbm((cloudUV + vec2(-0.16, 0.14)) * 1.40 + vec2(2.1, -1.2));
+        float selfShadow = clamp(0.46 + (baseFbm - topSample) * 1.85 + (puffs - 0.46) * 0.78 + elev * 0.22, 0.0, 1.0);
+        vec3 cloudBelly = vec3(0.52, 0.59, 0.68);
+        vec3 cloudMid = vec3(0.74, 0.78, 0.83);
+        vec3 cloudCrest = vec3(0.86, 0.875, 0.89);
+        vec3 cloudCol = mix(cloudBelly, cloudMid, smoothstep(0.14, 0.56, selfShadow));
+        cloudCol = mix(cloudCol, cloudCrest, smoothstep(0.48, 0.90, selfShadow));
 
-        vec3 col = mix(skyCol, cloudCol, cloudMask * 0.94);
-        // Strictly capped below selective UnrealBloom threshold (0.92)
-        col = min(col, vec3(0.895));
+        vec3 col = mix(skyCol, cloudCol, cloudMask * 0.96);
+        // Strictly capped <= 0.86 linear (zero bloom haze under threshold 1.25)
+        col = min(col, vec3(0.86));
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -196,6 +197,9 @@ export function build(ctx) {
   // Right sky vista at z=31.42 (strictly behind tower front z=31.50 & trees z>=32.0,
   // strictly in front of Old Wing roof cornice z<=29.5 & barrel canopy tie-rods z<=31.2!)
   addMesh(new THREE.PlaneGeometry(48.0, 34.0), skyVistaMat, -92.0, 24.0, 31.42);
+  // Far-right sky vista tab at z=34.0 strictly right of tropical trees (x>=-104) & behind right marquee (z>=37)
+  // cleanly masking distant barrel-vault entrance canopy front fascia sliver at z=33.5 (sx=96..100%, sy=49..52%)!
+  addMesh(new THREE.PlaneGeometry(30.0, 12.0), skyVistaMat, -89.0, 13.0, 34.0);
   // Upper-left sky vista above carpark steel roof at z=29.0 (clears all 1UE/Old Wing interior slabs!)
   addMesh(new THREE.PlaneGeometry(36.0, 21.0), skyVistaMat, -138.0, 29.0, 29.0);
 
@@ -319,14 +323,19 @@ export function build(ctx) {
   }, { alpha: true });
 
   const ladderShadowTex = makeCanvasTex(256, 512, (g, w, h) => {
-    g.fillStyle = 'rgba(20, 12, 4, 0.56)';
-    g.fillRect(14, 14, w - 28, h - 28);
+    g.fillStyle = 'rgba(18, 10, 3, 0.68)';
+    g.fillRect(10, 10, w - 20, h - 20);
     // Crisp soft outer penumbra along left, right, top & bottom
-    const leftF = g.createLinearGradient(0, 0, 22, 0);
-    leftF.addColorStop(0, 'rgba(20,12,4,0)');
-    leftF.addColorStop(1, 'rgba(20,12,4,0.56)');
+    const leftF = g.createLinearGradient(0, 0, 18, 0);
+    leftF.addColorStop(0, 'rgba(18,10,3,0)');
+    leftF.addColorStop(1, 'rgba(18,10,3,0.68)');
     g.fillStyle = leftF;
-    g.fillRect(0, 14, 22, h - 28);
+    g.fillRect(0, 10, 18, h - 20);
+    const botF = g.createLinearGradient(0, h - 18, 0, h);
+    botF.addColorStop(0, 'rgba(18,10,3,0.68)');
+    botF.addColorStop(1, 'rgba(18,10,3,0)');
+    g.fillStyle = botF;
+    g.fillRect(10, h - 18, w - 20, 18);
   }, { alpha: true });
 
   const ladderShadowMat = new THREE.MeshBasicMaterial({
@@ -514,56 +523,55 @@ export function build(ctx) {
   {
     const ladderX = -118.7;
     const towerFrontZ = 31.5;
-    const frameZ = 32.08; // Stands proud 0.58m off the golden-ochre stucco wall!
-    const frameW = 6.18;  // x: -121.79 .. -115.61
+    const frameZ = 32.22; // Extruded proud 0.72m off golden-ochre stucco wall for crisp 3D relief!
+    const frameW = 6.24;  // x: -121.82 .. -115.58
     const botY = 7.12;
     const topY = 18.56;
     const frameH = topY - botY; // 11.44m
     const midY = (botY + topY) * 0.5;
-    const railW = 0.34;
-    const railD = 0.44;
+    const railW = 0.38;
+    const railD = 0.58;
 
-    // Deep realistic cast drop-shadow projected by the protruding steel ladder onto the ochre wall
-    addMesh(new THREE.PlaneGeometry(frameW + 0.68, frameH + 0.64), ladderShadowMat, ladderX - 0.26, midY - 0.24, towerFrontZ + 0.03);
-    // Crisp dark narrow vertical side-shadow strip right along the left vertical rail
-    addMesh(new THREE.BoxGeometry(0.18, frameH + 0.14, 0.04), carparkVoidMat, ladderX - frameW * 0.5 - 0.12, midY - 0.08, towerFrontZ + 0.02);
+    // Crisp cast drop-shadow projected by protruding steel ladder frame onto the golden-ochre tower
+    addMesh(new THREE.PlaneGeometry(frameW + 0.88, frameH + 0.76), ladderShadowMat, ladderX - 0.36, midY - 0.28, towerFrontZ + 0.03);
+    // Crisp dark architectural side-return shadow bar right along left edge of ladder frame
+    addMesh(new THREE.BoxGeometry(0.24, frameH + 0.18, 0.04), carparkVoidMat, ladderX - frameW * 0.5 - 0.18, midY - 0.10, towerFrontZ + 0.02);
 
-    // Vertical left & right thick brushed light-grey structural steel ladder rails
+    // Vertical left & right thick extruded brushed light-grey structural steel ladder side-rails
     for (const sx of [-1, 1]) {
       const rx = ladderX + sx * (frameW * 0.5 - railW * 0.5);
-      addMesh(new THREE.BoxGeometry(railW, frameH + 0.16, railD), brushedLightSteelMat, rx, midY, frameZ);
-      // Outer stepped structural flange lip & inner shadow recess channel
-      addMesh(new THREE.BoxGeometry(0.08, frameH + 0.20, railD + 0.06), ladderSteelDarkMat, rx + sx * (railW * 0.5 + 0.02), midY, frameZ - 0.02);
-      addMesh(new THREE.BoxGeometry(0.06, frameH - 0.24, 0.22), darkCharcoalSteelMat, rx - sx * (railW * 0.5 + 0.02), midY, frameZ + 0.08);
-      // Horizontal masonry standoff mounting brackets anchoring the ladder frame to the tower
+      addMesh(new THREE.BoxGeometry(railW, frameH + 0.20, railD), brushedLightSteelMat, rx, midY, frameZ);
+      // Prouder outer steel channel flange + dark inner cabinet reveal wall for rich 3D depth!
+      addMesh(new THREE.BoxGeometry(0.09, frameH + 0.24, railD + 0.08), ladderSteelDarkMat, rx + sx * (railW * 0.5 + 0.02), midY, frameZ - 0.02);
+      addMesh(new THREE.BoxGeometry(0.07, frameH - 0.20, 0.32), darkCharcoalSteelMat, rx - sx * (railW * 0.5 + 0.02), midY, frameZ + 0.12);
+      // Heavy horizontal masonry standoff mounting brackets anchoring the ladder solidly to tower
       for (const by of [7.8, 10.6, 13.4, 16.0, 18.25]) {
-        addMesh(new THREE.BoxGeometry(0.24, 0.20, 0.66), ladderSteelDarkMat, rx, by, towerFrontZ + 0.30);
+        addMesh(new THREE.BoxGeometry(0.26, 0.22, 0.84), ladderSteelDarkMat, rx, by, towerFrontZ + 0.36);
       }
     }
 
     // 5 Horizontal brushed light-grey steel crossbars separating the 4 anchor tiers
     const barYs = [18.42, 14.84, 12.50, 10.00, 7.26];
-    const barGeo = new THREE.BoxGeometry(frameW - railW * 0.4, 0.25, 0.38);
-    const barShadowGeo = new THREE.BoxGeometry(frameW - railW * 1.8, 0.09, 0.34);
+    const barGeo = new THREE.BoxGeometry(frameW - railW * 0.4, 0.26, 0.46);
+    const barShadowGeo = new THREE.BoxGeometry(frameW - railW * 1.8, 0.10, 0.42);
     for (const by of barYs) {
       addMesh(barGeo, brushedLightSteelMat, ladderX, by, frameZ);
-      addMesh(barShadowGeo, darkCharcoalSteelMat, ladderX, by - 0.15, frameZ + 0.03);
+      addMesh(barShadowGeo, darkCharcoalSteelMat, ladderX, by - 0.16, frameZ + 0.06);
     }
 
-    const boxInnerW = frameW - railW * 2.0 - 0.12; // 5.38m
-    const lightboxFrontZ = frameZ + 0.13; // Recessed slightly inside the proud steel frame!
+    const boxInnerW = frameW - railW * 2.0 - 0.12; // 5.36m
+    const lightboxFrontZ = frameZ + 0.08; // Recessed ~0.21m cleanly INSIDE the proud outer rail lip (z=32.51)!
 
-    function addLightbox(yBot, yTop, tex, emissiveBoost = 0.36) {
+    function addLightbox(yBot, yTop, tex, emissiveBoost = 0.26) {
       const bh = yTop - yBot;
       const cy = (yBot + yTop) * 0.5;
-      // Recessed dark aluminum cabinet perimeter housing
-      addMesh(new THREE.BoxGeometry(boxInnerW + 0.08, bh + 0.06, 0.30), darkCharcoalSteelMat, ladderX, cy, frameZ - 0.04);
+      addMesh(new THREE.BoxGeometry(boxInnerW + 0.08, bh + 0.06, 0.32), darkCharcoalSteelMat, ladderX, cy, frameZ - 0.09);
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         emissive: '#ffffff',
         emissiveMap: tex,
         emissiveIntensity: emissiveBoost,
-        roughness: 0.26,
+        roughness: 0.30,
         metalness: 0.04
       });
       addMesh(new THREE.PlaneGeometry(boxInnerW, bh), mat, ladderX, cy, lightboxFrontZ);
@@ -676,7 +684,7 @@ export function build(ctx) {
       g.fill();
       g.restore();
     });
-    addLightbox(12.64, 14.70, harveyTex, 0.34);
+    addLightbox(12.64, 14.70, harveyTex, 0.24);
 
     // TIER 3: UNIQLO — LEFT Square = 'ユニ/クロ' (vector), RIGHT Square = 'UNI/QLO'
     const uniqloTex = makeCanvasTex(1024, 450, (g, w, h) => {
@@ -760,17 +768,17 @@ export function build(ctx) {
       g.fillText('QLO', sq * 0.5, 236);
       g.restore();
     });
-    addLightbox(10.14, 12.36, uniqloTex, 0.36);
+    addLightbox(10.14, 12.36, uniqloTex, 0.24);
 
-    // TIER 4: Bold Chunky Rounded 'TOYS "Я" US' w/ Solid Blue Star Behind Я (100% UNOBSTRUCTED!)
+    // TIER 4: Thickened Chunky Cartoon 'TOYS "Я" US' w/ Solid Blue Star Behind Я (100% UNOBSTRUCTED!)
     const toysTex = makeCanvasTex(1024, 480, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#f5f7f9');
-      bg.addColorStop(1, '#e6ebf0');
+      bg.addColorStop(0, '#eef1f5');
+      bg.addColorStop(1, '#dde3ea');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
-      g.strokeStyle = 'rgba(30, 38, 48, 0.22)';
+      g.strokeStyle = 'rgba(30, 38, 48, 0.24)';
       g.lineWidth = 14;
       g.strokeRect(7, 7, w - 14, h - 14);
 
@@ -788,68 +796,80 @@ export function build(ctx) {
       }
 
       const cy = h * 0.52;
-      const starX = 594;
+      const starX = 588;
       const starY = cy - 6;
 
+      // Bold solid royal/sky-BLUE 5-point star badge behind chunky reversed Я
       g.save();
-      g.fillStyle = 'rgba(15, 45, 90, 0.28)';
-      drawStar(starX + 8, starY + 10, 160, 74, 5, -Math.PI * 0.5 + 0.14);
+      g.fillStyle = 'rgba(12, 38, 80, 0.34)';
+      drawStar(starX + 10, starY + 12, 174, 84, 5, -Math.PI * 0.5 + 0.14);
       g.fill();
 
-      const starGrad = g.createRadialGradient(starX - 24, starY - 28, 12, starX, starY, 162);
-      starGrad.addColorStop(0, '#36a2eb');
-      starGrad.addColorStop(0.55, '#1979c8');
-      starGrad.addColorStop(1, '#0e589a');
+      const starGrad = g.createRadialGradient(starX - 24, starY - 28, 12, starX, starY, 176);
+      starGrad.addColorStop(0, '#3ca6ee');
+      starGrad.addColorStop(0.55, '#1777c6');
+      starGrad.addColorStop(1, '#0c5292');
       g.fillStyle = starGrad;
-      drawStar(starX, starY, 158, 72, 5, -Math.PI * 0.5 + 0.14);
+      drawStar(starX, starY, 172, 82, 5, -Math.PI * 0.5 + 0.14);
       g.fill();
-      g.lineWidth = 10;
+      g.lineWidth = 12;
       g.strokeStyle = '#ffffff';
       g.stroke();
       g.restore();
 
-      function drawChunkyLetter(ch, x, y, col, tilt = 0, flipX = false, size = 186, strokeCol = '#ffffff') {
+      // Thickened, tightly kerned juicy cartoon lettering matching real Toys"R"Us logo weight!
+      function drawChunkyLetter(ch, x, y, col, tilt = 0, flipX = false, size = 216, strokeCol = '#ffffff') {
         g.save();
         g.translate(x, y);
         g.rotate(tilt);
         if (flipX) g.scale(-1, 1);
-        g.font = `900 ${size}px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif`;
+        g.font = `900 ${size}px "Arial Black", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.lineJoin = 'round';
+        g.lineCap = 'round';
 
-        g.fillStyle = 'rgba(20, 32, 46, 0.28)';
-        g.fillText(ch, flipX ? -8 : 8, 10);
+        // Crisp 3D offset cyan-slate drop shadow
+        g.lineWidth = 34;
+        g.strokeStyle = 'rgba(18, 30, 44, 0.34)';
+        g.strokeText(ch, flipX ? -10 : 10, 12);
 
-        g.lineWidth = 18;
+        // Thick crisp white outer sticker outline
+        g.lineWidth = 34;
         g.strokeStyle = strokeCol;
         g.strokeText(ch, 0, 0);
 
+        // Bold fattened same-color stroke to give authentic plump cartoon letter weight!
+        g.lineWidth = 16;
+        g.strokeStyle = col;
+        g.strokeText(ch, 0, 0);
         g.fillStyle = col;
         g.fillText(ch, 0, 0);
 
+        // Top glossy highlight edge
         g.lineWidth = 4;
         g.strokeStyle = 'rgba(255,255,255,0.34)';
-        g.strokeText(ch, 0, -4);
+        g.strokeText(ch, 0, -5);
         g.restore();
       }
 
-      drawChunkyLetter('T', 124, cy - 8, '#dc3528', -0.09, false, 184);
-      drawChunkyLetter('O', 238, cy + 12, '#ec8a1c', 0.06, false, 174);
-      drawChunkyLetter('Y', 348, cy - 10, '#3ca240', -0.07, false, 184);
-      drawChunkyLetter('S', 454, cy + 10, '#dc3528', 0.08, false, 176);
-      drawChunkyLetter('R', starX + 2, starY + 6, '#156ec0', -0.05, true, 212, '#ffffff');
+      drawChunkyLetter('T', 152, cy - 8, '#db3326', -0.09, false, 214);
+      drawChunkyLetter('O', 258, cy + 12, '#ec8518', 0.06, false, 202);
+      drawChunkyLetter('Y', 360, cy - 10, '#369e3a', -0.07, false, 214);
+      drawChunkyLetter('S', 458, cy + 10, '#db3326', 0.08, false, 204);
+      drawChunkyLetter('R', starX + 2, starY + 6, '#126bc0', -0.05, true, 244, '#ffffff');
 
+      // Crisp white 5-point star nestled cleanly inside the counter bowl of reversed Я
       g.save();
       g.fillStyle = '#ffffff';
-      drawStar(starX + 12, starY - 26, 26, 11, 5, -Math.PI * 0.5);
+      drawStar(starX + 14, starY - 28, 30, 13, 5, -Math.PI * 0.5);
       g.fill();
       g.restore();
 
-      drawChunkyLetter('U', 758, cy + 10, '#3ca240', -0.06, false, 178);
-      drawChunkyLetter('S', 878, cy - 6, '#dc3528', 0.09, false, 180);
+      drawChunkyLetter('U', 734, cy + 10, '#369e3a', -0.06, false, 208);
+      drawChunkyLetter('S', 852, cy - 6, '#db3326', 0.09, false, 210);
     });
-    addLightbox(7.40, 9.86, toysTex, 0.36);
+    addLightbox(7.40, 9.86, toysTex, 0.24);
   }
 
   // ==========================================================================
@@ -1248,24 +1268,25 @@ export function build(ctx) {
   //      interior strictly BEHIND the OneCard totem (ZERO corrugated box clip!)
   // ==========================================================================
   {
+    // Calibrated matte overcast white vinyl texture (albedo <= 0.78 -> NEVER blows out under sunlight/bloom!)
     const pvcCanvasTex = makeCanvasTex(512, 512, (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, '#f4f7fa');
-      grad.addColorStop(0.5, '#e8edf2');
-      grad.addColorStop(1, '#dde4eb');
+      grad.addColorStop(0, '#c6cbd2');
+      grad.addColorStop(0.5, '#b8bfc7');
+      grad.addColorStop(1, '#aab2bc');
       g.fillStyle = grad;
       g.fillRect(0, 0, w, h);
 
-      // Subtle heat-welded PVC marquee panel seams & natural tension catenary shading
-      g.strokeStyle = 'rgba(128, 142, 158, 0.22)';
-      g.lineWidth = 2.5;
+      // Crisp heat-welded PVC marquee panel seams & natural tension folds
+      g.strokeStyle = 'rgba(72, 84, 98, 0.30)';
+      g.lineWidth = 3;
       for (let x = 64; x < w; x += 128) {
         g.beginPath();
         g.moveTo(x, 0);
         g.lineTo(x, h);
         g.stroke();
       }
-      g.strokeStyle = 'rgba(255, 255, 255, 0.50)';
+      g.strokeStyle = 'rgba(235, 240, 246, 0.42)';
       g.lineWidth = 2;
       for (let x = 67; x < w; x += 128) {
         g.beginPath();
@@ -1273,33 +1294,44 @@ export function build(ctx) {
         g.lineTo(x, h);
         g.stroke();
       }
-      // Soft fabric tension ripple bands
+      // Subtle soft matte vinyl tension ripple shadows
       for (let i = 0; i < 6; i++) {
         const y0 = i * 90;
-        const cg = g.createLinearGradient(0, y0, 0, y0 + 42);
-        cg.addColorStop(0, 'rgba(115, 130, 148, 0.0)');
-        cg.addColorStop(0.5, 'rgba(115, 130, 148, 0.08)');
-        cg.addColorStop(1, 'rgba(115, 130, 148, 0.0)');
+        const cg = g.createLinearGradient(0, y0, 0, y0 + 44);
+        cg.addColorStop(0, 'rgba(65, 78, 94, 0.0)');
+        cg.addColorStop(0.5, 'rgba(65, 78, 94, 0.14)');
+        cg.addColorStop(1, 'rgba(65, 78, 94, 0.0)');
         g.fillStyle = cg;
-        g.fillRect(0, y0, w, 42);
+        g.fillRect(0, y0, w, 44);
       }
     }, { repeatX: 2, repeatY: 2 });
 
+    // ZERO emissive on upward-facing sunlit white vinyl -> crisp matte-white fabric folds, ZERO bloom blowout!
     const whiteCanopyMat = new THREE.MeshStandardMaterial({
       map: pvcCanvasTex,
-      roughness: 0.60,
+      roughness: 0.84,
+      metalness: 0.0,
+      emissive: '#000000',
+      emissiveIntensity: 0.0,
+      side: THREE.DoubleSide
+    });
+
+    // Vertical valance skirt facing +Z (shadowed from -Z sun) gets subtle cool sky-bounce only
+    const whiteValanceMat = new THREE.MeshStandardMaterial({
+      map: pvcCanvasTex,
+      roughness: 0.80,
       metalness: 0.02,
-      emissive: '#505863',
-      emissiveIntensity: 0.34,
+      emissive: '#343b44',
+      emissiveIntensity: 0.22,
       side: THREE.DoubleSide
     });
 
     const canopyShadeMat = new THREE.MeshStandardMaterial({
-      color: '#b4b1a8',
-      roughness: 0.82,
-      metalness: 0.02,
-      emissive: '#262522',
-      emissiveIntensity: 0.20,
+      color: '#9b9890',
+      roughness: 0.88,
+      metalness: 0.0,
+      emissive: '#1e1d1a',
+      emissiveIntensity: 0.16,
       side: THREE.DoubleSide
     });
 
@@ -1389,14 +1421,26 @@ export function build(ctx) {
     drapedGeo.computeVertexNormals();
     addMesh(drapedGeo, whiteCanopyMat, -122.4, 6.72, 39.85);
 
-    // Clean hanging tensioned front PVC valance skirt (y = 6.38..6.62 at z = 42.32)
-    addMesh(new THREE.BoxGeometry(leftRoofW, 0.22, 0.05), whiteCanopyMat, -122.4, 6.50, 42.32, 0, 0, -0.015);
+    // Clean hanging tensioned front PVC valance skirt (y = 6.38..6.62 at z = 42.32) + crisp silver eave rail
+    addMesh(new THREE.BoxGeometry(leftRoofW, 0.22, 0.05), whiteValanceMat, -122.4, 6.50, 42.32, 0, 0, -0.015);
+    addMesh(new THREE.BoxGeometry(leftRoofW, 0.045, 0.06), trussAlumMat, -122.4, 6.62, 42.34, 0, 0, -0.015);
     // Slender galvanized steel support posts spaced cleanly beneath the canopy eave
     for (const px of [-126.2, -122.8, -119.4, -116.4]) {
       addMesh(new THREE.CylinderGeometry(0.036, 0.036, 1.15, 8), trussAlumMat, px, 6.08, 42.26);
     }
     // Deep dark shaded bazaar interior wall tucked strictly behind the left canopy eave
     addMesh(new THREE.BoxGeometry(leftRoofW + 1.0, 1.35, 3.8), darkCurtainMat, -122.6, 5.95, 39.9);
+
+    // Subtle taut thin stainless guy wire from right marquee corner down to lower-center stall post
+    addJoinedTube(
+      new THREE.Vector3(-116.50, 7.20, 42.26),
+      new THREE.Vector3(-119.85, 6.05, 43.95),
+      0.006,
+      0.006,
+      trussAlumMat,
+      heroRoot,
+      6
+    );
 
     // Far-Left Foreground Galvanized Aluminum Truss Eave Corner (X = 0..13%, Y = 75..100%)
     const leftEaveG = new THREE.Group();
@@ -1420,61 +1464,68 @@ export function build(ctx) {
     addMesh(new THREE.CylinderGeometry(0.036, 0.036, 1.5, 8), trussAlumMat, 0.32, -0.68, 0.18, 0, 0, 0, 1, 1, 1, leftEaveG);
     addMesh(new THREE.PlaneGeometry(4.2, 1.4), darkCurtainMat, -1.1, -0.65, -0.18, 0, 0, 0, 1, 1, 1, leftEaveG);
 
-    // 3 Low Softly-Draped Foreground Pop-Up Bazaar Tent Peaks along bottom edge (Y = 88..100%)
-    // Strictly kept LOW & LEFT of OneCard totem so "Subsequent Hour RM 2.00" is 100% UNOBSTRUCTED!
+    // 3 Low Properly-Pitched A-Frame Pop-Up Bazaar Tent Peaks along bottom edge (Y = 88..100%)
+    // Pre-rotates geometry to horizontal XZ BEFORE applying Z slope -> true crisp A-frame gables (/ \), ZERO V-wings!
     function addSoftPopUpCanopy(cx, cy, cz, w, h, d, hasBlueInner = false) {
       const g = new THREE.Group();
       g.position.set(cx, cy, cz);
       heroRoot.add(g);
 
-      // Softly curved vinyl tent gable (subdivided gently curved roof slopes — NOT sharp origami!)
       const slopeLen = Math.hypot(w * 0.5, h);
       const slopeAng = Math.atan2(h, w * 0.5);
       for (const side of [-1, 1]) {
         const sGeo = new THREE.PlaneGeometry(slopeLen, d, 4, 2);
+        sGeo.rotateX(-Math.PI * 0.5); // Bake horizontal orientation first so rotation.z pitches cleanly!
         const sp = sGeo.attributes.position;
         for (let vi = 0; vi < sp.count; vi++) {
-          const u = sp.getX(vi) / slopeLen; // -0.5..0.5
-          // Subtle inward fabric tension drape curve
-          sp.setZ(vi, -Math.cos(u * Math.PI) * 0.045);
+          const u = sp.getX(vi) / slopeLen;
+          sp.setY(vi, -Math.cos(u * Math.PI) * 0.03); // Subtle inward vinyl drape sag
         }
         sGeo.computeVertexNormals();
-        addMesh(sGeo, whiteCanopyMat, side * w * 0.25, h * 0.5, 0, -Math.PI * 0.5, 0, -side * slopeAng, 1, 1, 1, g);
+        // side=-1 (left slope): +slopeAng raises right (+X) toward center ridge (/)!
+        // side=+1 (right slope): -slopeAng raises left (-X) toward center ridge (\)!
+        addMesh(sGeo, whiteCanopyMat, side * w * 0.25, h * 0.5, 0, 0, 0, -side * slopeAng, 1, 1, 1, g);
       }
-      // Rounded ridge cap seam along the tent peak
-      addMesh(new THREE.CylinderGeometry(0.035, 0.035, d + 0.04, 8), whiteCanopyMat, 0, h - 0.01, 0, Math.PI * 0.5, 0, 0, 1, 1, 1, g);
-      // Warm shaded inner gable alcove
+      // Clean rounded ridge cap seam along the A-frame peak
+      addMesh(new THREE.CylinderGeometry(0.032, 0.032, d + 0.04, 8), whiteValanceMat, 0, h - 0.01, 0, Math.PI * 0.5, 0, 0, 1, 1, 1, g);
+      // Shaded triangular inner gable alcove
       const triShape = new THREE.Shape();
       triShape.moveTo(-w * 0.48, 0);
       triShape.lineTo(w * 0.48, 0);
-      triShape.lineTo(0, h * 0.92);
+      triShape.lineTo(0, h * 0.94);
       triShape.closePath();
       addMesh(new THREE.ShapeGeometry(triShape), canopyShadeMat, 0, 0, d * 0.44, 0, 0, 0, 1, 1, 1, g);
       if (hasBlueInner) {
-        addMesh(new THREE.PlaneGeometry(w * 0.62, 0.48), navyPopUpMat, 0, -0.06, d * 0.46, 0, 0, 0, 1, 1, 1, g);
+        // Tidy royal-blue pop-up inner canopy peak & awning panel matching real photo bottom-left!
+        const blueTri = new THREE.Shape();
+        blueTri.moveTo(-w * 0.38, -0.05);
+        blueTri.lineTo(w * 0.38, -0.05);
+        blueTri.lineTo(0, h * 0.72);
+        blueTri.closePath();
+        addMesh(new THREE.ShapeGeometry(blueTri), navyPopUpMat, 0, 0, d * 0.455, 0, 0, 0, 1, 1, 1, g);
+        addMesh(new THREE.PlaneGeometry(w * 0.76, 0.46), navyPopUpMat, 0, -0.26, d * 0.46, 0, 0, 0, 1, 1, 1, g);
       }
       addMesh(new THREE.BoxGeometry(w * 0.96, 1.1, d * 0.78), darkCurtainMat, 0, -0.54, -0.08, 0, 0, 0, 1, 1, 1, g);
     }
 
-    // Left foreground pop-up stall w/ royal-blue inner banner (X = 4..18%, Y = 89..100%)
-    addSoftPopUpCanopy(-121.65, 5.96, 44.05, 1.45, 0.50, 1.25, true);
-    // Mid-left pop-up stall w/ royal-blue accent strictly BEHIND the light pole shaft (z=42.65 vs pole z=43.35!)
-    addSoftPopUpCanopy(-120.55, 5.94, 42.65, 1.15, 0.46, 1.15, true);
-    // Center-right crisp white pop-up peak strictly LEFT of totem & RIGHT of pole (X = 42..57%, Y = 88..100%)
-    addSoftPopUpCanopy(-118.42, 5.94, 43.75, 1.70, 0.56, 1.50, false);
+    // Left foreground pop-up stall w/ tidy royal-blue inner peak (X = 4..18%, Y = 89..100%)
+    addSoftPopUpCanopy(-121.65, 5.96, 44.05, 1.52, 0.52, 1.25, true);
+    // Mid-left pop-up stall w/ tidy royal-blue inner peak strictly BEHIND light pole shaft (z=42.65 vs pole z=43.35!)
+    addSoftPopUpCanopy(-120.55, 5.94, 42.65, 1.20, 0.48, 1.15, true);
+    // Center-right crisp white A-frame pop-up peak strictly LEFT of totem & RIGHT of pole (X = 42..57%, Y = 88..100%)
+    addSoftPopUpCanopy(-118.42, 5.94, 43.75, 1.72, 0.56, 1.50, false);
 
-    // 7B. RIGHT TALL WHITE VINYL BAZAAR MARQUEE PAVILION (X = 60..100%, Y = 49..100%)
-    //     Single clean seamless draped white vinyl roof sloping cleanly up-right + smooth matte
-    //     dark-charcoal shaded interior wall strictly BEHIND the maroon OneCard totem (z <= 42.3)!
+    // 7B. RIGHT TALL WHITE VINYL BAZAAR MARQUEE PAVILION (X = 60..100%, Y = 47..100%)
+    //     Single clean seamless matte-white vinyl roof sloping up-right (covering far-right barrel-vault fascia
+    //     sliver at sx=96..100%, sy=49..52%!) + smooth matte dark-charcoal shaded interior strictly BEHIND totem!
     const rightPavG = new THREE.Group();
     rightPavG.position.set(-116.55, 7.20, 41.35);
-    rightPavG.rotation.y = 0.05; // Gentle angle keeps curtain cleanly behind totem (z <= 42.35)!
+    rightPavG.rotation.y = 0.05;
     heroRoot.add(rightPavG);
 
-    // Clean continuous draped white vinyl pitched roof (clamped u,v in [0,1] -> ZERO Float32 NaN!)
-    const rightRoofW = 11.8;
+    const rightRoofW = 12.8;
     const rightRoofD = 7.8;
-    const rightRoofGeo = new THREE.PlaneGeometry(rightRoofW, rightRoofD, 10, 6);
+    const rightRoofGeo = new THREE.PlaneGeometry(rightRoofW, rightRoofD, 12, 6);
     rightRoofGeo.rotateX(-Math.PI * 0.5);
     const rp = rightRoofGeo.attributes.position;
     for (let vi = 0; vi < rp.count; vi++) {
@@ -1482,21 +1533,23 @@ export function build(ctx) {
       const vz = rp.getZ(vi);
       const u = Math.max(0, Math.min(1, (vx + rightRoofW * 0.5) / rightRoofW));
       const v = Math.max(0, Math.min(1, (vz + rightRoofD * 0.5) / rightRoofD));
-      const ridgeH = Math.pow(u, 0.92) * 3.10;
-      const frontDrop = v * (0.20 + u * 2.15);
+      // Rises gracefully up-right to y=+3.55 along back-right ridge, cleanly hiding any distant fascia sliver!
+      const ridgeH = Math.pow(u, 0.90) * 3.55;
+      const frontDrop = v * (0.18 + u * 2.30);
       const sag = -Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.09;
       rp.setY(vi, 0.14 + ridgeH - frontDrop + sag);
     }
     rightRoofGeo.computeVertexNormals();
     addMesh(rightRoofGeo, whiteCanopyMat, rightRoofW * 0.5, 0.0, -rightRoofD * 0.5 + 0.95, 0, 0, 0, 1, 1, 1, rightPavG);
 
-    // Crisp overhanging smooth white vinyl valance edge strip directly along front eave (z_local = 0.96 -> world z ≈ 42.2)
-    addMesh(new THREE.BoxGeometry(rightRoofW, 0.28, 0.08), whiteCanopyMat, rightRoofW * 0.5, 0.24, 0.96, 0, 0, 0.065, 1, 1, 1, rightPavG);
-    // Slender white/aluminum left corner marquee upright post
-    addMesh(new THREE.CylinderGeometry(0.042, 0.042, 2.4, 8), trussAlumMat, 0.05, -0.95, 0.92, 0, 0, 0, 1, 1, 1, rightPavG);
-    // Smooth matte dark-charcoal draped shaded interior curtain strictly BEHIND totem (world z <= 42.25!)
-    addMesh(new THREE.BoxGeometry(rightRoofW, 3.2, 0.14), darkCurtainMat, rightRoofW * 0.5, -1.10, 0.88, 0, 0, 0.065, 1, 1, 1, rightPavG);
-    addMesh(new THREE.BoxGeometry(0.14, 3.2, 5.2), darkCurtainMat, 0.02, -1.10, -1.65, 0, 0, 0, 1, 1, 1, rightPavG);
+    // Crisp overhanging smooth white vinyl valance edge + silver trim rail along front eave
+    addMesh(new THREE.BoxGeometry(rightRoofW, 0.28, 0.08), whiteValanceMat, rightRoofW * 0.5, 0.24, 0.96, 0, 0, 0.072, 1, 1, 1, rightPavG);
+    addMesh(new THREE.BoxGeometry(rightRoofW, 0.045, 0.09), trussAlumMat, rightRoofW * 0.5, 0.39, 0.97, 0, 0, 0.072, 1, 1, 1, rightPavG);
+    // Slender aluminum left corner marquee upright post
+    addMesh(new THREE.CylinderGeometry(0.042, 0.042, 2.8, 8), trussAlumMat, 0.05, -1.15, 0.92, 0, 0, 0, 1, 1, 1, rightPavG);
+    // Smooth matte dark-charcoal draped shaded interior wall extending well below bottom viewport edge strictly BEHIND totem!
+    addMesh(new THREE.BoxGeometry(rightRoofW, 4.2, 0.14), darkCurtainMat, rightRoofW * 0.5, -1.55, 0.88, 0, 0, 0.072, 1, 1, 1, rightPavG);
+    addMesh(new THREE.BoxGeometry(0.14, 4.2, 5.2), darkCurtainMat, 0.02, -1.55, -1.65, 0, 0, 0, 1, 1, 1, rightPavG);
   }
 
   // ==========================================================================
@@ -1506,10 +1559,11 @@ export function build(ctx) {
   // ==========================================================================
   {
     const totemTex = makeCanvasTex(1024, 1024, (g, w, h) => {
+      // Deep rich Malaysian burgundy-maroon enamel (zero pale-pink washout!)
       const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#961b29');
-      bg.addColorStop(0.55, '#861623');
-      bg.addColorStop(1, '#72121d');
+      bg.addColorStop(0, '#851320');
+      bg.addColorStop(0.55, '#730f1b');
+      bg.addColorStop(1, '#5e0b15');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
@@ -1529,17 +1583,17 @@ export function build(ctx) {
 
       // TOP-LEFT: Authentic NAVY BLUE 'P' square w/ crisp white rounded border
       const px = 76;
-      const py = 58;
+      const py = 54;
       const pw = 304;
       const ph = 326;
       roundRectPath(px, py, pw, ph, 26);
       const navyGrad = g.createLinearGradient(px, py, px, py + ph);
-      navyGrad.addColorStop(0, '#1a3b70');
-      navyGrad.addColorStop(1, '#112a54');
+      navyGrad.addColorStop(0, '#163569');
+      navyGrad.addColorStop(1, '#0e254c');
       g.fillStyle = navyGrad;
       g.fill();
       g.lineWidth = 10;
-      g.strokeStyle = '#f8fafc';
+      g.strokeStyle = '#f1f5f9';
       g.stroke();
 
       g.fillStyle = '#ffffff';
@@ -1550,14 +1604,14 @@ export function build(ctx) {
 
       // TOP-RIGHT: White rounded-border maroon box containing ONECARD / PREFERRED / PARKING
       const rx = 434;
-      const ry = 58;
+      const ry = 54;
       const rw = 514;
       const rh = 326;
       roundRectPath(rx, ry, rw, rh, 26);
-      g.fillStyle = 'rgba(116, 16, 28, 0.45)';
+      g.fillStyle = 'rgba(98, 12, 22, 0.52)';
       g.fill();
       g.lineWidth = 9;
-      g.strokeStyle = '#f8fafc';
+      g.strokeStyle = '#f1f5f9';
       g.stroke();
 
       g.fillStyle = '#ffffff';
@@ -1571,14 +1625,13 @@ export function build(ctx) {
       g.fillText('PARKING', rx + rw * 0.5, ry + 258);
 
       // Horizontal white divider line
-      g.fillStyle = 'rgba(255, 255, 255, 0.80)';
+      g.fillStyle = 'rgba(255, 255, 255, 0.82)';
       g.fillRect(76, 434, w - 152, 5);
 
-      // Crisp Rate Table positioned comfortably inside the visible lower-right viewport!
+      // Crisp Rate Table cleanly framed at sy = 90% & 95% (well above sy = 100% bottom edge!)
       const rows = [
-        ['First 4 Hours', 'RM 4.00', 518],
-        ['Subsequent Hour', 'RM 2.00', 612],
-        ['Maximum Per Entry', 'RM 10.00', 718]
+        ['First 4 Hours', 'RM 4.00', 555],
+        ['Subsequent Hour', 'RM 2.00', 675]
       ];
       for (const [label, price, ryPos] of rows) {
         g.textAlign = 'left';
@@ -1593,7 +1646,7 @@ export function build(ctx) {
       }
 
       // Subtle top metallic bevel sheen
-      g.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      g.fillStyle = 'rgba(255, 255, 255, 0.22)';
       g.fillRect(0, 0, w, 10);
     });
 
@@ -1601,41 +1654,41 @@ export function build(ctx) {
       map: totemTex,
       emissive: '#ffffff',
       emissiveMap: totemTex,
-      emissiveIntensity: 0.30,
-      roughness: 0.34,
+      emissiveIntensity: 0.22,
+      roughness: 0.36,
       metalness: 0.08
     });
 
     const totemBodyMat = new THREE.MeshStandardMaterial({
-      color: '#781420',
-      roughness: 0.40,
+      color: '#6b0e19',
+      roughness: 0.42,
       metalness: 0.20,
-      emissive: '#28060a',
-      emissiveIntensity: 0.20
+      emissive: '#220408',
+      emissiveIntensity: 0.16
     });
 
     const totemTrimMat = new THREE.MeshStandardMaterial({
-      color: '#e2e6eb',
-      roughness: 0.30,
-      metalness: 0.68,
-      emissive: '#383e46',
-      emissiveIntensity: 0.22
+      color: '#d8dde3',
+      roughness: 0.32,
+      metalness: 0.66,
+      emissive: '#30363e',
+      emissiveIntensity: 0.18
     });
 
-    // Stands strictly IN FRONT of the right marquee dark curtain (z=43.25 vs curtain z<=42.25)
-    // and strictly RIGHT of the center pop-up stall (x=-116.77 vs stall right edge x=-117.56)!
+    // Placed cleanly at z=44.15 (in front of ground intersection z=43.66!), grounded solidly on y=5.82
+    // so the maroon cabinet fills sy = 71% cleanly PAST sy = 100% (103.6..107.9%) with ZERO floor cutoff!
     const totemG = new THREE.Group();
-    totemG.position.set(-115.85, 6.26, 43.25);
+    totemG.position.set(-116.38, 6.60, 44.15);
     totemG.rotation.y = -0.045;
     heroRoot.add(totemG);
 
-    const tw = 1.84;
-    const th = 2.18; // top = 7.35m (Y=71..72%), bottom = 5.17m (strictly below Y=100% — zero plinth!)
-    const td = 0.20;
+    const tw = 1.52;
+    const th = 1.56; // top = 7.38m (Y=71%); bottom = 5.82m (grounded on deck, projects to Y=104..108%!)
+    const td = 0.18;
     addMesh(new THREE.BoxGeometry(tw, th, td), totemBodyMat, 0, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
-    addMesh(new THREE.BoxGeometry(0.045, th + 0.02, td + 0.02), totemTrimMat, -tw * 0.5 - 0.015, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
-    addMesh(new THREE.BoxGeometry(0.045, th + 0.02, td + 0.02), totemTrimMat, tw * 0.5 + 0.015, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
-    addMesh(new THREE.BoxGeometry(tw + 0.07, 0.04, td + 0.02), totemTrimMat, 0, th * 0.5 + 0.01, 0, 0, 0, 0, 1, 1, 1, totemG);
+    addMesh(new THREE.BoxGeometry(0.038, th + 0.02, td + 0.02), totemTrimMat, -tw * 0.5 - 0.014, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
+    addMesh(new THREE.BoxGeometry(0.038, th + 0.02, td + 0.02), totemTrimMat, tw * 0.5 + 0.014, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
+    addMesh(new THREE.BoxGeometry(tw + 0.06, 0.036, td + 0.02), totemTrimMat, 0, th * 0.5 + 0.01, 0, 0, 0, 0, 1, 1, 1, totemG);
     addMesh(new THREE.PlaneGeometry(tw - 0.02, th - 0.02), totemFaceMat, 0, 0, td * 0.5 + 0.008, 0, 0, 0, 1, 1, 1, totemG);
   }
 

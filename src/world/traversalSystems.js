@@ -231,72 +231,20 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     return tex;
   })();
 
-  // Cached 1024x256 Vibrant Green / WINDLAB Branded Outer Side Wrap for Oval Criss-Cross Escalators (POV-30, POV-31)
-  const windlabEscWrapTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 1024, 256);
-    grad.addColorStop(0, '#0a3d28');
-    grad.addColorStop(0.45, '#15803d');
-    grad.addColorStop(0.8, '#22c55e');
-    grad.addColorStop(1, '#14532d');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1024, 256);
-    // Sleek diagonal aerodynamic air-stream graphic stripes
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.22)';
-    for (let i = -2; i < 8; i++) {
-      ctx.beginPath();
-      ctx.moveTo(i * 170, 256);
-      ctx.lineTo(i * 170 + 70, 256);
-      ctx.lineTo(i * 170 + 185, 0);
-      ctx.lineTo(i * 170 + 115, 0);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = '#072217';
-    ctx.fillRect(0, 0, 1024, 24);
-    ctx.fillRect(0, 232, 1024, 24);
-    ctx.fillStyle = '#bef264';
-    ctx.fillRect(0, 22, 1024, 6);
-    ctx.fillRect(0, 228, 1024, 6);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 84px "Segoe UI", Arial, sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('WINDLAB', 46, 114);
-    ctx.fillStyle = '#d9f99d';
-    ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('INDOOR SKYDIVING • FLY AT 1 UTAMA E', 46, 184);
-    ctx.fillStyle = '#facc15';
-    ctx.font = '900 58px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('FLY >>', 760, 128);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  })();
-  const windlabEscWrapMat = new THREE.MeshStandardMaterial({
-    map: windlabEscWrapTex,
-    emissive: '#14532d',
-    emissiveIntensity: 0.22,
-    roughness: 0.30,
-    metalness: 0.14
-  });
   const tgvCrimsonLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.18, 0.14, 0.22) });
   const ovalSoffitGlowMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
+    color: '#f5f2eb',
     map: ovalWhiteSlatSoffitTex,
-    emissive: '#fff8eb',
-    emissiveIntensity: 0.96,
-    roughness: 0.26,
+    emissive: '#fff4e0',
+    emissiveIntensity: 0.68,
+    roughness: 0.28,
     metalness: 0.06
   });
   const ovalWhiteCladMat = new THREE.MeshStandardMaterial({
-    color: '#f4f2ec',
-    roughness: 0.24,
-    metalness: 0.12,
-    envMapIntensity: 0.95
+    color: '#edeae3',
+    roughness: 0.26,
+    metalness: 0.10,
+    envMapIntensity: 0.88
   });
   const ovalFramelessGlassMat = new THREE.MeshPhysicalMaterial({
     color: '#eaf6f8',

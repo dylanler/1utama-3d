@@ -1,25 +1,23 @@
 // ============================================================================
-// POV-17 AAA HERO MODULE — 2F OLD WING CENTRE COURT 3-STORY ATRIUM (PHASE 4)
+// POV-17 AAA HERO MODULE — 2F OLD WING CENTRE COURT 3-STORY ATRIUM (PHASE 5)
 // Locked Camera: floor=3 (2F, y=18.0), x=-79.5, z=11.5, yaw=-1.1471, pitch=0.06
-// Phase 4 AAA Convergence Upgrades (#278, #295):
-//  1. Deeper Recessed Jewel-Tone Stained-Glass Compass-Rose Oculus (1024x1024)
-//     in Darker Recessed Mullion Drum + AO-Shaded Turquoise Arched Glass Gable
-//  2. Photorealistic 1024x2048 'Treetop Adventure' Rope-Course Hanging Banner
-//     (Painterly Shaded 3/4 Climber, Layered Rainforest Bokeh, Perspective
-//     Catenary Braided Hemp Cargo Netting — ZERO stick-figure vector art!)
-//  3. True Mirror-Brushed Stainless Chrome Columns (Anisotropic Specular
-//     Reflection Texture + metalness:0.90, roughness:0.16) Full-Height 1F & 2F
-//     with Crisp 4-Row Diagonal Red/White Diamond-Checkered Centre Court Wraps
-//  4. Full-Height Opposite 2F North Storefronts ('WONDERMAMA' Electric Cyan
-//     Neon + 'ICHIBAN RAMEN' Dark Walnut Dining covering POPULAR overlap, ZERO
-//     duplicate HOKKAIDO!) + 3D Recessed Grey Square-Cutout Fascia & Track Spots
-//  5. Prominent Unobstructed L-Shaped 1F Open Atrium Cafe Island (NE + East
-//     Balcony Rim, 100% above diagonal foreground rail, clear of POV-16!) w/
-//     Matte-Black Pergola LED Rim, 14 Warm Milk-Glass Globe Pendants & Diners
-//  6. Bright Sunlit Ground Floor Event Court Pavilion (shifted into open center
-//     well, noMerge=true, twin backlit curved white promo arches, clear of POV-13)
-//  7. Refined Curved White 3F->2F & 2F->1F Escalator Drum (deeper shadow ribs),
-//     Crisp Glowing 'Wi Fi' Portal Sign & Detailed East 2F Gallery Backdrop
+// Phase 5 Final Convergence Polish (#346, #358) tuned for Bloom 1.25 / 0.14:
+//  1. Deep Jewel-Tone Cathedral Stained-Glass Compass-Rose Oculus (1024x1024,
+//     saturated turquoise/crimson/amber/cobalt + 11px dark lead cames, emissive
+//     1.08 inside 0.48m recessed slate drum + AO-contrasted turquoise glass gable)
+//  2. Photographic 1024x2048 'Treetop Adventure' Rope-Course Banner (foreground
+//     occluding ropes, dappled rainforest depth, dynamic 3/4 off-center shaded
+//     climber w/ natural cloth highlights, perspective sunlit braided hemp net)
+//  3. Bold High-Contrast Matte-Black 4-Head Under-Slab Track Spotlight Rigs
+//     projecting 0.55m proud along opposite 2F & East 2F shaded ivory slab edge
+//  4. Prominent Unobstructed L-Shaped Dark-Framed 1F Open Atrium Cafe Island
+//     (NE + East rims on walnut plinth, bold charcoal pergola w/ crisp LED rim,
+//     16 warm glowing frosted milk-glass globe pendants, 10 bistro tables &
+//     seated diners, strictly clear of POV-16 at z=-16.2!)
+//  5. Calibrated Non-Blowout PBR Albedos (<=0.85 ivory/plaster, zero milky haze)
+//     for crisp WONDERMAMA cyan neon, razor-sharp 'Wi Fi' portal sign, mirror-
+//     brushed stainless chrome columns (metalness:0.90, roughness:0.16), right
+//     oak+diamond balustrade & crisp sunlit GF Event Court pavilion below!
 // ============================================================================
 
 function makeCanvas(w, h) {
@@ -62,166 +60,167 @@ function finalizeTex(THREE, canvas, { repeatX = 1, repeatY = 1, anisotropy = 2 }
 // 1. HIGH-RES PROCEDURAL CANVAS2D ARTWORK FACTORIES
 // ----------------------------------------------------------------------------
 
+// Saturated Cathedral Jewel-Tone Stained-Glass Compass-Rose Oculus (1024x1024)
 function createCompassRoseOculusTex(THREE) {
   const { c, g } = makeCanvas(1024, 1024);
   const cx = 512;
   const cy = 512;
   g.clearRect(0, 0, 1024, 1024);
 
-  // Outer recessed cool-slate structural mullion frame with inner AO shadow lip
-  const frameGrad = g.createRadialGradient(cx, cy, 430, cx, cy, 508);
-  frameGrad.addColorStop(0.0, '#1e293b');
-  frameGrad.addColorStop(0.30, '#334155');
-  frameGrad.addColorStop(0.68, '#d6dee6');
-  frameGrad.addColorStop(0.88, '#f1f5f9');
-  frameGrad.addColorStop(1.0, '#64748b');
+  // Outer recessed dark-slate architectural mullion frame w/ crisp inner shadow
+  const frameGrad = g.createRadialGradient(cx, cy, 424, cx, cy, 508);
+  frameGrad.addColorStop(0.0, '#0f172a');
+  frameGrad.addColorStop(0.32, '#273242');
+  frameGrad.addColorStop(0.66, '#cbd5e1');
+  frameGrad.addColorStop(0.86, '#e2e8f0');
+  frameGrad.addColorStop(1.0, '#475569');
   g.beginPath();
   g.arc(cx, cy, 508, 0, Math.PI * 2);
   g.fillStyle = frameGrad;
   g.fill();
 
-  // Backlit deep-jewel stained-glass halo base
-  const bgGrad = g.createRadialGradient(cx - 30, cy - 45, 24, cx, cy, 444);
-  bgGrad.addColorStop(0.0, '#ffffff');
-  bgGrad.addColorStop(0.28, '#cffafe');
-  bgGrad.addColorStop(0.64, '#22d3ee');
-  bgGrad.addColorStop(1.0, '#0284c7');
+  // Saturated jewel turquoise-teal backlit cathedral base
+  const bgGrad = g.createRadialGradient(cx - 24, cy - 36, 20, cx, cy, 440);
+  bgGrad.addColorStop(0.0, '#f0fdff');
+  bgGrad.addColorStop(0.28, '#22d3ee');
+  bgGrad.addColorStop(0.68, '#0096a6');
+  bgGrad.addColorStop(1.0, '#005f73');
   g.beginPath();
-  g.arc(cx, cy, 444, 0, Math.PI * 2);
+  g.arc(cx, cy, 440, 0, Math.PI * 2);
   g.fillStyle = bgGrad;
   g.fill();
 
-  // 16 outer saturated sea-turquoise & luminous golden-amber scalloped border panes
+  // 16 outer saturated turquoise & burnished amber-gold scalloped cathedral panes
   for (let i = 0; i < 16; i++) {
     const a0 = (i / 16) * Math.PI * 2 - Math.PI / 2;
     const a1 = ((i + 1) / 16) * Math.PI * 2 - Math.PI / 2;
     const am = (a0 + a1) * 0.5;
     g.beginPath();
     g.moveTo(cx, cy);
-    g.arc(cx, cy, 442, a0, a1);
+    g.arc(cx, cy, 438, a0, a1);
     g.closePath();
-    g.fillStyle = i % 2 === 0 ? '#14b8a6' : '#facc15';
+    g.fillStyle = i % 2 === 0 ? '#00a8b5' : '#ffb703';
     g.fill();
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = 6;
+    g.strokeStyle = '#090d14';
+    g.lineWidth = 8;
     g.stroke();
 
-    // Inner bright cathedral glass arch scallops
+    // Inner backlit stained-glass scallop jewels
     g.beginPath();
-    g.arc(cx + Math.cos(am) * 384, cy + Math.sin(am) * 384, 52, 0, Math.PI * 2);
-    g.fillStyle = i % 2 === 0 ? '#a5f3fc' : '#fef08a';
+    g.arc(cx + Math.cos(am) * 380, cy + Math.sin(am) * 380, 50, 0, Math.PI * 2);
+    g.fillStyle = i % 2 === 0 ? '#67e8f9' : '#fde047';
     g.fill();
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = 5;
+    g.strokeStyle = '#090d14';
+    g.lineWidth = 7;
     g.stroke();
   }
 
-  // Radiant golden-amber cathedral sunburst ring
-  const goldRing = g.createRadialGradient(cx, cy, 290, cx, cy, 376);
-  goldRing.addColorStop(0.0, '#fef08a');
-  goldRing.addColorStop(0.55, '#f59e0b');
-  goldRing.addColorStop(1.0, '#b45309');
+  // Deep burnished golden-amber sunburst ring
+  const goldRing = g.createRadialGradient(cx, cy, 286, cx, cy, 372);
+  goldRing.addColorStop(0.0, '#fde047');
+  goldRing.addColorStop(0.50, '#f59e0b');
+  goldRing.addColorStop(1.0, '#9a3412');
   g.beginPath();
-  g.arc(cx, cy, 376, 0, Math.PI * 2);
+  g.arc(cx, cy, 372, 0, Math.PI * 2);
   g.fillStyle = goldRing;
   g.fill();
-  g.strokeStyle = '#0f172a';
-  g.lineWidth = 8;
+  g.strokeStyle = '#090d14';
+  g.lineWidth = 10;
   g.stroke();
 
-  // Deep jewel cobalt & emerald-turquoise stained-glass field
-  const seaGrad = g.createRadialGradient(cx, cy, 42, cx, cy, 336);
-  seaGrad.addColorStop(0.0, '#67e8f9');
-  seaGrad.addColorStop(0.45, '#0891b2');
-  seaGrad.addColorStop(0.82, '#0369a1');
-  seaGrad.addColorStop(1.0, '#1e3a8a');
+  // Deep sapphire-cobalt & turquoise inner stained-glass field
+  const seaGrad = g.createRadialGradient(cx, cy, 38, cx, cy, 332);
+  seaGrad.addColorStop(0.0, '#38bdf8');
+  seaGrad.addColorStop(0.42, '#0284c7');
+  seaGrad.addColorStop(0.78, '#0353a4');
+  seaGrad.addColorStop(1.0, '#02306b');
   g.beginPath();
-  g.arc(cx, cy, 336, 0, Math.PI * 2);
+  g.arc(cx, cy, 332, 0, Math.PI * 2);
   g.fillStyle = seaGrad;
   g.fill();
-  g.strokeStyle = '#0f172a';
-  g.lineWidth = 7;
+  g.strokeStyle = '#090d14';
+  g.lineWidth = 9;
   g.stroke();
 
-  // 8 secondary faceted gold & sunlit-amber compass rays
+  // 8 secondary faceted burnished-gold & deep-orange compass rays
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) / 8) * Math.PI * 2 - Math.PI / 2;
     const aL = a - Math.PI / 15;
     const aR = a + Math.PI / 15;
     g.beginPath();
     g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(a) * 370, cy + Math.sin(a) * 370);
-    g.lineTo(cx + Math.cos(aL) * 162, cy + Math.sin(aL) * 162);
+    g.lineTo(cx + Math.cos(a) * 368, cy + Math.sin(a) * 368);
+    g.lineTo(cx + Math.cos(aL) * 160, cy + Math.sin(aL) * 160);
     g.closePath();
-    g.fillStyle = '#fde047';
+    g.fillStyle = '#ffca28';
     g.fill();
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = 6;
+    g.strokeStyle = '#090d14';
+    g.lineWidth = 8;
     g.stroke();
 
     g.beginPath();
     g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(a) * 370, cy + Math.sin(a) * 370);
-    g.lineTo(cx + Math.cos(aR) * 162, cy + Math.sin(aR) * 162);
+    g.lineTo(cx + Math.cos(a) * 368, cy + Math.sin(a) * 368);
+    g.lineTo(cx + Math.cos(aR) * 160, cy + Math.sin(aR) * 160);
     g.closePath();
-    g.fillStyle = '#d97706';
+    g.fillStyle = '#c2410c';
     g.fill();
     g.stroke();
   }
 
-  // 8 razor-sharp primary ruby/scarlet crimson compass-rose starburst needles
+  // 8 razor-sharp primary cathedral scarlet & deep ruby compass-rose starburst needles
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
     const aL = a - Math.PI / 14;
     const aR = a + Math.PI / 14;
     g.beginPath();
     g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(a) * 428, cy + Math.sin(a) * 428);
-    g.lineTo(cx + Math.cos(aL) * 168, cy + Math.sin(aL) * 168);
+    g.lineTo(cx + Math.cos(a) * 426, cy + Math.sin(a) * 426);
+    g.lineTo(cx + Math.cos(aL) * 166, cy + Math.sin(aL) * 166);
     g.closePath();
-    g.fillStyle = '#ef233c';
+    g.fillStyle = '#e60026';
     g.fill();
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = 7;
+    g.strokeStyle = '#090d14';
+    g.lineWidth = 9;
     g.stroke();
 
     g.beginPath();
     g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(a) * 428, cy + Math.sin(a) * 428);
-    g.lineTo(cx + Math.cos(aR) * 168, cy + Math.sin(aR) * 168);
+    g.lineTo(cx + Math.cos(a) * 426, cy + Math.sin(a) * 426);
+    g.lineTo(cx + Math.cos(aR) * 166, cy + Math.sin(aR) * 166);
     g.closePath();
-    g.fillStyle = '#9f1239';
+    g.fillStyle = '#8b001c';
     g.fill();
     g.stroke();
   }
 
-  // Inner faceted sapphire & cyan jewel rosette collar
+  // Inner cobalt & electric-cyan faceted rosette ring
   for (let i = 0; i < 16; i++) {
     const a0 = (i / 16) * Math.PI * 2;
     const a1 = ((i + 1) / 16) * Math.PI * 2;
     g.beginPath();
     g.moveTo(cx, cy);
-    g.arc(cx, cy, 132, a0, a1);
+    g.arc(cx, cy, 130, a0, a1);
     g.closePath();
-    g.fillStyle = i % 2 === 0 ? '#06b6d4' : '#1d4ed8';
+    g.fillStyle = i % 2 === 0 ? '#00c4d4' : '#1d4ed8';
     g.fill();
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = 5;
+    g.strokeStyle = '#090d14';
+    g.lineWidth = 7;
     g.stroke();
   }
 
-  // Luminous ruby-rose & sky-white starburst center jewel
+  // Deep ruby & brilliant white starburst center jewel
   g.beginPath();
-  g.arc(cx, cy, 74, 0, Math.PI * 2);
-  g.fillStyle = '#be123c';
+  g.arc(cx, cy, 72, 0, Math.PI * 2);
+  g.fillStyle = '#b91c1c';
   g.fill();
-  g.strokeStyle = '#fde047';
-  g.lineWidth = 7;
+  g.strokeStyle = '#fbbf24';
+  g.lineWidth = 8;
   g.stroke();
 
   g.beginPath();
   for (let i = 0; i < 16; i++) {
-    const r = i % 2 === 0 ? 58 : 24;
+    const r = i % 2 === 0 ? 56 : 23;
     const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
     const px = cx + Math.cos(a) * r;
     const py = cy + Math.sin(a) * r;
@@ -229,27 +228,27 @@ function createCompassRoseOculusTex(THREE) {
     else g.lineTo(px, py);
   }
   g.closePath();
-  g.fillStyle = '#fffef4';
+  g.fillStyle = '#fffdf0';
   g.fill();
-  g.strokeStyle = '#881337';
-  g.lineWidth = 4;
+  g.strokeStyle = '#7f1d1d';
+  g.lineWidth = 5;
   g.stroke();
 
-  // Bold dark architectural structural lead came rings + perimeter AO recess shadow
-  g.strokeStyle = '#0f172a';
-  g.lineWidth = 9;
-  for (const r of [246, 336, 442]) {
+  // Heavy black structural lead cames + deep recessed outer AO shadow ring
+  g.strokeStyle = '#090d14';
+  g.lineWidth = 11;
+  for (const r of [244, 332, 438]) {
     g.beginPath();
     g.arc(cx, cy, r, 0, Math.PI * 2);
     g.stroke();
   }
 
-  const aoEdge = g.createRadialGradient(cx, cy, 340, cx, cy, 452);
-  aoEdge.addColorStop(0.0, 'rgba(15, 23, 42, 0.0)');
-  aoEdge.addColorStop(0.75, 'rgba(15, 23, 42, 0.14)');
-  aoEdge.addColorStop(1.0, 'rgba(15, 23, 42, 0.48)');
+  const aoEdge = g.createRadialGradient(cx, cy, 325, cx, cy, 448);
+  aoEdge.addColorStop(0.0, 'rgba(9, 13, 20, 0.0)');
+  aoEdge.addColorStop(0.72, 'rgba(9, 13, 20, 0.18)');
+  aoEdge.addColorStop(1.0, 'rgba(9, 13, 20, 0.58)');
   g.beginPath();
-  g.arc(cx, cy, 452, 0, Math.PI * 2);
+  g.arc(cx, cy, 448, 0, Math.PI * 2);
   g.fillStyle = aoEdge;
   g.fill();
 
@@ -258,428 +257,378 @@ function createCompassRoseOculusTex(THREE) {
 
 function createArchedGableGlassTex(THREE) {
   const { c, g } = makeCanvas(512, 512);
-  // Richer cool sea-glass gradient with stronger architectural vault AO near top & sides
+  // Saturated cool aqua-turquoise daylight curtain glass w/ strong upper vault AO vignette
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.0, '#72b6be');
-  grad.addColorStop(0.18, '#9fd9dc');
-  grad.addColorStop(0.55, '#bfe9e8');
-  grad.addColorStop(0.88, '#d4eceb');
-  grad.addColorStop(1.0, '#b2d1d4');
+  grad.addColorStop(0.0, '#4a8e99');
+  grad.addColorStop(0.16, '#7ac4cb');
+  grad.addColorStop(0.52, '#a2dcde');
+  grad.addColorStop(0.86, '#badedf');
+  grad.addColorStop(1.0, '#8db5bc');
   g.fillStyle = grad;
   g.fillRect(0, 0, 512, 512);
 
-  // Backlit Malaysian afternoon daylight core glow behind oculus
-  const sun = g.createRadialGradient(256, 175, 28, 256, 185, 290);
-  sun.addColorStop(0.0, 'rgba(255, 255, 248, 0.68)');
-  sun.addColorStop(0.50, 'rgba(202, 245, 244, 0.24)');
-  sun.addColorStop(1.0, 'rgba(30, 58, 72, 0.22)');
+  const sun = g.createRadialGradient(256, 175, 22, 256, 185, 280);
+  sun.addColorStop(0.0, 'rgba(245, 255, 255, 0.56)');
+  sun.addColorStop(0.48, 'rgba(175, 236, 238, 0.22)');
+  sun.addColorStop(1.0, 'rgba(18, 42, 56, 0.28)');
   g.fillStyle = sun;
   g.fillRect(0, 0, 512, 512);
 
-  // Crisp dual-tone architectural glass mullions (shadow edge + bright white transom!)
+  // Crisp dual-tone dark-slate + satin-white mullions
   for (let x = 64; x < 512; x += 64) {
-    g.fillStyle = 'rgba(38, 56, 66, 0.42)';
-    g.fillRect(x - 4, 0, 8, 512);
-    g.fillStyle = 'rgba(248, 252, 253, 0.90)';
+    g.fillStyle = 'rgba(26, 40, 50, 0.54)';
+    g.fillRect(x - 5, 0, 10, 512);
+    g.fillStyle = 'rgba(232, 240, 244, 0.90)';
     g.fillRect(x - 2, 0, 4, 512);
   }
   for (let y = 64; y < 512; y += 64) {
-    g.fillStyle = 'rgba(38, 56, 66, 0.42)';
-    g.fillRect(0, y - 4, 512, 8);
-    g.fillStyle = 'rgba(248, 252, 253, 0.90)';
+    g.fillStyle = 'rgba(26, 40, 50, 0.54)';
+    g.fillRect(0, y - 5, 512, 10);
+    g.fillStyle = 'rgba(232, 240, 244, 0.90)';
     g.fillRect(0, y - 2, 512, 4);
   }
   return finalizeTex(THREE, c);
 }
 
 // Photorealistic 1024x2048 'Treetop Adventure' Rope-Course Vertical Banner
-// Painterly multi-depth photographic shading (ZERO stick-figure vector boxes!)
+// Photographic depth-of-field layering, foreground occluding braided ropes,
+// dynamic 3/4 shaded climber silhouette & organic sunlit Manila cargo net!
 function createTreetopAdventureBannerTex(THREE) {
   const { c, g } = makeCanvas(1024, 2048);
 
-  // 1. Deep multi-layered photographic indoor rainforest canopy background
-  const bg = g.createLinearGradient(0, 0, 0, 2048);
-  bg.addColorStop(0.0, '#192618');
-  bg.addColorStop(0.22, '#2d3f24');
-  bg.addColorStop(0.48, '#3d3623');
-  bg.addColorStop(0.76, '#3e2d1b');
-  bg.addColorStop(1.0, '#231a12');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 1024, 2048);
-
-  // Warm sunlit rainforest skylight bokeh glow filtering from top-center & top-right
-  const bokehSpots = [
-    [680, 130, 320, 'rgba(255, 250, 224, 0.46)'],
-    [510, 240, 260, 'rgba(220, 238, 178, 0.28)'],
-    [820, 340, 220, 'rgba(244, 235, 194, 0.24)'],
-    [290, 310, 210, 'rgba(176, 208, 126, 0.20)'],
-    [610, 620, 290, 'rgba(226, 206, 152, 0.18)']
-  ];
-  for (const [bx, by, br, col] of bokehSpots) {
-    const gr = g.createRadialGradient(bx, by, 10, bx, by, br);
-    gr.addColorStop(0, col);
-    gr.addColorStop(1, 'rgba(24, 34, 20, 0.0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 1024, 1150);
-  }
-
-  // Background weathered timber adventure tower columns w/ realistic bark & cylindrical lighting
-  const timberCols = [
-    { x: 64, w: 68, h: 1220, shade: 0.85 },
-    { x: 226, w: 48, h: 1120, shade: 0.65 },
-    { x: 758, w: 58, h: 1180, shade: 0.72 },
-    { x: 922, w: 76, h: 1280, shade: 0.90 }
-  ];
-  for (const tc of timberCols) {
-    const tg = g.createLinearGradient(tc.x, 0, tc.x + tc.w, 0);
-    tg.addColorStop(0.0, '#1e160e');
-    tg.addColorStop(0.32, '#5c462e');
-    tg.addColorStop(0.58, '#7a5f3f');
-    tg.addColorStop(1.0, '#19120b');
-    g.fillStyle = tg;
-    g.fillRect(tc.x, 0, tc.w, tc.h);
-    // Subtle vertical wood grain streaks & iron bolt brackets
-    g.strokeStyle = 'rgba(28, 18, 10, 0.35)';
-    g.lineWidth = 3;
-    for (let gx = tc.x + 8; gx < tc.x + tc.w - 6; gx += 10) {
-      g.beginPath();
-      g.moveTo(gx, 0);
-      g.lineTo(gx + Math.sin(gx) * 4, tc.h);
-      g.stroke();
-    }
-    g.fillStyle = '#272c33';
-    g.fillRect(tc.x - 4, 340, tc.w + 8, 22);
-    g.fillRect(tc.x - 4, 780, tc.w + 8, 22);
-  }
-
-  // Layered lush organic rainforest canopy foliage fronds (3 depth passes w/ natural mottling)
-  for (let i = 0; i < 110; i++) {
-    const fx = ((i * 173 + 59) % 1060) - 20;
-    const fy = 20 + ((i * 119) % 920);
-    const len = 46 + (i % 5) * 24;
-    const wid = 14 + (i % 3) * 8;
-    const ang = ((i * 37) % 180) * (Math.PI / 180);
-    g.save();
-    g.translate(fx, fy);
-    g.rotate(ang);
-    const cols = [
-      'rgba(22, 44, 20, 0.70)',
-      'rgba(46, 78, 32, 0.56)',
-      'rgba(88, 122, 46, 0.44)',
-      'rgba(148, 174, 78, 0.28)'
-    ];
-    g.fillStyle = cols[i % cols.length];
-    g.beginPath();
-    g.ellipse(0, 0, len, wid, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-  }
-
-  // Suspended wooden rope-bridge walkways & hanging hemp safety ropes in midground
-  const drawBraidedRope = (x0, y0, cx1, cy1, x1, y1, thick) => {
-    // Drop shadow
-    g.strokeStyle = 'rgba(12, 9, 6, 0.65)';
-    g.lineWidth = thick + 6;
+  // Helper: rich braided sunlit Manila rope with shadow, twisted fiber & highlight
+  const drawBraidedRope = (x0, y0, cx1, cy1, x1, y1, thick, shadowAlpha = 0.62) => {
     g.lineCap = 'round';
+    g.strokeStyle = `rgba(10, 8, 5, ${shadowAlpha})`;
+    g.lineWidth = thick + 7;
     g.beginPath();
-    g.moveTo(x0 + 5, y0 + 5);
-    g.quadraticCurveTo(cx1 + 5, cy1 + 5, x1 + 5, y1 + 5);
+    g.moveTo(x0 + 6, y0 + 6);
+    g.quadraticCurveTo(cx1 + 6, cy1 + 6, x1 + 6, y1 + 6);
     g.stroke();
-    // Base warm hemp fiber
-    g.strokeStyle = '#a48252';
+
+    g.strokeStyle = '#7c5d36';
     g.lineWidth = thick;
     g.beginPath();
     g.moveTo(x0, y0);
     g.quadraticCurveTo(cx1, cy1, x1, y1);
     g.stroke();
-    // Sunlit twisted top highlight
-    g.strokeStyle = '#e5cb9f';
-    g.lineWidth = Math.max(2, thick * 0.34);
-    g.setLineDash([thick * 1.1, thick * 0.7]);
+
+    g.strokeStyle = '#b99662';
+    g.lineWidth = thick * 0.68;
     g.beginPath();
     g.moveTo(x0 - 1, y0 - 1);
     g.quadraticCurveTo(cx1 - 1, cy1 - 1, x1 - 1, y1 - 1);
     g.stroke();
+
+    g.strokeStyle = '#ebd5ac';
+    g.lineWidth = Math.max(2, thick * 0.28);
+    g.setLineDash([thick * 0.95, thick * 0.72]);
+    g.beginPath();
+    g.moveTo(x0 - 2, y0 - 2);
+    g.quadraticCurveTo(cx1 - 2, cy1 - 2, x1 - 2, y1 - 2);
+    g.stroke();
     g.setLineDash([]);
   };
 
-  // Vertical climbing ropes & wooden rope-ladder rungs across upper course
-  const vRopes = [264, 348, 438, 676, 766, 858, 938];
-  for (let i = 0; i < vRopes.length; i++) {
-    const rx = vRopes[i];
-    drawBraidedRope(rx, 0, rx - 14 + (i % 3) * 8, 520, rx - 22, 1080, 11);
-  }
-  for (let ry = 135; ry <= 940; ry += 108) {
-    drawBraidedRope(240, ry, 580, ry + 18, 955, ry - 14, 9);
-    // Shaded timber bridge planks
-    const pg = g.createLinearGradient(0, ry - 14, 0, ry + 16);
-    pg.addColorStop(0, '#a68454');
-    pg.addColorStop(0.5, '#6e502d');
-    pg.addColorStop(1, '#3b2916');
-    g.fillStyle = pg;
-    g.fillRect(272, ry - 8, 128, 22);
-    g.fillRect(686, ry - 18, 152, 22);
+  // 1. Deep Atmospheric Indoor Rainforest Atrium Photograph Backdrop
+  const bg = g.createLinearGradient(0, 0, 1024, 2048);
+  bg.addColorStop(0.00, '#141e12');
+  bg.addColorStop(0.24, '#24351c');
+  bg.addColorStop(0.46, '#362d1c');
+  bg.addColorStop(0.74, '#3d2c19');
+  bg.addColorStop(1.00, '#1b140d');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 1024, 2048);
+
+  // Soft sunlit atrium canopy bokeh & warm skylight sunbeams (natural photography lighting!)
+  const sunShafts = [
+    [760, 110, 360, 'rgba(255, 248, 214, 0.52)'],
+    [540, 260, 290, 'rgba(214, 236, 168, 0.30)'],
+    [320, 420, 260, 'rgba(164, 198, 112, 0.20)'],
+    [860, 480, 240, 'rgba(240, 224, 172, 0.24)'],
+    [620, 740, 320, 'rgba(218, 192, 134, 0.18)']
+  ];
+  for (const [bx, by, br, col] of sunShafts) {
+    const gr = g.createRadialGradient(bx, by, 14, bx, by, br);
+    gr.addColorStop(0, col);
+    gr.addColorStop(1, 'rgba(20, 28, 16, 0.0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 1024, 1200);
   }
 
-  // Softly out-of-focus background companion climber on left (authentic photo depth!)
+  // Far recessed wooden ropes-course masts & blurred palm canopy silhouettes (NOT a flat grid!)
+  const masts = [
+    { x: 56, w: 62, ang: -0.02 },
+    { x: 248, w: 46, ang: 0.015 },
+    { x: 774, w: 54, ang: -0.01 },
+    { x: 938, w: 74, ang: 0.02 }
+  ];
+  for (const m of masts) {
+    g.save();
+    g.translate(m.x, 0);
+    g.rotate(m.ang);
+    const mg = g.createLinearGradient(0, 0, m.w, 0);
+    mg.addColorStop(0.0, '#16100a');
+    mg.addColorStop(0.36, '#523e27');
+    mg.addColorStop(0.64, '#6d5336');
+    mg.addColorStop(1.0, '#140e09');
+    g.fillStyle = mg;
+    g.fillRect(0, 0, m.w, 1220);
+    g.restore();
+  }
+
+  // Deep multi-layer dappled rainforest leaves & shaded branches (180 organic overlapping strokes)
+  for (let i = 0; i < 180; i++) {
+    const lx = ((i * 197 + 41) % 1080) - 28;
+    const ly = 16 + ((i * 113) % 980);
+    const rx = 28 + (i % 6) * 18;
+    const ry = 9 + (i % 4) * 6;
+    const ang = ((i * 43) % 180) * (Math.PI / 180);
+    g.save();
+    g.translate(lx, ly);
+    g.rotate(ang);
+    const palette = [
+      'rgba(16, 34, 15, 0.72)',
+      'rgba(34, 62, 24, 0.58)',
+      'rgba(66, 98, 34, 0.44)',
+      'rgba(128, 156, 62, 0.30)',
+      'rgba(196, 214, 118, 0.16)'
+    ];
+    g.fillStyle = palette[i % palette.length];
+    g.beginPath();
+    g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  // Background diagonal suspension cables & wooden sky-bridge steps behind the climber
+  drawBraidedRope(90, 260, 520, 440, 990, 210, 14, 0.45);
+  drawBraidedRope(40, 560, 490, 680, 980, 460, 16, 0.50);
+  drawBraidedRope(120, 820, 560, 910, 990, 740, 18, 0.55);
+  for (let s = 0; s < 5; s++) {
+    const tx = 180 + s * 155;
+    const ty = 435 + Math.sin(s * 0.7) * 58;
+    g.save();
+    g.translate(tx, ty);
+    g.rotate(-0.18 + s * 0.05);
+    const wg = g.createLinearGradient(0, -14, 0, 18);
+    wg.addColorStop(0, '#9a784c');
+    wg.addColorStop(0.55, '#5c4124');
+    wg.addColorStop(1, '#2a1c0e');
+    g.fillStyle = wg;
+    g.fillRect(-52, -10, 104, 24);
+    g.restore();
+  }
+
+  // Softly blurred companion climber far-left (natural camera bokeh!)
   g.save();
-  g.globalAlpha = 0.68;
-  g.fillStyle = '#243038';
+  g.globalAlpha = 0.54;
+  g.fillStyle = '#25313a';
   g.beginPath();
-  g.ellipse(222, 470, 44, 88, 0.14, 0, Math.PI * 2);
+  g.ellipse(274, 520, 46, 94, 0.18, 0, Math.PI * 2);
   g.fill();
-  const bgHelm = g.createRadialGradient(212, 344, 6, 220, 356, 46);
+  const bgHelm = g.createRadialGradient(258, 396, 6, 268, 408, 44);
   bgHelm.addColorStop(0, '#d9f99d');
-  bgHelm.addColorStop(0.7, '#65a30d');
-  bgHelm.addColorStop(1, '#365314');
+  bgHelm.addColorStop(0.65, '#65a30d');
+  bgHelm.addColorStop(1, '#2c4610');
   g.fillStyle = bgHelm;
   g.beginPath();
-  g.arc(222, 356, 38, Math.PI * 0.9, Math.PI * 2.1);
+  g.arc(268, 408, 36, Math.PI * 0.85, Math.PI * 2.15);
   g.closePath();
   g.fill();
   g.restore();
 
-  // 2. PAINTERLY SHADED HERO YOUNG CLIMBER (3/4 Rear-Side Photographic Pose!)
+  // 2. DYNAMIC 3/4 OFF-CENTER PHOTOGRAPHIC CLIMBER (Natural Folded Lighting + Foreground Rope Occlusion!)
   g.save();
-  // Soft ambient occlusion shadow cast behind climber onto ropes
-  const climberShadow = g.createRadialGradient(570, 460, 40, 570, 480, 260);
-  climberShadow.addColorStop(0, 'rgba(12, 16, 12, 0.52)');
-  climberShadow.addColorStop(1, 'rgba(12, 16, 12, 0.0)');
-  g.fillStyle = climberShadow;
-  g.fillRect(320, 140, 500, 760);
+  // Soft depth shadow behind climber
+  const clAO = g.createRadialGradient(640, 460, 45, 640, 480, 265);
+  clAO.addColorStop(0, 'rgba(10, 14, 10, 0.56)');
+  clAO.addColorStop(1, 'rgba(10, 14, 10, 0.0)');
+  g.fillStyle = clAO;
+  g.fillRect(360, 140, 560, 760);
 
-  // Raised right arm reaching up onto overhead rope (anatomical contoured silhouette + directional shading)
-  const skinGradR = g.createLinearGradient(590, 140, 685, 340);
-  skinGradR.addColorStop(0, '#eab996');
-  skinGradR.addColorStop(0.55, '#cc8e68');
-  skinGradR.addColorStop(1, '#8c5a3c');
-  g.fillStyle = skinGradR;
+  // Extended right arm reaching diagonally up-right to grab upper climbing cable
+  const skinR = g.createLinearGradient(640, 110, 790, 340);
+  skinR.addColorStop(0.0, '#f2c4a0');
+  skinR.addColorStop(0.50, '#cc8e67');
+  skinR.addColorStop(1.0, '#7d4d31');
+  g.fillStyle = skinR;
   g.beginPath();
-  g.moveTo(604, 296);
-  g.quadraticCurveTo(648, 224, 668, 128);
-  g.quadraticCurveTo(692, 118, 706, 142);
-  g.quadraticCurveTo(688, 248, 650, 332);
+  g.moveTo(656, 294);
+  g.quadraticCurveTo(724, 212, 764, 102);
+  g.quadraticCurveTo(788, 96, 798, 122);
+  g.quadraticCurveTo(766, 242, 706, 336);
   g.closePath();
   g.fill();
-  // Gloved hand gripping upper rope
-  g.fillStyle = '#272c35';
-  g.beginPath();
-  g.ellipse(684, 126, 26, 20, -0.3, 0, Math.PI * 2);
-  g.fill();
 
-  // Left forearm bracing against side rope
-  g.fillStyle = skinGradR;
+  // Bent left elbow gripping forward balance rope
   g.beginPath();
-  g.moveTo(516, 336);
-  g.quadraticCurveTo(462, 396, 456, 464);
-  g.quadraticCurveTo(476, 476, 496, 460);
-  g.quadraticCurveTo(510, 408, 548, 366);
+  g.moveTo(574, 342);
+  g.quadraticCurveTo(516, 404, 528, 476);
+  g.quadraticCurveTo(552, 488, 568, 468);
+  g.quadraticCurveTo(574, 418, 608, 374);
   g.closePath();
   g.fill();
-  g.fillStyle = '#272c35';
-  g.beginPath();
-  g.ellipse(474, 464, 22, 18, 0.2, 0, Math.PI * 2);
-  g.fill();
 
-  // Sculpted athletic t-shirt (light skylight-washed blue-grey w/ realistic cloth crease shadows)
-  const teeGrad = g.createLinearGradient(500, 270, 668, 520);
-  teeGrad.addColorStop(0.0, '#f4f7fb');
-  teeGrad.addColorStop(0.38, '#d5dfea');
-  teeGrad.addColorStop(0.75, '#96a5b8');
-  teeGrad.addColorStop(1.0, '#5a687a');
-  g.fillStyle = teeGrad;
+  // Natural athletic white-sky t-shirt with sunlit upper-right rim & deep under-arm folds
+  const shirtG = g.createLinearGradient(548, 262, 738, 535);
+  shirtG.addColorStop(0.00, '#fbfdff');
+  shirtG.addColorStop(0.32, '#dbe4ef');
+  shirtG.addColorStop(0.66, '#96a5b8');
+  shirtG.addColorStop(1.00, '#4f5d70');
+  g.fillStyle = shirtG;
   g.beginPath();
-  g.moveTo(518, 304);
-  g.quadraticCurveTo(584, 264, 646, 276);
-  g.quadraticCurveTo(676, 366, 664, 514);
-  g.quadraticCurveTo(582, 534, 512, 518);
-  g.quadraticCurveTo(498, 412, 518, 304);
+  g.moveTo(570, 304);
+  g.quadraticCurveTo(640, 256, 704, 272);
+  g.quadraticCurveTo(738, 366, 718, 522);
+  g.quadraticCurveTo(632, 542, 566, 514);
+  g.quadraticCurveTo(544, 412, 570, 304);
   g.closePath();
   g.fill();
-  // Soft cloth fold shading streaks across back
-  g.strokeStyle = 'rgba(58, 72, 92, 0.34)';
-  g.lineWidth = 8;
-  g.beginPath();
-  g.moveTo(532, 370);
-  g.quadraticCurveTo(594, 392, 650, 364);
-  g.moveTo(526, 444);
-  g.quadraticCurveTo(588, 466, 652, 438);
-  g.stroke();
-
-  // Contoured slate-charcoal climbing trousers & bent dynamic climbing legs
-  const pantGrad = g.createLinearGradient(505, 515, 710, 780);
-  pantGrad.addColorStop(0.0, '#647082');
-  pantGrad.addColorStop(0.55, '#434d5c');
-  pantGrad.addColorStop(1.0, '#262d38');
-  g.fillStyle = pantGrad;
-  // Hip + raised right knee stepping onto high rope rung
-  g.beginPath();
-  g.moveTo(516, 516);
-  g.lineTo(662, 512);
-  g.quadraticCurveTo(732, 588, 726, 672);
-  g.quadraticCurveTo(702, 742, 658, 756);
-  g.lineTo(620, 726);
-  g.quadraticCurveTo(646, 664, 628, 616);
-  g.lineTo(594, 608);
-  // Left supporting leg extending downward
-  g.quadraticCurveTo(584, 712, 566, 804);
-  g.lineTo(500, 796);
-  g.quadraticCurveTo(506, 654, 516, 516);
-  g.closePath();
-  g.fill();
-  // Subtle knee & thigh sunlit rim highlights
-  g.strokeStyle = 'rgba(203, 213, 225, 0.32)';
+  // Diagonal organic fabric creases catching skylight
+  g.strokeStyle = 'rgba(42, 56, 74, 0.36)';
   g.lineWidth = 9;
   g.beginPath();
-  g.moveTo(656, 542);
-  g.quadraticCurveTo(706, 604, 700, 668);
-  g.moveTo(534, 558);
-  g.quadraticCurveTo(526, 664, 522, 764);
+  g.moveTo(582, 364);
+  g.quadraticCurveTo(646, 396, 708, 356);
+  g.moveTo(576, 444);
+  g.quadraticCurveTo(638, 472, 706, 434);
   g.stroke();
 
-  // Sculpted athletic sneakers gripping ropes
-  const drawSneaker = (sx, sy, rot) => {
-    g.save();
-    g.translate(sx, sy);
-    g.rotate(rot);
-    g.fillStyle = '#1e242e';
-    traceRoundRect(g, -42, -16, 94, 38, 14);
-    g.fill();
-    g.fillStyle = '#e2e8f0';
-    traceRoundRect(g, -42, 12, 94, 12, 5);
-    g.fill();
-    g.fillStyle = '#f97316';
-    g.fillRect(-10, -4, 34, 8);
-    g.restore();
-  };
-  drawSneaker(534, 804, -0.08);
-  drawSneaker(674, 742, 0.22);
+  // Dynamic bent climbing legs in dark navy-charcoal shorts/leggings (NOT straight vertical boxes!)
+  const legG = g.createLinearGradient(554, 510, 774, 810);
+  legG.addColorStop(0.0, '#4f5c70');
+  legG.addColorStop(0.45, '#2e3848');
+  legG.addColorStop(1.0, '#181e28');
+  g.fillStyle = legG;
+  g.beginPath();
+  g.moveTo(570, 514);
+  g.lineTo(714, 512);
+  g.quadraticCurveTo(796, 594, 782, 686);
+  g.quadraticCurveTo(752, 756, 694, 766);
+  g.lineTo(662, 732);
+  g.quadraticCurveTo(702, 672, 684, 620);
+  g.lineTo(636, 614);
+  g.quadraticCurveTo(614, 718, 588, 812);
+  g.lineTo(526, 796);
+  g.quadraticCurveTo(540, 654, 570, 514);
+  g.closePath();
+  g.fill();
 
-  // Detailed Full-Body Black Climbing Harness Webbing, Leg Loops & Belay Carabiner
-  g.strokeStyle = '#14181f';
-  g.lineWidth = 18;
+  // Contoured black climbing harness straps, leg loops & metallic belay carabiner
+  g.strokeStyle = '#11151c';
+  g.lineWidth = 17;
   g.beginPath();
-  g.moveTo(510, 502);
-  g.quadraticCurveTo(588, 522, 666, 500);
+  g.moveTo(562, 502);
+  g.quadraticCurveTo(642, 524, 720, 498);
   g.stroke();
-  g.lineWidth = 14;
+  g.lineWidth = 13;
   g.beginPath();
-  g.moveTo(542, 286);
-  g.quadraticCurveTo(548, 396, 558, 512);
-  g.moveTo(626, 278);
-  g.quadraticCurveTo(624, 392, 622, 508);
-  g.moveTo(524, 604);
-  g.quadraticCurveTo(564, 622, 594, 604);
-  g.moveTo(626, 606);
-  g.quadraticCurveTo(676, 634, 712, 606);
+  g.moveTo(596, 286);
+  g.quadraticCurveTo(604, 396, 612, 512);
+  g.moveTo(680, 276);
+  g.quadraticCurveTo(676, 392, 674, 508);
+  g.moveTo(568, 608);
+  g.quadraticCurveTo(608, 626, 638, 606);
+  g.moveTo(678, 610);
+  g.quadraticCurveTo(732, 640, 768, 612);
   g.stroke();
-  // Orange safety stitching & red belay tether clipped to overhead safety steel cable
-  g.strokeStyle = '#f97316';
-  g.lineWidth = 4;
-  g.setLineDash([8, 8]);
-  g.beginPath();
-  g.moveTo(516, 502);
-  g.quadraticCurveTo(588, 520, 660, 500);
-  g.stroke();
-  g.setLineDash([]);
+  // Red belay lanyard rising up to top anchor
   g.strokeStyle = '#dc2626';
   g.lineWidth = 8;
   g.beginPath();
-  g.moveTo(594, 488);
-  g.quadraticCurveTo(638, 310, 678, 82);
-  g.stroke();
-  g.strokeStyle = '#e2e8f0';
-  g.lineWidth = 5;
-  g.beginPath();
-  g.ellipse(596, 486, 12, 18, 0.3, 0, Math.PI * 2);
+  g.moveTo(646, 488);
+  g.quadraticCurveTo(688, 304, 738, 54);
   g.stroke();
 
-  // Naturalistic head, neck, dark hair tufts & contoured dual-tone lime-yellow climbing helmet
-  g.fillStyle = '#c48964';
+  // Sculpted 3/4 head, dark hair & tilted glossy lime-yellow climbing helmet
+  g.fillStyle = '#c28660';
   g.beginPath();
-  g.ellipse(570, 242, 46, 54, -0.1, 0, Math.PI * 2);
+  g.ellipse(618, 240, 44, 52, -0.14, 0, Math.PI * 2);
   g.fill();
-  g.fillStyle = '#231b16';
+  g.fillStyle = '#1d1612';
   g.beginPath();
-  g.arc(560, 246, 42, Math.PI * 0.55, Math.PI * 1.45);
+  g.arc(604, 246, 40, Math.PI * 0.55, Math.PI * 1.48);
   g.fill();
-  // Sculpted 3D ventilated lime-yellow climbing helmet
-  const helmGrad = g.createRadialGradient(544, 178, 12, 566, 206, 78);
-  helmGrad.addColorStop(0.0, '#f7fee7');
-  helmGrad.addColorStop(0.30, '#d9f99d');
-  helmGrad.addColorStop(0.72, '#84cc16');
-  helmGrad.addColorStop(1.0, '#3f6212');
-  g.fillStyle = helmGrad;
+  const helmG = g.createRadialGradient(594, 174, 10, 616, 204, 76);
+  helmG.addColorStop(0.0, '#f7fee7');
+  helmG.addColorStop(0.28, '#d9f99d');
+  helmG.addColorStop(0.70, '#84cc16');
+  helmG.addColorStop(1.0, '#365314');
+  g.fillStyle = helmG;
   g.beginPath();
-  g.ellipse(568, 210, 68, 56, -0.14, Math.PI * 0.88, Math.PI * 2.15);
+  g.ellipse(616, 206, 66, 54, -0.20, Math.PI * 0.88, Math.PI * 2.15);
   g.closePath();
   g.fill();
-  // Helmet air vents & chin strap
-  g.fillStyle = '#1f2937';
-  for (const vx of [536, 564, 594]) {
-    traceRoundRect(g, vx, 182, 16, 7, 3);
-    g.fill();
-  }
-  g.strokeStyle = '#1f2937';
+  g.strokeStyle = '#1e293b';
   g.lineWidth = 6;
   g.beginPath();
-  g.moveTo(516, 216);
-  g.lineTo(558, 282);
-  g.lineTo(604, 232);
+  g.moveTo(566, 216);
+  g.lineTo(606, 278);
+  g.lineTo(648, 228);
   g.stroke();
   g.restore();
 
-  // 3. LOWER HALF: PERSPECTIVE-WARPED PHOTOREALISTIC BRAIDED CARGO ROPE NET!
+  // FOREGROUND OCCLUDING VERTICAL & DIAGONAL ROPES IN FRONT OF CLIMBER (true photographic depth!)
+  drawBraidedRope(462, 0, 446, 520, 418, 1060, 15, 0.72);
+  drawBraidedRope(790, 0, 778, 500, 756, 1060, 16, 0.72);
+  drawBraidedRope(904, 0, 892, 520, 868, 1060, 18, 0.75);
+  drawBraidedRope(430, 340, 680, 390, 960, 290, 11, 0.58);
+
+  // 3. LOWER HALF: SUNLIT PERSPECTIVE-WARPED ORGANIC BRAIDED MANILA CARGO ROPE NET!
   const netTop = 1020;
-  const netBg = g.createLinearGradient(0, netTop, 0, 2048);
-  netBg.addColorStop(0.0, 'rgba(30, 22, 14, 0.84)');
-  netBg.addColorStop(0.45, 'rgba(48, 34, 21, 0.72)');
-  netBg.addColorStop(1.0, 'rgba(20, 14, 9, 0.92)');
+  const netBg = g.createLinearGradient(0, netTop, 1024, 2048);
+  netBg.addColorStop(0.0, 'rgba(38, 27, 17, 0.86)');
+  netBg.addColorStop(0.45, 'rgba(66, 47, 29, 0.74)');
+  netBg.addColorStop(0.85, 'rgba(54, 38, 22, 0.84)');
+  netBg.addColorStop(1.0, 'rgba(24, 17, 11, 0.94)');
   g.fillStyle = netBg;
   g.fillRect(0, netTop, 1024, 2048 - netTop);
 
-  // Softly shaded climber boot & wooden platform visible BEHIND the foreground cargo netting!
-  const bootBg = g.createRadialGradient(785, 1610, 30, 785, 1610, 210);
-  bootBg.addColorStop(0, 'rgba(218, 166, 134, 0.62)');
-  bootBg.addColorStop(0.6, 'rgba(132, 92, 66, 0.34)');
-  bootBg.addColorStop(1, 'rgba(28, 20, 14, 0.0)');
-  g.fillStyle = bootBg;
-  g.fillRect(460, 1340, 564, 580);
+  // Warm sunlit wood & shaded climber hand/shoe glimpsed naturally behind the lower rope mesh
+  const lowerSun = g.createRadialGradient(780, 1590, 35, 760, 1610, 290);
+  lowerSun.addColorStop(0.0, 'rgba(232, 184, 144, 0.68)');
+  lowerSun.addColorStop(0.55, 'rgba(146, 104, 68, 0.36)');
+  lowerSun.addColorStop(1.0, 'rgba(24, 17, 11, 0.0)');
+  g.fillStyle = lowerSun;
+  g.fillRect(420, 1280, 604, 660);
 
-  // Perspective catenary braided hemp net (tighter mid-net expanding organically toward foreground!)
+  // Organic sweeping curved perspective catenary braided ropes (varying thickness & sag!)
   for (let i = -7; i <= 11; i++) {
-    const xStart = i * 116;
-    const xEnd = xStart + 680 + i * 24;
-    const thick = 16 + Math.max(0, (i + 2) * 0.9);
-    drawBraidedRope(xStart, netTop - 20, (xStart + xEnd) * 0.5 + 36, 1520, xEnd, 2048, thick);
+    const xStart = i * 112 + (i % 2) * 14;
+    const xEnd = xStart + 650 + i * 28;
+    const sag = 34 + (i % 3) * 18;
+    const thick = 16 + Math.max(0, (i + 3) * 1.1);
+    drawBraidedRope(xStart, netTop - 20, (xStart + xEnd) * 0.5 + sag, 1520, xEnd, 2048, thick, 0.68);
   }
   for (let i = -5; i <= 13; i++) {
-    const xStart = i * 116 + 440;
-    const xEnd = xStart - 720 + i * 18;
-    const thick = 16 + Math.max(0, (10 - i) * 0.8);
-    drawBraidedRope(xStart, netTop - 20, (xStart + xEnd) * 0.5 - 32, 1540, xEnd, 2048, thick);
+    const xStart = i * 114 + 420;
+    const xEnd = xStart - 710 + i * 20;
+    const sag = -28 - (i % 3) * 16;
+    const thick = 16 + Math.max(0, (10 - i) * 1.0);
+    drawBraidedRope(xStart, netTop - 20, (xStart + xEnd) * 0.5 + sag, 1540, xEnd, 2048, thick, 0.68);
   }
 
-  // Sculpted knotted hemp intersections across cargo net
-  for (let ny = netTop + 72; ny < 1940; ny += 126) {
-    const scale = 0.85 + ((ny - netTop) / 1024) * 0.55;
-    for (let nx = 54 + ((ny % 252) === 0 ? 58 : 0); nx < 980; nx += 116) {
-      g.fillStyle = '#3b2814';
+  // Hand-tied rope knots catching warm skylight highlights
+  for (let ny = netTop + 78; ny < 1940; ny += 126) {
+    const sc = 0.86 + ((ny - netTop) / 1024) * 0.56;
+    for (let nx = 56 + ((ny % 252) === 0 ? 58 : 0); nx < 980; nx += 114) {
+      g.fillStyle = 'rgba(20, 13, 8, 0.72)';
       g.beginPath();
-      g.arc(nx + 4, ny + 4, 13 * scale, 0, Math.PI * 2);
+      g.arc(nx + 4, ny + 4, 13 * sc, 0, Math.PI * 2);
       g.fill();
-      const knGrad = g.createRadialGradient(nx - 4, ny - 4, 2, nx, ny, 13 * scale);
-      knGrad.addColorStop(0, '#f0d8af');
-      knGrad.addColorStop(0.65, '#b68d58');
-      knGrad.addColorStop(1, '#583e21');
-      g.fillStyle = knGrad;
+      const kn = g.createRadialGradient(nx - 4, ny - 4, 2, nx, ny, 13 * sc);
+      kn.addColorStop(0, '#f4dfc0');
+      kn.addColorStop(0.62, '#b68c54');
+      kn.addColorStop(1, '#52381c');
+      g.fillStyle = kn;
       g.beginPath();
-      g.arc(nx, ny, 12 * scale, 0, Math.PI * 2);
+      g.arc(nx, ny, 12 * sc, 0, Math.PI * 2);
       g.fill();
     }
   }
 
-  // 4. TOP-LEFT AUTHENTIC 1 UTAMA CREST & TREETOP ADVENTURE LOGO
+  // 4. TOP-LEFT 1 UTAMA CREST & TREETOP ADVENTURE BADGE
   g.beginPath();
   g.arc(116, 132, 58, 0, Math.PI * 2);
   g.fillStyle = '#ffffff';
@@ -710,16 +659,16 @@ function createTreetopAdventureBannerTex(THREE) {
   g.font = '800 30px "Inter", Arial, sans-serif';
   g.fillText('ADVENTURE', 336, 162);
 
-  // 5. CENTER OVERLAY: CRISP WHITE URL PILL + DROP-SHADOWED HEADLINE
+  // 5. CENTER URL PILL ('www.treetopadventure.my') & SHADOWED HEADLINE
   const bandGrad = g.createLinearGradient(0, 820, 0, 1170);
-  bandGrad.addColorStop(0.0, 'rgba(14, 18, 12, 0.0)');
-  bandGrad.addColorStop(0.22, 'rgba(14, 18, 12, 0.64)');
-  bandGrad.addColorStop(0.80, 'rgba(14, 18, 12, 0.66)');
-  bandGrad.addColorStop(1.0, 'rgba(14, 18, 12, 0.0)');
+  bandGrad.addColorStop(0.0, 'rgba(12, 16, 10, 0.0)');
+  bandGrad.addColorStop(0.22, 'rgba(12, 16, 10, 0.66)');
+  bandGrad.addColorStop(0.80, 'rgba(12, 16, 10, 0.68)');
+  bandGrad.addColorStop(1.0, 'rgba(12, 16, 10, 0.0)');
   g.fillStyle = bandGrad;
   g.fillRect(0, 820, 1024, 350);
 
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#f8fafc';
   traceRoundRect(g, 152, 876, 720, 96, 48);
   g.fill();
   g.strokeStyle = '#dc2626';
@@ -737,7 +686,7 @@ function createTreetopAdventureBannerTex(THREE) {
   g.font = '800 42px "Inter", Arial, sans-serif';
   g.fillText('www.treetopadventure.my', 540, 926);
 
-  g.shadowColor = 'rgba(0, 0, 0, 0.92)';
+  g.shadowColor = 'rgba(0, 0, 0, 0.94)';
   g.shadowBlur = 18;
   g.fillStyle = '#ffffff';
   g.font = '800 62px "Inter", Arial, sans-serif';
@@ -747,12 +696,12 @@ function createTreetopAdventureBannerTex(THREE) {
   g.fillText('Kids to Explore', 512, 1110, 930);
   g.shadowBlur = 0;
 
-  // 6. BOTTOM-LEFT SOFTLY SHADED MATTE-SILVER LOCATION MEDALLION & FOOTER
+  // 6. BOTTOM-LEFT SHADED MATTE-SILVER LOCATION MEDALLION & FOOTER
   g.save();
   const medGrad = g.createRadialGradient(252, 1620, 20, 278, 1664, 210);
-  medGrad.addColorStop(0.0, '#f3f4f6');
-  medGrad.addColorStop(0.75, '#d1d5db');
-  medGrad.addColorStop(1.0, '#9ca3af');
+  medGrad.addColorStop(0.0, '#eceef0');
+  medGrad.addColorStop(0.75, '#cbd0d6');
+  medGrad.addColorStop(1.0, '#969da6');
   g.fillStyle = medGrad;
   g.strokeStyle = '#334155';
   g.lineWidth = 8;
@@ -775,55 +724,51 @@ function createTreetopAdventureBannerTex(THREE) {
   g.fillText('RAINFOREST', 276, 1692);
   g.restore();
 
-  g.fillStyle = 'rgba(18, 15, 12, 0.88)';
+  g.fillStyle = 'rgba(18, 15, 12, 0.90)';
   g.fillRect(0, 1928, 1024, 120);
-  g.fillStyle = '#f8fafc';
+  g.fillStyle = '#f1f5f9';
   g.font = '700 34px "Inter", Arial, sans-serif';
   g.fillText('G163, GF Rainforest, 1 Utama Shopping Centre', 512, 1988, 960);
 
-  // Subtle fabric skylight falloff & edge vignette so vinyl banner sits naturally in 3D space
+  // Subtle fabric skylight edge falloff & vertical tonal contrast
   const vig = g.createLinearGradient(0, 0, 1024, 0);
-  vig.addColorStop(0.0, 'rgba(0, 0, 0, 0.22)');
-  vig.addColorStop(0.08, 'rgba(0, 0, 0, 0.0)');
-  vig.addColorStop(0.92, 'rgba(0, 0, 0, 0.0)');
-  vig.addColorStop(1.0, 'rgba(0, 0, 0, 0.22)');
+  vig.addColorStop(0.0, 'rgba(0, 0, 0, 0.28)');
+  vig.addColorStop(0.09, 'rgba(0, 0, 0, 0.0)');
+  vig.addColorStop(0.91, 'rgba(0, 0, 0, 0.0)');
+  vig.addColorStop(1.0, 'rgba(0, 0, 0, 0.28)');
   g.fillStyle = vig;
   g.fillRect(0, 0, 1024, 2048);
 
   return finalizeTex(THREE, c);
 }
 
-// Mirror-Brushed Anisotropic Stainless-Steel Chrome Reflection Texture!
-// Produces gleaming high-contrast dark-gunmetal + crisp silver-white vertical
-// specular bands mimicking real mirror-polished Old Wing stainless columns!
+// Mirror-Brushed Anisotropic Stainless-Steel Chrome Reflection Texture
 function createBrushedChromeColTex(THREE) {
   const { c, g } = makeCanvas(512, 512);
   const refl = g.createLinearGradient(0, 0, 512, 0);
-  refl.addColorStop(0.00, '#5a6370');
-  refl.addColorStop(0.10, '#eef3f8');
-  refl.addColorStop(0.18, '#ffffff');
-  refl.addColorStop(0.28, '#8a94a2');
-  refl.addColorStop(0.42, '#2d333d');
-  refl.addColorStop(0.54, '#6d7785');
-  refl.addColorStop(0.66, '#f8fafc');
-  refl.addColorStop(0.74, '#cfd8e3');
-  refl.addColorStop(0.86, '#39414d');
-  refl.addColorStop(0.95, '#9ea8b6');
-  refl.addColorStop(1.00, '#5a6370');
+  refl.addColorStop(0.00, '#505a68');
+  refl.addColorStop(0.10, '#e6edf5');
+  refl.addColorStop(0.18, '#f8fafc');
+  refl.addColorStop(0.28, '#7c8796');
+  refl.addColorStop(0.42, '#242a33');
+  refl.addColorStop(0.54, '#667180');
+  refl.addColorStop(0.66, '#f1f5f9');
+  refl.addColorStop(0.74, '#c4cfd9');
+  refl.addColorStop(0.86, '#303844');
+  refl.addColorStop(0.95, '#94a0b0');
+  refl.addColorStop(1.00, '#505a68');
   g.fillStyle = refl;
   g.fillRect(0, 0, 512, 512);
 
-  // Warm ambient interior mall floor reflection bounce near bottom + bright skylight bounce near top
   const vert = g.createLinearGradient(0, 0, 0, 512);
-  vert.addColorStop(0.0, 'rgba(255, 255, 255, 0.26)');
-  vert.addColorStop(0.45, 'rgba(18, 22, 30, 0.10)');
-  vert.addColorStop(1.0, 'rgba(218, 196, 162, 0.20)');
+  vert.addColorStop(0.0, 'rgba(255, 255, 255, 0.22)');
+  vert.addColorStop(0.45, 'rgba(15, 20, 28, 0.14)');
+  vert.addColorStop(1.0, 'rgba(210, 186, 152, 0.18)');
   g.fillStyle = vert;
   g.fillRect(0, 0, 512, 512);
 
-  // Fine horizontal brushed-stainless lathe grain micro-lines
   for (let y = 0; y < 512; y += 3) {
-    g.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(15,20,28,0.05)';
+    g.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(15,20,28,0.06)';
     g.fillRect(0, y, 512, 1);
   }
   return finalizeTex(THREE, c, { repeatX: 2, repeatY: 1 });
@@ -832,16 +777,16 @@ function createBrushedChromeColTex(THREE) {
 function createVarnishedOakTex(THREE) {
   const { c, g } = makeCanvas(512, 128);
   const base = g.createLinearGradient(0, 0, 0, 128);
-  base.addColorStop(0.0, '#c88d50');
-  base.addColorStop(0.35, '#a66834');
-  base.addColorStop(0.70, '#885024');
-  base.addColorStop(1.0, '#623616');
+  base.addColorStop(0.0, '#c68a4c');
+  base.addColorStop(0.35, '#a0632f');
+  base.addColorStop(0.70, '#824b20');
+  base.addColorStop(1.0, '#5c3112');
   g.fillStyle = base;
   g.fillRect(0, 0, 512, 128);
 
   for (let i = 0; i < 48; i++) {
     const y = (i / 48) * 128;
-    g.strokeStyle = i % 3 === 0 ? 'rgba(58, 28, 10, 0.30)' : 'rgba(248, 208, 152, 0.18)';
+    g.strokeStyle = i % 3 === 0 ? 'rgba(54, 24, 8, 0.32)' : 'rgba(246, 204, 148, 0.18)';
     g.lineWidth = 1.5 + (i % 3);
     g.beginPath();
     g.moveTo(0, y);
@@ -850,7 +795,7 @@ function createVarnishedOakTex(THREE) {
   }
   const gloss = g.createLinearGradient(0, 14, 0, 44);
   gloss.addColorStop(0.0, 'rgba(255, 246, 228, 0.0)');
-  gloss.addColorStop(0.5, 'rgba(255, 246, 228, 0.38)');
+  gloss.addColorStop(0.5, 'rgba(255, 246, 228, 0.36)');
   gloss.addColorStop(1.0, 'rgba(255, 246, 228, 0.0)');
   g.fillStyle = gloss;
   g.fillRect(0, 14, 512, 30);
@@ -860,15 +805,15 @@ function createVarnishedOakTex(THREE) {
 
 function createDiamondColumnWrapTex(THREE) {
   const { c, g } = makeCanvas(512, 512);
-  g.fillStyle = '#a82d23';
+  g.fillStyle = '#a42a20';
   g.fillRect(0, 0, 512, 512);
 
   const drawDiamondBand = (yStart) => {
     const d = 26;
     const rows = 4;
-    g.fillStyle = '#fbfaf7';
+    g.fillStyle = '#f2efe9';
     g.fillRect(0, yStart, 512, rows * d);
-    g.fillStyle = '#ad261d';
+    g.fillStyle = '#aa231a';
     for (let r = 0; r < rows; r++) {
       for (let col = -1; col <= Math.ceil(512 / d) + 1; col++) {
         const x = col * d + (r % 2) * (d * 0.5);
@@ -882,19 +827,19 @@ function createDiamondColumnWrapTex(THREE) {
         g.fill();
       }
     }
-    g.fillStyle = '#d4af37';
+    g.fillStyle = '#caa232';
     g.fillRect(0, yStart, 512, 3);
     g.fillRect(0, yStart + rows * d - 3, 512, 3);
   };
   drawDiamondBand(6);
   drawDiamondBand(512 - 6 - 104);
 
-  g.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  g.fillStyle = 'rgba(246, 244, 240, 0.88)';
   for (let i = 0; i < 4; i++) {
     g.fillRect(58 + i * 16, 178, 8, 156);
     g.fillRect(398 + i * 16, 178, 8, 156);
   }
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#f8fafc';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '800 32px "Inter", Arial, sans-serif';
@@ -908,14 +853,14 @@ function createDiamondColumnWrapTex(THREE) {
 
 function createWifiPortalSignTex(THREE) {
   const { c, g } = makeCanvas(512, 192);
-  g.fillStyle = '#111419';
+  g.fillStyle = '#0e1116';
   g.fillRect(0, 0, 512, 192);
 
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#f4f6f8';
   traceRoundRect(g, 16, 16, 480, 160, 44);
   g.fill();
   g.strokeStyle = '#dc2626';
-  g.lineWidth = 9;
+  g.lineWidth = 10;
   g.stroke();
 
   g.save();
@@ -925,7 +870,7 @@ function createWifiPortalSignTex(THREE) {
   g.arc(0, 8, 12, 0, Math.PI * 2);
   g.fill();
   g.strokeStyle = '#dc2626';
-  g.lineWidth = 11;
+  g.lineWidth = 12;
   g.lineCap = 'round';
   for (const r of [28, 48, 68]) {
     g.beginPath();
@@ -934,7 +879,7 @@ function createWifiPortalSignTex(THREE) {
   }
   g.restore();
 
-  g.fillStyle = '#0f172a';
+  g.fillStyle = '#090d14';
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.font = '900 98px "Inter", Arial, sans-serif';
@@ -945,7 +890,7 @@ function createWifiPortalSignTex(THREE) {
 
 function createWondermamaSignTex(THREE) {
   const { c, g } = makeCanvas(512, 160);
-  g.fillStyle = '#0a1019';
+  g.fillStyle = '#090e17';
   g.fillRect(0, 0, 512, 160);
   g.fillStyle = '#0e7490';
   g.fillRect(0, 148, 512, 12);
@@ -954,11 +899,11 @@ function createWondermamaSignTex(THREE) {
   g.textBaseline = 'middle';
   g.font = '900 60px "Inter", Arial, sans-serif';
   g.shadowColor = '#06b6d4';
-  g.shadowBlur = 26;
-  g.fillStyle = '#22d3ee';
+  g.shadowBlur = 18;
+  g.fillStyle = '#06b6d4';
   g.fillText('WONDERMAMA', 256, 74, 468);
-  g.shadowBlur = 10;
-  g.fillStyle = '#e0faff';
+  g.shadowBlur = 6;
+  g.fillStyle = '#67e8f9';
   g.fillText('WONDERMAMA', 256, 74, 468);
   g.shadowBlur = 0;
 
@@ -969,27 +914,25 @@ function createWondermamaSignTex(THREE) {
   return finalizeTex(THREE, c);
 }
 
-// Left 2F North Dining Fascia ('ICHIBAN RAMEN' — zero POPULAR/HOKKAIDO clash!)
 function createLeftDiningSignTex(THREE) {
   const { c, g } = makeCanvas(512, 160);
-  g.fillStyle = '#191512';
+  g.fillStyle = '#181411';
   g.fillRect(0, 0, 512, 160);
   for (let x = 0; x < 512; x += 22) {
-    g.fillStyle = 'rgba(130, 88, 50, 0.20)';
+    g.fillStyle = 'rgba(130, 88, 50, 0.22)';
     g.fillRect(x, 0, 9, 160);
   }
   g.fillStyle = '#b48a4e';
   g.fillRect(0, 150, 512, 10);
 
-  // Backlit indigo-and-white circular Japanese dining crest (matching left photo edge!)
   g.beginPath();
   g.arc(386, 80, 44, 0, Math.PI * 2);
   g.fillStyle = '#1e3a8a';
   g.fill();
-  g.strokeStyle = '#f8fafc';
+  g.strokeStyle = '#e8edf4';
   g.lineWidth = 6;
   g.stroke();
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#f8fafc';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '900 34px Georgia, serif';
@@ -1006,42 +949,37 @@ function createLeftDiningSignTex(THREE) {
   return finalizeTex(THREE, c);
 }
 
-// Detailed warm-lit East 2F distant shopfront gallery (replaces flat red rectangle!)
 function createEast2FGalleryTex(THREE) {
   const { c, g } = makeCanvas(512, 256);
-  // Warm bright mall corridor interior backdrop
   const bg = g.createLinearGradient(0, 0, 0, 256);
-  bg.addColorStop(0.0, '#d6cfc4');
-  bg.addColorStop(0.28, '#b91c1c');
-  bg.addColorStop(0.46, '#991b1b');
-  bg.addColorStop(0.48, '#261e1a');
-  bg.addColorStop(1.0, '#46382e');
+  bg.addColorStop(0.0, '#c8c1b6');
+  bg.addColorStop(0.28, '#a61b1b');
+  bg.addColorStop(0.46, '#881616');
+  bg.addColorStop(0.48, '#221b17');
+  bg.addColorStop(1.0, '#3e3128');
   g.fillStyle = bg;
   g.fillRect(0, 0, 512, 256);
 
-  // Crisp glowing red/white anchor fascia strip across top third
-  g.fillStyle = '#c81e1e';
+  g.fillStyle = '#b91c1c';
   g.fillRect(16, 48, 480, 56);
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#f8fafc';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '900 32px "Inter", Arial, sans-serif';
   g.fillText('AEON STYLE  •  LIVING', 256, 77, 450);
 
-  // Warm illuminated retail display bays below fascia
   for (let i = 0; i < 4; i++) {
     const bx = 24 + i * 120;
     const bayGrad = g.createLinearGradient(bx, 118, bx, 242);
-    bayGrad.addColorStop(0, '#fff7dc');
-    bayGrad.addColorStop(0.55, '#ead8b6');
-    bayGrad.addColorStop(1, '#78624a');
+    bayGrad.addColorStop(0, '#f3e5c8');
+    bayGrad.addColorStop(0.55, '#d8c29e');
+    bayGrad.addColorStop(1, '#685440');
     g.fillStyle = bayGrad;
     g.fillRect(bx, 118, 104, 124);
-    g.strokeStyle = '#1f242c';
+    g.strokeStyle = '#1b2028';
     g.lineWidth = 4;
     g.strokeRect(bx, 118, 104, 124);
-    // Warm horizontal retail shelf lines inside vitrine
-    g.fillStyle = 'rgba(80, 62, 46, 0.35)';
+    g.fillStyle = 'rgba(72, 54, 40, 0.42)';
     g.fillRect(bx + 10, 154, 84, 6);
     g.fillRect(bx + 10, 192, 84, 6);
   }
@@ -1055,7 +993,7 @@ function createOldWingDirBladeTex(THREE) {
   g.fillStyle = '#8b2437';
   g.fillRect(0, 0, 512, 10);
   g.fillRect(0, 118, 512, 10);
-  g.fillStyle = '#f8f4ec';
+  g.fillStyle = '#ece7de';
   g.fillRect(14, 18, 108, 92);
   g.fillStyle = '#661826';
   g.textAlign = 'center';
@@ -1065,7 +1003,7 @@ function createOldWingDirBladeTex(THREE) {
   g.font = '900 46px "Inter", Arial, sans-serif';
   g.fillText('2', 68, 82);
   g.textAlign = 'left';
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#f8fafc';
   g.font = '800 26px "Inter", Arial, sans-serif';
   g.fillText('← WONDERMAMA • AEON', 140, 48, 354);
   g.fillStyle = '#fde68a';
@@ -1077,8 +1015,8 @@ function createOldWingDirBladeTex(THREE) {
 function createContactShadowTex(THREE) {
   const { c, g } = makeCanvas(128, 128);
   const gr = g.createRadialGradient(64, 64, 8, 64, 64, 62);
-  gr.addColorStop(0.0, 'rgba(12, 14, 18, 0.46)');
-  gr.addColorStop(0.55, 'rgba(12, 14, 18, 0.18)');
+  gr.addColorStop(0.0, 'rgba(12, 14, 18, 0.50)');
+  gr.addColorStop(0.55, 'rgba(12, 14, 18, 0.22)');
   gr.addColorStop(1.0, 'rgba(12, 14, 18, 0.0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, 128, 128);
@@ -1116,147 +1054,147 @@ export function build(ctx) {
     return mesh;
   };
 
-  // ---- Shared Calibrated PBR Materials ----
+  // ---- Calibrated Non-Blowout PBR Materials (<= 0.85 white albedo, 0 haze!) ----
   const whitePlasterMat = new THREE.MeshStandardMaterial({
-    color: '#f3f1ec',
-    roughness: 0.50,
+    color: '#d6d3cb',
+    roughness: 0.54,
     metalness: 0.04
   });
   const brightWhiteTrimMat = new THREE.MeshStandardMaterial({
-    color: '#faf9f6',
-    roughness: 0.34,
+    color: '#dcd9d1',
+    roughness: 0.38,
     metalness: 0.06
   });
   const coolGreyFasciaMat = new THREE.MeshStandardMaterial({
-    color: '#828992',
-    roughness: 0.44,
+    color: '#7a828c',
+    roughness: 0.46,
     metalness: 0.08
   });
   const deepSlateRecessMat = new THREE.MeshStandardMaterial({
-    color: '#2f3640',
+    color: '#262d36',
     roughness: 0.52,
-    metalness: 0.22
+    metalness: 0.24
   });
   const squareCutoutGlassMat = new THREE.MeshStandardMaterial({
-    color: '#e6eef5',
-    emissive: '#d6e5f2',
-    emissiveIntensity: 0.46,
-    roughness: 0.26,
+    color: '#d4dee8',
+    emissive: '#c4d6e6',
+    emissiveIntensity: 0.32,
+    roughness: 0.28,
     metalness: 0.06
   });
   const chromeMat = new THREE.MeshStandardMaterial({
-    color: '#e4eaf2',
+    color: '#dce3ec',
     roughness: 0.16,
     metalness: 0.90
   });
-  // True mirror-brushed anisotropic stainless chrome column shaft material!
   const brushedChromeTex = createBrushedChromeColTex(THREE);
   const mirrorChromeShaftMat = new THREE.MeshStandardMaterial({
     map: brushedChromeTex,
-    color: '#eef3f8',
+    color: '#e6ecf4',
     roughness: 0.16,
     metalness: 0.90
   });
   const darkSteelMat = new THREE.MeshStandardMaterial({
-    color: '#242931',
+    color: '#20252d',
     roughness: 0.34,
     metalness: 0.74
   });
   const matteBlackMat = new THREE.MeshStandardMaterial({
-    color: '#15181d',
+    color: '#111419',
     roughness: 0.42,
-    metalness: 0.36
+    metalness: 0.38
   });
   const warmWalnutMat = new THREE.MeshStandardMaterial({
-    color: '#4e3320',
+    color: '#4a2f1d',
     roughness: 0.46,
     metalness: 0.06
   });
   const cafeOakMat = new THREE.MeshStandardMaterial({
-    color: '#9e6f42',
+    color: '#9c6c3e',
     roughness: 0.38,
     metalness: 0.06
   });
   const creamMarbleMat = new THREE.MeshStandardMaterial({
-    color: '#f2ede4',
-    roughness: 0.20,
+    color: '#dfd8cb',
+    roughness: 0.22,
     metalness: 0.06
   });
   const champagneTrimMat = new THREE.MeshStandardMaterial({
-    color: '#c8ab72',
+    color: '#c2a468',
     roughness: 0.26,
     metalness: 0.74
   });
   const foliageMat = new THREE.MeshStandardMaterial({
-    color: '#2d6836',
+    color: '#2a6434',
     roughness: 0.70,
     metalness: 0.02
   });
   const clearGlassMat = new THREE.MeshStandardMaterial({
-    color: '#d2eef6',
+    color: '#cbe8f2',
     roughness: 0.08,
     metalness: 0.18,
     transparent: true,
     opacity: 0.24,
     depthWrite: false
   });
+  // Calibrated emissives for Bloom threshold=1.25, strength=0.14 (crisp glow, ZERO milky wash!)
   const warmGlobeMat = new THREE.MeshStandardMaterial({
-    color: '#fffef5',
-    emissive: '#ffebb4',
-    emissiveIntensity: 1.62,
-    roughness: 0.16,
+    color: '#fffbf0',
+    emissive: '#ffe49e',
+    emissiveIntensity: 1.32,
+    roughness: 0.18,
     metalness: 0.02
   });
   const coolLedStripMat = new THREE.MeshStandardMaterial({
-    color: '#f0f9ff',
-    emissive: '#bae6fd',
-    emissiveIntensity: 1.48,
-    roughness: 0.18
-  });
-  const warmLinearCeilMat = new THREE.MeshStandardMaterial({
-    color: '#fffdf7',
-    emissive: '#fff4d8',
-    emissiveIntensity: 1.32,
+    color: '#e0f4ff',
+    emissive: '#7dd3fc',
+    emissiveIntensity: 1.15,
     roughness: 0.20
   });
+  const warmLinearCeilMat = new THREE.MeshStandardMaterial({
+    color: '#f8f4e8',
+    emissive: '#ffefc8',
+    emissiveIntensity: 1.08,
+    roughness: 0.22
+  });
   const warmSpotLensMat = new THREE.MeshStandardMaterial({
-    color: '#fffbe6',
+    color: '#fff9e0',
     emissive: '#fde68a',
-    emissiveIntensity: 1.54,
+    emissiveIntensity: 1.32,
     roughness: 0.16
   });
   const clerestoryGlassMat = new THREE.MeshStandardMaterial({
-    color: '#d8f3f6',
-    emissive: '#e4f7fa',
-    emissiveIntensity: 1.05,
-    roughness: 0.20
+    color: '#cce9ed',
+    emissive: '#d8f0f4',
+    emissiveIntensity: 0.62,
+    roughness: 0.22
   });
   const eventArchGlowMat = new THREE.MeshStandardMaterial({
-    color: '#f8fafc',
-    emissive: '#e0f2fe',
-    emissiveIntensity: 1.28,
-    roughness: 0.22
+    color: '#e6eef2',
+    emissive: '#bae6fd',
+    emissiveIntensity: 0.72,
+    roughness: 0.24
   });
 
   // Textured Hero Materials
   const oculusTex = createCompassRoseOculusTex(THREE);
   const oculusMat = new THREE.MeshStandardMaterial({
     map: oculusTex,
-    emissive: '#fffbf0',
+    emissive: '#fff8e8',
     emissiveMap: oculusTex,
-    emissiveIntensity: 1.35,
+    emissiveIntensity: 1.08,
     transparent: true,
-    roughness: 0.18,
+    roughness: 0.20,
     side: THREE.DoubleSide
   });
 
   const archedGableTex = createArchedGableGlassTex(THREE);
   const archedGableMat = new THREE.MeshStandardMaterial({
     map: archedGableTex,
-    emissive: '#cceef0',
+    emissive: '#a8dce0',
     emissiveMap: archedGableTex,
-    emissiveIntensity: 0.88,
-    roughness: 0.24,
+    emissiveIntensity: 0.56,
+    roughness: 0.26,
     side: THREE.DoubleSide
   });
 
@@ -1265,15 +1203,15 @@ export function build(ctx) {
     map: treetopTex,
     emissive: '#fffcf2',
     emissiveMap: treetopTex,
-    emissiveIntensity: 0.20,
-    roughness: 0.44,
+    emissiveIntensity: 0.14,
+    roughness: 0.46,
     metalness: 0.04
   });
 
   const oakTex = createVarnishedOakTex(THREE);
   const varnishedOakMat = new THREE.MeshStandardMaterial({
     map: oakTex,
-    color: '#d6a066',
+    color: '#d49d62',
     roughness: 0.22,
     metalness: 0.06
   });
@@ -1290,8 +1228,8 @@ export function build(ctx) {
     map: wifiTex,
     emissive: '#ffffff',
     emissiveMap: wifiTex,
-    emissiveIntensity: 1.55,
-    roughness: 0.18
+    emissiveIntensity: 1.12,
+    roughness: 0.20
   });
 
   const wondermamaTex = createWondermamaSignTex(THREE);
@@ -1299,26 +1237,26 @@ export function build(ctx) {
     map: wondermamaTex,
     emissive: '#ffffff',
     emissiveMap: wondermamaTex,
-    emissiveIntensity: 1.56,
-    roughness: 0.20
+    emissiveIntensity: 1.18,
+    roughness: 0.22
   });
 
   const leftDiningTex = createLeftDiningSignTex(THREE);
   const leftDiningMat = new THREE.MeshStandardMaterial({
     map: leftDiningTex,
-    emissive: '#fff8e1',
+    emissive: '#fff6da',
     emissiveMap: leftDiningTex,
-    emissiveIntensity: 0.90,
-    roughness: 0.26
+    emissiveIntensity: 0.68,
+    roughness: 0.28
   });
 
   const east2FGalleryTex = createEast2FGalleryTex(THREE);
   const east2FGalleryMat = new THREE.MeshStandardMaterial({
     map: east2FGalleryTex,
-    emissive: '#ffeed6',
+    emissive: '#ffe8cc',
     emissiveMap: east2FGalleryTex,
-    emissiveIntensity: 0.56,
-    roughness: 0.32
+    emissiveIntensity: 0.42,
+    roughness: 0.34
   });
 
   const dirBladeTex = createOldWingDirBladeTex(THREE);
@@ -1326,8 +1264,8 @@ export function build(ctx) {
     map: dirBladeTex,
     emissive: '#ffffff',
     emissiveMap: dirBladeTex,
-    emissiveIntensity: 0.56,
-    roughness: 0.30
+    emissiveIntensity: 0.45,
+    roughness: 0.32
   });
 
   const contactShadowTex = createContactShadowTex(THREE);
@@ -1347,16 +1285,14 @@ export function build(ctx) {
     return addTo(parent, s);
   }
 
-  // Helper: vault roof curve matching mallArchitecture.js barrel skylight
   const vaultY = (z) => {
     const u = Math.min(0.995, Math.abs(z) / 10.75);
     return 30.08 + Math.sqrt(Math.max(0, 1 - u * u)) * 3.84;
   };
 
   // ==========================================================================
-  // SECTION 1: HERO RECESSED JEWEL-TONE COMPASS-ROSE OCULUS & WHITE-MULLIONED
-  //            ARCHED GLASS GABLE WALL (x = -50.38..-50.72, noMerge = true!)
-  //            Projects cleanly to sx=[51.3..59.7]%, sy=[63.1..80.4]%
+  // SECTION 1: HERO RECESSED CATHEDRAL STAINED-GLASS COMPASS-ROSE OCULUS &
+  //            AO-SHADED WHITE-MULLIONED TURQUOISE ARCHED GLASS GABLE
   // ==========================================================================
   {
     const oculusZ = 2.7;
@@ -1366,7 +1302,6 @@ export function build(ctx) {
     const archZMin = oculusZ - archHalfZ; // -2.7
     const archZMax = oculusZ + archHalfZ; // +8.1
 
-    // 1A. Backlit pale-turquoise arched glass gable wall conforming seamlessly to barrel vault
     const gableShape = new THREE.Shape();
     gableShape.moveTo(archZMin, 24.15);
     gableShape.lineTo(archZMax, 24.15);
@@ -1391,7 +1326,7 @@ export function build(ctx) {
     gableMesh.position.set(-50.36, 0, 0);
     addTo(atriumUnclipped, gableMesh);
 
-    // 1B. Crisp Dual-Tone Structural Mullions (white front + dark recessed shadow depth!)
+    // Dual-tone vertical & horizontal structural glass gable mullions
     const vMullionZ = [-2.65, -1.35, 0.0, 1.35, 2.7, 4.05, 5.4, 6.75, 8.05];
     for (const mz of vMullionZ) {
       const topY = vaultY(mz) - 0.08;
@@ -1416,19 +1351,17 @@ export function build(ctx) {
       }
     }
 
-    // Stepped curved white + dark shadow arch surround framing top of glass gable
     const archPts = [];
     for (let i = 0; i <= 14; i++) {
       const z = archZMin + (i / 14) * (archZMax - archZMin);
       archPts.push(new THREE.Vector3(-50.46, vaultY(z) - 0.10, z));
     }
     const archFrame = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts), 14, 0.20, 5, false),
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts), 14, 0.22, 5, false),
       deepSlateRecessMat
     );
     addTo(atriumUnclipped, archFrame);
 
-    // 1C. Clean Bright White Atrium Gable Spandrel Plaster Flanking the Glass Arch
     const buildSpandrel = (z0, z1) => {
       const sh = new THREE.Shape();
       sh.moveTo(z0, 24.15);
@@ -1446,40 +1379,37 @@ export function build(ctx) {
     buildSpandrel(-10.55, archZMin + 0.08);
     buildSpandrel(archZMax - 0.08, 10.55);
 
-    // 1D. DEEP RECESSED HERO STAINED-GLASS COMPASS-ROSE OCULUS!
-    // Deep dark-slate structural shadow drum (0.48m depth!) framing recessed stained glass
+    // Deep dark-slate structural shadow drum (0.50m depth!) + jewel stained-glass oculus
     const oculusDrum = new THREE.Mesh(
-      new THREE.CylinderGeometry(oculusR + 0.14, oculusR + 0.14, 0.48, 28, 1, true),
+      new THREE.CylinderGeometry(oculusR + 0.14, oculusR + 0.14, 0.50, 24, 1, true),
       deepSlateRecessMat
     );
     oculusDrum.rotation.z = Math.PI / 2;
-    oculusDrum.position.set(-50.62, oculusY, oculusZ);
+    oculusDrum.position.set(-50.63, oculusY, oculusZ);
     addTo(atriumUnclipped, oculusDrum);
 
-    // Recessed jewel-tone stained-glass disc seated deep inside shadow drum
-    const oculusDisc = new THREE.Mesh(new THREE.CircleGeometry(oculusR, 28), oculusMat);
+    const oculusDisc = new THREE.Mesh(new THREE.CircleGeometry(oculusR, 24), oculusMat);
     oculusDisc.rotation.y = -Math.PI / 2;
     oculusDisc.position.set(-50.56, oculusY, oculusZ);
     addTo(atriumUnclipped, oculusDisc);
 
-    // Sculpted outer white architectural casing ring + recessed dark inner mullion lip
     const oculusOuterRing = new THREE.Mesh(
-      new THREE.TorusGeometry(oculusR + 0.18, 0.17, 6, 28),
+      new THREE.TorusGeometry(oculusR + 0.18, 0.17, 5, 24),
       brightWhiteTrimMat
     );
     oculusOuterRing.rotation.y = -Math.PI / 2;
-    oculusOuterRing.position.set(-50.76, oculusY, oculusZ);
+    oculusOuterRing.position.set(-50.78, oculusY, oculusZ);
     addTo(atriumUnclipped, oculusOuterRing);
 
     const oculusDarkLip = new THREE.Mesh(
-      new THREE.TorusGeometry(oculusR - 0.02, 0.085, 5, 24),
-      darkSteelMat
+      new THREE.TorusGeometry(oculusR - 0.02, 0.095, 5, 22),
+      matteBlackMat
     );
     oculusDarkLip.rotation.y = -Math.PI / 2;
-    oculusDarkLip.position.set(-50.72, oculusY, oculusZ);
+    oculusDarkLip.position.set(-50.74, oculusY, oculusZ);
     addTo(atriumUnclipped, oculusDarkLip);
 
-    // 1E. Bright White Overhead Vault Interior Structural Arch Ribs (x = -72..-53)
+    // Bright overhead vault interior structural arch ribs
     for (const rx of [-72.0, -65.5, -59.0, -53.2]) {
       const ribPts = [];
       for (let k = 0; k <= 10; k++) {
@@ -1496,15 +1426,14 @@ export function build(ctx) {
 
   // ==========================================================================
   // SECTION 2: HERO WIDE DOUBLE-SIDED VERTICAL PHOTOGRAPHIC 'TREETOP ADVENTURE'
-  //            ROPE-COURSE BANNER (1024x2048 Painterly Shaded Artwork!)
-  //            Projects to sx=[41.7..50.8]%, sy=[40.9..85.8]%
+  //            ROPE-COURSE BANNER (1024x2048 Photographic Depth Artwork!)
   // ==========================================================================
   {
     const bx = -60.5;
     const bz = 0.675;
     const bw = 5.35;
     const bh = 12.8;
-    const by = 24.8; // y = 18.4 .. 31.2
+    const by = 24.8;
 
     const bannerMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.10, bh, bw),
@@ -1534,13 +1463,12 @@ export function build(ctx) {
 
   // ==========================================================================
   // SECTION 3: CURVED WHITE-CLAD 3F->2F & 2F->1F CENTRE COURT ESCALATOR BANKS
-  //            + CRISP GLOWING 'Wi Fi' PORTAL SIGN + DETAILED EAST 2F GALLERY
+  //            + RAZOR-SHARP 'Wi Fi' PORTAL SIGN + DETAILED EAST 2F GALLERY
   // ==========================================================================
   {
     const escZ = 7.65;
     const drumR = 2.42;
 
-    // 3A. Iconic Curved White Ribbed 3F Escalator Landing Drum (flush true semicircle r=2.42m!)
     const drumMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(drumR, drumR, 1.46, 16, 1, true, Math.PI, Math.PI),
       brightWhiteTrimMat
@@ -1556,7 +1484,6 @@ export function build(ctx) {
     drumCap.position.set(-48.35, y3F - 1.13, escZ);
     addTo(midLevelHero, drumCap);
 
-    // 3 crisp deep recessed horizontal shadow-reveal rings wrapping the white curved drum
     const grooveGeo = new THREE.TorusGeometry(drumR + 0.018, 0.028, 4, 16, Math.PI);
     for (const gy of [y3F - 0.92, y3F - 0.50, y3F - 0.08]) {
       const groove = new THREE.Mesh(grooveGeo, deepSlateRecessMat);
@@ -1566,7 +1493,6 @@ export function build(ctx) {
       addTo(midLevelHero, groove);
     }
 
-    // Curved dark-steel & varnished-oak balustrade crowning the 3F landing drum
     const railArcGeo = new THREE.TorusGeometry(drumR - 0.04, 0.046, 5, 16, Math.PI);
     const drumOakRail = new THREE.Mesh(railArcGeo, varnishedOakMat);
     drumOakRail.rotation.x = Math.PI / 2;
@@ -1599,7 +1525,7 @@ export function build(ctx) {
       addTo(midLevelHero, post);
     }
 
-    // 3B. Curved White-Clad 3F->2F Escalator Bank rising behind the 3F drum
+    // 3F->2F White-Clad Escalator Bank rising behind the 3F drum
     const esc3SlopeLen = 6.8;
     const esc3Pitch = 0.52;
     for (const side of [-1, 1]) {
@@ -1631,7 +1557,7 @@ export function build(ctx) {
     addTo(atriumUnclipped, esc3Cap);
     addTo(atriumUnclipped, esc3Led);
 
-    // 3C. 2F->1F Escalator Portal Directly Beneath Curved 3F Drum
+    // 2F->1F Escalator Portal Directly Beneath Curved 3F Drum
     const portalDarkBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.75, 3.75), matteBlackMat);
     portalDarkBack.position.set(-45.5, y2F + 2.38, escZ);
     addTo(midLevelHero, portalDarkBack);
@@ -1661,7 +1587,7 @@ export function build(ctx) {
     combLed.position.set(-50.15, y2F + 0.08, escZ);
     addTo(midLevelHero, combLed);
 
-    // 3D. ICONIC CRISP GLOWING BACKLIT 'Wi Fi' PILL SIGN CENTERED OVER 2F ESCALATOR PORTAL!
+    // Crisp Glowing Backlit 'Wi Fi' Pill Sign Centered Over 2F Escalator Portal
     const wifiSign = new THREE.Mesh(
       new THREE.BoxGeometry(0.14, 0.64, 1.84),
       [wifiMat, wifiMat, darkSteelMat, darkSteelMat, darkSteelMat, darkSteelMat]
@@ -1674,7 +1600,7 @@ export function build(ctx) {
       addTo(midLevelHero, stalk);
     }
 
-    // 3E. Detailed Warm-Lit Distant East 2F Retail Gallery left of Escalator Portal!
+    // Detailed Warm-Lit Distant East 2F Retail Gallery left of Escalator Portal
     const east2FGallery = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.35), east2FGalleryMat);
     east2FGallery.rotation.y = -Math.PI / 2;
     east2FGallery.position.set(-44.8, y2F + 2.35, 1.2);
@@ -1683,8 +1609,8 @@ export function build(ctx) {
 
   // ==========================================================================
   // SECTION 4: OPPOSITE 2F NORTH BALCONY — 3D RECESSED GREY SQUARE-CUTOUT
-  //            UPPER FASCIA, SUNLIT CLERESTORY, BLACK TRACK SPOTLIGHTS &
-  //            FULL-HEIGHT 'WONDERMAMA' + 'ICHIBAN RAMEN' (ZERO OVERLAP!)
+  //            UPPER FASCIA, BOLD 4-HEAD BLACK ANGLED UNDER-SLAB TRACK
+  //            SPOTLIGHT RIGS & FULL-HEIGHT 'WONDERMAMA' + 'ICHIBAN RAMEN'
   // ==========================================================================
   {
     const northRimZ = -10.42;
@@ -1706,7 +1632,6 @@ export function build(ctx) {
     addTo(midLevelHero, botGrey);
     addTo(midLevelHero, topGrey);
 
-    // 16 True 3D Recessed Square Cutouts along North 2F Upper Fascia
     const sqPitch = 1.78;
     const sqSize = 0.88;
     const sqY = y3F + 0.33;
@@ -1731,7 +1656,7 @@ export function build(ctx) {
     endPier.position.set(-77.8 + 15.5 * sqPitch, sqY, northRimZ);
     addTo(midLevelHero, endPier);
 
-    // 4B. Tall Bright White Upper Atrium Wall + Sunlit High Clerestory Windows (noMerge=true!)
+    // 4B. Tall Clean Matte-Ivory Upper Atrium Wall + Sunlit High Clerestory Windows
     const upperWallLower = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 2.75, 0.16), whitePlasterMat);
     upperWallLower.position.set(fasciaCX, 26.82, northRimZ - 0.02);
     addTo(atriumUnclipped, upperWallLower);
@@ -1748,56 +1673,62 @@ export function build(ctx) {
     upperWallWest.position.set(-74.0, 29.10, northRimZ - 0.02);
     addTo(atriumUnclipped, upperWallWest);
 
-    // 4C. Crisp Satin-White 2F & 1F Void Slab Edge Fascia Ribbons + Black Angled Under-Slab Track Spotlights!
+    // 4C. Calibrated Non-Blowout Shaded Ivory 2F & 1F Balcony Slab Fascia Ribbons +
+    //     BOLD MATTE-BLACK 3-HEAD & 4-HEAD UNDER-SLAB TRACK SPOTLIGHT RIGS!
     for (const fy of [y1F, y2F]) {
-      const nRibbon = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.72, 0.16), brightWhiteTrimMat);
-      nRibbon.position.set(-64.5, fy - 0.34, northRimZ);
+      const nRibbon = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.88, 0.18), brightWhiteTrimMat);
+      nRibbon.position.set(-64.5, fy - 0.42, northRimZ);
       addTo(midLevelHero, nRibbon);
-      const eRibbon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 21.2), brightWhiteTrimMat);
-      eRibbon.position.set(-50.28, fy - 0.34, 0.0);
+      const eRibbon = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 21.2), brightWhiteTrimMat);
+      eRibbon.position.set(-50.28, fy - 0.42, 0.0);
       addTo(midLevelHero, eRibbon);
     }
 
-    const trackBarGeo = new THREE.BoxGeometry(2.35, 0.055, 0.065);
-    const dropArmGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.44, 4, 1, true);
-    const spotCanGeo = new THREE.CylinderGeometry(0.068, 0.082, 0.24, 6);
-    const spotLensGeo = new THREE.CircleGeometry(0.062, 6);
+    // Crisp high-contrast 3-head black architectural lighting tracks projecting proudly from 2F slab face!
+    const trackBarGeo = new THREE.BoxGeometry(2.75, 0.105, 0.095);
+    const bracketOutGeo = new THREE.BoxGeometry(0.065, 0.065, 0.56);
+    const dropStemGeo = new THREE.BoxGeometry(0.055, 0.48, 0.055);
+    const spotCanGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.36, 6);
+    const spotLensGeo = new THREE.CircleGeometry(0.092, 6);
 
-    const addSpotlightCluster = (cx, yBar, cz, rotY, aimSignZ) => {
+    const addBoldSpotlightRig = (cx, yBar, cz, rotY, aimSignZ) => {
       const grp = new THREE.Group();
       grp.position.set(cx, yBar, cz);
       grp.rotation.y = rotY;
       grp.add(new THREE.Mesh(trackBarGeo, matteBlackMat));
-      for (const sx of [-0.95, 0.95]) {
-        const arm = new THREE.Mesh(dropArmGeo, matteBlackMat);
-        arm.position.set(sx, 0.22, 0);
-        grp.add(arm);
+      for (const sx of [-1.05, 1.05]) {
+        const stem = new THREE.Mesh(dropStemGeo, matteBlackMat);
+        stem.position.set(sx, 0.24, 0);
+        const brk = new THREE.Mesh(bracketOutGeo, matteBlackMat);
+        brk.position.set(sx, 0.46, -0.26 * aimSignZ);
+        grp.add(stem, brk);
       }
-      for (const sx of [-0.78, 0.0, 0.78]) {
+      for (const sx of [-0.90, 0.0, 0.90]) {
         const can = new THREE.Mesh(spotCanGeo, matteBlackMat);
-        can.position.set(sx, -0.14, 0.04 * aimSignZ);
-        can.rotation.x = 0.58 * aimSignZ;
-        can.rotation.z = sx * 0.18;
+        can.position.set(sx, -0.21, 0.06 * aimSignZ);
+        can.rotation.x = 0.62 * aimSignZ;
+        can.rotation.z = sx * 0.16;
         grp.add(can);
         const lens = new THREE.Mesh(spotLensGeo, warmSpotLensMat);
-        lens.position.set(sx, -0.24, 0.11 * aimSignZ);
-        lens.rotation.x = Math.PI / 2 + 0.58 * aimSignZ;
+        lens.position.set(sx, -0.34, 0.17 * aimSignZ);
+        lens.rotation.x = Math.PI / 2 + 0.62 * aimSignZ;
         grp.add(lens);
       }
       addTo(midLevelHero, grp);
     };
 
-    for (const sx of [-73.5, -67.2, -61.0, -54.5]) {
-      addSpotlightCluster(sx, y2F - 0.88, northRimZ + 0.34, 0, 1);
+    // 4 bold black under-slab track spotlight rigs along opposite 2F North slab (sx=0..40%, sy=32..42%)
+    for (const sx of [-74.0, -67.2, -60.6, -53.8]) {
+      addBoldSpotlightRig(sx, y2F - 0.96, northRimZ + 0.56, 0, 1);
     }
-    addSpotlightCluster(-50.62, y2F - 0.88, 6.2, Math.PI / 2, -1);
-    addSpotlightCluster(-50.62, y2F - 0.88, -3.5, Math.PI / 2, -1);
+    // 2 bold black under-slab track spotlight rigs along East 2F slab edge (sx=44..66%)
+    addBoldSpotlightRig(-50.86, y2F - 0.96, -4.4, Math.PI / 2, -1);
+    addBoldSpotlightRig(-50.86, y2F - 0.96, 5.4, Math.PI / 2, -1);
 
-    // 4D. FULL-HEIGHT GLOWING CYAN-BLUE 'WONDERMAMA' STOREFRONT (y=18.0..23.25, sx=[24.7..33.3]%)
+    // 4D. FULL-HEIGHT GLOWING CYAN-BLUE 'WONDERMAMA' STOREFRONT (y=18.0..23.28, sx=[24.7..33.3]%)
     {
       const wx = -52.5;
       const wz = -21.25;
-      // Full-height dark surround sealing cleanly up to ceiling soffit (y=23.28)
       const wmTopCap = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.85, 0.30), matteBlackMat);
       wmTopCap.position.set(wx, y2F + 4.86, wz);
       addTo(midLevelHero, wmTopCap);
@@ -1821,9 +1752,9 @@ export function build(ctx) {
       const wmInterior = new THREE.Mesh(
         new THREE.PlaneGeometry(7.7, 3.05),
         new THREE.MeshStandardMaterial({
-          color: '#462e1c',
-          emissive: '#9a5822',
-          emissiveIntensity: 0.48,
+          color: '#3f2918',
+          emissive: '#884c1c',
+          emissiveIntensity: 0.42,
           roughness: 0.65
         })
       );
@@ -1836,7 +1767,6 @@ export function build(ctx) {
         addTo(midLevelHero, gb);
       }
 
-      // Dark-maroon Old Wing Level 2 directional blade sign left of WONDERMAMA
       const dirSign = new THREE.Mesh(
         new THREE.BoxGeometry(2.65, 0.56, 0.12),
         [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, dirBladeMat, dirBladeMat]
@@ -1850,8 +1780,7 @@ export function build(ctx) {
       }
     }
 
-    // 4E. FULL-HEIGHT LEFT 2F DINING STOREFRONT ('ICHIBAN RAMEN', x=-76.5..-62.5, y=18.0..23.28)
-    //     Completely masks POPULAR red fascia behind it (ZERO POPULAR/HOKKAIDO clash!)
+    // 4E. FULL-HEIGHT LEFT 2F DINING STOREFRONT ('ICHIBAN RAMEN', zero POPULAR/HOKKAIDO clash!)
     {
       const bx = -69.5;
       const bz = -21.25;
@@ -1869,9 +1798,9 @@ export function build(ctx) {
       const diningBack = new THREE.Mesh(
         new THREE.PlaneGeometry(13.6, 3.05),
         new THREE.MeshStandardMaterial({
-          color: '#3c2616',
-          emissive: '#82491b',
-          emissiveIntensity: 0.46,
+          color: '#382214',
+          emissive: '#764116',
+          emissiveIntensity: 0.40,
           roughness: 0.65
         })
       );
@@ -1890,134 +1819,134 @@ export function build(ctx) {
 
   // ==========================================================================
   // SECTION 5: PROMINENT L-SHAPED 1F OPEN ATRIUM CAFE ISLAND (y = 12.0..15.6)
-  //            Spans NE Balcony Rim (x=-54.8..-49.8, z=-13.0..-10.75, clear of
-  //            POV-16 at z=-16.2!) + East Balcony Rim (x=-49.8..-46.2, z=-10.4..-0.2)
-  //            100% VISIBLE ABOVE DIAGONAL 2F RAILING (sx=[32.5..53.7]%, sy=[27..38]%)!
+  //            Bold matte-charcoal architectural pergola w/ crisp top LED rim,
+  //            walnut espresso counters, 16 warm hanging frosted milk-glass
+  //            globe pendants, 10 oak bistro tables & 14 seated diners!
+  //            100% VISIBLE ABOVE DIAGONAL 2F RAIL & STRICTLY CLEAR OF POV-16!
   // ==========================================================================
   {
-    const canopyY = y1F + 3.24;
+    const canopyY = y1F + 3.30;
+    const deckMat = new THREE.MeshStandardMaterial({ color: '#221f1d', roughness: 0.44, metalness: 0.14 });
 
-    // 5A. NE Corner Open Espresso Bar Wing (x=-54.8..-49.8, z=-13.0..-10.75 -> masks black cube!)
-    const neFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.2, 2.3),
-      new THREE.MeshStandardMaterial({ color: '#272422', roughness: 0.44, metalness: 0.12 })
-    );
-    neFloor.rotation.x = -Math.PI / 2;
-    neFloor.position.set(-52.3, y1F + 0.028, -11.9);
-    addTo(midLevelHero, neFloor);
+    // 5A. NE Open Espresso Bar & Seating Wing (x=-56.4..-49.8, z=-13.2..-10.65, clear of POV-16 z=-16.2!)
+    const nePlinth = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.08, 2.55), deckMat);
+    nePlinth.position.set(-53.1, y1F + 0.068, -11.92);
+    const neBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(6.66, 0.04, 0.05), champagneTrimMat);
+    neBrassTrim.position.set(-53.1, y1F + 0.095, -10.64);
+    addTo(midLevelHero, nePlinth);
+    addTo(midLevelHero, neBrassTrim);
 
-    // Sleek matte-charcoal & walnut espresso bar facing South into Centre Court!
-    const neCounter = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.04, 0.64), matteBlackMat);
-    neCounter.position.set(-52.3, y1F + 0.52, -11.12);
-    const neWalnut = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.76, 0.06), warmWalnutMat);
-    neWalnut.position.set(-52.3, y1F + 0.54, -10.78);
-    const neMarble = new THREE.Mesh(new THREE.BoxGeometry(5.12, 0.06, 0.76), creamMarbleMat);
-    neMarble.position.set(-52.3, y1F + 1.07, -11.12);
-    const neToeLed = new THREE.Mesh(new THREE.BoxGeometry(4.85, 0.05, 0.05), warmLinearCeilMat);
-    neToeLed.position.set(-52.3, y1F + 0.08, -10.78);
+    // Dark-charcoal & walnut espresso bar counter facing directly into Centre Court
+    const neCounter = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.06, 0.66), matteBlackMat);
+    neCounter.position.set(-52.8, y1F + 0.60, -11.12);
+    const neWalnut = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.78, 0.06), warmWalnutMat);
+    neWalnut.position.set(-52.8, y1F + 0.62, -10.76);
+    const neMarble = new THREE.Mesh(new THREE.BoxGeometry(5.72, 0.06, 0.78), creamMarbleMat);
+    neMarble.position.set(-52.8, y1F + 1.15, -11.12);
+    const neToeLed = new THREE.Mesh(new THREE.BoxGeometry(5.45, 0.05, 0.05), warmLinearCeilMat);
+    neToeLed.position.set(-52.8, y1F + 0.16, -10.76);
     addTo(midLevelHero, neCounter);
     addTo(midLevelHero, neWalnut);
     addTo(midLevelHero, neMarble);
     addTo(midLevelHero, neToeLed);
 
-    // Matte-black steel pergola canopy over NE wing + luminous cool-white top LED rim
-    const postGeoC = new THREE.BoxGeometry(0.09, 3.24, 0.09);
-    for (const px of [-54.75, -52.3, -49.85]) {
-      for (const pz of [-12.95, -10.85]) {
+    // Bold matte-black steel pergola framing NE cafe wing + crisp ice-blue LED header rim
+    const postGeoC = new THREE.BoxGeometry(0.13, 3.24, 0.13);
+    for (const px of [-56.25, -53.1, -49.95]) {
+      for (const pz of [-13.10, -10.75]) {
         const post = new THREE.Mesh(postGeoC, matteBlackMat);
-        post.position.set(px, y1F + 1.62, pz);
+        post.position.set(px, y1F + 1.70, pz);
         addTo(midLevelHero, post);
       }
     }
-    const neBeamF = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.18, 0.14), matteBlackMat);
-    neBeamF.position.set(-52.3, canopyY, -10.85);
-    const neBeamB = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.18, 0.14), matteBlackMat);
-    neBeamB.position.set(-52.3, canopyY, -12.95);
-    const neTopLed = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.11, 0.08), coolLedStripMat);
-    neTopLed.position.set(-52.3, canopyY + 0.07, -10.75);
+    const neBeamF = new THREE.Mesh(new THREE.BoxGeometry(6.48, 0.24, 0.16), matteBlackMat);
+    neBeamF.position.set(-53.1, canopyY, -10.75);
+    const neBeamB = new THREE.Mesh(new THREE.BoxGeometry(6.48, 0.24, 0.16), matteBlackMat);
+    neBeamB.position.set(-53.1, canopyY, -13.10);
+    const neTopLed = new THREE.Mesh(new THREE.BoxGeometry(6.48, 0.10, 0.07), coolLedStripMat);
+    neTopLed.position.set(-53.1, canopyY + 0.10, -10.65);
     addTo(midLevelHero, neBeamF);
     addTo(midLevelHero, neBeamB);
     addTo(midLevelHero, neTopLed);
 
-    // Chrome espresso machine & illuminated glass pastry case on NE counter
-    const esp1 = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.48, 0.44), chromeMat);
-    esp1.position.set(-53.4, y1F + 1.34, -11.12);
-    const vit1 = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.54, 0.56), clearGlassMat);
-    vit1.position.set(-51.3, y1F + 1.36, -11.12);
-    const vitLed1 = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.04, 0.42), warmLinearCeilMat);
-    vitLed1.position.set(-51.3, y1F + 1.60, -11.12);
+    // Chrome espresso machine & illuminated glass pastry display vitrine
+    const esp1 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.48, 0.44), chromeMat);
+    esp1.position.set(-54.2, y1F + 1.42, -11.12);
+    const vit1 = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.56, 0.58), clearGlassMat);
+    vit1.position.set(-51.8, y1F + 1.44, -11.12);
+    const vitLed1 = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.04, 0.42), warmLinearCeilMat);
+    vitLed1.position.set(-51.8, y1F + 1.68, -11.12);
     addTo(midLevelHero, esp1);
     addTo(midLevelHero, vit1);
     addTo(midLevelHero, vitLed1);
 
-    // 5B. East Open Atrium Cafe Lounge & Espresso Wing (x=-49.7..-46.3, z=-10.4..-0.2)
-    //     100% VISIBLE ABOVE DIAGONAL FOREGROUND RAILING (sx=[41..54]%, sy=[27..38]%)!
-    const eastDeck = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.6, 10.6),
-      new THREE.MeshStandardMaterial({ color: '#272422', roughness: 0.44, metalness: 0.12 })
-    );
-    eastDeck.rotation.x = -Math.PI / 2;
-    eastDeck.position.set(-48.0, y1F + 0.028, -5.3);
-    addTo(midLevelHero, eastDeck);
+    // 5B. East Open Atrium Cafe Wing (x=-49.8..-46.1, z=-10.4..-0.2 -> sx=[41..54]%, sy=[27..38]%)
+    const eastPlinth = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.08, 10.6), deckMat);
+    eastPlinth.position.set(-47.95, y1F + 0.068, -5.3);
+    const eastBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 10.64), champagneTrimMat);
+    eastBrassTrim.position.set(-49.82, y1F + 0.095, -5.3);
+    addTo(midLevelHero, eastPlinth);
+    addTo(midLevelHero, eastBrassTrim);
 
-    // Matte-black steel open pergola framing East cafe bar (z = -10.4..-5.6) + bright top LED rim
-    const barZ = -8.0;
-    const barLenZ = 4.8;
-    const barFront = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.04, barLenZ), matteBlackMat);
-    barFront.position.set(-49.25, y1F + 0.52, barZ);
-    const barWalnut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.76, barLenZ - 0.2), warmWalnutMat);
-    barWalnut.position.set(-49.58, y1F + 0.54, barZ);
-    const barTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, barLenZ + 0.12), creamMarbleMat);
-    barTop.position.set(-49.25, y1F + 1.07, barZ);
+    const barZ = -7.8;
+    const barLenZ = 5.0;
+    const barFront = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.06, barLenZ), matteBlackMat);
+    barFront.position.set(-49.25, y1F + 0.60, barZ);
+    const barWalnut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.78, barLenZ - 0.2), warmWalnutMat);
+    barWalnut.position.set(-49.60, y1F + 0.62, barZ);
+    const barTop = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, barLenZ + 0.12), creamMarbleMat);
+    barTop.position.set(-49.25, y1F + 1.15, barZ);
     const barToeLed = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, barLenZ - 0.1), warmLinearCeilMat);
-    barToeLed.position.set(-49.57, y1F + 0.08, barZ);
+    barToeLed.position.set(-49.59, y1F + 0.16, barZ);
     addTo(midLevelHero, barFront);
     addTo(midLevelHero, barWalnut);
     addTo(midLevelHero, barTop);
     addTo(midLevelHero, barToeLed);
 
-    for (const px of [-49.45, -46.55]) {
-      for (const pz of [-10.35, -5.65]) {
+    for (const px of [-49.50, -46.45]) {
+      for (const pz of [-10.35, -5.30]) {
         const post = new THREE.Mesh(postGeoC, matteBlackMat);
-        post.position.set(px, y1F + 1.62, pz);
+        post.position.set(px, y1F + 1.70, pz);
         addTo(midLevelHero, post);
       }
-      const eBeam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, barLenZ + 0.16), matteBlackMat);
+      const eBeam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, barLenZ + 0.20), matteBlackMat);
       eBeam.position.set(px, canopyY, barZ);
       addTo(midLevelHero, eBeam);
     }
-    const eastTopLed = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, barLenZ + 0.14), coolLedStripMat);
-    eastTopLed.position.set(-49.54, canopyY + 0.07, barZ);
+    const eastTopLed = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10, barLenZ + 0.16), coolLedStripMat);
+    eastTopLed.position.set(-49.60, canopyY + 0.10, barZ);
     addTo(midLevelHero, eastTopLed);
 
-    // 5C. 14 Prominent Warm Glowing Milk-Glass Globe Pendant Lights (100% VISIBLE!)
-    const globeGeo = new THREE.SphereGeometry(0.165, 6, 5);
-    const cordGeo = new THREE.CylinderGeometry(0.010, 0.010, 1.0, 4, 1, true);
+    // 5C. 16 Bold Warm Glowing Frosted Milk-Glass Globe Pendant Lights (crisp & prominent!)
+    const globeGeo = new THREE.IcosahedronGeometry(0.18, 0);
+    const cordGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.0, 4, 1, true);
     const pendantSpots = [
-      // NE Wing bar pendants (sx ~ 34..41%, sy ~ 33..36%)
-      [-53.8, y1F + 2.52, -11.5],
-      [-52.3, y1F + 2.66, -11.5],
-      [-50.8, y1F + 2.48, -11.5],
+      // NE Wing bar pendants (sx ~ 32..41%, sy ~ 33..36%)
+      [-55.4, y1F + 2.52, -11.4],
+      [-54.1, y1F + 2.70, -11.4],
+      [-52.8, y1F + 2.48, -11.4],
+      [-51.5, y1F + 2.66, -11.4],
+      [-50.4, y1F + 2.50, -11.4],
       // East bar pendants (sx ~ 42..47%, sy ~ 33..36%)
-      [-48.8, y1F + 2.54, -9.4],
-      [-48.8, y1F + 2.68, -7.8],
-      [-48.8, y1F + 2.50, -6.2],
-      // Iconic Right-of-Bar Seated Lounge Warm Globe Pendant Cluster (sx ~ 47..54%, sy ~ 32..36%!)
-      [-49.0, y1F + 2.62, -4.6],
-      [-48.2, y1F + 2.82, -3.9],
+      [-48.9, y1F + 2.56, -9.4],
+      [-48.9, y1F + 2.72, -7.8],
+      [-48.9, y1F + 2.52, -6.2],
+      // Iconic Seated Lounge Warm Globe Pendant Cluster (sx ~ 46..54%, sy ~ 32..36%!)
+      [-49.1, y1F + 2.64, -4.6],
+      [-48.2, y1F + 2.84, -3.9],
       [-49.1, y1F + 2.48, -3.2],
-      [-48.3, y1F + 2.74, -2.5],
-      [-49.0, y1F + 2.56, -1.8],
-      [-48.1, y1F + 2.78, -1.1],
+      [-48.2, y1F + 2.76, -2.5],
+      [-49.0, y1F + 2.58, -1.8],
+      [-48.1, y1F + 2.80, -1.1],
       [-48.9, y1F + 2.50, -0.4],
-      [-48.2, y1F + 2.68, 0.3]
+      [-48.2, y1F + 2.70, 0.3]
     ];
-    const loungeRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 5.8), matteBlackMat);
-    loungeRail.position.set(-48.6, y1F + 3.44, -2.2);
+    const loungeRail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 5.8), matteBlackMat);
+    loungeRail.position.set(-48.6, y1F + 3.48, -2.2);
     addTo(midLevelHero, loungeRail);
 
     for (const [gx, gy, gz] of pendantSpots) {
-      const ceilTop = gz < -5.5 ? canopyY : y1F + 3.44;
+      const ceilTop = gz < -5.2 ? canopyY : y1F + 3.48;
       const cordLen = Math.max(0.25, ceilTop - gy);
       const cord = new THREE.Mesh(cordGeo, matteBlackMat);
       cord.scale.set(1, cordLen, 1);
@@ -2028,21 +1957,21 @@ export function build(ctx) {
       addTo(midLevelHero, globe);
     }
 
-    // 5D. Sculpted Cafe Bistro Tables, Chairs & Intimately Seated Diners (ZERO standalone walkway pegs!)
-    const tblTopGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.05, 8);
-    const tblLegGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.72, 5, 1, true);
-    const tblBaseGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.04, 6);
-    const cupGeo = new THREE.CylinderGeometry(0.04, 0.03, 0.075, 5);
+    // 5D. 9 Sculpted Oak Bistro Tables, Chairs & Intimately Seated Diners (100% visible!)
+    const tblTopGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.05, 6);
+    const tblLegGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.72, 4, 1, true);
+    const tblBaseGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.04, 5);
+    const cupGeo = new THREE.CylinderGeometry(0.04, 0.03, 0.075, 4);
     const chairSeatGeo = new THREE.BoxGeometry(0.40, 0.05, 0.40);
     const chairBackGeo = new THREE.BoxGeometry(0.40, 0.42, 0.05);
     const chairPedGeo = new THREE.BoxGeometry(0.32, 0.44, 0.06);
 
     const dinerMats = [
-      new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.76 }), // warm ochre
-      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.78 }), // dark slate
-      new THREE.MeshStandardMaterial({ color: '#6b1d24', roughness: 0.76 }), // deep maroon
-      new THREE.MeshStandardMaterial({ color: '#d8d2c6', roughness: 0.74 }), // warm cream
-      new THREE.MeshStandardMaterial({ color: '#374151', roughness: 0.78 })  // charcoal
+      new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.76 }),
+      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.78 }),
+      new THREE.MeshStandardMaterial({ color: '#6b1d24', roughness: 0.76 }),
+      new THREE.MeshStandardMaterial({ color: '#d8d2c6', roughness: 0.74 }),
+      new THREE.MeshStandardMaterial({ color: '#374151', roughness: 0.78 })
     ];
     const skinMat = new THREE.MeshStandardMaterial({ color: '#c89572', roughness: 0.68 });
     const hairMat = new THREE.MeshStandardMaterial({ color: '#1a1716', roughness: 0.74 });
@@ -2075,6 +2004,10 @@ export function build(ctx) {
     }
 
     const tablePositions = [
+      // NE corner cafe seating tables
+      [-55.2, -12.1],
+      [-52.6, -12.2],
+      // East lounge cafe seating tables
       [-48.85, -4.6],
       [-47.35, -4.2],
       [-48.85, -2.9],
@@ -2084,24 +2017,25 @@ export function build(ctx) {
       [-48.75, 0.4]
     ];
     tablePositions.forEach(([tx, tz], idx) => {
+      const fyT = y1F + 0.08;
       const top = new THREE.Mesh(tblTopGeo, cafeOakMat);
-      top.position.set(tx, y1F + 0.74, tz);
+      top.position.set(tx, fyT + 0.74, tz);
       const leg = new THREE.Mesh(tblLegGeo, matteBlackMat);
-      leg.position.set(tx, y1F + 0.37, tz);
+      leg.position.set(tx, fyT + 0.37, tz);
       const base = new THREE.Mesh(tblBaseGeo, matteBlackMat);
-      base.position.set(tx, y1F + 0.04, tz);
+      base.position.set(tx, fyT + 0.04, tz);
       const cup = new THREE.Mesh(cupGeo, brightWhiteTrimMat);
-      cup.position.set(tx + 0.12, y1F + 0.80, tz - 0.08);
+      cup.position.set(tx + 0.12, fyT + 0.80, tz - 0.08);
       addTo(midLevelHero, top);
       addTo(midLevelHero, leg);
       addTo(midLevelHero, base);
       addTo(midLevelHero, cup);
-      addContactShadow(midLevelHero, tx, y1F, tz, 1.05, 1.05);
+      addContactShadow(midLevelHero, tx, fyT, tz, 1.05, 1.05);
 
       for (const side of [-1, 1]) {
         const cz = tz + side * 0.60;
         const ch = new THREE.Group();
-        ch.position.set(tx, y1F, cz);
+        ch.position.set(tx, fyT, cz);
         ch.rotation.y = side > 0 ? Math.PI : 0;
         const seat = new THREE.Mesh(chairSeatGeo, matteBlackMat);
         seat.position.set(0, 0.46, 0);
@@ -2113,16 +2047,16 @@ export function build(ctx) {
         addTo(midLevelHero, ch);
       }
 
-      addSeatedDiner(tx, y1F, tz - 0.58, 0.12, idx);
+      addSeatedDiner(tx, fyT, tz - 0.58, 0.12, idx);
       if (idx % 2 === 0) {
-        addSeatedDiner(tx, y1F, tz + 0.58, Math.PI - 0.15, idx + 2);
+        addSeatedDiner(tx, fyT, tz + 0.58, Math.PI - 0.15, idx + 2);
       }
     });
   }
 
   // ==========================================================================
-  // SECTION 6: BRIGHT GROUND FLOOR EVENT COURT PAVILION (y = 6.028..9.8)
-  //            Shifted into open center-left well (x=-62.5..-51.5, z=-9.6..+0.8)
+  // SECTION 6: CRISP SUNLIT GROUND FLOOR EVENT COURT PAVILION (y = 6.028..9.8)
+  //            Calibrated non-blowout travertine stage + twin curved white arches
   //            noMerge=true -> visible from 2F, clear of POV-13 behind x=-66!
   // ==========================================================================
   {
@@ -2141,7 +2075,6 @@ export function build(ctx) {
     addTo(atriumUnclipped, curbLed);
     addContactShadow(atriumUnclipped, evX, yGF, evZ, 12.2, 11.6);
 
-    // Twin sculpted luminous curved white modernist promo arch portals (visible in bottom well!)
     const archOutGeo = new THREE.TorusGeometry(2.45, 0.28, 5, 14, Math.PI);
     const archGlowGeo = new THREE.TorusGeometry(2.14, 0.12, 4, 14, Math.PI);
     for (const ax of [evX - 1.9, evX + 2.1]) {
@@ -2160,10 +2093,9 @@ export function build(ctx) {
       addTo(atriumUnclipped, aGlow);
     }
 
-    // Bright glowing central event showcase counter & architectural white planters
     const displayDesk = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.96, 3.8), brightWhiteTrimMat);
     displayDesk.position.set(evX + 0.1, yGF + 0.68, evZ);
-    const displayTop = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.10, 3.92), eventArchGlowMat);
+    const displayTop = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.10, 3.92), champagneTrimMat);
     displayTop.position.set(evX + 0.1, yGF + 1.20, evZ);
     addTo(atriumUnclipped, displayDesk);
     addTo(atriumUnclipped, displayTop);
@@ -2190,7 +2122,7 @@ export function build(ctx) {
   // SECTION 7: RIGHT FOREGROUND & PERIMETER HERO BALUSTRADE (VARNISHED OAK +
   //            DARK DIAMOND-LATTICE STEEL + CLEAR GLASS + MEDALLIONS),
   //            FULL-HEIGHT MIRROR-BRUSHED STAINLESS CHROME COLUMNS (1F & 2F)
-  //            & GLOWING RIGHT-SOFFIT RECESSED LINEAR LIGHT TROUGHS
+  //            & CALIBRATED RIGHT-SOFFIT RECESSED LINEAR LIGHT TROUGHS
   // ==========================================================================
   {
     function addHeroBalustradeRun(x1, z1, x2, z2, fy, { bayPitch = 1.75, offSide = -0.065, fullLattice = true } = {}) {
@@ -2263,34 +2195,28 @@ export function build(ctx) {
       addTo(midLevelHero, bg);
     }
 
-    // 7A. Hero Right Foreground 2F South Balustrade & Perimeter Runs
-    addHeroBalustradeRun(-79.2, 10.50, -50.0, 10.50, y2F, { bayPitch: 1.75, offSide: -0.065, fullLattice: true });
-    addHeroBalustradeRun(-50.0, -10.50, -79.0, -10.50, y2F, { bayPitch: 2.60, offSide: 0.065, fullLattice: false });
-    addHeroBalustradeRun(-50.0, 10.50, -50.0, -10.50, y1F, { bayPitch: 2.25, offSide: 0.065, fullLattice: true });
-    addHeroBalustradeRun(-50.0, -10.50, -76.0, -10.50, y1F, { bayPitch: 2.80, offSide: 0.065, fullLattice: false });
+    addHeroBalustradeRun(-79.2, 10.50, -50.0, 10.50, y2F, { bayPitch: 1.80, offSide: -0.065, fullLattice: true });
+    addHeroBalustradeRun(-50.0, -10.50, -79.0, -10.50, y2F, { bayPitch: 2.65, offSide: 0.065, fullLattice: false });
+    addHeroBalustradeRun(-50.0, 10.50, -50.0, -10.50, y1F, { bayPitch: 2.30, offSide: 0.065, fullLattice: true });
+    addHeroBalustradeRun(-50.0, -10.50, -76.0, -10.50, y1F, { bayPitch: 2.85, offSide: 0.065, fullLattice: false });
 
-    // 7B. FULL-HEIGHT TRUE MIRROR-BRUSHED STAINLESS CHROME COLUMNS (1F & 2F) +
-    //     CRISP 4-ROW DIAGONAL RED/WHITE DIAMOND-CHECKERED WRAPS & CHROME RINGS!
-    const colFullChromeGeo = new THREE.CylinderGeometry(0.556, 0.556, 5.26, 14, 1, true);
-    const colWrapGeo = new THREE.CylinderGeometry(0.570, 0.570, 2.82, 14, 1, true);
-    const colRingGeo = new THREE.CylinderGeometry(0.580, 0.580, 0.065, 14, 1, true);
-    const colPlinthRingGeo = new THREE.CylinderGeometry(0.588, 0.60, 0.16, 12, 1, true);
+    // Full-Height True Mirror-Brushed Stainless Chrome Columns (1F & 2F)
+    const colFullChromeGeo = new THREE.CylinderGeometry(0.556, 0.556, 5.26, 12, 1, true);
+    const colWrapGeo = new THREE.CylinderGeometry(0.570, 0.570, 2.82, 12, 1, true);
+    const colRingGeo = new THREE.CylinderGeometry(0.580, 0.580, 0.065, 12, 1, true);
+    const colPlinthRingGeo = new THREE.CylinderGeometry(0.588, 0.60, 0.16, 10, 1, true);
 
     for (const cx of [-65, -49]) {
       for (const cz of [-11.3, 11.3]) {
         for (const fy of [y1F, y2F]) {
-          // Full-height gleaming specular anisotropic brushed-chrome shaft covering legacy matte core!
           const chromeShaft = new THREE.Mesh(colFullChromeGeo, mirrorChromeShaftMat);
           chromeShaft.position.set(cx, fy + 2.68, cz);
-          // Crisp 4-row diagonal red/white diamond-checkered terracotta CENTRE COURT wrap
           const wrap = new THREE.Mesh(colWrapGeo, diamondWrapMat);
           wrap.position.set(cx, fy + 2.48, cz);
-          // Gleaming chrome bevel rings framing top & bottom of wrap
           const topR = new THREE.Mesh(colRingGeo, chromeMat);
           topR.position.set(cx, fy + 3.90, cz);
           const botR = new THREE.Mesh(colRingGeo, chromeMat);
           botR.position.set(cx, fy + 1.06, cz);
-          // Recessed dark-gunmetal base skirt & ceiling reveal ring
           const baseSkirt = new THREE.Mesh(colPlinthRingGeo, darkSteelMat);
           baseSkirt.position.set(cx, fy + 0.08, cz);
           const ceilSkirt = new THREE.Mesh(colPlinthRingGeo, darkSteelMat);
@@ -2305,7 +2231,7 @@ export function build(ctx) {
       }
     }
 
-    // 7C. Right Foreground 2F South Soffit Glowing Recessed Linear Ceiling Light Troughs
+    // Calibrated Right Foreground 2F South Soffit Recessed Linear Ceiling Light Troughs
     const troughHousingGeo = new THREE.BoxGeometry(5.8, 0.09, 0.62);
     const troughGlowGeo = new THREE.PlaneGeometry(5.55, 0.42);
     for (const tz of [12.35, 15.25]) {

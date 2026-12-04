@@ -96,8 +96,18 @@ export function build(ctx) {
   aoShadowGroup.userData.noMerge = true;
   heroGroup.add(aoShadowGroup);
 
+  // Separate floor-2-only group for Boost Juice & corridor-terminus Escalator/VINCCI along Centre Court rim
+  // Gated cleanly to floor === 2 via onFloorChange so ZERO 1F meshes ever bleed into 2F POV-17 (while AEON,
+  // foreground kiosk & ceiling stay 100% spatial-cell batched under the solid 2F slab for 60+ FPS!).
+  const floor2RimGroup = new THREE.Group();
+  floor2RimGroup.name = 'POV16_Floor2_Rim_Only';
+  floor2RimGroup.userData.noMerge = true;
+  heroGroup.add(floor2RimGroup);
+
+  let defaultParent = heroGroup;
+
   // Safe mesh helper (NEVER Object.assign on Three.js position/rotation!)
-  const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = heroGroup) => {
+  const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = defaultParent) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
@@ -571,236 +581,319 @@ export function build(ctx) {
     g.fillRect(0, h - 42, w, 42);
   });
 
-  // 1I. Vibrant High-Contrast Boost Juice Digital Menu TV Texture (512x384 — ZERO whiteout clipping!)
+  // 1I. Vivid Color-Blocked Boost Juice Digital Menu TV Texture (512x384 — rich photographic contrast, ZERO whiteout!)
   const makeBoostMenuTex = (variant = 0) => makeCanvasTex(THREE, 512, 384, (g, w, h) => {
-    // Soft crisp light-cream LCD backdrop (reads vividly at calibrated emissiveIntensity=0.40!)
-    g.fillStyle = '#f2f6ee';
+    // Soft muted sage-cream LCD base (prevents bloom washout while making vivid color blocks pop!)
+    g.fillStyle = '#dde6d2';
     g.fillRect(0, 0, w, h);
 
-    // Top Boost green brand header strip
-    g.fillStyle = '#5ca100';
-    g.fillRect(0, 0, w, 34);
+    // Rich top Boost brand banner
+    g.fillStyle = '#3f7300';
+    g.fillRect(0, 0, w, 40);
+    g.fillStyle = '#bef264';
+    g.fillRect(0, 36, w, 4);
     g.fillStyle = '#ffffff';
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.font = 'italic 900 18px "Inter", Arial, sans-serif';
-    g.fillText('BOOST MENU', 16, 17);
+    g.font = 'italic 900 20px "Inter", Arial, sans-serif';
+    g.fillText('BOOST JUICE', 16, 19);
     g.textAlign = 'right';
     g.fillStyle = '#fef08a';
-    g.font = '700 13px "Inter", Arial, sans-serif';
-    g.fillText(variant === 0 ? 'SMOOTHIES & SUPERFOODS' : 'FRESH JUICES & CRUSHES', w - 16, 17);
+    g.font = '800 13px "Inter", Arial, sans-serif';
+    g.fillText(variant === 0 ? 'SMOOTHIES • SUPERFOODS' : 'FRESH JUICES • CRUSHES', w - 16, 19);
 
-    const colConfigs = variant === 0
+    // Top-half VIBRANT COLOR-BLOCKED HERO SMOOTHIE PHOTOGRAPHY TILES (readable from 8m!)
+    const heroes = variant === 0
       ? [
-          {
-            title: 'MOST POPULAR', bg: '#ea580c', cupCol: '#fb923c',
-            items: [['All Berry Bang', 'RM15.5'], ['Mango Magic', 'RM15.5'], ['Soraya’s Fav', 'RM15.9'], ['King William Choc', 'RM16.5'], ['Banana Buzz', 'RM14.9']]
-          },
-          {
-            title: 'SUPER SMOOTHIES', bg: '#4d8b00', cupCol: '#84cc16',
-            items: [['Green Tea Mango', 'RM16.5'], ['Gym Junkie', 'RM16.9'], ['Superfruit Energy', 'RM16.5'], ['Blueberry Blast', 'RM15.9'], ['Wonder Melon', 'RM14.9']]
-          }
+          { x: 12, bg1: '#f97316', bg2: '#c2410c', cup1: '#fdba74', cup2: '#ea580c', title: 'MANGO MAGIC', price: 'RM15.5' },
+          { x: 176, bg1: '#ec4899', bg2: '#9d174d', cup1: '#fbcfe8', cup2: '#db2777', title: 'ALL BERRY BANG', price: 'RM15.5' },
+          { x: 340, bg1: '#65a30d', bg2: '#365314', cup1: '#d9f99d', cup2: '#4d7c0f', title: 'GREEN TEA MANGO', price: 'RM16.5' }
         ]
       : [
-          {
-            title: 'BERRY CRUSH', bg: '#db2777', cupCol: '#f43f5e',
-            items: [['Berry Crush', 'RM14.5'], ['Strawberry Squeeze', 'RM14.9'], ['Wild Berry Juice', 'RM15.5'], ['Raspberry Ripple', 'RM15.9'], ['Lychee Berry', 'RM15.5']]
-          },
-          {
-            title: 'FRESH JUICES', bg: '#0284c7', cupCol: '#38bdf8',
-            items: [['5 A Day Juice', 'RM14.5'], ['Energiser Blend', 'RM14.9'], ['Immunity Juice', 'RM15.5'], ['Mango Lychee', 'RM15.5'], ['Tropical Crush', 'RM14.9']]
-          }
+          { x: 12, bg1: '#e11d48', bg2: '#881337', cup1: '#fda4af', cup2: '#be123c', title: 'BERRY CRUSH', price: 'RM14.5' },
+          { x: 176, bg1: '#0284c7', bg2: '#075985', cup1: '#bae6fd', cup2: '#0369a1', title: 'WONDER MELON', price: 'RM14.9' },
+          { x: 340, bg1: '#d97706', bg2: '#92400e', cup1: '#fde68a', cup2: '#b45309', title: '5 A DAY JUICE', price: 'RM14.5' }
         ];
 
-    colConfigs.forEach((col, ci) => {
-      const cx = 14 + ci * 246;
-      const cw = 236;
-      // Rich saturated category header banner
+    for (const hr of heroes) {
+      const tw = 158, th = 148, ty = 48;
+      const tg = g.createLinearGradient(hr.x, ty, hr.x, ty + th);
+      tg.addColorStop(0, hr.bg1);
+      tg.addColorStop(1, hr.bg2);
+      g.fillStyle = tg;
+      g.fillRect(hr.x, ty, tw, th);
+
+      // Soft studio highlight burst behind smoothie cup
+      const burst = g.createRadialGradient(hr.x + tw * 0.5, ty + 70, 6, hr.x + tw * 0.5, ty + 70, 58);
+      burst.addColorStop(0, 'rgba(255,255,255,0.48)');
+      burst.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = burst;
+      g.fillRect(hr.x, ty, tw, th);
+
+      // Large shaded glossy Boost smoothie cup w/ dome lid & signature lime straw
+      const cx = hr.x + tw * 0.5;
+      // Lime straw
+      g.strokeStyle = '#bef264';
+      g.lineWidth = 6;
+      g.beginPath(); g.moveTo(cx + 4, ty + 14); g.lineTo(cx - 2, ty + 48); g.stroke();
+      // Translucent dome lid
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      g.beginPath(); g.arc(cx, ty + 48, 28, Math.PI, 0); g.fill();
+      // Tapered smoothie cup filled w/ rich fruit gradient
+      const cg = g.createLinearGradient(cx - 26, ty + 48, cx + 26, ty + 110);
+      cg.addColorStop(0, hr.cup1);
+      cg.addColorStop(0.55, hr.cup2);
+      cg.addColorStop(1, hr.bg2);
+      g.fillStyle = cg;
+      g.beginPath();
+      g.moveTo(cx - 28, ty + 48); g.lineTo(cx + 28, ty + 48);
+      g.lineTo(cx + 20, ty + 112); g.lineTo(cx - 20, ty + 112);
+      g.closePath();
+      g.fill();
+      // Glossy cup highlight & white Boost band
+      g.fillStyle = 'rgba(255,255,255,0.34)';
+      g.fillRect(cx - 18, ty + 54, 7, 50);
+      g.fillStyle = '#ffffff';
+      g.fillRect(cx - 22, ty + 74, 44, 14);
+      g.fillStyle = '#4d7c0f';
+      g.textAlign = 'center';
+      g.font = 'italic 900 10px "Inter", Arial, sans-serif';
+      g.fillText('BOOST', cx, ty + 81);
+
+      // Bold white title & sunny yellow price badge
+      g.fillStyle = '#ffffff';
+      g.font = '900 13px "Inter", Arial, sans-serif';
+      g.fillText(hr.title, cx, ty + 126, tw - 10);
+      g.fillStyle = '#fef08a';
+      g.font = '800 12px "Inter", Arial, sans-serif';
+      g.fillText(hr.price, cx, ty + 140);
+    }
+
+    // Bottom-half crisp high-contrast two-column menu listing
+    const cols = variant === 0
+      ? [
+          { title: 'MOST POPULAR', bg: '#ea580c', items: [['Soraya’s Fav', 'RM15.9'], ['King William Choc', 'RM16.5'], ['Banana Buzz', 'RM14.9'], ['Blueberry Blast', 'RM15.9']] },
+          { title: 'SUPER SMOOTHIES', bg: '#4d7c0f', items: [['Gym Junkie', 'RM16.9'], ['Superfruit Energy', 'RM16.5'], ['Immunity Juice', 'RM15.5'], ['Energiser Blend', 'RM14.9']] }
+        ]
+      : [
+          { title: 'BERRY & TROPICAL', bg: '#be123c', items: [['Strawberry Squeeze', 'RM14.9'], ['Wild Berry Juice', 'RM15.5'], ['Raspberry Ripple', 'RM15.9'], ['Lychee Berry', 'RM15.5']] },
+          { title: 'CRUSHES & ICED', bg: '#0369a1', items: [['Mango Lychee', 'RM15.5'], ['Passion Mango', 'RM14.9'], ['Pineapple Mint', 'RM14.9'], ['Tropical Crush', 'RM14.9']] }
+        ];
+
+    cols.forEach((col, ci) => {
+      const cx = 12 + ci * 248;
+      const cw = 240;
       g.fillStyle = col.bg;
-      g.fillRect(cx, 44, cw, 38);
+      g.fillRect(cx, 204, cw, 28);
       g.fillStyle = '#ffffff';
       g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = '800 18px "Inter", Arial, sans-serif';
-      g.fillText(col.title, cx + cw * 0.5, 63);
+      g.font = '800 15px "Inter", Arial, sans-serif';
+      g.fillText(col.title, cx + cw * 0.5, 218);
 
-      // Menu rows w/ illustrated mini smoothie cup + high-contrast text + bold price pill
       col.items.forEach(([name, price], ri) => {
-        const ry = 92 + ri * 50;
-        g.fillStyle = ri % 2 === 0 ? '#ffffff' : '#e4ecd8';
-        g.fillRect(cx, ry, cw, 44);
-        // Mini colorful shaded smoothie cup w/ dome lid & straw
-        g.fillStyle = col.cupCol;
-        g.beginPath();
-        g.moveTo(cx + 12, ry + 14); g.lineTo(cx + 28, ry + 14);
-        g.lineTo(cx + 25, ry + 36); g.lineTo(cx + 15, ry + 36);
-        g.closePath();
-        g.fill();
-        g.fillStyle = '#334155';
-        g.fillRect(cx + 19, ry + 5, 3, 10);
-        // Item title
+        const ry = 236 + ri * 30;
+        g.fillStyle = ri % 2 === 0 ? '#f4f7f0' : '#d5e0ca';
+        g.fillRect(cx, ry, cw, 27);
         g.fillStyle = '#0f172a';
         g.textAlign = 'left';
-        g.font = '800 14px "Inter", Arial, sans-serif';
-        g.fillText(name, cx + 36, ry + 22, 134);
-        // Bold dark-green price
+        g.font = '800 13px "Inter", Arial, sans-serif';
+        g.fillText(name, cx + 10, ry + 14, 158);
         g.fillStyle = '#365314';
         g.textAlign = 'right';
-        g.font = '900 14px "Inter", Arial, sans-serif';
-        g.fillText(price, cx + cw - 8, ry + 22);
+        g.font = '900 13px "Inter", Arial, sans-serif';
+        g.fillText(price, cx + cw - 8, ry + 14);
       });
     });
 
-    // Crisp bottom nutrition & sizes bar
-    g.fillStyle = '#365314';
-    g.fillRect(0, h - 30, w, 30);
-    g.fillStyle = '#ecfccb';
+    // Dark green footer strip
+    g.fillStyle = '#2c5200';
+    g.fillRect(0, h - 24, w, 24);
+    g.fillStyle = '#d9f99d';
     g.textAlign = 'center';
-    g.font = '700 13px "Inter", Arial, sans-serif';
-    g.fillText('ORIGINAL • MEDIUM • KIDS   |   98% FAT FREE • NO ARTIFICIAL COLOURS', w * 0.5, h - 15);
+    g.font = '700 12px "Inter", Arial, sans-serif';
+    g.fillText('ORIGINAL • MEDIUM • KIDS   |   98% FAT FREE • REAL FRUIT', w * 0.5, h - 12);
   });
 
-  // 1J. Lush Dreamy Botanical-Luxury Cosmetics Campaign Lightbox (512x256 — ZERO clip-art!)
+  // 1J. Sophisticated Luxury Fragrance Editorial Campaign Lightbox (512x256 — ZERO clip-art daisies!)
   const floralLightboxTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
-    // Soft luminous sunlit studio floral gradient (dusty lavender, blush rose & soft cream bokeh)
+    // Moody luxury velvet studio backdrop (deep obsidian-plum -> warm rose-violet -> champagne glow!)
     const bg = g.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0.0, '#fdf2f8');
-    bg.addColorStop(0.32, '#f3d5f7');
-    bg.addColorStop(0.68, '#d8b4fe');
-    bg.addColorStop(1.0, '#a78bfa');
+    bg.addColorStop(0.0, '#1a0e24');
+    bg.addColorStop(0.42, '#3b1848');
+    bg.addColorStop(0.78, '#6b2768');
+    bg.addColorStop(1.0, '#2a1230');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    // Soft dreamlike out-of-focus sunlit bokeh circles
-    const bokeh = [
-      [74, 52, 62, 'rgba(255,255,255,0.45)'], [186, 44, 54, 'rgba(253,230,138,0.22)'],
-      [310, 68, 66, 'rgba(255,255,255,0.36)'], [445, 58, 52, 'rgba(244,114,182,0.24)'],
-      [255, 198, 74, 'rgba(255,255,255,0.28)'], [42, 185, 64, 'rgba(232,121,249,0.28)']
+    // Warm golden-rose studio spotlight aura behind editorial perfume hero
+    const aura = g.createRadialGradient(365, 132, 16, 365, 132, 185);
+    aura.addColorStop(0.0, 'rgba(253, 224, 178, 0.72)');
+    aura.addColorStop(0.38, 'rgba(232, 140, 200, 0.34)');
+    aura.addColorStop(0.75, 'rgba(139, 52, 148, 0.12)');
+    aura.addColorStop(1.0, 'rgba(26, 14, 36, 0)');
+    g.fillStyle = aura;
+    g.fillRect(0, 0, w, h);
+
+    // Soft out-of-focus cinematic champagne & rose bokeh orbs (luxury perfume commercial aesthetic!)
+    const orbs = [
+      [54, 48, 44, 'rgba(244, 180, 218, 0.18)'], [128, 198, 58, 'rgba(253, 216, 162, 0.16)'],
+      [226, 56, 36, 'rgba(255, 245, 220, 0.22)'], [274, 182, 48, 'rgba(216, 140, 232, 0.18)'],
+      [464, 54, 42, 'rgba(253, 224, 178, 0.22)'], [478, 196, 52, 'rgba(232, 121, 200, 0.16)']
     ];
-    for (const [bx, by, br, col] of bokeh) {
-      const bG = g.createRadialGradient(bx, by, 4, bx, by, br);
-      bG.addColorStop(0, col);
-      bG.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = bG;
-      g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+    for (const [ox, oy, or, col] of orbs) {
+      const oG = g.createRadialGradient(ox, oy, 2, ox, oy, or);
+      oG.addColorStop(0, col);
+      oG.addColorStop(0.7, col.replace(/0\.\d+\)/, '0.05)'));
+      oG.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = oG;
+      g.beginPath(); g.arc(ox, oy, or, 0, Math.PI * 2); g.fill();
     }
 
-    // Lush layered multi-petal orchid / peony floral clusters across left & center
-    const drawBloom = (cx, cy, r, innerCol, outerCol) => {
-      for (let p = 0; p < 6; p++) {
-        const a = (p / 6) * Math.PI * 2 + 0.25;
-        const px = cx + Math.cos(a) * r * 0.54;
-        const py = cy + Math.sin(a) * r * 0.48;
-        const pG = g.createRadialGradient(px, py, 2, px, py, r * 0.62);
-        pG.addColorStop(0, innerCol);
-        pG.addColorStop(0.65, outerCol);
-        pG.addColorStop(1, 'rgba(192, 132, 252, 0)');
-        g.fillStyle = pG;
-        g.beginPath(); g.ellipse(px, py, r * 0.62, r * 0.44, a, 0, Math.PI * 2); g.fill();
-      }
-      // Golden floral stamen heart
-      const cG = g.createRadialGradient(cx, cy, 1, cx, cy, r * 0.22);
-      cG.addColorStop(0, '#fef08a');
-      cG.addColorStop(0.6, '#f472b6');
-      cG.addColorStop(1, 'rgba(244,114,182,0)');
-      g.fillStyle = cG;
-      g.beginPath(); g.arc(cx, cy, r * 0.22, 0, Math.PI * 2); g.fill();
-    };
-    drawBloom(92, 152, 54, '#ffffff', 'rgba(244, 180, 238, 0.85)');
-    drawBloom(174, 188, 48, '#fff1f2', 'rgba(232, 121, 249, 0.72)');
-    drawBloom(146, 98, 42, '#ffffff', 'rgba(216, 180, 254, 0.78)');
-    drawBloom(258, 136, 52, '#fdf4ff', 'rgba(240, 171, 252, 0.76)');
-    drawBloom(334, 182, 46, '#ffffff', 'rgba(196, 181, 253, 0.78)');
+    // Delicate organic sweeping silk-petal botanical shadow ribbons (painterly luxury, ZERO daisies!)
+    g.save();
+    for (let s = 0; s < 4; s++) {
+      const sx = 36 + s * 56;
+      const sy = 235 - s * 14;
+      const rG = g.createLinearGradient(sx, sy - 95, sx + 90, sy + 20);
+      rG.addColorStop(0, 'rgba(248, 196, 224, 0.28)');
+      rG.addColorStop(0.6, 'rgba(192, 92, 162, 0.16)');
+      rG.addColorStop(1, 'rgba(60, 18, 72, 0)');
+      g.fillStyle = rG;
+      g.beginPath();
+      g.moveTo(sx, sy);
+      g.bezierCurveTo(sx - 18, sy - 76, sx + 54, sy - 108, sx + 88, sy - 42);
+      g.bezierCurveTo(sx + 68, sy - 14, sx + 22, sy + 12, sx, sy);
+      g.fill();
+    }
+    g.restore();
 
-    // Delicate botanical sage stems & leaves
-    g.fillStyle = 'rgba(74, 132, 92, 0.28)';
-    g.beginPath(); g.ellipse(62, 224, 62, 18, -0.32, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(294, 228, 66, 16, 0.24, 0, Math.PI * 2); g.fill();
+    // Glossy dark marble reflection surface at bottom of photo
+    const surf = g.createLinearGradient(0, 194, 0, h);
+    surf.addColorStop(0, 'rgba(18, 10, 24, 0.78)');
+    surf.addColorStop(1, 'rgba(10, 6, 14, 0.96)');
+    g.fillStyle = surf;
+    g.fillRect(0, 194, w, h - 194);
+    g.fillStyle = 'rgba(253, 224, 178, 0.26)';
+    g.fillRect(0, 194, w, 2);
 
-    // Softly shaded luxury faceted glass perfume flacon (right side, photorealistic glass sheen!)
-    const fx = 398, fy0 = 84, fw = 64, fh = 114;
-    // Soft glass reflection underneath
-    const fSh = g.createRadialGradient(fx + fw * 0.5, fy0 + fh + 6, 4, fx + fw * 0.5, fy0 + fh + 6, 48);
-    fSh.addColorStop(0, 'rgba(68, 22, 96, 0.36)');
-    fSh.addColorStop(1, 'rgba(68, 22, 96, 0)');
-    g.fillStyle = fSh;
-    g.fillRect(fx - 20, fy0 + fh - 6, fw + 40, 34);
-    // Faceted crystal body w/ warm amber-rose perfume essence & diagonal highlight
-    const flG = g.createLinearGradient(fx, fy0, fx + fw, fy0 + fh);
-    flG.addColorStop(0.0, 'rgba(255, 255, 255, 0.92)');
-    flG.addColorStop(0.28, 'rgba(245, 208, 254, 0.80)');
-    flG.addColorStop(0.65, 'rgba(217, 158, 220, 0.78)');
-    flG.addColorStop(1.0, 'rgba(147, 86, 172, 0.85)');
-    g.fillStyle = flG;
+    // Photorealistic sculpted faceted crystal luxury perfume flacon (right hero subject)
+    const fx = 342, fy0 = 66, fw = 76, fh = 128;
+    // Mirrored reflection on glossy dark surface below bottle
+    const refG = g.createLinearGradient(fx, 196, fx, 248);
+    refG.addColorStop(0, 'rgba(243, 198, 128, 0.36)');
+    refG.addColorStop(1, 'rgba(243, 198, 128, 0)');
+    g.fillStyle = refG;
+    g.fillRect(fx + 6, 196, fw - 12, 46);
+
+    // Outer bevelled crystal glass walls
+    const glG = g.createLinearGradient(fx, fy0, fx + fw, fy0 + fh);
+    glG.addColorStop(0.0, '#fff7ed');
+    glG.addColorStop(0.18, '#f3d2a2');
+    glG.addColorStop(0.55, '#c98842');
+    glG.addColorStop(0.85, '#7c3c22');
+    glG.addColorStop(1.0, '#3a1a12');
+    g.fillStyle = glG;
     g.fillRect(fx, fy0, fw, fh);
-    // Specular glass edge highlight & cream couture label
-    g.fillStyle = 'rgba(255, 255, 255, 0.62)';
-    g.fillRect(fx + 5, fy0 + 6, 9, fh - 12);
-    g.fillStyle = '#faf7f2';
-    g.fillRect(fx + 10, fy0 + 34, fw - 20, 46);
-    g.strokeStyle = '#c8a456';
-    g.lineWidth = 1.5;
-    g.strokeRect(fx + 13, fy0 + 37, fw - 26, 40);
-    // Gold brushed collar & sculpted obsidian cap
-    const capG = g.createLinearGradient(fx + 16, fy0 - 30, fx + 48, fy0);
-    capG.addColorStop(0, '#f3d98b');
-    capG.addColorStop(0.5, '#c89e3c');
-    capG.addColorStop(1, '#7c5d19');
-    g.fillStyle = capG;
-    g.fillRect(fx + 22, fy0 - 10, 20, 10);
-    g.fillStyle = '#1e1b24';
-    g.fillRect(fx + 16, fy0 - 34, 32, 24);
-    g.fillStyle = 'rgba(255,255,255,0.28)';
-    g.fillRect(fx + 19, fy0 - 32, 5, 20);
 
-    // Subtle soft editorial dark-plum edge vignette
-    const vig = g.createLinearGradient(0, 0, 0, h);
-    vig.addColorStop(0, 'rgba(46, 16, 68, 0.14)');
-    vig.addColorStop(0.5, 'rgba(46, 16, 68, 0)');
-    vig.addColorStop(1, 'rgba(46, 16, 68, 0.24)');
-    g.fillStyle = vig;
-    g.fillRect(0, 0, w, h);
-  });
+    // Inner glowing golden-amber Eau de Parfum liquid core w/ sharp crystal facet highlights
+    const liqG = g.createLinearGradient(fx + 8, fy0 + 18, fx + fw - 8, fy0 + fh - 10);
+    liqG.addColorStop(0.0, '#fde68a');
+    liqG.addColorStop(0.45, '#d97706');
+    liqG.addColorStop(1.0, '#78350f');
+    g.fillStyle = liqG;
+    g.fillRect(fx + 9, fy0 + 18, fw - 18, fh - 28);
+    // Razor-sharp glass specular vertical facet catches
+    g.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    g.fillRect(fx + 5, fy0 + 6, 6, fh - 12);
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    g.fillRect(fx + fw - 12, fy0 + 8, 4, fh - 16);
 
-  // 1K. Atmospheric Sunlit Ivory VINCCI Corridor Terminus Boutique Texture (1024x512 — ZERO flat grid!)
-  const vincciPortalTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
-    // Warm sunlit champagne-ivory architectural stone surround
-    g.fillStyle = '#f2ece1';
-    g.fillRect(0, 0, w, h);
-
-    // Upper luxury fascia bar w/ crisp refined VINCCI logotype centered cleanly (ZERO obstruction!)
-    const fGrad = g.createLinearGradient(0, 0, 0, 120);
-    fGrad.addColorStop(0, '#faf6ee');
-    fGrad.addColorStop(1, '#ede5d7');
-    g.fillStyle = fGrad;
-    g.fillRect(0, 0, w, 118);
-    g.fillStyle = '#c8b89e';
-    g.fillRect(0, 116, w, 4);
-    g.fillStyle = '#241e1a';
+    // Couture matte-ivory & gold embossed perfume label
+    g.fillStyle = '#faf6ee';
+    g.fillRect(fx + 14, fy0 + 42, fw - 28, 52);
+    g.strokeStyle = '#c89e3c';
+    g.lineWidth = 2;
+    g.strokeRect(fx + 17, fy0 + 45, fw - 34, 46);
+    g.fillStyle = '#1c1917';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '600 66px Georgia, serif';
+    g.font = '700 10px Georgia, serif';
+    g.fillText('VELOURS', fx + fw * 0.5, fy0 + 62);
+    g.font = '600 7px "Inter", Arial, sans-serif';
+    g.fillStyle = '#78716c';
+    g.fillText('PARFUM', fx + fw * 0.5, fy0 + 76);
+
+    // Brushed gold collar + sculpted black obsidian faceted cap
+    const colG = g.createLinearGradient(fx + 24, fy0 - 12, fx + 52, fy0);
+    colG.addColorStop(0, '#fef08a');
+    colG.addColorStop(0.5, '#d4af37');
+    colG.addColorStop(1, '#854d0e');
+    g.fillStyle = colG;
+    g.fillRect(fx + 26, fy0 - 11, 24, 11);
+    g.fillStyle = '#141218';
+    g.fillRect(fx + 18, fy0 - 38, 40, 27);
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.fillRect(fx + 22, fy0 - 36, 6, 23);
+
+    // Refined editorial gold & ivory campaign typography on left
+    g.textAlign = 'left';
+    g.fillStyle = '#f3d98b';
+    g.font = '600 13px "Inter", Arial, sans-serif';
+    g.fillText('HAUTE PARFUMERIE', 34, 72);
+    g.fillStyle = '#ffffff';
+    g.font = 'italic 700 34px Georgia, serif';
+    g.fillText('L’Atelier', 34, 112);
+    g.fillStyle = '#f5d0fe';
+    g.font = '400 22px Georgia, serif';
+    g.fillText('Velours de Rose', 34, 146);
+    g.fillStyle = '#d4af37';
+    g.fillRect(34, 166, 84, 2);
+
+    // Sleek fine gold editorial inner border frame
+    g.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+    g.lineWidth = 2;
+    g.strokeRect(10, 10, w - 20, h - 20);
+  });
+
+  // 1K. Atmospheric Sunlit Ivory VINCCI Corridor Terminus Boutique Texture (1024x512 — crisp high-contrast!)
+  const vincciPortalTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    // Rich warm champagne-travertine facade surround (staves off bloom washout!)
+    g.fillStyle = '#e5dccb';
+    g.fillRect(0, 0, w, h);
+
+    // Upper luxury fascia bar w/ bold crisp VINCCI logotype centered cleanly (ZERO obstruction!)
+    const fGrad = g.createLinearGradient(0, 0, 0, 120);
+    fGrad.addColorStop(0, '#f0e8da');
+    fGrad.addColorStop(1, '#dfd4c1');
+    g.fillStyle = fGrad;
+    g.fillRect(0, 0, w, 118);
+    g.fillStyle = '#9c8668';
+    g.fillRect(0, 116, w, 5);
+    g.fillStyle = '#181310';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '700 72px Georgia, serif';
     g.fillText('V I N C C I', w * 0.5, 62);
 
-    // Deep atmospheric recessed boutique interior (warm perspective vignette, NOT flat grid!)
-    const intBg = g.createRadialGradient(w * 0.5, 260, 40, w * 0.5, 280, 440);
-    intBg.addColorStop(0.0, '#fffaf0');
-    intBg.addColorStop(0.55, '#e8dcc8');
-    intBg.addColorStop(1.0, '#c6b49c');
+    // Deep atmospheric warm recessed boutique interior (rich tonal contrast, zero washout!)
+    const intBg = g.createRadialGradient(w * 0.5, 255, 40, w * 0.5, 280, 440);
+    intBg.addColorStop(0.0, '#efe5d4');
+    intBg.addColorStop(0.55, '#d4c3aa');
+    intBg.addColorStop(1.0, '#a69176');
     g.fillStyle = intBg;
     g.fillRect(82, 122, w - 164, h - 122);
 
-    // Overhead warm recessed spotlight beams spilling down the boutique back wall
+    // Soft warm recessed spotlight beams
     for (const sx of [250, 420, 595, 765]) {
-      const cone = g.createRadialGradient(sx, 140, 8, sx, 230, 140);
-      cone.addColorStop(0, 'rgba(255, 248, 224, 0.85)');
+      const cone = g.createRadialGradient(sx, 140, 8, sx, 230, 130);
+      cone.addColorStop(0, 'rgba(255, 245, 214, 0.72)');
       cone.addColorStop(1, 'rgba(255, 244, 210, 0)');
       g.fillStyle = cone;
-      g.fillRect(sx - 130, 122, 260, 260);
+      g.fillRect(sx - 120, 122, 240, 240);
     }
 
     // Perspective side boutique walls receding inward toward rear feature wall
-    g.fillStyle = '#ddd0bc';
+    g.fillStyle = '#c4b299';
     g.beginPath(); g.moveTo(82, 122); g.lineTo(188, 165); g.lineTo(188, 418); g.lineTo(82, h); g.closePath(); g.fill();
     g.beginPath(); g.moveTo(w - 82, 122); g.lineTo(w - 188, 165); g.lineTo(w - 188, 418); g.lineTo(w - 82, h); g.closePath(); g.fill();
 
@@ -809,46 +902,43 @@ export function build(ctx) {
       const ax = 246 + a * 188;
       const aw = 148;
       const aG = g.createLinearGradient(ax, 174, ax, 402);
-      aG.addColorStop(0, '#fffdf7');
-      aG.addColorStop(1, '#e7dac6');
+      aG.addColorStop(0, '#f5ecdc');
+      aG.addColorStop(1, '#d3c1a6');
       g.fillStyle = aG;
       g.fillRect(ax, 186, aw, 212);
       g.beginPath(); g.arc(ax + aw * 0.5, 186, aw * 0.5, Math.PI, 0); g.fill();
-      g.strokeStyle = '#c4a878';
+      g.strokeStyle = '#9c7c52';
       g.lineWidth = 3;
       g.strokeRect(ax + 2, 186, aw - 4, 212);
-      // Warm shelves w/ refined handbag & heel silhouettes
       for (let sh = 0; sh < 3; sh++) {
         const sy = 236 + sh * 52;
-        g.fillStyle = '#b99c72';
-        g.fillRect(ax + 14, sy, aw - 28, 4);
-        g.fillStyle = sh === 1 ? '#7c3f24' : '#2c2521';
+        g.fillStyle = '#8b6e48';
+        g.fillRect(ax + 14, sy, aw - 28, 5);
+        g.fillStyle = sh === 1 ? '#6e321a' : '#241d19';
         g.fillRect(ax + 26, sy - 22, 28, 21);
-        g.fillStyle = '#d4b27c';
+        g.fillStyle = '#a67f48';
         g.fillRect(ax + 86, sy - 18, 30, 17);
       }
     }
 
-    // Foreground polished warm limestone boutique floor w/ perspective reflection sheen
+    // Warm limestone boutique floor & sculpted dark-walnut/ivory display tables
     const flG = g.createLinearGradient(0, 406, 0, h);
-    flG.addColorStop(0, '#d8c9b2');
-    flG.addColorStop(0.45, '#e8dcc9');
-    flG.addColorStop(1, '#cfc0a9');
+    flG.addColorStop(0, '#baa78d');
+    flG.addColorStop(0.5, '#cdbc9f');
+    flG.addColorStop(1, '#b39f84');
     g.fillStyle = flG;
     g.fillRect(82, 406, w - 164, h - 406);
 
-    // Two sculpted ivory central display tables inside entrance
     for (const tx of [330, 620]) {
-      g.fillStyle = 'rgba(40,30,20,0.22)';
+      g.fillStyle = 'rgba(30,22,14,0.32)';
       g.fillRect(tx - 6, 446, 98, 12);
-      g.fillStyle = '#f5efe4';
+      g.fillStyle = '#e8dcc8';
       g.fillRect(tx, 392, 86, 56);
-      g.fillStyle = '#c4a878';
-      g.fillRect(tx - 2, 390, 90, 5);
+      g.fillStyle = '#8c6d46';
+      g.fillRect(tx - 2, 390, 90, 6);
     }
 
-    // Flanking stone archway pilasters
-    g.fillStyle = '#e6ddd0';
+    g.fillStyle = '#d8cdba';
     g.fillRect(0, 120, 82, h - 120);
     g.fillRect(w - 82, 120, 82, h - 120);
   });
@@ -1127,10 +1217,10 @@ export function build(ctx) {
     }),
     floralLightbox: new THREE.MeshStandardMaterial({
       map: floralLightboxTex,
-      emissive: '#f5d0fe',
+      emissive: '#e9c8f5',
       emissiveMap: floralLightboxTex,
-      emissiveIntensity: 0.54,
-      roughness: 0.24
+      emissiveIntensity: 0.30,
+      roughness: 0.22
     }),
     boostLime: new THREE.MeshStandardMaterial({
       color: '#6eb400',
@@ -1144,32 +1234,32 @@ export function build(ctx) {
       map: boostFasciaTex,
       emissive: '#ffffff',
       emissiveMap: boostFasciaTex,
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.22,
       roughness: 0.26
     }),
     boostCounter: new THREE.MeshStandardMaterial({
       map: boostCounterTex,
       emissive: '#ffffff',
       emissiveMap: boostCounterTex,
-      emissiveIntensity: 0.20,
+      emissiveIntensity: 0.18,
       roughness: 0.28
     }),
     boostPillar: new THREE.MeshStandardMaterial({
       map: boostPillarTex,
       emissive: '#ffffff',
       emissiveMap: boostPillarTex,
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.16,
       roughness: 0.32
     }),
-    // Calibrated emissiveIntensity=0.40 -> crisp colorful menu columns, ZERO whiteout clipping!
+    // Calibrated emissiveIntensity=0.30 -> vivid colorful smoothie boards, ZERO whiteout clipping!
     boostMenuA: (() => {
       const t = makeBoostMenuTex(0);
       return new THREE.MeshStandardMaterial({
         map: t,
         emissive: '#ffffff',
         emissiveMap: t,
-        emissiveIntensity: 0.40,
-        roughness: 0.18
+        emissiveIntensity: 0.30,
+        roughness: 0.22
       });
     })(),
     boostMenuB: (() => {
@@ -1178,37 +1268,37 @@ export function build(ctx) {
         map: t,
         emissive: '#ffffff',
         emissiveMap: t,
-        emissiveIntensity: 0.40,
-        roughness: 0.18
+        emissiveIntensity: 0.30,
+        roughness: 0.22
       });
     })(),
     vincciPortal: new THREE.MeshStandardMaterial({
       map: vincciPortalTex,
-      emissive: '#fff6e6',
+      emissive: '#fff4e0',
       emissiveMap: vincciPortalTex,
-      emissiveIntensity: 0.36,
-      roughness: 0.38
+      emissiveIntensity: 0.18,
+      roughness: 0.42
     }),
     maroonSign: new THREE.MeshStandardMaterial({
       map: maroonSignTex,
       emissive: '#ff9696',
       emissiveMap: maroonSignTex,
-      emissiveIntensity: 0.56,
+      emissiveIntensity: 0.48,
       roughness: 0.26
     }),
     compactBlade: new THREE.MeshStandardMaterial({
       map: compactBladeTex,
       emissive: '#cbd5e1',
       emissiveMap: compactBladeTex,
-      emissiveIntensity: 0.58,
+      emissiveIntensity: 0.48,
       roughness: 0.24
     }),
     brandsOutlet: new THREE.MeshStandardMaterial({
       map: brandsOutletTex,
-      emissive: '#fff0dd',
+      emissive: '#ffe8d0',
       emissiveMap: brandsOutletTex,
-      emissiveIntensity: 0.34,
-      roughness: 0.32
+      emissiveIntensity: 0.20,
+      roughness: 0.36
     }),
     escDarkGlass: new THREE.MeshStandardMaterial({
       color: '#171c24',
@@ -1223,10 +1313,18 @@ export function build(ctx) {
       roughness: 0.34,
       metalness: 0.68
     }),
-    goldAccent: new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.22, metalness: 0.86 }),
-    flaconAmber: new THREE.MeshStandardMaterial({ color: '#d99b52', roughness: 0.14, metalness: 0.24 }),
-    flaconRose: new THREE.MeshStandardMaterial({ color: '#e5a3b8', roughness: 0.14, metalness: 0.22 }),
-    flaconCrystal: new THREE.MeshStandardMaterial({ color: '#dcecf6', roughness: 0.10, metalness: 0.28 }),
+    goldAccent: new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.20, metalness: 0.90 }),
+    flaconAmber: new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.08, metalness: 0.42 }),
+    flaconRose: new THREE.MeshStandardMaterial({ color: '#9d174d', roughness: 0.08, metalness: 0.38 }),
+    flaconCrystal: new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.08, metalness: 0.62 }),
+    flaconGlassShell: new THREE.MeshStandardMaterial({
+      color: '#f8fafc',
+      roughness: 0.06,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false
+    }),
     smoothieOrange: new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.32 }),
     smoothiePink: new THREE.MeshStandardMaterial({ color: '#ec4899', roughness: 0.32 }),
     smoothieGreen: new THREE.MeshStandardMaterial({ color: '#84cc16', roughness: 0.32 }),
@@ -1490,40 +1588,60 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(0.05, 0.022, kd - 0.14), M.ledWhiteBar, kx + kw * 0.5 - 0.12, fy + 1.38, kz);
     addMesh(new THREE.BoxGeometry(kw - 0.04, 0.42, kd - 0.04), M.easClearAcrylic, kx, fy + 1.19, kz);
 
-    // Sculpted Faceted Crystal Fragrance Flacons (crystal body + gold collar + black/gold cap + gift boxes!)
-    const flaconBodyGeo = new THREE.BoxGeometry(0.068, 0.115, 0.042);
-    const flaconOctGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.12, 6);
-    const collarGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.022, 6);
+    // Sculpted Faceted Crystal & Jewel-Core Luxury Fragrance Flacons (ZERO plain matte pastel cylinders!)
+    // Inner jewel perfume essence + outer clear reflective beveled glass shell + brushed gold neck + obsidian/gold cap
+    const coreBoxGeo = new THREE.BoxGeometry(0.052, 0.088, 0.032);
+    const shellBoxGeo = new THREE.BoxGeometry(0.070, 0.114, 0.046);
+    const coreHexGeo = new THREE.CylinderGeometry(0.025, 0.028, 0.090, 6);
+    const shellHexGeo = new THREE.CylinderGeometry(0.036, 0.039, 0.116, 6);
+    const collarGeo = new THREE.CylinderGeometry(0.014, 0.015, 0.024, 6);
     const capGeo = new THREE.BoxGeometry(0.036, 0.036, 0.036);
-    const giftBoxGeo = new THREE.BoxGeometry(0.072, 0.135, 0.048);
-    const flaconMats = [M.flaconAmber, M.flaconCrystal, M.flaconRose, M.flaconCrystal];
+    const tagGeo = new THREE.BoxGeometry(0.056, 0.018, 0.016);
+    const plinthMiniGeo = new THREE.BoxGeometry(0.11, 0.024, 0.08);
+    const flaconMats = [M.flaconAmber, M.flaconCrystal, M.flaconRose, M.flaconAmber];
+
+    // Sleek champagne-gold accent trim along stepped glossy black display riser
+    addMesh(new THREE.BoxGeometry(kw - 0.24, 0.012, 0.018), M.goldAccent, kx, fy + 1.056, kz - 0.72);
+    addMesh(new THREE.BoxGeometry(kw - 0.24, 0.012, 0.018), M.goldAccent, kx, fy + 1.056, kz - 0.18);
 
     for (let bi = 0; bi < 7; bi++) {
       const bx = kx - 0.68 + bi * 0.225;
       const fm = flaconMats[bi % flaconMats.length];
-      // Front tier flacon
-      addMesh(bi % 2 === 0 ? flaconBodyGeo : flaconOctGeo, fm, bx, fy + 1.05, kz - 0.78);
-      addMesh(collarGeo, M.goldAccent, bx, fy + 1.12, kz - 0.78);
-      addMesh(capGeo, bi % 2 === 0 ? M.matteBlack : M.goldAccent, bx, fy + 1.148, kz - 0.78);
-      // Raised back tier flacon & luxury gift box
-      addMesh(bi % 3 === 0 ? giftBoxGeo : flaconBodyGeo, bi % 3 === 0 ? M.satinWhite : flaconMats[(bi + 1) % 4], bx, fy + 1.125, kz - 0.44);
-      if (bi % 3 !== 0) {
-        addMesh(collarGeo, M.goldAccent, bx, fy + 1.195, kz - 0.44);
-        addMesh(capGeo, M.matteBlack, bx, fy + 1.222, kz - 0.44);
+      const isHex = bi % 2 === 1;
+      // Front tier faceted glass perfume flacon on obsidian mini plinth + gold price tag
+      addMesh(plinthMiniGeo, M.matteBlack, bx, fy + 0.992, kz - 0.78);
+      addMesh(isHex ? coreHexGeo : coreBoxGeo, fm, bx, fy + 1.052, kz - 0.78);
+      addMesh(isHex ? shellHexGeo : shellBoxGeo, M.flaconGlassShell, bx, fy + 1.062, kz - 0.78);
+      addMesh(collarGeo, M.goldAccent, bx, fy + 1.132, kz - 0.78);
+      addMesh(capGeo, bi % 2 === 0 ? M.matteBlack : M.goldAccent, bx, fy + 1.160, kz - 0.78);
+      addMesh(tagGeo, M.goldAccent, bx + 0.05, fy + 1.002, kz - 0.85, -0.45, 0, 0);
+
+      // Raised back tier flacon & obsidian luxury couture gift box
+      const fm2 = flaconMats[(bi + 2) % 4];
+      if (bi % 3 === 0) {
+        addMesh(new THREE.BoxGeometry(0.076, 0.140, 0.048), M.matteBlack, bx, fy + 1.130, kz - 0.44);
+        addMesh(new THREE.BoxGeometry(0.078, 0.022, 0.050), M.goldAccent, bx, fy + 1.145, kz - 0.44);
+      } else {
+        addMesh(coreBoxGeo, fm2, bx, fy + 1.106, kz - 0.44);
+        addMesh(shellBoxGeo, M.flaconGlassShell, bx, fy + 1.116, kz - 0.44);
+        addMesh(collarGeo, M.goldAccent, bx, fy + 1.186, kz - 0.44);
+        addMesh(capGeo, M.goldAccent, bx, fy + 1.214, kz - 0.44);
       }
     }
 
     // Overhead Matte-Black Architectural Cantilevered Track-Light Gantry Frame
-    // (Removed dangling front vertical pole! Cleanly anchored w/ capped ceiling flanges toward back-left!)
+    // Cleanly mounted flush into ceilY w/ recessed ceiling box & capped rosettes (ZERO dangling rod at screen edge!)
     const gy = fy + 2.86;
     addMesh(new THREE.BoxGeometry(kw + 0.12, 0.16, 0.12), M.matteBlack, kx, gy, kz - kd * 0.5);
     addMesh(new THREE.BoxGeometry(0.12, 0.16, kd + 0.12), M.matteBlack, kx + kw * 0.5, gy, kz);
     addMesh(new THREE.BoxGeometry(0.12, 0.16, kd + 0.12), M.matteBlack, kx - kw * 0.5, gy, kz);
-    // Clean rear-left suspension struts capped flush into ceilY with circular mounting rosettes
-    const capFlangeGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.024, 10);
-    for (const sx of [-kw * 0.46, kw * 0.46]) {
-      addMesh(new THREE.CylinderGeometry(0.022, 0.022, ceilY - gy, 8), M.matteBlack, kx + sx, (gy + ceilY) * 0.5, kz + 0.35);
-      addMesh(capFlangeGeo, M.matteBlack, kx + sx, ceilY - 0.012, kz + 0.35);
+    // Cleanly recessed & capped matte-black ceiling mounting box + twin rear rods flush into ceilY (tucked at z=-11.45)
+    addMesh(new THREE.BoxGeometry(kw + 0.08, 0.045, 0.22), M.matteBlack, kx, ceilY - 0.015, kz + kd * 0.5 - 0.08);
+    const capFlangeGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.028, 10);
+    for (const sx of [-kw * 0.44, kw * 0.44]) {
+      addMesh(new THREE.CylinderGeometry(0.022, 0.022, ceilY - gy, 8), M.matteBlack, kx + sx, (gy + ceilY) * 0.5, kz + kd * 0.5 - 0.08);
+      addMesh(capFlangeGeo, M.matteBlack, kx + sx, ceilY - 0.014, kz + kd * 0.5 - 0.08);
+      addMesh(capFlangeGeo, M.matteBlack, kx + sx, gy + 0.085, kz + kd * 0.5 - 0.08);
     }
     // 5 Angled Matte-Black Cylindrical Track Spotlights aiming cleanly down onto fragrance case
     const spotGeo = new THREE.CylinderGeometry(0.044, 0.050, 0.15, 8);
@@ -1538,7 +1656,9 @@ export function build(ctx) {
   // ==========================================================================
   // 5. ZONE 3: LEFT-OF-CENTER HERO VIBRANT LIME-GREEN "BOOST JUICE BARS" KIOSK
   //    x = -50.65..-46.15, z = -13.42..-8.60 (wraps col -49,-11.3 cleanly!)
+  //    Parented to floor2RimGroup so gated cleanly to 1F (floor === 2) -> ZERO bleed into POV-17!
   // ==========================================================================
+  defaultParent = floor2RimGroup;
   {
     // 5A. Rounded Cantilevered Vibrant Lime-Green Canopy Roof (y = fy+2.94..3.38)
     const canY = fy + 3.16;
@@ -1603,7 +1723,7 @@ export function build(ctx) {
         addMesh(tvScrGeo, tv.mat, 0, 0, 0.025, 0, 0, 0, tiltG);
         tvG.add(tiltG);
         addMesh(tvPoleGeo, M.matteBlack, 0, 0.26, -0.06, 0, 0, 0, tvG);
-        heroGroup.add(tvG);
+        floor2RimGroup.add(tvG);
       }
     }
 
@@ -1670,18 +1790,17 @@ export function build(ctx) {
     addMesh(cupStackGeo, M.satinWhite, -47.82, fy + 1.25, -13.12);
 
     // 5E. Warm Illuminated BRANDS OUTLET Left-Background Storefront + Clean White Ceiling Bulkhead
-    // Completely seals off stray "G185, GF" sign & distant misaligned railing behind Boost's left wing!
-    addMesh(new THREE.BoxGeometry(9.6, 3.25, 0.22), M.brandsOutlet, -49.5, fy + 1.625, -8.35);
-    // Clean warm-white plaster upper soffit fascia connecting flush from BRANDS OUTLET to ceilY
-    addMesh(new THREE.BoxGeometry(10.6, ceilY - (fy + 3.22) + 0.08, 0.28), M.plasterCeil, -49.5, (fy + 3.22 + ceilY) * 0.5, -8.32);
-    // Side return wing sealing left edge smoothly back toward escalator bay
-    addMesh(new THREE.BoxGeometry(0.24, ceilY - fy + 0.06, 2.8), M.plasterCeil, -54.5, (fy + ceilY) * 0.5, -9.6);
+    // Single-sided FrontSide facing -Z (toward POV-16 ONLY -> 100% invisible from POV-17 looking +X/-Z!)
+    addMesh(new THREE.PlaneGeometry(9.6, 3.25), M.brandsOutlet, -49.5, fy + 1.625, -8.35, 0, Math.PI, 0);
+    addMesh(new THREE.PlaneGeometry(10.6, ceilY - (fy + 3.22) + 0.08), M.plasterCeil, -49.5, (fy + 3.22 + ceilY) * 0.5, -8.32, 0, Math.PI, 0);
   }
 
   // ==========================================================================
   // 6. ZONE 4: CORRIDOR TERMINUS — UNOBSTRUCTED IVORY VINCCI BOUTIQUE ARCHWAY
-  //    + DEEP 3.4m 3D PERSPECTIVE-RECEDING DIAGONAL OLD WING ESCALATOR BANK
+  //    + DEEP 2.9m 3D PERSPECTIVE-RECEDING DIAGONAL OLD WING ESCALATOR BANK
   //    + MAROON LEVEL 1 HANGING SIGN + RELOCATED RIGHT-EDGE BLADE SIGN!
+  //    Outer back/south enclosure planes use single-sided FrontSide facing +X/-Z
+  //    so POV-16 sees a deep solid dark stairwell while POV-17 sees ZERO cube!
   // ==========================================================================
   {
     const tx = -55.70;
@@ -1689,83 +1808,73 @@ export function build(ctx) {
     // 6A. Dead-Center Unobstructed Sunlit Ivory VINCCI Boutique Portal (z = -20.55..-15.25, sx = 45..55%)
     const vinW = 5.30;
     const vinCz = -17.90;
-    addMesh(new THREE.BoxGeometry(0.32, ceilY - fy, vinW), M.satinWhite, tx - 0.16, (fy + ceilY) * 0.5, vinCz);
-    addMesh(new THREE.PlaneGeometry(vinW - 0.08, ceilY - fy - 0.06), M.vincciPortal, tx + 0.012, (fy + ceilY) * 0.5, vinCz, 0, Math.PI / 2, 0);
+    addMesh(new THREE.PlaneGeometry(vinW, ceilY - fy), M.vincciPortal, tx + 0.012, (fy + ceilY) * 0.5, vinCz, 0, Math.PI / 2, 0);
     // Sculpted 3D champagne-ivory archway surround framing VINCCI entrance
     addMesh(new THREE.BoxGeometry(0.24, 0.12, vinW), M.honeyOak, tx + 0.08, fy + 3.20, vinCz);
     addMesh(new THREE.BoxGeometry(0.24, 3.20, 0.28), M.satinWhite, tx + 0.08, fy + 1.60, -20.42);
     addMesh(new THREE.BoxGeometry(0.24, 3.20, 0.28), M.satinWhite, tx + 0.08, fy + 1.60, -15.38);
     addMesh(new THREE.BoxGeometry(0.05, 0.025, vinW - 0.56), M.troughLedGlow, tx + 0.12, fy + 3.12, vinCz);
 
-    // 6B. Architectural Divider Pier between VINCCI & Deep Escalator Bay (z = -15.28..-14.15)
-    // Cleanly seals off legacy k-boost (-56.22, z=-16.73..-14.27) behind VINCCI!
-    addMesh(new THREE.BoxGeometry(0.62, ceilY - fy, 1.15), M.charcoalSteel, tx + 0.12, (fy + ceilY) * 0.5, -14.72);
-    addMesh(new THREE.BoxGeometry(0.64, 0.16, 1.18), M.darkPlinth, tx + 0.12, fy + 0.08, -14.72);
+    // 6B. Clean Dark Escalator Left Framing Surround Wall at x = -51.95 (z = -13.64..-10.50)
+    // Single-sided FrontSide facing +X (toward POV-16 ONLY): mathematically occludes 100% of
+    // POV-17's hollow black frame (ray to -54.75,-12.95 hits x=-51.95 at z=-13.51) while
+    // remaining 100% invisible (back-face culled) from POV-17!
+    addMesh(new THREE.PlaneGeometry(3.16, ceilY - fy), M.matteBlack, -51.95, (fy + ceilY) * 0.5, -12.06, 0, Math.PI / 2, 0);
+    // Slim vertical architectural corner bead edging the dark escalator surround
+    addMesh(new THREE.BoxGeometry(0.04, ceilY - fy, 0.04), M.charcoalSteel, -51.95, (fy + ceilY) * 0.5, -13.64);
 
-    // 6C. TRUE DEEP 3.4m 3D PERSPECTIVE-RECEDING DIAGONAL OLD WING ESCALATOR BANK
-    // Strictly z = -14.15..-10.60 (100% clear of legacy k-boost!) receding deep from x=-55.1 to x=-58.6!
+    // 6C. TRUE DEEP 2.9m 3D PERSPECTIVE-RECEDING DIAGONAL OLD WING ESCALATOR BANK
+    // Positioned cleanly in z = -15.32..-13.62 (sx = 38.2..44.5%), receding x = -53.20 -> -56.10
+    // (100% clear of legacy k-boost at x=-56.22 AND 100% clear of POV-17's z=-12.95 frame!)
     {
-      const escZMin = -14.15;
-      const escZMax = -10.60;
+      const escZMin = -15.34;
+      const escZMax = -13.60;
       const escCz = (escZMin + escZMax) * 0.5;
       const escW = escZMax - escZMin;
 
-      // Deep dark stairwell alcove enclosing ceiling, side walls & sunlit warm upper 2F landing back!
-      // Left & right inner dark stairwell walls (x = -58.6..-55.2)
-      addMesh(new THREE.BoxGeometry(3.5, ceilY - fy, 0.14), M.matteBlack, -56.9, (fy + ceilY) * 0.5, escZMin + 0.05);
-      addMesh(new THREE.BoxGeometry(3.5, ceilY - fy, 0.14), M.matteBlack, -56.9, (fy + ceilY) * 0.5, escZMax - 0.05);
-      // Warm-lit upper 2F landing back wall at x = -58.6 (creates true receding illuminated perspective depth!)
-      addMesh(new THREE.BoxGeometry(0.16, ceilY - fy, escW), M.matteBlack, -58.6, (fy + ceilY) * 0.5, escCz);
-      addMesh(new THREE.PlaneGeometry(escW - 0.4, 1.55), M.satinWhite, -58.48, fy + 3.40, escCz, 0, Math.PI / 2, 0);
-      addMesh(new THREE.BoxGeometry(0.08, 0.06, escW - 0.6), M.troughLedGlow, -58.35, ceilY - 0.18, escCz);
-      // Dark upper ceiling hood over escalator entrance
-      addMesh(new THREE.BoxGeometry(3.6, 0.36, escW + 0.2), M.matteBlack, -56.9, ceilY - 0.18, escCz);
+      // Single-sided inward-facing stairwell alcove (invisible from POV-17, deep & solid from POV-16!)
+      addMesh(new THREE.PlaneGeometry(3.15, ceilY - fy), M.matteBlack, -54.65, (fy + ceilY) * 0.5, escZMin + 0.02);
+      addMesh(new THREE.PlaneGeometry(3.15, ceilY - fy), M.matteBlack, -54.65, (fy + ceilY) * 0.5, escZMax - 0.02, 0, Math.PI, 0);
+      addMesh(new THREE.PlaneGeometry(escW + 0.08, ceilY - fy), M.matteBlack, -56.12, (fy + ceilY) * 0.5, escCz, 0, Math.PI / 2, 0);
+      addMesh(new THREE.PlaneGeometry(escW - 0.22, 1.45), M.satinWhite, -56.06, fy + 3.45, escCz, 0, Math.PI / 2, 0);
+      addMesh(new THREE.BoxGeometry(0.06, 0.05, escW - 0.30), M.troughLedGlow, -55.98, ceilY - 0.16, escCz);
+      addMesh(new THREE.PlaneGeometry(escW + 0.12, 0.52), M.matteBlack, -53.15, ceilY - 0.26, escCz, 0, Math.PI / 2, 0);
 
-      // Twin side-by-side diagonal ascending 3D escalators (incline 31 deg receding along -X into +Y!)
-      // Left lane z = -12.35..-10.85, Right lane z = -13.95..-12.45
-      const incAng = -0.54; // Tilts -X end UP (+Y) cleanly in Z-rotation, matching step slope!
-      const railLen = 4.20;
-      const newelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.14, 10);
+      // Sloped 3D Old Wing Escalator Trusses, Smoked Glass Balustrades, Continuous Diagonal LED Skirt & Curved Newels
+      const incAng = -0.60;
+      const railLen = 3.55;
+      const newelGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.14, 10);
 
-      for (const bz of [-13.98, -12.38, -10.78]) {
-        // Sloped matte-charcoal structural side truss cheek receding upward
-        addMesh(new THREE.BoxGeometry(railLen, 0.68, 0.16), M.charcoalSteel, -56.75, fy + 1.00, bz, 0, 0, incAng);
-        // Brushed-aluminum diagonal skirt guard along step edges
-        addMesh(new THREE.BoxGeometry(railLen, 0.18, 0.18), M.brushedSilver, -56.75, fy + 1.32, bz, 0, 0, incAng);
-        // Continuous warm-white diagonal under-handrail LED light strip (unmistakable 3D perspective cue!)
-        addMesh(new THREE.BoxGeometry(railLen - 0.2, 0.032, 0.19), M.warmEscLed, -56.75, fy + 1.44, bz, 0, 0, incAng);
-        // Smoked-glass diagonal balustrade panel
-        addMesh(new THREE.BoxGeometry(railLen - 0.1, 0.72, 0.04), M.escDarkGlass, -56.75, fy + 1.78, bz, 0, 0, incAng);
-        // Matte-black moving rubber handrail flowing seamlessly from front newel nose!
-        addMesh(new THREE.BoxGeometry(railLen + 0.15, 0.075, 0.095), M.matteBlack, -56.75, fy + 2.16, bz, 0, 0, incAng);
-        // Rounded front entry newel nose protruding cleanly at landing (x = -54.92)
-        addMesh(newelGeo, M.matteBlack, -54.92, fy + 0.88, bz, Math.PI / 2, 0, 0);
-        addMesh(new THREE.BoxGeometry(0.45, 0.88, 0.16), M.charcoalSteel, -55.02, fy + 0.44, bz);
+      for (const bz of [-15.20, -13.74]) {
+        addMesh(new THREE.BoxGeometry(railLen, 0.62, 0.13), M.charcoalSteel, -54.62, fy + 1.05, bz, 0, 0, incAng);
+        addMesh(new THREE.BoxGeometry(railLen, 0.16, 0.15), M.brushedSilver, -54.62, fy + 1.36, bz, 0, 0, incAng);
+        addMesh(new THREE.BoxGeometry(railLen - 0.16, 0.032, 0.16), M.warmEscLed, -54.62, fy + 1.48, bz, 0, 0, incAng);
+        addMesh(new THREE.BoxGeometry(railLen - 0.08, 0.68, 0.036), M.escDarkGlass, -54.62, fy + 1.80, bz, 0, 0, incAng);
+        addMesh(new THREE.BoxGeometry(railLen + 0.12, 0.070, 0.088), M.matteBlack, -54.62, fy + 2.16, bz, 0, 0, incAng);
+        addMesh(newelGeo, M.matteBlack, -53.05, fy + 0.86, bz, Math.PI / 2, 0, 0);
+        addMesh(new THREE.BoxGeometry(0.42, 0.86, 0.13), M.charcoalSteel, -53.15, fy + 0.43, bz);
       }
 
-      // True stepped perspective-receding metallic escalator steps w/ bright yellow side safety borders!
-      const stepTreadGeo = new THREE.BoxGeometry(0.32, 0.06, 1.38);
-      const stepRiserGeo = new THREE.BoxGeometry(0.05, 0.22, 1.38);
-      for (let st = 0; st < 12; st++) {
-        const sx = -55.12 - st * 0.28;
-        const sy = fy + 0.14 + st * 0.175;
-        for (const laneZ of [-13.18, -11.58]) {
-          addMesh(stepTreadGeo, M.escTreadMat, sx, sy, laneZ);
-          addMesh(stepRiserGeo, M.matteBlack, sx + 0.16, sy - 0.10, laneZ);
-        }
+      // 11 True perspective-receding metallic escalator steps w/ bright yellow side & nose safety trims!
+      const stepTreadGeo = new THREE.BoxGeometry(0.28, 0.055, 1.32);
+      const stepRiserGeo = new THREE.BoxGeometry(0.045, 0.21, 1.32);
+      for (let st = 0; st < 11; st++) {
+        const sx = -53.26 - st * 0.255;
+        const sy = fy + 0.14 + st * 0.182;
+        addMesh(stepTreadGeo, M.escTreadMat, sx, sy, escCz);
+        addMesh(stepRiserGeo, M.matteBlack, sx + 0.14, sy - 0.095, escCz);
       }
-      // Illuminated silver comb-plate landing deck at entry
-      addMesh(new THREE.BoxGeometry(0.55, 0.012, escW - 0.2), M.brushedSilver, -54.85, fy + 0.032, escCz);
-      addMesh(new THREE.BoxGeometry(0.07, 0.016, escW - 0.4), M.warmEscLed, -55.08, fy + 0.034, escCz);
+      addMesh(new THREE.BoxGeometry(0.52, 0.012, escW - 0.16), M.brushedSilver, -52.95, fy + 0.032, escCz);
+      addMesh(new THREE.BoxGeometry(0.06, 0.016, escW - 0.30), M.warmEscLed, -53.18, fy + 0.034, escCz);
     }
 
-    // 6D. Sleek Old Wing Maroon Hanging Directional Wayfinding Sign above Escalator Entry
-    const msX = -54.50, msZ = -13.10, msY = fy + 3.44;
-    addMesh(new THREE.BoxGeometry(0.09, 0.40, 2.52), [
+    // 6D. Sleek Old Wing Maroon Hanging Directional Wayfinding Sign directly above Escalator Entry
+    const msX = -52.80, msZ = -14.42, msY = fy + 3.46;
+    addMesh(new THREE.BoxGeometry(0.09, 0.38, 2.28), [
       M.maroonSign, M.maroonSign, M.brushedSilver, M.brushedSilver, M.brushedSilver, M.brushedSilver
     ], msX, msY, msZ);
-    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.20, 6), M.brushedSilver, msX, (msY + 0.20 + ceilY) * 0.5, msZ - 0.94);
-    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.20, 6), M.brushedSilver, msX, (msY + 0.20 + ceilY) * 0.5, msZ + 0.94);
+    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.19, 6), M.brushedSilver, msX, (msY + 0.19 + ceilY) * 0.5, msZ - 0.84);
+    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.19, 6), M.brushedSilver, msX, (msY + 0.19 + ceilY) * 0.5, msZ + 0.84);
 
     // 6E. Relocated Compact Dark Hanging Directory Blade Sign cleanly to the RIGHT of VINCCI!
     // (x = -52.20, z = -19.40, y = fy + 3.60 -> sx = 55.7..58.7%, ZERO overlap w/ VINCCI at sx = 47..52%!)
@@ -1782,9 +1891,12 @@ export function build(ctx) {
   //    FLUORESCENT TROUGHS, SOFT FEATHERED POT LIGHTS & FINE EGG-CRATE GRILLE
   //    (ZERO harsh dark-outlined pot lights, ZERO stray black slot dashes!)
   // ==========================================================================
+  defaultParent = heroGroup;
   {
-    // 7A. Smooth Matte Warm-White Plaster Ceiling Canopy (extended to z=-5.5 so ZERO left gap!)
-    addMesh(new THREE.BoxGeometry(20.0, 0.08, 13.8), M.plasterCeil, -46.50, ceilY + 0.04, -12.35);
+    // 7A. Smooth Matte Warm-White Plaster Ceiling Canopy strictly under solid 2F slab (z=-19.25..-10.52)
+    //     + floor2RimGroup left extension (-10.55..-7.80) gated to 1F so ZERO slab pokes into 2F POV-17 void!
+    addMesh(new THREE.BoxGeometry(20.0, 0.08, 8.75), M.plasterCeil, -46.50, ceilY + 0.04, -14.88);
+    addMesh(new THREE.BoxGeometry(19.6, 0.08, 3.00), M.plasterCeil, -46.50, ceilY + 0.04, -9.02, 0, 0, 0, floor2RimGroup);
 
     // 7B. Continuous Fine White Aluminum Egg-Crate Ventilation Grille along AEON Soffit (z = -20.52..-19.16)
     addMesh(new THREE.BoxGeometry(19.8, 0.04, 1.38), M.eggCrate, -46.40, ceilY + 0.01, -19.84);
@@ -1826,5 +1938,18 @@ export function build(ctx) {
     }
   }
 
-  return { group };
+  // Gate floor2RimGroup & AO shadows strictly to 1F (floorIdx === 2) so ZERO 1F rim props bleed into 2F POV-17!
+  const applyFloorGate = (floorIdx) => {
+    const on1F = floorIdx === 2;
+    floor2RimGroup.visible = on1F;
+    aoShadowGroup.visible = on1F;
+  };
+  if (typeof ctx.initialFloor === 'number') {
+    applyFloorGate(ctx.initialFloor);
+  }
+
+  return {
+    group,
+    onFloorChange: applyFloorGate
+  };
 }

@@ -406,8 +406,8 @@ export function build(ctx) {
     metalness: 0.30
   });
   const signRodGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.92, 8);
-  // Placed at z=12.6 (4.0m ahead of POV-26's updated z=8.6 camera -> exact photo proportion!) + North LUXE G at (96,-15.2)
-  for (const [sx, sz] of [[79.5, 12.6], [96.0, -15.2]]) {
+  // Placed at z=12.0 (4.25m ahead of POV-26's updated z=7.75 camera -> exact photo proportion!) + North LUXE G at (96,-15.2)
+  for (const [sx, sz] of [[79.5, 12.0], [96.0, -15.2]]) {
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(3.35, 0.80, 0.08),
       [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, luxeSignMat, luxeSignMat]
@@ -422,54 +422,73 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 2C. POV-26 HERO (Phase 4 Photo-Matched AAA Convergence — #277 / #299):
-  //     GF LUXE G Valet Hall (cam: x=79.5, z=8.6, pitch=0.10):
-  //     - Extended MICHAEL KORS (left) & COACH (right) boutiques (z=9.0..20.15) w/ backlit fashion
-  //       editorial lightboxes, dressed sculpted mannequins & beveled leather handbags (ZERO cube-on-plank!)
-  //     - Sculpted white floating ceiling islands w/ warm amber perimeter cove halos & discrete metallic
-  //       rectangular linear AC slot diffuser grilles (ZERO continuous dark ceiling trenches!)
-  //     - Glossy bronze-framed Valet doors at z=20.15 opening onto sunlit 3D Porte-Cochère (z=20.22..22.80)
-  //       w/ grounded sculpted PBR sedans & multi-layered alpha-leaf tropical trees — 100% SEALING OFF
-  //       mallArchitecture's z=22.89..25.14 legacy Valet vestibule & floating 2D car cabin!
+  // 2C. POV-26 HERO (Phase 5 Final AAA Micro-Polish — #351 / #361):
+  //     GF LUXE G Valet Hall (cam: x=79.5, z=7.75, yaw=-3.1416, pitch=0.11):
+  //     - Non-overdriven high-contrast MICHAEL KORS (left, warm-greige stone fascia w/ crisp cool-white
+  //       backlit letters) & COACH (right, deep charcoal-walnut interior + warm spotlit niches + rich
+  //       amber-gold 3D black-mullion lattice) spanning z=8.15..20.15 (100% uncropped signs, zero end-caps!)
+  //     - Painterly shaded luxury editorial fashion artwork canvases (ZERO headless keyhole silhouettes!)
+  //     - Warm amber perimeter ceiling island cove glow halos & discrete metallic linear AC slot grilles
+  //     - Sculpted curved ExtrudeGeometry 3D sedans/SUVs on shaded asphalt porte-cochère backed by dense
+  //       asymmetrical dark-emerald Central Park tropical tree canopy & natural overcast Malaysian sky
+  //     - Sleek dark-framed right-corner backlit luxury fashion lightbox + warm F&B corner signage!
   // ==========================================================================
   {
-    const bronzeDoorMat = new THREE.MeshStandardMaterial({ color: '#463829', roughness: 0.24, metalness: 0.80 });
-    const warmStoneGreigeMat = new THREE.MeshStandardMaterial({ color: '#cfc6b6', roughness: 0.36, metalness: 0.06 });
-    const warmIvoryIntMat = new THREE.MeshStandardMaterial({ color: '#f3eee5', roughness: 0.38, metalness: 0.04 });
-    const coachOakIntMat = new THREE.MeshStandardMaterial({ color: '#5c4028', roughness: 0.44, metalness: 0.08 });
+    const bronzeDoorMat = new THREE.MeshStandardMaterial({ color: '#3f3224', roughness: 0.24, metalness: 0.82 });
+    const warmStoneGreigeMat = new THREE.MeshStandardMaterial({ color: '#b4a997', roughness: 0.38, metalness: 0.06 });
+    const warmIvoryIntMat = new THREE.MeshStandardMaterial({ color: '#d8d0c3', roughness: 0.46, metalness: 0.04 });
+    const mkBackAccentMat = new THREE.MeshStandardMaterial({
+      color: '#ded7cb',
+      emissive: '#f5ead6',
+      emissiveIntensity: 0.20,
+      roughness: 0.42
+    });
+    const coachOakIntMat = new THREE.MeshStandardMaterial({ color: '#261b14', roughness: 0.48, metalness: 0.08 });
+    const coachNicheWalnutMat = new THREE.MeshStandardMaterial({
+      color: '#4a3322',
+      emissive: '#d69c52',
+      emissiveIntensity: 0.28,
+      roughness: 0.42
+    });
     const warmAmberCoveMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(1.48, 1.24, 0.82),
+      color: new THREE.Color(1.34, 1.00, 0.56),
       toneMapped: false
     });
+    const softIntWashMat = new THREE.MeshStandardMaterial({
+      color: '#f2e6cf',
+      emissive: '#f0cfa0',
+      emissiveIntensity: 0.28,
+      roughness: 0.45
+    });
     const pinSpotMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(1.55, 1.48, 1.32),
+      color: new THREE.Color(1.42, 1.34, 1.18),
       toneMapped: false
     });
     const clearPortalGlassMat = new THREE.MeshStandardMaterial({
-      color: '#e8f4fc',
+      color: '#dcebf5',
       roughness: 0.06,
-      metalness: 0.22,
+      metalness: 0.32,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.14,
       depthWrite: false
     });
     const warmGoldBacklitMat = new THREE.MeshStandardMaterial({
-      color: '#f8de96',
-      emissive: '#ebba4f',
-      emissiveIntensity: 0.82,
-      roughness: 0.24
+      color: '#d9a441',
+      emissive: '#cf9330',
+      emissiveIntensity: 0.42,
+      roughness: 0.28
     });
 
-    // Soft Warm Amber Ceiling Cove Glow Halo Texture (additive-like perimeter bleed around floating islands!)
+    // Soft Warm Amber Ceiling Cove Glow Halo Texture (rich honey-gold perimeter wash around floating white islands!)
     const coveGlowTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
       c.clearRect(0, 0, w, h);
-      const gr = c.createRadialGradient(w * 0.5, h * 0.5, w * 0.28, w * 0.5, h * 0.5, w * 0.50);
-      gr.addColorStop(0, 'rgba(255, 224, 162, 0.52)');
-      gr.addColorStop(0.55, 'rgba(255, 210, 130, 0.24)');
-      gr.addColorStop(1, 'rgba(255, 200, 120, 0)');
+      const gr = c.createRadialGradient(w * 0.5, h * 0.5, w * 0.26, w * 0.5, h * 0.5, w * 0.50);
+      gr.addColorStop(0, 'rgba(255, 206, 128, 0.72)');
+      gr.addColorStop(0.50, 'rgba(248, 186, 98, 0.36)');
+      gr.addColorStop(1, 'rgba(240, 175, 85, 0)');
       c.fillStyle = gr;
       c.fillRect(0, 0, w, h);
-    }, { key: 'luxeg_island_cove_halo' });
+    }, { key: 'luxeg_island_cove_halo_v2' });
     const coveHaloMat = new THREE.MeshBasicMaterial({
       map: coveGlowTex,
       transparent: true,
@@ -477,15 +496,14 @@ export function build(ctx) {
       side: THREE.DoubleSide
     });
 
-    // Discrete Rectangular Metallic Linear AC Slot Diffuser Grille Texture (replaces continuous dark trenches!)
+    // Discrete Rectangular Metallic Linear AC Slot Diffuser Grille Texture
     const acGrilleTex = makeCanvasTex(THREE, 128, 256, (c, w, h) => {
-      c.fillStyle = '#c8cfd6';
+      c.fillStyle = '#c4cbd2';
       c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#94a3b8';
+      c.strokeStyle = '#8b95a3';
       c.lineWidth = 6;
       c.strokeRect(3, 3, w - 6, h - 6);
-      // 3 crisp recessed dark linear slot vanes inside brushed aluminum diffuser bezel
-      c.fillStyle = '#1e242b';
+      c.fillStyle = '#1b2026';
       for (const sx of [24, 54, 84]) c.fillRect(sx, 14, 16, h - 28);
       c.fillStyle = '#cbd5e1';
       for (const sx of [31, 61, 91]) c.fillRect(sx, 16, 2.5, h - 32);
@@ -498,25 +516,25 @@ export function build(ctx) {
 
     // 1. 3 Sculpted Matte-White Floating Plaster Ceiling Islands w/ Warm Amber Perimeter Cove Halos,
     //    Recessed 3-Lamp Pin-Spot Clusters & Symmetric Discrete Metallic Linear AC Diffuser Grilles!
-    const islandGeo = new THREE.BoxGeometry(5.35, 0.22, 3.05);
-    const coveRimXGeo = new THREE.BoxGeometry(5.46, 0.045, 0.06);
-    const coveRimZGeo = new THREE.BoxGeometry(0.06, 0.045, 3.16);
-    const coveHaloGeo = new THREE.PlaneGeometry(6.7, 4.3);
+    const islandGeo = new THREE.BoxGeometry(5.30, 0.22, 3.05);
+    const coveRimXGeo = new THREE.BoxGeometry(5.42, 0.048, 0.065);
+    const coveRimZGeo = new THREE.BoxGeometry(0.065, 0.048, 3.18);
+    const coveHaloGeo = new THREE.PlaneGeometry(7.0, 4.5);
     const clusterHousingGeo = new THREE.BoxGeometry(0.42, 0.024, 0.12);
     const pinLensGeo = new THREE.CircleGeometry(0.036, 8);
     const acGrilleGeo = new THREE.PlaneGeometry(0.24, 1.38);
 
     // Continuous stepped white luxury side soffits + warm amber inner uplight coves + 4 discrete AC grilles per side
     for (const sx of [75.40, 83.60]) {
-      const sideSoffit = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.14, 13.6), matteWhiteMat);
-      sideSoffit.position.set(sx, gfY + 5.34, 14.0);
+      const sideSoffit = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.14, 14.2), matteWhiteMat);
+      sideSoffit.position.set(sx, gfY + 5.34, 13.6);
       addStatic(sideSoffit);
       // Warm amber recessed uplight cove lip tucked along inner stepped edge facing hall centerline
-      const sideCove = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, 13.2), warmAmberCoveMat);
-      sideCove.position.set(sx + (sx < 79.5 ? 1.02 : -1.02), gfY + 5.32, 14.0);
+      const sideCove = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.040, 13.8), warmAmberCoveMat);
+      sideCove.position.set(sx + (sx < 79.5 ? 1.02 : -1.02), gfY + 5.31, 13.6);
       addStatic(sideCove);
       // 4 Symmetric discrete rectangular metallic linear AC slot diffuser grilles recessed into each white side soffit
-      for (const gz of [10.4, 13.3, 16.2, 18.9]) {
+      for (const gz of [9.8, 12.8, 15.8, 18.7]) {
         const grille = new THREE.Mesh(acGrilleGeo, acGrilleMat);
         grille.rotation.x = Math.PI / 2;
         grille.position.set(sx + (sx < 79.5 ? 0.52 : -0.52), gfY + 5.262, gz);
@@ -524,23 +542,23 @@ export function build(ctx) {
       }
     }
 
-    for (const iz of [11.6, 15.4, 19.0]) {
+    for (const iz of [11.2, 15.1, 18.8]) {
       const island = new THREE.Mesh(islandGeo, matteWhiteMat);
       island.position.set(79.5, gfY + 5.18, iz);
       addStatic(island);
       // Soft warm amber perimeter halo cast onto upper ceiling plenum around every floating island
       const halo = new THREE.Mesh(coveHaloGeo, coveHaloMat);
       halo.rotation.x = Math.PI / 2;
-      halo.position.set(79.5, gfY + 5.37, iz);
+      halo.position.set(79.5, gfY + 5.365, iz);
       addStatic(halo);
       for (const dz of [-1.54, 1.54]) {
         const cX = new THREE.Mesh(coveRimXGeo, warmAmberCoveMat);
-        cX.position.set(79.5, gfY + 5.31, iz + dz);
+        cX.position.set(79.5, gfY + 5.305, iz + dz);
         addStatic(cX);
       }
-      for (const dx of [-2.70, 2.70]) {
+      for (const dx of [-2.68, 2.68]) {
         const cZ = new THREE.Mesh(coveRimZGeo, warmAmberCoveMat);
-        cZ.position.set(79.5 + dx, gfY + 5.31, iz);
+        cZ.position.set(79.5 + dx, gfY + 5.305, iz);
         addStatic(cZ);
       }
       // 4 Recessed matte-black 3-lamp pin-spot clusters on underside of each floating white island
@@ -559,64 +577,187 @@ export function build(ctx) {
       }
     }
 
-    // Shared Helper: Backlit Luxury Fashion Editorial Portrait Lightbox Texture (for MK & Coach vitrines!)
-    function makeEditorialLightboxMat(key, bgTop, bgBot, accent, brandLabel, subLabel) {
+    // Painterly High-Fashion Editorial Portrait Lightbox Generator (512x1024 — ZERO solid-grey headless keyholes!)
+    function makePainterlyFashionLightboxMat(key, cfg) {
       const tex = makeCanvasTex(THREE, 256, 512, (c, w, h) => {
-        const g = c.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, bgTop);
-        g.addColorStop(1, bgBot);
-        c.fillStyle = g;
+        // 1. Rich atmospheric studio/architectural editorial backdrop gradient
+        const bg = c.createLinearGradient(0, 0, w * 0.4, h);
+        bg.addColorStop(0, cfg.bgTop);
+        bg.addColorStop(0.55, cfg.bgMid);
+        bg.addColorStop(1, cfg.bgBot);
+        c.fillStyle = bg;
         c.fillRect(0, 0, w, h);
-        // Soft luxury studio key-light vignette
-        const rad = c.createRadialGradient(w * 0.5, h * 0.34, 18, w * 0.5, h * 0.38, w * 0.72);
-        rad.addColorStop(0, 'rgba(255,252,246,0.55)');
-        rad.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = rad;
-        c.fillRect(0, 0, w, h);
-        // Elegant editorial fashion runway silhouette (head, sculpted shoulders, tailored trench coat, handbag)
-        c.fillStyle = accent;
-        c.beginPath(); c.ellipse(w * 0.50, 128, 22, 28, 0, 0, Math.PI * 2); c.fill();
-        c.fillRect(w * 0.46, 154, w * 0.08, 18);
+
+        // Soft studio rim-light bokeh & architectural depth planes
+        for (const [bx, by, br, col] of cfg.bokeh) {
+          const rg = c.createRadialGradient(bx, by, 2, bx, by, br);
+          rg.addColorStop(0, col);
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = rg;
+          c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill();
+        }
+        // Subtle architectural vertical travertine / skyline stripes behind model
+        c.fillStyle = cfg.archStripe;
+        c.fillRect(16, 22, 38, h - 90);
+        c.fillRect(w - 58, 36, 42, h - 110);
+
+        // 2. Painterly hair volume (layered sweeping dark-chestnut / espresso strands behind & framing face)
+        c.fillStyle = cfg.hairDark;
         c.beginPath();
-        c.moveTo(w * 0.30, 178);
-        c.quadraticCurveTo(w * 0.50, 166, w * 0.70, 178);
-        c.lineTo(w * 0.76, 398);
-        c.lineTo(w * 0.24, 398);
+        c.ellipse(w * 0.50, 124, 34, 42, -0.05, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(w * 0.34, 120);
+        c.quadraticCurveTo(w * 0.28, 178, w * 0.36, 212);
+        c.lineTo(w * 0.66, 212);
+        c.quadraticCurveTo(w * 0.72, 174, w * 0.66, 120);
         c.closePath();
         c.fill();
-        // Tailored lapel highlight & sculptural luxury handbag accent at hip
-        c.fillStyle = 'rgba(255,255,255,0.22)';
-        c.beginPath(); c.moveTo(w * 0.50, 176); c.lineTo(w * 0.42, 232); c.lineTo(w * 0.58, 232); c.closePath(); c.fill();
-        c.fillStyle = '#9a6434';
-        c.fillRect(w * 0.62, 292, 42, 34);
-        c.strokeStyle = '#e5c46b';
-        c.lineWidth = 3;
-        c.strokeRect(w * 0.62, 292, 42, 34);
-        // Clean editorial brand typography at bottom margin
+
+        // 3. Sculpted neck & warm shaded face with chiaroscuro contour, eyes, brows, nose bridge & soft rose lips
+        const skinG = c.createLinearGradient(w * 0.40, 96, w * 0.60, 168);
+        skinG.addColorStop(0, cfg.skinLight);
+        skinG.addColorStop(0.65, cfg.skinMid);
+        skinG.addColorStop(1, cfg.skinShadow);
+        c.fillStyle = skinG;
+        c.fillRect(w * 0.455, 152, w * 0.09, 26);
+        c.beginPath();
+        c.ellipse(w * 0.50, 126, 21, 27, 0, 0, Math.PI * 2);
+        c.fill();
+        // Cheek highlight & jawline shadow
+        const cheekG = c.createRadialGradient(w * 0.45, 129, 2, w * 0.45, 129, 13);
+        cheekG.addColorStop(0, 'rgba(255,244,234,0.45)');
+        cheekG.addColorStop(1, 'rgba(255,244,234,0)');
+        c.fillStyle = cheekG;
+        c.beginPath(); c.arc(w * 0.45, 129, 13, 0, Math.PI * 2); c.fill();
+        // Delicate brows, shaded eyes & catchlights
+        c.strokeStyle = cfg.hairDark;
+        c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(w * 0.425, 118); c.quadraticCurveTo(w * 0.455, 115, w * 0.482, 118); c.stroke();
+        c.beginPath(); c.moveTo(w * 0.518, 118); c.quadraticCurveTo(w * 0.545, 115, w * 0.575, 118); c.stroke();
+        c.fillStyle = '#241a15';
+        c.beginPath(); c.ellipse(w * 0.455, 123, 3.6, 2.2, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(w * 0.545, 123, 3.6, 2.2, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffffff';
+        c.fillRect(w * 0.452, 121.8, 1.4, 1.4);
+        c.fillRect(w * 0.542, 121.8, 1.4, 1.4);
+        // Subtle nose shadow & painterly rose-terracotta lips
+        c.strokeStyle = 'rgba(130,88,68,0.42)';
+        c.lineWidth = 1.3;
+        c.beginPath(); c.moveTo(w * 0.502, 123); c.lineTo(w * 0.506, 133); c.stroke();
+        c.fillStyle = cfg.lipCol;
+        c.beginPath(); c.ellipse(w * 0.50, 140, 6.2, 2.8, 0, 0, Math.PI * 2); c.fill();
+        // Sweeping front hair highlights framing crown
+        c.strokeStyle = cfg.hairHighlight;
+        c.lineWidth = 2.4;
+        c.beginPath(); c.moveTo(w * 0.44, 98); c.quadraticCurveTo(w * 0.34, 114, w * 0.35, 152); c.stroke();
+        c.beginPath(); c.moveTo(w * 0.56, 98); c.quadraticCurveTo(w * 0.66, 116, w * 0.65, 154); c.stroke();
+
+        // 4. Tailored draped runway coat / silk dress with multi-tone fabric folds & specular lapels
+        const coatG = c.createLinearGradient(w * 0.20, 172, w * 0.80, 412);
+        coatG.addColorStop(0, cfg.coatLight);
+        coatG.addColorStop(0.5, cfg.coatMid);
+        coatG.addColorStop(1, cfg.coatDark);
+        c.fillStyle = coatG;
+        c.beginPath();
+        c.moveTo(w * 0.25, 184);
+        c.quadraticCurveTo(w * 0.50, 168, w * 0.75, 184);
+        c.lineTo(w * 0.82, 414);
+        c.lineTo(w * 0.18, 414);
+        c.closePath();
+        c.fill();
+        // Tailored V-neck silk blouse + crisp sculpted lapels + draped vertical fold shadows
+        c.fillStyle = cfg.blouseCol;
+        c.beginPath(); c.moveTo(w * 0.42, 175); c.lineTo(w * 0.58, 175); c.lineTo(w * 0.50, 238); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.22)';
+        c.lineWidth = 2;
+        c.beginPath(); c.moveTo(w * 0.41, 178); c.lineTo(w * 0.35, 224); c.lineTo(w * 0.49, 246); c.stroke();
+        c.beginPath(); c.moveTo(w * 0.59, 178); c.lineTo(w * 0.65, 224); c.lineTo(w * 0.51, 246); c.stroke();
+        c.fillStyle = 'rgba(0,0,0,0.16)';
+        c.beginPath(); c.moveTo(w * 0.35, 258); c.lineTo(w * 0.31, 414); c.lineTo(w * 0.39, 414); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(w * 0.62, 265); c.lineTo(w * 0.68, 414); c.lineTo(w * 0.59, 414); c.closePath(); c.fill();
+        // Belted waist detail w/ gold buckle
+        c.fillStyle = cfg.bagLeather;
+        c.fillRect(w * 0.29, 256, w * 0.42, 11);
+        c.strokeStyle = '#e5c166';
+        c.lineWidth = 2.5;
+        c.strokeRect(w * 0.46, 254, 18, 14);
+
+        // 5. Featured hero designer leather handbag with gold hardware & top handle
+        c.fillStyle = cfg.bagLeather;
+        c.fillRect(w * 0.56, 286, 56, 44);
+        c.fillStyle = 'rgba(255,255,255,0.14)';
+        c.fillRect(w * 0.56, 286, 56, 14);
+        c.strokeStyle = '#e5c166';
+        c.lineWidth = 2.5;
+        c.strokeRect(w * 0.57, 287, 54, 42);
+        c.beginPath(); c.arc(w * 0.56 + 28, 286, 14, Math.PI, 0); c.stroke();
+        c.fillStyle = '#e5c166';
+        c.fillRect(w * 0.56 + 23, 302, 10, 7);
+
+        // 6. Refined dark lower vignette gradient & luxury campaign typography
+        const botFade = c.createLinearGradient(0, 390, 0, h);
+        botFade.addColorStop(0, 'rgba(12,10,9,0)');
+        botFade.addColorStop(0.65, 'rgba(12,10,9,0.72)');
+        botFade.addColorStop(1, 'rgba(12,10,9,0.92)');
+        c.fillStyle = botFade;
+        c.fillRect(0, 390, w, h - 390);
         c.fillStyle = '#ffffff';
         c.textAlign = 'center';
-        c.font = '700 22px Georgia, serif';
-        c.fillText(brandLabel, w * 0.5, 446, w - 28);
-        c.fillStyle = 'rgba(255,255,255,0.78)';
-        c.font = '500 12px "Helvetica Neue", Arial, sans-serif';
-        c.fillText(subLabel, w * 0.5, 474, w - 28);
+        c.font = '700 21px Georgia, serif';
+        c.fillText(cfg.brand, w * 0.5, 452, w - 26);
+        c.fillStyle = 'rgba(232,224,210,0.86)';
+        c.font = '500 11px "Helvetica Neue", Arial, sans-serif';
+        c.fillText(cfg.sub, w * 0.5, 478, w - 26);
       }, { key });
       return new THREE.MeshStandardMaterial({
         map: tex,
-        emissive: '#fff9ef',
+        emissive: '#fff6e8',
         emissiveMap: tex,
-        emissiveIntensity: 0.72,
-        roughness: 0.22
+        emissiveIntensity: 0.34,
+        roughness: 0.24
       });
     }
 
-    const mkEditMatA = makeEditorialLightboxMat('luxeg_mk_edit_a', '#e6dfd4', '#b9ad9b', '#272320', 'MICHAEL KORS', 'SPRING / SUMMER COLLECTION');
-    const mkEditMatB = makeEditorialLightboxMat('luxeg_mk_edit_b', '#dcd8d2', '#9f988e', '#1c1917', 'MICHAEL KORS', 'JET SET LUXURY');
-    const coachEditMatA = makeEditorialLightboxMat('luxeg_coach_edit_a', '#4a3525', '#1f1610', '#d6b48a', 'COACH', 'NEW YORK • TABBY');
-    const coachEditMatB = makeEditorialLightboxMat('luxeg_coach_edit_b', '#2c241e', '#14100d', '#e8d5bc', 'COACH', 'EST. 1941');
+    const mkEditMatA = makePainterlyFashionLightboxMat('luxeg_mk_edit_p5_a', {
+      bgTop: '#96acc0', bgMid: '#d5c7b2', bgBot: '#7d6e5c',
+      archStripe: 'rgba(255,250,240,0.16)',
+      bokeh: [[72, 92, 62, 'rgba(255,244,218,0.45)'], [195, 140, 52, 'rgba(255,220,175,0.32)']],
+      hairDark: '#2a1c14', hairHighlight: '#6b4a32',
+      skinLight: '#f3d5bf', skinMid: '#dfb597', skinShadow: '#b88565', lipCol: '#b85c52',
+      coatLight: '#f2eadc', coatMid: '#d4c3aa', coatDark: '#9e886c', blouseCol: '#24201c',
+      bagLeather: '#7c4522', brand: 'MICHAEL KORS', sub: 'JET SET • NEW COLLECTION'
+    });
+    const mkEditMatB = makePainterlyFashionLightboxMat('luxeg_mk_edit_p5_b', {
+      bgTop: '#4c5968', bgMid: '#8a8278', bgBot: '#383430',
+      archStripe: 'rgba(255,255,255,0.08)',
+      bokeh: [[180, 88, 66, 'rgba(225,238,255,0.34)'], [62, 195, 48, 'rgba(255,224,185,0.22)']],
+      hairDark: '#1c1714', hairHighlight: '#544134',
+      skinLight: '#f0cfb6', skinMid: '#d9ae8f', skinShadow: '#a8785a', lipCol: '#a64d4a',
+      coatLight: '#363a42', coatMid: '#1f232a', coatDark: '#12151a', blouseCol: '#eee6da',
+      bagLeather: '#c49664', brand: 'MICHAEL KORS', sub: 'COLLECTION • LUXE G'
+    });
+    const coachEditMatA = makePainterlyFashionLightboxMat('luxeg_coach_edit_p5_a', {
+      bgTop: '#24344c', bgMid: '#594230', bgBot: '#1c1410',
+      archStripe: 'rgba(255,212,140,0.09)',
+      bokeh: [[68, 108, 56, 'rgba(255,198,112,0.40)'], [196, 178, 48, 'rgba(130,185,245,0.28)']],
+      hairDark: '#1b1310', hairHighlight: '#4e3526',
+      skinLight: '#e8c4a6', skinMid: '#cc9d79', skinShadow: '#9a6d4e', lipCol: '#993f3b',
+      coatLight: '#9c683d', coatMid: '#6b4223', coatDark: '#3d2413', blouseCol: '#171514',
+      bagLeather: '#1c1918', brand: 'COACH', sub: 'NEW YORK • TABBY'
+    });
+    const coachEditMatB = makePainterlyFashionLightboxMat('luxeg_coach_edit_p5_b', {
+      bgTop: '#162844', bgMid: '#274264', bgBot: '#141923',
+      archStripe: 'rgba(180,218,255,0.10)',
+      bokeh: [[175, 96, 62, 'rgba(110,175,245,0.42)'], [72, 220, 50, 'rgba(255,190,110,0.26)']],
+      hairDark: '#161210', hairHighlight: '#4a382c',
+      skinLight: '#eccab0', skinMid: '#d1a484', skinShadow: '#9e7255', lipCol: '#a84743',
+      coatLight: '#3b332d', coatMid: '#241e1a', coatDark: '#14110f', blouseCol: '#d9c5a9',
+      bagLeather: '#8c4b24', brand: 'COACH', sub: 'EST. 1941 • NEW YORK'
+    });
 
     // Shared Helper: Sculpted Dressed Fashion Mannequin & Beveled Designer Handbag w/ Curved Brass Handle!
-    const manSkinMat = new THREE.MeshStandardMaterial({ color: '#ece7df', roughness: 0.42 });
+    const manSkinMat = new THREE.MeshStandardMaterial({ color: '#ddd5ca', roughness: 0.46 });
     const manHeadGeo = new THREE.SphereGeometry(0.105, 10, 8);
     const manNeckGeo = new THREE.CylinderGeometry(0.045, 0.052, 0.12, 8);
     const manTorsoGeo = new THREE.CylinderGeometry(0.17, 0.13, 0.52, 12);
@@ -654,56 +795,57 @@ export function build(ctx) {
     }
 
     const leatherMats = [
-      new THREE.MeshStandardMaterial({ color: '#8a522a', roughness: 0.36, metalness: 0.08 }),
-      new THREE.MeshStandardMaterial({ color: '#1b1817', roughness: 0.28, metalness: 0.12 }),
-      new THREE.MeshStandardMaterial({ color: '#d8c2a6', roughness: 0.42, metalness: 0.04 }),
-      new THREE.MeshStandardMaterial({ color: '#5c1f24', roughness: 0.34, metalness: 0.10 })
+      new THREE.MeshStandardMaterial({ color: '#784422', roughness: 0.36, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: '#181514', roughness: 0.28, metalness: 0.14 }),
+      new THREE.MeshStandardMaterial({ color: '#bfa584', roughness: 0.42, metalness: 0.04 }),
+      new THREE.MeshStandardMaterial({ color: '#541a20', roughness: 0.34, metalness: 0.10 })
     ];
     const mkOutfitMats = [
-      new THREE.MeshStandardMaterial({ color: '#f5efe6', roughness: 0.56 }),
-      new THREE.MeshStandardMaterial({ color: '#1e242b', roughness: 0.48 }),
-      new THREE.MeshStandardMaterial({ color: '#b48a5a', roughness: 0.52 })
+      new THREE.MeshStandardMaterial({ color: '#dfd6c8', roughness: 0.56 }),
+      new THREE.MeshStandardMaterial({ color: '#1c2229', roughness: 0.48 }),
+      new THREE.MeshStandardMaterial({ color: '#9c7348', roughness: 0.52 })
     ];
     const coachOutfitMats = [
-      new THREE.MeshStandardMaterial({ color: '#a67449', roughness: 0.52 }),
-      new THREE.MeshStandardMaterial({ color: '#211c19', roughness: 0.44 }),
-      new THREE.MeshStandardMaterial({ color: '#d4c3aa', roughness: 0.54 })
+      new THREE.MeshStandardMaterial({ color: '#8f5d36', roughness: 0.52 }),
+      new THREE.MeshStandardMaterial({ color: '#1a1512', roughness: 0.44 }),
+      new THREE.MeshStandardMaterial({ color: '#b8a48b', roughness: 0.54 })
     ];
 
-    // Boutique corridor span: z = 9.0 .. 20.15 (11.15m long — starts cleanly outside POV-26 z=8.6 frustum -> ZERO giant raw end-cap walls!)
-    const hallZStart = 9.0;
+    // Boutique corridor span: z = 8.15 .. 20.15 (12.0m long — starts cleanly outside POV-26 z=7.75 frustum -> ZERO raw end-caps!)
+    const hallZStart = 8.15;
     const hallZEnd = 20.15;
-    const hallLen = hallZEnd - hallZStart; // 11.15m
-    const hallMidZ = (hallZStart + hallZEnd) * 0.5; // 14.575
+    const hallLen = hallZEnd - hallZStart; // 12.0m
+    const hallMidZ = (hallZStart + hallZEnd) * 0.5; // 14.15
 
-    // 2. LEFT WALL (x = 84.36, facing -X): High-Contrast Cool-White Backlit 'MICHAEL KORS' on Warm Stone-Greige Fascia
-    //    w/ Reflective Glass Vitrine, Backlit Fashion Editorial Lightboxes, Dressed Mannequins & Beveled Handbags!
+    // 2. LEFT WALL (x = 84.36, facing -X): Rich Warm-Greige Travertine Stone Fascia w/ High-Contrast Cool-White
+    //    Backlit 'MICHAEL KORS' shifted neatly deeper toward Valet doors so ALL letters sit 100% uncropped!
     const mkFasciaTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
       const g = c.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#cfc5b4');
-      g.addColorStop(0.5, '#c2b7a4');
-      g.addColorStop(1, '#b5a894');
+      g.addColorStop(0, '#b5aa98');
+      g.addColorStop(0.5, '#a69a87');
+      g.addColorStop(1, '#968a77');
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
-      c.fillStyle = '#c8a654';
+      c.fillStyle = '#c4a150';
       c.fillRect(0, h - 5, w, 5);
-      // High-contrast crisp cool-white glowing backlit MICHAEL KORS channel letters
+      // Cool-white crisp backlit MICHAEL KORS channel letters w/ subtle icy-blue halo
+      // On -X face: u=0 is z=8.15 (behind left edge), visible screen window is u∈[0.33..1.00] -> center at 0.64 (z=12.8..18.8, 100% uncropped!)
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.font = '700 40px "Montserrat", "Helvetica Neue", Arial, sans-serif';
-      c.shadowColor = 'rgba(20, 18, 16, 0.72)';
-      c.shadowBlur = 7;
-      c.shadowOffsetY = 3;
-      c.fillStyle = '#ffffff';
-      c.fillText('M I C H A E L   K O R S', w * 0.5, h * 0.50, w - 42);
+      c.font = '700 32px "Montserrat", "Helvetica Neue", Arial, sans-serif';
+      c.shadowColor = 'rgba(20, 26, 34, 0.78)';
+      c.shadowBlur = 6;
+      c.shadowOffsetY = 2.5;
+      c.fillStyle = '#edf6ff';
+      c.fillText('M I C H A E L   K O R S', w * 0.64, h * 0.50, w * 0.48);
       c.shadowBlur = 0;
-    }, { key: 'luxeg_mk_fascia_v3' });
+    }, { key: 'luxeg_mk_fascia_p5' });
     const mkFasciaMat = new THREE.MeshStandardMaterial({
       map: mkFasciaTex,
-      emissive: '#f4f8ff',
+      emissive: '#dbeeff',
       emissiveMap: mkFasciaTex,
-      emissiveIntensity: 0.72,
-      roughness: 0.28
+      emissiveIntensity: 0.34,
+      roughness: 0.32
     });
 
     const mkFascia = new THREE.Mesh(
@@ -712,7 +854,6 @@ export function build(ctx) {
     );
     mkFascia.position.set(84.36, gfY + 4.02, hallMidZ);
     addStatic(mkFascia);
-    // Flanking end piers strictly at far ends (z=9.15 & z=20.00 -> ZERO clipping of logo or camera edges!)
     for (const pz of [hallZStart + 0.15, hallZEnd - 0.15]) {
       const pier = new THREE.Mesh(new THREE.BoxGeometry(0.40, 4.55, 0.36), warmStoneGreigeMat);
       pier.position.set(84.45, gfY + 2.275, pz);
@@ -720,7 +861,7 @@ export function build(ctx) {
     }
     const mkBackWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.55, hallLen + 0.4), warmIvoryIntMat);
     mkBackWall.position.set(86.22, gfY + 2.275, hallMidZ);
-    const mkCeilWash = new THREE.Mesh(new THREE.PlaneGeometry(1.92, hallLen - 0.3), warmAmberCoveMat);
+    const mkCeilWash = new THREE.Mesh(new THREE.PlaneGeometry(1.92, hallLen - 0.3), softIntWashMat);
     mkCeilWash.rotation.x = Math.PI / 2;
     mkCeilWash.position.set(85.22, gfY + 3.52, hallMidZ);
     const mkGlass = new THREE.Mesh(new THREE.PlaneGeometry(hallLen - 0.36, 3.50), clearPortalGlassMat);
@@ -728,67 +869,67 @@ export function build(ctx) {
     mkGlass.position.set(84.28, gfY + 1.78, hallMidZ);
     const mkBase = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.20, hallLen), warmStoneGreigeMat);
     mkBase.position.set(85.20, gfY + 0.10, hallMidZ);
-    // Clean interior end-wall sealing far back of MK boutique at z=hallZEnd so zero legacy wall leaks behind!
     const mkFarEnd = new THREE.Mesh(new THREE.BoxGeometry(2.10, 4.55, 0.20), warmIvoryIntMat);
     mkFarEnd.position.set(85.30, gfY + 2.275, hallZEnd + 0.05);
     addStatic(mkBackWall); addStatic(mkCeilWash); addStatic(mkGlass); addStatic(mkBase); addStatic(mkFarEnd);
-    for (const mz of [12.7, 16.5]) {
+    for (const mz of [12.3, 16.3]) {
       const mul = new THREE.Mesh(new THREE.BoxGeometry(0.055, 3.52, 0.055), bronzeDoorMat);
       mul.position.set(84.26, gfY + 1.78, mz);
       addStatic(mul);
     }
-    // Tall backlit MK editorial fashion portrait lightboxes inside left boutique
-    for (const [lz, mat] of [[11.0, mkEditMatA], [18.35, mkEditMatB]]) {
-      const lbFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.75, 1.52), brushedGoldMat);
+    // Tall painterly MK editorial fashion lightboxes inside left boutique
+    for (const [lz, mat] of [[10.6, mkEditMatA], [18.25, mkEditMatB]]) {
+      const lbFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.75, 1.56), bronzeDoorMat);
       lbFrame.position.set(86.02, gfY + 1.82, lz);
-      const lbFace = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 2.65), mat);
+      const lbFace = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 2.65), mat);
       lbFace.rotation.y = -Math.PI / 2;
       lbFace.position.set(85.95, gfY + 1.82, lz);
       addStatic(lbFrame); addStatic(lbFace);
     }
-    // Recessed backlit brass-trimmed MK handbag display alcove (center bay z=14.6) w/ beveled designer handbags
-    const mkNicheBack = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.65, 2.55), warmLedMat);
-    mkNicheBack.position.set(86.06, gfY + 1.78, 14.6);
+    // Non-overdriven recessed warm-spotlit MK handbag alcove (center bay z=14.3) w/ beveled designer handbags
+    const mkNicheBack = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.65, 2.55), mkBackAccentMat);
+    mkNicheBack.position.set(86.06, gfY + 1.78, 14.3);
     addStatic(mkNicheBack);
     for (let sh = 0; sh < 3; sh++) {
       const sy = gfY + 0.92 + sh * 0.68;
       const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 2.35), brushedGoldMat);
-      shelf.position.set(85.82, sy, 14.6);
+      shelf.position.set(85.82, sy, 14.3);
       addStatic(shelf);
       for (let b = -1; b <= 1; b++) {
-        addDesignerHandbag(85.78, sy + 0.02, 14.6 + b * 0.72, leatherMats[(sh + b + 4) % 4], -1);
+        addDesignerHandbag(85.78, sy + 0.02, 14.3 + b * 0.72, leatherMats[(sh + b + 4) % 4], -1);
       }
     }
-    // 3 Dressed sculpted MK fashion mannequins on lit white marble risers + foreground handbag pedestals
-    const mkManZs = [11.3, 14.6, 17.9];
+    // 3 Dressed sculpted MK fashion mannequins on satin stone risers + foreground handbag pedestals
+    const mkManZs = [10.9, 14.3, 17.7];
     for (let mi = 0; mi < mkManZs.length; mi++) {
       const mz = mkManZs[mi];
-      const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.24, 16), glossWhiteMat);
+      const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.24, 16), warmIvoryIntMat);
       riser.position.set(84.88, gfY + 0.30, mz);
       addStatic(riser);
       addDressedMannequin(84.88, gfY + 0.42, mz, mkOutfitMats[mi], -Math.PI * 0.5 + (mi - 1) * 0.22);
-      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.46), glossWhiteMat);
-      ped.position.set(84.85, gfY + 0.58, mz + 0.76);
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.76, 0.46), warmIvoryIntMat);
+      ped.position.set(84.85, gfY + 0.57, mz + 0.76);
       addStatic(ped);
-      addDesignerHandbag(84.85, gfY + 0.97, mz + 0.76, leatherMats[mi % 4], -1);
+      addDesignerHandbag(84.85, gfY + 0.95, mz + 0.76, leatherMats[mi % 4], -1);
     }
 
-    // 3. RIGHT WALL (x = 74.64, facing +X): Matte-Black 'COACH' Flagship w/ Sharp 3D Black-Mullion Gold Lattice,
-    //    Backlit Fashion Lightboxes, Dressed Mannequins, Recessed Walnut Niches & Far-Right Vertical Coach Lightbox!
+    // 3. RIGHT WALL (x = 74.64, facing +X): Deep Obsidian-Black 'COACH' Flagship w/ Crisp Uncropped Serif Logo,
+    //    Sharp 3D Black-Mullion Warm-Amber Gold Lattice, Deep Charcoal-Walnut Interior & Painterly Lightboxes!
     const coachFasciaTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
-      c.fillStyle = '#121215';
+      c.fillStyle = '#0e0f12';
       c.fillRect(0, 0, w, h);
       c.fillStyle = '#ffffff';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.font = '700 54px Georgia, "Times New Roman", serif';
-      c.fillText('C O A C H', w * 0.5, h * 0.52);
-    }, { key: 'luxeg_coach_fascia_v2' });
+      c.font = '700 42px Georgia, "Times New Roman", serif';
+      // On +X face: u=0 is z=20.15 (Valet doors), visible screen window is u∈[0.00..0.67] -> center at 0.36 (z=13.2..18.5, 100% uncropped!)
+      c.fillText('C O A C H', w * 0.36, h * 0.52, w * 0.44);
+    }, { key: 'luxeg_coach_fascia_p5' });
     const coachFasciaMat = new THREE.MeshStandardMaterial({
       map: coachFasciaTex,
       emissive: '#ffffff',
       emissiveMap: coachFasciaTex,
-      emissiveIntensity: 0.76,
+      emissiveIntensity: 0.48,
       roughness: 0.24
     });
 
@@ -798,18 +939,18 @@ export function build(ctx) {
     );
     coachFascia.position.set(74.64, gfY + 4.10, hallMidZ);
     addStatic(coachFascia);
-    // Sharp 3D Black-Mullion Geometric Lattice over Soft Warm-Gold Backlit Transom
+    // Sharp 3D Matte-Black Steel Lattice over Warm Honey-Gold Backlit Transom (balanced emissive -> zero blowout!)
     const coachBacklitTransom = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.66, hallLen - 0.4), warmGoldBacklitMat);
     coachBacklitTransom.position.set(74.56, gfY + 3.32, hallMidZ);
     addStatic(coachBacklitTransom);
     for (const hy of [3.01, 3.32, 3.63]) {
-      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, hallLen - 0.4), matteBlackMat);
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.048, hallLen - 0.4), matteBlackMat);
       hBar.position.set(74.67, gfY + hy, hallMidZ);
       addStatic(hBar);
     }
-    for (let li = 0; li <= 18; li++) {
-      const lz = hallZStart + 0.2 + (li / 18) * (hallLen - 0.4);
-      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.66, 0.045), matteBlackMat);
+    for (let li = 0; li <= 20; li++) {
+      const lz = hallZStart + 0.2 + (li / 20) * (hallLen - 0.4);
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.66, 0.048), matteBlackMat);
       vBar.position.set(74.67, gfY + 3.32, lz);
       addStatic(vBar);
     }
@@ -820,7 +961,7 @@ export function build(ctx) {
     }
     const coachBackWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.55, hallLen + 0.4), coachOakIntMat);
     coachBackWall.position.set(72.78, gfY + 2.275, hallMidZ);
-    const coachCeilWash = new THREE.Mesh(new THREE.PlaneGeometry(1.92, hallLen - 0.3), warmAmberCoveMat);
+    const coachCeilWash = new THREE.Mesh(new THREE.PlaneGeometry(1.92, hallLen - 0.3), softIntWashMat);
     coachCeilWash.rotation.x = Math.PI / 2;
     coachCeilWash.position.set(73.78, gfY + 2.98, hallMidZ);
     const coachGlass = new THREE.Mesh(new THREE.PlaneGeometry(hallLen - 0.36, 2.95), clearPortalGlassMat);
@@ -831,41 +972,74 @@ export function build(ctx) {
     const coachFarEnd = new THREE.Mesh(new THREE.BoxGeometry(2.10, 4.55, 0.20), coachOakIntMat);
     coachFarEnd.position.set(73.70, gfY + 2.275, hallZEnd + 0.05);
     addStatic(coachBackWall); addStatic(coachCeilWash); addStatic(coachGlass); addStatic(coachBase); addStatic(coachFarEnd);
-    for (const mz of [12.7, 16.5]) {
+    for (const mz of [12.3, 16.3]) {
       const mul = new THREE.Mesh(new THREE.BoxGeometry(0.055, 2.96, 0.055), matteBlackMat);
       mul.position.set(74.74, gfY + 1.50, mz);
       addStatic(mul);
     }
-    // Tall backlit Coach editorial fashion lightboxes + vertical Coach lightbox near far-right Valet end wall!
-    for (const [lz, mat] of [[11.0, coachEditMatA], [18.35, coachEditMatB]]) {
-      const lbFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.45, 1.48), brushedGoldMat);
+    // Tall painterly Coach editorial fashion lightboxes inside right boutique
+    for (const [lz, mat] of [[10.6, coachEditMatA], [18.25, coachEditMatB]]) {
+      const lbFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.45, 1.50), matteBlackMat);
       lbFrame.position.set(72.98, gfY + 1.56, lz);
-      const lbFace = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 2.35), mat);
+      const lbFace = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 2.35), mat);
       lbFace.rotation.y = Math.PI / 2;
       lbFace.position.set(73.05, gfY + 1.56, lz);
       addStatic(lbFrame); addStatic(lbFace);
     }
-    // Far-right vertical glowing Coach column lightbox flanking the right Valet door corner (matches real photo!)
-    const coachCornerLb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.48, 0.88), matteBlackMat);
-    coachCornerLb.position.set(74.78, gfY + 1.56, hallZEnd - 0.65);
-    const coachCornerFace = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 2.34), coachEditMatB);
-    coachCornerFace.rotation.y = Math.PI;
-    coachCornerFace.position.set(75.08, gfY + 1.56, hallZEnd - 0.12);
-    const coachCornerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 2.44, 0.08), matteBlackMat);
-    coachCornerFrame.position.set(75.08, gfY + 1.56, hallZEnd - 0.07);
-    addStatic(coachCornerLb); addStatic(coachCornerFace); addStatic(coachCornerFrame);
 
-    // Recessed backlit warm-gold Coach handbag niche (center bay z=14.6) + dressed Coach mannequins & beveled bags
-    const coachNicheBack = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.45, 2.55), warmGoldBacklitMat);
-    coachNicheBack.position.set(72.94, gfY + 1.55, 14.6);
+    // Right Valet Corner (`sx 65..69%`): Sleek dark-framed backlit vertical luxury fashion lightbox
+    // + subtle warm lit F&B corner signage column matching real photo turn_420_05878s.jpg (ZERO glowing white keyhole!)
+    const fbCornerTex = makeCanvasTex(THREE, 128, 256, (c, w, h) => {
+      c.fillStyle = '#181412';
+      c.fillRect(0, 0, w, h);
+      // Warm amber illuminated F&B bistro vertical emblem & Kanji/modern lettering
+      c.fillStyle = '#b91c1c';
+      c.beginPath(); c.arc(w * 0.5, 42, 18, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fffbeb';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '700 22px Georgia, serif';
+      c.fillText('元', w * 0.5, 92);
+      c.fillText('氣', w * 0.5, 128);
+      c.fillText('壽', w * 0.5, 164);
+      c.fillText('司', w * 0.5, 200);
+      c.fillStyle = '#f59e0b';
+      c.font = '600 12px "Helvetica Neue", Arial, sans-serif';
+      c.fillText('DINING • G', w * 0.5, 232);
+    }, { key: 'luxeg_valet_fb_corner_p5' });
+    const fbCornerMat = new THREE.MeshStandardMaterial({
+      map: fbCornerTex,
+      emissive: '#ffdfaa',
+      emissiveMap: fbCornerTex,
+      emissiveIntensity: 0.45,
+      roughness: 0.28
+    });
+    const coachCornerPier = new THREE.Mesh(new THREE.BoxGeometry(0.88, 4.55, 0.24), matteBlackMat);
+    coachCornerPier.position.set(74.96, gfY + 2.275, hallZEnd - 0.08);
+    const coachCornerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 2.38, 0.08), bronzeDoorMat);
+    coachCornerFrame.position.set(74.96, gfY + 1.62, hallZEnd - 0.18);
+    const coachCornerFace = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 2.28), coachEditMatB);
+    coachCornerFace.rotation.y = Math.PI;
+    coachCornerFace.position.set(74.96, gfY + 1.62, hallZEnd - 0.23);
+    // Warm lit vertical F&B signage column right beside the bronze door jamb (matching turn_420_05878s.jpg!)
+    const fbSignCol = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 1.55, 0.12),
+      [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, fbCornerMat]
+    );
+    fbSignCol.position.set(75.60, gfY + 1.78, hallZEnd - 0.10);
+    addStatic(coachCornerPier); addStatic(coachCornerFrame); addStatic(coachCornerFace); addStatic(fbSignCol);
+
+    // Recessed warm-spotlit dark walnut Coach handbag niche (center bay z=14.3, non-overdriven!)
+    const coachNicheBack = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.45, 2.55), coachNicheWalnutMat);
+    coachNicheBack.position.set(72.94, gfY + 1.55, 14.3);
     addStatic(coachNicheBack);
     for (let sh = 0; sh < 3; sh++) {
       const sy = gfY + 0.82 + sh * 0.62;
       const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 2.35), darkTimberMat);
-      shelf.position.set(73.18, sy, 14.6);
+      shelf.position.set(73.18, sy, 14.3);
       addStatic(shelf);
       for (let b = -1; b <= 1; b++) {
-        addDesignerHandbag(73.22, sy + 0.02, 14.6 + b * 0.72, leatherMats[(sh + b + 5) % 4], 1);
+        addDesignerHandbag(73.22, sy + 0.02, 14.3 + b * 0.72, leatherMats[(sh + b + 5) % 4], 1);
       }
     }
     for (let mi = 0; mi < mkManZs.length; mi++) {
@@ -881,182 +1055,292 @@ export function build(ctx) {
     }
 
     // 4. Glossy Bronze-Framed Full-Height Glass Valet Doors (doorZ = 20.15)
-    //    + Real Grounded 3D Sunlit Valet Porte-Cochère Vista strictly in z = 20.22 .. 22.80
-    //    (SEALS OFF 100% of mallArchitecture's z=22.89..25.14 legacy Valet vestibule & floating 2D car cabin!)
+    //    + Shaded Asphalt Valet Porte-Cochère, Curved ExtrudeGeometry 3D Sedans/SUVs,
+    //    Dense Asymmetrical Dark-Emerald Central Park Canopy & Natural Overcast Sky (z = 20.15 .. 22.80)!
+    //    (SEALS OFF 100% of mallArchitecture's z=22.89..25.14 legacy Valet vestibule & floating 2D car!)
     const doorZ = hallZEnd; // 20.15
-    const doorGlassPane = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 3.05), clearPortalGlassMat);
+    const doorGlassPane = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 3.05), clearPortalGlassMat);
     doorGlassPane.rotation.y = Math.PI;
-    doorGlassPane.position.set(79.5, gfY + 1.56, doorZ);
-    const doorUpperGlass = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 1.48), clearPortalGlassMat);
+    doorGlassPane.position.set(79.8, gfY + 1.56, doorZ);
+    const doorUpperGlass = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 1.48), clearPortalGlassMat);
     doorUpperGlass.rotation.y = Math.PI;
-    doorUpperGlass.position.set(79.5, gfY + 3.84, doorZ);
+    doorUpperGlass.position.set(79.8, gfY + 3.84, doorZ);
     const transomBar = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.11, 0.16), bronzeDoorMat);
     transomBar.position.set(79.5, gfY + 3.08, doorZ);
     const doorTopBar = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.22, 0.24), bronzeDoorMat);
     doorTopBar.position.set(79.5, gfY + 4.60, doorZ);
     const doorKickBar = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.09, 0.14), bronzeDoorMat);
     doorKickBar.position.set(79.5, gfY + 0.045, doorZ);
-    // Warm sunlit porte-cochère exterior soffit canopy + recessed warm exterior canopy downlights
-    const vestSoffit = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.20, 2.75), matteWhiteMat);
-    vestSoffit.position.set(79.5, gfY + 4.72, 21.48);
+    // Shaded dark-bronze/warm-plaster exterior porte-cochère canopy overhang + warm exterior soffit lights
+    const porteCanopyMat = new THREE.MeshStandardMaterial({ color: '#4c463e', roughness: 0.56, metalness: 0.18 });
+    const vestSoffit = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.22, 2.75), porteCanopyMat);
+    vestSoffit.position.set(79.5, gfY + 4.68, 21.48);
     addStatic(doorGlassPane); addStatic(doorUpperGlass); addStatic(transomBar); addStatic(doorTopBar); addStatic(doorKickBar); addStatic(vestSoffit);
-    for (const bx of [74.82, 76.68, 78.55, 80.45, 82.32, 84.18]) {
+    for (const bx of [75.85, 77.52, 79.18, 80.84, 82.50, 84.18]) {
       const mul = new THREE.Mesh(new THREE.BoxGeometry(0.075, 4.62, 0.14), bronzeDoorMat);
       mul.position.set(bx, gfY + 2.31, doorZ);
       addStatic(mul);
     }
-    for (const hx of [79.35, 79.65]) {
+    for (const hx of [79.02, 79.34]) {
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.92, 8), brushedChromeMat);
       handle.position.set(hx, gfY + 1.18, doorZ - 0.07);
       addStatic(handle);
     }
 
-    // Sunlit Sky + Distant Botanical Garden Backdrop at z = 22.80 (9cm IN FRONT of mallArchitecture z=22.89..25.14 -> ZERO floating car!)
-    const extSkyTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#8cc2ec');
-      g.addColorStop(0.42, '#cce4f7');
-      g.addColorStop(0.68, '#eaf3fa');
-      g.addColorStop(0.70, '#78916b');
-      g.addColorStop(0.84, '#4d6b47');
-      g.addColorStop(1, '#8c8c88');
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-      // Soft Malaysian afternoon cumulus clouds
-      c.fillStyle = 'rgba(255,255,255,0.68)';
-      for (const [cx, cy, rx, ry] of [[110, 56, 72, 20], [270, 44, 96, 24], [420, 62, 68, 18]]) {
-        c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    // Natural Soft Overcast Sky + Dense Asymmetrical Multi-Tone Dark-Emerald Central Park Rainforest Canopy (z = 22.80)
+    const extVistaTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+      // Soft realistic Malaysian afternoon overcast sky (NO cartoon white ovals!)
+      const skyG = c.createLinearGradient(0, 0, 0, h * 0.52);
+      skyG.addColorStop(0, '#b5cadc');
+      skyG.addColorStop(0.55, '#d2dfe9');
+      skyG.addColorStop(1, '#e4ebf0');
+      c.fillStyle = skyG;
+      c.fillRect(0, 0, w, h * 0.55);
+      // Soft diffused wispy cloud strata
+      for (let i = 0; i < 14; i++) {
+        const cx = (i * 53 + 20) % w;
+        const cy = 14 + (i % 4) * 18;
+        const cg = c.createRadialGradient(cx, cy, 4, cx, cy, 58 + (i % 3) * 20);
+        cg.addColorStop(0, 'rgba(255,255,255,0.28)');
+        cg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = cg;
+        c.fillRect(cx - 80, cy - 30, 160, 60);
       }
-      // Subtle warm glowing outdoor F&B garden patio signage glow on far right (matching real photo!)
-      const fbGlow = c.createRadialGradient(w * 0.12, h * 0.72, 4, w * 0.12, h * 0.72, 48);
-      fbGlow.addColorStop(0, 'rgba(255, 224, 150, 0.92)');
-      fbGlow.addColorStop(0.5, 'rgba(245, 165, 66, 0.35)');
+      // Dense asymmetrical multi-tone dark-emerald Central Park tropical canopy silhouette (NO flat green lawn!)
+      const canopyGreens = ['#0d2415', '#13311c', '#1a4024', '#224f2c', '#2c5f34', '#163620', '#0a1c10'];
+      c.fillStyle = '#0c1f12';
+      c.fillRect(0, h * 0.44, w, h * 0.56);
+      for (let i = 0; i < 320; i++) {
+        const fx = (i * 47 + Math.floor(i / 17) * 19) % w;
+        // Organic rolling asymmetrical tree-crown skyline (higher on left & center-right, natural sky breaks!)
+        const crownWave = Math.sin(fx * 0.022) * 26 + Math.cos(fx * 0.055) * 16;
+        const fy = h * 0.28 + crownWave + ((i * 29) % Math.floor(h * 0.56));
+        const r = 10 + (i % 18);
+        c.fillStyle = canopyGreens[i % canopyGreens.length];
+        c.beginPath();
+        c.arc(fx, fy, r, 0, Math.PI * 2);
+        c.fill();
+      }
+      // Sunlit dappled emerald crown highlights & dark shadowed under-canopy near asphalt curb
+      for (let i = 0; i < 65; i++) {
+        const hx = (i * 71 + 11) % w;
+        const hy = h * 0.30 + Math.sin(hx * 0.022) * 22 + ((i * 19) % 44);
+        c.fillStyle = 'rgba(84, 134, 72, 0.34)';
+        c.beginPath(); c.arc(hx, hy, 8 + (i % 8), 0, Math.PI * 2); c.fill();
+      }
+      // Subtle warm outdoor porte-cochère bistro lighting glow on far-right edge
+      const fbGlow = c.createRadialGradient(w * 0.90, h * 0.68, 4, w * 0.90, h * 0.68, 42);
+      fbGlow.addColorStop(0, 'rgba(255, 224, 152, 0.72)');
+      fbGlow.addColorStop(0.5, 'rgba(235, 155, 62, 0.24)');
       fbGlow.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = fbGlow;
-      c.beginPath(); c.arc(w * 0.12, h * 0.72, 48, 0, Math.PI * 2); c.fill();
-    }, { key: 'luxeg_valet_sky_v3' });
-    const extSkyMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 5.4), new THREE.MeshBasicMaterial({ map: extSkyTex }));
+      c.beginPath(); c.arc(w * 0.90, h * 0.68, 42, 0, Math.PI * 2); c.fill();
+      // Shaded dark asphalt ground strip along bottom edge seamlessly meeting 3D asphalt road
+      c.fillStyle = '#252930';
+      c.fillRect(0, h * 0.84, w, h * 0.16);
+    }, { key: 'luxeg_valet_vista_p5' });
+    const extSkyMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 5.4), new THREE.MeshBasicMaterial({ map: extVistaTex }));
     extSkyMesh.rotation.y = Math.PI;
     extSkyMesh.position.set(79.5, gfY + 2.65, 22.80);
-    // Side exterior return walls sealing left/right edges of porte-cochère bay
-    const extSideMat = new THREE.MeshStandardMaterial({ color: '#d8d2c6', roughness: 0.65 });
+
+    // Side exterior porte-cochère return walls + shaded dark-asphalt driveway & granite valet drop-off curb
+    const extSideMat = new THREE.MeshStandardMaterial({ color: '#45403a', roughness: 0.62 });
     for (const sx of [74.2, 84.8]) {
       const sWall = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.2), extSideMat);
       sWall.rotation.y = sx < 79.5 ? Math.PI / 2 : -Math.PI / 2;
       sWall.position.set(sx, gfY + 2.6, 21.48);
       addStatic(sWall);
     }
-    const extRoadMat = new THREE.MeshStandardMaterial({ color: '#8f949c', roughness: 0.74 });
-    const extCurbMat = new THREE.MeshStandardMaterial({ color: '#cbd1d6', roughness: 0.62 });
+    const extRoadMat = new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.58, metalness: 0.10 });
+    const extCurbMat = new THREE.MeshStandardMaterial({ color: '#8f949a', roughness: 0.58 });
     const extRoad = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 2.75), extRoadMat);
     extRoad.rotation.x = -Math.PI / 2;
     extRoad.position.set(79.5, gfY + 0.012, 21.48);
-    const extCurb = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.10, 0.55), extCurbMat);
-    extCurb.position.set(79.5, gfY + 0.05, 20.48);
+    const extCurb = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.10, 0.48), extCurbMat);
+    extCurb.position.set(79.5, gfY + 0.05, 20.42);
     addStatic(extSkyMesh); addStatic(extRoad); addStatic(extCurb);
 
-    // Multi-Layered Alpha-Cutout Tropical Leaf Cluster Texture (ZERO Play-Doh green spheres!)
-    const tropLeafTex = makeCanvasTex(THREE, 128, 128, (c, w, h) => {
+    // Dense Asymmetrical Multi-Tone Dark-Emerald Central Park Tropical Canopy Foliage (ZERO 3 symmetrical pole trunks!)
+    const tropCanopyTex = makeCanvasTex(THREE, 128, 128, (c, w, h) => {
       c.clearRect(0, 0, w, h);
-      const greens = ['#1f4f24', '#2c6b2d', '#3e8436', '#569c40', '#183f1c'];
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2;
-        const r = 18 + (i % 3) * 14;
+      const greens = ['#0f2b17', '#173d21', '#21522b', '#2f6835', '#3f7b3e', '#14331c'];
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2 + (i % 3) * 0.2;
+        const r = 10 + (i % 5) * 10;
         c.fillStyle = greens[i % greens.length];
         c.save();
         c.translate(w * 0.5 + Math.cos(a) * r, h * 0.5 + Math.sin(a) * r);
-        c.rotate(a);
+        c.rotate(a + 0.3);
         c.beginPath();
-        c.ellipse(0, 0, 22, 9, 0, 0, Math.PI * 2);
+        c.ellipse(0, 0, 18, 8.5, 0, 0, Math.PI * 2);
         c.fill();
         c.restore();
       }
-    }, { key: 'luxeg_valet_alpha_leaves' });
-    const tropLeafMat = new THREE.MeshStandardMaterial({
-      map: tropLeafTex,
-      alphaTest: 0.35,
-      roughness: 0.72,
+    }, { key: 'luxeg_valet_canopy_p5' });
+    const tropCanopyMat = new THREE.MeshStandardMaterial({
+      map: tropCanopyTex,
+      alphaTest: 0.34,
+      roughness: 0.78,
       side: THREE.DoubleSide
     });
-    const palmFrondCardGeo = new THREE.PlaneGeometry(1.45, 1.25);
-    const trunkGeo = new THREE.CylinderGeometry(0.11, 0.16, 2.55, 8);
-    for (const [tx, tz, sc] of [[75.8, 22.38, 0.96], [79.6, 22.52, 1.12], [83.1, 22.36, 1.02]]) {
-      const tr = new THREE.Mesh(trunkGeo, darkTimberMat);
-      tr.position.set(tx, gfY + 1.28, tz);
+    const canopyCardGeo = new THREE.PlaneGeometry(1.75, 1.48);
+    const branchBarkMat = new THREE.MeshStandardMaterial({ color: '#3b2d22', roughness: 0.88 });
+    // Two organic asymmetrical off-center rainforest trunks tucked naturally behind the parked vehicles
+    for (const [tx, tz, tiltZ, hTrunk] of [[76.2, 22.48, 0.08, 2.75], [82.7, 22.44, -0.07, 2.95]]) {
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, hTrunk, 8), branchBarkMat);
+      tr.position.set(tx, gfY + hTrunk * 0.5, tz);
+      tr.rotation.z = tiltZ;
       addStatic(tr);
-      for (let cIdx = 0; cIdx < 7; cIdx++) {
-        const a = (cIdx / 7) * Math.PI * 2;
-        const card = new THREE.Mesh(palmFrondCardGeo, tropLeafMat);
-        card.position.set(tx + Math.cos(a) * 0.52 * sc, gfY + (2.55 + (cIdx % 3) * 0.34) * sc, tz + Math.sin(a) * 0.24 * sc);
-        card.rotation.set(0.22 - (cIdx % 2) * 0.35, a * 0.5, (cIdx % 3 - 1) * 0.25);
-        card.scale.setScalar(sc);
-        addStatic(card);
-      }
+    }
+    // 18 Asymmetrical overlapping dark-emerald Central Park tree-canopy layers & roadside hedges
+    const canopyClusters = [
+      [75.5, 2.85, 22.38, 1.18, 0.12], [76.6, 3.35, 22.48, 1.32, -0.18], [77.6, 2.68, 22.52, 1.10, 0.22],
+      [78.9, 3.25, 22.56, 1.28, -0.14], [80.3, 2.95, 22.50, 1.24, 0.16], [81.6, 3.45, 22.46, 1.38, -0.10],
+      [82.8, 2.88, 22.38, 1.22, 0.20], [83.9, 3.18, 22.44, 1.16, -0.22], [76.2, 1.95, 22.55, 0.95, 0.08],
+      [79.4, 2.10, 22.58, 1.05, -0.12], [82.3, 2.05, 22.54, 1.02, 0.14], [75.0, 1.20, 22.42, 0.85, 0.05],
+      [83.8, 1.22, 22.42, 0.88, -0.06]
+    ];
+    for (const [cx, cy, cz, sc, rotY] of canopyClusters) {
+      const card = new THREE.Mesh(canopyCardGeo, tropCanopyMat);
+      card.position.set(cx, gfY + cy, cz);
+      card.rotation.set(0.08, rotY, 0);
+      card.scale.setScalar(sc);
+      addStatic(card);
     }
 
-    // 2 Grounded Sculpted 3D PBR Luxury Valet Sedans outdoors (strictly z = 21.45 .. 21.95, grounded w/ contact shadow!)
-    const carPaintSilver = new THREE.MeshStandardMaterial({ color: '#e6ebf0', roughness: 0.18, metalness: 0.64 });
-    const carPaintNavy = new THREE.MeshStandardMaterial({ color: '#1b2638', roughness: 0.16, metalness: 0.68 });
-    const carGlassMat = new THREE.MeshStandardMaterial({ color: '#0d1522', roughness: 0.08, metalness: 0.45 });
-    const carHeadlightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.40, 1.18), toneMapped: false });
-    const carTaillightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.20, 0.16), toneMapped: false });
-    const carAoMat = new THREE.MeshBasicMaterial({ color: '#090b0f', transparent: true, opacity: 0.52, depthWrite: false });
-    const valetTireGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.18, 14);
-    const valetRimGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.20, 10);
+    // 2 Grounded Sculpted Curved Multi-Part 3D Luxury Sedans / SUVs (ExtrudeGeometry curved profiles + dark glass + alloy wheels + soft AO!)
+    const carPaintPearl = new THREE.MeshStandardMaterial({ color: '#dde3ea', roughness: 0.20, metalness: 0.62 });
+    const carPaintObsidian = new THREE.MeshStandardMaterial({ color: '#1b222e', roughness: 0.16, metalness: 0.72 });
+    const carGlassMat = new THREE.MeshStandardMaterial({ color: '#0c121c', roughness: 0.06, metalness: 0.75 });
+    const carHeadlightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.38, 1.32, 1.12), toneMapped: false });
+    const carTaillightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.32, 0.18, 0.14), toneMapped: false });
+    const carAoTex = makeCanvasTex(THREE, 128, 64, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      const rg = c.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, w * 0.48);
+      rg.addColorStop(0, 'rgba(5, 7, 10, 0.85)');
+      rg.addColorStop(0.65, 'rgba(5, 7, 10, 0.52)');
+      rg.addColorStop(1, 'rgba(5, 7, 10, 0)');
+      c.fillStyle = rg;
+      c.fillRect(0, 0, w, h);
+    }, { key: 'luxeg_car_contact_ao' });
+    const carAoMat = new THREE.MeshBasicMaterial({ map: carAoTex, transparent: true, depthWrite: false });
+    const wheelWellMat = new THREE.MeshStandardMaterial({ color: '#08090c', roughness: 0.90 });
 
-    for (const [cx, cz, paint, rotY] of [[77.25, 21.55, carPaintSilver, 0.06], [81.85, 21.75, carPaintNavy, -0.08]]) {
-      const cg = new THREE.Group();
-      cg.position.set(cx, gfY + 0.015, cz);
-      cg.rotation.y = rotY;
-      // Soft grounded contact shadow underneath chassis
-      const ao = new THREE.Mesh(new THREE.PlaneGeometry(3.55, 1.58), carAoMat);
+    function buildSculptedValetVehicle(isSuv, paintMat) {
+      const vg = new THREE.Group();
+      // Soft elliptical ground-contact AO shadow under chassis
+      const ao = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 1.72), carAoMat);
       ao.rotation.x = -Math.PI / 2;
-      ao.position.y = 0.01;
-      // Multi-part sculpted luxury sedan silhouette (bumper, sloped hood, cabin greenhouse, tapered roof, chrome grille, lights)
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.44, 1.38), paint);
-      chassis.position.set(0, 0.48, 0);
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.16, 1.32), paint);
-      hood.position.set(1.06, 0.72, 0);
-      hood.rotation.z = -0.10;
-      const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 1.32), paint);
-      trunk.position.set(-1.26, 0.72, 0);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.44, 1.24), carGlassMat);
-      cabin.position.set(-0.12, 0.90, 0);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.07, 1.18), paint);
-      roof.position.set(-0.14, 1.14, 0);
-      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.68), brushedChromeMat);
-      grille.position.set(1.70, 0.48, 0);
-      const headL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.24), carHeadlightMat);
-      headL.position.set(1.70, 0.56, -0.48);
-      const headR = headL.clone(); headR.position.z = 0.48;
-      const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.26), carTaillightMat);
-      tailL.position.set(-1.70, 0.56, -0.46);
-      const tailR = tailL.clone(); tailR.position.z = 0.46;
-      cg.add(ao, chassis, hood, trunk, cabin, roof, grille, headL, headR, tailL, tailR);
-      for (const [wx, wz] of [[-1.02, -0.66], [1.02, -0.66], [-1.02, 0.66], [1.02, 0.66]]) {
-        const tire = new THREE.Mesh(valetTireGeo, matteBlackMat);
-        tire.rotation.x = Math.PI / 2;
-        tire.position.set(wx, 0.27, wz);
-        const rim = new THREE.Mesh(valetRimGeo, brushedChromeMat);
-        rim.rotation.x = Math.PI / 2;
-        rim.position.set(wx, 0.27, wz);
-        cg.add(tire, rim);
+      ao.position.y = 0.012;
+      vg.add(ao);
+
+      // Curved aerodynamic side-profile body extruded along Z (centered Z = -0.72..+0.72)
+      const bodyShape = new THREE.Shape();
+      if (isSuv) {
+        // Sleek sculpted luxury crossover SUV silhouette
+        bodyShape.moveTo(-1.72, 0.28);
+        bodyShape.lineTo(1.74, 0.28);
+        bodyShape.quadraticCurveTo(1.84, 0.44, 1.76, 0.72);
+        bodyShape.quadraticCurveTo(1.48, 0.82, 0.92, 0.86);
+        bodyShape.lineTo(0.46, 1.38);
+        bodyShape.quadraticCurveTo(-0.32, 1.46, -1.26, 1.36);
+        bodyShape.quadraticCurveTo(-1.62, 1.16, -1.74, 0.76);
+        bodyShape.quadraticCurveTo(-1.82, 0.48, -1.72, 0.28);
+      } else {
+        // Sculpted curved executive fastback sedan silhouette
+        bodyShape.moveTo(-1.78, 0.24);
+        bodyShape.lineTo(1.78, 0.24);
+        bodyShape.quadraticCurveTo(1.88, 0.42, 1.78, 0.66);
+        bodyShape.quadraticCurveTo(1.38, 0.76, 0.86, 0.78);
+        bodyShape.lineTo(0.32, 1.24);
+        bodyShape.quadraticCurveTo(-0.34, 1.32, -0.96, 1.18);
+        bodyShape.lineTo(-1.42, 0.82);
+        bodyShape.quadraticCurveTo(-1.82, 0.76, -1.84, 0.50);
+        bodyShape.closePath();
       }
-      group.add(cg);
+      const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+        depth: 1.36,
+        bevelEnabled: true,
+        bevelThickness: 0.06,
+        bevelSize: 0.05,
+        bevelSegments: 2
+      });
+      bodyGeo.translate(0, 0, -0.68);
+      const bodyMesh = new THREE.Mesh(bodyGeo, paintMat);
+      vg.add(bodyMesh);
+
+      // Sleek curved dark-tinted greenhouse side window band + raked windshield/rear glass
+      const winShape = new THREE.Shape();
+      if (isSuv) {
+        winShape.moveTo(-1.38, 0.86);
+        winShape.lineTo(0.80, 0.88);
+        winShape.lineTo(0.42, 1.31);
+        winShape.quadraticCurveTo(-0.32, 1.38, -1.20, 1.29);
+        winShape.closePath();
+      } else {
+        winShape.moveTo(-1.24, 0.82);
+        winShape.lineTo(0.76, 0.82);
+        winShape.lineTo(0.28, 1.19);
+        winShape.quadraticCurveTo(-0.32, 1.25, -0.88, 1.14);
+        winShape.closePath();
+      }
+      const winGeo = new THREE.ExtrudeGeometry(winShape, { depth: 1.41, bevelEnabled: false });
+      winGeo.translate(0, 0, -0.705);
+      const winMesh = new THREE.Mesh(winGeo, carGlassMat);
+      vg.add(winMesh);
+
+      // Dark matte B-pillar & lower chrome rocker trim accent
+      const rocker = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.05, 1.46), brushedChromeMat);
+      rocker.position.set(0, 0.29, 0);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.72), brushedChromeMat);
+      grille.position.set(1.78, 0.48, 0);
+      const headL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.28), carHeadlightMat);
+      headL.position.set(1.78, 0.62, -0.46);
+      const headR = headL.clone(); headR.position.z = 0.46;
+      const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.30), carTaillightMat);
+      tailL.position.set(-1.76, 0.66, -0.46);
+      const tailR = tailL.clone(); tailR.position.z = 0.46;
+      vg.add(rocker, grille, headL, headR, tailL, tailR);
+
+      // 4 Deep recessed wheel arches + 3D rubber tires + 5-spoke metallic alloy rims
+      const wellGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.16, 16);
+      const tireGeo = new THREE.CylinderGeometry(0.275, 0.275, 0.20, 16);
+      const rimGeo = new THREE.CylinderGeometry(0.185, 0.185, 0.215, 12);
+      const hubGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.225, 8);
+      for (const [wx, wz] of [[-1.08, -0.68], [1.08, -0.68], [-1.08, 0.68], [1.08, 0.68]]) {
+        const well = new THREE.Mesh(wellGeo, wheelWellMat);
+        well.rotation.x = Math.PI / 2; well.position.set(wx, 0.30, wz * 0.94);
+        const tire = new THREE.Mesh(tireGeo, matteBlackMat);
+        tire.rotation.x = Math.PI / 2; tire.position.set(wx, 0.28, wz);
+        const rim = new THREE.Mesh(rimGeo, brushedChromeMat);
+        rim.rotation.x = Math.PI / 2; rim.position.set(wx, 0.28, wz);
+        const hub = new THREE.Mesh(hubGeo, matteBlackMat);
+        hub.rotation.x = Math.PI / 2; hub.position.set(wx, 0.28, wz);
+        vg.add(well, tire, rim, hub);
+      }
+      return vg;
     }
+
+    const suvWhite = buildSculptedValetVehicle(true, carPaintPearl);
+    suvWhite.position.set(77.35, gfY + 0.015, 21.48);
+    suvWhite.rotation.y = 0.07;
+    const sedanDark = buildSculptedValetVehicle(false, carPaintObsidian);
+    sedanDark.position.set(81.95, gfY + 0.015, 21.74);
+    sedanDark.rotation.y = -0.09;
+    group.add(suvWhite, sedanDark);
 
     // 2 Sculpted Indoor Stone Potted Tropical Palm Planters flanking Valet Glass Doors
-    const potGeo = new THREE.CylinderGeometry(0.28, 0.22, 0.58, 14);
-    const potLeafGeo = new THREE.PlaneGeometry(0.68, 0.62);
-    for (const px of [75.35, 83.65]) {
+    const potGeo = new THREE.CylinderGeometry(0.28, 0.22, 0.56, 14);
+    const potLeafGeo = new THREE.PlaneGeometry(0.72, 0.66);
+    for (const px of [75.85, 83.65]) {
       const pot = new THREE.Mesh(potGeo, warmStoneGreigeMat);
-      pot.position.set(px, gfY + 0.29, doorZ - 0.42);
+      pot.position.set(px, gfY + 0.28, doorZ - 0.42);
       addStatic(pot);
-      for (let li = 0; li < 5; li++) {
-        const a = (li / 5) * Math.PI * 2;
-        const lf = new THREE.Mesh(potLeafGeo, tropLeafMat);
-        lf.position.set(px + Math.cos(a) * 0.18, gfY + 0.88 + (li % 2) * 0.14, doorZ - 0.42 + Math.sin(a) * 0.18);
-        lf.rotation.set(0.28, a, 0.15);
+      for (let li = 0; li < 6; li++) {
+        const a = (li / 6) * Math.PI * 2;
+        const lf = new THREE.Mesh(potLeafGeo, tropCanopyMat);
+        lf.position.set(px + Math.cos(a) * 0.18, gfY + 0.86 + (li % 2) * 0.14, doorZ - 0.42 + Math.sin(a) * 0.18);
+        lf.rotation.set(0.26, a, 0.14);
         addStatic(lf);
       }
     }

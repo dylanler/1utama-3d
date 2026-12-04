@@ -84,15 +84,16 @@ function createArchedBroadleafGeo(THREE, len = 0.34, maxW = 0.13, riseH = 0.24, 
 
 function makeWarmPorcelainFloorTexture(THREE) {
   return makeCanvasTexture(THREE, 1024, 1024, (c, w, h) => {
-    // Rich warm-taupe stone grout lines (crisp running-bond definition like POV-19!)
-    c.fillStyle = '#b9ac96';
+    // Crisp darker warm-taupe stone grout lines for sharp running-bond tile definition!
+    c.fillStyle = '#a29278';
     c.fillRect(0, 0, w, h);
 
     const rows = 16;
     const cols = 6;
     const rh = h / rows;
     const cw = w / cols;
-    const palette = ['#eae0cc', '#e5dac4', '#ede4d2', '#e2d6be', '#ebe2ce', '#e6dcc6'];
+    // Deepened warm honey-cream porcelain palette (#e3d7be calibrated <= 0.85 albedo, zero whiteout!)
+    const palette = ['#e3d7be', '#ded1b6', '#e6dbc4', '#d9cbb0', '#e4d8bf', '#dfd2b8'];
 
     for (let r = 0; r < rows; r++) {
       const xShift = (r % 2) * (cw * 0.5);
@@ -104,20 +105,21 @@ function makeWarmPorcelainFloorTexture(THREE) {
         grad.addColorStop(0, palette[idx]);
         grad.addColorStop(1, palette[(idx + 2) % palette.length]);
         c.fillStyle = grad;
-        c.fillRect(tx + 2.5, ty + 2.5, cw - 5, rh - 5);
+        c.fillRect(tx + 3, ty + 3, cw - 6, rh - 6);
 
-        // Delicate satin porcelain edge catchlight & micro-bevel shadow
-        c.fillStyle = 'rgba(255, 252, 244, 0.34)';
-        c.fillRect(tx + 2.5, ty + 2.5, cw - 5, 2);
-        c.fillStyle = 'rgba(154, 138, 114, 0.20)';
-        c.fillRect(tx + 2.5, ty + rh - 4.5, cw - 5, 2);
+        // Delicate satin bevel highlight & micro-recessed tile edge shadow
+        c.fillStyle = 'rgba(255, 250, 238, 0.30)';
+        c.fillRect(tx + 3, ty + 3, cw - 6, 2);
+        c.fillStyle = 'rgba(130, 114, 90, 0.24)';
+        c.fillRect(tx + 3, ty + rh - 5, cw - 6, 2);
       }
     }
 
+    // Subtle organic porcelain satin stone variation (zero noise)
     for (let i = 0; i < 900; i++) {
       const px = (i * 397) % w;
       const py = (i * 751) % h;
-      c.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.14)' : 'rgba(165,148,124,0.11)';
+      c.fillStyle = i % 2 === 0 ? 'rgba(255,248,234,0.12)' : 'rgba(148,132,108,0.12)';
       c.fillRect(px, py, 3, 2);
     }
   }, { repeatX: 4.6, repeatY: 2.8 });
@@ -355,22 +357,22 @@ function makeFloorSheenTexture(THREE) {
 function makeCeilingPlasterTexture(THREE) {
   return makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0.0, '#fffcf2');
-    g.addColorStop(0.10, '#f7efe0');
-    g.addColorStop(0.28, '#ebe4d6');
-    g.addColorStop(0.50, '#e5ded0');
-    g.addColorStop(0.72, '#ebe4d6');
-    g.addColorStop(0.90, '#f7efe0');
-    g.addColorStop(1.0, '#fffcf2');
+    g.addColorStop(0.0, '#f0e7d4');
+    g.addColorStop(0.11, '#e6ddcb');
+    g.addColorStop(0.28, '#dbd3c3');
+    g.addColorStop(0.50, '#d5cdbd');
+    g.addColorStop(0.72, '#dbd3c3');
+    g.addColorStop(0.89, '#e6ddcb');
+    g.addColorStop(1.0, '#f0e7d4');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
 
     for (const sx of [128, 384]) {
-      c.fillStyle = '#c4beb2';
+      c.fillStyle = '#b4aea2';
       c.beginPath();
       c.arc(sx, h * 0.5, 4.2, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = '#8b867d';
+      c.fillStyle = '#7e7970';
       c.beginPath();
       c.arc(sx, h * 0.5, 2.0, 0, Math.PI * 2);
       c.fill();
@@ -897,20 +899,20 @@ function makeVivoInteriorTexture(THREE) {
     c.fillStyle = '#1d4ed8';
     c.fillText('ZEISS Telephoto Flagship', 234, 224);
 
-    // Right vibrant magenta-pink/violet promo lightwall (kept well inside margins so ZERO text crops!)
-    const p2 = c.createLinearGradient(460, 74, 920, 332);
+    // Right vibrant magenta-pink/violet promo lightwall (shifted safely left of east pier so ZERO text crops!)
+    const p2 = c.createLinearGradient(448, 74, 868, 332);
     p2.addColorStop(0, '#ec4899');
     p2.addColorStop(0.55, '#db2777');
     p2.addColorStop(1, '#7c3aed');
     c.fillStyle = p2;
-    c.fillRect(460, 74, 460, 256);
+    c.fillRect(448, 74, 420, 256);
     c.fillStyle = '#ffffff';
-    c.font = '900 40px "Montserrat", "Inter", sans-serif';
+    c.font = '900 34px "Montserrat", "Inter", sans-serif';
     c.textAlign = 'center';
-    c.fillText('V50 PORTRAIT', 690, 176);
+    c.fillText('V50 PORTRAIT', 648, 176);
     c.fillStyle = '#fbcfe8';
-    c.font = '700 20px "Inter", sans-serif';
-    c.fillText('AURA LIGHT  •  ZEISS', 690, 224);
+    c.font = '700 18px "Inter", sans-serif';
+    c.fillText('AURA LIGHT  •  ZEISS', 648, 222);
 
     c.fillStyle = '#f8fafc';
     c.fillRect(0, 344, w, 168);
@@ -1028,13 +1030,13 @@ export function build(ctx) {
   const floorTex = makeWarmPorcelainFloorTexture(THREE);
   const floorMat = new THREE.MeshStandardMaterial({
     map: floorTex,
-    roughness: 0.30,
+    roughness: 0.28,
     metalness: 0.04,
-    envMapIntensity: 0.56
+    envMapIntensity: 0.62
   });
   const stepTileMat = new THREE.MeshStandardMaterial({
-    color: '#e7ddc8',
-    roughness: 0.36,
+    color: '#dfd2b8',
+    roughness: 0.34,
     metalness: 0.03
   });
   const nosingMat = new THREE.MeshStandardMaterial({
@@ -1123,23 +1125,23 @@ export function build(ctx) {
   const ceilPlasterTex = makeCeilingPlasterTexture(THREE);
   const ceilPlasterMat = new THREE.MeshStandardMaterial({
     map: ceilPlasterTex,
-    color: '#f5f1e8',
+    color: '#e6dfd0',
     emissive: '#fff4df',
-    emissiveIntensity: 0.20,
-    roughness: 0.68,
+    emissiveIntensity: 0.08,
+    roughness: 0.70,
     metalness: 0.02
   });
   const whiteBulkheadMat = new THREE.MeshStandardMaterial({
-    color: '#eeeae0',
-    emissive: '#fff5e4',
-    emissiveIntensity: 0.14,
-    roughness: 0.64,
+    color: '#dfd8ca',
+    emissive: '#000000',
+    emissiveIntensity: 0.0,
+    roughness: 0.66,
     metalness: 0.02
   });
   const warmLedCoveMat = new THREE.MeshStandardMaterial({
     color: '#fffef8',
-    emissive: '#fff2cf',
-    emissiveIntensity: 1.75,
+    emissive: '#fff1cc',
+    emissiveIntensity: 1.85,
     roughness: 0.14,
     metalness: 0.0
   });
@@ -1171,17 +1173,17 @@ export function build(ctx) {
     metalness: 0.62
   });
   const crispWhiteMat = new THREE.MeshStandardMaterial({
-    color: '#f8fafc',
-    emissive: '#eef6ff',
-    emissiveIntensity: 0.20,
-    roughness: 0.36,
+    color: '#dce2e9',
+    emissive: '#000000',
+    emissiveIntensity: 0.0,
+    roughness: 0.38,
     metalness: 0.04
   });
   const brightShowroomCeilMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
-    emissive: '#eef8ff',
-    emissiveIntensity: 1.32,
-    roughness: 0.20
+    color: '#edf2f7',
+    emissive: '#e6f3ff',
+    emissiveIntensity: 0.72,
+    roughness: 0.24
   });
   const warmTimberMat = new THREE.MeshStandardMaterial({
     color: '#c8a276',
@@ -1253,15 +1255,16 @@ export function build(ctx) {
     );
     floorOverlay.receiveShadow = true;
 
-    // Warm satin overhead LED cove reflection bounce down central walkway (batched cleanly!)
+    // Subtle non-emissive warm specular cove reflection ribbon down central walkway (0 emissive -> ZERO floor whiteout!)
     const sheenMat = new THREE.MeshStandardMaterial({
       map: makeFloorSheenTexture(THREE),
-      color: '#fff7e2',
-      emissive: '#ffefc8',
-      emissiveIntensity: 0.34,
+      color: '#fff6de',
+      emissive: '#000000',
+      emissiveIntensity: 0.0,
       transparent: true,
-      opacity: 0.36,
-      roughness: 0.20,
+      opacity: 0.16,
+      roughness: 0.18,
+      metalness: 0.06,
       depthWrite: false
     });
     addMesh(
@@ -1613,7 +1616,7 @@ export function build(ctx) {
         map: hpFasciaTex,
         emissive: '#ffffff',
         emissiveMap: hpFasciaTex,
-        emissiveIntensity: 0.44,
+        emissiveIntensity: 0.28,
         roughness: 0.24,
         metalness: 0.14
       });
@@ -1635,8 +1638,8 @@ export function build(ctx) {
         map: hpBackTex,
         emissive: '#ffffff',
         emissiveMap: hpBackTex,
-        emissiveIntensity: 0.62,
-        roughness: 0.32
+        emissiveIntensity: 0.34,
+        roughness: 0.34
       });
       addMesh(new THREE.PlaneGeometry(w - 0.24, eaveY - 0.08), hpBackMat, cx, floorY + (eaveY - 0.08) * 0.5 + 0.04, zBack + 0.02);
 
@@ -1702,8 +1705,8 @@ export function build(ctx) {
         map: optTex,
         emissive: '#ffffff',
         emissiveMap: optTex,
-        emissiveIntensity: 0.72,
-        roughness: 0.28
+        emissiveIntensity: 0.36,
+        roughness: 0.30
       });
       addMesh(new THREE.BoxGeometry(w, topY, 0.12), matteBlackMat, cx, floorY + topY * 0.5, zBack - 0.04);
       addMesh(new THREE.BoxGeometry(w, 0.08, depth), brightShowroomCeilMat, cx, topY - 0.56, zMid);
@@ -1861,8 +1864,8 @@ export function build(ctx) {
         map: vivoIntTex,
         emissive: '#ffffff',
         emissiveMap: vivoIntTex,
-        emissiveIntensity: 0.74,
-        roughness: 0.28
+        emissiveIntensity: 0.36,
+        roughness: 0.30
       });
       addMesh(new THREE.BoxGeometry(w, topY, 0.08), matteBlackMat, cx, floorY + topY * 0.5, zBack + 0.04);
       addMesh(new THREE.BoxGeometry(w, 0.08, depth), brightShowroomCeilMat, cx, eaveY - 0.04, zMid);

@@ -822,71 +822,72 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // SHARED CALIBRATED PBR MATERIALS
+  // SHARED CALIBRATED PBR MATERIALS (Bloom 1.25/0.14 tuned: diffuse <= 0.85!)
   // ==========================================================================
-  const plasterWhiteMat = new THREE.MeshStandardMaterial({ color: '#f3f0e8', roughness: 0.52, metalness: 0.03 });
-  const soffitStepMat = new THREE.MeshStandardMaterial({ color: '#dcd7cc', roughness: 0.56, metalness: 0.04 });
-  const brightWhiteMat = new THREE.MeshStandardMaterial({ color: '#fafaf8', roughness: 0.34, metalness: 0.04 });
+  const plasterWhiteMat = new THREE.MeshStandardMaterial({ color: '#e6e2d9', roughness: 0.56, metalness: 0.03 });
+  const soffitStepMat = new THREE.MeshStandardMaterial({ color: '#d4cfc4', roughness: 0.58, metalness: 0.04 });
+  const brightWhiteMat = new THREE.MeshStandardMaterial({ color: '#e8e6e0', roughness: 0.42, metalness: 0.04 });
+  // Warm matte Res|Toe|Run showroom backwall (emissiveIntensity <= 0.14 so black shelves, shoes & yellow boxes pop crisply!)
   const luminousWhiteWallMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
-    emissive: '#fff8ea',
-    emissiveIntensity: 0.42,
-    roughness: 0.38,
+    color: '#e8e4dc',
+    emissive: '#fff6e6',
+    emissiveIntensity: 0.14,
+    roughness: 0.54,
     metalness: 0.02
   });
-  const warmCreamWallMat = new THREE.MeshStandardMaterial({ color: '#f6f3ec', roughness: 0.42, metalness: 0.03 });
-  const concretePierMat = new THREE.MeshStandardMaterial({ color: '#e8e5de', roughness: 0.58, metalness: 0.04 });
-  const softVentMat = new THREE.MeshStandardMaterial({ color: '#c4c0b8', roughness: 0.68, metalness: 0.12 });
+  const warmCreamWallMat = new THREE.MeshStandardMaterial({ color: '#e5e0d6', roughness: 0.48, metalness: 0.03 });
+  const concretePierMat = new THREE.MeshStandardMaterial({ color: '#dfdcd4', roughness: 0.62, metalness: 0.04 });
+  const softVentMat = new THREE.MeshStandardMaterial({ color: '#bab6ae', roughness: 0.68, metalness: 0.12 });
   // Refined anodized slate-bronze aluminum mullions (never harsh pure #000!)
   const slateMullionMat = new THREE.MeshStandardMaterial({ color: '#333b46', roughness: 0.42, metalness: 0.45 });
   const matteBlackSteelMat = new THREE.MeshStandardMaterial({ color: '#1b1e24', roughness: 0.36, metalness: 0.62 });
-  const brushedSteelMat = new THREE.MeshStandardMaterial({ color: '#dce3ea', roughness: 0.16, metalness: 0.90 });
+  const brushedSteelMat = new THREE.MeshStandardMaterial({ color: '#cfd7df', roughness: 0.20, metalness: 0.88 });
   const darkPlinthMat = new THREE.MeshStandardMaterial({ color: '#2b323b', roughness: 0.32, metalness: 0.42 });
   const burgundyMat = new THREE.MeshStandardMaterial({ color: '#6b1124', roughness: 0.34, metalness: 0.12 });
   const cobaltBlueMat = new THREE.MeshStandardMaterial({ color: '#16388f', roughness: 0.34, metalness: 0.14 });
   const coralShopMat = new THREE.MeshStandardMaterial({ color: '#d85447', roughness: 0.42, metalness: 0.08 });
-  const warmOakMat = new THREE.MeshStandardMaterial({ color: '#c6a57c', roughness: 0.44, metalness: 0.06 });
+  const warmOakMat = new THREE.MeshStandardMaterial({ color: '#c09f76', roughness: 0.44, metalness: 0.06 });
 
-  // Emissive HDR materials calibrated for selective UnrealBloomPass (threshold: 0.92)
+  // Emissive HDR materials calibrated for tightened UnrealBloomPass (threshold: 1.25, strength: 0.14)
   const whiteChannelGlowMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#f4f9ff',
-    emissiveIntensity: 1.62,
+    emissiveIntensity: 1.55,
     roughness: 0.16,
     metalness: 0.05
   });
   const warmDownlightMat = new THREE.MeshStandardMaterial({
     color: '#fffef7',
     emissive: '#ffefd0',
-    emissiveIntensity: 1.48,
+    emissiveIntensity: 1.28,
     roughness: 0.18
   });
   const warmCoveWashMat = new THREE.MeshStandardMaterial({
-    color: '#fff9eb',
+    color: '#f5efe2',
     emissive: '#ffe9be',
-    emissiveIntensity: 0.95,
-    roughness: 0.28
+    emissiveIntensity: 0.55,
+    roughness: 0.32
   });
   const coolShelfLedMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
-    emissive: '#fff4da',
-    emissiveIntensity: 1.45,
-    roughness: 0.18
+    color: '#fffbf0',
+    emissive: '#fff2d6',
+    emissiveIntensity: 0.88,
+    roughness: 0.22
   });
   const cyanKioskLedMat = new THREE.MeshStandardMaterial({
     color: '#e0f2fe',
     emissive: '#7dd3fc',
-    emissiveIntensity: 1.32,
+    emissiveIntensity: 1.15,
     roughness: 0.22
   });
   const signEdgeGlowMat = new THREE.MeshStandardMaterial({
-    color: '#f0f7ff',
+    color: '#e8f3ff',
     emissive: '#bae6fd',
-    emissiveIntensity: 1.22,
-    roughness: 0.20
+    emissiveIntensity: 1.05,
+    roughness: 0.22
   });
 
-  // Tempered clear architectural glass (transparent + depthWrite: false)
+  // Tempered clear architectural glass + frosted architectural modesty glass
   const temperedGlassMat = new THREE.MeshStandardMaterial({
     color: '#b8dce8',
     roughness: 0.08,
@@ -896,100 +897,109 @@ export function build(ctx) {
     depthWrite: false,
     side: THREE.DoubleSide
   });
+  const frostedModestyGlassMat = new THREE.MeshStandardMaterial({
+    color: '#d4e2ea',
+    roughness: 0.26,
+    metalness: 0.10,
+    transparent: true,
+    opacity: 0.54,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
   const glassEdgeMat = new THREE.MeshStandardMaterial({
     color: '#88c5d4',
     emissive: '#8fd1e0',
-    emissiveIntensity: 0.32,
+    emissiveIntensity: 0.24,
     roughness: 0.12,
     metalness: 0.22,
     transparent: true,
-    opacity: 0.62,
+    opacity: 0.60,
     depthWrite: false
   });
 
-  // High-res Procedural Canvas2D Textures & Materials
+  // High-res Procedural Canvas2D Textures & Materials (calibrated <= 0.85 albedo so zero bloom washout!)
   const creamTileTex = createSatinCreamTileTexture(THREE);
   const satinCreamFloorMat = new THREE.MeshStandardMaterial({
-    color: '#f5f0e8',
+    color: '#e2dcd1',
     map: creamTileTex,
-    roughness: 0.13,
-    metalness: 0.22,
-    envMapIntensity: 1.65
+    roughness: 0.16,
+    metalness: 0.20,
+    envMapIntensity: 1.45
   });
 
   const blondeOakTex = createBlondeOakBorderTexture(THREE);
   const blondeOakBorderMat = new THREE.MeshStandardMaterial({
-    color: '#ece1cf',
+    color: '#dfd3bf',
     map: blondeOakTex,
     roughness: 0.22,
     metalness: 0.12,
-    envMapIntensity: 1.25
+    envMapIntensity: 1.18
   });
 
   const flutedColTex = createFlutedColumnOmbreTexture(THREE);
   const flutedColMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
+    color: '#f0eee9',
     map: flutedColTex,
     roughness: 0.32,
     metalness: 0.09
   });
 
-  // Soft pale sky-blue clerestory glass (emissiveIntensity 0.74 preserves rich sky-blue gradient without #FFF clip!)
+  // Soft pale sky-blue clerestory glass (emissiveIntensity 0.62 preserves rich sky-blue gradient cleanly!)
   const clerestoryTex = createClerestoryDaylightTexture(THREE);
   const clerestoryGlassMat = new THREE.MeshStandardMaterial({
-    color: '#dceefa',
+    color: '#cde5f6',
     map: clerestoryTex,
-    emissive: '#b4dcf5',
+    emissive: '#9fd2f2',
     emissiveMap: clerestoryTex,
-    emissiveIntensity: 0.74,
+    emissiveIntensity: 0.62,
     roughness: 0.16,
     metalness: 0.06
   });
 
   const cofferBounceTex = createCofferCeilingBounceTexture(THREE);
   const cofferBounceMat = new THREE.MeshStandardMaterial({
-    color: '#f4f6f8',
+    color: '#e6eaee',
     map: cofferBounceTex,
-    emissive: '#dcebf7',
+    emissive: '#cfe3f2',
     emissiveMap: cofferBounceTex,
-    emissiveIntensity: 0.24,
-    roughness: 0.52,
+    emissiveIntensity: 0.14,
+    roughness: 0.56,
     metalness: 0.03
   });
 
   // Soft photorealistic recessed plaster downlight decal material (NO cartoon black rings!)
   const downlightTex = createRecessedDownlightTexture(THREE);
   const softDownlightDecalMat = new THREE.MeshBasicMaterial({
-    color: '#ffffff',
+    color: '#fffbf2',
     map: downlightTex,
     transparent: true,
-    opacity: 0.96,
+    opacity: 0.92,
     depthWrite: false
   });
 
-  // Soft satin floor specular reflection bounce pools
-  const warmFloorReflTex = createFloorSpecPoolTexture(THREE, 'rgba(255, 248, 232, 0.36)', 'rgba(255, 240, 210, 0.14)');
+  // Delicate satin floor specular reflection bounce pools (subtle sheen, NEVER milky white fog!)
+  const warmFloorReflTex = createFloorSpecPoolTexture(THREE, 'rgba(255, 246, 224, 0.24)', 'rgba(255, 236, 200, 0.08)');
   const warmFloorReflMat = new THREE.MeshBasicMaterial({
-    color: '#fffbf0',
+    color: '#fff8e6',
     map: warmFloorReflTex,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.42,
     depthWrite: false
   });
-  const skyFloorReflTex = createFloorSpecPoolTexture(THREE, 'rgba(218, 238, 252, 0.32)', 'rgba(204, 230, 248, 0.12)');
+  const skyFloorReflTex = createFloorSpecPoolTexture(THREE, 'rgba(195, 224, 244, 0.22)', 'rgba(184, 216, 238, 0.07)');
   const skyFloorReflMat = new THREE.MeshBasicMaterial({
-    color: '#eaf6ff',
+    color: '#d8edfc',
     map: skyFloorReflTex,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.36,
     depthWrite: false
   });
-  const colReflTex = createFloorSpecPoolTexture(THREE, 'rgba(28, 72, 98, 0.24)', 'rgba(34, 84, 110, 0.08)');
+  const colReflTex = createFloorSpecPoolTexture(THREE, 'rgba(24, 66, 92, 0.24)', 'rgba(30, 78, 106, 0.08)');
   const colReflMat = new THREE.MeshBasicMaterial({
-    color: '#20526c',
+    color: '#1c4d66',
     map: colReflTex,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.68,
     depthWrite: false
   });
 
@@ -1191,31 +1201,15 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(0.68, 2.05, 0.14), matteBlackSteelMat, kWestX + 0.55, floorY + 1.14, kz + 0.55);
     addStatic(new THREE.PlaneGeometry(0.58, 1.35), scrMat1, kWestX + 0.55, floorY + 1.32, kz + 0.47, 0, Math.PI, 0);
 
-    // --- UNOBSTRUCTED 'Good2U' FAR-LEFT FASCIA (sx = 0..8.5%, strictly LEFT of COL (-7.5,+4.1)!) ---
-    const g2uTex = createGood2uFasciaTexture(THREE);
-    const g2uMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      map: g2uTex,
-      emissive: '#ffffff',
-      emissiveMap: g2uTex,
-      emissiveIntensity: 0.78,
-      roughness: 0.28
-    });
-    // Covers legacy clipped 'Goo...' cleanly and places full legible 'Good2U' at far-left (x=-8.75, z=9.32)
-    addStatic(new THREE.BoxGeometry(3.2, 1.06, 0.18), matteBlackSteelMat, -8.85, floorY + 3.92, 9.36);
-    addStatic(new THREE.PlaneGeometry(2.15, 0.86), g2uMat, -8.72, floorY + 3.92, 9.26, 0, Math.PI, 0);
-    addStatic(new THREE.BoxGeometry(3.2, 0.07, 0.10), warmDownlightMat, -8.85, floorY + 3.36, 9.42);
-    addStatic(new THREE.BoxGeometry(2.6, 0.04, 0.04), brushedSteelMat, -8.85, floorY + 1.55, 10.05);
-    const garmentCols = ['#f8fafc', '#1e3a8a', '#b91c1c', '#d97706', '#0f766e', '#18181b'];
-    const gGeo = new THREE.BoxGeometry(0.26, 0.82, 0.09);
-    for (let gi = 0; gi < 6; gi++) {
-      addStatic(
-        gGeo,
-        new THREE.MeshStandardMaterial({ color: garmentCols[gi], roughness: 0.78 }),
-        -9.90 + gi * 0.40,
-        floorY + 1.12,
-        10.05
-      );
+    // --- NEUTRAL CREAM ARCHITECTURAL MALL PIER MASKING FAR-LEFT LEGACY DUPLICATE & YELLOW STRIPES (sx = 0..10%) ---
+    // Covers DZI KINGDOM yellow vertical stripes & eliminates duplicate 'Good2U' left of COL (-7.5,+4.1),
+    // leaving ONLY the single clean hero 'GOOD2U' storefront directly above SK 2A SAMSUNG!
+    addStatic(new THREE.BoxGeometry(5.2, 5.25, 0.42), warmCreamWallMat, -7.55, floorY + 2.625, 9.18);
+    // Subtle dark-bronze architectural vertical reveal trims + baseboard plinth matching Promenade gallery walls
+    addStatic(new THREE.BoxGeometry(5.24, 0.14, 0.46), darkPlinthMat, -7.55, floorY + 0.07, 9.18);
+    addStatic(new THREE.BoxGeometry(5.24, 0.10, 0.46), soffitStepMat, -7.55, floorY + 3.45, 9.16);
+    for (const rx of [-9.4, -7.6, -5.8]) {
+      addStatic(new THREE.BoxGeometry(0.05, 5.15, 0.45), soffitStepMat, rx, floorY + 2.62, 9.16);
     }
 
     // --- REFINED MINIMALIST WRAP OVER LEGACY WOOD-STICK k-chizu (x=-17.0, z=6.3, sx=31..38%) ---
@@ -1282,6 +1276,11 @@ export function build(ctx) {
     buildHeroGlassBalustrade(-3.22, -2.92, -3.22, 2.92);
     buildHeroGlassBalustrade(-16.2, -2.28, -6.54, -2.28);
     buildHeroGlassBalustrade(-16.2, -2.28, -16.2, 2.28);
+    // Symmetric South escalator-well glass balustrade + frosted architectural landing screen (z = +2.32)
+    // Visually encloses the escalator landing cleanly in front of COL (-7.5, +4.1), eliminating handrail-through-collar illusion!
+    buildHeroGlassBalustrade(-16.2, 2.32, -5.25, 2.32);
+    addStatic(new THREE.BoxGeometry(2.15, 0.92, 0.03), frostedModestyGlassMat, -6.32, floorY + 0.60, 2.34);
+    addStatic(new THREE.BoxGeometry(0.08, 1.14, 0.08), brushedSteelMat, -5.26, floorY + 0.57, 2.32);
 
     // Crisp yellow-and-red Malaysian escalator safety caution plaque mounted cleanly on near North void glass!
     const cautionTex = createEscalatorCautionTexture(THREE);
@@ -1414,9 +1413,10 @@ export function build(ctx) {
 
     // Upper full-width warm-white plaster fascia surround (x = -9.55..-3.50, y = 21.18..22.92)
     addStatic(new THREE.BoxGeometry(6.05, 1.74, 0.48), warmCreamWallMat, -6.525, floorY + 4.05, -9.42);
-    // Crisp high-contrast 'KEDAI KASUT' plaque proud on white pier immediately LEFT of burgundy signbox!
-    // Spans x = -9.28..-7.78 (w=1.50m), y = 21.25..22.15, z = -9.16 -> sx = 79.4..82.8%, sy = 68..75%
-    addStatic(new THREE.PlaneGeometry(1.50, 0.88), kedaiMat, -8.53, floorY + 3.70, -9.16);
+    // Stepped crisp white architectural 'KEDAI KASUT' pier header proud at z=-9.02, x=-9.55..-7.68
+    // Raycast-verified 100% UNOCCLUDED by burgundy Res|Toe|Run box (sx = 78.0..80.4%, sy = 67.5..75%)!
+    addStatic(new THREE.BoxGeometry(1.88, 1.72, 0.24), warmCreamWallMat, -8.61, floorY + 4.04, -9.15);
+    addStatic(new THREE.PlaneGeometry(1.18, 0.84), kedaiMat, -8.88, floorY + 3.68, -9.02);
 
     // Solid warm-white vertical portal pier wrapping cleanly past S213A1 concPil (x=-9.55..-7.42!)
     addStatic(new THREE.BoxGeometry(2.13, 3.22, 0.62), warmCreamWallMat, -8.485, floorY + 1.61, -9.50);
@@ -1430,22 +1430,22 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(3.82, 0.05, 0.46), darkPlinthMat, -5.54, floorY + 3.20, -9.46);
 
     // --- 6B. PROTRUDING DEEP BURGUNDY 3D BACKLIT 'Res|Toe|Run' FASCIA SIGNBOX ---
-    // Spans x = -7.76..-5.42 (w=2.34m), y = 21.24..22.10 (h=0.86m), z = -9.02
-    // Projects to sx = 81.8..91.8%, sy = 67.8..98.4% -> 100% INSIDE FRAME & LEAVES KEDAI KASUT CLEAR!
+    // Spans x = -7.68..-5.42 (w=2.26m), y = 21.24..22.08 (h=0.84m), depth=0.26m (front at z=-8.88)
+    // Leaves 'KEDAI KASUT' (-9.45..-8.30, z=-9.02) 100% UNOCCLUDED while keeping deep rich burgundy contrast!
     const rtrFasciaTex = createResToeRunFasciaTexture(THREE);
     const rtrFrontMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: rtrFasciaTex,
       emissive: '#fff6f0',
       emissiveMap: rtrFasciaTex,
-      emissiveIntensity: 1.42,
-      roughness: 0.24,
+      emissiveIntensity: 0.82,
+      roughness: 0.26,
       metalness: 0.08
     });
     const rtrSignMats = [burgundyMat, burgundyMat, burgundyMat, burgundyMat, rtrFrontMat, burgundyMat];
-    addStatic(new THREE.BoxGeometry(2.36, 0.86, 0.36), rtrSignMats, -6.58, floorY + 3.67, -9.04);
-    addStatic(new THREE.BoxGeometry(2.40, 0.04, 0.38), darkPlinthMat, -6.58, floorY + 4.11, -9.04);
-    addStatic(new THREE.BoxGeometry(2.22, 0.03, 0.06), warmDownlightMat, -6.58, floorY + 3.23, -8.94);
+    addStatic(new THREE.BoxGeometry(2.26, 0.84, 0.26), rtrSignMats, -6.55, floorY + 3.66, -9.01);
+    addStatic(new THREE.BoxGeometry(2.30, 0.04, 0.28), darkPlinthMat, -6.55, floorY + 4.09, -9.01);
+    addStatic(new THREE.BoxGeometry(2.14, 0.025, 0.05), warmCoveWashMat, -6.55, floorY + 3.23, -8.94);
 
     // --- 6C. BRIGHTLY LIT LUMINOUS PURE-WHITE 'Res|Toe|Run' INTERIOR SHOWROOM ---
     // CRITICAL PHASE 4 FIX: West interior wall shifted proud to x = -7.42 (0.10m clear of S213A1 concPil at -7.52!)
@@ -1471,14 +1471,14 @@ export function build(ctx) {
     const posterTex1 = createIndulgeStylePosterTexture(THREE);
     const posterTex2 = createLifestyleEditorialPosterTexture(THREE);
     const posterMat1 = new THREE.MeshStandardMaterial({
-      color: '#ffffff', map: posterTex1, emissive: '#e0f2fe', emissiveMap: posterTex1, emissiveIntensity: 0.78, roughness: 0.22
+      color: '#f2f6f8', map: posterTex1, emissive: '#cde8f7', emissiveMap: posterTex1, emissiveIntensity: 0.36, roughness: 0.26
     });
     const posterMat2 = new THREE.MeshStandardMaterial({
-      color: '#ffffff', map: posterTex2, emissive: '#ffe4e6', emissiveMap: posterTex2, emissiveIntensity: 0.74, roughness: 0.22
+      color: '#f8f0f2', map: posterTex2, emissive: '#f8dce2', emissiveMap: posterTex2, emissiveIntensity: 0.34, roughness: 0.26
     });
     const promoTex = createPromoCardTexture(THREE);
     const promoMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff', map: promoTex, emissive: '#fecaca', emissiveMap: promoTex, emissiveIntensity: 0.30, roughness: 0.32
+      color: '#ffffff', map: promoTex, emissive: '#fecaca', emissiveMap: promoTex, emissiveIntensity: 0.16, roughness: 0.36
     });
     const yellowBoxTex = createYellowShoeboxFrontTexture(THREE);
     const yellowBoxFrontMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: yellowBoxTex, roughness: 0.40 });
@@ -1719,17 +1719,17 @@ export function build(ctx) {
     lightGroup.name = 'POV22_HeroLights';
     lightGroup.userData.noMerge = true;
 
-    const skyLight = new THREE.PointLight('#d8efff', 3.4, 20.0, 1.4);
+    const skyLight = new THREE.PointLight('#d8efff', 2.2, 18.0, 1.5);
     skyLight.position.set(-9.5, floorY + 7.6, 1.2);
     skyLight.castShadow = false;
     lightGroup.add(skyLight);
 
-    const rtrLight = new THREE.PointLight('#fff3dc', 3.8, 11.5, 1.4);
+    const rtrLight = new THREE.PointLight('#fff3dc', 1.6, 9.5, 1.6);
     rtrLight.position.set(-6.0, floorY + 2.85, -10.35);
     rtrLight.castShadow = false;
     lightGroup.add(rtrLight);
 
-    const samLight = new THREE.PointLight('#eef6ff', 2.4, 9.5, 1.5);
+    const samLight = new THREE.PointLight('#eef6ff', 1.6, 8.5, 1.6);
     samLight.position.set(-11.0, floorY + 2.65, 5.55);
     samLight.castShadow = false;
     lightGroup.add(samLight);

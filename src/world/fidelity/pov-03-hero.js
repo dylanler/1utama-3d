@@ -482,6 +482,36 @@ function makeDarkCharcoalBandTexture(THREE) {
   });
 }
 
+function makeDarkStonePlinthTexture(THREE) {
+  // Unique CanvasTexture guarantees dark charcoal-grey stone/metal skirting NEVER collides
+  // with untextured maroon materials in fidelity/index.js's RGB-quantized material pool!
+  return createHiResTex(THREE, 256, 128, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.0, '#45484e');
+    grad.addColorStop(0.18, '#383b41');
+    grad.addColorStop(0.75, '#2c2f34');
+    grad.addColorStop(1.0, '#1e2024');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle brushed stone/anodized grain + top bevel highlight
+    g.fillStyle = 'rgba(220, 226, 234, 0.16)';
+    g.fillRect(0, 0, w, 4);
+    let seed = 7919;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 480; i++) {
+      g.fillStyle = rand() > 0.5 ? 'rgba(210,216,224,0.05)' : 'rgba(10,12,15,0.08)';
+      g.fillRect(rand() * w, rand() * h, 2, 2);
+    }
+    // Crisp subtle vertical plinth joint seams
+    g.fillStyle = 'rgba(12, 14, 18, 0.55)';
+    g.fillRect(w * 0.5 - 1, 0, 2, h);
+  }, { repeatX: 4, repeatY: 1 });
+}
+
 function makeBrushedAluminumPanelTexture(THREE) {
   return createHiResTex(THREE, 512, 512, (g, w, h) => {
     // Satin brushed titanium-silver aluminum upper wall cladding
@@ -570,21 +600,21 @@ function makePintuBFasciaTexture(THREE) {
     g.fillStyle = '#181a1f';
     g.fillRect(0, 0, w, h);
 
-    // Crisp backlit warm-white acrylic signboard face (clean margins, zero clipping!)
+    // Crisp backlit warm-white acrylic signboard face (calibrated <= 0.92 luminance so text stays razor-sharp under bloom!)
     const pad = 12;
     const faceGrad = g.createLinearGradient(0, pad, 0, h - pad);
-    faceGrad.addColorStop(0.0, '#f2f4f2');
-    faceGrad.addColorStop(0.5, '#fafbfa');
-    faceGrad.addColorStop(1.0, '#eaecea');
+    faceGrad.addColorStop(0.0, '#e8eae8');
+    faceGrad.addColorStop(0.5, '#f0f2f0');
+    faceGrad.addColorStop(1.0, '#dfe2e0');
     g.fillStyle = faceGrad;
     g.fillRect(pad, pad, w - pad * 2, h - pad * 2);
 
     // Subtle top interior bezel shadow
-    g.fillStyle = 'rgba(0, 0, 0, 0.09)';
+    g.fillStyle = 'rgba(0, 0, 0, 0.10)';
     g.fillRect(pad, pad, w - pad * 2, 6);
 
-    // Authentic MRT Malaysia typography: 100% crisp JET BLACK (#111317), NEVER cyan!
-    const ink = '#111317';
+    // Authentic MRT Malaysia typography: 100% crisp JET BLACK (#0a0c0f), NEVER cyan!
+    const ink = '#0a0c0f';
     g.fillStyle = ink;
     g.strokeStyle = ink;
 
@@ -1272,20 +1302,22 @@ function makeWelcomeCollageTexture(THREE) {
     g.fillStyle = floorG;
     g.fillRect(88, row2Y + 218, 584, row2H - 218);
 
-    // Helper: Paint softly modeled, photorealistic editorial mall shoppers in natural stride poses (ZERO clipart stick figures!)
-    const drawPhotoShopper = (px, py, sc, opts) => {
+    // Helper: Paint candid, varied-pose 3/4 editorial mall shoppers (diverse silhouettes, stride angles, attire & bags!)
+    const drawCandidShopper = (px, py, sc, opts) => {
       g.save();
       g.translate(px, py);
-      g.scale(sc, sc);
-      // Soft grounded floor contact shadow + faint vertical reflection
-      const fsh = g.createRadialGradient(0, 126, 4, 0, 126, 38);
-      fsh.addColorStop(0.0, 'rgba(42, 30, 20, 0.56)');
-      fsh.addColorStop(0.6, 'rgba(42, 30, 20, 0.22)');
-      fsh.addColorStop(1.0, 'rgba(42, 30, 20, 0.0)');
-      g.fillStyle = fsh;
-      g.beginPath(); g.ellipse(0, 126, 38, 10, 0, 0, Math.PI * 2); g.fill();
+      g.scale(opts.flip ? -sc : sc, sc);
 
-      // Natural sculpted shaded legs in mid-stride + chic shoes
+      // Soft grounded floor contact shadow
+      const fsh = g.createRadialGradient(0, 126, 4, 0, 126, 40);
+      fsh.addColorStop(0.0, 'rgba(38, 26, 18, 0.58)');
+      fsh.addColorStop(0.6, 'rgba(38, 26, 18, 0.24)');
+      fsh.addColorStop(1.0, 'rgba(38, 26, 18, 0.0)');
+      g.fillStyle = fsh;
+      g.beginPath(); g.ellipse(0, 126, 40, 10, 0, 0, Math.PI * 2); g.fill();
+
+      // Dynamic candid mid-stride legs (back leg trailing, front leg stepping forward!)
+      const stride = opts.stride || 18;
       const drawLeg = (x0, y0, x1, y1, skin) => {
         const lg = g.createLinearGradient(x0 - 8, y0, x0 + 8, y0);
         lg.addColorStop(0.0, skin[0]); lg.addColorStop(0.55, skin[1]); lg.addColorStop(1.0, skin[2]);
@@ -1295,112 +1327,152 @@ function makeWelcomeCollageTexture(THREE) {
         g.lineTo(x1 + 4.5, y1); g.lineTo(x1 - 4.5, y1);
         g.closePath(); g.fill();
         g.fillStyle = opts.shoeCol;
-        g.beginPath(); g.ellipse(x1 + 2, y1 + 3, 9, 4.5, 0.1, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(x1 + 4, y1 + 3, 10, 4.5, 0.12, 0, Math.PI * 2); g.fill();
       };
-      drawLeg(-10, 56, -18, 121, opts.legCols);
-      drawLeg(10, 56, 16, 118, opts.legCols);
+      drawLeg(-8, 52, -stride * 1.15, 118, opts.legCols);
+      drawLeg(8, 54, stride * 0.95, 122, opts.legCols);
 
-      // Flowing shaded midi skirt / tailored trousers with realistic fabric pleat folds
-      const botG = g.createLinearGradient(-28, 6, 32, 86);
+      // Varied lower garment: flowing pleated skirt, tailored chinos, or modest long kurung skirt
+      const botG = g.createLinearGradient(-26, 6, 30, 94);
       botG.addColorStop(0.0, opts.botLight);
       botG.addColorStop(0.52, opts.botMid);
       botG.addColorStop(1.0, opts.botDark);
       g.fillStyle = botG;
-      g.beginPath();
-      g.moveTo(-18, 6);
-      g.lineTo(18, 6);
-      g.quadraticCurveTo(30, 44, 34, 82);
-      g.quadraticCurveTo(0, 88, -32, 80);
-      g.quadraticCurveTo(-26, 42, -18, 6);
-      g.closePath();
-      g.fill();
-      // Subtle vertical fabric drapery creases
-      g.strokeStyle = 'rgba(0, 0, 0, 0.18)';
-      g.lineWidth = 2;
-      for (const fx of [-10, 2, 14]) {
-        g.beginPath(); g.moveTo(fx * 0.6, 10); g.quadraticCurveTo(fx, 46, fx * 1.4, 80); g.stroke();
+      if (opts.style === 'pants') {
+        g.beginPath();
+        g.moveTo(-16, 4); g.lineTo(16, 4);
+        g.lineTo(stride * 0.95 + 7, 112); g.lineTo(stride * 0.95 - 5, 112);
+        g.lineTo(1, 44);
+        g.lineTo(-stride * 1.15 + 6, 108); g.lineTo(-stride * 1.15 - 6, 108);
+        g.closePath(); g.fill();
+      } else {
+        const hemY = opts.style === 'long' ? 104 : 78;
+        const flare = opts.style === 'long' ? 28 : 34;
+        g.beginPath();
+        g.moveTo(-17, 6);
+        g.lineTo(16, 6);
+        g.quadraticCurveTo(26, hemY * 0.55, flare + stride * 0.25, hemY);
+        g.quadraticCurveTo(0, hemY + 8, -flare + stride * 0.1, hemY - 2);
+        g.quadraticCurveTo(-24, hemY * 0.52, -17, 6);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(0, 0, 0, 0.20)';
+        g.lineWidth = 2;
+        for (const fx of [-10, 3, 15]) {
+          g.beginPath(); g.moveTo(fx * 0.6, 10); g.quadraticCurveTo(fx + 2, hemY * 0.55, fx * 1.35, hemY); g.stroke();
+        }
       }
 
-      // Tailored shaded jacket / blouse with curved shoulders & collar lapel shading
-      const topG = g.createLinearGradient(-24, -46, 24, 14);
+      // 3/4 angled torso (asymmetric shoulders for natural candid turning pose!)
+      const lean = opts.lean || 3;
+      const topG = g.createLinearGradient(-24, -48, 24, 14);
       topG.addColorStop(0.0, opts.topLight);
       topG.addColorStop(0.55, opts.topMid);
       topG.addColorStop(1.0, opts.topDark);
       g.fillStyle = topG;
       g.beginPath();
-      g.moveTo(-10, -50);
-      g.lineTo(10, -50);
-      g.quadraticCurveTo(26, -46, 25, -24);
-      g.lineTo(20, 12);
-      g.lineTo(-20, 12);
-      g.lineTo(-25, -24);
-      g.quadraticCurveTo(-26, -46, -10, -50);
+      g.moveTo(-12 + lean, -50);
+      g.lineTo(10 + lean, -50);
+      g.quadraticCurveTo(24 + lean, -45, 22, -22);
+      g.lineTo(18, 12);
+      g.lineTo(-19, 12);
+      g.lineTo(-24, -22);
+      g.quadraticCurveTo(-24 + lean, -44, -12 + lean, -50);
       g.closePath();
       g.fill();
-      // Inner blouse neckline V-detail
-      g.fillStyle = opts.neckCol;
-      g.beginPath(); g.moveTo(-7, -50); g.lineTo(7, -50); g.lineTo(0, -32); g.closePath(); g.fill();
 
-      // Shaded arms holding perspective multi-toned luxury shopping bags
-      g.strokeStyle = opts.topMid; g.lineWidth = 9; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(-21, -38); g.lineTo(-30, -8); g.stroke();
-      g.beginPath(); g.moveTo(21, -38); g.lineTo(31, -4); g.stroke();
-      g.strokeStyle = '#d6ab8b'; g.lineWidth = 7;
-      g.beginPath(); g.moveTo(-30, -8); g.lineTo(-34, 14); g.stroke();
-      g.beginPath(); g.moveTo(31, -4); g.lineTo(36, 16); g.stroke();
+      // Optional open cardigan / crossbody strap detail
+      if (opts.strapCol) {
+        g.strokeStyle = opts.strapCol;
+        g.lineWidth = 3.2;
+        g.beginPath(); g.moveTo(-12 + lean, -46); g.lineTo(18, 12); g.stroke();
+      }
 
-      // 3D shaded luxury shopping bag with cord handles & gusset shadow
-      g.strokeStyle = '#44332a'; g.lineWidth = 2;
-      g.beginPath(); g.arc(36, 16, 8, Math.PI, Math.PI * 2); g.stroke();
-      const bagG = g.createLinearGradient(20, 18, 52, 54);
-      bagG.addColorStop(0.0, opts.bagLight); bagG.addColorStop(0.75, opts.bagDark); bagG.addColorStop(1.0, '#3a2418');
-      g.fillStyle = bagG;
-      g.fillRect(21, 18, 28, 36);
-      g.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      g.fillRect(45, 18, 6, 36); // Side gusset fold
-      g.fillStyle = 'rgba(255, 255, 255, 0.40)';
-      g.fillRect(25, 26, 18, 4);
+      // Natural swinging arms (one slightly bent at elbow holding bag/tote, one swinging back!)
+      g.strokeStyle = opts.topMid; g.lineWidth = 8.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-20 + lean, -36); g.lineTo(-30, -8); g.stroke();
+      g.beginPath(); g.moveTo(19 + lean, -36); g.lineTo(29, -10); g.stroke();
+      g.strokeStyle = opts.armCol || '#d4a686'; g.lineWidth = 6.5;
+      g.beginPath(); g.moveTo(-30, -8); g.lineTo(-22, 14); g.stroke();
+      g.beginPath(); g.moveTo(29, -10); g.lineTo(35, 14); g.stroke();
 
-      // Sculpted neck, flowing hair volume & naturally shaded face (soft directional lighting!)
-      g.fillStyle = opts.hairCol;
-      g.beginPath(); g.ellipse(0, -68, 20, 26, 0, 0, Math.PI * 2); g.fill();
+      // Varied shopping bag(s) carried candidly
+      if (opts.bagLight) {
+        const bx = 35, by = 16;
+        g.strokeStyle = '#3f2e24'; g.lineWidth = 2;
+        g.beginPath(); g.arc(bx, by, 8, Math.PI, Math.PI * 2); g.stroke();
+        const bagG = g.createLinearGradient(bx - 14, by + 2, bx + 16, by + 38);
+        bagG.addColorStop(0.0, opts.bagLight); bagG.addColorStop(0.75, opts.bagDark); bagG.addColorStop(1.0, '#2e1c12');
+        g.fillStyle = bagG;
+        g.fillRect(bx - 14, by + 2, 28, 36);
+        g.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        g.fillRect(bx + 10, by + 2, 6, 36);
+        if (opts.bag2Light) {
+          g.fillStyle = opts.bag2Light;
+          g.fillRect(bx - 22, by + 10, 22, 30);
+        }
+      }
+
+      // Natural 3/4 turned head, hairstyle or hijab drape
+      const hx = lean * 1.1;
+      if (opts.hijab) {
+        const hg = g.createLinearGradient(hx - 18, -92, hx + 20, -40);
+        hg.addColorStop(0.0, opts.hijab[0]); hg.addColorStop(1.0, opts.hijab[1]);
+        g.fillStyle = hg;
+        g.beginPath(); g.ellipse(hx, -66, 20, 27, 0.08, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.moveTo(hx - 16, -54); g.lineTo(hx + 18, -54); g.lineTo(hx + 22, -32); g.lineTo(hx - 18, -34); g.closePath(); g.fill();
+      } else {
+        g.fillStyle = opts.hairCol;
+        g.beginPath(); g.ellipse(hx - 3, -68, opts.shortHair ? 14 : 20, opts.shortHair ? 17 : 26, -0.1, 0, Math.PI * 2); g.fill();
+      }
       g.fillStyle = '#c89b7c';
-      g.fillRect(-5, -56, 10, 10);
-      const faceG = g.createRadialGradient(-4, -76, 3, 0, -72, 16);
-      faceG.addColorStop(0.0, '#edd0b8');
-      faceG.addColorStop(0.7, '#d2a484');
-      faceG.addColorStop(1.0, '#9c6e50');
-      g.fillStyle = faceG;
-      g.beginPath(); g.ellipse(0, -73, 12.5, 15.5, 0, 0, Math.PI * 2); g.fill();
-      // Natural swept bangs / hijab frame
-      g.fillStyle = opts.hairCol;
-      g.beginPath(); g.arc(0, -78, 13.5, Math.PI * 0.95, Math.PI * 2.05); g.fill();
+      g.fillRect(hx - 4, -56, 9, 10);
+      if (!opts.backView) {
+        const faceG = g.createRadialGradient(hx + 3, -76, 3, hx + 2, -72, 15);
+        faceG.addColorStop(0.0, '#edd0b8'); faceG.addColorStop(0.7, '#d0a282'); faceG.addColorStop(1.0, '#96684b');
+        g.fillStyle = faceG;
+        g.beginPath(); g.ellipse(hx + 3, -73, 11.5, 14.5, 0.05, 0, Math.PI * 2); g.fill();
+        if (!opts.hijab) {
+          g.fillStyle = opts.hairCol;
+          g.beginPath(); g.arc(hx + 1, -78, 13, Math.PI * 0.92, Math.PI * 2.02); g.fill();
+        }
+      }
       g.restore();
     };
 
-    drawPhotoShopper(186, row2Y + 178, 0.98, {
-      topLight: '#7c2d12', topMid: '#5c1f0c', topDark: '#361006', neckCol: '#f5ebe0',
-      botLight: '#334155', botMid: '#1e293b', botDark: '#0f172a',
-      legCols: ['#e5be9e', '#c99b7a', '#966c4e'], shoeCol: '#1e293b',
-      bagLight: '#fb923c', bagDark: '#c2410c', hairCol: '#1c1512'
+    // Depth-layered candid shoppers (back walker slightly smaller -> foreground duo chatting mid-stride!)
+    // 1. Background casual male shopper walking angled away/left
+    drawCandidShopper(268, row2Y + 158, 0.86, {
+      style: 'pants', shortHair: true, backView: true, flip: true, stride: 14, lean: 2,
+      topLight: '#334155', topMid: '#1e293b', topDark: '#0f172a', armCol: '#c69978',
+      botLight: '#b4a28b', botMid: '#948069', botDark: '#635342',
+      legCols: ['#948069', '#7a6854', '#544638'], shoeCol: '#f1f5f9',
+      bagLight: '#475569', bagDark: '#1e293b', hairCol: '#18181b'
     });
-    drawPhotoShopper(318, row2Y + 174, 1.06, {
-      topLight: '#f8f4ee', topMid: '#e2d8cb', topDark: '#b8aa98', neckCol: '#d9b296',
-      botLight: '#c28b5a', botMid: '#9a653a', botDark: '#663e1e',
-      legCols: ['#eac4a4', '#cf9f7e', '#9c7152'], shoeCol: '#78350f',
-      bagLight: '#f472b6', bagDark: '#be185d', hairCol: '#2e1d14'
+    // 2. Left-foreground stylish shopper strolling right in cream cardigan & terracotta midi skirt
+    drawCandidShopper(188, row2Y + 184, 1.04, {
+      style: 'midi', flip: false, stride: 22, lean: 4, strapCol: '#78350f',
+      topLight: '#f6efe4', topMid: '#dfd2c0', topDark: '#b4a38d', armCol: '#e0b796',
+      botLight: '#c25934', botMid: '#9a3d1e', botDark: '#63220c',
+      legCols: ['#e6bfa0', '#cb9c7b', '#986e50'], shoeCol: '#78350f',
+      bagLight: '#fb923c', bagDark: '#c2410c', hairCol: '#241712'
     });
-    drawPhotoShopper(452, row2Y + 176, 1.02, {
-      topLight: '#f5d0a9', topMid: '#d9a472', topDark: '#9e6b3d', neckCol: '#fff8f0',
-      botLight: '#475569', botMid: '#2c3748', botDark: '#171f2b',
-      legCols: ['#e6bfa0', '#cb9c7b', '#986e50'], shoeCol: '#f8fafc',
-      bagLight: '#fef3c7', bagDark: '#d97706', hairCol: '#181412'
+    // 3. Center-right foreground shopper laughing/turning left with twin shopping bags
+    drawCandidShopper(426, row2Y + 186, 1.08, {
+      style: 'midi', flip: true, stride: 20, lean: 5,
+      topLight: '#ffffff', topMid: '#e6dfd6', topDark: '#c2b6a8', armCol: '#e4bd9e',
+      botLight: '#3b4a5e', botMid: '#243040', botDark: '#111824',
+      legCols: ['#eac4a4', '#cf9f7e', '#9c7152'], shoeCol: '#1e293b',
+      bagLight: '#f472b6', bagDark: '#be185d', bag2Light: '#fde68a', hairCol: '#2c1b12'
     });
-    drawPhotoShopper(576, row2Y + 182, 0.94, {
-      topLight: '#334155', topMid: '#1e293b', topDark: '#0f172a', neckCol: '#e2e8f0',
-      botLight: '#64748b', botMid: '#475569', botDark: '#273242',
-      legCols: ['#475569', '#334155', '#1e293b'], shoeCol: '#18181b',
-      bagLight: '#fbbf24', bagDark: '#b45309', hairCol: '#141416'
+    // 4. Right candid friend walking beside #3 in modest sage-olive hijab & cream dress
+    drawCandidShopper(548, row2Y + 174, 0.96, {
+      style: 'long', flip: true, stride: 16, lean: 3, strapCol: '#44332a',
+      hijab: ['#9ab09e', '#657d6b'],
+      topLight: '#e8e0d2', topMid: '#cfc4b2', topDark: '#9e917e', armCol: '#cfc4b2',
+      botLight: '#6b7f70', botMid: '#4f6354', botDark: '#304035',
+      legCols: ['#304035', '#222e26', '#141c17'], shoeCol: '#453428',
+      bagLight: '#f59e0b', bagDark: '#b45309', hairCol: '#1c1917'
     });
     g.restore();
 
@@ -1457,9 +1529,9 @@ function makeWelcomeCollageTexture(THREE) {
 function makeHangingDirectionalSignTexture(THREE) {
   return createHiResTex(THREE, 512, 192, (g, w, h) => {
     // Crisp matte-charcoal perimeter frame so the white sign POPS sharply against the welcome collage!
-    g.fillStyle = '#2c3138';
+    g.fillStyle = '#242930';
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f2f4f6';
+    g.fillStyle = '#eaedf0';
     g.fillRect(8, 8, w - 16, h - 16);
 
     // Subtle top/bottom recessed bevel inside frame
@@ -1651,6 +1723,7 @@ export function build(ctx) {
   const frostedMintTex = makeFrostedMintGlassTexture(THREE);
   const reflectiveGlassTex = makeReflectiveTintedGlassTexture(THREE);
   const charcoalBandTex = makeDarkCharcoalBandTexture(THREE);
+  const darkPlinthTex = makeDarkStonePlinthTexture(THREE);
   const brushedAlumTex = makeBrushedAluminumPanelTexture(THREE);
   const ribbedBulkheadTex = makeRibbedAluminumBulkheadTexture(THREE);
   const pintuBFasciaTex = makePintuBFasciaTexture(THREE);
@@ -1706,9 +1779,9 @@ export function build(ctx) {
     envMapIntensity: 1.45
   });
   const darkPlinthMat = new THREE.MeshStandardMaterial({
-    color: '#343231',
-    roughness: 0.42,
-    metalness: 0.24
+    map: darkPlinthTex,
+    roughness: 0.36,
+    metalness: 0.28
   });
   const darkRevealMat = new THREE.MeshStandardMaterial({
     color: '#191b1f',
@@ -1731,9 +1804,9 @@ export function build(ctx) {
     map: pintuBFasciaTex,
     emissive: '#ffffff',
     emissiveMap: pintuBFasciaTex,
-    emissiveIntensity: 0.32,
-    roughness: 0.28,
-    metalness: 0.06
+    emissiveIntensity: 0.18,
+    roughness: 0.36,
+    metalness: 0.04
   });
   const steelBluePierMat = new THREE.MeshStandardMaterial({
     map: steelBluePierTex,
@@ -1759,15 +1832,15 @@ export function build(ctx) {
   });
   const slattedSoffitMat = new THREE.MeshStandardMaterial({
     map: slattedSoffitTex,
-    roughness: 0.28,
-    metalness: 0.72,
-    envMapIntensity: 1.05
+    roughness: 0.38,
+    metalness: 0.62,
+    envMapIntensity: 0.85
   });
   const whitePlasterMat = new THREE.MeshStandardMaterial({
-    color: '#ebe8e2',
+    color: '#e8e5df',
     emissive: '#fff8ec',
-    emissiveIntensity: 0.08,
-    roughness: 0.50,
+    emissiveIntensity: 0.05,
+    roughness: 0.54,
     metalness: 0.02
   });
   const fgCeilMat = new THREE.MeshStandardMaterial({
@@ -1782,10 +1855,10 @@ export function build(ctx) {
   });
   const daylightBackdropMat = new THREE.MeshStandardMaterial({
     map: daylightWinTex,
-    emissive: '#f2f9ff',
+    emissive: '#eef7ff',
     emissiveMap: daylightWinTex,
-    emissiveIntensity: 1.18,
-    roughness: 0.35,
+    emissiveIntensity: 0.78,
+    roughness: 0.42,
     metalness: 0.0
   });
   const clearWindowGlassMat = new THREE.MeshStandardMaterial({
@@ -1805,17 +1878,17 @@ export function build(ctx) {
     map: welcomeCollageTex,
     emissive: '#ffffff',
     emissiveMap: welcomeCollageTex,
-    emissiveIntensity: 0.10,
-    roughness: 0.50,
+    emissiveIntensity: 0.06,
+    roughness: 0.56,
     metalness: 0.02
   });
   const hangingSignFaceMat = new THREE.MeshStandardMaterial({
     map: hangingSignTex,
     emissive: '#ffffff',
     emissiveMap: hangingSignTex,
-    emissiveIntensity: 0.18,
-    roughness: 0.34,
-    metalness: 0.05
+    emissiveIntensity: 0.14,
+    roughness: 0.38,
+    metalness: 0.04
   });
   const wetFloorFaceMat = new THREE.MeshStandardMaterial({
     map: wetFloorTex,
@@ -1830,8 +1903,8 @@ export function build(ctx) {
   const ledTrofferMat = new THREE.MeshStandardMaterial({
     color: '#fffef8',
     emissive: '#fff6e4',
-    emissiveIntensity: 1.38,
-    roughness: 0.20,
+    emissiveIntensity: 1.18,
+    roughness: 0.24,
     metalness: 0.0
   });
   const cctvBodyMat = new THREE.MeshStandardMaterial({
@@ -2380,21 +2453,20 @@ export function build(ctx) {
 
   // ==========================================================================
   // 7. PHYSICALLY CALIBRATED INTERIOR ARCHITECTURAL POINT LIGHTS
-  //    Balanced intensities prevent bleaching frosted walls, orange welcome
-  //    banner & matte-satin beige bridge floor! Harvested into main.js's
-  //    fixed 4-light GPU pool via harvestSceneDynamicLights(fidelity.group).
+  //    Balanced intensities & soffit clearance prevent specular ceiling glare
+  //    blobs while preserving crisp contrast on signage, mural & bridge floor.
   // ==========================================================================
   {
-    const fgCoolKey = new THREE.PointLight('#e6eef8', 2.6, 13.0, 1.8);
-    fgCoolKey.position.set(CX, 3.95, -1.8);
+    const fgCoolKey = new THREE.PointLight('#e6eef8', 2.0, 13.0, 1.85);
+    fgCoolKey.position.set(CX, 3.05, -1.6);
     portal.add(fgCoolKey);
 
-    const winDaylightFill = new THREE.PointLight('#e6f2fc', 3.4, 14.0, 1.8);
-    winDaylightFill.position.set(X_BR_R - 0.65, 2.45, -8.35);
+    const winDaylightFill = new THREE.PointLight('#e6f2fc', 2.6, 14.0, 1.85);
+    winDaylightFill.position.set(X_BR_R - 0.85, 2.25, -8.35);
     portal.add(winDaylightFill);
 
-    const lobbyWarmKey = new THREE.PointLight('#ffe8c8', 2.4, 13.0, 1.8);
-    lobbyWarmKey.position.set(CX, 3.25, Z_BRIDGE_END - 0.15);
+    const lobbyWarmKey = new THREE.PointLight('#ffe8c8', 1.8, 13.0, 1.85);
+    lobbyWarmKey.position.set(CX, 2.55, Z_BRIDGE_END + 0.55);
     portal.add(lobbyWarmKey);
   }
 

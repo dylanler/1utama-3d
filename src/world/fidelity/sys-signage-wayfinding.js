@@ -569,7 +569,8 @@ export function build(ctx) {
 
   // 6A. ONECARD Matte-Black Interactive Totems with 2-Sided Gold/Crimson Illuminated Topper Cube
   const oneCardTotems = [
-    { x: -178.5, f: 1, z: -6.5, rotY: 0.4, label: '1 Utama E GF MRT ONECARD Directory' },
+    // Relocated east of x=-166 (clear of open FlowRider courtyard POV-06 sx 84..99% per #382 & clear of POV-03/04/05!)
+    { x: -163.5, f: 1, z: -13.5, rotY: 0.4, label: '1 Utama E GF MRT ONECARD Directory' },
     { x: -124.5, f: 3, z: 14.5, rotY: -0.35, label: '2F Old Wing West ONECARD Directory' },
     // Relocated cleanly OUT of POV-21 (-25.8,-5.8) sightline to clear East Promenade wall recess!
     { x: 2.4, f: 2, z: -8.6, rotY: 0, label: '1F Promenade ONECARD Directory' },

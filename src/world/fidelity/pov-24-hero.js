@@ -390,8 +390,8 @@ export function build(ctx) {
     metalness: 0.35
   });
   const warmStoneCapMat = new THREE.MeshStandardMaterial({
-    color: '#dfdad0',
-    roughness: 0.46,
+    color: '#c9c2b5',
+    roughness: 0.50,
     metalness: 0.04
   });
   const curbShadowFilletMat = new THREE.MeshStandardMaterial({
@@ -440,9 +440,9 @@ export function build(ctx) {
   );
   const sprigDeepTex = createRainforestSprigTexture(
     THREE,
-    ['#12280e', '#1a3814', '#244a1b', '#2f5c22'],
-    'rgba(86, 128, 60, 0.38)',
-    '#241a11',
+    ['#0d200a', '#142f10', '#1d4016', '#26501c'],
+    'rgba(72, 112, 50, 0.34)',
+    '#1e150e',
     0.0,
     2433
   );
@@ -478,7 +478,7 @@ export function build(ctx) {
   const foliageDeepMat = new THREE.MeshStandardMaterial({
     map: sprigDeepTex,
     alphaTest: 0.36,
-    roughness: 0.68,
+    roughness: 0.74,
     metalness: 0.0,
     side: THREE.DoubleSide
   });
@@ -644,7 +644,7 @@ export function build(ctx) {
       map: fdPlateTex,
       emissive: '#fffaf2',
       emissiveMap: fdPlateEmissiveTex,
-      emissiveIntensity: 1.44,
+      emissiveIntensity: 1.38,
       roughness: 0.30,
       metalness: 0.26
     });
@@ -1214,20 +1214,29 @@ export function build(ctx) {
       }
     }
 
-    // Dense deep-emerald & sunlit far-right canopy curtain completely masking noisy far-right vertical brown sticks (sx = 80..102%, sy = 25..64%)!
+    // Dense deep-emerald & sunlit far-right canopy curtain + Stage-A smooth brown pipe enveloping clusters
+    // Completely masks legacy diagonal brown pipe (sx 62..71%, syFromTop 35..45%) & rightmost balcony sticks (sx 88..100%)!
     const rightBackdropLeaves = [
+      // Envelop Stage-A smooth diagonal brown Pipe 0 (34.3,19.7,-6.1 -> 36.05,21.8,-5.4) & Pipe 1 tip in lush foliage + deep emerald core!
+      [35.62, 21.58, -5.92, 0.94, 2], [35.42, 21.38, -6.08, 0.88, 1], [35.12, 21.02, -6.25, 1.02, 2],
+      [34.68, 20.48, -6.52, 1.08, 1], [35.72, 21.95, -5.65, 0.92, 0], [36.12, 22.38, -5.82, 0.96, 1],
+      [35.60, 22.45, -2.08, 1.04, 2], [35.25, 21.95, -2.25, 0.98, 1], [34.72, 21.35, -2.42, 1.12, 2],
+      [34.25, 20.68, -2.65, 1.16, 2], [35.38, 20.92, -5.85, 0.90, 0], [34.88, 20.12, -6.05, 1.05, 2],
+      // Extreme rightmost edge seal (sx 92..102%, syFromTop 44..64%) hiding last sliver of vertical brown sticks
+      [32.55, 20.00, -6.30, 1.38, 2], [31.85, 20.85, -5.90, 1.44, 1], [31.20, 19.65, -5.40, 1.46, 2],
+      [30.40, 20.55, -4.80, 1.48, 1],
       // Far-right edge mask (z = -5.5..+2.8, x = 28.0..32.6 -> sx = 80..103%, sy = 32..64%)
       [31.8, 20.5, -4.6, 1.48, 2], [31.2, 21.6, -4.0, 1.52, 1], [30.4, 20.4, -3.0, 1.56, 2],
       [29.8, 21.6, -2.2, 1.58, 0], [30.8, 22.5, -2.8, 1.46, 3], [29.4, 20.8, -0.8, 1.62, 2],
       [28.8, 21.8, -1.6, 1.60, 1], [30.2, 19.6, -3.6, 1.44, 2], [29.0, 21.0, 0.8, 1.58, 1],
-      [28.4, 20.2, 2.2, 1.55, 2], [29.8, 22.2, 0.2, 1.48, 0], [31.5, 21.0, -5.2, 1.42, 1],
-      // Mid-to-far right lush depth layer
-      [33.8, 19.6, 3.2, 1.38, 2], [32.2, 20.6, 4.4, 1.48, 1], [31.0, 21.8, 5.2, 1.46, 0],
-      [33.6, 21.2, 6.2, 1.42, 2], [31.6, 20.4, 7.0, 1.52, 2], [34.2, 20.8, 7.8, 1.38, 0],
-      [32.5, 22.0, 8.4, 1.45, 3], [30.6, 21.2, 8.8, 1.55, 1], [34.8, 19.8, 9.2, 1.25, 2],
-      [33.2, 21.5, 9.8, 1.40, 0], [31.8, 20.6, 10.4, 1.48, 1], [34.5, 21.6, 10.8, 1.32, 3],
+      [28.4, 20.2, 2.2, 1.55, 2], [29.8, 22.2, 0.2, 1.48, 0], [31.5, 21.0, -5.2, 1.42, 2],
+      // Mid-to-far right lush depth layer (deepened emerald shadows)
+      [33.8, 19.6, 3.2, 1.38, 2], [32.2, 20.6, 4.4, 1.48, 2], [31.0, 21.8, 5.2, 1.46, 1],
+      [33.6, 21.2, 6.2, 1.42, 2], [31.6, 20.4, 7.0, 1.52, 2], [34.2, 20.8, 7.8, 1.38, 1],
+      [32.5, 22.0, 8.4, 1.45, 3], [30.6, 21.2, 8.8, 1.55, 2], [34.8, 19.8, 9.2, 1.25, 2],
+      [33.2, 21.5, 9.8, 1.40, 1], [31.8, 20.6, 10.4, 1.48, 2], [34.5, 21.6, 10.8, 1.32, 3],
       // Low right-handrail rich emerald & shaded cascading foliage (sx = 64..98%, sy = 0..34%)
-      [35.2, 18.7, -7.8, 0.92, 2], [34.6, 18.6, -6.2, 1.04, 2], [35.1, 19.0, -4.6, 0.98, 1],
+      [35.2, 18.7, -7.8, 0.92, 2], [34.6, 18.6, -6.2, 1.04, 2], [35.1, 19.0, -4.6, 0.98, 2],
       [34.7, 18.8, -2.8, 1.08, 2], [35.0, 19.1, -0.8, 1.02, 1], [34.5, 18.9, 1.6, 1.12, 2]
     ];
     for (const [lx, ly, lz, sc, mIdx] of rightBackdropLeaves) {
@@ -1528,13 +1537,13 @@ export function build(ctx) {
 
     const skylightGlazeMat = new THREE.MeshStandardMaterial({
       map: skylightGlazeTex,
-      color: '#f5fbff',
-      emissive: '#e4f2f8',
+      color: '#dce9f0',
+      emissive: '#cce0eb',
       emissiveMap: skylightGlazeTex,
-      emissiveIntensity: 0.66,
+      emissiveIntensity: 0.36, // crisp airy overcast glazing strictly below bloom threshold (zero milky whiteout!)
       transparent: true,
-      opacity: 0.78,
-      roughness: 0.16,
+      opacity: 0.68,
+      roughness: 0.18,
       metalness: 0.14,
       depthWrite: false,
       side: THREE.DoubleSide
@@ -1600,8 +1609,8 @@ export function build(ctx) {
       1024,
       (c, w, h) => {
         const rand = mulberry32(2499);
-        // Warm pale cream-limestone terrazzo walkway base (#e5e0d4)
-        c.fillStyle = '#e5e0d4';
+        // Calibrated natural limestone-cream terrazzo base (#cfc9bc <= 0.81 albedo -> ZERO whiteout under bloom!)
+        c.fillStyle = '#cfc9bc';
         c.fillRect(0, 0, w, h);
 
         const stripeCount = 12;
@@ -1611,33 +1620,33 @@ export function build(ctx) {
 
         for (let s = 0; s < stripeCount; s++) {
           const y0 = s * pitch;
-          // Rich subtle tonal variation per weathered charcoal-slate terrazzo band
+          // Rich crisp charcoal-slate terrazzo band with subtle specular tonal gradient
           const gr = c.createLinearGradient(borderX, y0, w - borderX, y0 + darkH);
-          gr.addColorStop(0.0, '#585f63');
-          gr.addColorStop(0.5, '#646c70');
-          gr.addColorStop(1.0, '#565d61');
+          gr.addColorStop(0.0, '#4a5156');
+          gr.addColorStop(0.5, '#565e63');
+          gr.addColorStop(1.0, '#484f54');
           c.fillStyle = gr;
           c.fillRect(borderX, y0, w - borderX * 2, darkH);
 
-          // Crisp sunlit top-edge bevel highlight & fine hairline tile grout
-          c.fillStyle = 'rgba(255, 255, 255, 0.12)';
+          // Subtle sunlit top-edge bevel highlight & crisp tile grout
+          c.fillStyle = 'rgba(235, 240, 244, 0.09)';
           c.fillRect(borderX, y0 + 2, w - borderX * 2, 2.5);
-          c.fillStyle = 'rgba(38, 42, 46, 0.30)';
+          c.fillStyle = 'rgba(34, 38, 42, 0.34)';
           c.fillRect(0, y0, w, 2);
           c.fillRect(0, y0 + darkH, w, 2);
         }
 
-        c.fillStyle = 'rgba(58, 62, 66, 0.30)';
+        c.fillStyle = 'rgba(52, 56, 60, 0.34)';
         c.fillRect(borderX - 2, 0, 2, h);
         c.fillRect(w - borderX, 0, 2, h);
 
-        // High-density multi-tone mineral terrazzo aggregate chips (quartz sparkle, granite, warm limestone)
+        // High-density multi-tone mineral terrazzo aggregate chips (quartz, granite, warm limestone)
         const flecks = [
-          'rgba(255, 253, 246, 0.38)',
-          'rgba(148, 144, 136, 0.28)',
-          'rgba(54, 58, 62, 0.26)',
-          'rgba(198, 190, 174, 0.30)',
-          'rgba(218, 228, 232, 0.22)'
+          'rgba(238, 234, 224, 0.32)',
+          'rgba(136, 132, 124, 0.30)',
+          'rgba(48, 52, 56, 0.28)',
+          'rgba(182, 174, 158, 0.30)',
+          'rgba(198, 208, 212, 0.20)'
         ];
         for (let i = 0; i < 5200; i++) {
           const fx = rand() * w;
@@ -1647,13 +1656,13 @@ export function build(ctx) {
           c.fillRect(fx, fy, sz, sz);
         }
 
-        // Cool-bright overhead daylight skylight reflection sheen gliding down central terrazzo axis
+        // Subtle cool-daylight skylight reflection sheen gliding down central terrazzo axis (calibrated below bloom!)
         const sheen = c.createLinearGradient(0, 0, w, 0);
-        sheen.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
-        sheen.addColorStop(0.28, 'rgba(240, 248, 255, 0.05)');
-        sheen.addColorStop(0.50, 'rgba(248, 253, 255, 0.20)');
-        sheen.addColorStop(0.72, 'rgba(240, 248, 255, 0.05)');
-        sheen.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        sheen.addColorStop(0.0, 'rgba(230, 240, 246, 0.0)');
+        sheen.addColorStop(0.28, 'rgba(230, 240, 246, 0.03)');
+        sheen.addColorStop(0.50, 'rgba(234, 244, 248, 0.11)');
+        sheen.addColorStop(0.72, 'rgba(230, 240, 246, 0.03)');
+        sheen.addColorStop(1.0, 'rgba(230, 240, 246, 0.0)');
         c.fillStyle = sheen;
         c.fillRect(0, 0, w, h);
 

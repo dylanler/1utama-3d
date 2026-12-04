@@ -234,20 +234,20 @@ export function build(ctx) {
   });
   const warmLedMat = new THREE.MeshStandardMaterial({
     color: '#fff8e6',
-    emissive: '#ffe6ab',
-    emissiveIntensity: 1.52,
+    emissive: '#ffe4a3',
+    emissiveIntensity: 1.34,
     roughness: 0.2
   });
   const coolWhiteLedMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
-    emissive: '#eef6ff',
-    emissiveIntensity: 1.46,
+    emissive: '#e6f2ff',
+    emissiveIntensity: 1.28,
     roughness: 0.2
   });
   const redLedStripMat = new THREE.MeshStandardMaterial({
-    color: '#ffe0e0',
-    emissive: '#ff3b3b',
-    emissiveIntensity: 1.42,
+    color: '#ffd8d8',
+    emissive: '#ff3838',
+    emissiveIntensity: 1.26,
     roughness: 0.2
   });
 
@@ -327,12 +327,12 @@ export function build(ctx) {
       metalness: 0.04
     });
 
-    // Strictly south of POV-03 (worldZ >= 5.5) & east of FlowRider void
+    // Strictly south of POV-03 (worldZ >= 5.5) & tracking cleanly up to Pasar Eatai hoarding wall
     const floorShape = new THREE.Shape();
     floorShape.moveTo(-7.6, -0.4);
     floorShape.lineTo(1.9, 0.2);
-    floorShape.lineTo(4.32, 2.6);
-    floorShape.lineTo(2.96, 10.6);
+    floorShape.lineTo(2.74, 1.8);
+    floorShape.lineTo(2.58, 10.6);
     floorShape.lineTo(-7.6, 10.6);
     floorShape.closePath();
 
@@ -811,15 +811,16 @@ export function build(ctx) {
     addMesh(lwG, new THREE.BoxGeometry(0.92, lwH, 0.08), pilasterGreyMat, -1.24, lwH * 0.5, 0.035);
     addMesh(lwG, new THREE.BoxGeometry(0.76, lwH, 0.08), pilasterGreyMat, 1.27, lwH * 0.5, 0.035);
 
-    // UPRIGHT GLOWING WHITE CIRCULAR NEON 'ICE CREAM & TEA • MIXUE' SIGN (0 deg roll)
+    // UPRIGHT GLOWING WHITE CIRCULAR NEON 'ICE CREAM & TEA • MIXUE' SIGN (0 deg roll, bloom-calibrated razor-sharp!)
     const neonTex = makeCanvasTex(512, 512, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       const cx = w * 0.5;
       const cy = h * 0.5;
 
-      const halo = g.createRadialGradient(cx, cy, 130, cx, cy, 248);
-      halo.addColorStop(0.0, 'rgba(255, 225, 228, 0.34)');
-      halo.addColorStop(0.70, 'rgba(255, 110, 120, 0.22)');
+      // Subtle translucent crimson glow rim (keeps red backing deep & crisp inside the ring — ZERO whiteout fog!)
+      const halo = g.createRadialGradient(cx, cy, 175, cx, cy, 248);
+      halo.addColorStop(0.0, 'rgba(255, 85, 95, 0.0)');
+      halo.addColorStop(0.55, 'rgba(255, 115, 125, 0.22)');
       halo.addColorStop(1.0, 'rgba(180, 18, 28, 0.0)');
       g.fillStyle = halo;
       g.beginPath();
@@ -827,26 +828,26 @@ export function build(ctx) {
       g.fill();
 
       g.save();
-      g.shadowColor = '#ffffff';
-      g.shadowBlur = 18;
+      g.shadowColor = 'rgba(255, 180, 185, 0.85)';
+      g.shadowBlur = 8;
       g.strokeStyle = '#ffffff';
-      g.lineWidth = 11;
+      g.lineWidth = 8.5;
       g.beginPath();
       g.arc(cx, cy, 212, 0, Math.PI * 2);
       g.stroke();
 
-      g.lineWidth = 5;
+      g.lineWidth = 4;
       g.beginPath();
-      g.arc(cx, cy, 192, 0, Math.PI * 2);
+      g.arc(cx, cy, 193, 0, Math.PI * 2);
       g.stroke();
 
       // Curved upright top lettering: "ICE CREAM & TEA"
       const topTxt = 'ICE CREAM & TEA';
       g.fillStyle = '#ffffff';
-      g.font = '900 32px "Inter", Arial, sans-serif';
+      g.font = '800 30px "Inter", Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const arcR = 152;
+      const arcR = 154;
       const totalSpan = Math.PI * 0.86;
       const startA = -Math.PI * 0.5 - totalSpan * 0.5;
       for (let i = 0; i < topTxt.length; i++) {
@@ -859,9 +860,9 @@ export function build(ctx) {
         g.restore();
       }
 
-      // Upright Glowing White Neon Line-Art Snow King Mascot in Center
+      // Crisp Upright Glowing White Neon Line-Art Snow King Mascot in Center
       g.strokeStyle = '#ffffff';
-      g.lineWidth = 7;
+      g.lineWidth = 5.5;
       g.lineCap = 'round';
       g.lineJoin = 'round';
       g.beginPath();
@@ -907,15 +908,15 @@ export function build(ctx) {
       g.stroke();
 
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(cx - 128, cy + 40, 6, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(cx + 128, cy + 40, 6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(cx - 128, cy + 40, 5.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(cx + 128, cy + 40, 5.5, 0, Math.PI * 2); g.fill();
 
-      g.lineWidth = 4;
+      g.lineWidth = 3.5;
       g.beginPath();
-      g.moveTo(cx - 112, cy + 72);
-      g.lineTo(cx + 112, cy + 72);
+      g.moveTo(cx - 110, cy + 72);
+      g.lineTo(cx + 110, cy + 72);
       g.stroke();
-      g.font = '900 54px "Inter", Arial, sans-serif';
+      g.font = '900 50px "Inter", Arial, sans-serif';
       g.fillText('MIXUE', cx, cy + 114);
       g.restore();
     });
@@ -924,19 +925,19 @@ export function build(ctx) {
       map: neonTex,
       emissive: '#ffffff',
       emissiveMap: neonTex,
-      emissiveIntensity: 1.65,
+      emissiveIntensity: 1.20,
       transparent: true,
       roughness: 0.2
     });
     addMesh(lwG, new THREE.PlaneGeometry(1.18, 1.18), neonSignMat, 0.08, 2.26, 0.11, 0, 0, 0, { noMerge: true, renderOrder: 3 });
-    addMesh(lwG, new THREE.TorusGeometry(0.495, 0.018, 6, 20), coolWhiteLedMat, 0.08, 2.26, 0.095);
+    addMesh(lwG, new THREE.TorusGeometry(0.495, 0.015, 6, 20), coolWhiteLedMat, 0.08, 2.26, 0.095);
 
-    // Iconic glowing circular white neon reflection on bottom-left cream floor tiles
+    // Crisp glowing circular white neon reflection on bottom-left cream floor tiles
     const neonReflMat = new THREE.MeshBasicMaterial({
       map: neonTex,
-      color: '#dceeff',
+      color: '#e0efff',
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.36,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
@@ -1145,7 +1146,7 @@ export function build(ctx) {
       map: fasciaMap,
       emissive: '#ffffff',
       emissiveMap: fasciaEmissive,
-      emissiveIntensity: 1.15,
+      emissiveIntensity: 0.88,
       roughness: 0.16,
       metalness: 0.12
     });
@@ -1181,15 +1182,15 @@ export function build(ctx) {
         g.fillRect(sx - 220, 0, 440, h * 0.65);
       }
 
-      // Properly framed, 100% UNCLIPPED interior crimson-wall neon motto right in visible window (u = 0.56..0.88)!
+      // Properly framed, 100% UNCLIPPED interior crimson-wall neon motto shifted right of Snow King arch (u = 0.66..0.90)!
       g.fillStyle = '#ffffff';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '800 22px "Inter", Arial, sans-serif';
-      g.fillText('I LOVE YOU, YOU LOVE ME', w * 0.715, h * 0.37, 300);
+      g.font = '800 19px "Inter", Arial, sans-serif';
+      g.fillText('I LOVE YOU, YOU LOVE ME', w * 0.78, h * 0.37, 228);
       g.fillStyle = '#fde68a';
-      g.font = '900 20px "Inter", Arial, sans-serif';
-      g.fillText('MIXUE  •  ICE CREAM & TEA', w * 0.715, h * 0.44, 300);
+      g.font = '900 18px "Inter", Arial, sans-serif';
+      g.fillText('MIXUE  •  ICE CREAM & TEA', w * 0.78, h * 0.44, 228);
 
       // Clean bright warm-lit white ceramic subway tile kitchen backwall (lower 44%)
       const tileBg = g.createLinearGradient(0, h * 0.56, 0, h);
@@ -1530,25 +1531,25 @@ export function build(ctx) {
 
     for (let i = 0; i < 14; i++) {
       const t = i / 13;
-      const sx = 1.44 + t * 0.78 + Math.sin(t * Math.PI * 1.6) * 0.10;
-      const sz = -8.95 - t * 1.40;
-      const sry = 0.28 + Math.sin(t * Math.PI) * 0.22;
+      const sx = 1.44 + t * 0.58 + Math.sin(t * Math.PI * 1.6) * 0.08;
+      const sz = -8.95 - t * 1.38;
+      const sry = 0.28 + Math.sin(t * Math.PI) * 0.20;
       addMesh(pov4, slatGeo, ribbonMats[i % ribbonMats.length], sx, 1.85, sz, 0, sry, 0);
     }
 
-    // Soft sunlit receding 1UE corridor vista (localZ = -10.42, ZERO peg dolls!)
+    // Softly lit receding 1UE corridor vista (localZ = -10.42, calibrated tone so corridor never whites out!)
     const vistaTex = makeCanvasTex(512, 512, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0.0, '#6a6e76');
-      bg.addColorStop(0.32, '#c8c4bc');
-      bg.addColorStop(0.56, '#eee7d8');
-      bg.addColorStop(1.0, '#e2d4b8');
+      bg.addColorStop(0.0, '#5a5e66');
+      bg.addColorStop(0.32, '#b0aca4');
+      bg.addColorStop(0.56, '#d6cfc0');
+      bg.addColorStop(1.0, '#d2c2a4');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
       const vx = w * 0.56;
       const vy = h * 0.54;
-      g.strokeStyle = 'rgba(72, 75, 82, 0.38)';
+      g.strokeStyle = 'rgba(62, 65, 72, 0.42)';
       g.lineWidth = 4;
       for (let i = 0; i < 10; i++) {
         const topX = (i / 9) * w;
@@ -1557,19 +1558,19 @@ export function build(ctx) {
       const cols = ['#c81e28', '#ea580c', '#eab308', '#15803d', '#1d4ed8'];
       cols.forEach((c, idx) => {
         g.fillStyle = c;
-        g.globalAlpha = 0.78 - idx * 0.10;
+        g.globalAlpha = 0.80 - idx * 0.10;
         g.fillRect(idx * 32, h * 0.26, 24, h * 0.42);
       });
       g.globalAlpha = 1.0;
 
       const hallG = g.createLinearGradient(vx - 85, h * 0.28, vx + 85, h * 0.74);
-      hallG.addColorStop(0, '#dae4e8');
-      hallG.addColorStop(0.5, '#f6f1e6');
-      hallG.addColorStop(1, '#dfd4be');
+      hallG.addColorStop(0, '#c0cbd0');
+      hallG.addColorStop(0.5, '#dcd6c9');
+      hallG.addColorStop(1, '#c9bea8');
       g.fillStyle = hallG;
       g.fillRect(vx - 72, h * 0.32, 144, h * 0.40);
 
-      g.fillStyle = '#ddd8ce';
+      g.fillStyle = '#ccc7bd';
       g.beginPath();
       g.moveTo(w, 0);
       g.lineTo(vx + 68, h * 0.30);
@@ -1579,15 +1580,15 @@ export function build(ctx) {
       g.fill();
 
       // Distant glowing green Malaysian KELUAR exit sign
-      g.fillStyle = '#10b981';
+      g.fillStyle = '#0f9a6e';
       g.fillRect(vx - 26, h * 0.29, 52, 18);
       g.fillStyle = '#ffffff';
       g.font = '800 10px Arial, sans-serif';
       g.textAlign = 'center';
       g.fillText('KELUAR', vx, h * 0.29 + 13);
 
-      // Warm floor specular sheen leading into distance
-      g.fillStyle = 'rgba(255, 250, 232, 0.38)';
+      // Subtle warm floor sheen leading into distance
+      g.fillStyle = 'rgba(240, 232, 212, 0.24)';
       g.beginPath();
       g.moveTo(vx - 60, h * 0.72);
       g.lineTo(vx + 60, h * 0.72);
@@ -1600,25 +1601,24 @@ export function build(ctx) {
       map: vistaTex,
       emissive: '#ffffff',
       emissiveMap: vistaTex,
-      emissiveIntensity: 0.22,
-      roughness: 0.60
+      emissiveIntensity: 0.14,
+      roughness: 0.62
     });
-    addMesh(pov4, new THREE.PlaneGeometry(3.2, 4.92), vistaMat, 2.05, 2.46, -10.42);
+    addMesh(pov4, new THREE.PlaneGeometry(2.8, 4.92), vistaMat, 1.92, 2.46, -10.42);
   }
 
   // =========================================================================
   // 7. CONTINUOUS FLOOR-TO-CEILING 'PASAR EATAI / COMING SOON' HOARDING WALL
-  //    Anchored at peA=[2.82,-10.40] -> peB=[4.18,-2.65] (front face localX = +3.20 at z=-7.65,
-  //    100% ENCLOSING k-popmart-robo at +3.35 -> ZERO stray yellow rectangle!).
-  //    Upgraded 2048x1024 painterly photographic Asian street-food bowls + dramatic scalloped
-  //    warm ceiling wall-wash spotlight pools & grounded floor baseboard AO!
+  //    Anchored cleanly IN FRONT of FlowRider GF South balcony (-172.29, z=9.38 -> locX=+2.74)
+  //    AND k-popmart-robo (+3.44): peA=[2.42,-10.40] -> peB=[2.58,-1.80] (front face +2.32..+2.48,
+  //    >= +0.31m strictly in front of ALL base-world FlowRider/kiosk meshes -> 100% UNOBSTRUCTED!).
   // =========================================================================
   {
-    const peA = [2.82, -10.40];
-    const peB = [4.18, -2.65];
+    const peA = [2.42, -10.40];
+    const peB = [2.58, -1.80];
     const peDx = peB[0] - peA[0];
     const peDz = peB[1] - peA[1];
-    const peLen = Math.hypot(peDx, peDz); // ~7.87m continuous floor-to-ceiling hoarding!
+    const peLen = Math.hypot(peDx, peDz); // ~8.60m continuous floor-to-ceiling hoarding!
     const peH = 4.86;
     const peAng = Math.atan2(-peDz, peDx);
 
@@ -2037,43 +2037,44 @@ export function build(ctx) {
       }
 
       // 4) Unclipped Tall Condensed Slate-Charcoal 'PASAR EATAI / COMING SOON' Typography
+      // Centered cleanly at u = 0.625 (sx ≈ 73..82% on the unobstructed wall!)
       g.save();
-      g.translate(w * 0.455, h * 0.44);
-      g.scale(0.78, 1.18);
-      g.fillStyle = '#363c44';
+      g.translate(w * 0.625, h * 0.44);
+      g.scale(0.76, 1.18);
+      g.fillStyle = '#343a42';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '800 124px "Inter", "Arial Narrow", Arial, sans-serif';
+      g.font = '800 116px "Inter", "Arial Narrow", Arial, sans-serif';
       g.fillText('PASAR EATAI', 0, 0);
       g.restore();
 
       g.save();
-      g.translate(w * 0.455, h * 0.575);
+      g.translate(w * 0.625, h * 0.572);
       g.scale(0.84, 1.08);
-      g.fillStyle = '#505660';
+      g.fillStyle = '#4e545e';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '700 52px "Inter", "Arial Narrow", Arial, sans-serif';
+      g.font = '700 48px "Inter", "Arial Narrow", Arial, sans-serif';
       g.fillText('COMING SOON', 0, 0);
       g.restore();
 
       // 5) Rich Editorial Photographic Asian Street-Food Bowls (100% UNCLIPPED LABELS!)
-      drawEditorialFoodBowl(g, w * 0.525, h * 0.80, 82, 'dumpling');
+      drawEditorialFoodBowl(g, w * 0.685, h * 0.80, 74, 'dumpling');
 
-      drawEditorialFoodBowl(g, w * 0.650, h * 0.76, 128, 'buns');
+      drawEditorialFoodBowl(g, w * 0.785, h * 0.76, 114, 'buns');
       g.save();
       g.fillStyle = '#2d3748';
-      g.font = '900 36px "Inter", Arial, sans-serif';
+      g.font = '900 32px "Inter", Arial, sans-serif';
       g.textAlign = 'center';
-      g.fillText('MEAT BUNS', w * 0.650, h * 0.592);
+      g.fillText('MEAT BUNS', w * 0.785, h * 0.602);
       g.restore();
 
-      drawEditorialFoodBowl(g, w * 0.785, h * 0.72, 166, 'noodle');
+      drawEditorialFoodBowl(g, w * 0.895, h * 0.72, 146, 'noodle');
       g.save();
       g.fillStyle = '#2d3748';
-      g.font = '900 30px "Inter", Arial, sans-serif';
+      g.font = '900 26px "Inter", Arial, sans-serif';
       g.textAlign = 'center';
-      g.fillText('PENANG PRAWN MEE', w * 0.772, h * 0.515);
+      g.fillText('PENANG PRAWN MEE', w * 0.878, h * 0.525);
       g.restore();
 
       // 6) Subtle vertical panel seams + grounded baseboard AO shadow & dark skirting
@@ -2099,7 +2100,7 @@ export function build(ctx) {
       map: pasarDiffTex,
       emissive: '#fff4da',
       emissiveMap: pasarEmTex,
-      emissiveIntensity: 0.44,
+      emissiveIntensity: 0.28,
       roughness: 0.44,
       metalness: 0.02
     });
@@ -2159,11 +2160,11 @@ export function build(ctx) {
       new THREE.MeshStandardMaterial({ color: '#e6e8ec', roughness: 0.36, metalness: 0.14 })  // crisp off-white
     ];
 
-    // Dark recessed acoustic plenum strictly over right concourse (trims tightly along shifted Pasar Eatai wall!)
+    // Dark recessed acoustic plenum strictly over right concourse (trims tightly along unobstructed Pasar Eatai wall!)
     const plenumShape = new THREE.Shape();
     plenumShape.moveTo(0.85, 1.8);
-    plenumShape.lineTo(4.30, 2.5);
-    plenumShape.lineTo(2.96, 10.6);
+    plenumShape.lineTo(2.68, 1.8);
+    plenumShape.lineTo(2.54, 10.6);
     plenumShape.lineTo(1.45, 10.6);
     plenumShape.closePath();
     const plenumGeo = new THREE.ExtrudeGeometry(plenumShape, {
@@ -2174,19 +2175,19 @@ export function build(ctx) {
 
     // 34 slim TRANSVERSE (crosswise along X!) linear architectural blades in ONE unified flush plane (y = plenumY - 0.11)!
     const numBaffles = 34;
-    const zStart = -1.95;
-    const zStep = -0.255;
+    const zStart = -1.85;
+    const zStep = -0.258;
     const bladeGeo = new THREE.BoxGeometry(1.0, 0.15, 0.048);
 
     for (let i = 0; i < numBaffles; i++) {
       const bz = zStart + i * zStep;
       const frac = i / (numBaffles - 1);
       const xLeft = 0.96 + frac * 0.56;
-      const xRight = 4.26 - frac * 1.38;
-      const span = Math.max(1.1, xRight - xLeft);
+      const xRight = 2.62 - frac * 0.16;
+      const span = Math.max(0.95, xRight - xLeft);
 
-      // Inner 58%: sleek brushed metallic warm-grey transverse blade
-      const greySpan = span * 0.58;
+      // Inner 56%: sleek brushed metallic warm-grey transverse blade
+      const greySpan = span * 0.56;
       const greyMidX = xLeft + greySpan * 0.5;
       const greyBlade = addMesh(
         pov4,
@@ -2198,8 +2199,8 @@ export function build(ctx) {
       );
       greyBlade.scale.set(greySpan, 1, 1);
 
-      // Outer 42% (right side above Pasar Eatai): FLUSH IN-PLANE satin 1UE multi-color blade segment!
-      const colSpan = span * 0.42;
+      // Outer 44% (right side above Pasar Eatai): FLUSH IN-PLANE satin 1UE multi-color blade segment!
+      const colSpan = span * 0.44;
       const colMidX = xLeft + greySpan + colSpan * 0.5;
       const accentMat = colorBaffleMats[Math.floor(i / 2) % colorBaffleMats.length];
       const colBlade = addMesh(pov4, bladeGeo, accentMat, colMidX, plenumY - 0.11, bz);
@@ -2207,25 +2208,25 @@ export function build(ctx) {
     }
 
     // Two slim longitudinal brushed-aluminum carrier rails tying the transverse baffle grid cleanly together
-    const railGeo = new THREE.BoxGeometry(0.05, 0.06, 8.4);
-    addMesh(pov4, railGeo, brushedSteelDarkMat, 2.02, plenumY - 0.05, -6.15, 0, -0.05, 0);
-    addMesh(pov4, railGeo, brushedSteelDarkMat, 3.05, plenumY - 0.05, -6.10, 0, -0.14, 0);
+    const railGeo = new THREE.BoxGeometry(0.05, 0.06, 8.5);
+    addMesh(pov4, railGeo, brushedSteelDarkMat, 1.56, plenumY - 0.05, -6.10, 0, -0.04, 0);
+    addMesh(pov4, railGeo, brushedSteelDarkMat, 2.18, plenumY - 0.05, -6.10, 0, -0.02, 0);
 
-    // Two slim recessed glowing warm-white linear LED diffuser bars seated flush in the baffle grid!
-    const ledStripGeo = new THREE.BoxGeometry(0.085, 0.026, 8.2);
-    addMesh(pov4, ledStripGeo, warmLedMat, 2.42, plenumY - 0.165, -6.15, 0, -0.08, 0);
-    addMesh(pov4, ledStripGeo, warmLedMat, 3.22, plenumY - 0.165, -6.05, 0, -0.15, 0);
+    // Slim recessed glowing warm-white linear LED diffuser bars seated flush in the baffle grid!
+    const ledStripGeo = new THREE.BoxGeometry(0.075, 0.024, 8.3);
+    addMesh(pov4, ledStripGeo, warmLedMat, 1.88, plenumY - 0.165, -6.10, 0, -0.03, 0);
+    addMesh(pov4, ledStripGeo, warmLedMat, 2.28, plenumY - 0.165, -6.10, 0, -0.02, 0);
 
     // Compact matte-black ceiling track-spotlight cluster (subtle AAA realism accent)
-    addMesh(pov4, new THREE.BoxGeometry(0.28, 0.14, 0.40), charcoalTrimMat, 2.15, plenumY - 0.28, -6.85, 0, -0.12, 0);
-    addMesh(pov4, new THREE.CylinderGeometry(0.050, 0.050, 0.16, 10), charcoalTrimMat, 2.30, plenumY - 0.32, -6.78, 0.4, 0, -0.5);
+    addMesh(pov4, new THREE.BoxGeometry(0.24, 0.12, 0.36), charcoalTrimMat, 1.72, plenumY - 0.27, -6.85, 0, -0.10, 0);
+    addMesh(pov4, new THREE.CylinderGeometry(0.045, 0.045, 0.14, 10), charcoalTrimMat, 1.85, plenumY - 0.31, -6.78, 0.4, 0, -0.5);
 
     // 6 Subtle recessed wall-wash spotlight fixtures lined right above the Pasar Eatai hoarding wall!
-    const spotPuckGeo = new THREE.CylinderGeometry(0.052, 0.058, 0.025, 10);
+    const spotPuckGeo = new THREE.CylinderGeometry(0.048, 0.054, 0.024, 10);
     for (let s = 0; s < 6; s++) {
       const t = 0.09 + s * 0.165;
-      const sx = 2.82 + t * (4.18 - 2.82) - 0.28;
-      const sz = -10.40 + t * (-2.65 - (-10.40));
+      const sx = 2.42 + t * (2.58 - 2.42) - 0.24;
+      const sz = -10.40 + t * (-1.80 - (-10.40));
       addMesh(pov4, spotPuckGeo, warmLedMat, sx, plenumY - 0.18, sz);
     }
   }

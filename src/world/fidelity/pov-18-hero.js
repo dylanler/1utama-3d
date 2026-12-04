@@ -795,12 +795,12 @@ export function build(ctx) {
     const haloTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
       g.clearRect(0, 0, w, h);
 
-      // Saturated pure-crimson ambient wall wash behind logo (ZERO orange/peach!)
+      // Saturated pure-crimson ambient wall wash behind logo (soft aura so tight letter halos pop cleanly!)
       const aura = g.createRadialGradient(w * 0.48, h * 0.50, 18, w * 0.48, h * 0.50, w * 0.45);
-      aura.addColorStop(0.0, 'rgba(255, 0, 26, 0.78)');
-      aura.addColorStop(0.36, 'rgba(218, 0, 24, 0.54)');
-      aura.addColorStop(0.70, 'rgba(145, 0, 18, 0.18)');
-      aura.addColorStop(1.0, 'rgba(90, 0, 12, 0.0)');
+      aura.addColorStop(0.0, 'rgba(235, 0, 24, 0.46)');
+      aura.addColorStop(0.38, 'rgba(195, 0, 22, 0.34)');
+      aura.addColorStop(0.72, 'rgba(130, 0, 16, 0.14)');
+      aura.addColorStop(1.0, 'rgba(80, 0, 10, 0.0)');
       g.fillStyle = aura;
       g.fillRect(0, 0, w, h);
 
@@ -812,11 +812,11 @@ export function build(ctx) {
       // Pass 1: Wide blazing pure crimson neon halo around every letter & star
       g.save();
       g.shadowColor = '#ff001a';
-      g.shadowBlur = 44;
+      g.shadowBlur = 42;
       drawTgvBrand2D(g, ox, oy, bw, bh, {
         fillStyle: '#ff001c',
         strokeStyle: '#ff001c',
-        lineWidth: 28,
+        lineWidth: 26,
         includeCinemas: true,
         includePawagam: false,
         starScale: 1.08
@@ -825,26 +825,26 @@ export function build(ctx) {
 
       // Pass 2: Saturated vibrant scarlet inner halo tightly framing every stroke
       g.save();
-      g.shadowColor = '#ff0a26';
-      g.shadowBlur = 20;
+      g.shadowColor = '#ff0622';
+      g.shadowBlur = 18;
       drawTgvBrand2D(g, ox, oy, bw, bh, {
-        fillStyle: '#ff1630',
-        strokeStyle: '#ff142c',
-        lineWidth: 16,
+        fillStyle: '#ff122a',
+        strokeStyle: '#ff1028',
+        lineWidth: 14,
         includeCinemas: true,
         includePawagam: false,
         starScale: 1.05
       });
       g.restore();
 
-      // Pass 3: Razor-tight incandescent crimson-white core hugging letter edges (triggers HDR bloom!)
+      // Pass 3: Razor-tight incandescent crimson-coral core hugging letter edges (calibrated for 1.25/0.14 bloom!)
       g.save();
-      g.shadowColor = '#ff5a6c';
-      g.shadowBlur = 8;
+      g.shadowColor = '#ff4258';
+      g.shadowBlur = 7;
       drawTgvBrand2D(g, ox, oy, bw, bh, {
-        fillStyle: '#ffd8de',
-        strokeStyle: '#ff9ea8',
-        lineWidth: 7,
+        fillStyle: '#ffa6b0',
+        strokeStyle: '#ff7484',
+        lineWidth: 6,
         includeCinemas: true,
         includePawagam: false,
         starScale: 1.03
@@ -856,7 +856,7 @@ export function build(ctx) {
       map: haloTex,
       emissive: '#ff0420',
       emissiveMap: haloTex,
-      emissiveIntensity: 1.85,
+      emissiveIntensity: 1.42,
       transparent: true,
       depthWrite: false,
       roughness: 0.4,
@@ -1120,9 +1120,10 @@ export function build(ctx) {
     const laserCenterZ = fasciaZ + laserDepth * 0.5;
 
     // Pitch-dark recessed ceiling plenum 12cm above the laser-cut filigree screen
-    addMesh(new THREE.PlaneGeometry(ceilW, laserDepth), darkPlenumMat, ceilCenterX, laserCeilY + 0.12, laserCenterZ, Math.PI / 2, 0, 0);
+    const laserPlenumMat = new THREE.MeshBasicMaterial({ color: '#060405' });
+    addMesh(new THREE.PlaneGeometry(ceilW, laserDepth), laserPlenumMat, ceilCenterX, laserCeilY + 0.12, laserCenterZ, Math.PI / 2, 0, 0);
     // Tiny sparkling white pinhole downlight peeking through upper-right filigree panel (exact photo detail!)
-    addMesh(new THREE.CircleGeometry(0.046, 10), pinCoreMat, -103.35, laserCeilY + 0.112, -15.35, Math.PI / 2, 0, 0);
+    addMesh(new THREE.CircleGeometry(0.052, 10), pinCoreMat, -103.35, laserCeilY + 0.112, -15.35, Math.PI / 2, 0, 0);
 
     const makeFiligreePanelTex = (baseHex, highlightHex, crimsonTintAlpha) =>
       makeCanvasTex(
@@ -1140,17 +1141,18 @@ export function build(ctx) {
 
           if (crimsonTintAlpha > 0) {
             const cr = g.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, w * 0.72);
-            cr.addColorStop(0.0, `rgba(225, 16, 36, ${crimsonTintAlpha.toFixed(2)})`);
-            cr.addColorStop(1.0, `rgba(140, 10, 24, ${(crimsonTintAlpha * 0.55).toFixed(2)})`);
+            cr.addColorStop(0.0, `rgba(210, 14, 34, ${crimsonTintAlpha.toFixed(2)})`);
+            cr.addColorStop(1.0, `rgba(120, 8, 22, ${(crimsonTintAlpha * 0.50).toFixed(2)})`);
             g.fillStyle = cr;
             g.fillRect(0, 0, w, h);
           }
 
           // Punch FINE INTRICATE laser-cut geometric star-rosette & floral-arabesque filigree via destination-out!
-          // 4x4 dense sub-rosettes inside each modular panel frame -> delicate 3..8cm filigree tracery!
+          // CRITICAL: Must explicitly set opaque fillStyle='#000000' (alpha=1.0) so destination-out punches TRUE 0-alpha holes!
           g.save();
           g.globalCompositeOperation = 'destination-out';
-          const pad = 34;
+          g.fillStyle = '#000000';
+          const pad = 32;
           const inner = w - pad * 2;
           const grid = 4;
           const cell = inner / grid;
@@ -1159,22 +1161,22 @@ export function build(ctx) {
             for (let c = 0; c < grid; c++) {
               const cx = pad + (c + 0.5) * cell;
               const cy = pad + (r + 0.5) * cell;
-              const R = cell * 0.44;
+              const R = cell * 0.45;
 
-              // 8 delicate pointed floral-almond petals radiating from each rosette center
+              // 8 crisp pointed floral-almond star petals radiating from each rosette center
               for (let k = 0; k < 8; k++) {
                 const a = (k * Math.PI) / 4;
                 const ca = Math.cos(a);
                 const sa = Math.sin(a);
-                const px1 = cx + ca * (R * 0.22);
-                const py1 = cy + sa * (R * 0.22);
-                const px2 = cx + ca * (R * 0.88);
-                const py2 = cy + sa * (R * 0.88);
+                const px1 = cx + ca * (R * 0.20);
+                const py1 = cy + sa * (R * 0.20);
+                const px2 = cx + ca * (R * 0.90);
+                const py2 = cy + sa * (R * 0.90);
                 const nx = -sa;
                 const ny = ca;
                 const midX = cx + ca * (R * 0.56);
                 const midY = cy + sa * (R * 0.56);
-                const wLeaf = R * 0.175;
+                const wLeaf = R * 0.22;
 
                 g.beginPath();
                 g.moveTo(px1, py1);
@@ -1183,16 +1185,16 @@ export function build(ctx) {
                 g.closePath();
                 g.fill();
 
-                // Secondary delicate angular diamond-kite filigree cutout nestled between outer petal tips
+                // Secondary crisp geometric kite-diamond cutouts nestled between outer petal tips
                 const aMid = a + Math.PI / 8;
                 const cm = Math.cos(aMid);
                 const sm = Math.sin(aMid);
                 const nmX = -sm;
                 const nmY = cm;
-                const kIn = R * 0.64;
+                const kIn = R * 0.58;
                 const kOut = R * 1.06;
-                const kMid = R * 0.86;
-                const kW = R * 0.13;
+                const kMid = R * 0.84;
+                const kW = R * 0.165;
                 g.beginPath();
                 g.moveTo(cx + cm * kIn, cy + sm * kIn);
                 g.lineTo(cx + cm * kMid + nmX * kW, cy + sm * kMid + nmY * kW);
@@ -1202,19 +1204,19 @@ export function build(ctx) {
                 g.fill();
               }
 
-              // Delicate tiny central star-eyelet cutout
+              // Central circular star-eyelet cutout
               g.beginPath();
-              g.arc(cx, cy, R * 0.11, 0, Math.PI * 2);
+              g.arc(cx, cy, R * 0.13, 0, Math.PI * 2);
               g.fill();
             }
           }
 
-          // Fine interlocking corner diamond eyelets at every 2x2 rosette intersection
+          // Interlocking diamond eyelets at every 2x2 rosette intersection
           for (let r = 1; r < grid; r++) {
             for (let c = 1; c < grid; c++) {
               const ix = pad + c * cell;
               const iy = pad + r * cell;
-              const dr = cell * 0.11;
+              const dr = cell * 0.14;
               g.beginPath();
               g.moveTo(ix, iy - dr);
               g.lineTo(ix + dr, iy);
@@ -1226,11 +1228,11 @@ export function build(ctx) {
           }
           g.restore();
 
-          // Crisp architectural dark-bronze modular panel frame border & fine inner bevel groove
+          // Crisp architectural dark-bronze modular panel frame border & inner bevel groove
           g.strokeStyle = '#120d0e';
           g.lineWidth = 14;
           g.strokeRect(7, 7, w - 14, h - 14);
-          g.strokeStyle = 'rgba(220, 175, 160, 0.16)';
+          g.strokeStyle = 'rgba(220, 175, 160, 0.18)';
           g.lineWidth = 3;
           g.strokeRect(24, 24, w - 48, h - 48);
         },
@@ -1238,18 +1240,18 @@ export function build(ctx) {
       );
 
     const laserSideMat = new THREE.MeshStandardMaterial({
-      map: makeFiligreePanelTex('#2e2729', '#3f3639', 0.08),
-      emissive: '#42060e',
-      emissiveIntensity: 0.14,
+      map: makeFiligreePanelTex('#342d30', '#483f42', 0.06),
+      emissive: '#38050c',
+      emissiveIntensity: 0.12,
       alphaTest: 0.45,
       roughness: 0.36,
-      metalness: 0.72,
+      metalness: 0.70,
       side: THREE.DoubleSide
     });
     const laserCenterMat = new THREE.MeshStandardMaterial({
-      map: makeFiligreePanelTex('#382428', '#522a32', 0.44),
-      emissive: '#b8041c',
-      emissiveIntensity: 0.38,
+      map: makeFiligreePanelTex('#3e282e', '#56323a', 0.28),
+      emissive: '#8f0418',
+      emissiveIntensity: 0.24,
       alphaTest: 0.45,
       roughness: 0.34,
       metalness: 0.68,
@@ -1318,15 +1320,15 @@ export function build(ctx) {
       g.closePath();
       g.fill();
 
-      // Bold matte-black 'Maybank' cleanly padded with right clearance margin (ZERO totem grazing!)
-      g.fillStyle = '#0e0f12';
+      // Bold pure-black 'Maybank' cleanly padded with right clearance margin (razor-sharp legibility!)
+      g.fillStyle = '#050507';
       g.textAlign = 'left';
       g.textBaseline = 'middle';
       g.font = '900 120px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
       g.fillText('Maybank', 188, splitY * 0.52, w - 280);
 
       // Sleek matte-charcoal divider
-      g.fillStyle = '#0c0d12';
+      g.fillStyle = '#0a0b10';
       g.fillRect(0, splitY - 3, w, 10);
 
       // Deep luminous IMAX blue backlit lower cinema display
@@ -1346,7 +1348,7 @@ export function build(ctx) {
 
       g.save();
       g.shadowColor = '#38bdf8';
-      g.shadowBlur = 22;
+      g.shadowBlur = 18;
       g.fillStyle = '#e0f2fe';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -1362,9 +1364,9 @@ export function build(ctx) {
       map: imaxTex,
       emissive: '#ffffff',
       emissiveMap: imaxTex,
-      emissiveIntensity: 1.48,
-      roughness: 0.16,
-      metalness: 0.06
+      emissiveIntensity: 0.82,
+      roughness: 0.22,
+      metalness: 0.04
     });
 
     // Slim refined recessed aluminum bezel (no clunky heavy black box!)
@@ -1928,8 +1930,10 @@ export function build(ctx) {
       g.stroke();
 
       // Organic deep rounded Monstera fenestration cuts reaching cleanly to outer margin
+      // CRITICAL: Explicit opaque fillStyle='#000000' so destination-out punches true 0-alpha split-leaf notches!
       g.save();
       g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000000';
       const cuts = [
         [0.32, 0.35, 0.26, 0.12, 0.36, 0.10],
         [0.52, 0.34, 0.48, 0.08, 0.58, 0.08],
@@ -1998,14 +2002,14 @@ export function build(ctx) {
     return l;
   };
 
-  // Pure saturated crimson wall-washer (elevated cleanly above 'V' to eliminate front-face hotspot blob!)
-  addFoyerLight('#ff0018', 5.8, 10.5, 1.68, logoCenterX, fy + 2.38, -18.55);
-  // Velvety crimson soffit & ceiling specular bounce light
-  addFoyerLight('#ff001a', 4.6, 9.5, 1.72, -106.25, fy + 2.68, -17.35);
+  // Pure saturated crimson wall-washer (positioned cleanly clear of flutes & 'V' so zero specular blob!)
+  addFoyerLight('#ff0018', 4.2, 10.5, 1.68, logoCenterX, fy + 2.18, -18.05);
+  // Broad velvety crimson soffit & ceiling bounce (lowered away from soffit plane -> zero round ceiling hotspot!)
+  addFoyerLight('#ff001a', 3.6, 10.0, 1.65, -106.25, fy + 2.15, -17.30);
   // Concentrated crimson bounce hitting foreground left curved balustrade chrome & frosted glass
-  addFoyerLight('#ff0016', 4.8, 5.5, 1.78, -107.18, fy + 1.40, -16.05);
+  addFoyerLight('#ff0016', 4.4, 5.5, 1.78, -107.18, fy + 1.40, -16.05);
   // Calibrated warm yellow spill from Maybank IMAX onto far-left flutes
-  addFoyerLight('#ffd034', 2.4, 4.4, 1.85, -110.92, fy + 1.82, -18.58);
+  addFoyerLight('#ffd034', 2.0, 4.2, 1.85, -111.04, fy + 1.82, -18.58);
 
   function onFloorChange(floorIdx) {
     const active = floorIdx === 4;
@@ -2017,7 +2021,7 @@ export function build(ctx) {
   function update(_dt, elapsed) {
     const pulse = 1.0 + Math.sin(elapsed * 1.85) * 0.04;
     if (tgvHaloMat) {
-      tgvHaloMat.emissiveIntensity = 1.85 * pulse;
+      tgvHaloMat.emissiveIntensity = 1.42 * pulse;
     }
     for (let i = 0; i < foyerLights.length; i++) {
       const l = foyerLights[i];

@@ -380,72 +380,72 @@ function createCentreCourtWrapTexture(THREE, wrapR, wrapH) {
   }, { srgb: true, wrapS: THREE.RepeatWrapping });
 }
 
-// 3. Clean Satin Architectural Red Fascia Backing for 'COTTON ON' (NO blurred painted text —
+// 3. Clean Satin Architectural Red Fascia Backing for 'COTTON ON' (deep rich crimson —
 //    crisp 3D extruded white channel letters mount proud directly in front!)
 function createCottonOnRedPanelTexture(THREE) {
   return makeCanvasTex(THREE, 512, 128, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0.00, '#a81818');
-    g.addColorStop(0.16, '#c42121');
-    g.addColorStop(0.84, '#bc1e1e');
-    g.addColorStop(1.00, '#961515');
+    g.addColorStop(0.00, '#991313');
+    g.addColorStop(0.16, '#b81a1a');
+    g.addColorStop(0.84, '#b01717');
+    g.addColorStop(1.00, '#8a1010');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
     // Subtle vertical architectural composite aluminum panel seams
-    ctx.fillStyle = 'rgba(62,6,6,0.22)';
+    ctx.fillStyle = 'rgba(54,4,4,0.26)';
     for (const px of [96, 208, 320, 424]) ctx.fillRect(px, 0, 2, h);
 
     // Subtle top shadow reveal & crisp lower satin edge highlight
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
     ctx.fillRect(0, 0, w, 6);
-    ctx.fillStyle = 'rgba(255,220,210,0.12)';
+    ctx.fillStyle = 'rgba(255,210,200,0.10)';
     ctx.fillRect(0, h - 5, w, 2);
   }, { srgb: true });
 }
 
-// 4. Warm Sunlit Golden-Cream Cotton On Rear Denim Lab & Apparel Wall (1024x512)
+// 4. Warm Sunlit Golden-Cream Cotton On Rear Denim Lab & Apparel Wall (1024x512, rich contrast!)
 function createCottonOnBackwallTexture(THREE) {
   return makeCanvasTex(THREE, 1024, 512, (ctx, w, h) => {
-    // Rich warm golden-ivory sunlit retail wall matching real photo's warm Cotton On glow!
+    // Rich warm golden-sand sunlit retail wall with crisp non-washed contrast
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0.0, '#fff7e6');
-    bg.addColorStop(0.5, '#f8ead0');
-    bg.addColorStop(1.0, '#e8d5b3');
+    bg.addColorStop(0.0, '#f5e6ca');
+    bg.addColorStop(0.5, '#ead4b0');
+    bg.addColorStop(1.0, '#d6bc92');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Warm overhead track-light scallops washing down the ivory boutique wall
+    // Warm overhead track-light scallops washing down the golden-ivory wall
     for (let sx = 72; sx < w; sx += 145) {
       const sg = ctx.createRadialGradient(sx, 48, 8, sx, 130, 135);
-      sg.addColorStop(0, 'rgba(255,244,210,0.72)');
-      sg.addColorStop(1, 'rgba(255,244,210,0)');
+      sg.addColorStop(0, 'rgba(255,238,196,0.55)');
+      sg.addColorStop(1, 'rgba(255,238,196,0)');
       ctx.fillStyle = sg;
       ctx.fillRect(sx - 135, 0, 270, 280);
     }
 
-    ctx.fillStyle = '#fffaf0';
+    ctx.fillStyle = '#f8efe0';
     ctx.fillRect(0, 0, w, 54);
-    ctx.fillStyle = '#c42222';
+    ctx.fillStyle = '#b81c1c';
     ctx.fillRect(0, 52, w, 5);
     ctx.save();
     ctx.translate(w * 0.5, 28);
     ctx.scale(0.60, 1.0);
-    ctx.fillStyle = '#27272a';
+    ctx.fillStyle = '#18181b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     fillFitText(ctx, 'COTTON ON   •   EVERYDAY TEES   •   DENIM LAB   •   NEW SEASON', 0, 0, 1380, 24, '800', '"Montserrat", Arial, sans-serif');
     ctx.restore();
 
-    const shirtPal = ['#faf8f4', '#1e293b', '#475569', '#d6c3a5', '#526052', '#8f9bad', '#27272a', '#e8dac2', '#2c4268'];
+    const shirtPal = ['#ede7dc', '#111827', '#334155', '#b99f7d', '#3a4a3c', '#64748b', '#18181b', '#d4c0a1', '#1e3a5f'];
     for (const bx of [24, 688]) {
-      ctx.fillStyle = '#fdf8ee';
+      ctx.fillStyle = '#f2e4cc';
       ctx.fillRect(bx, 74, 312, 354);
-      ctx.strokeStyle = '#d4c1a0';
+      ctx.strokeStyle = '#bfa682';
       ctx.lineWidth = 3;
       ctx.strokeRect(bx, 74, 312, 354);
 
-      ctx.fillStyle = '#cfa472';
+      ctx.fillStyle = '#ba8e5b';
       ctx.fillRect(bx + 12, 130, 288, 12);
       for (let st = 0; st < 4; st++) {
         for (let f = 0; f < 4; f++) {
@@ -455,23 +455,23 @@ function createCottonOnBackwallTexture(THREE) {
       }
 
       for (const ry of [174, 302]) {
-        ctx.fillStyle = '#3f3f46';
+        ctx.fillStyle = '#27272a';
         ctx.fillRect(bx + 14, ry, 284, 5);
         for (let g = 0; g < 11; g++) {
           const gx = bx + 20 + g * 25;
           const gh = 92 + (g % 3) * 8;
           ctx.fillStyle = shirtPal[(g + (ry > 200 ? 4 : 0) + (bx > 500 ? 3 : 0)) % shirtPal.length];
           ctx.fillRect(gx, ry + 8, 20, gh);
-          ctx.fillStyle = 'rgba(0,0,0,0.10)';
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
           ctx.fillRect(gx + 15, ry + 8, 5, gh);
         }
       }
     }
 
     // Center signature Cotton On DENIM WALL cubbies
-    ctx.fillStyle = '#f4efe6';
+    ctx.fillStyle = '#e7dfd2';
     ctx.fillRect(356, 74, 312, 354);
-    ctx.fillStyle = '#27272a';
+    ctx.fillStyle = '#18181b';
     ctx.fillRect(356, 74, 312, 40);
     ctx.save();
     ctx.translate(512, 95);
@@ -482,10 +482,10 @@ function createCottonOnBackwallTexture(THREE) {
     fillFitText(ctx, 'THE DENIM WALL  •  STRAIGHT • WIDE • BAGGY', 0, 0, 440, 20, '800', '"Montserrat", Arial, sans-serif');
     ctx.restore();
 
-    const denimPal = ['#1e3a8a', '#2563eb', '#3b5b92', '#1e293b', '#64748b', '#93c5fd', '#27364f'];
+    const denimPal = ['#172e6e', '#1d4ed8', '#2c4a7c', '#111827', '#475569', '#60a5fa', '#1e293b'];
     for (let r = 0; r < 4; r++) {
       const sy = 184 + r * 60;
-      ctx.fillStyle = '#cca474';
+      ctx.fillStyle = '#b98f5e';
       ctx.fillRect(366, sy, 292, 8);
       for (let c = 0; c < 5; c++) {
         const dx = 372 + c * 57;
@@ -496,7 +496,7 @@ function createCottonOnBackwallTexture(THREE) {
       }
     }
 
-    ctx.fillStyle = '#dec9a4';
+    ctx.fillStyle = '#ccb38a';
     ctx.fillRect(0, 430, w, 82);
   }, { srgb: true });
 }
@@ -623,35 +623,35 @@ function createAntaWrapTexture(THREE, panelLen, panelH) {
   }, { srgb: true });
 }
 
-// 7. Radiant Backlit Blue-White LED Apparel Lookbook Screen (1024x512 albedo + emissive)
+// 7. Crisp Backlit Blue-White LED Apparel Lookbook Screen (1024x512, vivid non-bleached garments!)
 function createBacklitLedApparelMaps(THREE) {
   const paintScreen = (ctx, w, h, isEmissive) => {
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0.0, isEmissive ? '#e2f2ff' : '#f2f8ff');
-    bg.addColorStop(0.5, isEmissive ? '#cde8ff' : '#e0f0ff');
-    bg.addColorStop(1.0, isEmissive ? '#b8deff' : '#cee7fd');
+    bg.addColorStop(0.0, isEmissive ? '#bfe0fc' : '#d6ebfd');
+    bg.addColorStop(0.5, isEmissive ? '#a8d3f9' : '#c2e2fc');
+    bg.addColorStop(1.0, isEmissive ? '#92c5f4' : '#afd6f8');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // 4-panel luminous cool daylight fashion lookbook grid matching photo's bright blue-white LED apparel wall!
+    // 4-panel luminous cool daylight fashion lookbook grid with crisp vibrant streetwear contrast
     const panels = [
-      { x: 14, w: 238, shirt: '#38bdf8', accent: '#0284c7', pants: '#1e293b', label: 'SPRING' },
-      { x: 266, w: 238, shirt: '#3b82f6', accent: '#1d4ed8', pants: '#334155', label: 'ESSENTIALS' },
-      { x: 518, w: 238, shirt: '#f472b6', accent: '#60a5fa', pants: '#475569', label: 'GRAPHIC TEES' },
-      { x: 770, w: 240, shirt: '#1e3a8a', accent: '#93c5fd', pants: '#1e293b', label: 'NEW IN' }
+      { x: 14, w: 238, shirt: '#0284c7', accent: '#0369a1', pants: '#0f172a', label: 'SPRING' },
+      { x: 266, w: 238, shirt: '#2563eb', accent: '#1e3a8a', pants: '#1e293b', label: 'ESSENTIALS' },
+      { x: 518, w: 238, shirt: '#db2777', accent: '#1d4ed8', pants: '#334155', label: 'GRAPHIC TEES' },
+      { x: 770, w: 240, shirt: '#1e3a8a', accent: '#38bdf8', pants: '#0f172a', label: 'NEW IN' }
     ];
 
     for (const p of panels) {
       const pg = ctx.createLinearGradient(0, 14, 0, h - 14);
-      pg.addColorStop(0, '#eef7ff');
-      pg.addColorStop(1, '#cde5fc');
+      pg.addColorStop(0, '#d8ecfe');
+      pg.addColorStop(1, '#a9d3f8');
       ctx.fillStyle = pg;
       ctx.fillRect(p.x, 14, p.w, h - 28);
 
       const cx = p.x + p.w * 0.5;
       const rad = ctx.createRadialGradient(cx, h * 0.50, 14, cx, h * 0.50, 145);
-      rad.addColorStop(0, 'rgba(255,255,255,0.92)');
-      rad.addColorStop(1, 'rgba(255,255,255,0)');
+      rad.addColorStop(0, 'rgba(240,248,255,0.68)');
+      rad.addColorStop(1, 'rgba(240,248,255,0)');
       ctx.fillStyle = rad;
       ctx.fillRect(p.x, 14, p.w, h - 28);
 
@@ -660,9 +660,9 @@ function createBacklitLedApparelMaps(THREE) {
       ctx.scale(0.66, 1.0);
 
       // Soft studio floor shadow
-      ctx.fillStyle = 'rgba(30,58,95,0.16)';
+      ctx.fillStyle = 'rgba(15,35,68,0.26)';
       ctx.beginPath();
-      ctx.ellipse(0, 444, 72, 13, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 444, 74, 14, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Styled bottoms
@@ -687,16 +687,16 @@ function createBacklitLedApparelMaps(THREE) {
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#e8f3ff';
       ctx.beginPath();
       ctx.arc(0, 128, 20, 0, Math.PI);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.32)';
+      ctx.fillStyle = 'rgba(255,255,255,0.24)';
       ctx.fillRect(-30, 150, 14, 122);
       ctx.fillStyle = p.accent;
-      ctx.fillRect(-26, 196, 52, 14);
+      ctx.fillRect(-26, 196, 52, 15);
 
-      ctx.fillStyle = '#1e3a5f';
+      ctx.fillStyle = '#0f294a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 26px "Montserrat", Arial, sans-serif';
@@ -705,9 +705,9 @@ function createBacklitLedApparelMaps(THREE) {
     }
 
     // Crisp slim dark-slate dividers between LED modules
-    ctx.fillStyle = isEmissive ? '#1b2b3e' : '#1e293b';
+    ctx.fillStyle = isEmissive ? '#101c2a' : '#182230';
     for (const dx of [252, 504, 756]) ctx.fillRect(dx, 0, 14, h);
-    ctx.strokeStyle = '#1e293b';
+    ctx.strokeStyle = '#182230';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, w - 10, h - 10);
   };
@@ -840,16 +840,16 @@ function createVentGrilleTexture(THREE) {
 // 14. Subtle Warm Travertine-Matched Tactile Guide Paving Strip (256x256)
 function createTravertineTactileTexture(THREE) {
   return makeCanvasTex(THREE, 256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#dfd1b6';
+    ctx.fillStyle = '#d4c3a4';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 4; i++) {
       const rx = 24 + i * 56;
-      ctx.fillStyle = '#e6d9c1';
+      ctx.fillStyle = '#dccdb1';
       ctx.fillRect(rx, 8, 26, h - 16);
-      ctx.fillStyle = '#cbbba0';
+      ctx.fillStyle = '#bfa988';
       ctx.fillRect(rx + 26, 8, 5, h - 16);
     }
-    ctx.fillStyle = '#c4b396';
+    ctx.fillStyle = '#b9a585';
     ctx.fillRect(0, h - 4, w, 4);
   }, { srgb: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, repeatX: 1, repeatY: 6 });
 }
@@ -913,29 +913,82 @@ function createLeftPedestalTexture(THREE) {
   }, { srgb: true });
 }
 
-// 17. Right-Side Cream Wall Flush Fire-Door Safety Plaque & Subtle Panel Texture (256x512)
-function createFireDoorTexture(THREE) {
+// 17. Right-Side Cream Wall & Recessed Fire-Door Textures w/ Warm Ambient Bounce & AO Depth (256x512)
+function createRightWallTexture(THREE) {
   return makeCanvasTex(THREE, 256, 512, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0.0, '#d8cfd2');
-    g.addColorStop(0.5, '#dfd7da');
-    g.addColorStop(1.0, '#d2c9cc');
-    ctx.fillStyle = g;
+    // Warm architectural ivory-lavender plaster gradient: soft cool daylight near ceiling, warm travertine bounce below!
+    const vg = ctx.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0.00, '#dedae2');
+    vg.addColorStop(0.42, '#e4dde0');
+    vg.addColorStop(0.78, '#e8dfd6');
+    vg.addColorStop(1.00, '#dfd0bd');
+    ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle crisp architectural painted steel fire-door perimeter reveal
-    ctx.strokeStyle = '#9c9397';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(3, 3, w - 6, h - 6);
+    // Subtle vertical ambient occlusion gradient along left edge tucked behind brushed-chrome column
+    const ao = ctx.createLinearGradient(0, 0, 56, 0);
+    ao.addColorStop(0.0, 'rgba(38,32,36,0.28)');
+    ao.addColorStop(0.5, 'rgba(38,32,36,0.08)');
+    ao.addColorStop(1.0, 'rgba(38,32,36,0.00)');
+    ctx.fillStyle = ao;
+    ctx.fillRect(0, 0, 56, h);
 
-    // Tiny authentic red/white fire-door safety plaque near upper-left
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(28, 178, 54, 30);
+    // Subtle fine matte plaster micro-texture
+    for (let i = 0; i < 360; i++) {
+      const px = (i * 113) % w;
+      const py = (i * 239) % h;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,242,0.05)' : 'rgba(60,52,48,0.04)';
+      ctx.fillRect(px, py, 2, 2);
+    }
+  }, { srgb: true });
+}
+
+function createFireDoorTexture(THREE) {
+  return makeCanvasTex(THREE, 256, 512, (ctx, w, h) => {
+    // Satin painted metal fire door w/ warm travertine lower bounce & subtle beveled recess shading
+    const vg = ctx.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0.00, '#d8cfd3');
+    vg.addColorStop(0.45, '#dfd5d5');
+    vg.addColorStop(0.82, '#e1d4c8');
+    vg.addColorStop(1.00, '#d3c2b0');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle recessed inner door-stop shadow along top & left/right edges
+    const topSh = ctx.createLinearGradient(0, 0, 0, 26);
+    topSh.addColorStop(0, 'rgba(42,36,40,0.34)');
+    topSh.addColorStop(1, 'rgba(42,36,40,0)');
+    ctx.fillStyle = topSh;
+    ctx.fillRect(0, 0, w, 26);
+
+    const leftSh = ctx.createLinearGradient(0, 0, 20, 0);
+    leftSh.addColorStop(0, 'rgba(42,36,40,0.26)');
+    leftSh.addColorStop(1, 'rgba(42,36,40,0)');
+    ctx.fillStyle = leftSh;
+    ctx.fillRect(0, 0, 20, h);
+
+    const rightSh = ctx.createLinearGradient(w - 18, 0, w, 0);
+    rightSh.addColorStop(0, 'rgba(42,36,40,0)');
+    rightSh.addColorStop(1, 'rgba(42,36,40,0.22)');
+    ctx.fillStyle = rightSh;
+    ctx.fillRect(w - 18, 0, 18, h);
+
+    // Subtle crisp satin highlight along door bevel & brushed stainless bottom kickplate
+    ctx.strokeStyle = 'rgba(255,250,244,0.38)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(7, 7, w - 14, h - 14);
+
+    // Subtle red/white fire-door safety plaque near upper-left
+    ctx.fillStyle = '#f8f5f0';
+    ctx.fillRect(28, 178, 56, 32);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(28, 178, 56, 32);
     ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(32, 182, 46, 10);
+    ctx.fillRect(32, 182, 48, 10);
     ctx.fillStyle = '#475569';
-    ctx.fillRect(34, 196, 42, 4);
-    ctx.fillRect(34, 202, 30, 3);
+    ctx.fillRect(34, 196, 44, 4);
+    ctx.fillRect(34, 203, 32, 3);
   }, { srgb: true });
 }
 
@@ -1006,69 +1059,76 @@ export function build(ctx) {
     side: THREE.DoubleSide
   });
   const whiteCeilMat = new THREE.MeshStandardMaterial({
-    color: '#f5f7fb',
+    color: '#f2f5fa',
     emissive: '#dce4ef',
-    emissiveIntensity: 0.16,
-    roughness: 0.56,
+    emissiveIntensity: 0.08,
+    roughness: 0.58,
     metalness: 0.02
   });
   const crispWhiteMat = new THREE.MeshStandardMaterial({
-    color: '#f7f8fa',
-    roughness: 0.34,
+    color: '#f2f4f7',
+    roughness: 0.36,
     metalness: 0.04
   });
+  const rightWallTex = createRightWallTexture(THREE);
   const rightCreamWallMat = new THREE.MeshStandardMaterial({
-    color: '#e5dfe3',
-    emissive: '#dcd6da',
-    emissiveIntensity: 0.08,
-    roughness: 0.62,
+    color: '#f2ecee',
+    map: rightWallTex,
+    emissive: '#e6d8cc',
+    emissiveIntensity: 0.06,
+    roughness: 0.56,
     metalness: 0.02
   });
   const doorFrameTaupeMat = new THREE.MeshStandardMaterial({
-    color: '#9c9398',
-    roughness: 0.48,
-    metalness: 0.12
+    color: '#8f8589',
+    roughness: 0.42,
+    metalness: 0.16
+  });
+  const doorArchitraveMat = new THREE.MeshStandardMaterial({
+    color: '#a89fa3',
+    roughness: 0.38,
+    metalness: 0.14
   });
   const warmCreamWallMat = new THREE.MeshStandardMaterial({
-    color: '#faeed9',
-    emissive: '#f5dfc0',
-    emissiveIntensity: 0.26,
-    roughness: 0.50,
+    color: '#f3e3c6',
+    emissive: '#ebd1a7',
+    emissiveIntensity: 0.10,
+    roughness: 0.52,
     metalness: 0.02
   });
   const warmCreamFloorMat = new THREE.MeshStandardMaterial({
-    color: '#f2e2c6',
-    emissive: '#e8d0a4',
-    emissiveIntensity: 0.10,
+    color: '#ebd7b5',
+    emissive: '#dec293',
+    emissiveIntensity: 0.04,
     roughness: 0.26,
     metalness: 0.04,
     envMapIntensity: 0.72
   });
   const lightOakMat = new THREE.MeshStandardMaterial({
-    color: '#cfa674',
+    color: '#c49662',
     roughness: 0.46,
     metalness: 0.04
   });
   const cottonRedMat = new THREE.MeshStandardMaterial({
-    color: '#be1f1f',
+    color: '#b01818',
     roughness: 0.34,
     metalness: 0.08
   });
   const cottonLetterFaceMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#ffffff',
-    emissiveIntensity: 0.98,
+    emissiveIntensity: 0.92,
     roughness: 0.18,
     metalness: 0.02
   });
   const cottonLetterSideMat = new THREE.MeshStandardMaterial({
-    color: '#d4d8de',
+    color: '#cfd5dc',
     roughness: 0.30,
     metalness: 0.65
   });
   const warmIntPillarMat = new THREE.MeshStandardMaterial({
-    color: '#d4cfc7',
-    roughness: 0.40,
+    color: '#ccc6bc',
+    roughness: 0.42,
     metalness: 0.05
   });
   const terracottaHairlineMat = new THREE.MeshStandardMaterial({
@@ -1079,7 +1139,7 @@ export function build(ctx) {
   const cobaltFeatureMat = new THREE.MeshStandardMaterial({
     color: '#163b8c',
     emissive: '#102c6e',
-    emissiveIntensity: 0.28,
+    emissiveIntensity: 0.22,
     roughness: 0.32,
     metalness: 0.10
   });
@@ -1091,31 +1151,31 @@ export function build(ctx) {
   const pureWhiteLedMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#ffffff',
-    emissiveIntensity: 1.55,
+    emissiveIntensity: 1.38,
     roughness: 0.18
   });
   const warmDownlightLedMat = new THREE.MeshStandardMaterial({
     color: '#fffcf4',
     emissive: '#fff5df',
-    emissiveIntensity: 1.48,
+    emissiveIntensity: 1.32,
     roughness: 0.18
   });
   const warmIntLightMat = new THREE.MeshStandardMaterial({
-    color: '#fff6e2',
-    emissive: '#ffe8be',
-    emissiveIntensity: 1.38,
-    roughness: 0.20
-  });
-  const coolBlueWhiteGlowMat = new THREE.MeshStandardMaterial({
-    color: '#f2f7ff',
-    emissive: '#dbeafe',
-    emissiveIntensity: 1.18,
+    color: '#fff3da',
+    emissive: '#ffe4b2',
+    emissiveIntensity: 0.88,
     roughness: 0.22
   });
+  const coolBlueWhiteGlowMat = new THREE.MeshStandardMaterial({
+    color: '#eef5ff',
+    emissive: '#cfe2fc',
+    emissiveIntensity: 0.42,
+    roughness: 0.24
+  });
   const skyClerestoryGlassMat = new THREE.MeshStandardMaterial({
-    color: '#c7dff2',
-    emissive: '#a8d2f0',
-    emissiveIntensity: 0.68,
+    color: '#bfd8ee',
+    emissive: '#9ecae8',
+    emissiveIntensity: 0.45,
     roughness: 0.18,
     metalness: 0.10
   });
@@ -1214,41 +1274,67 @@ export function build(ctx) {
     );
     wallBaseboard.position.set(wallCX, floorY + 0.055, wallZ);
 
-    // Recessed flush painted-metal fire/service door right next to chrome column (-64.36..-63.40)
+    // Recessed flush painted-metal fire/service door w/ 3D stepped beveled architrave casing & warm bounce
     const doorW = 0.94;
     const doorH = 2.30;
     const doorCX = -63.88;
     const doorFrontZ = wallZ + 0.195;
-    const doorFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(doorW + 0.08, doorH + 0.06, 0.03),
-      doorFrameTaupeMat
-    );
-    doorFrame.position.set(doorCX, floorY + doorH * 0.5 + 0.02, doorFrontZ);
+
+    // 3D stepped beveled outer architrave trim (left jamb, right jamb, head header) proud of wall!
+    const jambW = 0.062;
+    const jambDepth = 0.052;
+    const casingL = new THREE.Mesh(new THREE.BoxGeometry(jambW, doorH + jambW, jambDepth), doorArchitraveMat);
+    casingL.position.set(doorCX - doorW * 0.5 - jambW * 0.5, floorY + (doorH + jambW) * 0.5, doorFrontZ + 0.014);
+    const casingR = new THREE.Mesh(new THREE.BoxGeometry(jambW, doorH + jambW, jambDepth), doorArchitraveMat);
+    casingR.position.set(doorCX + doorW * 0.5 + jambW * 0.5, floorY + (doorH + jambW) * 0.5, doorFrontZ + 0.014);
+    const casingTop = new THREE.Mesh(new THREE.BoxGeometry(doorW + jambW * 2 + 0.016, jambW + 0.01, jambDepth + 0.01), doorArchitraveMat);
+    casingTop.position.set(doorCX, floorY + doorH + jambW * 0.5 + 0.005, doorFrontZ + 0.018);
+
+    // Recessed inner door-stop rabbet frame creating authentic architectural shadow depth around leaf!
+    const innerRevealL = new THREE.Mesh(new THREE.BoxGeometry(0.022, doorH + 0.01, 0.032), doorFrameTaupeMat);
+    innerRevealL.position.set(doorCX - doorW * 0.5 + 0.006, floorY + doorH * 0.5, doorFrontZ + 0.014);
+    const innerRevealR = new THREE.Mesh(new THREE.BoxGeometry(0.022, doorH + 0.01, 0.032), doorFrameTaupeMat);
+    innerRevealR.position.set(doorCX + doorW * 0.5 - 0.006, floorY + doorH * 0.5, doorFrontZ + 0.014);
+    const innerRevealTop = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.024, 0.032), doorFrameTaupeMat);
+    innerRevealTop.position.set(doorCX, floorY + doorH - 0.004, doorFrontZ + 0.014);
 
     const doorTex = createFireDoorTexture(THREE);
     const doorFaceMat = new THREE.MeshStandardMaterial({
       map: doorTex,
-      roughness: 0.46,
-      metalness: 0.12
+      emissive: '#e5d4c0',
+      emissiveIntensity: 0.05,
+      roughness: 0.42,
+      metalness: 0.14
     });
-    const doorLeaf = new THREE.Mesh(
-      new THREE.PlaneGeometry(doorW, doorH),
-      doorFaceMat
-    );
-    doorLeaf.position.set(doorCX, floorY + doorH * 0.5 + 0.01, doorFrontZ + 0.018);
+    const doorLeaf = new THREE.Mesh(new THREE.PlaneGeometry(doorW, doorH), doorFaceMat);
+    doorLeaf.position.set(doorCX, floorY + doorH * 0.5 + 0.005, doorFrontZ + 0.008);
 
-    // Authentic brushed-silver hydraulic door closer body + articulated arm at top of fire door
-    const closerBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.055), brushedSteelMat);
-    closerBody.position.set(doorCX - 0.16, floorY + doorH - 0.09, doorFrontZ + 0.042);
-    const closerArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.018, 0.024), brushedSteelMat);
-    closerArm.position.set(doorCX - 0.04, floorY + doorH - 0.04, doorFrontZ + 0.055);
-    closerArm.rotation.set(0, 0, 0.24);
+    // Brushed stainless bottom kickplate on fire door + warm floor shadow crevice strip
+    const doorKickplate = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.03, 0.22, 0.008), brushedSteelMat);
+    doorKickplate.position.set(doorCX, floorY + 0.12, doorFrontZ + 0.012);
 
-    // Vertical brushed stainless push-plate & lever handle on right edge of door
-    const pushPlate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.012), brushedSteelMat);
-    pushPlate.position.set(doorCX + 0.34, floorY + 1.06, doorFrontZ + 0.022);
-    const leverHandle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.026, 0.05), brushedSteelMat);
-    leverHandle.position.set(doorCX + 0.32, floorY + 1.02, doorFrontZ + 0.045);
+    // Authentic brushed-silver hydraulic door closer body + 2-bar articulated scissor arm + header shoe
+    const closerBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.054, 0.052), brushedSteelMat);
+    closerBody.position.set(doorCX - 0.16, floorY + doorH - 0.09, doorFrontZ + 0.036);
+    const closerArm1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.016, 0.020), brushedSteelMat);
+    closerArm1.position.set(doorCX - 0.05, floorY + doorH - 0.045, doorFrontZ + 0.052);
+    closerArm1.rotation.set(0, 0, 0.22);
+    const closerArm2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.014, 0.018), brushedSteelMat);
+    closerArm2.position.set(doorCX + 0.05, floorY + doorH - 0.015, doorFrontZ + 0.046);
+    closerArm2.rotation.set(0, 0, -0.34);
+    const closerShoe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.028, 0.032), brushedSteelMat);
+    closerShoe.position.set(doorCX + 0.09, floorY + doorH + 0.012, doorFrontZ + 0.042);
+
+    // Vertical brushed stainless push-plate, escutcheon rose & sculpted lever handle
+    const pushPlate = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.36, 0.012), brushedSteelMat);
+    pushPlate.position.set(doorCX + 0.34, floorY + 1.06, doorFrontZ + 0.016);
+    const leverRose = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.018, 12), brushedSteelMat);
+    leverRose.rotation.set(Math.PI / 2, 0, 0);
+    leverRose.position.set(doorCX + 0.34, floorY + 1.02, doorFrontZ + 0.026);
+    const leverHandle = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.022, 0.026), brushedSteelMat);
+    leverHandle.position.set(doorCX + 0.30, floorY + 1.02, doorFrontZ + 0.052);
+    const leverShank = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.032), brushedSteelMat);
+    leverShank.position.set(doorCX + 0.34, floorY + 1.02, doorFrontZ + 0.038);
 
     // Far-right upper glazed bay header framing sunlit glass opening at sx = 96%..100%
     const farRightHeader = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.96, 0.38), rightCreamWallMat);
@@ -1259,8 +1345,11 @@ export function build(ctx) {
     farRightTransom.position.set(wallXMax + 1.25, floorY + 3.92, wallZ - 0.02);
 
     group.add(
-      rightPierWall, wallBaseboard, doorFrame, doorLeaf,
-      closerBody, closerArm, pushPlate, leverHandle,
+      rightPierWall, wallBaseboard,
+      casingL, casingR, casingTop, innerRevealL, innerRevealR, innerRevealTop,
+      doorLeaf, doorKickplate,
+      closerBody, closerArm1, closerArm2, closerShoe,
+      pushPlate, leverRose, leverHandle, leverShank,
       farRightHeader, farRightGlaze, farRightTransom
     );
   }
@@ -1270,11 +1359,11 @@ export function build(ctx) {
   //    & SUBTLE FOREGROUND TACTILE STRIP
   // ==========================================================================
   {
-    // Subtle warm travertine-cream marble wash warming cool-grey tiles while keeping 100% of planar reflections!
+    // Subtle warm travertine-cream marble wash warming cool-grey tiles while keeping 100% of planar reflections crisp!
     const warmFloorWashMat = new THREE.MeshBasicMaterial({
       color: '#e5c898',
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.12,
       depthWrite: false
     });
     const warmFloorWash = new THREE.Mesh(new THREE.PlaneGeometry(34.0, 14.5), warmFloorWashMat);
@@ -1283,12 +1372,12 @@ export function build(ctx) {
     warmFloorWash.renderOrder = 3;
     group.add(warmFloorWash);
 
-    // Warm golden retail light-spill wash radiating out of Cotton On's wide entrance onto the travertine tiles!
+    // Soft warm golden retail light-spill wash radiating out of Cotton On's wide entrance onto the travertine tiles
     const spillTex = createWarmSpillTexture(THREE);
     const spillMat = new THREE.MeshBasicMaterial({
       map: spillTex,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.36,
       depthWrite: false
     });
     const cottonSpill = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 6.2), spillMat);
@@ -1342,12 +1431,12 @@ export function build(ctx) {
     const fasciaFrontZ = -20.55;
     const fasciaDepth = 1.38; // spans z = -21.93 .. -20.55 cleanly sealing all upper legacy brackets!
 
-    // 3A. Clean Satin Architectural Red Fascia Bulkhead
+    // 3A. Clean Satin Architectural Red Fascia Bulkhead (deep rich crimson, never pale!)
     const redPanelTex = createCottonOnRedPanelTexture(THREE);
     const redPanelFaceMat = new THREE.MeshStandardMaterial({
       map: redPanelTex,
-      emissive: '#280505',
-      emissiveIntensity: 0.16,
+      emissive: '#1e0303',
+      emissiveIntensity: 0.06,
       roughness: 0.32,
       metalness: 0.06
     });
@@ -1400,14 +1489,14 @@ export function build(ctx) {
     intCeil.position.set(portCX, fasciaBotY - 0.04, stageCZ);
     group.add(intFloor, intCeil);
 
-    // Warm golden sunlit Denim Lab & Apparel rear wall cleanly sealing z = -21.86 (ZERO legacy gold mullions visible!)
+    // Warm golden sunlit Denim Lab & Apparel rear wall cleanly sealing z = -21.86 (capped <= 0.26 emissive -> ultra-crisp racks!)
     const backTex = createCottonOnBackwallTexture(THREE);
     const backMat = new THREE.MeshStandardMaterial({
       map: backTex,
-      emissive: '#ffefd0',
+      emissive: '#ffe6b8',
       emissiveMap: backTex,
-      emissiveIntensity: 0.56,
-      roughness: 0.42
+      emissiveIntensity: 0.26,
+      roughness: 0.44
     });
     const backWall = new THREE.Mesh(new THREE.PlaneGeometry(portW - 0.24, fasciaBotY - floorY - 0.04), backMat);
     backWall.position.set(portCX, floorY + (fasciaBotY - floorY) * 0.5, -21.86);
@@ -1440,10 +1529,10 @@ export function build(ctx) {
     const posterTex = createCottonOnPosterTexture(THREE);
     const posterMat = new THREE.MeshStandardMaterial({
       map: posterTex,
-      emissive: '#fff6e4',
+      emissive: '#fff0d4',
       emissiveMap: posterTex,
-      emissiveIntensity: 0.45,
-      roughness: 0.26
+      emissiveIntensity: 0.24,
+      roughness: 0.28
     });
     const posterMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.12), posterMat);
     posterMesh.position.set(-75.79, floorY + 1.98, -21.37);
@@ -1462,16 +1551,16 @@ export function build(ctx) {
     intPillarBase.position.set(-70.80, floorY + 0.08, -21.10);
     group.add(intPillar, intPillarBase);
 
-    // 3D. 4 Elevated Sculpted Torso Display Mannequins on Tall Steel Stems & Crisp White Plinths
+    // 3D. 4 Elevated Sculpted Torso Display Mannequins on Tall Steel Stems & Crisp White Plinths (rich high-contrast garments!)
     const outfitMats = [
-      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.78 }),
-      new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.76 }),
-      new THREE.MeshStandardMaterial({ color: '#3b2e26', roughness: 0.80 }),
-      new THREE.MeshStandardMaterial({ color: '#f3eee4', roughness: 0.74 }),
-      new THREE.MeshStandardMaterial({ color: '#4f5d4e', roughness: 0.78 }),
-      new THREE.MeshStandardMaterial({ color: '#2b4c7e', roughness: 0.76 }),
-      new THREE.MeshStandardMaterial({ color: '#c4b59d', roughness: 0.78 }),
-      new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.78 })
+      new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.78 }),
+      new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.76 }),
+      new THREE.MeshStandardMaterial({ color: '#2c2019', roughness: 0.80 }),
+      new THREE.MeshStandardMaterial({ color: '#e6dfd3', roughness: 0.74 }),
+      new THREE.MeshStandardMaterial({ color: '#334234', roughness: 0.78 }),
+      new THREE.MeshStandardMaterial({ color: '#1d3c6a', roughness: 0.76 }),
+      new THREE.MeshStandardMaterial({ color: '#b5a287', roughness: 0.78 }),
+      new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.78 })
     ];
     const plinthGeo = new THREE.BoxGeometry(0.50, 0.70, 0.46);
     const stemGeo = new THREE.CylinderGeometry(0.022, 0.030, 0.90, 6);
@@ -1598,15 +1687,15 @@ export function build(ctx) {
     addMerchTable(-73.45, -20.92, 5);
     addMerchTable(-68.90, -20.92, 1);
 
-    // Warm golden retail interior PointLight casting real warm specular bounce on racks, pillar & travertine!
-    const cottonWarmLight = new THREE.PointLight('#ffdfb0', 2.6, 15.0, 1.5);
+    // Calibrated warm golden retail PointLight (rich warm bounce without washing out racks or floor reflections!)
+    const cottonWarmLight = new THREE.PointLight('#ffdca6', 1.15, 13.0, 1.6);
     cottonWarmLight.position.set(-72.8, floorY + 2.75, -20.65);
     group.add(cottonWarmLight);
   }
 
   // ==========================================================================
   // 4. MID-RIGHT COOL-WHITE & COBALT-BLUE BOUTIQUE PORTAL RETURN (sx=59%..66%)
-  //    Flush with Cotton On at z = -20.55 (ZERO stray gold mullions or clipped text!)
+  //    Flush with Cotton On at z = -20.55 (capped emissive -> ZERO bloom orb!)
   // ==========================================================================
   {
     const rbXMin = -66.75;
@@ -1616,10 +1705,10 @@ export function build(ctx) {
     const rbTex = createRightBoutiqueFasciaTexture(THREE);
     const rbFasciaMat = new THREE.MeshStandardMaterial({
       map: rbTex,
-      emissive: '#e8f2ff',
+      emissive: '#dceaff',
       emissiveMap: rbTex,
-      emissiveIntensity: 0.92,
-      roughness: 0.24
+      emissiveIntensity: 0.38,
+      roughness: 0.28
     });
 
     const rbFascia = new THREE.Mesh(
@@ -1629,13 +1718,13 @@ export function build(ctx) {
     rbFascia.position.set(rbCX, floorY + 3.85, -21.24);
     group.add(rbFascia);
 
-    // Bright crisp cool-white back panel + vibrant royal-cobalt vertical feature column peeking left of chrome column!
+    // Clean satin white return pier (widened to seal legacy gold SA SA flute sliver) + royal-cobalt display column
     const rbBack = new THREE.Mesh(new THREE.PlaneGeometry(rbW - 0.1, 3.28), warmCreamWallMat);
     rbBack.position.set(rbCX, floorY + 1.64, -21.85);
-    const rbPier = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.28, 1.24), coolBlueWhiteGlowMat);
-    rbPier.position.set(rbXMin + 0.18, floorY + 1.64, -21.22);
-    const cobaltCol = new THREE.Mesh(new THREE.BoxGeometry(0.66, 3.24, 0.56), cobaltFeatureMat);
-    cobaltCol.position.set(-65.45, floorY + 1.62, -21.12);
+    const rbPier = new THREE.Mesh(new THREE.BoxGeometry(0.86, 3.28, 1.28), coolBlueWhiteGlowMat);
+    rbPier.position.set(rbXMin + 0.44, floorY + 1.64, -21.24);
+    const cobaltCol = new THREE.Mesh(new THREE.BoxGeometry(0.68, 3.24, 0.58), cobaltFeatureMat);
+    cobaltCol.position.set(-65.45, floorY + 1.62, -21.10);
     cobaltCol.rotation.set(0, 0.22, 0);
     group.add(rbBack, rbPier, cobaltCol);
   }
@@ -1682,14 +1771,14 @@ export function build(ctx) {
       group.add(mh);
     }
 
-    // 5B. UNOBSTRUCTED Radiant Blue-White Backlit LED Apparel Screen (sx = 15.7%..26.4%, sy = 48.2%..57.6%!)
+    // 5B. UNOBSTRUCTED Crisp Backlit Blue-White LED Apparel Screen (emissive capped <= 0.72 -> vivid apparel graphics!)
     const ledMaps = createBacklitLedApparelMaps(THREE);
     const ledScreenMat = new THREE.MeshStandardMaterial({
       map: ledMaps.map,
-      emissive: '#ffffff',
+      emissive: '#e6f3ff',
       emissiveMap: ledMaps.emissiveMap,
-      emissiveIntensity: 1.24,
-      roughness: 0.16,
+      emissiveIntensity: 0.72,
+      roughness: 0.18,
       metalness: 0.08
     });
     const ledW = 5.75;
@@ -1702,8 +1791,8 @@ export function build(ctx) {
     ledFace.position.set(ledCX, ledCY, -20.62);
     group.add(ledBezel, ledFace);
 
-    // Subtle cool cyan-white PointLight in front of LED screen casting cool contrast onto escalator glass & floor!
-    const ledCoolLight = new THREE.PointLight('#c6e6ff', 1.7, 11.0, 1.6);
+    // Gentle cool cyan-white PointLight casting cool specular contrast onto escalator glass & floor
+    const ledCoolLight = new THREE.PointLight('#bce0ff', 0.85, 10.0, 1.6);
     ledCoolLight.position.set(-82.0, floorY + 2.5, -19.2);
     group.add(ledCoolLight);
 
@@ -1845,23 +1934,23 @@ export function build(ctx) {
     beltSpan.position.set(-76.7, floorY + 0.81, -13.95);
     group.add(beltSpan);
 
-    // Far-left Foreground Concierge/Directory Pedestal Cabinet w/ Illuminated Circular '1U' Badge
+    // Far-left Foreground Concierge/Directory Pedestal Cabinet w/ Illuminated Circular '1U' Badge (nudged left clear of ANTA letters!)
     const pedTex = createLeftPedestalTexture(THREE);
     const pedFaceMat = new THREE.MeshStandardMaterial({
       map: pedTex,
       emissive: '#ffffff',
       emissiveMap: pedTex,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.35,
       roughness: 0.28
     });
     const pedBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.64, 1.82, 0.50),
+      new THREE.BoxGeometry(0.62, 1.76, 0.48),
       [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, pedFaceMat, darkMetalMat]
     );
-    pedBox.position.set(-78.55, floorY + 0.93, -13.48);
+    pedBox.position.set(-79.05, floorY + 0.90, -13.10);
     pedBox.rotation.set(0, 0.34, 0);
     group.add(pedBox);
-    addContactShadow(-78.55, -13.48, 0.90, 0.78);
+    addContactShadow(-79.05, -13.10, 0.88, 0.76);
   }
 
   // ==========================================================================
@@ -1924,10 +2013,10 @@ export function build(ctx) {
     const troughTex = createFrostedTroughTexture(THREE);
     const troughMat = new THREE.MeshStandardMaterial({
       map: troughTex,
-      emissive: '#f4f8ff',
+      emissive: '#eef5ff',
       emissiveMap: troughTex,
-      emissiveIntensity: 1.40,
-      roughness: 0.20
+      emissiveIntensity: 0.88,
+      roughness: 0.22
     });
     const trFrameN = new THREE.Mesh(new THREE.BoxGeometry(trW + 0.16, 0.09, 0.08), crispWhiteMat);
     trFrameN.position.set(trCX, ceilY - 0.035, trCZ - trL * 0.5 - 0.04);
