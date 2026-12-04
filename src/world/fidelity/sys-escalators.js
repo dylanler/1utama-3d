@@ -63,34 +63,116 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = t
   });
 }
 
-// 1 & 2. Highstreet & Oval Rim Bold Diagonal Black-and-White Architectural Stripe Soffit (#125 item 4 & #128!)
-function createDiagonalBwSoffitTexture(THREE) {
-  return makeCanvasTex(THREE, 512, 256, (c, w, h) => {
-    c.fillStyle = '#f4f5f7';
+// 1 & 2. Oval & Highstreet Illuminated White-Slatted Ribbed Underside Soffit (POV-30 & POV-31!)
+function createOvalWhiteRibbedSoffitTextures(THREE) {
+  const albedo = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+    c.fillStyle = '#edf0f4';
     c.fillRect(0, 0, w, h);
+    // Crisp transverse white aluminum architectural louver slats w/ recessed dark shadow grooves
+    const slatStep = 24;
+    for (let x = 0; x < w; x += slatStep) {
+      c.fillStyle = '#ffffff';
+      c.fillRect(x, 18, slatStep - 6, h - 36);
+      c.fillStyle = '#94a3b8';
+      c.fillRect(x + slatStep - 6, 18, 4, h - 36);
+      c.fillStyle = '#475569';
+      c.fillRect(x + slatStep - 2, 18, 2, h - 36);
+    }
+    // Continuous recessed warm-white architectural edge LED coves framing the slatted soffit
+    c.fillStyle = '#cbd5e1';
+    c.fillRect(0, 0, w, 10);
+    c.fillRect(0, h - 10, w, 10);
+    c.fillStyle = '#fffef7';
+    c.fillRect(0, 10, w, 10);
+    c.fillRect(0, h - 20, w, 10);
+  }, { repeatX: 4, repeatY: 1, key: 'esc-oval-white-ribbed-albedo' });
 
-    // High-contrast 45° diagonal obsidian-charcoal architectural stripes
-    c.fillStyle = '#181a1f';
-    const stripeW = 46;
-    const period = 92;
-    for (let x = -h - period; x < w + h + period; x += period) {
+  const emissive = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+    c.fillStyle = '#787b82';
+    c.fillRect(0, 0, w, h);
+    const slatStep = 24;
+    for (let x = 0; x < w; x += slatStep) {
+      c.fillStyle = '#e5e7eb';
+      c.fillRect(x, 20, slatStep - 6, h - 40);
+      c.fillStyle = '#1f2937';
+      c.fillRect(x + slatStep - 6, 20, 6, h - 40);
+    }
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 10, w, 10);
+    c.fillRect(0, h - 20, w, 10);
+  }, { repeatX: 4, repeatY: 1, srgb: false, key: 'esc-oval-white-ribbed-emissive' });
+
+  return { albedo, emissive };
+}
+
+// 2B. Oval Lower/Mid Escalator Lush Green Directional Side Graphic Wrap (POV-30!)
+function createOvalGreenDirWrapTexture(THREE) {
+  return makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#164d2e');
+    g.addColorStop(0.5, '#267346');
+    g.addColorStop(1, '#164d2e');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    // Clean white architectural top & bottom trim borders
+    c.fillStyle = '#e2e8f0';
+    c.fillRect(0, 0, w, 6);
+    c.fillRect(0, h - 6, w, 6);
+    // Crisp directional chevron wave accent
+    c.fillStyle = 'rgba(134, 239, 172, 0.24)';
+    for (let x = 20; x < w; x += 64) {
       c.beginPath();
-      c.moveTo(x, h);
-      c.lineTo(x + stripeW, h);
-      c.lineTo(x + stripeW + h, 0);
-      c.lineTo(x + h, 0);
+      c.moveTo(x, h - 8);
+      c.lineTo(x + 28, h * 0.5);
+      c.lineTo(x, 8);
+      c.lineTo(x + 16, 8);
+      c.lineTo(x + 44, h * 0.5);
+      c.lineTo(x + 16, h - 8);
       c.closePath();
       c.fill();
     }
+    c.fillStyle = '#ffffff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '900 32px "Montserrat", system-ui, sans-serif';
+    c.fillText('1 UTAMA  •  THE OVAL  ↑  1F  2F  3F', w * 0.5, h * 0.52, w - 36);
+  }, { key: 'esc-oval-green-dir' });
+}
 
-    // Crisp dark architectural trim & slim warm-white linear edge LED coves
-    c.fillStyle = '#23262c';
-    c.fillRect(0, 0, w, 12);
-    c.fillRect(0, h - 12, w, 12);
-    c.fillStyle = '#fff9ec';
-    c.fillRect(0, 12, w, 6);
-    c.fillRect(0, h - 18, w, 6);
-  }, { repeatX: 4, repeatY: 1, key: 'esc-diag-bw-soffit' });
+// 2C. Oval Upper Escalator Crisp Green & 'WINDLAB' Branded Side Graphic Wrap (POV-30 & POV-31!)
+function createOvalWindlabWrapTexture(THREE) {
+  return makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#14492b');
+    g.addColorStop(0.32, '#1f6b3e');
+    g.addColorStop(0.68, '#17253a');
+    g.addColorStop(1, '#14492b');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#4ade80';
+    c.fillRect(0, 0, w, 6);
+    c.fillStyle = '#f97316';
+    c.fillRect(0, h - 6, w, 6);
+    // Left green directional FLY badge
+    c.fillStyle = '#22c55e';
+    c.fillRect(16, 22, 118, h - 44);
+    c.fillStyle = '#ffffff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '900 34px "Montserrat", system-ui, sans-serif';
+    c.fillText('FLY ↑', 75, h * 0.52);
+    // Bold WINDLAB indoor skydiving brand mark
+    c.fillStyle = '#ffffff';
+    c.font = '900 42px "Montserrat", system-ui, sans-serif';
+    c.fillText('WINDLAB', 274, h * 0.44);
+    c.fillStyle = '#fb923c';
+    c.font = '800 18px "Montserrat", system-ui, sans-serif';
+    c.fillText('INDOOR SKYDIVING  •  2F 1UE', 274, h * 0.78);
+    // Right green directional arrow
+    c.fillStyle = '#4ade80';
+    c.font = '900 36px system-ui, sans-serif';
+    c.fillText('»', 468, h * 0.52);
+  }, { key: 'esc-oval-windlab-side' });
 }
 
 // 3. TGV Cinemas IMAX Diamond-Spotlight Charcoal Soffit (verified 00:08:24–00:08:48)
@@ -142,40 +224,75 @@ function createTgvDiamondSoffitTextures(THREE) {
   return { albedo, emissive };
 }
 
-// 4. TGV Cinemas White Curved Lower Newel Logo Wrap (verified 00:08:24, 00:11:12)
-function createTgvNewelWrapTexture(THREE) {
+// 4. TGV Cinemas Frosted-White & Crimson Curved Newel Logo Wrap w/ Cascading Stars (POV-18!)
+function createTgvNewelWrapTexture(THREE, crimsonWash = false) {
   return makeCanvasTex(THREE, 256, 256, (c, w, h) => {
-    c.fillStyle = '#f8fafc';
-    c.fillRect(0, 0, w, h);
+    if (crimsonWash) {
+      const g = c.createRadialGradient(w * 0.45, h * 0.45, 12, w * 0.5, h * 0.5, w * 0.72);
+      g.addColorStop(0, '#ff3b30');
+      g.addColorStop(0.55, '#b91c1c');
+      g.addColorStop(1, '#5c0b10');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    } else {
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#f3f4f6');
+      g.addColorStop(0.6, '#d9dde3');
+      g.addColorStop(1, '#b8bfc9');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+      // Soft crimson glow edge reflection matching 3F TGV neon foyer
+      const redEdge = c.createLinearGradient(0, 0, w * 0.55, 0);
+      redEdge.addColorStop(0, 'rgba(220, 38, 38, 0.34)');
+      redEdge.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      c.fillStyle = redEdge;
+      c.fillRect(0, 0, w * 0.55, h);
+    }
     c.fillStyle = '#991b1b';
-    c.fillRect(0, 0, w, 14);
-    c.fillRect(0, h - 18, w, 18);
-    c.fillStyle = '#dc2626';
-    c.font = 'italic 900 76px Georgia, serif';
+    c.fillRect(0, 0, w, 10);
+    c.fillRect(0, h - 14, w, 14);
+    // Iconic cursive TGV script + cascading shooting stars arc
+    c.fillStyle = crimsonWash ? '#ffffff' : '#991b1b';
+    c.font = 'italic 900 72px Georgia, "Times New Roman", serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('TGV', w * 0.5, h * 0.42);
-    c.fillStyle = '#1e293b';
-    c.font = '700 22px system-ui, sans-serif';
-    c.fillText('CINEMAS', w * 0.5, h * 0.64);
-    c.fillStyle = '#0284c7';
-    c.fillRect(36, h * 0.74, w - 72, 28);
-    c.fillStyle = '#ffffff';
-    c.font = '800 16px system-ui, sans-serif';
-    c.fillText('3F • MAYBANK IMAX', w * 0.5, h * 0.74 + 14);
-  }, { key: 'esc-tgv-newel' });
+    c.fillText('TGV', w * 0.38, h * 0.48);
+    // 5 Cascading shooting stars sweeping upward right of TGV
+    const stars = [[154, 118, 12], [178, 98, 14], [202, 82, 16], [224, 72, 12], [186, 134, 10]];
+    c.fillStyle = crimsonWash ? '#fecaca' : '#475569';
+    for (const [sx, sy, sr] of stars) {
+      c.beginPath();
+      for (let p = 0; p < 5; p++) {
+        const a1 = -Math.PI / 2 + (p * 2 * Math.PI) / 5;
+        const a2 = a1 + Math.PI / 5;
+        if (p === 0) c.moveTo(sx + Math.cos(a1) * sr, sy + Math.sin(a1) * sr);
+        else c.lineTo(sx + Math.cos(a1) * sr, sy + Math.sin(a1) * sr);
+        c.lineTo(sx + Math.cos(a2) * sr * 0.44, sy + Math.sin(a2) * sr * 0.44);
+      }
+      c.closePath();
+      c.fill();
+    }
+    c.fillStyle = crimsonWash ? '#fef2f2' : '#1e293b';
+    c.font = '800 22px system-ui, sans-serif';
+    c.fillText('CINEMAS', w * 0.50, h * 0.72);
+    c.fillStyle = '#facc15';
+    c.fillRect(42, h * 0.80, w - 84, 24);
+    c.fillStyle = '#111827';
+    c.font = '900 14px system-ui, sans-serif';
+    c.fillText('3F • MAYBANK IMAX', w * 0.5, h * 0.80 + 12);
+  }, { key: `esc-tgv-newel-${crimsonWash ? 'red' : 'frost'}` });
 }
 
-// 5. TGV IMAX Royal-Blue Exterior Glass Balustrade Decal (verified 00:08:24, 00:20:51)
+// 5. TGV Cinemas Crimson-Red & Glass Exterior Balustrade Decal (POV-18!)
 function createImaxGlassDecalTexture(THREE) {
   return makeCanvasTex(THREE, 512, 128, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#091a3f');
-    g.addColorStop(0.5, '#1d4ed8');
-    g.addColorStop(1, '#091a3f');
+    g.addColorStop(0, '#5c0b12');
+    g.addColorStop(0.5, '#c81e2b');
+    g.addColorStop(1, '#5c0b12');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-    c.strokeStyle = 'rgba(147,197,253,0.22)';
+    c.strokeStyle = 'rgba(254, 202, 202, 0.28)';
     c.lineWidth = 3;
     for (let x = -40; x < w + 40; x += 48) {
       c.beginPath();
@@ -184,14 +301,14 @@ function createImaxGlassDecalTexture(THREE) {
       c.stroke();
     }
     c.fillStyle = '#ffffff';
-    c.font = '800 32px system-ui, sans-serif';
+    c.font = 'italic 900 38px Georgia, serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('EXPERIENCE IT IN IMAX', w * 0.5, h * 0.52);
-    c.fillStyle = '#38bdf8';
+    c.fillText('TGV Cinemas  ★ ★ ★  MAYBANK IMAX', w * 0.5, h * 0.52, w - 32);
+    c.fillStyle = '#facc15';
     c.fillRect(0, 0, w, 5);
     c.fillRect(0, h - 5, w, 5);
-  }, { key: 'esc-imax-glass' });
+  }, { key: 'esc-tgv-crimson-glass' });
 }
 
 // (Removed opaque Oval Rim vinyl wraps & protruding landing tactile pad texture)
@@ -423,11 +540,36 @@ export function build(ctx) {
     metalness: 0.05
   });
 
-  // Textured materials (diagonal B&W architectural soffit for Highstreet & Oval Rim)
-  const diagBwSoffitMat = new THREE.MeshStandardMaterial({
-    map: createDiagonalBwSoffitTexture(THREE),
-    roughness: 0.34,
-    metalness: 0.24
+  // Textured materials (illuminated white-slatted ribbed underside + green directional & WINDLAB side graphics!)
+  const ovalSoffitTex = createOvalWhiteRibbedSoffitTextures(THREE);
+  const ovalWhiteRibSoffitMat = new THREE.MeshStandardMaterial({
+    map: ovalSoffitTex.albedo,
+    emissive: '#fffdf7',
+    emissiveMap: ovalSoffitTex.emissive,
+    emissiveIntensity: 0.72,
+    roughness: 0.30,
+    metalness: 0.16
+  });
+  const ovalWhiteSlatMat = new THREE.MeshStandardMaterial({
+    color: '#f8fafc',
+    emissive: '#f1f5f9',
+    emissiveIntensity: 0.38,
+    roughness: 0.32,
+    metalness: 0.18
+  });
+  const ovalGreenDirMat = new THREE.MeshStandardMaterial({
+    map: createOvalGreenDirWrapTexture(THREE),
+    emissive: '#15803d',
+    emissiveIntensity: 0.18,
+    roughness: 0.30,
+    metalness: 0.18
+  });
+  const ovalWindlabMat = new THREE.MeshStandardMaterial({
+    map: createOvalWindlabWrapTexture(THREE),
+    emissive: '#22c55e',
+    emissiveIntensity: 0.22,
+    roughness: 0.28,
+    metalness: 0.20
   });
 
   const tgvSoffitTex = createTgvDiamondSoffitTextures(THREE);
@@ -441,16 +583,25 @@ export function build(ctx) {
   });
 
   const tgvNewelWrapMat = new THREE.MeshStandardMaterial({
-    map: createTgvNewelWrapTexture(THREE),
-    roughness: 0.28,
-    metalness: 0.12
+    map: createTgvNewelWrapTexture(THREE, false),
+    emissive: '#fee2e2',
+    emissiveIntensity: 0.24,
+    roughness: 0.22,
+    metalness: 0.16
+  });
+  const tgvNewelCrimsonMat = new THREE.MeshStandardMaterial({
+    map: createTgvNewelWrapTexture(THREE, true),
+    emissive: '#ef4444',
+    emissiveIntensity: 0.65,
+    roughness: 0.22,
+    metalness: 0.14
   });
 
   const imaxGlassDecalMat = new THREE.MeshStandardMaterial({
     map: createImaxGlassDecalTexture(THREE),
-    emissive: '#1d4ed8',
-    emissiveIntensity: 0.22,
-    roughness: 0.26,
+    emissive: '#dc2626',
+    emissiveIntensity: 0.48,
+    roughness: 0.22,
     metalness: 0.18
   });
 
@@ -595,7 +746,7 @@ export function build(ctx) {
 
     const activeSoffitMat =
       isHighstreet || isOvalRim
-        ? diagBwSoffitMat
+        ? ovalWhiteRibSoffitMat
         : isTgv
         ? tgvDiamondSoffitMat
         : brushedStainlessMat;
@@ -608,6 +759,19 @@ export function build(ctx) {
     soffitMesh.castShadow = false;
     soffitMesh.receiveShadow = false;
     incline.add(soffitMesh);
+
+    // 3D Illuminated White Transverse Ribbed Slats along Oval & Highstreet Escalator Undersides (POV-30 & POV-31!)
+    if (isOvalRim || isHighstreet) {
+      const ribGeo = new THREE.BoxGeometry(0.11, 0.044, bank.width * 0.84);
+      const ribCount = 10;
+      for (let r = 0; r < ribCount; r++) {
+        const frac = (r + 0.5) / ribCount - 0.5;
+        const rib = new THREE.Mesh(ribGeo, ovalWhiteSlatMat);
+        setInclinedPos(rib, soffitH - 0.026, 0, dLSoffit * 0.5 + frac * (soffitLen - 0.5));
+        rib.castShadow = false;
+        incline.add(rib);
+      }
+    }
 
     // Recessed circular soffit downlights on Old Wing & Rainforest flights (verified 01:11:33, 01:50:39)
     if ((isOldWing && !isTgv) || isRf) {
@@ -625,14 +789,15 @@ export function build(ctx) {
       }
     }
 
-    // --- B. OUTER TRUSS SIDE CLADDING (Satin silver on Oval Rim ONLY — Rainforest glossy forest-green owned by traversalSystems) ---
-    if (isOvalRim) {
-      const dLTruss = (0.48 + 0.19 * cosA - 0.01) / Math.max(0.25, sinA);
+    // --- B. OUTER TRUSS SIDE CLADDING (Green Directional & 'WINDLAB' Branded Side Graphics on Oval / Highstreet!) ---
+    if (isOvalRim || isHighstreet) {
+      const dLTruss = (0.48 + 0.22 * cosA - 0.01) / Math.max(0.25, sinA);
       const sidePanelLen = Math.max(0.5, length - dLTruss - 0.04);
-      const sideGeo = new THREE.BoxGeometry(sidePanelLen, 0.36, 0.016);
+      const sideGeo = new THREE.BoxGeometry(sidePanelLen, 0.42, 0.020);
+      const sideGraphicMat = bank.lowerFloor >= 2 ? ovalWindlabMat : ovalGreenDirMat;
       for (const zSign of [-1, 1]) {
-        const panel = new THREE.Mesh(sideGeo, satinSilverCladMat);
-        setInclinedPos(panel, -0.48, zSign * (bank.width * 0.45 + 0.012), dLTruss * 0.5);
+        const panel = new THREE.Mesh(sideGeo, sideGraphicMat);
+        setInclinedPos(panel, -0.45, zSign * (bank.width * 0.45 + 0.014), dLTruss * 0.5);
         panel.castShadow = false;
         incline.add(panel);
       }
@@ -745,14 +910,15 @@ export function build(ctx) {
         );
       }
 
-      // Compact safety caution decals mounted low on opaque newel plinth (keeps curved clear glass unobstructed!)
+      // Compact safety caution decals + BOTH bottom (2F) and top (3F) branded TGV crimson/glass newel wraps!
       const newelCenterX = ld.xPlate - ld.sign * 0.06;
       const decalMat = isRf ? rfSafetyDecalMat : yellowSafetyDecalMat;
       for (const zSign of [-1, 1]) {
         const zNewel = bank.z + zSign * bank.width * 0.44;
         addMesh(group, safetyDecalGeo, decalMat, newelCenterX, ld.y + 0.24, zNewel - zSign * 0.052);
-        if (isTgv && ld.isBottom) {
-          addMesh(group, tgvNewelWrapGeo, tgvNewelWrapMat, newelCenterX, ld.y + 0.44, zNewel + zSign * 0.054);
+        if (isTgv) {
+          addMesh(group, tgvNewelWrapGeo, zSign < 0 ? tgvNewelCrimsonMat : tgvNewelWrapMat, newelCenterX, ld.y + 0.46, zNewel + zSign * 0.054);
+          addMesh(group, tgvNewelWrapGeo, zSign < 0 ? tgvNewelCrimsonMat : tgvNewelWrapMat, newelCenterX, ld.y + 0.46, zNewel - zSign * 0.058);
         } else if (isRf) {
           addMesh(group, safetyDecalGeo, rfSafetyDecalMat, newelCenterX, ld.y + 0.24, zNewel + zSign * 0.052);
         }
@@ -884,6 +1050,59 @@ export function build(ctx) {
         }
       }
     }
+  }
+
+  // ==========================================================================
+  // 2. POV-18 HERO: 3F OLD WING TGV MAYBANK IMAX FOYER BRANDED CRIMSON/GLASS
+  //    ESCALATOR BALUSTRADE NEWEL PAIR (cleanly framing lower foreground of POV-18
+  //    cam: x=-116.5, y=25.65, z=-12.5, yaw=-0.9109 without blocking wall behind!)
+  // ==========================================================================
+  {
+    const y3F = FLOORS[4]?.y ?? 24.0;
+    const tgvEntry = new THREE.Group();
+    tgvEntry.position.set(-112.4, y3F, -15.7);
+    // Local +Z faces directly toward POV-18 camera (-116.5, -12.5)
+    tgvEntry.rotation.y = -0.9109;
+
+    const tgvRailBlackMat = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.20, metalness: 0.28 });
+    const combDeckGeo = new THREE.BoxGeometry(1.78, 0.03, 1.95);
+
+    // Brushed-aluminum escalator arrival comb-plate & crimson neon floor reflection strip
+    const combDeck = new THREE.Mesh(combDeckGeo, brushedStainlessMat);
+    combDeck.position.set(0, 0.015, 0);
+    const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.85), tgvRedLedMat);
+    floorGlow.rotation.x = -Math.PI / 2;
+    floorGlow.position.set(0, 0.034, 0);
+    tgvEntry.add(combDeck, floorGlow);
+
+    for (const [sideX, yawAng, faceMat] of [
+      [-1.42, 0.22, tgvNewelCrimsonMat],
+      [1.42, -0.22, tgvNewelWrapMat]
+    ]) {
+      const wingGrp = new THREE.Group();
+      wingGrp.position.set(sideX, 0, 0);
+      wingGrp.rotation.y = yawAng;
+
+      // Wide sculpted curved TGV branded glass balustrade shield facing POV-18 (+Z)
+      const shieldBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.18, 0.92, 0.16),
+        [charcoalMetalMat, charcoalMetalMat, charcoalMetalMat, charcoalMetalMat, faceMat, faceMat]
+      );
+      shieldBody.position.set(0, 0.48, 0);
+      // Rounded curved black rubber moving handrail cap arching smoothly across top of TGV balustrade!
+      const railArch = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.045, 10, 24, Math.PI), tgvRailBlackMat);
+      railArch.position.set(0, 0.48, 0);
+      railArch.scale.set(1.06, 0.88, 1.8);
+      // Brushed stainless vertical trim bezel & crimson under-rail neon glow
+      const chromeTrim = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.05, 0.18), brushedStainlessMat);
+      chromeTrim.position.set(0, 0.04, 0);
+      const redGlow = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.04, 0.04), tgvRedLedMat);
+      redGlow.position.set(0, 0.93, 0.09);
+
+      wingGrp.add(shieldBody, railArch, chromeTrim, redGlow);
+      tgvEntry.add(wingGrp);
+    }
+    group.add(tgvEntry);
   }
 
   // Subtle live emissive shimmer on the Highstreet gold skirt LEDs & TGV diamond soffit

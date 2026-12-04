@@ -15,10 +15,11 @@ export const DEVICE_TIERS = [
     useComposer: false,
     reflections: true,
     reflectionSize: 512,
-    reflectionInterval: 2,
-    reflectionFar: 86,
+    reflectionInterval: 3,
+    reflectionIdleInterval: 18,
+    reflectionFar: 74,
     crowdDensity: 1.0,
-    cameraFar: 640,
+    cameraFar: 560,
     anisotropyCap: 4
   },
   {
@@ -31,10 +32,11 @@ export const DEVICE_TIERS = [
     useComposer: false,
     reflections: true,
     reflectionSize: 512,
-    reflectionInterval: 3,
-    reflectionFar: 76,
+    reflectionInterval: 4,
+    reflectionIdleInterval: 24,
+    reflectionFar: 64,
     crowdDensity: 0.85,
-    cameraFar: 600,
+    cameraFar: 520,
     anisotropyCap: 4
   },
   {
@@ -47,10 +49,11 @@ export const DEVICE_TIERS = [
     useComposer: false,
     reflections: true,
     reflectionSize: 384,
-    reflectionInterval: 4,
-    reflectionFar: 62,
+    reflectionInterval: 6,
+    reflectionIdleInterval: 30,
+    reflectionFar: 54,
     crowdDensity: 0.6,
-    cameraFar: 520,
+    cameraFar: 460,
     anisotropyCap: 2
   },
   {
@@ -64,9 +67,10 @@ export const DEVICE_TIERS = [
     reflections: false,
     reflectionSize: 0,
     reflectionInterval: 0,
+    reflectionIdleInterval: 0,
     reflectionFar: 0,
     crowdDensity: 0.38,
-    cameraFar: 420,
+    cameraFar: 380,
     anisotropyCap: 2
   },
   {
@@ -80,9 +84,10 @@ export const DEVICE_TIERS = [
     reflections: true,
     reflectionSize: 512,
     reflectionInterval: 2,
-    reflectionFar: 92,
+    reflectionIdleInterval: 15,
+    reflectionFar: 84,
     crowdDensity: 1.0,
-    cameraFar: 640,
+    cameraFar: 600,
     anisotropyCap: 4,
     manualOnly: true
   }

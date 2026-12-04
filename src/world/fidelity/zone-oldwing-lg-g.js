@@ -156,7 +156,7 @@ export function build(ctx) {
   // B. PHOTO-MATCHED STOREFRONT ARCHITECTURAL HERO DETAILS (GF & LG)
   // ============================================================================
 
-  // B1. SEPHORA (G139C, x=-97.36, z=22.2, side='S', y=6.0): Iconic Horizontal Black-and-White Zebra Piers + Threshold + Side Lightbox (c1_05, c1_08)
+  // B1. SEPHORA (G139C, x=-97.36, z=22.2, side='S', y=6.0): Iconic Horizontal Black-and-White Zebra Piers + Threshold + Backlit Dr.Jart+ Skincare Displays + Projecting Black "LOVE & CO." Blade Sign (POV-14!)
   {
     const zebraTex = createCanvasTex(THREE, 128, 512, (c, w, h) => {
       const stripes = 14;
@@ -173,12 +173,145 @@ export function build(ctx) {
       pier.position.set(px, 6.0 + 1.925, 21.62);
       group.add(pier);
     }
+    // Bright backlit "Dr.Jart+" skincare fixture displays glowing inside Sephora entry (POV-14!)
+    const drJartCanvas = document.createElement('canvas');
+    drJartCanvas.width = 512;
+    drJartCanvas.height = 512;
+    const djCtx = drJartCanvas.getContext('2d');
+    djCtx.fillStyle = '#f8fafc';
+    djCtx.fillRect(0, 0, 512, 512);
+    djCtx.fillStyle = '#0ea5e9';
+    djCtx.fillRect(0, 0, 512, 92);
+    djCtx.fillStyle = '#ffffff';
+    djCtx.textAlign = 'center';
+    djCtx.textBaseline = 'middle';
+    djCtx.font = '900 44px "Inter", Arial, sans-serif';
+    djCtx.fillText('Dr.Jart+', 256, 48);
+    // Illuminated pastel skincare shelf rows
+    const shelfCols = ['#bae6fd', '#fde047', '#bbf7d0', '#fbcfe8'];
+    for (let r = 0; r < 4; r++) {
+      const sy = 122 + r * 92;
+      djCtx.fillStyle = '#e2e8f0';
+      djCtx.fillRect(28, sy + 64, 456, 10);
+      for (let b = 0; b < 6; b++) {
+        djCtx.fillStyle = shelfCols[(r + b) % shelfCols.length];
+        djCtx.fillRect(46 + b * 72, sy + 14, 48, 50);
+      }
+    }
+    const drJartTex = new THREE.CanvasTexture(drJartCanvas);
+    if (THREE.SRGBColorSpace) drJartTex.colorSpace = THREE.SRGBColorSpace;
+    const drJartMat = new THREE.MeshStandardMaterial({
+      map: drJartTex,
+      emissive: '#ffffff',
+      emissiveMap: drJartTex,
+      emissiveIntensity: 0.65,
+      roughness: 0.22
+    });
+    const drJartBox = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.75, 0.28), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, drJartMat, drJartMat]);
+    drJartBox.position.set(-93.2, 6.0 + 1.55, 22.85);
+    group.add(drJartBox);
+
+    // Projecting Matte-Black "LOVE & CO." Blade Sign framing Sephora vista cleanly down POV-14 corridor!
+    const loveCanvas = document.createElement('canvas');
+    loveCanvas.width = 512;
+    loveCanvas.height = 160;
+    const lCtx = loveCanvas.getContext('2d');
+    lCtx.fillStyle = '#111215';
+    lCtx.fillRect(0, 0, 512, 160);
+    lCtx.strokeStyle = '#d4af37';
+    lCtx.lineWidth = 6;
+    lCtx.strokeRect(8, 8, 496, 144);
+    lCtx.fillStyle = '#ffffff';
+    lCtx.textAlign = 'center';
+    lCtx.textBaseline = 'middle';
+    lCtx.font = '800 58px Georgia, serif';
+    lCtx.fillText('LOVE & CO.', 256, 76);
+    lCtx.fillStyle = '#e5c158';
+    lCtx.font = '700 22px "Inter", Arial, sans-serif';
+    lCtx.fillText('BESPOKE JEWELLERY', 256, 124);
+    const loveTex = new THREE.CanvasTexture(loveCanvas);
+    if (THREE.SRGBColorSpace) loveTex.colorSpace = THREE.SRGBColorSpace;
+    const loveMat = new THREE.MeshStandardMaterial({
+      map: loveTex,
+      emissive: '#ffffff',
+      emissiveMap: loveTex,
+      emissiveIntensity: 0.44,
+      roughness: 0.28
+    });
+    const loveBlade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.10, 0.56, 1.85),
+      [loveMat, loveMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat]
+    );
+    loveBlade.position.set(-85.5, 6.0 + 3.78, 20.45);
+    const loveBracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 1.15), darkCharcoalMat);
+    loveBracket.position.set(-85.5, 6.0 + 3.78, 21.65);
+    group.add(loveBlade, loveBracket);
+
     // Black-and-white graphic Sephora threshold mat on floor (strictly <= y + 0.011, below Reflector +0.022)
     const rug = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.006, 1.25), darkCharcoalMat);
     rug.position.set(-97.36, 6.006, 21.15);
     const rugInlay = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.004, 0.72), matteWhiteMat);
     rugInlay.position.set(-97.36, 6.009, 21.15);
     group.add(rug, rugInlay);
+  }
+
+  // B1b. POV-13 HERO: OLD WING GF CENTRE COURT — CRISP RED "COTTON ON" FACADE HIGHLIGHT & "ANTA SUPERSTORE" ESCALATOR BRANDING!
+  {
+    // Vibrant red "COTTON ON" backlit overhead fascia strip & bright open apparel glow visible across Centre Court (POV-13!)
+    const cottonCanvas = document.createElement('canvas');
+    cottonCanvas.width = 512;
+    cottonCanvas.height = 128;
+    const cc = cottonCanvas.getContext('2d');
+    cc.fillStyle = '#c81e1e';
+    cc.fillRect(0, 0, 512, 128);
+    cc.fillStyle = '#ffffff';
+    cc.textAlign = 'center';
+    cc.textBaseline = 'middle';
+    cc.font = '900 66px "Inter", Arial, sans-serif';
+    cc.fillText('COTTON ON', 256, 66);
+    const cottonTex = new THREE.CanvasTexture(cottonCanvas);
+    if (THREE.SRGBColorSpace) cottonTex.colorSpace = THREE.SRGBColorSpace;
+    const cottonMat = new THREE.MeshStandardMaterial({
+      map: cottonTex,
+      emissive: '#ffffff',
+      emissiveMap: cottonTex,
+      emissiveIntensity: 0.45,
+      roughness: 0.28
+    });
+    // Prominent red COTTON ON fascia facing SE into Centre Court along North anchor bay & South-West sightline
+    const cottonSign = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.92, 0.16), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, cottonMat, cottonMat]);
+    cottonSign.position.set(-72.0, 6.0 + 4.12, -21.55);
+    group.add(cottonSign);
+
+    // Bold crimson "ANTA SUPERSTORE" escalator side branding panel on Old Wing East GF escalator balustrade (left of POV-13!)
+    const antaCanvas = document.createElement('canvas');
+    antaCanvas.width = 512;
+    antaCanvas.height = 128;
+    const ac = antaCanvas.getContext('2d');
+    ac.fillStyle = '#dc2626';
+    ac.fillRect(0, 0, 512, 128);
+    ac.fillStyle = '#ffffff';
+    ac.textAlign = 'center';
+    ac.textBaseline = 'middle';
+    ac.font = 'italic 900 54px "Inter", Arial, sans-serif';
+    ac.fillText('ANTA SUPERSTORE', 256, 56);
+    ac.fillStyle = '#fef08a';
+    ac.font = '700 22px "Inter", Arial, sans-serif';
+    ac.fillText('KEEP MOVING  •  OLD WING 1F', 256, 102);
+    const antaTex = new THREE.CanvasTexture(antaCanvas);
+    if (THREE.SRGBColorSpace) antaTex.colorSpace = THREE.SRGBColorSpace;
+    const antaMat = new THREE.MeshStandardMaterial({
+      map: antaTex,
+      emissive: '#ffffff',
+      emissiveMap: antaTex,
+      emissiveIntensity: 0.35,
+      roughness: 0.28
+    });
+    // Sloped branding banner hugging the GF -> 1F Old Wing East escalator west flank (clear of walkway!)
+    const antaWrap = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.72, 0.08), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, antaMat, antaMat]);
+    antaWrap.position.set(-53.5, 6.0 + 2.35, -3.5);
+    antaWrap.rotation.z = 0.52;
+    group.add(antaWrap);
   }
 
   // B2. UNIQLO (G102, x=-118.2, z=-22.2, side='N', y=6.0): Flanking White Portal Piers + 3D Backlit Twin Red Square Plaques (c1_04, c1_07)

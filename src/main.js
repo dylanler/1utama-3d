@@ -602,6 +602,8 @@ function renderSceneFrame() {
 }
 
 let architecture = null;
+let traversal = null;
+let attractions = null;
 let fidelity = null;
 let vfx = null;
 let player = null;
@@ -610,6 +612,53 @@ let pendingCrowdClearance = null;
 let lastTime = performance.now();
 const floorReflectorMeshes = [];
 const _reflHiddenObjs = [];
+let lastVisFloor = -1;
+const lastVisCamPos = new THREE.Vector3(99999, 0, 99999);
+
+function freezeStaticMatrices(rootObj) {
+  if (!rootObj) return;
+  rootObj.updateMatrixWorld(true);
+  rootObj.traverse((obj) => {
+    if (!obj || !obj.isMesh || obj.isReflector || obj.isSkinnedMesh || obj.userData?.animated) return;
+    obj.matrixAutoUpdate = false;
+  });
+}
+
+function syncWorldVisibility(floorIdx, camPos = camera.position, force = false) {
+  const cx = camPos ? camPos.x : 0;
+  const cz = camPos ? camPos.z : 0;
+  const floorChanged = floorIdx !== lastVisFloor;
+  const dx = cx - lastVisCamPos.x;
+  const dz = cz - lastVisCamPos.z;
+  const distSq = dx * dx + dz * dz;
+  if (!force && !floorChanged && distSq < 1.0) return;
+
+  const isBigJump = floorChanged || distSq >= 9.0;
+  lastVisFloor = floorIdx;
+  if (camPos) lastVisCamPos.copy(camPos);
+
+  if (architecture) {
+    architecture.setActiveFloor(floorIdx, isReflectionsActive(), force || isBigJump, camPos);
+  }
+  if (attractions) {
+    if (typeof attractions.setActiveFloor === 'function') {
+      attractions.setActiveFloor(floorIdx, camPos, force || isBigJump);
+    }
+    if (typeof attractions.updateVisibility === 'function') {
+      attractions.updateVisibility(floorIdx, cx, cz);
+    }
+  }
+  if (traversal && typeof traversal.updateVisibility === 'function') {
+    traversal.updateVisibility(floorIdx, cx, cz);
+  }
+  if (fidelity && typeof fidelity.setActiveFloor === 'function') {
+    fidelity.setActiveFloor(floorIdx, camPos, force || isBigJump);
+  }
+  if (isBigJump) {
+    syncCourtLights(camPos, true);
+    if (isReflectionsActive()) forceRefreshReflectors();
+  }
+}
 
 function hideDetailGroupsForReflectionPass() {
   _reflHiddenObjs.length = 0;
@@ -652,7 +701,19 @@ function hideDetailGroupsForReflectionPass() {
     }
   }
 
-  // Hide atmospheric VFX particles during reflection pass
+  // Hide heavy skinned crowds, escalator steps, attraction sub-props & VFX during blurred floor reflection pass (~6x faster!)
+  if (crowd && crowd.root && crowd.root.visible) {
+    crowd.root.visible = false;
+    _reflHiddenObjs.push(crowd.root);
+  }
+  if (traversal && traversal.root && traversal.root.visible) {
+    traversal.root.visible = false;
+    _reflHiddenObjs.push(traversal.root);
+  }
+  if (attractions && attractions.root && attractions.root.visible) {
+    attractions.root.visible = false;
+    _reflHiddenObjs.push(attractions.root);
+  }
   if (vfx && vfx.root && vfx.root.visible) {
     vfx.root.visible = false;
     _reflHiddenObjs.push(vfx.root);
@@ -742,17 +803,29 @@ function configurePlanarReflectors(archRoot) {
       obj.userData._perfReflectorWrapped = true;
       const innerBeforeRender = obj.onBeforeRender;
       let perfTick = 0;
+      let lastRenderTick = -999;
+      const lastCamPos = new THREE.Vector3(99999, 0, 99999);
+      const lastCamQuat = new THREE.Quaternion();
       obj.onBeforeRender = function (ren, sc, cam, geo, mat, grp) {
         if (!isReflectionsActive()) return;
         perfTick++;
-        const interval = qualityPreset.reflectionInterval || 3;
         const forced = Boolean(obj.userData.forceNextRender);
-        if (!forced && perfTick % interval !== 0) return;
+        const camMoved =
+          lastCamPos.distanceToSquared(cam.position) > 0.0025 ||
+          Math.abs(lastCamQuat.dot(cam.quaternion)) < 0.999985;
+        const interval = camMoved
+          ? (qualityPreset.reflectionInterval || 3)
+          : (qualityPreset.reflectionIdleInterval || 18);
+        if (!forced && perfTick - lastRenderTick < interval) return;
+
+        lastRenderTick = perfTick;
+        lastCamPos.copy(cam.position);
+        lastCamQuat.copy(cam.quaternion);
 
         // Guarantee inner mallArchitecture handler executes on this scheduled frame
         obj.userData.forceNextRender = true;
         const prevFar = cam.far;
-        const targetFar = qualityPreset.reflectionFar || 78;
+        const targetFar = qualityPreset.reflectionFar || 74;
         if (cam.far > targetFar) {
           cam.far = targetFar;
           cam.updateProjectionMatrix();
@@ -814,7 +887,7 @@ renderer.domElement.addEventListener(
       }
       if (weatherReady) applyWeatherPreset(weatherIdx);
       if (architecture && player) {
-        architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
+        syncWorldVisibility(player.floorIndex, camera.position, true);
       }
       forceRefreshReflectors();
       if (sunLight.castShadow && player) {
@@ -844,12 +917,13 @@ await yieldFrame();
 let stageT0 = performance.now();
 architecture = buildMallArchitecture(scene, interactables);
 configurePlanarReflectors(architecture.root);
+freezeStaticMatrices(architecture.root);
 bootStages.archMs = Math.round(performance.now() - stageT0);
 
 setBootProgress(52, 'Installing 58 escalators & panoramic glass lifts...');
 await yieldFrame();
 stageT0 = performance.now();
-const traversal = buildTraversalSystems(scene, interactables, (lift) => {
+traversal = buildTraversalSystems(scene, interactables, (lift) => {
   audio.playChime('elevator');
   showToast(`Arrived at ${FLOORS[lift.currentFloor].code} — ${FLOORS[lift.currentFloor].name}`);
 });
@@ -858,7 +932,7 @@ bootStages.traversalMs = Math.round(performance.now() - stageT0);
 setBootProgress(66, 'Crafting The Rainforest, Rainbow Bridge & 1 Utama E...');
 await yieldFrame();
 stageT0 = performance.now();
-const attractions = buildIconicAttractions(scene, interactables);
+attractions = buildIconicAttractions(scene, interactables);
 bootStages.attractionsMs = Math.round(performance.now() - stageT0);
 
 setBootProgress(80, 'Streaming real-life signage, skybridges & concourse details...');
@@ -889,6 +963,15 @@ if (fidelity && fidelity.whenReady && typeof fidelity.whenReady.then === 'functi
   fidelity.whenReady.then(() => {
     harvestSceneDynamicLights(fidelity.group);
     optimizeSceneMaterialsForSmoothFPS(fidelity.group);
+    if (fidelity.group) {
+      for (let i = 0; i < fidelity.group.children.length; i++) {
+        const cell = fidelity.group.children[i];
+        if (cell && cell.name && cell.name.startsWith('FidelityCell_')) {
+          freezeStaticMatrices(cell);
+        }
+      }
+    }
+    if (player) syncWorldVisibility(player.floorIndex, camera.position, true);
   });
 }
 
@@ -910,6 +993,12 @@ harvestSceneDynamicLights(scene);
 optimizeSceneMaterialsForSmoothFPS(scene);
 
 player = new PlayerController(camera, renderer.domElement, traversal, attractions);
+const _origPlayerTeleport = player.teleportTo.bind(player);
+player.teleportTo = (floorIndex, x, z, yaw = 0, pitch = -0.04) => {
+  _origPlayerTeleport(floorIndex, x, z, yaw, pitch);
+  syncWorldVisibility(player.floorIndex, camera.position, true);
+  syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
+};
 bootStages.vfxPlayerMs = Math.round(performance.now() - stageT0);
 
 // ============================================================================
@@ -1812,12 +1901,14 @@ function applyQualityPreset(idxOrId, notify = false, opts = {}) {
     syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
   }
 
-  optimizeSceneMaterialsForSmoothFPS(scene);
+  if (!opts.skipSceneOptimize) {
+    optimizeSceneMaterialsForSmoothFPS(scene);
+  }
   if (qualityPreset.reflections && qualityPreset.reflectionSize > 0) {
     syncReflectorResolution(qualityPreset.reflectionSize);
   }
 
-  architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
+  syncWorldVisibility(player.floorIndex, camera.position, true);
   if (isReflectionsActive()) {
     forceRefreshReflectors();
   }
@@ -2046,13 +2137,16 @@ window.__1UTAMA__ = {
     };
   },
   getPerfReport() {
+    const fpsNow = getLiveFps();
     return {
       bootMs,
-      fps: getLiveFps(),
+      fps: fpsNow,
+      frameMs: Number((1000 / Math.max(1, fpsNow)).toFixed(2)),
       qualityMode,
       autoQuality: autoQualityMode,
       pixelRatio: Number(renderer.getPixelRatio().toFixed(2)),
       crowdDensity: qualityPreset.crowdDensity,
+      reflectionsActive: isReflectionsActive(),
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
@@ -2128,9 +2222,7 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = zNow.zone;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(levelIndex, isReflectionsActive(), true, camera.position);
-    attractions.setActiveFloor(levelIndex, camera.position, true);
-    fidelity.setActiveFloor(levelIndex, camera.position, true);
+    syncWorldVisibility(levelIndex, camera.position, true);
     syncCourtLights(camera.position, true);
     if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 5.8;
@@ -2182,9 +2274,7 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(k.floor, isReflectionsActive(), true, camera.position);
-    attractions.setActiveFloor(k.floor, camera.position, true);
-    fidelity.setActiveFloor(k.floor, camera.position, true);
+    syncWorldVisibility(k.floor, camera.position, true);
     syncCourtLights(camera.position, true);
     if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 10.5;
@@ -2282,9 +2372,7 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(st.floor, isReflectionsActive(), true, camera.position);
-    attractions.setActiveFloor(st.floor, camera.position, true);
-    fidelity.setActiveFloor(st.floor, camera.position, true);
+    syncWorldVisibility(st.floor, camera.position, true);
     syncCourtLights(camera.position, true);
     if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 13.5;
@@ -2339,9 +2427,7 @@ window.__1UTAMA__ = {
     wingEl.style.color = zNow.accent;
     zoneEl.textContent = lastZoneText;
     minimapTitleEl.textContent = `LEVEL ${zNow.floorCode} • LIVE FLOORPLAN`;
-    architecture.setActiveFloor(fac.floor, isReflectionsActive(), true, camera.position);
-    attractions.setActiveFloor(fac.floor, camera.position, true);
-    fidelity.setActiveFloor(fac.floor, camera.position, true);
+    syncWorldVisibility(fac.floor, camera.position, true);
     syncCourtLights(camera.position, true);
     if (isReflectionsActive()) forceRefreshReflectors();
     const clearDist = opts.clearance ?? 12.0;
@@ -2365,7 +2451,7 @@ window.__1UTAMA__ = {
     const compCanvas = document.createElement('canvas');
     compCanvas.width = renderer.domElement.width;
     compCanvas.height = renderer.domElement.height;
-    const cCtx = compCanvas.getContext('2d');
+    const cCtx = compCanvas.getContext('2d', { willReadFrequently: true });
 
     for (let lvl = 0; lvl < FLOORS.length; lvl++) {
       if (Array.isArray(onlyLevels) && !onlyLevels.includes(lvl)) continue;
@@ -2379,9 +2465,7 @@ window.__1UTAMA__ = {
         else applyWeatherPreset(0);
 
         player.teleportTo(lvl, s.x, s.z, s.yaw, s.pitch ?? -0.02);
-        architecture.setActiveFloor(lvl, isReflectionsActive(), true, camera.position);
-        attractions.setActiveFloor(lvl, camera.position, true);
-        fidelity.setActiveFloor(lvl, camera.position, true);
+        syncWorldVisibility(lvl, camera.position, true);
         syncCourtLights(camera.position, true);
         if (isReflectionsActive()) forceRefreshReflectors();
 
@@ -2471,9 +2555,7 @@ function animate(now) {
   traversal.update(dt);
   player.update(dt, globalElapsed);
   syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, false, player.floorIndex);
-  architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), false, camera.position);
-  attractions.setActiveFloor(player.floorIndex, camera.position, false);
-  fidelity.setActiveFloor(player.floorIndex, camera.position, false);
+  syncWorldVisibility(player.floorIndex, camera.position, false);
   if (hudTick % 4 === 0) syncCourtLights(camera.position, false);
   architecture.update(globalElapsed);
   attractions.update(dt, globalElapsed, player.footPos);
@@ -2658,14 +2740,12 @@ function applyUrlCameraDeepLink() {
 }
 
 // Finalize initial device-adapted preset, deep-link framing & render Frame 1 immediately (reflections arm Frame 3!)
-applyQualityPreset(autoQualityMode ? 'auto' : qualityMode, false);
+applyQualityPreset(autoQualityMode ? 'auto' : qualityMode, false, { skipSceneOptimize: true });
 applyUrlCameraDeepLink();
 if (qualityPreset.useComposer) {
   await ensureUltraComposerAsync();
 }
-architecture.setActiveFloor(player.floorIndex, isReflectionsActive(), true, camera.position);
-attractions.setActiveFloor(player.floorIndex, camera.position, true);
-fidelity.setActiveFloor(player.floorIndex, camera.position, true);
+syncWorldVisibility(player.floorIndex, camera.position, true);
 syncCourtLights(camera.position, true);
 syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
 drawMinimap();

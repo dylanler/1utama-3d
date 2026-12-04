@@ -62,7 +62,7 @@ class DynamicShelfAtlas {
     const canvas = document.createElement('canvas');
     canvas.width = this.atlasW;
     canvas.height = this.atlasH;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.clearRect(0, 0, this.atlasW, this.atlasH);
     const page = {
       canvas,
@@ -299,10 +299,11 @@ export function createMarbleFloorMaps({
 
   const cAlbedo = document.createElement('canvas');
   cAlbedo.width = cAlbedo.height = size;
-  const ctxA = cAlbedo.getContext('2d');
+  const ctxA = cAlbedo.getContext('2d', { willReadFrequently: true });
   ctxA.fillStyle = baseHex;
   ctxA.fillRect(0, 0, size, size);
 
+  const isWarmMarble = isHexLight(baseHex);
   for (let gx = 0; gx < tiles; gx++) {
     for (let gy = 0; gy < tiles; gy++) {
       const v = hash2(gx + 3, gy + 11);
@@ -313,22 +314,31 @@ export function createMarbleFloorMaps({
       grad.addColorStop(1, v > 0.5 ? altHex : baseHex);
       ctxA.fillStyle = grad;
       ctxA.fillRect(x0 + 1.5, y0 + 1.5, step - 3, step - 3);
-      // Subtle warm/cool mineral clouding per slab
+      // Warm creamy travertine mineral undertone & subtle horizontal stone clouding (POV-13..16, POV-27, POV-32)
+      if (isWarmMarble) {
+        ctxA.fillStyle = v > 0.5 ? 'rgba(236, 212, 174, 0.24)' : 'rgba(226, 198, 158, 0.19)';
+        ctxA.fillRect(x0 + 1.5, y0 + 1.5, step - 3, step - 3);
+        for (let b = 0; b < 3; b++) {
+          const by = y0 + 10 + hash2(gx * 5 + b, gy * 11 + b) * (step - 20);
+          ctxA.fillStyle = b % 2 === 0 ? 'rgba(255, 246, 228, 0.22)' : 'rgba(182, 150, 108, 0.14)';
+          ctxA.fillRect(x0 + 2, by, step - 4, 4 + b * 2);
+        }
+      }
       const cx = x0 + step * (0.3 + 0.4 * hash2(gx * 7, gy * 3));
       const cy = y0 + step * (0.3 + 0.4 * hash2(gx * 3, gy * 9));
       const radG = ctxA.createRadialGradient(cx, cy, 6, cx, cy, step * 0.65);
-      radG.addColorStop(0, 'rgba(255,250,242,0.16)');
+      radG.addColorStop(0, isWarmMarble ? 'rgba(255,248,232,0.22)' : 'rgba(255,250,242,0.16)');
       radG.addColorStop(1, 'rgba(255,250,242,0.0)');
       ctxA.fillStyle = radG;
       ctxA.fillRect(x0 + 1.5, y0 + 1.5, step - 3, step - 3);
-      ctxA.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+      ctxA.strokeStyle = isWarmMarble ? 'rgba(156, 128, 92, 0.14)' : 'rgba(15, 23, 42, 0.08)';
       ctxA.lineWidth = 1.5;
       ctxA.strokeRect(x0 + 2, y0 + 2, step - 4, step - 4);
     }
   }
-  drawMarbleVeins(ctxA, size, veinColor, 0.24, 34);
-  drawMarbleVeins(ctxA, size, 'rgba(255,255,255,0.72)', 0.14, 18);
-  drawMarbleVeins(ctxA, size, 'rgba(40,32,24,0.12)', 0.15, 14);
+  drawMarbleVeins(ctxA, size, veinColor, isWarmMarble ? 0.28 : 0.24, 34);
+  drawMarbleVeins(ctxA, size, isWarmMarble ? 'rgba(255,248,234,0.56)' : 'rgba(255,255,255,0.72)', 0.14, 18);
+  drawMarbleVeins(ctxA, size, isWarmMarble ? 'rgba(142,108,68,0.14)' : 'rgba(40,32,24,0.12)', 0.15, 14);
 
   ctxA.strokeStyle = groutColor;
   ctxA.lineWidth = 2.5;
@@ -344,8 +354,8 @@ export function createMarbleFloorMaps({
 
   const cRough = document.createElement('canvas');
   cRough.width = cRough.height = size;
-  const ctxR = cRough.getContext('2d');
-  const safeBase = Math.max(36, Math.min(145, baseRoughness));
+  const ctxR = cRough.getContext('2d', { willReadFrequently: true });
+  const safeBase = Math.max(isWarmMarble ? 50 : 36, Math.min(145, baseRoughness));
   ctxR.fillStyle = `rgb(${safeBase},${safeBase},${safeBase})`;
   ctxR.fillRect(0, 0, size, size);
   for (let gx = 0; gx < tiles; gx++) {
@@ -382,7 +392,7 @@ export function createMarbleFloorMaps({
   if (!normSource) {
     const cNorm = document.createElement('canvas');
     cNorm.width = cNorm.height = size;
-    const ctxN = cNorm.getContext('2d');
+    const ctxN = cNorm.getContext('2d', { willReadFrequently: true });
     ctxN.fillStyle = 'rgb(128,128,255)';
     ctxN.fillRect(0, 0, size, size);
     for (let i = 0; i < tiles; i++) {
@@ -425,15 +435,15 @@ export function createDistrictKFloorMaps(repeatX = 0.14, repeatY = 0.14) {
 
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   // Pale warm-taupe recessed porcelain grout underlay
   ctxA.fillStyle = '#ccc5b8';
@@ -549,23 +559,23 @@ export function createCeilingSoffitMaps({
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctx = cA.getContext('2d');
+  const ctx = cA.getContext('2d', { willReadFrequently: true });
 
   const cE = document.createElement('canvas');
   cE.width = cE.height = size;
-  const ctxE = cE.getContext('2d');
+  const ctxE = cE.getContext('2d', { willReadFrequently: true });
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, size, size);
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
   ctxN.fillStyle = 'rgb(128,128,255)';
   ctxN.fillRect(0, 0, size, size);
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
   ctxR.fillStyle = 'rgb(184,184,184)';
   ctxR.fillRect(0, 0, size, size);
 
@@ -768,15 +778,15 @@ export function createFlutedColumnMaps() {
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const flutes = 24;
   const fw = size / flutes;
@@ -835,7 +845,7 @@ export function createContactShadowTexture() {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
   g.addColorStop(0, 'rgba(4, 7, 14, 0.90)');
   g.addColorStop(0.45, 'rgba(5, 8, 15, 0.50)');
@@ -860,17 +870,17 @@ export function createTeakBoardwalkMaps(repeatX = 0.28, repeatY = 0.28) {
 
     const cA = document.createElement('canvas');
     cA.width = cA.height = size;
-    const ctx = cA.getContext('2d');
+    const ctx = cA.getContext('2d', { willReadFrequently: true });
 
     const cN = document.createElement('canvas');
     cN.width = cN.height = size;
-    const ctxN = cN.getContext('2d');
+    const ctxN = cN.getContext('2d', { willReadFrequently: true });
     ctxN.fillStyle = 'rgb(128,128,255)';
     ctxN.fillRect(0, 0, size, size);
 
     const cR = document.createElement('canvas');
     cR.width = cR.height = size;
-    const ctxR = cR.getContext('2d');
+    const ctxR = cR.getContext('2d', { willReadFrequently: true });
     ctxR.fillStyle = 'rgb(112,112,112)';
     ctxR.fillRect(0, 0, size, size);
 
@@ -932,7 +942,7 @@ export function createRoadAsphaltTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   ctx.fillStyle = '#1e2229';
   ctx.fillRect(0, 0, w, h);
@@ -966,7 +976,7 @@ export function createUrbanGroundTexture() {
   const size = 512;
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   // Lush Klang Valley greenery base
   ctx.fillStyle = '#162d20';
@@ -1016,7 +1026,7 @@ export function createSkyscraperCurtainTexture(tintHex = '#4b7fa1', warmHex = '#
   const cDay = document.createElement('canvas');
   cDay.width = w;
   cDay.height = h;
-  const ctxD = cDay.getContext('2d');
+  const ctxD = cDay.getContext('2d', { willReadFrequently: true });
 
   const dGrad = ctxD.createLinearGradient(0, 0, 0, h);
   dGrad.addColorStop(0, '#7ea5c4');
@@ -1029,7 +1039,7 @@ export function createSkyscraperCurtainTexture(tintHex = '#4b7fa1', warmHex = '#
   const cNight = document.createElement('canvas');
   cNight.width = w;
   cNight.height = h;
-  const ctxN = cNight.getContext('2d');
+  const ctxN = cNight.getContext('2d', { willReadFrequently: true });
   const nGrad = ctxN.createLinearGradient(0, 0, 0, h);
   nGrad.addColorStop(0, '#364154');
   nGrad.addColorStop(0.55, '#252f40');
@@ -1040,7 +1050,7 @@ export function createSkyscraperCurtainTexture(tintHex = '#4b7fa1', warmHex = '#
   const cE = document.createElement('canvas');
   cE.width = w;
   cE.height = h;
-  const ctxE = cE.getContext('2d');
+  const ctxE = cE.getContext('2d', { willReadFrequently: true });
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, w, h);
 
@@ -1098,12 +1108,12 @@ export function createOneWorldHotelTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   const cE = document.createElement('canvas');
   cE.width = w;
   cE.height = h;
-  const ctxE = cE.getContext('2d');
+  const ctxE = cE.getContext('2d', { willReadFrequently: true });
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, w, h);
 
@@ -1147,7 +1157,7 @@ export function createKioskSoffitTexture() {
   const s = 256;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#ebe6dc';
   ctx.fillRect(0, 0, s, s);
   ctx.strokeStyle = '#cbd5e1';
@@ -1178,7 +1188,7 @@ export function createSignBoardTexture(title, sub = '', bgHex = '#0f172a', fgHex
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = accentHex;
@@ -1206,7 +1216,7 @@ export function createMaimaiScreenTexture() {
   const s = 256;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   const bg = ctx.createRadialGradient(128, 128, 14, 128, 128, 126);
   bg.addColorStop(0, '#312e81');
   bg.addColorStop(0.6, '#0c4a6e');
@@ -1250,7 +1260,7 @@ export function createBowlingScoreTexture(laneNum = 1) {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 128;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, 256, 128);
   ctx.fillStyle = '#1d4ed8';
@@ -1284,7 +1294,7 @@ export function createStrikeZoneTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(0, 0, 256, 256);
   ctx.strokeStyle = '#f8fafc';
@@ -1315,7 +1325,7 @@ export function createPerforatedNetTexture(tapeColor = '#ffffff') {
   const s = 128;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, s, s);
 
   // Top white net tape
@@ -1344,7 +1354,7 @@ export function createEscalatorStepTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   // Dark-ribbed anodized aluminum Hitachi/Schindler escalator cleats running along travel axis X (canvas horizontal)
   ctx.fillStyle = '#252b34';
@@ -1413,7 +1423,7 @@ export function createEscalatorStepNormalMap() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = 'rgb(128,128,255)';
   ctx.fillRect(0, 0, 256, 256);
   // Horizontal travel-axis groove normals matching createEscalatorStepTexture()
@@ -1438,7 +1448,7 @@ export function createEscalatorStandHereTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, size, size);
 
   const cx = size * 0.5;
@@ -1512,7 +1522,7 @@ export function createEscalatorDiagonalSoffitTexture(repeatX = 4, repeatY = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   // Crisp bold diagonal black-and-white architectural stripe cladding (100% seamless period=128 on 512x512!)
   ctx.fillStyle = '#f2f4f8';
@@ -1561,7 +1571,7 @@ export function createDigitalDirectoryTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#0b1426');
@@ -2365,12 +2375,12 @@ export function createStorefrontTextures(store) {
   const cAlbedo = document.createElement('canvas');
   cAlbedo.width = W;
   cAlbedo.height = H;
-  const ctx = cAlbedo.getContext('2d');
+  const ctx = cAlbedo.getContext('2d', { willReadFrequently: true });
 
   const cEmissive = document.createElement('canvas');
   cEmissive.width = W;
   cEmissive.height = H;
-  const ctxE = cEmissive.getContext('2d');
+  const ctxE = cEmissive.getContext('2d', { willReadFrequently: true });
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, W, H);
 
@@ -2536,7 +2546,7 @@ export function createBladeSignTexture(store) {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 128;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.scale(0.5, 0.5);
 
   const safeDarkBg =
@@ -2600,7 +2610,7 @@ export function createAtriumBannerTexture(title, sub, bgHex = '#0f172a', accentH
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 768;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   const g = ctx.createLinearGradient(0, 0, 0, 768);
   g.addColorStop(0, bgHex);
@@ -2668,7 +2678,9 @@ export function createKioskSignTexture(kiosk) {
 }
 
 function _createKioskSignTextureRaw(kiosk) {
-  const fidelityKiosk = getFidelityKioskSignPainter(kiosk);
+  const kid = (kiosk.id || '').toLowerCase();
+  const kName = (kiosk.name || '').toUpperCase();
+  const fidelityKiosk = kid === 'k-boost' ? null : getFidelityKioskSignPainter(kiosk);
   if (fidelityKiosk) {
     if (kioskFidelityCache.has(fidelityKiosk.key)) {
       return kioskFidelityCache.get(fidelityKiosk.key);
@@ -2676,7 +2688,7 @@ function _createKioskSignTextureRaw(kiosk) {
     const fCanvas = document.createElement('canvas');
     fCanvas.width = 512;
     fCanvas.height = 128;
-    const fCtx = fCanvas.getContext('2d');
+    const fCtx = fCanvas.getContext('2d', { willReadFrequently: true });
     try {
       if (fidelityKiosk.painter(fCtx, fCanvas.width, fCanvas.height, kiosk) === true) {
         const tex = packIntoSignAtlas(fCanvas);
@@ -2691,9 +2703,7 @@ function _createKioskSignTextureRaw(kiosk) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  const kid = (kiosk.id || '').toLowerCase();
-  const kName = (kiosk.name || '').toUpperCase();
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   if (kid === 'k-garrett' || kName.includes('GARRETT')) {
     // Garrett Popcorn Shops: Navy & royal-blue striped backdrop + navy/gold oval Garrett popcorn shops SINCE 1949
@@ -2934,38 +2944,61 @@ function _createKioskSignTextureRaw(kiosk) {
   }
 
   if (kid === 'k-boost' || kName.includes('BOOST')) {
-    // Boost Juice Bars: Lime-green + colorful outline BOOST
-    const bg = ctx.createLinearGradient(0, 0, 0, 128);
-    bg.addColorStop(0, '#6db91f');
-    bg.addColorStop(1, '#4f8f12');
+    // Photo-matched POV-16 Boost Juice Bars: Vibrant lime-green kiosk wrap + bold colorful BOOST + 'the way you feel' + menu screens!
+    const bg = ctx.createLinearGradient(0, 0, 512, 128);
+    bg.addColorStop(0, '#78cc18');
+    bg.addColorStop(0.55, '#65b312');
+    bg.addColorStop(1, '#4f960b');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 128);
-    ctx.fillStyle = 'rgba(20, 40, 8, 0.8)';
-    ctx.font = '700 12px "Jost", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('KEDAI MINUMAN', 16, 26);
+    // Crisp bright lime top & bottom accent bands
+    ctx.fillStyle = '#bef264';
+    ctx.fillRect(0, 0, 512, 7);
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(0, 118, 512, 10);
 
+    // Left illuminated digital smoothie menu screen preview
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(14, 16, 110, 94);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(20, 22, 98, 20);
+    ctx.fillStyle = '#14532d';
+    ctx.font = '800 11px "Jost", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SMOOTHIES & JUICE', 69, 36);
+    const drinkCols = ['#f97316', '#ec4899', '#facc15', '#84cc16'];
+    for (let d = 0; d < 4; d++) {
+      ctx.fillStyle = drinkCols[d];
+      ctx.fillRect(22 + d * 24, 52, 18, 42);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(24 + d * 24, 48, 14, 5);
+    }
+
+    // Center-right colorful outlined BOOST JUICE BARS logotype
     const letters = [
-      ['B', '#ef4444', -132, -0.08],
-      ['O', '#f97316', -66, 0.05],
-      ['O', '#eab308', 2, -0.05],
-      ['S', '#06b6d4', 70, 0.06],
-      ['T', '#8b5cf6', 134, -0.06]
+      ['B', '#ef4444', -92, -0.07],
+      ['O', '#f97316', -44, 0.05],
+      ['O', '#eab308', 4, -0.05],
+      ['S', '#06b6d4', 52, 0.06],
+      ['T', '#8b5cf6', 98, -0.06]
     ];
     ctx.textAlign = 'center';
-    ctx.font = '900 78px "Jost", "Arial Black", sans-serif';
+    ctx.font = '900 62px "Jost", "Arial Black", sans-serif';
     ctx.lineJoin = 'round';
     for (const [ch, col, dx, rot] of letters) {
       ctx.save();
-      ctx.translate(274 + dx, 88);
+      ctx.translate(314 + dx, 74);
       ctx.rotate(rot);
       ctx.strokeStyle = col;
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 10;
       ctx.strokeText(ch, 0, 0);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(ch, 0, 0);
       ctx.restore();
     }
+    ctx.fillStyle = '#fefce8';
+    ctx.font = '800 15px "Jost", sans-serif';
+    ctx.fillText('JUICE BARS  •  LOVE LIFE  •  THE WAY YOU FEEL', 314, 108);
     return finalizeTexture(canvas, { srgb: true });
   }
 
@@ -3202,7 +3235,7 @@ export function createGalleryArtworkTexture(seed = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 320;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   const palettes = [
     ['#0f172a', '#0284c7', '#38bdf8', '#fbbf24'],
@@ -3241,7 +3274,7 @@ export function createWayfindingTexture(leftText, centerBadge, rightText, accent
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 160;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, 1024, 160);
@@ -3307,6 +3340,12 @@ const BLOCKED_DUAL_BRAND_FIDELITY_KEYS = new Set([
   'rf-converse-nb', 'S303A-S303B'
 ]);
 
+// Round-29 Phase 2: Supersede sparse/2D fidelity backwalls with deep-perspective AAA interiors (POV-17 Toys"R"Us, POV-32 Parkson Elite)!
+const SUPERSEDED_FIDELITY_BACKWALL_KEYS = new Set([
+  'S140',
+  'G320'
+]);
+
 export const STORE_BRAND_STYLES = [
   // --- HERO SINGLE-BRAND TENANTS (1F Old Wing, G/1F Oval, 2F 1UE) ---
   { match: /NITORI/, brandKey: 'nitori', facadeType: 'minimalist-tech', fasciaH: 1.38, materialStyle: 'nitori-teal', bg: '#0d9488', bg2: '#0f766e', fg: '#ffffff', accent: '#5eead4', isLight: false, font: 'geometric', weight: '800', tracking: 8, title: 'NITORI', subTag: 'ニトリ • JAPAN HOME FURNISHINGS', emblem: 'nitori-sq', interiorKey: 'int-nitori' },
@@ -3333,7 +3372,7 @@ export const STORE_BRAND_STYLES = [
   { match: /\bGEOX\b/, brandKey: 'geox', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1c1d22', bg2: '#111216', fg: '#ffffff', accent: '#dc2626', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'GEOX', subTag: 'ITALIAN BREATHABLE FOOTWEAR', emblem: 'shoe', interiorKey: 'int-footwear' },
   { match: /SKECHERS/, brandKey: 'skechers', facadeType: 'sports-industrial', fasciaH: 1.32, materialStyle: 'custom-brand', bg: '#0c234b', bg2: '#071632', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'condensed', weight: '800', tracking: 10, title: 'SKECHERS', subTag: 'SLIP-INS • PERFORMANCE FOOTWEAR', emblem: 'bolt', interiorKey: 'int-footwear' },
   { match: /FOOT LOCKER/, brandKey: 'foot-locker', facadeType: 'sports-industrial', fasciaH: 1.32, materialStyle: 'custom-brand', bg: '#111216', bg2: '#08090c', fg: '#ffffff', accent: '#ef4444', isLight: false, font: 'condensed', weight: '900', tracking: 8, title: 'Foot Locker', subTag: 'SNEAKER CULTURE • GLOBAL DROPS', emblem: 'stripe-bar', interiorKey: 'int-footwear' },
-  { match: /RES\|TOE\|RUN/, brandKey: 'res-toe-run', facadeType: 'sports-industrial', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#1e293b', bg2: '#0f172a', fg: '#ffffff', accent: '#facc15', isLight: false, font: 'geometric', weight: '800', tracking: 8, title: 'Res|Toe|Run', subTag: 'CURATED GLOBAL FOOTWEAR', emblem: 'shoe', interiorKey: 'int-footwear' },
+  { match: /RES\|TOE\|RUN/, brandKey: 'res-toe-run', facadeType: 'sports-industrial', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#b91c1c', bg2: '#881313', fg: '#ffffff', accent: '#f8fafc', isLight: false, font: 'geometric', weight: '800', tracking: 6, title: 'Res|Toe|Run', subTag: 'CURATED GLOBAL FOOTWEAR', emblem: 'shoe', interiorKey: 'int-res-toe-run' },
   { match: /\bSHINS\b/, brandKey: 'shins', facadeType: 'luxury-fashion', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#9f1239', bg2: '#700c27', fg: '#ffffff', accent: '#fbcfe8', isLight: false, font: 'geometric', weight: '800', tracking: 12, title: 'SHINS', subTag: 'WORLD OF BEAUTY & HAIRCARE', emblem: 'heart', interiorKey: 'int-beauty-cosmetics' },
   { match: /FIPPER/, brandKey: 'fipper', facadeType: 'sports-industrial', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#166534', bg2: '#14532d', fg: '#fef08a', accent: '#facc15', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'fipper', subTag: 'NATURAL RUBBER FOOTWEAR', emblem: 'leaf', interiorKey: 'int-footwear' },
   { match: /LI-NING/, brandKey: 'li-ning', facadeType: 'sports-industrial', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#b91c1c', bg2: '#7f1d1d', fg: '#ffffff', accent: '#fef08a', isLight: false, font: 'condensed', weight: '900', tracking: 10, title: 'LI-NING', subTag: 'ANYTHING IS POSSIBLE • BADMINTON', emblem: 'bolt', interiorKey: 'int-sports' },
@@ -3532,7 +3571,9 @@ export const STORE_BRAND_STYLES = [
   { match: /RICH KOPITIAM|YAT YAT SENG|LITTLE CRAVINGS|WONG KOK|FOOD STREET|THE FISH BOWL/, brandKey: 'local-kopitiam', facadeType: 'cafe-patisserie', fasciaH: 1.32, materialStyle: 'custom-brand', bg: '#3f2210', bg2: '#261408', fg: '#fde68a', accent: '#f59e0b', isLight: false, font: 'classicSerif', weight: '700', tracking: 6, title: '', subTag: 'KOPITIAM & STREET EATS', emblem: 'bowl', interiorKey: 'int-teh-tarik' },
   { match: /DIN TAI FUNG/, brandKey: 'dintaifung', facadeType: 'modern-bistro', fasciaH: 1.38, materialStyle: 'dintaifung-crimson-wood', bg: '#7f1d1d', bg2: '#4d1010', fg: '#fef2f2', accent: '#f59e0b', isLight: false, font: 'cjkSerif', weight: '800', tracking: 8, title: '鼎泰豐  DIN TAI FUNG', subTag: '18-FOLD XIAO LONG BAO • TAIWAN', emblem: 'kanji-seal', interiorKey: 'int-dintaifung' },
   { match: /TANYU/, brandKey: 'tanyu', facadeType: 'modern-bistro', fasciaH: 1.38, materialStyle: 'tanyu-charcoal-orange', bg: '#181617', bg2: '#0c0b0c', fg: '#ffffff', accent: '#f97316', isLight: false, font: 'cjkSerif', weight: '800', tracking: 8, title: '探鱼  TANYU GRILLED FISH', subTag: 'CHONGQING CHARCOAL GRILLED FISH', emblem: 'flame', interiorKey: 'int-tanyu' },
-  { match: /PUTIEN/, brandKey: 'putien', facadeType: 'modern-bistro', fasciaH: 1.36, materialStyle: 'custom-brand', bg: '#1e3a8a', bg2: '#132559', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'cjkSerif', weight: '800', tracking: 8, title: 'PUTIEN  莆田', subTag: 'MICHELIN-STARRED FUJIAN CUISINE', emblem: 'kanji-seal', interiorKey: 'int-chinese-asian' },
+  { match: /GONG CHA|貢茶/, brandKey: 'gong-cha', facadeType: 'cafe-patisserie', fasciaH: 1.32, materialStyle: 'custom-brand', bg: '#1c1917', bg2: '#0f0d0c', fg: '#ffffff', accent: '#dc2626', isLight: false, font: 'cjkSerif', weight: '700', tracking: 6, title: 'Gong cha  貢茶', subTag: 'SIGNATURE MILK FOAM & BREWED TEA', emblem: 'kanji-seal', interiorKey: 'int-teahouse-dessert' },
+  { match: /RESTORAN JOHNNY|JOHNNY['’]?S/, brandKey: 'johnnys', facadeType: 'modern-bistro', fasciaH: 1.34, materialStyle: 'custom-brand', bg: '#15803d', bg2: '#14532d', fg: '#ffffff', accent: '#4ade80', isLight: false, font: 'geometric', weight: '900', tracking: 10, title: "JOHNNY'S", subTag: 'THAI STEAMBOAT & RESTAURANTS', emblem: 'flame', interiorKey: 'int-chinese-asian' },
+  { match: /PUTIEN/, brandKey: 'putien', facadeType: 'modern-bistro', fasciaH: 1.36, materialStyle: 'custom-brand', bg: '#1e242c', bg2: '#11151b', fg: '#ffffff', accent: '#56b4d3', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'PUTIEN', subTag: '莆田 • MICHELIN-STARRED FUJIAN CUISINE', emblem: 'kanji-seal', interiorKey: 'int-putien' },
   { match: /SHABU-YO|FEI FAN|HOTPOT KITCHEN/, brandKey: 'hotpot-dining', facadeType: 'modern-bistro', fasciaH: 1.36, materialStyle: 'custom-brand', bg: '#7c1a1a', bg2: '#4d0f0f', fg: '#fde68a', accent: '#f59e0b', isLight: false, font: 'cjkSerif', weight: '800', tracking: 6, title: '', subTag: 'HOTPOT & SHABU BUFFET', emblem: 'flame', interiorKey: 'int-hotpot' },
   { match: /DRAGON-I|YUN NANS|TAI ER|GO UNIQUE|THE CHICKEN RICE SHOP|YGF MALATANG|WOK HEY/, brandKey: 'asian-dining', facadeType: 'modern-bistro', fasciaH: 1.36, materialStyle: 'custom-brand', bg: '#7c1a1a', bg2: '#4d0f0f', fg: '#fde68a', accent: '#f59e0b', isLight: false, font: 'cjkSerif', weight: '800', tracking: 6, title: '', subTag: 'SIGNATURE ASIAN DINING', emblem: 'kanji-seal', interiorKey: 'int-chinese-asian' },
   { match: /SUSHIYA|MENYA MUSASHI|HOKKAIDO SUSHI|ROCKU YAKINIKU|MAKII MAKII/, brandKey: 'japanese-dining', facadeType: 'japanese-machiya', fasciaH: 1.36, materialStyle: 'hinoki-oak', bg: '#261a12', bg2: '#17100b', fg: '#fde68a', accent: '#ef4444', isLight: false, font: 'cjkSerif', weight: '800', tracking: 6, title: '', subTag: 'AUTHENTIC JAPANESE DINING', emblem: 'kanji-seal', interiorKey: 'int-japanese-dining' },
@@ -3784,7 +3825,7 @@ export function getStoreBrandProfile(store) {
     return { facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'zara-champagne-taupe', fontFamily: FONTS.didone, weight: '700', italic: false, tracking: 6, displayTitle: 'ZARA', brandKey: 'zara', isLight: false };
   }
   if (uName.includes('CHANEL')) {
-    return { facadeType: 'luxury-fashion', fasciaH: 1.18, materialStyle: 'chanel-backlit-white', fontFamily: FONTS.geometric, weight: '600', italic: false, tracking: 20, displayTitle: 'CHANEL', brandKey: 'chanel', isLight: true };
+    return { facadeType: 'luxury-fashion', fasciaH: 1.18, materialStyle: 'obsidian-stone', fontFamily: FONTS.geometric, weight: '700', italic: false, tracking: 22, displayTitle: 'CHANEL', brandKey: 'chanel', isLight: false, interiorKey: 'int-chanel' };
   }
   if (uName.includes('COACH')) {
     return { facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'coach-charcoal-amber', fontFamily: FONTS.classicSerif, weight: '700', italic: false, tracking: 16, displayTitle: 'COACH', brandKey: 'coach', isLight: false };
@@ -3883,13 +3924,13 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
   const cA = document.createElement('canvas');
   cA.width = outW;
   cA.height = outH;
-  const ctx = cA.getContext('2d');
+  const ctx = cA.getContext('2d', { willReadFrequently: true });
   ctx.scale(outW / w, outH / h);
 
   const cE = document.createElement('canvas');
   cE.width = outW;
   cE.height = outH;
-  const ctxE = cE.getContext('2d');
+  const ctxE = cE.getContext('2d', { willReadFrequently: true });
   ctxE.scale(outW / w, outH / h);
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, w, h);
@@ -6562,10 +6603,11 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       }
 
       case 'chanel': {
-        // Photo-matched 1 Utama G330 CHANEL: Crisp jet-black CHANEL shifted right-of-center on warm ivory (glowing CC plaque goes on left black frame!)
-        const ink = isEmissive ? '#000000' : '#08080a';
-        targetCtx.fillStyle = ink;
-        fillAutoFitText(targetCtx, 'CHANEL', 96, 118, 360, 68, '600', '"Jost", sans-serif', 24);
+        // Photo-matched POV-27 G330 CHANEL: Gloss-black portal with luminous white glowing CHANEL channel letters!
+        targetCtx.fillStyle = '#ffffff';
+        fillAutoFitText(targetCtx, 'CHANEL', 0, 114, 420, 74, '700', '"Jost", sans-serif', 24);
+        targetCtx.fillStyle = isEmissive ? '#e4e4e7' : '#d4d4d8';
+        fillAutoFitText(targetCtx, 'FRAGRANCE  •  BEAUTÉ', 0, 152, 340, 18, '600', '"Jost", sans-serif', 8);
         break;
       }
 
@@ -7528,13 +7570,17 @@ export function createStoreInteriorBackwallTexture(store) {
   const st = store.style || 'fashion';
 
   const fidelityBackwall = getFidelityBackwallPainter(store, prof);
-  if (fidelityBackwall && !BLOCKED_DUAL_BRAND_FIDELITY_KEYS.has(fidelityBackwall.key)) {
+  if (
+    fidelityBackwall &&
+    !BLOCKED_DUAL_BRAND_FIDELITY_KEYS.has(fidelityBackwall.key) &&
+    !SUPERSEDED_FIDELITY_BACKWALL_KEYS.has(fidelityBackwall.key)
+  ) {
     const fKey = `fidelity-bw:${fidelityBackwall.key}`;
     if (interiorBackCache.has(fKey)) return interiorBackCache.get(fKey);
     const fCanvas = document.createElement('canvas');
     fCanvas.width = 512;
     fCanvas.height = 256;
-    const fCtx = fCanvas.getContext('2d');
+    const fCtx = fCanvas.getContext('2d', { willReadFrequently: true });
     fCtx.scale(0.5, 0.5);
     try {
       if (fidelityBackwall.painter(fCtx, 1024, 512, store, prof) === true) {
@@ -7550,9 +7596,18 @@ export function createStoreInteriorBackwallTexture(store) {
   }
 
   let key = prof.isLight ? 'int-apparel-light' : 'int-apparel-dark';
-  if (uName.includes('JAYA GROCER') || uName.includes('AEON')) key = 'int-jaya-grocer';
+  if (uName.includes('PARKSON')) key = 'int-parkson';
+  else if (uName.includes('CHANEL')) key = 'int-chanel';
+  else if (uName.includes('COACH')) key = 'int-coach';
+  else if (uName.includes('JAYA GROCER') || (uName.includes('AEON') && (store.floor === 0 || uName.includes('SUPERMARKET')))) key = 'int-jaya-grocer';
+  else if (uName.includes('AEON')) key = 'int-aeon-dept';
   else if (uName.includes('MELVITA')) key = 'int-melvita';
   else if (uName.includes('HOOGA')) key = 'int-hooga';
+  else if (uName.includes('PUTIEN')) key = 'int-putien';
+  else if (uName.includes('RES|TOE|RUN')) key = 'int-res-toe-run';
+  else if (/TOYS\s*["“”']?R["“”']?\s*US/.test(uName)) key = 'int-toysrus';
+  else if (uName.includes('POP MART')) key = 'int-popmart';
+  else if (uName.includes('TOP TOY')) key = 'int-toptoy';
   else if (uName.includes('CHAGEE') || uName.includes('霸王茶姬') || uName.includes('HEYTEA') || uName.includes('MIXUE') || uName.includes('LLAOLLAO') || uName.includes('TEALIVE') || uName.includes('GONG CHA') || uName.includes('KOI') || uName.includes('XING FU TANG') || uName.includes('BOOST') || uName.includes('BASKIN') || uName.includes('GODIVA') || uName.includes('ROYCE') || uName.includes('CHEEVIT') || uName.includes('CÔNG CÀ PHÊ') || uName.includes('INSIDE SCOOP')) key = 'int-teahouse-dessert';
   else if (uName.includes('STARBUCKS') || uName.includes('ZUS') || uName.includes('COME TRUE') || uName.includes('LAVENDER') || uName.includes('LA BOHEME') || uName.includes('FAMOUS AMOS') || uName.includes('GARRETT') || uName.includes('TIM HORTONS') || uName.includes('PATCHI') || uName.includes('GIGI COFFEE') || uName.includes('AUNTIE ANNE') || uName.includes('CINNABON') || uName.includes('SUN MOULIN') || uName.includes('BAKER') || uName.includes('MIL TOAST') || uName.includes('BAGEL') || uName.includes('VERRONA') || uName.includes('SECRET RECIPE') || uName.includes('CHÂTERAISÉ') || uName.includes('CHATERAISE') || uName.includes('YONG SHENG') || uName.includes('JUNGLE HOUSE') || uName.includes('BEE CHENG HIANG')) key = 'int-bakery';
   else if (uName.includes('BURGER KING') || uName.includes('SHAKE SHACK') || uName.includes('KFC') || uName.includes('TEXAS CHICKEN') || uName.includes('SUBWAY') || uName.includes('A&W') || uName.includes('PIZZA HUT') || uName.includes('STUFF’D') || uName.includes("STUFF'D") || uName.includes('RICHEESE')) key = 'int-western-qsr';
@@ -7596,7 +7651,7 @@ export function createStoreInteriorBackwallTexture(store) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.scale(0.5, 0.5);
 
   const fillWall = (topCol, botCol) => {
@@ -7852,16 +7907,55 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#d8dde6';
     ctx.fillRect(0, 314, W, 198);
   } else if (key === 'int-chanel') {
-    // AUTHENTIC 1 UTAMA CHANEL G330 MONOCHROME FRAGRANCE & BEAUTY BOUTIQUE (White backlit niches + golden N°5 flacons!)
-    fillWall('#f6f7f9', '#e5e7eb');
-    for (let b = 0; b < 4; b++) {
-      const bx = 24 + b * 248;
-      ctx.fillStyle = '#111215';
-      ctx.fillRect(bx, 40, 224, 344);
-      drawLitNiche(bx + 14, 56, 196, 312, '#ffffff', '#111215', ['#e5be67', '#f0d89a', '#18181b', '#d4af37', '#f5e8c8'], 4);
-    }
-    ctx.fillStyle = '#121317';
+    // Photo-matched POV-27 G330 CHANEL: Sleek gloss-black beauty gallery + towering backlit monochrome fashion portrait lightbox w/ crimson N°5 flacon + lit makeup counters!
+    fillWall('#101114', '#08090c');
+    // Left illuminated white-and-black makeup display niche
+    ctx.fillStyle = '#18191e';
+    ctx.fillRect(24, 34, 300, 356);
+    drawLitNiche(38, 48, 272, 326, '#f9fafb', '#111215', ['#d4af37', '#18181b', '#b91c1c', '#f5e8c8', '#ec4899'], 5);
+    // Center towering backlit editorial fashion portrait lightbox (matching real POV-27!)
+    ctx.fillStyle = '#f8f8f6';
+    ctx.fillRect(356, 26, 312, 372);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(356, 26, 312, 372);
+    // Soft monochrome fashion portrait silhouette
+    const pg = ctx.createRadialGradient(512, 175, 24, 512, 185, 165);
+    pg.addColorStop(0, '#fcfcfb');
+    pg.addColorStop(0.75, '#e8e6e2');
+    pg.addColorStop(1, '#cfccc6');
+    ctx.fillStyle = pg;
+    ctx.fillRect(360, 30, 304, 364);
+    ctx.fillStyle = '#1c1b1e';
+    ctx.beginPath();
+    ctx.ellipse(512, 162, 68, 92, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f2e8df';
+    ctx.beginPath();
+    ctx.ellipse(512, 168, 46, 62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#141418';
+    ctx.beginPath();
+    ctx.ellipse(512, 318, 94, 78, 0, Math.PI, 0);
+    ctx.fill();
+    // Signature crimson Chanel N°5 flacon accent bottom-right of portrait
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(574, 296, 68, 86);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(586, 324, 44, 28);
+    ctx.fillStyle = '#111111';
+    ctx.textAlign = 'center';
+    ctx.font = '800 13px "Jost", sans-serif';
+    ctx.fillText('N°5', 608, 343);
+    // Right illuminated fragrance wall & golden Chanel tester counter
+    ctx.fillStyle = '#18191e';
+    ctx.fillRect(700, 34, 300, 356);
+    drawLitNiche(714, 48, 272, 326, '#f9fafb', '#111215', ['#e5be67', '#f0d89a', '#18181b', '#d4af37', '#f5e8c8'], 5);
+    ctx.fillStyle = '#0d0e12';
     ctx.fillRect(0, 404, W, 108);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 22px "Jost", sans-serif';
+    ctx.fillText('CHANEL  •  HAUTE PARFUMERIE & BEAUTÉ', W * 0.5, 458);
   } else if (key === 'int-coach') {
     // AUTHENTIC 1 UTAMA COACH G309 WARM WALNUT & CREAM LEATHER GALLERY (Curated saddle-tan, espresso & chalk leather bags!)
     fillWall('#efe6d8', '#d8cab6');
@@ -8447,27 +8541,109 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#312e81';
     ctx.fillRect(0, 412, W, 100);
   } else if (key === 'int-parkson') {
-    // GRAND PARKSON ELITE LUXURY DEPARTMENT STORE MODULAR ARCHITECTURAL BAYS (Zero horizontal text stretch!)
-    fillWall('#efe7da', '#d6c8b2');
-    ctx.fillStyle = '#1b1613';
-    ctx.fillRect(0, 0, W, 56);
-    ctx.fillStyle = '#cfa958';
-    ctx.fillRect(0, 52, W, 5);
-    const pPal = ['#d4af5e', '#e8ddd0', '#2b282c', '#b88472', '#c4a678', '#f5f0e6'];
-    for (let b = 0; b < 4; b++) {
-      // Sleek architectural stone pilaster framing each luxury boutique alcove
-      ctx.fillStyle = '#dfd4c3';
-      ctx.fillRect(b * 256, 57, 18, 354);
-      drawLitNiche(22 + b * 256, 78, 214, 316, '#ebe3d6', '#b8944a', pPal, 4);
-      // Warm recessed vertical gallery downlight cone
-      const wg = ctx.createRadialGradient(b * 256 + 128, 72, 6, b * 256 + 128, 175, 115);
-      wg.addColorStop(0, 'rgba(255, 236, 194, 0.42)');
-      wg.addColorStop(1, 'rgba(255, 236, 194, 0.0)');
-      ctx.fillStyle = wg;
-      ctx.fillRect(22 + b * 256, 62, 214, 240);
+    // Photo-matched POV-32 PARKSON ELITE 百盛 LUXURY COSMETICS & BEAUTY HALL:
+    // Dramatic backlit crimson SK-II portrait bay + obsidian-ivory DIOR beauty counter + crimson-black ARMANI beauty bay + glowing tester islands!
+    fillWall('#1f1a17', '#13100e');
+    // Warm backlit luxury ceiling cove & champagne cornice
+    ctx.fillStyle = '#f5eedc';
+    ctx.fillRect(0, 0, W, 42);
+    ctx.fillStyle = '#d4af5e';
+    ctx.fillRect(0, 42, W, 6);
+
+    // Bay 1 (Left, x=18..336): Backlit Crimson SK-II Editorial Portrait Counter
+    ctx.fillStyle = '#7f1018';
+    ctx.fillRect(18, 56, 318, 336);
+    const skG = ctx.createRadialGradient(177, 170, 20, 177, 190, 170);
+    skG.addColorStop(0, 'rgba(255, 224, 210, 0.42)');
+    skG.addColorStop(1, 'rgba(92, 10, 18, 0.0)');
+    ctx.fillStyle = skG;
+    ctx.fillRect(18, 56, 318, 336);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = '800 42px "Cormorant Garamond", serif';
+    ctx.fillText('SK-II', 177, 114);
+    // Illuminated portrait lightbox + Pitera bottles
+    ctx.fillStyle = '#fcece4';
+    ctx.fillRect(46, 136, 118, 172);
+    ctx.fillStyle = '#d9b5a0';
+    ctx.beginPath();
+    ctx.ellipse(105, 204, 34, 44, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawLitNiche(176, 136, 144, 172, '#fff5f2', '#991b1b', ['#dc2626', '#f8fafc', '#fbbf24', '#b91c1c'], 3);
+    // Glowing white tester island counter
+    ctx.fillStyle = '#f8f5ef';
+    ctx.fillRect(36, 326, 282, 62);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(36, 326, 282, 8);
+
+    // Bay 2 (Center, x=352..672): Obsidian & Backlit White DIOR Beauty Hall
+    ctx.fillStyle = '#121318';
+    ctx.fillRect(352, 56, 320, 336);
+    ctx.strokeStyle = '#d4af5e';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(356, 60, 312, 328);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 44px "Bodoni Moda", "Playfair Display", serif';
+    ctx.fillText('DIOR', 512, 116);
+    drawLitNiche(376, 136, 272, 172, '#ffffff', '#18181b', ['#d4af37', '#f5e8c8', '#18181b', '#f472b6', '#e2e8f0'], 4);
+    ctx.fillStyle = '#f8f5ef';
+    ctx.fillRect(374, 326, 276, 62);
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(374, 326, 276, 8);
+
+    // Bay 3 (Right, x=688..1006): Sleek Crimson-Black ARMANI BEAUTY Boutique
+    ctx.fillStyle = '#161113';
+    ctx.fillRect(688, 56, 318, 336);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(688, 56, 318, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 34px "Jost", sans-serif';
+    ctx.fillText('ARMANI beauty', 847, 114);
+    drawLitNiche(710, 136, 274, 172, '#faf5f0', '#991b1b', ['#18181b', '#dc2626', '#f5efe6', '#d4af37'], 4);
+    ctx.fillStyle = '#f8f5ef';
+    ctx.fillRect(708, 326, 278, 62);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(708, 326, 278, 8);
+
+    // Reflective cream-marble beauty hall floor apron
+    ctx.fillStyle = '#dfd4c0';
+    ctx.fillRect(0, 404, W, 108);
+    ctx.fillStyle = '#d4af5e';
+    ctx.fillRect(0, 400, W, 4);
+  } else if (key === 'int-aeon-dept') {
+    // Photo-matched POV-16 1F/2F AEON DEPARTMENT STORE: Bright warm-ivory sales floor, magenta ÆON feature wall, apparel/luggage racks & EAS gates!
+    fillWall('#f6f1e8', '#e5dccb');
+    // Elongated recessed warm fluorescent ceiling troughs
+    ctx.fillStyle = '#ffffff';
+    for (let tx = 48; tx < W; tx += 220) {
+      ctx.fillRect(tx, 12, 160, 14);
     }
-    ctx.fillStyle = '#c8baa4';
-    ctx.fillRect(0, 408, W, 104);
+    // Signature backlit magenta-pink ÆON department wall band
+    ctx.fillStyle = '#b41975';
+    ctx.fillRect(0, 40, W, 56);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'ÆON  •  FASHION • LUGGAGE • HOME & LIVING', W * 0.5, 76, W - 80, 26, '800', '"Jost", sans-serif', 8);
+    // 4 bright illuminated department-store bays (apparel, luggage, lifestyle, handbags)
+    const aeonPals = [
+      ['#1e3a8a', '#f8fafc', '#be185d', '#64748b', '#e2e8f0'],
+      ['#334155', '#991b1b', '#d4a359', '#1e293b', '#cbd5e1'],
+      ['#f5efe6', '#8b6a44', '#475569', '#d6c5b3', '#ffffff'],
+      ['#0f172a', '#be185d', '#e5dec9', '#94a3b8', '#f8fafc']
+    ];
+    for (let b = 0; b < 4; b++) {
+      drawLitNiche(22 + b * 250, 112, 224, 268, '#fcfaf5', '#b41975', aeonPals[b], 4);
+    }
+    // Warm cream marble sales floor + crisp EAS security pedestals
+    ctx.fillStyle = '#e5dccb';
+    ctx.fillRect(0, 396, W, 116);
+    for (const gx of [180, 440, 584, 844]) {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(gx, 326, 16, 118);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(gx, 326, 16, 118);
+    }
   } else if (key === 'int-tommy') {
     // AUTHENTIC TOMMY HILFIGER HERITAGE AMERICAN BOUTIQUE (Crisp white shiplap, deep navy framing, crimson stripes!)
     fillWall('#f4f2ee', '#dcd8d0');
@@ -8863,24 +9039,76 @@ export function createStoreInteriorBackwallTexture(store) {
     }
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(0, 408, W, 104);
+  } else if (key === 'int-toysrus') {
+    // Photo-matched POV-17 TOYS"R"US DEEP-PERSPECTIVE 3D-FEEL ILLUMINATED TOY SUPERSTORE AISLES (replaces flat 2D cartoon box!)
+    fillWall('#eef5ff', '#d6e4f7');
+    // Bright recessed retail ceiling with perspective linear LED light rows
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(0, 0, W, 62);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(0, 58, W, 6);
+    const aisles = [
+      { label: 'LEGO®', col: '#dc2626', pal: ['#ef4444', '#facc15', '#2563eb', '#22c55e', '#f8fafc'] },
+      { label: 'NERF & ACTION', col: '#f97316', pal: ['#f97316', '#1d4ed8', '#eab308', '#334155', '#38bdf8'] },
+      { label: 'BARBIE & DOLLS', col: '#ec4899', pal: ['#f472b6', '#fbcfe8', '#c084fc', '#fde047', '#ffffff'] },
+      { label: 'PLUSH & GAMES', col: '#0ea5e9', pal: ['#38bdf8', '#34d399', '#fbbf24', '#fb7185', '#a78bfa'] }
+    ];
+    for (let a = 0; a < 4; a++) {
+      const ax = 18 + a * 250;
+      const aw = 232;
+      // Overhead glowing aisle header banner
+      ctx.fillStyle = aisles[a].col;
+      ctx.fillRect(ax + 12, 14, aw - 24, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = '900 18px "Jost", sans-serif';
+      ctx.fillText(aisles[a].label, ax + aw * 0.5, 37);
+
+      // Deep shadowed perspective aisle bay with warm top wash
+      const bg = ctx.createLinearGradient(ax, 76, ax, 396);
+      bg.addColorStop(0, '#ffffff');
+      bg.addColorStop(0.55, '#e8eff8');
+      bg.addColorStop(1, '#c7d5e8');
+      ctx.fillStyle = bg;
+      ctx.fillRect(ax, 76, aw, 320);
+
+      // Left & right angled shelving depth wings + 5 stocked toy rows with cast drop shadows
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(ax, 76, 14, 320);
+      ctx.fillRect(ax + aw - 14, 76, 14, 320);
+      drawLitNiche(ax + 12, 84, aw - 24, 304, '#f8fafc', '#1e40af', aisles[a].pal, 5);
+
+      // Soft warm ceiling downlight cone per aisle
+      const lg = ctx.createRadialGradient(ax + aw * 0.5, 76, 8, ax + aw * 0.5, 190, 130);
+      lg.addColorStop(0, 'rgba(255, 252, 235, 0.42)');
+      lg.addColorStop(1, 'rgba(255, 252, 235, 0.0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(ax, 76, aw, 240);
+    }
+    // Bright glossy tile superstore floor with soft colored shelf bounce
+    const fg = ctx.createLinearGradient(0, 398, 0, H);
+    fg.addColorStop(0, '#dbe6f4');
+    fg.addColorStop(1, '#c2d2e8');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 398, W, H - 398);
   } else if (key === 'int-popmart' || key === 'int-toptoy' || key === 'int-toys-bright') {
-    // Photo-matched POP MART / TOP TOY: Bright gallery-lit collectible blind-box walls + CASHIER / SPACE backlit signage!
-    fillWall(key === 'int-toptoy' ? '#f3f0ff' : '#f1f5f9', key === 'int-toptoy' ? '#e0e7ff' : '#dde3ea');
-    const toyPal = ['#f472b6', '#38bdf8', '#facc15', '#a78bfa', '#34d399', '#fb7185', '#fb923c'];
-    drawLitNiche(24, 62, 300, 330, '#ffffff', '#94a3b8', toyPal, 5);
-    // Center bright CASHIER / SPACE focal wall (replaces dark grey silhouette!)
-    ctx.fillStyle = key === 'int-toptoy' ? '#1e1b4b' : '#18181b';
+    // Photo-matched POV-31 POP MART / TOP TOY: Vibrant hot-pink & neon-lime gallery-lit blind-box showcase walls!
+    const isPop = key === 'int-popmart';
+    fillWall(isPop ? '#fdf2f8' : key === 'int-toptoy' ? '#f3f0ff' : '#f1f5f9', isPop ? '#fce7f3' : key === 'int-toptoy' ? '#e0e7ff' : '#dde3ea');
+    const toyPal = ['#ec4899', '#38bdf8', '#facc15', '#a78bfa', '#34d399', '#fb7185', '#fb923c'];
+    drawLitNiche(24, 62, 300, 330, '#ffffff', isPop ? '#ec4899' : '#94a3b8', toyPal, 5);
+    ctx.fillStyle = isPop ? '#db2777' : key === 'int-toptoy' ? '#1e1b4b' : '#18181b';
     ctx.fillRect(348, 62, 328, 330);
-    ctx.strokeStyle = key === 'int-toptoy' ? '#38bdf8' : '#d4e426';
+    ctx.strokeStyle = isPop ? '#fef08a' : key === 'int-toptoy' ? '#38bdf8' : '#d4e426';
     ctx.lineWidth = 6;
     ctx.strokeRect(352, 66, 320, 322);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    ctx.font = '800 34px "Jost", sans-serif';
-    ctx.fillText(key === 'int-toptoy' ? 'SPACE • TOP TOY' : key === 'int-popmart' ? 'CASHIER • POP MART' : 'COLLECTIBLES', 512, 128);
-    drawLitNiche(372, 160, 280, 212, '#1e293b', '#e2e8f0', toyPal, 3);
-    drawLitNiche(700, 62, 300, 330, '#ffffff', '#94a3b8', toyPal, 5);
-    ctx.fillStyle = '#d8dee6';
+    ctx.font = '900 34px "Jost", sans-serif';
+    ctx.fillText(key === 'int-toptoy' ? 'SPACE • TOP TOY' : isPop ? 'POP MART • BLIND BOX' : 'COLLECTIBLES', 512, 128);
+    drawLitNiche(372, 160, 280, 212, '#18181b', '#fde047', toyPal, 3);
+    drawLitNiche(700, 62, 300, 330, '#ffffff', isPop ? '#ec4899' : '#94a3b8', toyPal, 5);
+    ctx.fillStyle = isPop ? '#fbcfe8' : '#d8dee6';
     ctx.fillRect(0, 406, W, 106);
   } else if (key === 'int-tech') {
     // Sleek modern consumer tech showroom (Harvey Norman, Dreame, IT One, Machines) — illuminated OLED TV wall & device shelves!
@@ -9038,42 +9266,132 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#bfa882';
     ctx.fillRect(0, 402, W, 110);
   } else if (key === 'int-hooga') {
-    // DEDICATED SINGLE-BRAND HOOGA SCANDINAVIAN HYGGE INTERIOR (F140B):
-    // Full-width warm Nordic greige gallery with 4 illuminated bedding, reed diffuser & linen niches + 4 woven rattan pendant lamps!
-    fillWall('#e6dfd4', '#d6cdc0');
-    ctx.fillStyle = '#363432';
-    ctx.fillRect(0, 0, W, 56);
-    ctx.fillStyle = '#d6cfc2';
-    ctx.fillRect(0, 56, W, 4);
-    ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    fillAutoFitText(ctx, 'HOOGA  •  SCANDINAVIAN HOME LIVING  •  REED DIFFUSERS • LINENS • BEDDING', W * 0.5, 38, W - 80, 20, '700', '"Cormorant Garamond", serif', 4);
-    const hoogaPals = [
-      ['#f5f0e6', '#9ca3af', '#d6c7b2', '#6b7280', '#bfa888'],
-      ['#e5dec9', '#374151', '#d4a359', '#94a3b8', '#f8fafc'],
-      ['#f3ece2', '#78716c', '#c8a986', '#4b5563', '#e7e0d4'],
-      ['#ebe4d8', '#52525b', '#d4b483', '#a8a29e', '#faf6f0']
-    ];
-    for (let b = 0; b < 4; b++) {
-      drawLitNiche(22 + b * 250, 76, 224, 310, '#eee8dd', '#786b5e', hoogaPals[b], 4);
-      const px = 134 + b * 250;
-      ctx.strokeStyle = '#363432';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(px, 60);
-      ctx.lineTo(px, 114);
-      ctx.stroke();
-      ctx.fillStyle = '#c89d66';
-      ctx.beginPath();
-      ctx.arc(px, 128, 24, Math.PI, 0);
-      ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(px, 130, 10, 0, Math.PI * 2);
-      ctx.fill();
+    // Photo-matched POV-15 HOOGA SCANDINAVIAN HYGGE SHOWROOM (F140B):
+    // Moody warm dark-walnut horizontal cladding, glowing warm-white cursive neon quote "Finding Hygge Every Single Moment",
+    // warm amber backlit diffuser/ceramic shelving & black steel four-poster bed dressed in lavender-grey linens!
+    fillWall('#2c241d', '#1c1611');
+    // Subtle warm dark-walnut horizontal cladding planks
+    for (let y = 0; y < 402; y += 22) {
+      ctx.fillStyle = y % 44 === 0 ? 'rgba(138, 102, 68, 0.16)' : 'rgba(18, 12, 8, 0.24)';
+      ctx.fillRect(0, y, W, 2);
     }
-    ctx.fillStyle = '#a89680';
+    // Glowing warm-white script neon quote along upper gallery wall (matched to real POV-15!)
+    const ng = ctx.createRadialGradient(W * 0.5, 62, 12, W * 0.5, 62, 360);
+    ng.addColorStop(0, 'rgba(255, 238, 198, 0.28)');
+    ng.addColorStop(1, 'rgba(255, 238, 198, 0.0)');
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, 0, W, 130);
+    ctx.fillStyle = '#fff8e7';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'Finding Hygge Every Single Moment', W * 0.5, 76, 680, 34, '600', '"Cormorant Garamond", "Georgia", serif', 3, true);
+
+    // Left & Right warm-walnut backlit reed diffuser, ceramic vase & folded linen shelving bays
+    drawLitNiche(24, 118, 286, 274, '#3d3025', '#d4a359', ['#f5efe6', '#d6c7b2', '#9ca3af', '#c8a986', '#faf6f0'], 4);
+    drawLitNiche(714, 118, 286, 274, '#3d3025', '#d4a359', ['#ebe4d8', '#b89f82', '#6b7280', '#e5dec9', '#f8fafc'], 4);
+
+    // Center signature black-steel four-poster hygge bed vignette dressed in soft lavender-grey & white linens!
+    ctx.fillStyle = '#362c24';
+    ctx.fillRect(334, 118, 356, 274);
+    const bedGlow = ctx.createRadialGradient(512, 180, 16, 512, 230, 175);
+    bedGlow.addColorStop(0, 'rgba(255, 232, 186, 0.44)');
+    bedGlow.addColorStop(1, 'rgba(255, 232, 186, 0.0)');
+    ctx.fillStyle = bedGlow;
+    ctx.fillRect(334, 118, 356, 274);
+    // Matte black four-poster canopy frame
+    ctx.strokeStyle = '#111114';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(366, 138, 292, 246);
+    // Soft ivory pillows + lavender-grey duvet throw
+    ctx.fillStyle = '#f8f5f0';
+    ctx.fillRect(388, 258, 114, 38);
+    ctx.fillRect(522, 258, 114, 38);
+    ctx.fillStyle = '#b7b3c4';
+    ctx.fillRect(374, 296, 276, 86);
+    ctx.fillStyle = '#e8e2d8';
+    ctx.fillRect(374, 296, 276, 24);
+    // Warm honey-oak showroom floor apron
+    ctx.fillStyle = '#6e553e';
     ctx.fillRect(0, 402, W, 110);
+  } else if (key === 'int-putien') {
+    // Photo-matched POV-20 G213A PUTIEN 莆田: Bright warm timber-mullioned Fujian dining interior + pale teal calligraphy scroll + warm pendant lanterns!
+    fillWall('#f6efe3', '#e5dac7');
+    ctx.fillStyle = '#56b4d3';
+    ctx.fillRect(0, 0, W, 52);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, '莆田  PUTIEN  •  MICHELIN ONE-STAR FUJIAN CUISINE', W * 0.5, 34, W - 80, 22, '700', '"Noto Serif JP", serif', 5);
+    // Bright open dining gallery with timber lattice dividers & glowing round rice-paper pendant lanterns
+    for (let b = 0; b < 4; b++) {
+      const bx = 24 + b * 248;
+      ctx.fillStyle = '#fff9f0';
+      ctx.fillRect(bx, 68, 224, 324);
+      // Warm honey-timber mullion frame
+      ctx.strokeStyle = '#8b5e34';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(bx, 68, 224, 324);
+      // Glowing pendant globe inside each dining bay
+      ctx.strokeStyle = '#5c3c1e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(bx + 112, 68);
+      ctx.lineTo(bx + 112, 134);
+      ctx.stroke();
+      const lg = ctx.createRadialGradient(bx + 112, 154, 4, bx + 112, 154, 52);
+      lg.addColorStop(0, '#fffce8');
+      lg.addColorStop(0.5, '#fde68a');
+      lg.addColorStop(1, 'rgba(253, 230, 138, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(bx + 112, 154, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(bx + 112, 154, 18, 0, Math.PI * 2);
+      ctx.fill();
+      // Dressed white-linen dining table & dark walnut chairs
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx + 36, 294, 152, 64);
+      ctx.fillStyle = '#7cb3cf';
+      ctx.fillRect(bx + 36, 294, 152, 12);
+    }
+    ctx.fillStyle = '#d6c8b2';
+    ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-res-toe-run') {
+    // Photo-matched POV-22 2F Promenade Res|Toe|Run: Bright pure-white sneaker boutique w/ floor-to-ceiling black steel shoe display shelving!
+    fillWall('#fbfcfd', '#eef1f5');
+    // Bright white ceiling light cove + burgundy accent trim
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(0, 0, W, 44);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'Res|Toe|Run  •  BIRKENSTOCK • HOKA • ON • NEW BALANCE • SNEAKERS', W * 0.5, 29, W - 80, 19, '800', '"Jost", sans-serif', 5);
+    const shoePal = ['#111827', '#dc2626', '#2563eb', '#f59e0b', '#10b981', '#e2e8f0', '#7c3aed', '#d97706'];
+    // 4 floor-to-ceiling matte-black steel shelving bays on bright white backdrop
+    for (let b = 0; b < 4; b++) {
+      const bx = 22 + b * 250;
+      const bw = 226;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx, 62, bw, 330);
+      // Black steel upright posts
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(bx, 62, 8, 330);
+      ctx.fillRect(bx + bw - 8, 62, 8, 330);
+      // 6 illuminated horizontal black-steel shoe shelves packed with crisp sneaker silhouettes
+      for (let r = 0; r < 6; r++) {
+        const sy = 108 + r * 48;
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(bx, sy, bw, 5);
+        for (let s = 0; s < 5; s++) {
+          const sx = bx + 18 + s * 40;
+          ctx.fillStyle = shoePal[(b * 7 + r * 3 + s) % shoePal.length];
+          ctx.fillRect(sx, sy - 18, 28, 12);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(sx - 1, sy - 6, 30, 5);
+        }
+      }
+    }
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(0, 404, W, 108);
   } else if (key === 'int-luggage') {
     // AUTHENTIC 1 UTAMA SAMSONITE / WINTER TIME / HYPERGEAR / TOMTOC / KIPLING:
     // Illuminated tiered hard-shell ribbed spinner suitcase gallery (carry-on, medium & trunk spinners with caster wheels & telescoping handles)!
@@ -9580,7 +9898,7 @@ export function createSecretGardenArchTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   // Rich weathered warm cedar-timber architectural sign backdrop
   const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -9641,7 +9959,7 @@ export function createOvalMedallionTexture() {
   const s = 1024;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, s, s);
 
   const cx = s * 0.5;
@@ -9685,7 +10003,7 @@ export function createPalmFrondTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, w, h);
 
   // Central woody fibrous rachis stem
@@ -9743,7 +10061,7 @@ export function createHangingVineTexture(withFlowers = false) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, w, h);
 
   const strandX = [56, 128, 196];
@@ -9826,17 +10144,17 @@ export function createMossyRockMaps() {
   const s = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = s;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
   ctxN.fillStyle = 'rgb(128,128,255)';
   ctxN.fillRect(0, 0, s, s);
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = s;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
   ctxR.fillStyle = 'rgb(148,148,148)';
   ctxR.fillRect(0, 0, s, s);
 
@@ -9890,7 +10208,7 @@ export function createRiverPebbleTexture() {
   const s = 512;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#182420';
   ctx.fillRect(0, 0, s, s);
 
@@ -9927,7 +10245,7 @@ export function createIppudoVerticalSignTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#14161a';
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = '#3a3f4a';
@@ -9964,10 +10282,10 @@ export function createIndustrialPlenumTexture() {
   const s = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
-  const ctx = cA.getContext('2d');
+  const ctx = cA.getContext('2d', { willReadFrequently: true });
   const cE = document.createElement('canvas');
   cE.width = cE.height = s;
-  const ctxE = cE.getContext('2d');
+  const ctxE = cE.getContext('2d', { willReadFrequently: true });
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, s, s);
 
@@ -10019,7 +10337,7 @@ export function createGarrettStripeTexture() {
   const s = 512;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   const w = 64;
   for (let x = 0; x < s; x += w) {
     const idx = Math.round(x / w);
@@ -10046,7 +10364,7 @@ export function createMosaicTileMaps(baseHex = '#8a4b2a', altHex = '#a65c36', gr
   const step = s / tiles;
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
   ctxA.fillStyle = groutHex;
   ctxA.fillRect(0, 0, s, s);
 
@@ -10070,10 +10388,10 @@ export function createMosaicTileMaps(baseHex = '#8a4b2a', altHex = '#a65c36', gr
   if (!cachedMosaicSharedNR) {
     const cN = document.createElement('canvas');
     cN.width = cN.height = s;
-    const ctxN = cN.getContext('2d');
+    const ctxN = cN.getContext('2d', { willReadFrequently: true });
     const cR = document.createElement('canvas');
     cR.width = cR.height = s;
-    const ctxR = cR.getContext('2d');
+    const ctxR = cR.getContext('2d', { willReadFrequently: true });
     ctxN.fillStyle = 'rgb(128,128,255)';
     ctxN.fillRect(0, 0, s, s);
     ctxR.fillStyle = 'rgb(220,220,220)';
@@ -10123,10 +10441,10 @@ export function createSilverMosaicMaps() {
   const step = s / tiles;
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
   const cN = document.createElement('canvas');
   cN.width = cN.height = s;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   ctxA.fillStyle = '#8b95a2';
   ctxA.fillRect(0, 0, s, s);
@@ -10171,7 +10489,7 @@ export function createFoodStallMenuTexture(idx = 0) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#1b1815';
   ctx.fillRect(0, 0, 512, 256);
   ctx.fillStyle = st.accent;
@@ -10249,7 +10567,7 @@ export function createStorePosterTexture(brandKey = 'default') {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 384;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   const g = ctx.createLinearGradient(0, 0, 0, 384);
   g.addColorStop(0, p.bg1);
   g.addColorStop(1, p.bg2);
@@ -10297,7 +10615,7 @@ export function createMenuStandTexture(store) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 384;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.scale(0.5, 0.5);
 
   // Rich high-res menu card background
@@ -10426,10 +10744,10 @@ export function createVerticalOakMaps(repeatX = 1, repeatY = 2) {
   const step = s / planks;
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
   const cN = document.createElement('canvas');
   cN.width = cN.height = s;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
   ctxN.fillStyle = 'rgb(128,128,255)';
   ctxN.fillRect(0, 0, s, s);
   for (let i = 0; i < planks; i++) {
@@ -10464,10 +10782,10 @@ export function createOakPlankMaps(repeatX = 3, repeatY = 2) {
   const step = s / planks;
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
   const cN = document.createElement('canvas');
   cN.width = cN.height = s;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
   ctxN.fillStyle = 'rgb(128,128,255)';
   ctxN.fillRect(0, 0, s, s);
 
@@ -10503,7 +10821,7 @@ export function createAmberGlassBlockMaps() {
   const cA = document.createElement('canvas');
   cA.width = w;
   cA.height = h;
-  const ctx = cA.getContext('2d');
+  const ctx = cA.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#3b2616';
   ctx.fillRect(0, 0, w, h);
   const cols = 16;
@@ -10548,15 +10866,15 @@ export function createTravertineStoneMaps(repeatX = 2, repeatY = 2) {
 
     const cA = document.createElement('canvas');
     cA.width = cA.height = s;
-    const ctxA = cA.getContext('2d');
+    const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
     const cN = document.createElement('canvas');
     cN.width = cN.height = s;
-    const ctxN = cN.getContext('2d');
+    const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
     const cR = document.createElement('canvas');
     cR.width = cR.height = s;
-    const ctxR = cR.getContext('2d');
+    const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
     // Base warm champagne travertine
     ctxA.fillStyle = '#d6c7b0';
@@ -10712,7 +11030,7 @@ export function createRibbedCarpetMaps(hex = '#ea580c', repeatX = 6, repeatY = 6
 
   const cA = document.createElement('canvas');
   cA.width = cA.height = s;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   for (let x = 0; x < s; x += ribPitch) {
     ctxA.fillStyle = `rgb(${Math.min(255, Math.floor(baseR * 1.04))},${Math.min(255, Math.floor(baseG * 1.04))},${Math.min(255, Math.floor(baseB * 1.04))})`;
@@ -10735,10 +11053,10 @@ export function createRibbedCarpetMaps(hex = '#ea580c', repeatX = 6, repeatY = 6
   if (!cachedRibbedCarpetNR) {
     const cN = document.createElement('canvas');
     cN.width = cN.height = s;
-    const ctxN = cN.getContext('2d');
+    const ctxN = cN.getContext('2d', { willReadFrequently: true });
     const cR = document.createElement('canvas');
     cR.width = cR.height = s;
-    const ctxR = cR.getContext('2d');
+    const ctxR = cR.getContext('2d', { willReadFrequently: true });
     for (let x = 0; x < s; x += ribPitch) {
       ctxN.fillStyle = 'rgb(84,128,240)';
       ctxN.fillRect(x, 0, 2, s);
@@ -10792,7 +11110,7 @@ export function createSushiZanmaiLogoTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, w, h);
 
   // EXACT Photo-Match to real 1 Utama SK9A Sushi Zanmai (2_SK9A_SUSHI_ZANMAI.jpg):
@@ -10865,7 +11183,7 @@ export function createMrDiyPillarTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   // Photo-matched warm burnt-orange textured pillar from 2_S319_MR_D_I_Y_.jpg
   const g = ctx.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, '#dd6118');
@@ -10895,7 +11213,7 @@ export function createMrDiyHammerBadgeTexture() {
   const s = 512;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, s, s);
 
   // Circular bright yellow MR. D.I.Y. medallion badge
@@ -10960,7 +11278,7 @@ export function createMrDiyChalkboardTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#1d2026';
   ctx.fillRect(0, 0, w, h);
 
@@ -11027,7 +11345,7 @@ export function createIppudoDividerTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#585c62';
   ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 450; i++) {
@@ -11053,7 +11371,7 @@ export function createBhcBackwallSignTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   // Raw textured grey Venetian plaster back wall
   const bg = ctx.createLinearGradient(0, 0, w, h);
   bg.addColorStop(0, '#6a6e73');
@@ -11085,7 +11403,7 @@ export function createZusPastryMedallionTexture() {
   const s = 512;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, s, s);
   ctx.fillStyle = '#0f2e78';
   ctx.beginPath();
@@ -11113,7 +11431,7 @@ export function createStarbucksSirenTexture() {
   const s = 512;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, s, s);
   ctx.fillStyle = '#00704a';
   ctx.beginPath();
@@ -11166,7 +11484,7 @@ export function createComeTrueWallLogoTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#c8ccd0';
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = '#2e3338';
@@ -11199,7 +11517,7 @@ export function createRollerWaNeonSignTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#111d4a';
   ctx.fillRect(0, 0, w, h);
   ctx.textAlign = 'center';
@@ -11219,7 +11537,7 @@ export function createRollerWaSkateIconTexture() {
   const s = 512;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#3b3532';
   ctx.fillRect(0, 0, s, s);
   ctx.strokeStyle = '#ffffff';
@@ -11254,7 +11572,7 @@ export function createPjpacMonogramTexture() {
   const s = 512;
   const c = document.createElement('canvas');
   c.width = c.height = s;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, s, s);
   ctx.strokeStyle = '#f59e0b';
@@ -11282,7 +11600,7 @@ export function createWindlabBackwallSignTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#0c0e13';
   ctx.fillRect(0, 0, w, h);
   // Glowing orange turbofan emblem + crisp white WINDLAB INDOOR SKYDIVING
@@ -11317,7 +11635,7 @@ export function createPhotoismStripTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#18181b';
   ctx.fillRect(0, 0, w, h);
   const stripCols = ['#f472b6', '#38bdf8', '#facc15', '#a78bfa'];
@@ -11354,7 +11672,7 @@ export function createRestroomWayfindingTexture(surauLabel = 'SURAU') {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   // Sleek 1 Utama dark brushed-espresso architectural wayfinding bar (subtle, NEVER a shopfront!)
   const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -11448,7 +11766,7 @@ export function createDoorPlaqueTexture(iconKind, title, subtitle, bgHex = '#272
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, w, h);
@@ -11517,7 +11835,7 @@ export function createRainforestBridgeStripeTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   // Light cream-terrazzo walkway base (#e8e5dd) with subtle stone speckle
   ctx.fillStyle = '#e8e5dd';
@@ -11569,7 +11887,7 @@ export function createRainforestGlassGridTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   // Bright daylight sky-tinted clear structural curtain-wall glass (#d4ebea) matching circular Rainforest glass funnel
   const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -11612,119 +11930,70 @@ export function createRainforestTerracottaFloorMaps(repeatX = 0.14, repeatY = 0.
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
-  // Base cool grey-granite framing bands (#8e9094) with speckled mineral grain
-  ctxA.fillStyle = '#8e9094';
+  // Photo-matched POV-23 1 Utama GF Rainforest: Large-format terracotta-orange & warm grey-stone checkerboard tiles!
+  ctxA.fillStyle = '#6f6a63';
   ctxA.fillRect(0, 0, size, size);
-  ctxR.fillStyle = 'rgb(76,76,76)';
+  ctxR.fillStyle = 'rgb(214,214,214)';
   ctxR.fillRect(0, 0, size, size);
   ctxN.fillStyle = 'rgb(128,128,255)';
   ctxN.fillRect(0, 0, size, size);
 
-  // Subtle granite mineral speckles across the grey-granite framing bands
-  for (let i = 0; i < 900; i++) {
-    const gx = hash2(i, 2.3) * size;
-    const gy = hash2(i, 7.1) * size;
-    const gShade = i % 3 === 0 ? 'rgba(225,228,234,0.22)' : i % 3 === 1 ? 'rgba(58,61,66,0.24)' : 'rgba(115,118,124,0.20)';
-    ctxA.fillStyle = gShade;
-    ctxA.fillRect(gx, gy, 2, 2);
-  }
+  const tiles = 4; // 4x4 large-format alternating terracotta & warm grey-stone checkerboard (128px each)
+  const step = size / tiles;
+  const clayPal = ['#cc7b54', '#d58760', '#c2704a', '#cf7f58'];
+  const stonePal = ['#aba59c', '#b7b1a8', '#9f9990', '#b1aba2'];
 
-  // Orthogonal 2x2 macro bays (256px each) with 30px cool grey-granite framing borders (15px half-band per side)
-  const bays = 2;
-  const baySize = size / bays; // 256px
-  const bandHalf = 16; // 32px full cool grey-granite framing band between adjacent terracotta fields!
-  const innerSize = baySize - bandHalf * 2; // 224px
-  const subCount = 4; // 4x4 orthogonal salmon-brick terracotta quarry tiles inside each granite-framed bay (56px each)
-  const subStep = innerSize / subCount;
-  const clayPalette = ['#c5724b', '#bc6842', '#ce7c55', '#b4623e', '#c9764e', '#bf6c46'];
+  for (let tx = 0; tx < tiles; tx++) {
+    for (let ty = 0; ty < tiles; ty++) {
+      const sx = tx * step;
+      const sy = ty * step;
+      const isTerra = (tx + ty) % 2 === 0;
+      const h = hash2(tx * 13.7 + 1.2, ty * 19.3 + 4.5);
+      const pal = isTerra ? clayPal : stonePal;
+      ctxA.fillStyle = pal[Math.floor(h * pal.length) % pal.length];
+      ctxA.fillRect(sx + 2.5, sy + 2.5, step - 5, step - 5);
 
-  // Orthogonal granite slab cross-joints along framing bands
-  ctxA.strokeStyle = 'rgba(52, 55, 62, 0.36)';
-  ctxA.lineWidth = 2;
-  ctxR.strokeStyle = 'rgb(208,208,208)';
-  ctxR.lineWidth = 2.5;
-  for (let i = 0; i <= bays; i++) {
-    const p = i * baySize;
-    ctxA.beginPath();
-    ctxA.moveTo(p, 0); ctxA.lineTo(p, size);
-    ctxA.moveTo(0, p); ctxA.lineTo(size, p);
-    ctxA.stroke();
-    ctxR.beginPath();
-    ctxR.moveTo(p, 0); ctxR.lineTo(p, size);
-    ctxR.moveTo(0, p); ctxR.lineTo(size, p);
-    ctxR.stroke();
-  }
+      // Subtle natural kiln-fired clay / honed limestone tonal wash
+      const tg = ctxA.createLinearGradient(sx, sy, sx + step, sy + step);
+      tg.addColorStop(0, isTerra ? 'rgba(255,232,208,0.16)' : 'rgba(255,252,246,0.14)');
+      tg.addColorStop(1, isTerra ? 'rgba(92,42,20,0.12)' : 'rgba(62,58,54,0.11)');
+      ctxA.fillStyle = tg;
+      ctxA.fillRect(sx + 2.5, sy + 2.5, step - 5, step - 5);
 
-  for (let bx = 0; bx < bays; bx++) {
-    for (let by = 0; by < bays; by++) {
-      const ix0 = bx * baySize + bandHalf;
-      const iy0 = by * baySize + bandHalf;
-
-      // Dark grey recessed mortar frame between granite band and terracotta inlay field
-      ctxA.fillStyle = '#5c5854';
-      ctxA.fillRect(ix0 - 2, iy0 - 2, innerSize + 4, innerSize + 4);
-      ctxR.fillStyle = 'rgb(218,218,218)';
-      ctxR.fillRect(ix0 - 2, iy0 - 2, innerSize + 4, innerSize + 4);
-
-      // Granite-to-terracotta transition normal step
-      ctxN.fillStyle = 'rgb(96,128,242)';
-      ctxN.fillRect(ix0 - 2, iy0 - 2, 3, innerSize + 4);
-      ctxN.fillStyle = 'rgb(160,128,242)';
-      ctxN.fillRect(ix0 + innerSize - 1, iy0 - 2, 3, innerSize + 4);
-      ctxN.fillStyle = 'rgb(128,96,242)';
-      ctxN.fillRect(ix0 - 2, iy0 - 2, innerSize + 4, 3);
-      ctxN.fillStyle = 'rgb(128,160,242)';
-      ctxN.fillRect(ix0 - 2, iy0 + innerSize - 1, innerSize + 4, 3);
-
-      // Orthogonal terracotta-orange / salmon-brick sub-tiles
-      for (let tx = 0; tx < subCount; tx++) {
-        for (let ty = 0; ty < subCount; ty++) {
-          const sx = ix0 + tx * subStep;
-          const sy = iy0 + ty * subStep;
-          const h = hash2(bx * 17 + tx * 3.1, by * 23 + ty * 5.7);
-          ctxA.fillStyle = clayPalette[Math.floor(h * clayPalette.length) % clayPalette.length];
-          ctxA.fillRect(sx + 1.5, sy + 1.5, subStep - 3, subStep - 3);
-
-          // Kiln-fired clay tonal wash + subtle earthy mineral speckles
-          const tg = ctxA.createLinearGradient(sx, sy, sx + subStep, sy + subStep);
-          tg.addColorStop(0, 'rgba(255,228,205,0.12)');
-          tg.addColorStop(1, 'rgba(84,38,18,0.10)');
-          ctxA.fillStyle = tg;
-          ctxA.fillRect(sx + 1.5, sy + 1.5, subStep - 3, subStep - 3);
-
-          for (let k = 0; k < 4; k++) {
-            const fx = sx + 5 + hash2(tx * 13 + k + bx * 5, ty * 7 + by * 3) * (subStep - 10);
-            const fy = sy + 5 + hash2(tx * 7 + by * 5, ty * 11 + k + bx * 3) * (subStep - 10);
-            ctxA.fillStyle = k % 2 === 0 ? 'rgba(92,42,20,0.14)' : 'rgba(248,206,178,0.14)';
-            ctxA.fillRect(fx, fy, 2.5, 2.5);
-          }
-
-          // Satin-honed quarry terracotta roughness (realistic warm clay sheen, NOT plastic!)
-          const rClay = Math.floor(88 + h * 26);
-          ctxR.fillStyle = `rgb(${rClay},${rClay},${rClay})`;
-          ctxR.fillRect(sx + 2, sy + 2, subStep - 4, subStep - 4);
-
-          // Crisp tile-edge bevels in normal map
-          ctxN.fillStyle = 'rgb(106,128,246)';
-          ctxN.fillRect(sx + 1.5, sy + 1.5, 2, subStep - 3);
-          ctxN.fillStyle = 'rgb(150,128,246)';
-          ctxN.fillRect(sx + subStep - 3.5, sy + 1.5, 2, subStep - 3);
-          ctxN.fillStyle = 'rgb(128,106,246)';
-          ctxN.fillRect(sx + 1.5, sy + 1.5, subStep - 3, 2);
-          ctxN.fillStyle = 'rgb(128,150,246)';
-          ctxN.fillRect(sx + 1.5, sy + subStep - 3.5, subStep - 3, 2);
-        }
+      // Subtle natural quarry mineral flecks & soft cloud mottling
+      for (let k = 0; k < 18; k++) {
+        const fx = sx + 6 + hash2(tx * 23 + k, ty * 11 + k * 3) * (step - 12);
+        const fy = sy + 6 + hash2(tx * 17 + k * 5, ty * 29 + k) * (step - 12);
+        ctxA.fillStyle = isTerra
+          ? (k % 2 === 0 ? 'rgba(96,44,22,0.14)' : 'rgba(252,214,186,0.16)')
+          : (k % 2 === 0 ? 'rgba(58,55,50,0.13)' : 'rgba(242,239,232,0.15)');
+        ctxA.fillRect(fx, fy, 3, 3);
       }
+
+      // Honed satin stone roughness (soft warm sheen without artificial mirror glare)
+      const rVal = Math.floor((isTerra ? 96 : 108) + h * 24);
+      ctxR.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+      ctxR.fillRect(sx + 3, sy + 3, step - 6, step - 6);
+
+      // Crisp beveled tile edges in normal map
+      ctxN.fillStyle = 'rgb(102,128,244)';
+      ctxN.fillRect(sx + 2, sy + 2, 2.5, step - 4);
+      ctxN.fillStyle = 'rgb(154,128,244)';
+      ctxN.fillRect(sx + step - 4.5, sy + 2, 2.5, step - 4);
+      ctxN.fillStyle = 'rgb(128,102,244)';
+      ctxN.fillRect(sx + 2, sy + 2, step - 4, 2.5);
+      ctxN.fillStyle = 'rgb(128,154,244)';
+      ctxN.fillRect(sx + 2, sy + step - 4.5, step - 4, 2.5);
     }
   }
 
@@ -11749,7 +12018,7 @@ export function createImaxEscalatorTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   const g = ctx.createLinearGradient(0, 0, w, 0);
   g.addColorStop(0, '#005fa8');
   g.addColorStop(0.5, '#0072ce');
@@ -11782,7 +12051,7 @@ export function createSensoryPodTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   // Vibrant multi-colored jigsaw-puzzle autism-inclusive wall (#161!)
   ctx.fillStyle = '#f8fafc';
   ctx.fillRect(0, 0, w, h);
@@ -11835,7 +12104,7 @@ export function createLuxeValetVistaTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   // Bright tropical Malaysian daylight sky over Central Park & Valet Porte-Cochere (#400-#401!)
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
   sky.addColorStop(0, '#8cc8f2');
@@ -11924,7 +12193,7 @@ export function createAerialRootCurtainTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, w, h);
   const shades = ['#6e462b', '#875838', '#52321e', '#9c6b47', '#4a2d1b'];
   for (let i = 0; i < 64; i++) {
@@ -11952,7 +12221,7 @@ export function createBroadleafCanopyClusterTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, w, h);
 
   // Thin dark woody branching twigs radiating from center
@@ -12023,7 +12292,7 @@ export function createCentreCourtCheckeredColumnTexture() {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
 
   // Iconic Old Wing Centre Court crimson-red column wrap with red/white checkered top & bottom collars (#064, #453!)
   ctx.fillStyle = '#c81e2b';
@@ -12066,15 +12335,15 @@ export function createRainforestBalconyPlasterMaps(repeatX = 1, repeatY = 1) {
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   // Rich weathered sandstone-terracotta plaster base (#ba7e5d)
   ctxA.fillStyle = '#ba7e5d';
@@ -12166,15 +12435,15 @@ export function createVerticalWalnutBattenMaps(repeatX = 2, repeatY = 2) {
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   // Deep matte dark architectural shadow-groove backing behind slats
   ctxA.fillStyle = '#110b07';
@@ -12246,15 +12515,15 @@ export function createHoneyOakPlankFloorMaps(repeatX = 0.22, repeatY = 0.22) {
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   // Plank V-groove seam underlay
   ctxA.fillStyle = '#75502c';
@@ -12327,15 +12596,15 @@ export function createHerringboneRunnerMaps(repeatX = 0.24, repeatY = 0.24) {
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   ctxA.fillStyle = '#6c4926';
   ctxA.fillRect(0, 0, size, size);
@@ -12443,15 +12712,15 @@ export function createSatinWalnutInlayMaps(repeatX = 0.20, repeatY = 0.20) {
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
   ctxA.fillStyle = '#331e10';
   ctxA.fillRect(0, 0, size, size);
@@ -12518,27 +12787,27 @@ export function createBrushedTitaniumPanelMaps(repeatX = 2, repeatY = 1) {
   const size = 512;
   const cA = document.createElement('canvas');
   cA.width = cA.height = size;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
 
   const cR = document.createElement('canvas');
   cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
 
   const cN = document.createElement('canvas');
   cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d');
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
 
-  // Warm luxury champagne-titanium metallic base gradient across panels
+  // Luminous brushed champagne-titanium metallic base gradient across panels (POV-26/27/30/32 — never turns dark charcoal in shadow!)
   const baseG = ctxA.createLinearGradient(0, 0, size, 0);
-  baseG.addColorStop(0, '#cfc3b1');
-  baseG.addColorStop(0.25, '#ded4c4');
-  baseG.addColorStop(0.5, '#c7b9a5');
-  baseG.addColorStop(0.75, '#dad0bf');
-  baseG.addColorStop(1, '#cfc3b1');
+  baseG.addColorStop(0, '#e2d6c0');
+  baseG.addColorStop(0.25, '#efe5d4');
+  baseG.addColorStop(0.5, '#d9cab2');
+  baseG.addColorStop(0.75, '#ece2d0');
+  baseG.addColorStop(1, '#e2d6c0');
   ctxA.fillStyle = baseG;
   ctxA.fillRect(0, 0, size, size);
 
-  ctxR.fillStyle = 'rgb(58,58,58)';
+  ctxR.fillStyle = 'rgb(92,92,92)';
   ctxR.fillRect(0, 0, size, size);
   ctxN.fillStyle = 'rgb(128,128,255)';
   ctxN.fillRect(0, 0, size, size);
@@ -12546,9 +12815,9 @@ export function createBrushedTitaniumPanelMaps(repeatX = 2, repeatY = 1) {
   // Ultra-fine anisotropic horizontal hairline brushed-titanium streaks
   for (let y = 0; y < size; y += 2) {
     const h = hash2(y, 11.3);
-    ctxA.fillStyle = h > 0.5 ? `rgba(255,250,242,${(h - 0.5) * 0.16})` : `rgba(88,76,62,${(0.5 - h) * 0.14})`;
+    ctxA.fillStyle = h > 0.5 ? `rgba(255,252,244,${(h - 0.5) * 0.18})` : `rgba(118,98,74,${(0.5 - h) * 0.12})`;
     ctxA.fillRect(0, y, size, 1.2);
-    const rv = Math.floor(46 + h * 26);
+    const rv = Math.floor(78 + h * 28);
     ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
     ctxR.fillRect(0, y, size, 1.5);
   }
@@ -12558,33 +12827,38 @@ export function createBrushedTitaniumPanelMaps(repeatX = 2, repeatY = 1) {
   const panelW = size / panels;
   for (let p = 0; p < panels; p++) {
     const x = p * panelW;
-    // Slight per-panel subtle metallic reflectance shift
-    const shift = (p % 2 === 0) ? 'rgba(255,252,246,0.05)' : 'rgba(72,62,48,0.05)';
+    const shift = (p % 2 === 0) ? 'rgba(255,252,246,0.06)' : 'rgba(92,78,58,0.04)';
     ctxA.fillStyle = shift;
     ctxA.fillRect(x + 3, 0, panelW - 6, size);
 
-    // Crisp 3px dark-bronze architectural vertical shadow-gap reveal + specular chamfer edge
-    ctxA.fillStyle = '#3b3329';
-    ctxA.fillRect(x, 0, 3, size);
-    ctxA.fillStyle = 'rgba(248, 242, 232, 0.42)';
-    ctxA.fillRect(x + 3, 0, 1.5, size);
+    ctxA.fillStyle = '#5c4e3c';
+    ctxA.fillRect(x, 0, 2.5, size);
+    ctxA.fillStyle = 'rgba(255, 248, 236, 0.48)';
+    ctxA.fillRect(x + 2.5, 0, 1.5, size);
 
-    ctxR.fillStyle = 'rgb(192,192,192)';
-    ctxR.fillRect(x, 0, 3, size);
+    ctxR.fillStyle = 'rgb(184,184,184)';
+    ctxR.fillRect(x, 0, 2.5, size);
 
-    ctxN.fillStyle = 'rgb(68,128,242)';
+    ctxN.fillStyle = 'rgb(76,128,244)';
     ctxN.fillRect(x, 0, 2, size);
-    ctxN.fillStyle = 'rgb(188,128,242)';
+    ctxN.fillStyle = 'rgb(180,128,244)';
     ctxN.fillRect(x + 2, 0, 2, size);
   }
 
-  // Subtle horizontal transom architectural hairline at mid-span (y = 256)
-  ctxA.fillStyle = 'rgba(64, 54, 42, 0.28)';
-  ctxA.fillRect(0, 255, size, 2);
-  ctxN.fillStyle = 'rgb(128,96,246)';
-  ctxN.fillRect(0, 255, size, 1);
-  ctxN.fillStyle = 'rgb(128,160,246)';
-  ctxN.fillRect(0, 256, size, 1);
+  // Twin thin recessed metallic-gold horizontal architectural reveal bands (POV-27 & POV-32 LUXE G columns!)
+  for (const gy of [156, 356]) {
+    ctxA.fillStyle = '#d4af5e';
+    ctxA.fillRect(0, gy, size, 6);
+    ctxA.fillStyle = '#785a28';
+    ctxA.fillRect(0, gy - 2, size, 2);
+    ctxA.fillRect(0, gy + 6, size, 2);
+    ctxR.fillStyle = 'rgb(44,44,44)';
+    ctxR.fillRect(0, gy, size, 6);
+    ctxN.fillStyle = 'rgb(128,88,242)';
+    ctxN.fillRect(0, gy - 2, size, 2);
+    ctxN.fillStyle = 'rgb(128,168,242)';
+    ctxN.fillRect(0, gy + 6, size, 2);
+  }
 
   const maps = {
     map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
@@ -12592,5 +12866,247 @@ export function createBrushedTitaniumPanelMaps(repeatX = 2, repeatY = 1) {
     normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
   };
   cachedBrushedTitaniumMaps.set(cacheKey, maps);
+  return maps;
+}
+
+// ============================================================================
+// ROUND-29 PHASE 2 ZONE FLOOR & CRYSTAL PILASTER PBR MAP FACTORIES (512x512)
+// ============================================================================
+
+const cachedPromenadePorcelainMaps = new Map();
+/**
+ * Photo-matched POV-19..22 Promenade LG–2F Matte Pale-Cream Elongated Running-Bond Porcelain Floor Tiles!
+ * Crisp off-white / warm-ivory 1:3 elongated plank-tiles with soft warm-greige mortar lines & realistic matte-satin sheen.
+ */
+export function createPromenadePorcelainMaps(repeatX = 0.20, repeatY = 0.20) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedPromenadePorcelainMaps.has(cacheKey)) return cachedPromenadePorcelainMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
+
+  ctxA.fillStyle = '#c8c0b4';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(212,212,212)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  const rows = 8; // 64px wide x 256px long elongated running-bond porcelain tiles (1:4 architectural proportion)
+  const cols = 2;
+  const tileH = size / rows;
+  const tileW = size / cols;
+  const pal = ['#f1ece2', '#ebe5da', '#f4f0e7', '#e8e2d7', '#eee9df'];
+
+  for (let r = 0; r < rows; r++) {
+    const y0 = r * tileH;
+    const xOff = (r % 2) * (tileW * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const x0 = c * tileW + xOff;
+      const h = hash2(c * 9.3 + r * 3.1, r * 17.7 + 2.4);
+      ctxA.fillStyle = pal[Math.floor(h * pal.length) % pal.length];
+      ctxA.fillRect(x0 + 1.5, y0 + 1.5, tileW - 3, tileH - 3);
+
+      // Subtle mineral silk-matte porcelain micro-variation
+      const g = ctxA.createLinearGradient(x0, y0, x0 + tileW, y0 + tileH);
+      g.addColorStop(0, 'rgba(255,253,248,0.12)');
+      g.addColorStop(1, 'rgba(164,154,140,0.08)');
+      ctxA.fillStyle = g;
+      ctxA.fillRect(x0 + 1.5, y0 + 1.5, tileW - 3, tileH - 3);
+
+      // Realistic matte-satin porcelain roughness (132..156 -> ~0.52-0.61, NEVER mirror-gloss or dark wood!)
+      const rv = Math.floor(132 + h * 24);
+      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+      ctxR.fillRect(x0 + 2, y0 + 2, tileW - 4, tileH - 4);
+
+      ctxN.fillStyle = 'rgb(112,128,248)';
+      ctxN.fillRect(x0 + 1.5, y0 + 1.5, 2, tileH - 3);
+      ctxN.fillStyle = 'rgb(144,128,248)';
+      ctxN.fillRect(x0 + tileW - 3.5, y0 + 1.5, 2, tileH - 3);
+      ctxN.fillStyle = 'rgb(128,112,248)';
+      ctxN.fillRect(x0 + 1.5, y0 + 1.5, tileW - 3, 2);
+      ctxN.fillStyle = 'rgb(128,144,248)';
+      ctxN.fillRect(x0 + 1.5, y0 + tileH - 3.5, tileW - 3, 2);
+    }
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedPromenadePorcelainMaps.set(cacheKey, maps);
+  return maps;
+}
+
+const cachedHighstreetBandedRunnerMaps = new Map();
+/**
+ * Photo-matched POV-28 1F Highstreet Alternating Dark-Charcoal, Mid-Grey & Warm-Ivory Banded Floor Runner Maps!
+ */
+export function createHighstreetBandedRunnerMaps(repeatX = 0.18, repeatY = 0.18) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedHighstreetBandedRunnerMaps.has(cacheKey)) return cachedHighstreetBandedRunnerMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
+
+  ctxA.fillStyle = '#4a4f57';
+  ctxA.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(198,198,198)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  const bands = [
+    { col: '#434852', rough: 96 },
+    { col: '#848a94', rough: 88 },
+    { col: '#ebe5d9', rough: 76 },
+    { col: '#8a909a', rough: 88 }
+  ];
+  const rows = 8;
+  const rowH = size / rows;
+  const cols = 4;
+  const colW = size / cols;
+
+  for (let r = 0; r < rows; r++) {
+    const y0 = r * rowH;
+    const band = bands[r % bands.length];
+    for (let c = 0; c < cols; c++) {
+      const x0 = c * colW;
+      const h = hash2(c * 11.1, r * 7.3);
+      ctxA.fillStyle = band.col;
+      ctxA.fillRect(x0 + 1.5, y0 + 1.5, colW - 3, rowH - 3);
+      const g = ctxA.createLinearGradient(x0, y0, x0 + colW, y0 + rowH);
+      g.addColorStop(0, 'rgba(255,255,255,0.08)');
+      g.addColorStop(1, 'rgba(0,0,0,0.08)');
+      ctxA.fillStyle = g;
+      ctxA.fillRect(x0 + 1.5, y0 + 1.5, colW - 3, rowH - 3);
+
+      const rv = Math.floor(band.rough + (h - 0.5) * 18);
+      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+      ctxR.fillRect(x0 + 2, y0 + 2, colW - 4, rowH - 4);
+
+      ctxN.fillStyle = 'rgb(128,108,246)';
+      ctxN.fillRect(x0 + 1.5, y0 + 1.5, colW - 3, 2);
+      ctxN.fillStyle = 'rgb(128,148,246)';
+      ctxN.fillRect(x0 + 1.5, y0 + rowH - 3.5, colW - 3, 2);
+    }
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedHighstreetBandedRunnerMaps.set(cacheKey, maps);
+  return maps;
+}
+
+const cachedCrystalGlassBlockMaps = new Map();
+/**
+ * Photo-matched POV-32 PARKSON ELITE Backlit Sparkling Architectural Crystal Glass-Block Pilaster Maps!
+ */
+export function createCrystalGlassBlockMaps(repeatX = 1, repeatY = 1) {
+  const cacheKey = `${repeatX}|${repeatY}`;
+  if (cachedCrystalGlassBlockMaps.has(cacheKey)) return cachedCrystalGlassBlockMaps.get(cacheKey);
+
+  const size = 512;
+  const cA = document.createElement('canvas');
+  cA.width = cA.height = size;
+  const ctxA = cA.getContext('2d', { willReadFrequently: true });
+
+  const cE = document.createElement('canvas');
+  cE.width = cE.height = size;
+  const ctxE = cE.getContext('2d', { willReadFrequently: true });
+
+  const cR = document.createElement('canvas');
+  cR.width = cR.height = size;
+  const ctxR = cR.getContext('2d', { willReadFrequently: true });
+
+  const cN = document.createElement('canvas');
+  cN.width = cN.height = size;
+  const ctxN = cN.getContext('2d', { willReadFrequently: true });
+
+  ctxA.fillStyle = '#c8b898';
+  ctxA.fillRect(0, 0, size, size);
+  ctxE.fillStyle = '#3a3022';
+  ctxE.fillRect(0, 0, size, size);
+  ctxR.fillStyle = 'rgb(176,176,176)';
+  ctxR.fillRect(0, 0, size, size);
+  ctxN.fillStyle = 'rgb(128,128,255)';
+  ctxN.fillRect(0, 0, size, size);
+
+  const cols = 4;
+  const rows = 8;
+  const bw = size / cols;
+  const bh = size / rows;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = c * bw;
+      const y0 = r * bh;
+      const h = hash2(c * 13.3 + 2.1, r * 19.7 + 5.4);
+      const rg = ctxA.createRadialGradient(x0 + bw * 0.5, y0 + bh * 0.5, 4, x0 + bw * 0.5, y0 + bh * 0.5, bw * 0.65);
+      rg.addColorStop(0, '#fffdf5');
+      rg.addColorStop(0.55, '#f2e6cf');
+      rg.addColorStop(1, '#cbb68e');
+      ctxA.fillStyle = rg;
+      ctxA.fillRect(x0 + 4, y0 + 3, bw - 8, bh - 6);
+
+      // Internal prismatic crystal bevel highlights
+      ctxA.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctxA.lineWidth = 2.5;
+      ctxA.strokeRect(x0 + 8, y0 + 6, bw - 16, bh - 12);
+
+      // Sparkling warm-ivory backlit core emissive map
+      const eg = ctxE.createRadialGradient(x0 + bw * 0.5, y0 + bh * 0.5, 3, x0 + bw * 0.5, y0 + bh * 0.5, bw * 0.55);
+      eg.addColorStop(0, h > 0.35 ? '#fff8e2' : '#f5e2ba');
+      eg.addColorStop(0.6, '#d9bf8c');
+      eg.addColorStop(1, '#5c4b34');
+      ctxE.fillStyle = eg;
+      ctxE.fillRect(x0 + 5, y0 + 4, bw - 10, bh - 8);
+
+      // Glossy crystal glass roughness + pillowed normal bevel
+      ctxR.fillStyle = 'rgb(28,28,28)';
+      ctxR.fillRect(x0 + 5, y0 + 4, bw - 10, bh - 8);
+
+      ctxN.fillStyle = 'rgb(84,128,240)';
+      ctxN.fillRect(x0 + 4, y0 + 3, 6, bh - 6);
+      ctxN.fillStyle = 'rgb(172,128,240)';
+      ctxN.fillRect(x0 + bw - 10, y0 + 3, 6, bh - 6);
+      ctxN.fillStyle = 'rgb(128,84,240)';
+      ctxN.fillRect(x0 + 4, y0 + 3, bw - 8, 5);
+      ctxN.fillStyle = 'rgb(128,172,240)';
+      ctxN.fillRect(x0 + 4, y0 + bh - 8, bw - 8, 5);
+    }
+  }
+
+  const maps = {
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
+    emissiveMap: finalizeTexture(cE, { srgb: true, repeatX, repeatY }),
+    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY }),
+    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY })
+  };
+  cachedCrystalGlassBlockMaps.set(cacheKey, maps);
   return maps;
 }

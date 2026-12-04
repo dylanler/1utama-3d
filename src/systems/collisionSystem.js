@@ -1004,7 +1004,7 @@ function buildCollisionRegistry() {
     { f: 3, x: -63.5, z: 14.8, w: 3.5, d: 1.8, tag: '2f-uob' },
     { f: 3, x: -33.5, z: 15.2, w: 4.6, d: 2.6, tag: '2f-restngo' },
     { f: 3, x: -86.5, z: 15.0, r: 1.85, tag: '2f-champignon' },
-    { f: 3, x: -103.5, z: 15.5, w: 3.0, d: 0.80, tag: '2f-gachapon' },
+    // (Removed 2f-gachapon (-103.5, 15.5) per #174/#178 POV-17 monolith removal — zero ghost wall!)
     { f: 3, x: -158.0, z: -11.5, w: 3.5, d: 1.7, tag: '2f-kidspark' },
     { f: 3, x: -168.0, z: 10.5, w: 3.3, d: 1.7, tag: '2f-eggwaffle' },
     { f: 3, x: 126.0, z: 16.5, w: 1.65, d: 1.25, tag: '2f-ambank' },
@@ -1079,9 +1079,9 @@ function buildCollisionRegistry() {
     // zone-newwing-lg-g.js LG Shop & Unbox totem
     [0, 71.2, 15.2, 0, 0.94, 0.36, 'lg-shop-unbox-totem'],
     // sys-signage-wayfinding.js ONECARD cube totems
+    // (1F Promenade directory booth (-23.5, -5.8) relocated into wall recess per #175/#181 POV-21 — zero ghost wall!)
     [1, -178.5, -6.5, 0.4, 1.12, 0.58, 'onecard-totem-g-1ue'],
     [3, -124.5, 14.5, -0.35, 1.12, 0.58, 'onecard-totem-2f-ow'],
-    [2, -23.5, -5.8, Math.PI * 0.5, 1.12, 0.58, 'onecard-totem-1f-pr'],
     [2, -46.5, 14.8, Math.PI, 1.12, 0.58, 'onecard-totem-1f-ow'],
     [3, 125.0, -16.8, 0, 1.12, 0.58, 'onecard-totem-2f-ov'],
     // sys-signage-wayfinding.js LUXE G & Oval slim mirrored-chrome ad totems
@@ -1302,10 +1302,19 @@ export function createCollisionSystem() {
     return collided;
   }
 
-  function resolveNpcPersonalSpace(floorIdx, st, playerRadius, npcPositions) {
+  function resolveNpcSoftSolid(
+    floorIdx,
+    st,
+    playerRadius,
+    npcPositions,
+    moveDirX = 0,
+    moveDirZ = 0,
+    stepLen = 0
+  ) {
     if (!npcPositions || npcPositions.length === 0) return false;
-    const minDist = playerRadius + 0.30; // Soft-solid personal space (~0.72m)
+    const minDist = playerRadius + 0.30; // Soft-solid personal space (0.72m)
     const minDist2 = minDist * minDist;
+    const hasMove = moveDirX !== 0 || moveDirZ !== 0;
     let collided = false;
     for (let i = 0; i < npcPositions.length; i++) {
       const npc = npcPositions[i];
@@ -1314,14 +1323,58 @@ export function createCollisionSystem() {
       const dz = st.z - npc.z;
       const d2 = dx * dx + dz * dz;
       if (d2 >= minDist2) continue;
+
       if (d2 > 1e-8) {
         const d = Math.sqrt(d2);
-        // Smooth soft-solid pushout (85% deflection per iteration prevents jitter in crowds)
+        const nx = dx / d;
+        const nz = dz / d;
+        // Smooth soft-solid radial pushout keeps player outside 0.72m personal space
         const pen = (minDist - d) * 0.85;
-        st.x += (dx / d) * pen;
-        st.z += (dz / d) * pen;
+        let pushX = nx * pen;
+        let pushZ = nz * pen;
+
+        // Subtle deterministic tangential tie-breaker (±0.12 perpendicular deflection)
+        // when walking dead-center head-on into an NPC (|cross| < 1e-4, blended cleanly
+        // across near-head-on angles) so player smoothly slides around the shopper
+        // instead of halting flat at 0.72m!
+        if (hasMove) {
+          const approachDot = moveDirX * nx + moveDirZ * nz;
+          if (approachDot < -0.5) {
+            const cross = moveDirX * nz - moveDirZ * nx;
+            const absCross = Math.abs(cross);
+            if (absCross < 0.35) {
+              let side;
+              if (absCross >= 1e-4) {
+                // -Math.sign(cross) rotates (-nz, nx) outward away from dead-center in all 4 quadrants!
+                side = cross > 0 ? -1 : 1;
+              } else {
+                const seed = typeof npc.id === 'number'
+                  ? npc.id
+                  : typeof npc.id === 'string' && npc.id.length > 0
+                    ? npc.id.charCodeAt(npc.id.length - 1)
+                    : i;
+                side = (seed & 1) === 0 ? 1 : -1;
+              }
+              const tx = -nz * side;
+              const tz = nx * side;
+              // ±0.12 perpendicular deflection factor (smoothly guides around shoulder without penetration)
+              const deflect = 0.12 * Math.max(pen * 2.5, Math.min(stepLen, 0.24));
+              pushX += tx * deflect;
+              pushZ += tz * deflect;
+            }
+          }
+        }
+
+        st.x += pushX;
+        st.z += pushZ;
       } else {
-        st.x += minDist * 0.5;
+        const side = (i & 1) === 0 ? 1 : -1;
+        if (hasMove) {
+          st.x += -moveDirZ * side * minDist * 0.5;
+          st.z += moveDirX * side * minDist * 0.5;
+        } else {
+          st.x += minDist * 0.5 * side;
+        }
       }
       collided = true;
     }
@@ -1354,10 +1407,13 @@ export function createCollisionSystem() {
     const totalDx = nX - pX;
     const totalDz = nZ - pZ;
     const moveDist = Math.hypot(totalDx, totalDz);
+    const moveDirX = moveDist > 1e-6 ? totalDx / moveDist : 0;
+    const moveDirZ = moveDist > 1e-6 ? totalDz / moveDist : 0;
 
     // Substep if displacement exceeds 55% of player radius so thin walls/balustrades can never be tunneled!
     const maxStep = Math.max(0.18, playerRadius * 0.55);
     const steps = moveDist > maxStep ? Math.min(24, Math.ceil(moveDist / maxStep)) : 1;
+    const stepLen = moveDist / steps;
 
     _st.x = pX;
     _st.z = pZ;
@@ -1394,7 +1450,7 @@ export function createCollisionSystem() {
           if (!hitCategories.includes('elevators')) hitCategories.push('elevators');
         }
         if (npcPositions && npcPositions.length > 0) {
-          if (resolveNpcPersonalSpace(fIdx, _st, playerRadius, npcPositions)) {
+          if (resolveNpcSoftSolid(fIdx, _st, playerRadius, npcPositions, moveDirX, moveDirZ, stepLen)) {
             iterHit = true;
             if (!hitCategories.includes('npcs')) hitCategories.push('npcs');
           }
@@ -1594,6 +1650,7 @@ export function createCollisionSystem() {
   return {
     resolvePlayerMovement,
     resolveNpcPosition,
+    resolveNpcSoftSolid,
     findSafeWalkablePoint,
     inspectPoint,
     getColliderStats

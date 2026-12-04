@@ -101,8 +101,9 @@ export function build(ctx) {
       { dx: 1.44, dy: 0.04, mat: mOrg }
     ];
 
-    // ONE clean staggered 4-panel sign per floor (strictly clear of GF LED halo rings & 3F HOLOGATE VR!)
-    for (const loc of [{ x: -158.0, z: 11.6 }]) {
+    // ONE clean staggered 4-panel sign per floor (2F/3F shifted east to -143.0 cleanly outside POV-09/POV-10 PJPAC galleries!)
+    const ueLocs = spec.f >= 3 ? [{ x: -143.0, z: 11.6 }] : [{ x: -158.0, z: 11.6 }];
+    for (const loc of ueLocs) {
       const rotY = Math.PI / 2;
       for (const p of panels) {
         const mesh = new THREE.Mesh(
@@ -154,6 +155,70 @@ export function build(ctx) {
       { x: -102, z: -15.6, mat: matWest },
       { x: -46, z: 15.6, mat: matEast }
     ];
+    // Photo-matched POV-14 (GF Sephora South corridor) & POV-15 (1F HOOGA South corridor) dark-maroon Level G / Level 1 signs!
+    if (f === 1) {
+      const pov14Canvas = document.createElement('canvas');
+      pov14Canvas.width = 768;
+      pov14Canvas.height = 160;
+      const g14 = pov14Canvas.getContext('2d');
+      g14.fillStyle = '#5c1424';
+      g14.fillRect(0, 0, 768, 160);
+      g14.fillStyle = '#8b2238';
+      g14.fillRect(0, 0, 768, 10);
+      g14.fillRect(0, 150, 768, 10);
+      // Left cream-gold "Level G" badge
+      g14.fillStyle = '#f8f4ec';
+      g14.fillRect(20, 22, 168, 116);
+      g14.fillStyle = '#5c1424';
+      g14.textAlign = 'center';
+      g14.textBaseline = 'middle';
+      g14.font = '800 28px "Inter", Arial, sans-serif';
+      g14.fillText('Level', 104, 54);
+      g14.font = '900 62px "Inter", Arial, sans-serif';
+      g14.fillText('G', 104, 106);
+      // Directional rows
+      g14.textAlign = 'left';
+      g14.fillStyle = '#ffffff';
+      g14.font = '800 30px "Inter", Arial, sans-serif';
+      g14.fillText('↑  CENTRE COURT  •  AEON  •  PROMENADE', 216, 56);
+      g14.fillStyle = '#fde68a';
+      g14.font = '700 26px "Inter", Arial, sans-serif';
+      g14.fillText('→  SEPHORA  •  LOVE & CO.  •  Restrooms', 216, 112);
+      const pov14Tex = new THREE.CanvasTexture(pov14Canvas);
+      if (THREE.SRGBColorSpace) pov14Tex.colorSpace = THREE.SRGBColorSpace;
+      pov14Tex.anisotropy = 2;
+      owPlacements.push({ x: -88.5, z: 16.5, mat: makeSignFaceMat(pov14Tex, 0.34) });
+    } else if (f === 2) {
+      const pov15Canvas = document.createElement('canvas');
+      pov15Canvas.width = 768;
+      pov15Canvas.height = 160;
+      const g15 = pov15Canvas.getContext('2d');
+      g15.fillStyle = '#5c1424';
+      g15.fillRect(0, 0, 768, 160);
+      g15.fillStyle = '#8b2238';
+      g15.fillRect(0, 0, 768, 10);
+      g15.fillRect(0, 150, 768, 10);
+      g15.fillStyle = '#f8f4ec';
+      g15.fillRect(20, 22, 168, 116);
+      g15.fillStyle = '#5c1424';
+      g15.textAlign = 'center';
+      g15.textBaseline = 'middle';
+      g15.font = '800 28px "Inter", Arial, sans-serif';
+      g15.fillText('Level', 104, 54);
+      g15.font = '900 62px "Inter", Arial, sans-serif';
+      g15.fillText('1', 104, 106);
+      g15.textAlign = 'left';
+      g15.fillStyle = '#ffffff';
+      g15.font = '800 30px "Inter", Arial, sans-serif';
+      g15.fillText('↑  CENTRE COURT  •  AEON  •  PROMENADE', 216, 56);
+      g15.fillStyle = '#fde68a';
+      g15.font = '700 26px "Inter", Arial, sans-serif';
+      g15.fillText('→  HOOGA  •  iORA  •  Escalator  •  Lift', 216, 112);
+      const pov15Tex = new THREE.CanvasTexture(pov15Canvas);
+      if (THREE.SRGBColorSpace) pov15Tex.colorSpace = THREE.SRGBColorSpace;
+      pov15Tex.anisotropy = 2;
+      owPlacements.push({ x: -101.5, z: 16.5, mat: makeSignFaceMat(pov15Tex, 0.34) });
+    }
     for (const p of owPlacements) {
       const board = new THREE.Mesh(
         owBoardGeo,
@@ -266,6 +331,75 @@ export function build(ctx) {
     board.rotation.y = cfg.rotY;
     group.add(board);
     addTwinRods(cfg.x, y + 0.36, ceilY, cfg.z, 1.25, cfg.rotY, chromeMat);
+  }
+
+  // 1D. POV-26 HERO: SLEEK SUSPENDED CHAMPAGNE-GOLD & MATTE-BLACK "LUXE G" DIRECTIONAL BLADE!
+  //     Centered directly in POV-26 upper sightline (cam: floor:1, x:79.5, z:5.2, yaw:-3.1416 -> looking +Z!)
+  {
+    const luxeCanvas = document.createElement('canvas');
+    luxeCanvas.width = 1024;
+    luxeCanvas.height = 224;
+    const lg = luxeCanvas.getContext('2d');
+    // Matte-black luxury body
+    lg.fillStyle = '#141518';
+    lg.fillRect(0, 0, 1024, 224);
+    // Satin champagne-gold left "LUXE G" architectural wing plate
+    const goldGrad = lg.createLinearGradient(0, 0, 210, 224);
+    goldGrad.addColorStop(0, '#d8c088');
+    goldGrad.addColorStop(0.5, '#c4a769');
+    goldGrad.addColorStop(1, '#ae9052');
+    lg.fillStyle = goldGrad;
+    lg.fillRect(10, 10, 204, 204);
+    // Sleek satin champagne-gold perimeter frame
+    lg.strokeStyle = '#cbb074';
+    lg.lineWidth = 10;
+    lg.strokeRect(5, 5, 1014, 214);
+    // "LUXE" + elegant tall "G" inside champagne-gold left block
+    lg.fillStyle = '#18181b';
+    lg.textAlign = 'center';
+    lg.textBaseline = 'middle';
+    lg.font = '700 32px Georgia, serif';
+    lg.fillText('LUXE', 112, 58);
+    lg.font = '300 112px "Inter", "Helvetica Neue", Arial, sans-serif';
+    lg.fillText('G', 112, 146);
+
+    // 3 Crisp horizontal rows listing exact real-life LUXE G destinations!
+    const rows = [
+      { y: 50, cols: [['←  Toilet', 244], ['Lift', 520]] },
+      { y: 114, cols: [['↑  Valet Parking', 244], ['Main Entrance', 520], ['Central Park', 790]] },
+      { y: 178, cols: [['→  Taxi Stand', 244], ['E-Hailing Lounge', 520]] }
+    ];
+    lg.textAlign = 'left';
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      lg.fillStyle = '#f8f6f0';
+      lg.font = '600 30px "Inter", "Helvetica Neue", Arial, sans-serif';
+      for (const [txt, rx] of row.cols) {
+        lg.fillText(txt, rx, row.y);
+      }
+      if (r < 2) {
+        lg.fillStyle = 'rgba(203, 176, 116, 0.50)';
+        lg.fillRect(236, row.y + 32, 756, 2.5);
+      }
+    }
+    const luxeTex = new THREE.CanvasTexture(luxeCanvas);
+    if (THREE.SRGBColorSpace) luxeTex.colorSpace = THREE.SRGBColorSpace;
+    luxeTex.anisotropy = 2;
+    const luxeFaceMat = makeSignFaceMat(luxeTex, 0.36);
+    const champagneTrimMat = new THREE.MeshStandardMaterial({ color: '#cbb074', roughness: 0.28, metalness: 0.72 });
+
+    const fyGF = FLOORS[1].y;
+    const ceilGF = floorCeilY(1);
+    const luxeY = fyGF + 4.22;
+    // Placed cleanly in West LUXE G concourse (64.5, -15.2) so zone-newwing-lg-g.js remains single-owner of (79.5, 10.6) in POV-26 (zero double sign!)
+    const luxeBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(3.85, 0.84, 0.09),
+      [champagneTrimMat, champagneTrimMat, champagneTrimMat, champagneTrimMat, luxeFaceMat, luxeFaceMat]
+    );
+    luxeBoard.position.set(64.5, luxeY, -15.2);
+    luxeBoard.rotation.y = Math.PI / 2;
+    group.add(luxeBoard);
+    addTwinRods(64.5, luxeY + 0.42, ceilGF, -15.2, 1.52, Math.PI / 2, darkMetalMat);
   }
 
   // ==========================================================================
@@ -436,7 +570,8 @@ export function build(ctx) {
   const oneCardTotems = [
     { x: -178.5, f: 1, z: -6.5, rotY: 0.4, label: '1 Utama E GF MRT ONECARD Directory' },
     { x: -124.5, f: 3, z: 14.5, rotY: -0.35, label: '2F Old Wing West ONECARD Directory' },
-    { x: -23.5, f: 2, z: -5.8, rotY: Math.PI / 2, label: '1F Promenade ONECARD Directory' },
+    // Relocated cleanly OUT of POV-21 (-25.8,-5.8) sightline to clear East Promenade wall recess!
+    { x: 2.4, f: 2, z: -8.6, rotY: 0, label: '1F Promenade ONECARD Directory' },
     { x: -46.5, f: 2, z: 14.8, rotY: Math.PI, label: '1F Old Wing Centre Court ONECARD Directory' },
     { x: 125.0, f: 3, z: -16.8, rotY: 0, label: '2F Oval North ONECARD Directory' }
   ];

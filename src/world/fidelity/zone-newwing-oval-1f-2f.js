@@ -288,7 +288,25 @@ export function build(ctx) {
   const binRimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.06, 12);
   const stanchionPostGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.92, 8);
   const stanchionBaseGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.04, 10);
-  const leafCardGeo = new THREE.BoxGeometry(0.05, 0.46, 0.26);
+
+  // Sculpted organic broadleaf tropical leaf geometry (replaces primitive green triangular/box wedges!)
+  const foliageDarkMat = new THREE.MeshStandardMaterial({ color: '#1b5126', roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide });
+  const foliageMidMat = new THREE.MeshStandardMaterial({ color: '#2d6e35', roughness: 0.70, metalness: 0.02, side: THREE.DoubleSide });
+  const foliageLightMat = new THREE.MeshStandardMaterial({ color: '#498c42', roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide });
+  const barkStemMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.85, metalness: 0.02 });
+  const soilMulchMat = new THREE.MeshStandardMaterial({ color: '#2b2016', roughness: 0.94, metalness: 0.0 });
+  const travertineStoneMat = new THREE.MeshStandardMaterial({ color: '#e9e2d5', roughness: 0.42, metalness: 0.05 });
+  const bronzePlinthMat = new THREE.MeshStandardMaterial({ color: '#4a3a29', roughness: 0.36, metalness: 0.62 });
+
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, 0);
+  leafShape.bezierCurveTo(0.11, 0.08, 0.15, 0.24, 0.08, 0.36);
+  leafShape.bezierCurveTo(0.04, 0.42, 0.01, 0.46, 0, 0.49);
+  leafShape.bezierCurveTo(-0.01, 0.46, -0.04, 0.42, -0.08, 0.36);
+  leafShape.bezierCurveTo(-0.15, 0.24, -0.11, 0.08, 0, 0);
+  const sculptedLeafGeo = new THREE.ShapeGeometry(leafShape, 8);
+  const stemCylGeo = new THREE.CylinderGeometry(0.018, 0.032, 0.42, 6);
+  const leafMats = [foliageDarkMat, foliageMidMat, foliageLightMat];
 
   function addStatic(mesh) {
     mesh.castShadow = false;
@@ -297,15 +315,36 @@ export function build(ctx) {
     return mesh;
   }
 
+  // Sculpted 3-tier layered broadleaf tropical foliage shrub (woody stems + cascading organic leaves!)
   function addLeafTuft(parent, x, y, z, scale = 1.0) {
-    for (let b = 0; b < 5; b++) {
-      const a = (b / 5) * Math.PI * 2;
-      const leaf = new THREE.Mesh(leafCardGeo, foliageMat);
-      leaf.position.set(x + Math.cos(a) * 0.14 * scale, y, z + Math.sin(a) * 0.14 * scale);
-      leaf.rotation.set(0.32 * Math.sin(a), a, 0.32 * Math.cos(a));
-      leaf.scale.setScalar(scale);
-      leaf.castShadow = false;
-      parent.add(leaf);
+    const stem = new THREE.Mesh(stemCylGeo, barkStemMat);
+    stem.position.set(x, y - 0.12 * scale, z);
+    stem.scale.setScalar(scale);
+    stem.castShadow = false;
+    parent.add(stem);
+
+    const tiers = [
+      { count: 6, yOff: -0.08, tilt: 0.88, r: 0.09, sc: 1.05, phase: 0.0 },
+      { count: 5, yOff: 0.08,  tilt: 0.58, r: 0.07, sc: 0.92, phase: 0.55 },
+      { count: 4, yOff: 0.20,  tilt: 0.32, r: 0.04, sc: 0.72, phase: 1.15 }
+    ];
+    for (let t = 0; t < tiers.length; t++) {
+      const tr = tiers[t];
+      for (let b = 0; b < tr.count; b++) {
+        const a = (b / tr.count) * Math.PI * 2 + tr.phase;
+        const leaf = new THREE.Mesh(sculptedLeafGeo, leafMats[(t + b) % 3]);
+        leaf.position.set(
+          x + Math.cos(a) * tr.r * scale,
+          y + tr.yOff * scale,
+          z + Math.sin(a) * tr.r * scale
+        );
+        leaf.rotation.order = 'YXZ';
+        leaf.rotation.y = a;
+        leaf.rotation.x = tr.tilt;
+        leaf.scale.setScalar(scale * tr.sc);
+        leaf.castShadow = false;
+        parent.add(leaf);
+      }
     }
   }
 
@@ -496,23 +535,216 @@ export function build(ctx) {
     }
   }
 
-  // 2E. 1F STARBUCKS • SHAKE SHACK (F352: x=30.72, z=23.2, y=12.0) — Light-oak Siren pilaster & neon green Shake Shack burger blade
+  // 2E. POV-28 HERO: 1F HIGHSTREET SINGLE-BRAND ARCHITECTURAL STOREFRONTS (dynamically synced to ctx.STORES!):
+  //     Dark-Mullioned XIXILI Fashion Vitrine + Glowing Red Nando's Portal + Warm Timber STARBUCKS + Shake Shack
   {
-    const sbPier = new THREE.Mesh(new THREE.BoxGeometry(0.85, 4.05, 0.56), honeyOakMat);
-    sbPier.position.set(25.7, Y1F + 2.02, 22.6);
-    addStatic(sbPier);
-    const siren = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 18), greenNeonMat);
-    siren.rotation.x = Math.PI / 2;
-    siren.position.set(25.7, Y1F + 2.85, 22.30);
-    addStatic(siren);
+    const stores1F = Array.isArray(ctx.STORES) ? ctx.STORES.filter((s) => s.floor === 2) : [];
+    const find1F = (lotMatch, nameRe, fallbackX, fallbackW) => {
+      const st = stores1F.find((s) => s.lot === lotMatch || nameRe.test(s.name || ''));
+      return st ? { x: st.x, w: st.width } : { x: fallbackX, w: fallbackW };
+    };
 
-    // Shake Shack glowing green neon burger blade sign projecting slightly into concourse edge
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 0.72), darkCharcoalMat);
-    blade.position.set(35.8, Y1F + 3.45, 22.25);
-    addStatic(blade);
-    const burgerGlow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.44), greenNeonMat);
-    burgerGlow.position.set(35.8, Y1F + 3.45, 22.25);
-    addStatic(burgerGlow);
+    const stXixili = find1F('F349-F350', /XIXILI/i, 73.70, 10.6);
+    const stNandos = find1F('F351', /NANDO/i, 62.68, 11.2);
+    const stStarbucks = find1F('F352A', /STARBUCKS/i, 54.19, 5.54);
+    const stShake = find1F('F352B', /SHAKE\s*SHACK/i, 48.53, 5.54);
+
+    // Continuous sleek recessed warm LED storefront soffit cove strip tracing POV-28 walkway edge!
+    const hsSoffitMinX = Math.min(stShake.x - stShake.w * 0.5, 45.8);
+    const hsSoffitMaxX = Math.max(stXixili.x + stXixili.w * 0.5, 79.2);
+    const hsCoveLen = hsSoffitMaxX - hsSoffitMinX;
+    const hsCove = new THREE.Mesh(new THREE.BoxGeometry(hsCoveLen, 0.06, 0.10), warmWhiteLedMat);
+    hsCove.position.set((hsSoffitMinX + hsSoffitMaxX) * 0.5, Y1F + 4.22, 22.35);
+    addStatic(hsCove);
+
+    // --- 1. Dark-Mullioned Fashion / Lingerie Vitrine (XIXILI — left foreground of POV-28!) ---
+    {
+      const xC = stXixili.x;
+      const wS = stXixili.w;
+      const half = wS * 0.5;
+      const vitBackTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#fffdf9');
+        g.addColorStop(0.65, '#f5eee6');
+        g.addColorStop(1, '#e7dcd2');
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(180,140,145,0.28)';
+        c.lineWidth = 3;
+        for (let rx = 28; rx < w - 20; rx += 116) c.strokeRect(rx, 24, 96, h - 48);
+      }, { key: 'ov1f_xixili_vitrine' });
+      const vitBackMat = new THREE.MeshStandardMaterial({
+        map: vitBackTex,
+        emissive: '#fff8f2',
+        emissiveMap: vitBackTex,
+        emissiveIntensity: 0.65,
+        roughness: 0.35
+      });
+
+      // Crisp dark-anodized architectural storefront portal frame & vertical mullions
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(wS, 0.52, 0.42), darkCharcoalMat);
+      topBar.position.set(xC, Y1F + 3.92, 22.65);
+      const kickBar = new THREE.Mesh(new THREE.BoxGeometry(wS, 0.22, 0.38), darkCharcoalMat);
+      kickBar.position.set(xC, Y1F + 0.11, 22.65);
+      const vitBack = new THREE.Mesh(new THREE.PlaneGeometry(wS - 0.5, 3.65), vitBackMat);
+      vitBack.rotation.y = Math.PI;
+      vitBack.position.set(xC, Y1F + 1.92, 23.72);
+      const vitGlass = new THREE.Mesh(new THREE.PlaneGeometry(wS - 0.4, 3.55), clearGlassMat);
+      vitGlass.rotation.y = Math.PI;
+      vitGlass.position.set(xC, Y1F + 1.92, 22.60);
+      addStatic(topBar); addStatic(kickBar); addStatic(vitBack); addStatic(vitGlass);
+
+      for (const frac of [-0.49, -0.18, 0.18, 0.49]) {
+        const mul = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.15, 0.36), darkCharcoalMat);
+        mul.position.set(xC + frac * wS, Y1F + 2.08, 22.65);
+        addStatic(mul);
+      }
+      // 4 Sculpted ivory-white dressed fashion mannequins on lit stone risers inside vitrine
+      const outfitCols = ['#f8fafc', '#f5d0dc', '#1e293b', '#e7d5c5'];
+      for (let mi = 0; mi < 4; mi++) {
+        const mx = xC - half + 1.45 + mi * ((wS - 2.9) / 3);
+        const oMat = new THREE.MeshStandardMaterial({ color: outfitCols[mi], roughness: 0.58 });
+        const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.28, 14), travertineStoneMat);
+        riser.position.set(mx, Y1F + 0.22, 23.12);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.38, 10), oMat);
+        body.position.set(mx, Y1F + 1.06, 23.12);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), satinWhiteMat);
+        head.position.set(mx, Y1F + 1.88, 23.12);
+        addStatic(riser); addStatic(body); addStatic(head);
+      }
+    }
+
+    // --- 2. Glowing Red 'Nando's' Architectural Portal (center-left of POV-28!) ---
+    {
+      const xC = stNandos.x;
+      const wS = stNandos.w;
+      const half = wS * 0.5;
+      const nandosSignTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+        c.fillStyle = '#1b1412';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#dc2626';
+        c.fillRect(0, h - 6, w, 6);
+        // Iconic glowing crimson-red Nando's script sign w/ vibrant neon halo
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = 'italic 900 72px Georgia, "Times New Roman", serif';
+        c.shadowColor = '#ef4444';
+        c.shadowBlur = 22;
+        c.fillStyle = '#ef4444';
+        c.fillText("Nando's", w * 0.5, h * 0.50);
+        c.shadowBlur = 8;
+        c.fillStyle = '#ff6b6b';
+        c.fillText("Nando's", w * 0.5, h * 0.50);
+        c.shadowBlur = 0;
+        c.fillStyle = '#fecaca';
+        c.fillText("Nando's", w * 0.5, h * 0.50);
+      }, { key: 'ov1f_nandos_glow_sign' });
+      const nandosSignMat = new THREE.MeshStandardMaterial({
+        map: nandosSignTex,
+        emissive: '#ef4444',
+        emissiveMap: nandosSignTex,
+        emissiveIntensity: 1.12,
+        roughness: 0.24
+      });
+      const nandosIntTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#2a1b14');
+        g.addColorStop(0.5, '#593622');
+        g.addColorStop(1, '#312016');
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+        // Warm Portuguese/Afro timber wall slats & glowing golden amber dining pendants
+        c.fillStyle = '#7c4a28';
+        for (let sx = 16; sx < w; sx += 28) c.fillRect(sx, 20, 12, h - 40);
+        for (let p = 0; p < 4; p++) {
+          const px = 72 + p * 120;
+          const gl = c.createRadialGradient(px, 76, 4, px, 76, 38);
+          gl.addColorStop(0, '#fffbeb');
+          gl.addColorStop(0.5, 'rgba(245,158,11,0.75)');
+          gl.addColorStop(1, 'rgba(245,158,11,0)');
+          c.fillStyle = gl;
+          c.beginPath(); c.arc(px, 76, 38, 0, Math.PI * 2); c.fill();
+        }
+      }, { key: 'ov1f_nandos_interior' });
+      const nandosIntMat = new THREE.MeshStandardMaterial({
+        map: nandosIntTex,
+        emissive: '#f59e0b',
+        emissiveMap: nandosIntTex,
+        emissiveIntensity: 0.45,
+        roughness: 0.55
+      });
+      const nandosRedLedMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
+
+      // Dark charcoal-and-timber flanking piers + glowing red Nando's fascia box
+      for (const s of [-1, 1]) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.76, 4.18, 0.58), darkCharcoalMat);
+        pier.position.set(xC + s * (half - 0.38), Y1F + 2.09, 22.62);
+        const woodTrim = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 0.62), walnutMat);
+        woodTrim.position.set(xC + s * (half - 0.82), Y1F + 1.80, 22.62);
+        addStatic(pier); addStatic(woodTrim);
+      }
+      const nandosFascia = new THREE.Mesh(
+        new THREE.BoxGeometry(wS - 0.4, 0.96, 0.34),
+        [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, nandosSignMat]
+      );
+      nandosFascia.position.set(xC, Y1F + 3.74, 22.50);
+      // Warm crimson-red under-fascia glow accent strip
+      const redBar = new THREE.Mesh(new THREE.BoxGeometry(wS - 1.4, 0.055, 0.06), nandosRedLedMat);
+      redBar.position.set(xC, Y1F + 3.24, 22.34);
+      const nandosBack = new THREE.Mesh(new THREE.PlaneGeometry(wS - 1.6, 3.35), nandosIntMat);
+      nandosBack.rotation.y = Math.PI;
+      nandosBack.position.set(xC, Y1F + 1.68, 23.75);
+      // Warm timber host podium inside Nando's portal
+      const hostDesk = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.06, 0.56), walnutMat);
+      hostDesk.position.set(xC + half - 1.85, Y1F + 0.53, 23.05);
+      addStatic(nandosFascia); addStatic(redBar); addStatic(nandosBack); addStatic(hostDesk);
+    }
+
+    // --- 3. Warm Timber 'STARBUCKS' Portal & Shake Shack Neon Burger Blade (midground of POV-28!) ---
+    {
+      const xC = stStarbucks.x;
+      const wS = stStarbucks.w;
+      const sbSignTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+        c.fillStyle = '#3b281c';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#15803d';
+        c.fillRect(0, h - 8, w, 8);
+        c.fillStyle = '#ffffff';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '900 48px "Montserrat", "Arial Black", sans-serif';
+        c.fillText('S T A R B U C K S', w * 0.5, h * 0.48, w - 32);
+      }, { key: 'ov1f_starbucks_fascia' });
+      const sbSignMat = new THREE.MeshStandardMaterial({
+        map: sbSignTex,
+        emissive: '#ffffff',
+        emissiveMap: sbSignTex,
+        emissiveIntensity: 0.65,
+        roughness: 0.34
+      });
+
+      for (const s of [-1, 1]) {
+        const sbPier = new THREE.Mesh(new THREE.BoxGeometry(0.56, 4.15, 0.56), honeyOakMat);
+        sbPier.position.set(xC + s * (wS * 0.5 - 0.28), Y1F + 2.08, 22.62);
+        addStatic(sbPier);
+      }
+      const sbFascia = new THREE.Mesh(
+        new THREE.BoxGeometry(wS - 0.1, 0.86, 0.34),
+        [honeyOakMat, honeyOakMat, honeyOakMat, honeyOakMat, honeyOakMat, sbSignMat]
+      );
+      sbFascia.position.set(xC, Y1F + 3.74, 22.48);
+      const siren = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 18), greenNeonMat);
+      siren.rotation.x = Math.PI / 2;
+      siren.position.set(xC + wS * 0.5 - 0.28, Y1F + 2.85, 22.30);
+      addStatic(sbFascia); addStatic(siren);
+
+      // Shake Shack glowing green neon burger blade sign synced cleanly to F352B
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 0.72), darkCharcoalMat);
+      blade.position.set(stShake.x + stShake.w * 0.5 - 0.35, Y1F + 3.45, 22.25);
+      const burgerGlow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.44), greenNeonMat);
+      burgerGlow.position.set(stShake.x + stShake.w * 0.5 - 0.35, Y1F + 3.45, 22.25);
+      addStatic(blade); addStatic(burgerGlow);
+    }
   }
 
   // 2F. 1F TANYU GRILLED FISH 探鱼 (F337-F338: x=143.52, z=23.2, y=12.0) — Vertical 探魚 lightbox, orange LED strip & yellow waiting stools!
@@ -547,25 +779,147 @@ export function build(ctx) {
     }
   }
 
-  // 2G. 1F Highstreet South Dark-Walnut Slatted Benches + White Fiddle-Leaf Fig Planters (verified c3_bbw.jpg!)
+  // 2G. 1F Highstreet South Sculpted Architectural Travertine Stone Planters w/ Layered Leafy Tropical Foliage & Walnut Benches (POV-28!)
   {
-    const planterBoxGeo = new THREE.BoxGeometry(2.6, 0.68, 0.68);
-    const benchSeatGeo = new THREE.BoxGeometry(2.2, 0.08, 0.48);
-    const benchBackGeo = new THREE.BoxGeometry(2.2, 0.44, 0.06);
-    for (const bx of [54.0, 74.0, 92.0]) {
-      const pBox = new THREE.Mesh(planterBoxGeo, satinWhiteMat);
-      pBox.position.set(bx, Y1F + 0.34, 14.8);
-      addStatic(pBox);
-      for (const dx of [-0.75, 0, 0.75]) {
-        addLeafTuft(group, bx + dx, Y1F + 0.95, 14.8, 1.15);
+    const plinthGeo = new THREE.BoxGeometry(2.38, 0.12, 0.74);
+    const stoneBodyGeo = new THREE.BoxGeometry(2.52, 0.46, 0.84);
+    const stoneRimGeo = new THREE.BoxGeometry(2.62, 0.08, 0.92);
+    const soilGeo = new THREE.BoxGeometry(2.34, 0.06, 0.70);
+    const benchSeatGeo = new THREE.BoxGeometry(2.15, 0.08, 0.46);
+    const benchBackGeo = new THREE.BoxGeometry(2.15, 0.36, 0.06);
+    for (const [bx, bz] of [[54.0, 14.4], [71.2, 14.3], [92.0, 14.6]]) {
+      const plinth = new THREE.Mesh(plinthGeo, bronzePlinthMat);
+      plinth.position.set(bx, Y1F + 0.06, bz);
+      const stoneBody = new THREE.Mesh(stoneBodyGeo, travertineStoneMat);
+      stoneBody.position.set(bx, Y1F + 0.35, bz);
+      const stoneRim = new THREE.Mesh(stoneRimGeo, travertineStoneMat);
+      stoneRim.position.set(bx, Y1F + 0.61, bz);
+      const soil = new THREE.Mesh(soilGeo, soilMulchMat);
+      soil.position.set(bx, Y1F + 0.63, bz);
+      addStatic(plinth); addStatic(stoneBody); addStatic(stoneRim); addStatic(soil);
+
+      for (const dx of [-0.78, 0, 0.78]) {
+        addLeafTuft(group, bx + dx, Y1F + 0.86, bz, 1.05);
       }
       const seat = new THREE.Mesh(benchSeatGeo, walnutMat);
-      seat.position.set(bx, Y1F + 0.44, 15.42);
-      addStatic(seat);
+      seat.position.set(bx, Y1F + 0.44, bz + 0.64);
       const back = new THREE.Mesh(benchBackGeo, walnutMat);
-      back.position.set(bx, Y1F + 0.72, 15.18);
-      addStatic(back);
+      back.position.set(bx, Y1F + 0.68, bz + 0.42);
+      addStatic(seat); addStatic(back);
     }
+  }
+
+  // 2G-OVAL. POV-31 2F OVAL SIGNATURE DIAMOND-CRISS-CROSS WHITE BACKLIT CEILING GRID
+  //          + UNMISTAKABLE 2F 'POP MART', 'REMAX', 'HONOR' ATRIUM FACADES VISIBLE FROM 3F POV-31!
+  {
+    const diamondCeilTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
+      c.fillStyle = '#e5e7eb';
+      c.fillRect(0, 0, w, h);
+      // Recessed warm-white diamond ceiling coffers framed by glowing white diagonal crisscrossed grid bars
+      c.fillStyle = '#fffdf7';
+      c.strokeStyle = '#9ca3af';
+      c.lineWidth = 10;
+      const step = 64;
+      for (let i = -w; i <= w * 2; i += step) {
+        c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke();
+        c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke();
+      }
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 6;
+      for (let i = -w; i <= w * 2; i += step) {
+        c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke();
+        c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke();
+      }
+    }, { repeatX: 6, repeatY: 2, key: 'ov2f_diamond_ceil_grid' });
+    const diamondCeilMat = new THREE.MeshStandardMaterial({
+      map: diamondCeilTex,
+      emissive: '#ffffff',
+      emissiveMap: diamondCeilTex,
+      emissiveIntensity: 0.85,
+      roughness: 0.25,
+      side: THREE.DoubleSide
+    });
+
+    // 2F South Oval gallery diamond-criss-cross backlit ceiling bay (x = 128..172, z = 13.0..22.6)
+    const ceilS = new THREE.Mesh(new THREE.PlaneGeometry(44.0, 9.6), diamondCeilMat);
+    ceilS.rotation.x = Math.PI / 2;
+    ceilS.position.set(150.0, Y2F + 5.16, 17.8);
+    addStatic(ceilS);
+
+    // 2F East Oval gallery diamond-criss-cross backlit ceiling bay (x = 158..172, z = -14.5..+13.0 — zero overlap with ceilS!)
+    const ceilE = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 27.5), diamondCeilMat);
+    ceilE.rotation.x = Math.PI / 2;
+    ceilE.position.set(165.0, Y2F + 5.16, -0.75);
+    addStatic(ceilE);
+
+    // Helper: Crisp 2F Oval Atrium Storefront Fascia + Lit Interior Showcase Bay (POP MART, REMAX, HONOR!)
+    function make2FBrandMat(title, sub, bgHex, fgHex, acHex) {
+      const tex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+        c.fillStyle = bgHex;
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = acHex;
+        c.fillRect(0, 0, w, 7);
+        c.fillRect(0, h - 7, w, 7);
+        c.fillStyle = fgHex;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '900 54px "Montserrat", "Arial Black", sans-serif';
+        c.fillText(title, w * 0.5, sub ? h * 0.44 : h * 0.52, w - 32);
+        if (sub) {
+          c.fillStyle = acHex;
+          c.font = '700 18px "Montserrat", sans-serif';
+          c.fillText(sub, w * 0.5, h * 0.80, w - 36);
+        }
+      }, { key: `ov2f_pov31_${title.replace(/\s+/g, '')}` });
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: '#ffffff',
+        emissiveMap: tex,
+        emissiveIntensity: 0.82,
+        roughness: 0.22
+      });
+    }
+
+    const pmOvalMat = make2FBrandMat('POP MART', 'LABUBU • MOLLY • SKULLPANDA', '#ec1878', '#ffffff', '#fde047');
+    const remaxOvalMat = make2FBrandMat('REMAX', 'SMART AUDIO & MOBILE TECH', '#1d4ed8', '#ffffff', '#93c5fd');
+    const honorOvalMat = make2FBrandMat('H O N O R', 'MAGIC FLAGSHIP STORE', '#f8fafc', '#0f172a', '#2563eb');
+
+    // South Oval 2F bays directly inside POV-31 downward vista (z = 22.36, facing -Z!)
+    const south2FBays = [
+      { x: 151.0, w: 8.6, fascia: pmOvalMat, pierMat: hotPinkMat, accentMat: popYellowLedMat },
+      { x: 160.2, w: 6.8, fascia: remaxOvalMat, pierMat: cobaltMat, accentMat: warmWhiteLedMat },
+      { x: 167.8, w: 6.8, fascia: honorOvalMat, pierMat: satinWhiteMat, accentMat: warmWhiteLedMat }
+    ];
+    for (const b of south2FBays) {
+      const fBox = new THREE.Mesh(
+        new THREE.BoxGeometry(b.w, 1.02, 0.34),
+        [b.pierMat, b.pierMat, b.pierMat, b.pierMat, b.pierMat, b.fascia]
+      );
+      fBox.position.set(b.x, Y2F + 3.92, 22.36);
+      addStatic(fBox);
+      for (const s of [-1, 1]) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.46, 4.35, 0.42), b.pierMat);
+        pier.position.set(b.x + s * (b.w * 0.5 - 0.23), Y2F + 2.18, 22.38);
+        addStatic(pier);
+      }
+      const glowShelf = new THREE.Mesh(new THREE.BoxGeometry(b.w - 1.2, 0.92, 0.85), b.accentMat);
+      glowShelf.position.set(b.x, Y2F + 0.46, 23.05);
+      addStatic(glowShelf);
+    }
+
+    // Also place a bright HONOR / POP MART East-South Oval corner fascia facing -X at x=171.25 (z=+8..+19)
+    const honorEast = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 1.04, 7.2),
+      [satinWhiteMat, honorOvalMat, satinWhiteMat, satinWhiteMat, satinWhiteMat, satinWhiteMat]
+    );
+    honorEast.position.set(171.25, Y2F + 3.92, 14.8);
+    addStatic(honorEast);
+    const pmEast = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 1.04, 7.6),
+      [hotPinkMat, pmOvalMat, hotPinkMat, hotPinkMat, hotPinkMat, hotPinkMat]
+    );
+    pmEast.position.set(171.25, Y2F + 3.92, 6.8);
+    addStatic(pmEast);
   }
 
   // 2H. 2F POP MART (S333: x=96.92, z=23.2, y=18.0) — Hot-pink portal, yellow blind-box counters & orange-belt stanchions!

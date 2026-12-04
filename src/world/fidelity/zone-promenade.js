@@ -98,33 +98,51 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 1. 2F PROMENADE SKYLIGHT CLERESTORY & LOUVERED STOREFRONT SOFFITS
-  //    (Transverse ceiling cross-beams removed to prevent piercing signs/columns)
+  // 1. PROMENADE LG–2F BRIGHT WHITE RECESSED CEILINGS, CONTINUOUS LED COVES,
+  //    DARK HORIZONTAL RIBBED SIDE LOUVERS & 2F ELEVATED CLERESTORY DAYLIGHT WINDOWS!
   // ==========================================================================
   {
     const ceilY = 23.38;
 
-    // Overhead daylight skylight glass panels + dark clerestory mullions above 2F Promenade void
-    const skylightPaneGeo = new THREE.BoxGeometry(5.2, 0.08, 7.6);
+    // 2F Promenade Elevated White Plaster Clerestory Lightwell + Tall Dark-Mullioned Daylight Windows (POV-22!)
+    const skylightPaneGeo = new THREE.BoxGeometry(5.2, 0.08, 7.8);
     const mullionLongGeo = new THREE.BoxGeometry(36.0, 0.14, 0.14);
     for (const sx of [-21.25, -14.75, -8.25, -1.75, 4.75]) {
-      addMesh(skylightPaneGeo, daylightGlassMat, sx, ceilY + 0.34, 0);
+      addMesh(skylightPaneGeo, daylightGlassMat, sx, ceilY + 1.18, 0);
     }
-    for (const mz of [-3.8, -1.3, 1.3, 3.8]) {
-      addMesh(mullionLongGeo, matteBlackMat, -8.0, ceilY + 0.27, mz);
+    for (const mz of [-3.9, -1.3, 1.3, 3.9]) {
+      addMesh(mullionLongGeo, matteBlackMat, -8.0, ceilY + 1.12, mz);
     }
-
-    // Continuous crisp linear white LED cove strips along both 2F walkway edges (z = ±5.05)
-    const ledStripGeo = new THREE.BoxGeometry(38.0, 0.08, 0.14);
-    for (const lz of [-5.05, 5.05]) {
-      addMesh(ledStripGeo, coolLedMat, -8.0, ceilY - 0.12, lz);
-    }
-
-    // Dark-grey linear louvered ceiling soffit strips in front of 2F Promenade storefronts (2f_02 & 2f_05)
-    const louverRailGeo = new THREE.BoxGeometry(38.0, 0.07, 0.10);
+    // Tall frosted-daylight horizontal clerestory side windows + dark steel mullions lining both sides of 2F ceiling cove!
+    const clerWallGeo = new THREE.BoxGeometry(36.0, 1.24, 0.14);
+    const clerGlassGeo = new THREE.PlaneGeometry(34.5, 0.96);
+    const clerMullVGeo = new THREE.BoxGeometry(0.08, 1.04, 0.14);
+    const clerMullHGeo = new THREE.BoxGeometry(34.6, 0.07, 0.14);
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 6; i++) {
-        addMesh(louverRailGeo, darkLouverMat, -8.0, ceilY - 0.16, side * (7.3 + i * 0.42));
+      const cz = side * 4.25;
+      // Clean white plaster soffit apron framing clerestory recess
+      addMesh(new THREE.BoxGeometry(38.0, 0.14, 2.85), whitePlasterMat, -8.0, ceilY - 0.06, side * 5.85);
+      addMesh(clerWallGeo, whitePlasterMat, -8.0, ceilY + 0.56, cz + side * 0.12);
+      addMesh(clerGlassGeo, daylightGlassMat, -8.0, ceilY + 0.56, cz, 0, side > 0 ? Math.PI : 0, 0);
+      addMesh(clerMullHGeo, matteBlackMat, -8.0, ceilY + 0.08, cz);
+      addMesh(clerMullHGeo, matteBlackMat, -8.0, ceilY + 0.56, cz);
+      addMesh(clerMullHGeo, matteBlackMat, -8.0, ceilY + 1.04, cz);
+      for (let mx = -24.5; mx <= 8.5; mx += 2.2) {
+        addMesh(clerMullVGeo, matteBlackMat, mx, ceilY + 0.56, cz);
+      }
+    }
+
+    // Continuous crisp linear white LED cove strips + dark horizontal ribbed storefront side soffit louvers across ALL Promenade floors (LG, G, 1F, 2F)!
+    const ledStripGeo = new THREE.BoxGeometry(38.0, 0.07, 0.14);
+    const louverBackGeo = new THREE.BoxGeometry(38.0, 0.06, 2.35);
+    const louverRailGeo = new THREE.BoxGeometry(38.0, 0.075, 0.09);
+    for (const floorCeilY of [5.34, 11.34, 17.34, ceilY]) {
+      for (const side of [-1, 1]) {
+        addMesh(ledStripGeo, coolLedMat, -8.0, floorCeilY - 0.10, side * 4.95);
+        addMesh(louverBackGeo, matteBlackMat, -8.0, floorCeilY - 0.07, side * 8.35);
+        for (let i = 0; i < 6; i++) {
+          addMesh(louverRailGeo, darkLouverMat, -8.0, floorCeilY - 0.14, side * (7.30 + i * 0.41));
+        }
       }
     }
   }
@@ -172,76 +190,42 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 4. LG PROMENADE SIGNATURE CEILING SCULPTED RINGS + GLOBE PENDANTS & RUNNER
-  //    (Chunky column rib fins & duplicate hanging signs removed; inlays at y+0.010)
+  // 4. LG PROMENADE CONNECTOR: MATTE-GREY RAISED LINEAR RAMP PLANTER WALLS,
+  //    LUSH FOLIAGE & STAINLESS HANDRAILS (POV-19! Spurious pendant ring & harsh floor stripes removed!)
   // ==========================================================================
   {
-    const outerRingGeo = new THREE.TorusGeometry(2.15, 0.22, 10, 28);
-    const innerRingGeo = new THREE.TorusGeometry(1.35, 0.14, 10, 24);
-    const rodGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.68, 6);
-    const globeGeo = new THREE.SphereGeometry(0.24, 12, 10);
+    const rampGreyMat = new THREE.MeshStandardMaterial({ color: '#7a8088', roughness: 0.56, metalness: 0.08 });
+    const rampCapMat = new THREE.MeshStandardMaterial({ color: '#c8ccd2', roughness: 0.42, metalness: 0.12 });
+    const rampSoilMat = new THREE.MeshStandardMaterial({ color: '#2b2218', roughness: 0.94 });
+    const foliageLightMat = new THREE.MeshStandardMaterial({ color: '#4c8e45', roughness: 0.68, metalness: 0.02 });
+    const shrubGeo = new THREE.DodecahedronGeometry(0.24, 1);
+    const binBodyGeo = new THREE.CylinderGeometry(0.22, 0.20, 0.78, 12);
+    const binRimGeo = new THREE.TorusGeometry(0.21, 0.024, 8, 14);
 
-    for (const cx of [-21.5, -2.5, 6.0]) {
-      addMesh(outerRingGeo, slateBlueRingMat, cx, 5.22, 0, Math.PI / 2, 0, 0);
-      addMesh(innerRingGeo, whitePlasterMat, cx, 5.18, 0, Math.PI / 2, 0, 0);
-      // 3 suspended frosted-white spherical globe pendants per sculpted ceiling ring
-      for (let g = 0; g < 3; g++) {
-        const a = (g / 3) * Math.PI * 2 + 0.4;
-        const gx = cx + Math.cos(a) * 1.15;
-        const gz = Math.sin(a) * 1.15;
-        addMesh(rodGeo, chromeMat, gx, 4.92, gz);
-        addMesh(globeGeo, warmLedMat, gx, 4.54, gz);
+    // Dual matte-grey linear planter walls flanking the LG Promenade walkway connector (x = -26.0..-19.2, clear of escalators!)
+    for (const pz of [-2.4, 3.0]) {
+      const len = 6.8;
+      const cx = -22.6;
+      addMesh(new THREE.BoxGeometry(len, 0.72, 0.56), rampGreyMat, cx, 0.36, pz);
+      addMesh(new THREE.BoxGeometry(len + 0.08, 0.06, 0.62), rampCapMat, cx, 0.74, pz);
+      addMesh(new THREE.BoxGeometry(len - 0.14, 0.05, 0.42), rampSoilMat, cx, 0.75, pz);
+      // Brushed stainless steel handrail mounted along the walkway side of each linear planter wall
+      const railZ = pz + (pz < 0 ? 0.36 : -0.36);
+      addMesh(new THREE.CylinderGeometry(0.026, 0.026, len, 10), chromeMat, cx, 0.96, railZ, 0, 0, Math.PI / 2);
+      for (const sx of [cx - 2.9, cx - 1.0, cx + 1.0, cx + 2.9]) {
+        addMesh(new THREE.BoxGeometry(0.04, 0.04, 0.14), chromeMat, sx, 0.96, pz + (pz < 0 ? 0.29 : -0.29));
+        addMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 6), chromeMat, sx, 0.85, pz + (pz < 0 ? 0.24 : -0.24));
+      }
+      // Dense layered lush foliage running neatly along the planter trough
+      for (let i = 0; i < 11; i++) {
+        const fx = cx - len * 0.44 + (i / 10) * (len * 0.88);
+        const sMesh = addMesh(shrubGeo, i % 2 === 0 ? foliageMat : foliageLightMat, fx, 0.92 + (i % 2) * 0.05, pz + ((i % 3) - 1) * 0.06);
+        sMesh.scale.set(1.15, 0.78 + (i % 3) * 0.14, 0.95);
       }
     }
-
-    // Flush LG geometric banded central floor runner (strictly y + 0.010, below Reflector +0.022)
-    const runnerTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => {
-      c.fillStyle = '#e2e2e0';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#3f444c';
-      c.fillRect(0, 0, w, 34);
-      c.fillRect(0, h - 34, w, 34);
-      c.fillStyle = '#8b9098';
-      c.fillRect(0, 44, w, 24);
-      c.fillRect(0, h - 68, w, 24);
-      c.fillStyle = '#d1d5db';
-      for (let x = 0; x < w; x += 64) {
-        c.fillRect(x, 76, 58, h - 152);
-      }
-    }, 'promenade-lg-runner');
-    runnerTex.wrapS = THREE.RepeatWrapping;
-    runnerTex.wrapT = THREE.ClampToEdgeWrapping;
-    runnerTex.repeat.set(4, 1);
-    const runnerMat = new THREE.MeshStandardMaterial({ map: runnerTex, roughness: 0.42, metalness: 0.06 });
-    addMesh(new THREE.PlaneGeometry(8.5, 3.2), runnerMat, -22.8, 0.010, 0, -Math.PI / 2, 0, 0);
-    addMesh(new THREE.PlaneGeometry(14.0, 3.2), runnerMat, 3.0, 0.010, 0, -Math.PI / 2, 0, 0);
-  }
-
-  // ==========================================================================
-  // 5. GF PROMENADE RETRO TERRACOTTA DIAMOND LOZENGE FLOOR INLAYS (y + 0.010)
-  // ==========================================================================
-  {
-    const gfFloorTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => {
-      c.fillStyle = '#a6a090';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#9b6d5a';
-      c.beginPath();
-      c.moveTo(w * 0.5, 16);
-      c.lineTo(w - 16, h * 0.5);
-      c.lineTo(w * 0.5, h - 16);
-      c.lineTo(16, h * 0.5);
-      c.closePath();
-      c.fill();
-      c.strokeStyle = '#d6cfc2';
-      c.lineWidth = 6;
-      c.stroke();
-    }, 'promenade-gf-terracotta');
-    gfFloorTex.wrapS = THREE.RepeatWrapping;
-    gfFloorTex.wrapT = THREE.RepeatWrapping;
-    gfFloorTex.repeat.set(3, 2);
-    const gfFloorMat = new THREE.MeshStandardMaterial({ map: gfFloorTex, roughness: 0.32, metalness: 0.08 });
-    addMesh(new THREE.PlaneGeometry(8.2, 4.4), gfFloorMat, -22.8, 6.010, 0, -Math.PI / 2, 0, 0);
-    addMesh(new THREE.PlaneGeometry(13.5, 4.4), gfFloorMat, 3.2, 6.010, 0, -Math.PI / 2, 0, 0);
+    // Stainless cylindrical bin anchored cleanly beside the west entrance of the LG planter ramp (POV-19!)
+    addMesh(binBodyGeo, chromeMat, -26.35, 0.39, -2.4);
+    addMesh(binRimGeo, matteBlackMat, -26.35, 0.78, -2.4, Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
@@ -350,40 +334,86 @@ export function build(ctx) {
   }
 
   // --- GF PROMENADE (y = 6.0) ---
-  // 8E. PUTIEN 莆田 (G213A, North x=-22.7, z=-9.55) — Iconic Sky-Blue Vertical Feature Column + Wave Base!
+  // 8E. PUTIEN 莆田 (G213A, North x=-22.7, z=-9.55) — Prominent Luminous Turquoise-Blue Vertical Calligraphy Pillar + Geometric Wave Plinth beside Gong cha & JOHNNY'S (POV-20!)
   {
-    // Tall sky-blue feature column on left edge of PUTIEN (01:54:51 verified)
-    addMesh(new THREE.BoxGeometry(0.76, 4.15, 0.62), putienSkyMat, -26.85, 8.08, -9.48);
-    const putienVertTex = makeBladeTexture(THREE, { bg: '#7cb3cf', fg: '#ffffff', line1: '莆田', vertical: true });
-    const putienVertMat = new THREE.MeshStandardMaterial({
-      map: putienVertTex,
-      emissive: '#ffffff',
-      emissiveMap: putienVertTex,
+    const putienBrightMat = new THREE.MeshStandardMaterial({
+      color: '#4ea8c4',
+      emissive: '#1e5b72',
       emissiveIntensity: 0.28,
-      roughness: 0.35
+      roughness: 0.34,
+      metalness: 0.08
     });
-    addMesh(new THREE.PlaneGeometry(0.68, 2.2), putienVertMat, -26.85, 8.45, -9.16);
-    // White wave motif plinth at base of sky-blue pillar
-    addMesh(new THREE.BoxGeometry(0.80, 0.56, 0.66), whitePlasterMat, -26.85, 6.28, -9.48);
+    const putienCalligTex = makeCanvasTexture(THREE, 256, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#52b0cc';
+      ctx.fillRect(0, 0, w, h);
+      // Subtle turquoise architectural framing border
+      ctx.strokeStyle = '#e0f7fa';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      // Crisp vertical 莆田 calligraphy + PUTIEN emblem
+      ctx.fillStyle = '#0f2836';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 108px "Noto Serif SC", "Songti SC", serif';
+      ctx.fillText('莆', w * 0.5, 130);
+      ctx.fillText('田', w * 0.5, 255);
+      // Red traditional Michelin chop seal
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(w * 0.5 + 48, 286, 34, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 16px "Inter", sans-serif';
+      ctx.fillText('味', w * 0.5 + 65, 304);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 34px "Montserrat", "Inter", sans-serif';
+      ctx.fillText('PUTIEN', w * 0.5, 372);
+      // White Fujian ocean wave graphic bands along lower plinth zone
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 7;
+      for (let wy = 420; wy <= 475; wy += 24) {
+        ctx.beginPath();
+        for (let wx = 18; wx <= w - 18; wx += 10) {
+          const yOff = Math.sin((wx / w) * Math.PI * 4) * 6;
+          if (wx === 18) ctx.moveTo(wx, wy + yOff);
+          else ctx.lineTo(wx, wy + yOff);
+        }
+        ctx.stroke();
+      }
+    }, 'prom-putien-turquoise-pillar-v2');
+    const putienVertMat = new THREE.MeshStandardMaterial({
+      map: putienCalligTex,
+      emissive: '#e0f7fa',
+      emissiveMap: putienCalligTex,
+      emissiveIntensity: 0.34,
+      roughness: 0.30
+    });
+    // Prominent freestanding turquoise feature pillar right at PUTIEN's front-right threshold (synced to G213A x=-17.58 [-22.38..-12.78], dead-center in POV-20!)
+    const pxP = -14.25;
+    const pzP = -8.95;
+    addMesh(new THREE.BoxGeometry(0.92, 4.18, 0.82), putienBrightMat, pxP, 8.12, pzP);
+    addMesh(new THREE.PlaneGeometry(0.86, 3.25), putienVertMat, pxP, 8.28, pzP + 0.415);
+    addMesh(new THREE.PlaneGeometry(0.76, 3.25), putienVertMat, pxP - 0.465, 8.28, pzP, 0, -Math.PI / 2, 0);
+    // Crisp white sculpted geometric wave plinth + brushed gold crown trim
+    addMesh(new THREE.BoxGeometry(1.02, 0.58, 0.92), whitePlasterMat, pxP, 6.29, pzP);
+    addMesh(new THREE.BoxGeometry(0.98, 0.08, 0.88), goldTrimMat, pxP, 10.22, pzP);
 
-    // Adjacent Gong Cha timber-slat accent on right edge of G213A
+    // Subtle warm timber slat framing accent on PUTIEN archway
     const slatGeo = new THREE.BoxGeometry(0.08, 1.15, 0.16);
     for (let s = 0; s < 8; s++) {
-      addMesh(slatGeo, warmOakMat, -19.8 + s * 0.22, 9.65, -9.55);
+      addMesh(slatGeo, warmOakMat, -19.2 + s * 0.24, 9.65, -9.45);
     }
   }
 
-  // 8F. Lavender Bakery (G212, North x=-12.98, z=-9.55) — Flanking foliage planters (02:06:15)
+  // 8F. Lavender Bakery (G212, North x=-0.04 [-3.74..+3.66], z=-9.55) — Flanking foliage planters
   {
     const potGeo = new THREE.BoxGeometry(0.95, 0.68, 0.52);
     const bushGeo = new THREE.SphereGeometry(0.42, 10, 8);
-    for (const px of [-17.1, -8.85]) {
+    for (const px of [-3.35, 3.25]) {
       addMesh(potGeo, darkWalnutMat, px, 6.34, -9.35);
       addMesh(bushGeo, foliageMat, px, 6.96, -9.35);
     }
   }
 
-  // 8G. Tai Er 太二 (G210C, North x=+6.46, z=-9.55) — Protruding vertical glowing 太二 blade sign!
+  // 8G. Tai Er 太二 (G210C, North x=+7.52 [+3.78..+11.26], z=-9.55) — Protruding vertical glowing 太二 blade sign!
   {
     const taierTex = makeBladeTexture(THREE, { bg: '#121316', fg: '#ffffff', accent: '#facc15', line1: '太二', vertical: true });
     const taierMat = new THREE.MeshStandardMaterial({
@@ -393,16 +423,16 @@ export function build(ctx) {
       emissiveIntensity: 0.38,
       roughness: 0.28
     });
-    addMesh(new THREE.BoxGeometry(0.14, 1.45, 0.62), taierMat, 2.15, 8.95, -9.22);
+    addMesh(new THREE.BoxGeometry(0.14, 1.45, 0.62), taierMat, 4.15, 8.95, -9.22);
     // Chrome mounting brackets
-    addMesh(new THREE.BoxGeometry(0.10, 0.08, 0.45), chromeMat, 2.15, 9.48, -9.58);
-    addMesh(new THREE.BoxGeometry(0.10, 0.08, 0.45), chromeMat, 2.15, 8.42, -9.58);
+    addMesh(new THREE.BoxGeometry(0.10, 0.08, 0.45), chromeMat, 4.15, 9.48, -9.58);
+    addMesh(new THREE.BoxGeometry(0.10, 0.08, 0.45), chromeMat, 4.15, 8.42, -9.58);
   }
 
-  // 8H. Restoran Johnny's (G215-G216, South x=-22.0, z=+9.65) — Forest-green bulkhead trim
+  // 8H. Restoran Johnny's (G215-G216, North x=-8.26 [-12.66..-3.86], z=-9.58) — Forest-green bulkhead trim
   {
-    addMesh(new THREE.BoxGeometry(10.6, 0.42, 0.38), forestGreenMat, -22.0, 9.92, 9.58);
-    addMesh(new THREE.BoxGeometry(10.6, 0.08, 0.42), limeGlowMat, -22.0, 9.68, 9.56);
+    addMesh(new THREE.BoxGeometry(8.8, 0.42, 0.38), forestGreenMat, -8.26, 9.92, -9.58);
+    addMesh(new THREE.BoxGeometry(8.8, 0.08, 0.42), limeGlowMat, -8.26, 9.68, -9.56);
   }
 
   // 8I. Robataya Izakaya (G203A-G206 east edge, South x=+7.2, z=+9.55) — Golden oak slats + 5 red-orange chōchin lanterns!

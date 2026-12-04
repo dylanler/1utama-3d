@@ -547,8 +547,8 @@ export const STORES = [
     { lot: 'G613A-G613B', name: 'MIL TOAST HOUSE', sub: 'Seoul Steamed Brioche Bread & Soufflé Toast', w: 15.6, bg: '#f5ede0', fg: '#3b2414', ac: '#d97706', st: 'bakery' }
   ]),
   ...strip(1, '1 Utama E', 'S', 20.2, -182.8, [
-    { lot: 'G627', name: 'MIXUE 蜜雪冰城', sub: 'Fresh Ice Cream & Lemonade • MRT Pintu B End', w: 8.4, bg: '#dc2626', fg: '#ffffff', ac: '#fef08a', st: 'kopitiam' },
-    { lot: 'G618', name: 'IJN FIRST PHARMACY', sub: 'Clinical Pharmacy Beside 1UE Restrooms & Surau', w: 7.4, bg: '#1e3a8a', fg: '#ffffff', ac: '#38bdf8', st: 'beauty' }
+    { lot: 'G618', name: 'IJN FIRST PHARMACY', sub: 'Clinical Pharmacy • MRT Pintu B End', w: 6.4, bg: '#1e3a8a', fg: '#ffffff', ac: '#38bdf8', st: 'beauty' },
+    { lot: 'G627', name: 'MIXUE 蜜雪冰城', sub: 'Fresh Ice Cream & Lemonade • Snow King Alcove (POV-04)', w: 9.4, bg: '#dc2626', fg: '#ffffff', ac: '#fef08a', st: 'kopitiam' }
   ]),
   // Recessed Restrooms, Baby Room & Prayer Room corridor (`fac-surau-g1ue`, x=-162.8, w=7.8) sits right beside G618 IJN First Pharmacy (#506!)
   ...strip(1, '1 Utama E', 'S', 20.2, -158.6, [
@@ -591,17 +591,18 @@ export const STORES = [
     { lot: 'G128B', name: 'GIGI COFFEE', sub: 'Specialty Espresso & Crafted Cold Brew', w: 4.74, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'kopitiam' }
   ]),
 
-  // GF Promenade Bridge (2025 Walkthrough Verified #412–#424, #468–#475, #515–#521: PUTIEN G213A, Lavender G212, Tai Er G210C, Chicken Rice Shop G211, Sun Moulin G201, TGI Fridays G203A!)
+  // GF Promenade Bridge (2025 Walkthrough Verified #412–#424, #468–#475, #515–#521: Gong cha -> PUTIEN G213A -> Johnny's -> Lavender -> Tai Er!)
   ...strip(1, 'GF Promenade', 'N', -10.2, -27.5, [
-    { lot: 'G213A', name: 'PUTIEN 莆田', sub: 'Michelin-Starred Fujian Cuisine • Gong Cha Corner', w: 9.6, bg: '#1e3a8a', fg: '#ffffff', ac: '#38bdf8', st: 'dining' },
-    { lot: 'G212', name: 'LAVENDER BAKERY', sub: 'Artisan European Pastries • Zhao Ji Desserts', w: 9.6, bg: '#4c1d95', fg: '#fef3c7', ac: '#c084fc', st: 'bakery' },
-    { lot: 'G211', name: 'THE CHICKEN RICE SHOP', sub: 'Hainanese Chicken Rice • Giant Chess Courtyard', w: 9.6, bg: '#b91c1c', fg: '#ffffff', ac: '#facc15', st: 'dining' },
-    { lot: 'G210C', name: 'TAI ER 太二', sub: 'Sichuan Sauerkraut Fish • Opposite ROYCE’', w: 9.6, bg: '#18181b', fg: '#ffffff', ac: '#ef4444', st: 'dining' }
+    { lot: 'G213B', name: 'GONG CHA 貢茶', sub: 'Signature Milk Foam & Brewed Bubble Tea • Beside PUTIEN', w: 5.0, bg: '#1c1917', fg: '#ffffff', ac: '#dc2626', st: 'kopitiam' },
+    { lot: 'G213A', name: 'PUTIEN 莆田', sub: 'Michelin-Starred Fujian Cuisine • Turquoise Calligraphy Pillar', w: 9.6, bg: '#1e293b', fg: '#ffffff', ac: '#38bdf8', st: 'dining' },
+    { lot: 'G215-G216', name: 'RESTORAN JOHNNY’S', sub: 'Thai Steamboat & Specialty Dishes • Beside PUTIEN', w: 8.8, bg: '#15803d', fg: '#ffffff', ac: '#4ade80', st: 'dining' },
+    { lot: 'G212', name: 'LAVENDER BAKERY', sub: 'Artisan European Pastries & Patisserie', w: 7.4, bg: '#4c1d95', fg: '#fef3c7', ac: '#c084fc', st: 'bakery' },
+    { lot: 'G210C', name: 'TAI ER 太二', sub: 'Sichuan Sauerkraut Fish • Opposite ROYCE’', w: 7.48, bg: '#18181b', fg: '#ffffff', ac: '#ef4444', st: 'dining' }
   ]),
   ...strip(1, 'GF Promenade', 'S', 10.2, -27.5, [
-    { lot: 'G215-G216', name: 'RESTORAN JOHNNY’S', sub: 'Thai Steamboat • Oversea • Bask Bear Coffee', w: 11.0, bg: '#991b1b', fg: '#fef08a', ac: '#f59e0b', st: 'dining' },
+    { lot: 'G211', name: 'THE CHICKEN RICE SHOP', sub: 'Hainanese Chicken Rice & Local Favorites', w: 11.0, bg: '#b91c1c', fg: '#ffffff', ac: '#facc15', st: 'dining' },
     { lot: 'G201', name: 'SUN MOULIN BAKERY', sub: 'Hokkaido Artisan Breads • Car Park Exit Doors', w: 12.6, bg: '#292524', fg: '#fde68a', ac: '#f59e0b', st: 'bakery' },
-    { lot: 'G203A-G206', name: 'TGI FRIDAYS', sub: 'American Ribs & Grill • Robataya Izakaya', w: 14.8, bg: '#991b1b', fg: '#ffffff', ac: '#f87171', st: 'dining' }
+    { lot: 'G203A-G206', name: 'TGI FRIDAYS', sub: 'American Ribs & Grill • Promenade East', w: 14.8, bg: '#991b1b', fg: '#ffffff', ac: '#f87171', st: 'dining' }
   ]),
 
   // New Wing GF (`LUXE G` + The Oval — 2025 Walkthrough Verified #338–#404!)
@@ -613,16 +614,16 @@ export const STORES = [
     { lot: 'G358B', name: 'MELANGÉ', sub: 'Curated Designer Handbags & Accessories', w: 5.64, bg: '#f4efe6', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
     { lot: 'G357', name: 'CALVIN KLEIN', sub: 'Minimalist Tailoring & Underwear Flagship', w: 11.0, bg: '#141416', fg: '#ffffff', ac: '#a1a1aa', st: 'luxury' },
     { lot: 'G359', name: 'LACOSTE', sub: 'French Tennis Heritage Polo & Footwear', w: 10.6, bg: '#14532d', fg: '#ffffff', ac: '#22c55e', st: 'fashion' },
-    { lot: 'G345-G347', name: 'L’OCCITANE', sub: 'Provence Botanical Skincare • Yellow Arch Portal (#380)', w: 12.2, bg: '#eab308', fg: '#ffffff', ac: '#facc15', st: 'beauty' },
+    { lot: 'G330', name: 'CHANEL', sub: 'GF Luxe Haute Parfumerie & Beauté • Gloss-Black Portal', w: 12.2, bg: '#09090b', fg: '#ffffff', ac: '#fbbf24', st: 'luxury' },
     { lot: 'G328', name: 'LANCÔME', sub: 'French Haute Skincare • Adjacent to YSL Beauty', w: 10.4, bg: '#111111', fg: '#ffffff', ac: '#ec4899', st: 'beauty' },
     { lot: 'G329', name: 'YSL BEAUTY', sub: 'Yves Saint Laurent Couture Cosmetics & Fragrance', w: 10.4, bg: '#111111', fg: '#ffffff', ac: '#d4af37', st: 'beauty' },
-    { lot: 'G330', name: 'CHANEL', sub: 'GF Luxe Haute Parfumerie & Beauté', w: 11.0, bg: '#09090b', fg: '#ffffff', ac: '#fbbf24', st: 'luxury' },
+    { lot: 'G345-G347', name: 'L’OCCITANE', sub: 'Provence Botanical Skincare • Yellow Arch Portal (#380)', w: 11.0, bg: '#eab308', fg: '#ffffff', ac: '#facc15', st: 'beauty' },
     { lot: 'G332-G339', name: 'MARKS & SPENCER', sub: 'M&S Pasar Raya • British Fashion & Food Hall', w: 17.8, bg: '#18181b', fg: '#ffffff', ac: '#d4af37', st: 'luxury' },
     { lot: 'G340', name: 'ALDO', sub: 'Montreal Contemporary Footwear & Leather Goods', w: 6.04, bg: '#f6f2ec', fg: '#181512', ac: '#18181b', st: 'luxury' },
     { lot: 'G341', name: 'NAELOFAR', sub: 'Malaysian Modest Hijab Couture & Ready-to-Wear', w: 6.04, bg: '#f5e6e8', fg: '#5c232c', ac: '#c99383', st: 'luxury' },
     { lot: 'G319', name: 'ZARA', sub: 'Woman • Man • Kids • Adjacent to Parkson Elite', w: 27.6, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' }
   ]),
-  // South: Astons -> HSBC Amanah -> Din Tai Fung -> Polo -> BritishIndia -> Aesop -> Michael Kors -> [Valet Portal] -> Coach -> Madam Kwan's -> Maybank -> LAMY -> Lululemon -> Puras -> Denza -> Fred Perry -> TSL -> Geox -> Come True Cafe!
+  // South: Astons -> HSBC Amanah -> Din Tai Fung -> Polo -> BritishIndia -> Aesop -> Coach (RIGHT of Valet in POV-26) -> [Valet Portal] -> Michael Kors (LEFT of Valet in POV-26) -> Madam Kwan's -> Maybank -> LAMY -> Lululemon -> Puras -> Denza -> Fred Perry -> TSL -> Geox -> Come True Cafe!
   ...strip(1, 'LUXE G', 'S', 23.2, 13.8, [
     { lot: 'G360A', name: 'ASTONS', sub: 'Chargrilled Western Steaks & Specialities', w: 5.64, bg: '#292524', fg: '#fde68a', ac: '#dc2626', st: 'dining' },
     { lot: 'G360B', name: 'HSBC AMANAH', sub: 'Premier Islamic Wealth & Banking Centre', w: 5.64, bg: '#f4f4f5', fg: '#111827', ac: '#dc2626', st: 'transit' },
@@ -630,11 +631,11 @@ export const STORES = [
     { lot: 'G307', name: 'POLO RALPH LAUREN', sub: 'American Luxury Heritage Apparel', w: 11.4, bg: '#0c2340', fg: '#fde68a', ac: '#d4af37', st: 'luxury' },
     { lot: 'G325A', name: 'BRITISHINDIA', sub: 'Colonial Heritage Linen & Resort Tailoring', w: 5.84, bg: '#ede6da', fg: '#1c1814', ac: '#8c6a4a', st: 'luxury' },
     { lot: 'G325B', name: 'AESOP', sub: 'Melbourne Botanical Skin, Hair & Body Formulations', w: 5.84, bg: '#e5ddd0', fg: '#1f1b16', ac: '#5c4b37', st: 'beauty' },
-    { lot: 'G308', name: 'MICHAEL KORS', sub: 'Jet Set Handbags • Opposite Coach at Main Entrance', w: 12.8, bg: '#eae4d8', fg: '#1c1814', ac: '#b4944e', st: 'luxury' }
+    { lot: 'G309', name: 'COACH', sub: 'New York Runway Leather • Directly Right of Valet Main Entrance (#400)', w: 12.8, bg: '#1c1917', fg: '#fde68a', ac: '#d4af37', st: 'luxury' }
   ]),
   // Open GF Luxe Main Entrance / Valet Parking / Central Park Portal (`fac-luxeg-entrance`, x=79.5, w=11.0, z=23.2 — Verified #400–#402!)
   ...strip(1, 'LUXE G', 'S', 23.2, 85.4, [
-    { lot: 'G309', name: 'COACH', sub: 'New York Runway Leather • Directly Right of Valet Main Entrance (#400)', w: 10.8, bg: '#1c1917', fg: '#fde68a', ac: '#d4af37', st: 'luxury' },
+    { lot: 'G308', name: 'MICHAEL KORS', sub: 'Jet Set Handbags • Directly Left of Valet Main Entrance (#400)', w: 10.8, bg: '#eae4d8', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
     { lot: 'G342-G343', name: 'MADAM KWAN’S', sub: 'Iconic Malaysian Nasi Bojari • Next to Maybank Oval', w: 12.6, bg: '#451a03', fg: '#fde68a', ac: '#d97706', st: 'dining' },
     { lot: 'G341B1', name: 'MAYBANK', sub: 'Premier Banking Branch & ATM Lounge • Oval', w: 5.84, bg: '#facc15', fg: '#111827', ac: '#eab308', st: 'transit' },
     { lot: 'G341B2', name: 'LAMY', sub: 'Heidelberg Fine Fountain Pens & Writing Design', w: 5.84, bg: '#f4f4f6', fg: '#111827', ac: '#dc2626', st: 'tech' },
@@ -740,15 +741,15 @@ export const STORES = [
     { lot: 'F333B', name: 'TOMAZ', sub: 'Heritage Leather Loafers, Dress Shoes & Suits', w: 6.74, bg: '#1a1612', fg: '#ffffff', ac: '#d4af37', st: 'luxury' },
     { lot: 'F319', name: 'DECATHLON', sub: 'Giant Blue LED Wall • Directly Adjacent to Parkson Elite!', w: 26.8, bg: '#1d4ed8', fg: '#ffffff', ac: '#60a5fa', st: 'sports' }
   ]),
-  // 1F South: Verified #199, #304–#305, #312–#318, #334
+  // 1F South: Verified #199, #304–#305, #312–#318, #334 (POV-28 framing: XIXILI vitrine -> Nando's -> Starbucks!)
   ...strip(2, 'New Wing 1F', 'S', 23.2, 13.8, [
-    { lot: 'F351', name: 'NANDO’S', sub: 'Flame-Grilled PERi-PERi Chicken • Next to 1F Starbucks', w: 11.2, bg: '#211915', fg: '#ffffff', ac: '#ef4444', st: 'dining' },
-    { lot: 'F352A', name: 'STARBUCKS', sub: 'Rainforest Canopy Espresso & Cold Brew Lounge', w: 5.54, bg: '#14532d', fg: '#ffffff', ac: '#4ade80', st: 'kopitiam' },
-    { lot: 'F352B', name: 'SHAKE SHACK', sub: 'Angus ShackBurgers • Crinkle Fries & Concrete Shakes', w: 5.54, bg: '#18181b', fg: '#ffffff', ac: '#4ade80', st: 'dining' },
-    { lot: 'F349-F350', name: 'XIXILI', sub: 'Malaysian Designer Lingerie • Highstreet South', w: 10.6, bg: '#4c0519', fg: '#fce7f3', ac: '#f472b6', st: 'fashion' },
+    { lot: 'F346', name: 'ANTE', sub: 'Chargrilled Pork Steaks • Rainforest South', w: 11.2, bg: '#292524', fg: '#fde68a', ac: '#f59e0b', st: 'dining' },
     { lot: 'F348', name: 'SWAROVSKI', sub: 'Austrian Precision-Cut Crystal Salon', w: 10.2, bg: '#1e1b4b', fg: '#fdf2f8', ac: '#f9a8d4', st: 'luxury' },
-    { lot: 'F346A', name: 'PANDORA', sub: 'Hand-Finished Jewellery • Adjacent to ANTE', w: 10.2, bg: '#f5f0ea', fg: '#1c1814', ac: '#f472b6', st: 'luxury' },
-    { lot: 'F346', name: 'ANTE', sub: 'Chargrilled Pork Steaks • Between Pandora & La Senza', w: 11.2, bg: '#292524', fg: '#fde68a', ac: '#f59e0b', st: 'dining' },
+    { lot: 'F346A', name: 'PANDORA', sub: 'Hand-Finished Jewellery • Highstreet West', w: 10.2, bg: '#f5f0ea', fg: '#1c1814', ac: '#f472b6', st: 'luxury' },
+    { lot: 'F352B', name: 'SHAKE SHACK', sub: 'Angus ShackBurgers • Crinkle Fries & Concrete Shakes', w: 5.54, bg: '#18181b', fg: '#ffffff', ac: '#4ade80', st: 'dining' },
+    { lot: 'F352A', name: 'STARBUCKS', sub: 'Highstreet Espresso & Cold Brew Lounge (POV-28)', w: 5.54, bg: '#14532d', fg: '#ffffff', ac: '#4ade80', st: 'kopitiam' },
+    { lot: 'F351', name: 'NANDO’S', sub: 'Flame-Grilled PERi-PERi Chicken • Next to 1F Starbucks (POV-28)', w: 11.2, bg: '#211915', fg: '#ffffff', ac: '#ef4444', st: 'dining' },
+    { lot: 'F349-F350', name: 'XIXILI', sub: 'Malaysian Designer Lingerie • Highstreet South (POV-28)', w: 10.6, bg: '#4c0519', fg: '#fce7f3', ac: '#f472b6', st: 'fashion' },
     { lot: 'F353', name: 'LA SENZA', sub: 'Contemporary Intimates & Loungewear', w: 10.2, bg: '#4c0519', fg: '#ffffff', ac: '#fb7185', st: 'fashion' },
     { lot: 'F343-F343A', name: 'VICTORIA’S SECRET', sub: 'Fine Fragrances & Lingerie Flagship', w: 12.2, bg: '#831843', fg: '#fce7f3', ac: '#f472b6', st: 'beauty' },
     { lot: 'F338A', name: 'BREO', sub: 'Smart Portable Head, Eye & Neck Massagers (Oval)', w: 6.14, bg: '#1e293b', fg: '#f8fafc', ac: '#38bdf8', st: 'tech' },
@@ -974,7 +975,7 @@ export const KIOSKS = [
   { id: 'k-auntie', lot: 'LGK3', name: 'AUNTIE ANNE’S', sub: 'Cinnamon Pretzels', floor: 0, x: 95.5, z: -11.5, color: '#1d4ed8', accent: '#facc15', kind: 'bakery' },
 
   // G Kiosks (Verified #149, #387–#389, #442, #455–#456, #480, #502: Nadeje opposite AEON, Nespresso, Cinnabon, Bell & Ross / Tom Ford Luxe pavilions, Photoism + Pop Mart Robo Shop!)
-  { id: 'k-photoism', lot: 'GK601', name: 'PHOTOISM', sub: 'Korean 4-Cut Self-Photo Studio Booths (#480)', floor: 1, x: -156.5, z: 5.4, color: '#18181b', accent: '#f8fafc', kind: 'photobooth' },
+  { id: 'k-photoism', lot: 'GK601', name: 'PHOTOISM', sub: 'Korean 4-Cut Self-Photo Studio Booths (#480)', floor: 1, x: -162.0, z: -10.5, color: '#18181b', accent: '#f8fafc', kind: 'photobooth' },
   { id: 'k-popmart-robo', lot: 'GK602', name: 'POP MART ROBO SHOP', sub: 'Yellow Blind-Box Vending Kiosk • Near Mixue (#502)', floor: 1, x: -176.0, z: 9.5, color: '#facc15', accent: '#111827', kind: 'tech' },
   { id: 'k-beutea', lot: 'GK102', name: 'BEUTEA 茶仙子', sub: 'Jasmine Peach Oolong', floor: 1, x: -108, z: 7.5, color: '#065f46', accent: '#a7f3d0', kind: 'cafe' },
   { id: 'k-nespresso', lot: 'GK104', name: 'NESPRESSO', sub: 'Grand Cru Coffee Pavilion • Centre Court West (#442)', floor: 1, x: -91.5, z: -13.5, color: '#1c1917', accent: '#d4af37', kind: 'cafe' },
@@ -984,7 +985,7 @@ export const KIOSKS = [
 
   // 1F Kiosks (Verified #173–#175, #197–#198, #201, #220, #301–#304, #327–#335!)
   { id: 'k-memori', lot: 'FK113', name: 'MEMORI 추억', sub: 'Korean Self-Photo Arch Booth • 1UE Link (#230, #277)', floor: 2, x: -148.5, z: -7.5, color: '#27202b', accent: '#ec4899', kind: 'photobooth' },
-  { id: 'k-boost', lot: 'FK101', name: 'BOOST JUICE BARS', sub: 'Mango Magic Smoothie • Old Wing Mid-East (#220)', floor: 2, x: -58.5, z: -15.5, color: '#15803d', accent: '#bef264', kind: 'cafe' },
+  { id: 'k-boost', lot: 'FK101', name: 'BOOST JUICE BARS', sub: 'Love Life Smoothies & Fresh Juices • Outside AEON 1F (POV-16)', floor: 2, x: -58.5, z: -15.5, color: '#65a30d', accent: '#bef264', kind: 'cafe' },
   { id: 'k-baskin', lot: 'FK8', name: 'BASKIN-ROBBINS', sub: '31 Handcrafted Flavours • 1F Promenade (#200, #302)', floor: 2, x: -15.5, z: 6.3, color: '#be185d', accent: '#fbcfe8', kind: 'bakery' },
   { id: 'k-ogawa', lot: 'FK7', name: 'OGAWA • POKÉMON', sub: 'Wellness Massage Chair Pavilion • 1F Promenade (#201, #301)', floor: 2, x: 9.6, z: -6.4, color: '#991b1b', accent: '#facc15', kind: 'tech' },
   { id: 'k-havaianas', lot: 'FK4', name: 'HAVAIANAS • LiHO TEA', sub: 'Red-Canopy Flip-Flop & Bubble Tea Islands (#197–#198, #335)', floor: 2, x: 64.5, z: 0.0, color: '#dc2626', accent: '#fef08a', kind: 'cafe' },

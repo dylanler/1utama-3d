@@ -39,9 +39,10 @@ export class PlayerController {
     this.clickStartPos = { x: 0, y: 0 };
     this.onCanvasClickInteract = null;
 
-    // Reusable scratch coordinates for zero-GC collision resolution every frame
+    // Reusable scratch coordinates & NPC list for zero-GC collision resolution every frame
     this._prevPos = { x: 0, y: 0, z: 0 };
     this._candPos = { x: 0, y: 0, z: 0 };
+    this._npcScratch = [];
 
     this.camera.rotation.order = 'YXZ';
     this._syncCamera(0, 0);
@@ -196,7 +197,11 @@ export class PlayerController {
   _collectNearbyNpcs() {
     if (!this.npcPositionsProvider) return null;
     try {
-      const list = this.npcPositionsProvider(this.floorIndex, this.footPos.x, this.footPos.z, 4.5);
+      // Reuse _npcScratch when paired with crowd.getActiveNpcPositions(floorIdx, outArr) for zero per-frame GC,
+      // while remaining compatible with custom 3/4-arg providers `(floorIdx, x, z, maxRange)`.
+      const list = this.npcPositionsProvider.length <= 2
+        ? this.npcPositionsProvider(this.floorIndex, this._npcScratch)
+        : this.npcPositionsProvider(this.floorIndex, this.footPos.x, this.footPos.z, 4.5);
       return Array.isArray(list) && list.length > 0 ? list : null;
     } catch {
       return null;

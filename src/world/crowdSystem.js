@@ -7,7 +7,7 @@ import {
   isAtriumVoid,
   isWalkableOnFloor
 } from '../data/mallLayout.js';
-import { createSculptedHumanRig, pickMalaysianProfile } from './humanRig.js';
+import { createSculptedHumanRig, pickMalaysianProfile, syncRigGravityProps } from './humanRig.js';
 import * as CollisionSystem from '../systems/collisionSystem.js';
 
 // ============================================================================
@@ -207,11 +207,11 @@ const PATROL_ROUTES = [
   { floor: 1, x1: -118, z1: 17.6, x2: -48, z2: 17.6, count: 10 },
   { floor: 1, x1: -24, z1: -6.8, x2: 10, z2: -6.8, count: 5 },
   { floor: 1, x1: -24, z1: 6.8, x2: 10, z2: 6.8, count: 4 },
-  { floor: 1, x1: 23.0, z1: -0.6, x2: 43.0, z2: -0.6, count: 3 },
+  { floor: 1, x1: 23.0, z1: -0.4, x2: 37.2, z2: -0.4, count: 3 },
   { floor: 1, x1: 36.8, z1: -10.5, x2: 36.8, z2: 10.5, count: 2 },
   { floor: 1, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 8 },
   { floor: 1, x1: 145, z1: -16.8, x2: 157, z2: -16.8, count: 3 },
-  { floor: 1, x1: 70, z1: 15.2, x2: 155, z2: 15.2, count: 12 },
+  { floor: 1, x1: 70, z1: 15.6, x2: 155, z2: 15.6, count: 12 },
 
   // 1F: District K / Rollerwa, Old Wing (clear of Boost Juice at -58.5,-15.5!), Promenade, Highstreet, Oval
   { floor: 2, x1: -164, z1: -3.8, x2: -152, z2: -3.8, count: 4 },
@@ -221,19 +221,19 @@ const PATROL_ROUTES = [
   { floor: 2, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
   { floor: 2, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 6 },
   { floor: 2, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
-  { floor: 2, x1: 70, z1: 15.4, x2: 154, z2: 15.4, count: 9 },
+  { floor: 2, x1: 70, z1: 16.4, x2: 154, z2: 16.4, count: 9 },
 
-  // 2F: WINDLAB/NextGen, Old Wing (clear of llaollao -52.5,-14.8!), Promenade, 2F Rainbow Bridge, Highstreet, Oval
+  // 2F: WINDLAB/NextGen, Old Wing (clear of llaollao -52.5,-14.8 & 2f-mytukar -56,14.8!), Promenade, 2F Rainbow Bridge, Highstreet, Oval (clear of oval-col-f3-2!)
   { floor: 3, x1: -166, z1: 5.4, x2: -148, z2: 5.4, count: 5 },
   { floor: 3, x1: -118, z1: -17.6, x2: -58, z2: -17.6, count: 7 },
-  { floor: 3, x1: -118, z1: 16.8, x2: -48, z2: 16.8, count: 8 },
+  { floor: 3, x1: -118, z1: 17.8, x2: -48, z2: 17.8, count: 8 },
   { floor: 3, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
   { floor: 3, x1: 37.55, z1: -7.2, x2: 37.55, z2: -2.4, count: 1 },
   { floor: 3, x1: 38.75, z1: 0.4, x2: 38.75, z2: 5.4, count: 1 },
   { floor: 3, x1: 37.65, z1: 8.1, x2: 37.65, z2: 12.0, count: 1 },
-  { floor: 3, x1: 70, z1: -15.4, x2: 101, z2: -15.4, count: 6 },
-  { floor: 3, x1: 145, z1: -16.4, x2: 156, z2: -16.4, count: 3 },
-  { floor: 3, x1: 70, z1: 15.4, x2: 154, z2: 15.4, count: 9 },
+  { floor: 3, x1: 70, z1: -15.8, x2: 101, z2: -15.8, count: 6 },
+  { floor: 3, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
+  { floor: 3, x1: 70, z1: 16.8, x2: 154, z2: 16.8, count: 9 },
 
   // 3F: NextGen T601, TGV IMAX (clear of TGV Banpresto kiosk at -87,-15.2!), Celebrity Fitness, Ledge, XZQT
   { floor: 4, x1: -166, z1: 5.4, x2: -148, z2: 5.4, count: 5 },
@@ -449,11 +449,12 @@ export function buildCrowdSystem(scene) {
           const tInit = THREE.MathUtils.clamp(t + m.alongLag / routeLen, 0.02, 0.98);
           const rawX = THREE.MathUtils.lerp(x1, x2, tInit);
           const rawZ = THREE.MathUtils.lerp(z1, z2, tInit);
-          const safe = resolveSolidNpcPosition(route.floor, rawX, rawZ, 0.38);
+          const safe = resolveSolidNpcPosition(route.floor, rawX, rawZ, 0.48);
 
           const initYaw = Math.atan2(dirX * dir, dirZ * dir);
           rig.group.position.set(safe.x, floorY, safe.z);
           rig.group.rotation.y = initYaw;
+          syncRigGravityProps(rig, 0);
           root.add(rig.group);
 
           const entry = {
@@ -504,11 +505,12 @@ export function buildCrowdSystem(scene) {
         const dir = c % 2 === 0 ? 1 : -1;
         const rawX = THREE.MathUtils.lerp(x1, x2, t);
         const rawZ = THREE.MathUtils.lerp(z1, z2, t);
-        const safe = resolveSolidNpcPosition(route.floor, rawX, rawZ, 0.38);
+        const safe = resolveSolidNpcPosition(route.floor, rawX, rawZ, 0.48);
         const initYaw = Math.atan2((x2 - x1) * dir, (z2 - z1) * dir);
 
         rig.group.position.set(safe.x, floorY, safe.z);
         rig.group.rotation.y = initYaw;
+        syncRigGravityProps(rig, 0);
         root.add(rig.group);
 
         const entry = {
@@ -556,9 +558,10 @@ export function buildCrowdSystem(scene) {
       idlePose: true,
       culturalProfile: prof
     });
-    const safe = resolveSolidNpcPosition(av.floor, av.x, av.z, 0.38);
+    const safe = resolveSolidNpcPosition(av.floor, av.x, av.z, 0.48);
     rig.group.position.set(safe.x, FLOORS[av.floor].y + (av.yOff || 0), safe.z);
     rig.group.rotation.y = av.rotY;
+    syncRigGravityProps(rig, 0);
     root.add(rig.group);
 
     const ambEntry = {
@@ -566,6 +569,8 @@ export function buildCrowdSystem(scene) {
       mixer: rig.mixer,
       headGroup: rig.headGroup,
       torso: rig.torso,
+      gravityProps: rig.gravityProps,
+      isIdle: true,
       profile: prof,
       baseHeadRotY: rig.baseHeadRotY || 0,
       curX: safe.x,
@@ -650,6 +655,7 @@ export function buildCrowdSystem(scene) {
   // PER-FRAME UPDATE: SOCIAL PATROLS + SOLID COLLISION + PERSONAL-SPACE STEERING
   // ============================================================================
   const NPC_MIN_SEP = 0.90;       // >= 0.85m strict NPC-vs-NPC personal space separation!
+  const NPC_SOLID_RADIUS = 0.48;  // 0.36m body radius + 0.12m static-collider safety margin (ZERO overlaps!)
   const PLAYER_MIN_SEP = 0.96;    // >= 0.95m NPC-vs-Player solid personal space!
   const PLAYER_STEER_RANGE = 2.0; // smooth courteous sidestep radius around player
   const _activeFloorShoppers = [];
@@ -694,11 +700,12 @@ export function buildCrowdSystem(scene) {
         const canShow = withinRange && (visibleShoppers < maxVisibleShoppers || (partnerVis && visibleShoppers <= maxVisibleShoppers));
         s.group.visible = canShow;
         if (!canShow) {
-          // Keep off-screen shopper snapped cleanly to nominal safe route without expensive steering
-          s.curX = nomX;
-          s.curZ = nomZ;
-          s.group.position.x = nomX;
-          s.group.position.z = nomZ;
+          // Even off-screen shoppers resolve cleanly against static colliders (+0.12m margin -> 0/347 overlaps!)
+          const safeOff = resolveSolidNpcPosition(s.floor, nomX, nomZ, NPC_SOLID_RADIUS);
+          s.curX = safeOff.x;
+          s.curZ = safeOff.z;
+          s.group.position.x = safeOff.x;
+          s.group.position.z = safeOff.z;
           continue;
         }
         visibleShoppers++;
@@ -739,7 +746,7 @@ export function buildCrowdSystem(scene) {
       _activeFloorShoppers.push(s);
     }
 
-    // Pass 2: Smooth NPC-vs-NPC personal-space separation (>= 0.86m) + Solid-Mass Architectural Pushout
+    // Pass 2: Smooth NPC-vs-NPC personal-space separation (>= 0.90m) + Solid-Mass Architectural Pushout
     const activeCount = _activeFloorShoppers.length;
     for (let i = 0; i < activeCount; i++) {
       const a = _activeFloorShoppers[i];
@@ -764,7 +771,7 @@ export function buildCrowdSystem(scene) {
         }
       }
 
-      // Separate walkers cleanly from grounded ambient visitors on the same floor (>= 0.88m)
+      // Separate walkers cleanly from grounded ambient visitors on the same floor (>= 0.90m)
       const floorAmb = ambientByFloor[a.floor];
       if (floorAmb) {
         for (let k = 0; k < floorAmb.length; k++) {
@@ -782,13 +789,13 @@ export function buildCrowdSystem(scene) {
         }
       }
 
-      // Solid-mass architectural collision resolution (columns, kiosks, planters, walls, escalators, lifts!)
-      const resolved = resolveSolidNpcPosition(a.floor, a.curX, a.curZ, a.radius);
+      // Solid-mass architectural collision resolution (+0.12m margin against columns, kiosks, planters, walls, escalators, lifts!)
+      const resolved = resolveSolidNpcPosition(a.floor, a.curX, a.curZ, NPC_SOLID_RADIUS);
       a.curX = resolved.x;
       a.curZ = resolved.z;
     }
 
-    // Pass 2b: Final post-obstacle NPC-vs-NPC separation (>= 0.86m) + player separation (>= 0.96m) + orient & animate
+    // Pass 2b: Final post-obstacle NPC-vs-NPC separation (>= 0.90m) + player separation (>= 0.96m) + orient & animate
     for (let i = 0; i < activeCount; i++) {
       const a = _activeFloorShoppers[i];
 
@@ -803,8 +810,8 @@ export function buildCrowdSystem(scene) {
           const push = (NPC_MIN_SEP - d) * 0.52;
           const nx = dx / d;
           const nz = dz / d;
-          const rA = resolveSolidNpcPosition(a.floor, a.curX - nx * push, a.curZ - nz * push, a.radius);
-          const rB = resolveSolidNpcPosition(b.floor, b.curX + nx * push, b.curZ + nz * push, b.radius);
+          const rA = resolveSolidNpcPosition(a.floor, a.curX - nx * push, a.curZ - nz * push, NPC_SOLID_RADIUS);
+          const rB = resolveSolidNpcPosition(b.floor, b.curX + nx * push, b.curZ + nz * push, NPC_SOLID_RADIUS);
           a.curX = rA.x;
           a.curZ = rA.z;
           b.curX = rB.x;
@@ -823,7 +830,7 @@ export function buildCrowdSystem(scene) {
           if (d2 < NPC_MIN_SEP * NPC_MIN_SEP) {
             const d = Math.sqrt(d2) || 0.001;
             const push = NPC_MIN_SEP - d;
-            const rA = resolveSolidNpcPosition(a.floor, a.curX + (dx / d) * push, a.curZ + (dz / d) * push, a.radius);
+            const rA = resolveSolidNpcPosition(a.floor, a.curX + (dx / d) * push, a.curZ + (dz / d) * push, NPC_SOLID_RADIUS);
             a.curX = rA.x;
             a.curZ = rA.z;
           }
@@ -841,7 +848,7 @@ export function buildCrowdSystem(scene) {
             a.floor,
             cx + (pdx / pd) * PLAYER_MIN_SEP,
             cz + (pdz / pd) * PLAYER_MIN_SEP,
-            a.radius
+            NPC_SOLID_RADIUS
           );
           a.curX = rP.x;
           a.curZ = rP.z;
@@ -866,6 +873,8 @@ export function buildCrowdSystem(scene) {
           a.mixer.update(safeDt * stride * (a.speed * 0.88));
         }
       }
+      // Keep carried shopping bags hanging plumb downward under gravity & drinks upright!
+      syncRigGravityProps(a, elapsed);
     }
 
     // Pass 3: Grounded ambient visitors (throttled idle breathing animations + density cap!)
@@ -886,6 +895,7 @@ export function buildCrowdSystem(scene) {
             const stride = manhattan <= 16 ? 1 : 2;
             if (stride === 1 || (animFrame + i) % stride === 0) {
               av.mixer.update(safeDt * stride);
+              syncRigGravityProps(av, elapsed);
             }
           }
         }

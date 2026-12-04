@@ -275,9 +275,9 @@ export function build(ctx) {
     mvG.add(mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16), M.chrome, 0, 1.38, 0.10, Math.PI / 2, 0, 0));
     group.add(mvG);
 
-    // 14) 1F Promenade West — VANZO Luxury Car-Diffuser Pavilion (x=-22.5, z=-6.2)
+    // 14) 1F Promenade East — VANZO Luxury Car-Diffuser Pavilion (relocated cleanly out of POV-21 (-25.8,-5.8) sightline!)
     const vzG = new THREE.Group();
-    vzG.position.set(-22.5, fy, -6.2);
+    vzG.position.set(-2.4, fy, -6.4);
     vzG.add(mesh(new THREE.BoxGeometry(3.8, 0.08, 2.2), M.matteBlack, 0, 0.04, 0));
     vzG.add(mesh(new THREE.BoxGeometry(3.1, 0.94, 1.25), M.matteBlack, 0, 0.51, 0));
     vzG.add(mesh(new THREE.BoxGeometry(3.2, 0.07, 1.32), M.glossWhite, 0, 1.01, 0));
@@ -289,7 +289,138 @@ export function build(ctx) {
     const vzSign = makeSignMat('VANZO', 'SMART CAR DIFFUSER • LUXURY FRAGRANCE', '#111317', '#ffffff', '#cfa648');
     vzG.add(mesh(new THREE.BoxGeometry(3.75, 0.52, 2.15), [vzSign, vzSign, M.matteBlack, M.warmLed, vzSign, vzSign], 0, 2.92, 0));
     group.add(vzG);
-    registerKiosk('1f-vanzo', 'VANZO FRAGRANCE', 'FK9', 'Black & Gold Smart Car Diffuser Pavilion', 2, -22.5, -6.2);
+    registerKiosk('1f-vanzo', 'VANZO FRAGRANCE', 'FK9', 'Black & Gold Smart Car Diffuser Pavilion', 2, -2.4, -6.4);
+
+    // 15) POV-16 HERO: 1F Old Wing BOOST JUICE BARS (k-boost at x=-58.5, z=-15.5)
+    //     Vibrant lime-green wrap ("the way you feel • LOVE LIFE") + 3 angled illuminated digital menu screens!
+    {
+      const bjG = new THREE.Group();
+      bjG.position.set(-58.5, fy, -15.5);
+
+      const limeMat = new THREE.MeshStandardMaterial({ color: '#65a30d', roughness: 0.28, metalness: 0.08 });
+      const brightLimeMat = new THREE.MeshStandardMaterial({
+        color: '#84cc16',
+        emissive: '#4d7c0f',
+        emissiveIntensity: 0.28,
+        roughness: 0.24
+      });
+
+      const makeCrispCanvas = (w, h, fn) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        fn(c.getContext('2d'), w, h);
+        const tex = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 2;
+        tex.needsUpdate = true;
+        return tex;
+      };
+
+      // Vibrant lime-green Boost counter wrap texture ("BOOST JUICE BARS • the way you feel")
+      const boostWrapTex = makeCrispCanvas(512, 256, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, w, h);
+        gr.addColorStop(0, '#84cc16');
+        gr.addColorStop(0.55, '#65a30d');
+        gr.addColorStop(1, '#4d7c0f');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, w, h);
+        // Playful berry/mango fruit splash circles
+        g.fillStyle = 'rgba(254, 240, 138, 0.28)';
+        g.beginPath(); g.arc(82, 188, 66, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(236, 72, 153, 0.26)';
+        g.beginPath(); g.arc(432, 72, 62, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = 'italic 900 76px "Inter", Arial, sans-serif';
+        g.fillText('boost', w * 0.5, 96);
+        g.fillStyle = '#fef08a';
+        g.font = '800 32px "Inter", Arial, sans-serif';
+        g.fillText('JUICE BARS', w * 0.5, 156);
+        g.fillStyle = '#ffffff';
+        g.font = 'italic 700 28px Georgia, serif';
+        g.fillText('the way you feel  •  LOVE LIFE', w * 0.5, 212);
+      });
+      const boostWrapMat = new THREE.MeshStandardMaterial({
+        map: boostWrapTex,
+        emissive: '#ffffff',
+        emissiveMap: boostWrapTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.26
+      });
+
+      // Wrap all 4 sides cleanly 6cm proud of k-boost's 4.4x2.3 counter base so lime-green wrap pops from EVERY angle (especially POV-16 west side!)
+      bjG.add(mesh(new THREE.BoxGeometry(4.56, 1.00, 0.06), boostWrapMat, 0, 0.52, 1.20));
+      bjG.add(mesh(new THREE.BoxGeometry(4.56, 1.00, 0.06), boostWrapMat, 0, 0.52, -1.20));
+      bjG.add(mesh(new THREE.BoxGeometry(0.06, 1.00, 2.46), boostWrapMat, -2.28, 0.52, 0));
+      bjG.add(mesh(new THREE.BoxGeometry(0.06, 1.00, 2.46), boostWrapMat, 2.28, 0.52, 0));
+
+      // Vibrant lime-green canopy fascia header + glowing side fascia facing West into POV-16!
+      const boostGantryTex = makeCrispCanvas(512, 128, (g, w, h) => {
+        g.fillStyle = '#65a30d';
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = '#fef08a';
+        g.fillRect(0, h - 10, w, 10);
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = 'italic 900 56px "Inter", Arial, sans-serif';
+        g.fillText('boost  JUICE BARS', w * 0.5, 54);
+        g.fillStyle = '#ecfccb';
+        g.font = '700 22px "Inter", Arial, sans-serif';
+        g.fillText('THE WAY YOU FEEL  •  FRESH SMOOTHIES', w * 0.5, 98);
+      });
+      const boostGantryMat = new THREE.MeshStandardMaterial({
+        map: boostGantryTex,
+        emissive: '#ffffff',
+        emissiveMap: boostGantryTex,
+        emissiveIntensity: 0.44,
+        roughness: 0.24
+      });
+      bjG.add(mesh(new THREE.BoxGeometry(4.64, 0.66, 0.26), [limeMat, limeMat, brightLimeMat, M.warmLed, boostGantryMat, boostGantryMat], 0, 2.86, 1.12));
+      bjG.add(mesh(new THREE.BoxGeometry(4.64, 0.66, 0.26), [limeMat, limeMat, brightLimeMat, M.warmLed, boostGantryMat, boostGantryMat], 0, 2.86, -1.12));
+      // West & East end-cap glowing lime-green headers facing straight toward POV-16 (-69.5, -14.2)!
+      bjG.add(mesh(new THREE.BoxGeometry(0.24, 0.66, 2.48), [boostGantryMat, boostGantryMat, brightLimeMat, M.warmLed, limeMat, limeMat], -2.22, 2.86, 0));
+      bjG.add(mesh(new THREE.BoxGeometry(0.24, 0.66, 2.48), [boostGantryMat, boostGantryMat, brightLimeMat, M.warmLed, limeMat, limeMat], 2.22, 2.86, 0));
+
+      // 3 Angled Illuminated Digital Smoothie Menu TV Screens suspended beneath the west & front lime gantry!
+      const boostMenuTex = makeCrispCanvas(256, 192, (g, w, h) => {
+        g.fillStyle = '#14532d';
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = '#84cc16';
+        g.fillRect(0, 0, w, 38);
+        g.fillStyle = '#111827';
+        g.textAlign = 'center';
+        g.font = '900 20px "Inter", Arial, sans-serif';
+        g.fillText('MOST POPULAR', w * 0.5, 25);
+        const rows = [
+          ['MANGO MAGIC', 'RM 13.5'],
+          ['ALL BERRY BANG', 'RM 13.5'],
+          ['KING WILLIAM CHOC', 'RM 14.5'],
+          ['GREEN TEA MANGO', 'RM 14.0']
+        ];
+        g.textAlign = 'left';
+        rows.forEach(([nm, pr], idx) => {
+          g.fillStyle = '#ffffff';
+          g.font = '700 16px "Inter", Arial, sans-serif';
+          g.fillText(nm, 12, 68 + idx * 32);
+          g.fillStyle = '#fef08a';
+          g.textAlign = 'right';
+          g.fillText(pr, w - 12, 68 + idx * 32);
+          g.textAlign = 'left';
+        });
+      });
+      const boostMenuMat = new THREE.MeshBasicMaterial({ map: boostMenuTex });
+      // 2 angled menu TVs facing West directly into POV-16 + 2 facing South!
+      for (const mz of [-0.58, 0.58]) {
+        bjG.add(mesh(new THREE.BoxGeometry(0.08, 0.62, 0.96), [boostMenuMat, boostMenuMat, M.matteBlack, M.matteBlack, M.matteBlack, M.matteBlack], -2.26, 2.24, mz, 0, 0, 0.24));
+      }
+      for (const mx of [-0.95, 0.95]) {
+        bjG.add(mesh(new THREE.BoxGeometry(1.12, 0.62, 0.08), [M.matteBlack, M.matteBlack, M.matteBlack, M.matteBlack, boostMenuMat, boostMenuMat], mx, 2.24, 1.16, 0.24, 0, 0));
+      }
+      group.add(bjG);
+    }
 
     // 16) 1F Highstreet-to-Oval — ALTHOUGH Patisserie Greenhouse (x=93.5, z=12.2)
     const alG = new THREE.Group();
@@ -384,15 +515,8 @@ export function build(ctx) {
     group.add(chG);
     registerKiosk('2f-champignon', 'Champignon BAKERY', 'SK111', 'Curved White Fluted-Panel Bakery Island', 3, -86.5, 15.0);
 
-    const gaG = new THREE.Group();
-    gaG.position.set(-103.5, fy, 15.5);
-    const gaMats = [M.turfGreen, M.amBankRed, M.pastelPink];
-    gaMats.forEach((gm, idx) => {
-      const gx = -1.05 + idx * 1.05;
-      gaG.add(mesh(new THREE.BoxGeometry(0.82, 1.95, 0.68), gm, gx, 0.98, 0));
-      gaG.add(mesh(new THREE.BoxGeometry(0.68, 0.88, 0.06), M.glassClear, gx, 1.32, 0.35));
-    });
-    group.add(gaG);
+    // (Removed blocking gaG 3-monolith gachapon blocks at (-103.5, 15.5) that obstructed 35% of POV-17 —
+    //  smaller Toys"R"Us gachapon machines remain neatly flush against the storefront at z=20.75 in zone-oldwing-1f-3f.js!)
 
     // 24) 2F 1UE — DECEMBER WAY KIDSPARK & EGG WAFFLE Stall
     const dwG = new THREE.Group();

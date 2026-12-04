@@ -287,10 +287,8 @@ export function pickMalaysianProfile(seed = 1, forcedGender = null) {
     profile.drinkBrand = DRINK_CUP_BRANDS[Math.floor(hash01(s * 17.3) * DRINK_CUP_BRANDS.length)];
   }
   if (!profile.hasDupatta && !profile.hasTudung) {
-    if (rWear < 0.38) profile.wearAccessory = 'sling';
-    else if (rWear < 0.56) profile.wearAccessory = 'backpack';
-  } else if (profile.hasTudung && rWear < 0.34) {
-    profile.wearAccessory = 'sling';
+    if (rWear < 0.40) profile.wearAccessory = 'sling';
+    else if (rWear < 0.58) profile.wearAccessory = 'backpack';
   }
 
   return profile;
@@ -320,7 +318,7 @@ function createMatteFabricTexture() {
   const size = 256;
   const canvas = makeCanvas(size, size);
   if (!canvas) return null;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   ctx.fillStyle = '#dce0e6';
   ctx.fillRect(0, 0, size, size);
@@ -363,7 +361,7 @@ function buildCulturalPatternCanvas(patternKey) {
   const size = 256;
   const canvas = makeCanvas(size, size);
   if (!canvas) return null;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   // Helper: 5-petal Malaysian Bunga Raya / Batik floral motif
   const drawBatikFlower = (cx, cy, r, petalCol, coreCol, outlineCol) => {
@@ -900,7 +898,7 @@ function getRecoloredDarkClothingTexture(baseMap, hexColor, isCombinedBody = fal
 
     const canvas = makeCanvas(w, h);
     if (!canvas) return ex.matteFabricTex;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(srcImg, 0, 0, w, h);
 
     const imgData = ctx.getImageData(0, 0, w, h);
@@ -912,7 +910,7 @@ function getRecoloredDarkClothingTexture(baseMap, hexColor, isCombinedBody = fal
       const patCanvas = getCulturalPatternCanvas(patternKey);
       if (patCanvas) {
         patSize = patCanvas.width;
-        patData = patCanvas.getContext('2d').getImageData(0, 0, patSize, patSize).data;
+        patData = patCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, patSize, patSize).data;
       }
     }
 
@@ -933,12 +931,15 @@ function getRecoloredDarkClothingTexture(baseMap, hexColor, isCombinedBody = fal
         const g = data[i + 1];
         const b = data[i + 2];
 
-        // Protect ALL skin tones, warm hair tones, and tiny bright eye pixels
-        const isSkin = r > g + 8 && r > 64;
-        const isWarmHair = r > b + 12 && r > 52;
-        const isBrightEye = r > 180 && g > 180 && b > 180;
-        if (isCombinedBody && (isSkin || isWarmHair || isBrightEye)) continue;
-        if (!isCombinedBody && !patData && (isSkin || isWarmHair || isBrightEye)) continue;
+        // ONLY protect skin/hair/eyes on combined body+clothing atlases (remy Body).
+        // Dedicated clothing meshes (Wolf3D_Outfit_Bottom/Top, Ch28_Pants/Hoody, Tops/Bottoms)
+        // are 100% fabric — never skip purple/orange leggings stripes as 'skin' or 'warm hair'!
+        if (isCombinedBody) {
+          const isSkin = r > g + 8 && r > 64;
+          const isWarmHair = r > b + 12 && r > 52;
+          const isBrightEye = r > 180 && g > 180 && b > 180;
+          if (isSkin || isWarmHair || isBrightEye) continue;
+        }
 
         let pr = tr;
         let pg = tg;
@@ -951,36 +952,31 @@ function getRecoloredDarkClothingTexture(baseMap, hexColor, isCombinedBody = fal
           pb = patData[pi + 2];
         }
 
-        const maxC = Math.max(r, g, b);
-        const minC = Math.min(r, g, b);
-        const isNeutralDarkCloth = (maxC - minC) < 16 && r < 65 && g < 65 && b < 65;
-        const isDarkCloth = isCombinedBody ? isNeutralDarkCloth : (r < 68 && g < 68 && b < 68);
-
-        if (patData && !isCombinedBody) {
-          // Preserve real GLB garment folds/creases under the Batik / Indian / Striped print!
-          const lum255 = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-          const shade = 0.78 + lum255 * 0.34;
-          const grain = ((((x * 17 + y * 31) & 7) - 3.5) * 1.4) + warp * 0.5;
-          data[i] = Math.max(0, Math.min(255, Math.round(pr * shade + grain)));
-          data[i + 1] = Math.max(0, Math.min(255, Math.round(pg * shade + grain)));
-          data[i + 2] = Math.max(0, Math.min(255, Math.round(pb * shade + grain)));
-        } else if (isDarkCloth || (!isCombinedBody && r < 96 && g < 96 && b < 96)) {
-          const weft = (x & 1) === 0 ? 3 : -3;
-          const denom = isCombinedBody ? 65 : 96;
-          const lum = Math.min(1, (r * 0.299 + g * 0.587 + b * 0.114) / denom);
-          const shade = 0.84 + lum * 0.28;
-          const grain = ((((x * 17 + y * 31) & 7) - 3.5) * 2.0) + warp + weft;
-          data[i] = Math.max(0, Math.min(255, Math.round(pr * shade + grain)));
-          data[i + 1] = Math.max(0, Math.min(255, Math.round(pg * shade + grain)));
-          data[i + 2] = Math.max(0, Math.min(255, Math.round(pb * shade + grain)));
-        } else if (!isCombinedBody) {
+        if (!isCombinedBody) {
+          // Uniform tailored matte fabric recolor/pattern with gentle normalized crease shading
+          // (completely eliminates striped athletic legging patterns while keeping realistic cloth folds!)
           const weft = (x & 1) === 0 ? 2 : -2;
           const lum255 = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-          const lift = 0.88 + lum255 * 0.20;
-          const grain = ((((x * 17 + y * 31) & 7) - 3.5) * 1.3) + (warp >> 1) + weft;
-          data[i] = Math.max(0, Math.min(255, Math.round(r * 0.42 + pr * lift * 0.58 + grain)));
-          data[i + 1] = Math.max(0, Math.min(255, Math.round(g * 0.42 + pg * lift * 0.58 + grain)));
-          data[i + 2] = Math.max(0, Math.min(255, Math.round(b * 0.42 + pb * lift * 0.58 + grain)));
+          const shade = patData
+            ? Math.max(0.80, Math.min(1.10, 0.84 + (lum255 - 0.35) * 0.28))
+            : Math.max(0.84, Math.min(1.07, 0.90 + (lum255 - 0.38) * 0.22));
+          const grain = ((((x * 17 + y * 31) & 7) - 3.5) * 1.5) + (warp >> 1) + weft;
+          data[i] = Math.max(0, Math.min(255, Math.round(pr * shade + grain)));
+          data[i + 1] = Math.max(0, Math.min(255, Math.round(pg * shade + grain)));
+          data[i + 2] = Math.max(0, Math.min(255, Math.round(pb * shade + grain)));
+        } else {
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const isNeutralDarkCloth = (maxC - minC) < 16 && r < 65 && g < 65 && b < 65;
+          if (isNeutralDarkCloth) {
+            const weft = (x & 1) === 0 ? 3 : -3;
+            const lum = Math.min(1, (r * 0.299 + g * 0.587 + b * 0.114) / 65);
+            const shade = 0.84 + lum * 0.28;
+            const grain = ((((x * 17 + y * 31) & 7) - 3.5) * 2.0) + warp + weft;
+            data[i] = Math.max(0, Math.min(255, Math.round(pr * shade + grain)));
+            data[i + 1] = Math.max(0, Math.min(255, Math.round(pg * shade + grain)));
+            data[i + 2] = Math.max(0, Math.min(255, Math.round(pb * shade + grain)));
+          }
         }
       }
     }
@@ -1181,47 +1177,62 @@ function createTudungDrapeGeometry(style = 'shawl') {
 }
 
 /**
- * Sculpted Baju Kurung / Modest Tunic Peplum Hem (walking-safe hip-length modest flare!)
- * and Full Flowing A-Line Kain Kurung Skirt (for idle/standing Baju Kurung ladies!).
+ * Tailored Baju Kurung / Modest Tunic Hem (closed upper waist join, tapered feminine waist-to-hip A-line)
+ * used on the procedural fallback rig.
  */
 function createModestTunicHemGeometry(fullLength = false) {
   const segA = 24;
-  const segV = fullLength ? 10 : 6;
+  const slices = fullLength
+    ? [
+        [0.14, 0.112, 0.088, 0.014],
+        [0.09, 0.142, 0.106, 0.012],
+        [0.02, 0.172, 0.122, 0.010],
+        [-0.08, 0.194, 0.132, 0.008],
+        [-0.24, 0.210, 0.136, 0.004],
+        [-0.48, 0.224, 0.142, 0.000],
+        [-0.76, 0.240, 0.148, -0.004]
+      ]
+    : [
+        [0.14, 0.112, 0.088, 0.014],
+        [0.08, 0.144, 0.108, 0.012],
+        [0.00, 0.176, 0.124, 0.010],
+        [-0.10, 0.196, 0.134, 0.008],
+        [-0.20, 0.208, 0.138, 0.006]
+      ];
   const positions = [];
   const uvs = [];
   const indices = [];
 
-  const hTop = 0.095;
-  const hBot = fullLength ? -0.78 : -0.22;
-
-  for (let iv = 0; iv <= segV; iv++) {
-    const v = iv / segV;
-    const y = THREE.MathUtils.lerp(hTop, hBot, v);
-    const rx = THREE.MathUtils.lerp(0.188, fullLength ? 0.258 : 0.222, Math.pow(v, 0.85));
-    const rz = THREE.MathUtils.lerp(0.136, fullLength ? 0.188 : 0.156, Math.pow(v, 0.85));
+  for (let iv = 0; iv < slices.length; iv++) {
+    const v = iv / (slices.length - 1);
+    const [y, rx, rz, cz] = slices[iv];
     for (let ia = 0; ia <= segA; ia++) {
       const a = (ia / segA) * Math.PI * 2;
       const sinA = Math.sin(a);
       const cosA = Math.cos(a);
-      const pleat = Math.sin(a * 8.0) * (fullLength ? 0.008 : 0.004) * v;
-      // Subtle Baju Kurung side-vent rise on tunic hem
-      const ventLift = !fullLength && v > 0.72 ? Math.pow(Math.abs(sinA), 6) * 0.032 * ((v - 0.72) / 0.28) : 0;
-      const x = sinA * (rx + pleat);
-      const z = cosA * (rz + pleat) + 0.012;
-      positions.push(x, y + ventLift, z);
+      const pleat = Math.sin(a * 8.0) * (fullLength ? 0.006 : 0.003) * v;
+      const ventLift = !fullLength && v > 0.72 ? Math.pow(Math.abs(sinA), 6) * 0.024 * ((v - 0.72) / 0.28) : 0;
+      positions.push(sinA * (rx + pleat), y + ventLift, cosA * (rz + pleat) + cz);
       uvs.push((ia / segA) * 2.0, v * (fullLength ? 2.4 : 0.9));
     }
   }
-
-  for (let iv = 0; iv < segV; iv++) {
+  const ringStride = segA + 1;
+  for (let iv = 0; iv < slices.length - 1; iv++) {
     for (let ia = 0; ia < segA; ia++) {
-      const a = iv * (segA + 1) + ia;
+      const a = iv * ringStride + ia;
       const b = a + 1;
-      const c = a + (segA + 1);
+      const c = a + ringStride;
       const d = c + 1;
       indices.push(a, b, c);
       indices.push(b, d, c);
     }
+  }
+  // Close top waist rim to prevent any hollow air gap from elevated cameras
+  const capCenterIdx = positions.length / 3;
+  positions.push(0, slices[0][0] - 0.005, slices[0][3]);
+  uvs.push(0.5, 0);
+  for (let ia = 0; ia < segA; ia++) {
+    indices.push(capCenterIdx, ia + 1, ia);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -1229,6 +1240,145 @@ function createModestTunicHemGeometry(fullLength = false) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * TRUE SKELETALLY SKINNED Baju Kurung Moden Tunic (walking) & Flowing Kain Kurung Skirt (idle)
+ * sculpted directly in npc_claire.glb bind-pose coordinates from exact vertex cross-section slices
+ * and bound to Spine / Hips / LeftUpLeg / RightUpLeg (/ LeftLeg / RightLeg):
+ * - Top rim tucks snugly INSIDE Wolf3D_Outfit_Top waist (y=1.17, rx=0.098, closed cap -> ZERO air gap!)
+ * - Thigh hem smoothly follows BOTH legs during walking strides (ZERO thigh poke-through!)
+ */
+function getSkinnedBajuKurungGeometry(skeleton, fullLength = false) {
+  const ex = initSharedExtras();
+  const findBone = (name, fallback = 0) => {
+    const idx = skeleton.bones.findIndex((b) => b.name === name);
+    return idx >= 0 ? idx : fallback;
+  };
+  const iHips = findBone('Hips', 0);
+  const iSpine = findBone('Spine', iHips);
+  const iLUp = findBone('LeftUpLeg', iHips);
+  const iRUp = findBone('RightUpLeg', iHips);
+  const iLLeg = findBone('LeftLeg', iLUp);
+  const iRLeg = findBone('RightLeg', iRUp);
+
+  const cacheKey = `sk_kurung_${fullLength ? 'full' : 'tunic'}_${iHips}_${iSpine}_${iLUp}_${iRUp}_${iLLeg}_${iRLeg}`;
+  if (ex.geoCache.has(cacheKey)) return ex.geoCache.get(cacheKey);
+
+  // Exact laser-scanned Claire GLB cross-sections + tailored 1.5cm cloth ease
+  const slices = fullLength
+    ? [
+        [1.175, 0.098, 0.078, 0.058], // tucked snugly inside Wolf3D_Outfit_Top waist!
+        [1.140, 0.124, 0.098, 0.052],
+        [1.080, 0.158, 0.122, 0.037],
+        [1.020, 0.180, 0.128, 0.030],
+        [0.950, 0.196, 0.126, 0.028],
+        [0.860, 0.208, 0.126, 0.034],
+        [0.740, 0.214, 0.124, 0.034],
+        [0.600, 0.218, 0.118, 0.018],
+        [0.440, 0.226, 0.112, -0.008],
+        [0.240, 0.238, 0.110, -0.024]
+      ]
+    : [
+        [1.175, 0.098, 0.078, 0.058], // tucked snugly inside Wolf3D_Outfit_Top waist!
+        [1.140, 0.124, 0.098, 0.052],
+        [1.080, 0.158, 0.122, 0.037],
+        [1.020, 0.180, 0.128, 0.030],
+        [0.950, 0.196, 0.126, 0.028],
+        [0.860, 0.210, 0.128, 0.034],
+        [0.750, 0.218, 0.130, 0.036]  // graceful mid-thigh Baju Kurung Moden tunic hem!
+      ];
+
+  const smoothstep = (e0, e1, x) => {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  const segA = 28;
+  const positions = [];
+  const uvs = [];
+  const skinIndices = [];
+  const skinWeights = [];
+  const indices = [];
+
+  const pushSkin = (x, y) => {
+    if (y >= 1.11) {
+      const wSpine = smoothstep(1.09, 1.17, y) * 0.72;
+      skinIndices.push(iHips, iSpine, 0, 0);
+      skinWeights.push(1 - wSpine, wSpine, 0, 0);
+    } else if (!fullLength || y >= 0.58) {
+      // Smoothly weight hem vertices to LeftUpLeg (+X) and RightUpLeg (-X) so cloth flows WITH both thighs!
+      const legW = smoothstep(1.06, 0.80, y) * 0.90;
+      const sideL = smoothstep(-0.085, 0.085, x);
+      const wH = Math.max(0.05, 1 - legW);
+      const wL = legW * sideL;
+      const wR = legW * (1 - sideL);
+      const sum = wH + wL + wR;
+      skinIndices.push(iHips, iLUp, iRUp, 0);
+      skinWeights.push(wH / sum, wL / sum, wR / sum, 0);
+    } else {
+      // Lower skirt gently follows thighs + knees/calves
+      const calfW = smoothstep(0.58, 0.28, y) * 0.58;
+      const upW = 1 - calfW;
+      const sideL = smoothstep(-0.085, 0.085, x);
+      const wLU = upW * sideL;
+      const wRU = upW * (1 - sideL);
+      const wLL = calfW * sideL;
+      const wRL = calfW * (1 - sideL);
+      const sum = wLU + wRU + wLL + wRL;
+      skinIndices.push(iLUp, iRUp, iLLeg, iRLeg);
+      skinWeights.push(wLU / sum, wRU / sum, wLL / sum, wRL / sum);
+    }
+  };
+
+  for (let iv = 0; iv < slices.length; iv++) {
+    const v = iv / (slices.length - 1);
+    const [y, rx, rz, cz] = slices[iv];
+    for (let ia = 0; ia <= segA; ia++) {
+      const a = (ia / segA) * Math.PI * 2;
+      const sinA = Math.sin(a);
+      const cosA = Math.cos(a);
+      const pleat = Math.sin(a * 8.0) * (fullLength ? 0.0055 : 0.0032) * v;
+      // Subtle classic Baju Kurung side vent ease
+      const ventLift = !fullLength && v > 0.75 ? Math.pow(Math.abs(sinA), 6) * 0.022 * ((v - 0.75) / 0.25) : 0;
+      const x = sinA * (rx + pleat);
+      const z = cosA * (rz + pleat) + cz;
+      positions.push(x, y + ventLift, z);
+      uvs.push((ia / segA) * 2.0, v * (fullLength ? 2.6 : 0.95));
+      pushSkin(x, y);
+    }
+  }
+
+  const ringStride = segA + 1;
+  for (let iv = 0; iv < slices.length - 1; iv++) {
+    for (let ia = 0; ia < segA; ia++) {
+      const a = iv * ringStride + ia;
+      const b = a + 1;
+      const c = a + ringStride;
+      const d = c + 1;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+
+  // Closed top waist join tucked inside Wolf3D_Outfit_Top -> ZERO hollow gap!
+  const capIdx = positions.length / 3;
+  positions.push(0, slices[0][0] - 0.006, slices[0][3]);
+  uvs.push(0.5, 0);
+  pushSkin(0, slices[0][0]);
+  for (let ia = 0; ia < segA; ia++) {
+    indices.push(capIdx, ia + 1, ia);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  ex.geoCache.set(cacheKey, geo);
   return geo;
 }
 
@@ -1395,29 +1545,45 @@ function createDrinkCupGeometries() {
 }
 
 /**
- * Sculpted Crossbody Chest Sling Bag (modeled in Spine2-bone meters, facing +Z).
+ * Sculpted Fitted Uniqlo-Style Crossbody Crescent Sling Bag (modeled in Spine2-bone meters).
+ * Fitted tightly along exact shoulder-to-ribcage spline (x = -0.115 over outer shoulder, well clear of neck/chin!)
+ * with a curved crescent pouch flush against the front chest (ZERO hovering slab, ZERO chin poke!).
  */
 function createCrossbodySlingGeometry() {
-  const pouch = new THREE.BoxGeometry(0.165, 0.105, 0.052);
-  // Soften pouch corners slightly
-  pouch.rotateZ(-0.42);
-  pouch.translate(0.035, -0.045, 0.168);
+  const strapCurve = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(-0.114,  0.108,  0.018), // outer right collarbone/shoulder (11.4cm clear of neck!)
+      new THREE.Vector3(-0.072,  0.042,  0.126), // flush upper-right chest
+      new THREE.Vector3( 0.022, -0.052,  0.138), // center-left mid chest (crescent pouch anchor)
+      new THREE.Vector3( 0.132, -0.145,  0.068), // wraps neatly below left armpit
+      new THREE.Vector3( 0.102, -0.135, -0.070), // left lower back
+      new THREE.Vector3(-0.018, -0.024, -0.080), // flush mid back
+      new THREE.Vector3(-0.104,  0.064, -0.066)  // back up over right shoulder
+    ],
+    true
+  );
+  const strap = new THREE.TubeGeometry(strapCurve, 32, 0.0095, 6, true);
 
-  const flap = new THREE.BoxGeometry(0.156, 0.036, 0.056);
-  flap.rotateZ(-0.42);
-  flap.translate(0.045, -0.018, 0.172);
+  // Soft curved crescent dumpling pouch seated FLUSH against the chest strap
+  const pouch = new THREE.SphereGeometry(0.082, 14, 10);
+  pouch.scale(1.12, 0.56, 0.34);
+  const pp = pouch.attributes.position;
+  for (let i = 0; i < pp.count; i++) {
+    const x = pp.getX(i);
+    const y = pp.getY(i);
+    const z = pp.getZ(i);
+    // Gentle banana/crescent upward arc + subtle inward wrap to hug torso curvature!
+    pp.setY(i, y + x * x * 2.2);
+    pp.setZ(i, z - x * x * 1.4);
+  }
+  pouch.computeVertexNormals();
+  pouch.rotateZ(-0.58);
+  pouch.rotateX(-0.08);
+  pouch.translate(0.026, -0.056, 0.142);
 
-  // Diagonal crossbody nylon strap hugging torso cleanly from left shoulder to right waist
-  const strap = new THREE.TorusGeometry(0.195, 0.011, 6, 24);
-  strap.scale(1.05, 1.25, 0.78);
-  strap.rotateY(Math.PI / 2 - 0.55);
-  strap.rotateX(0.28);
-  strap.translate(0.0, -0.035, 0.025);
-
-  const merged = mergeCleanGeos([pouch, flap, strap]);
-  pouch.dispose();
-  flap.dispose();
+  const merged = mergeCleanGeos([strap, pouch]);
   strap.dispose();
+  pouch.dispose();
   return merged;
 }
 
@@ -1560,8 +1726,9 @@ function initSharedExtras() {
     racketHeadMat: new THREE.MeshStandardMaterial({ color: '#723139', roughness: 0.52, metalness: 0.15 }),
     batMat: new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.78, roughness: 0.22 }),
 
-    // Ultra-lean material & texture caches (keeps GPU draw calls & VRAM tiny!)
+    // Ultra-lean material, geometry & texture caches (keeps GPU draw calls & VRAM tiny!)
     matCache: new Map(),
+    geoCache: new Map(),
     texCache: new Map(),
     patternCanvasCache: new Map()
   };
@@ -1987,6 +2154,38 @@ function getTintedMaterial(baseMat, tintHex, cacheKey, recolorMap = null, isComb
   return cloned;
 }
 
+// Zero-GC scratch objects for per-frame gravity-vertical bag & iced-drink stabilization
+const _gParentQ = new THREE.Quaternion();
+const _gTargetQ = new THREE.Quaternion();
+const _gEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+/**
+ * Keeps carried shopping bags hanging 100% vertically downward under gravity (with gentle
+ * natural walk-pendulum micro-sway) and iced CHAGEE/ZUS/TEALIVE drink cups upright,
+ * canceling arm/wrist pitch & roll during Mixamo walk cycles while staying glued to the palm!
+ */
+export function syncRigGravityProps(rig, elapsed = 0) {
+  if (!rig || !rig.gravityProps || rig.gravityProps.length === 0) return;
+  rig.group.updateMatrixWorld(true);
+  const npcYaw = rig.group.rotation.y || 0;
+  const phase = rig.phase || 0;
+  for (let i = 0; i < rig.gravityProps.length; i++) {
+    const gp = rig.gravityProps[i];
+    if (!gp.node || !gp.parentBone) continue;
+    gp.parentBone.getWorldQuaternion(_gParentQ);
+    if (gp.mode === 'bag') {
+      // Wide branded bag face parallel to shopper's thigh (npcYaw + PI/2), plumb vertical under gravity!
+      const sway = rig.isIdle ? 0.0 : Math.sin(elapsed * 3.6 + phase) * 0.045;
+      _gEuler.set(0, npcYaw + Math.PI * 0.5, sway, 'YXZ');
+    } else {
+      // Iced drink cup held strictly upright so straw & lid point straight up!
+      _gEuler.set(0.03, npcYaw, 0, 'YXZ');
+    }
+    _gTargetQ.setFromEuler(_gEuler);
+    gp.node.quaternion.copy(_gParentQ).invert().multiply(_gTargetQ);
+  }
+}
+
 // ============================================================================
 // SHARED CULTURAL ATTACHMENT BUILDER (WORKS ON BOTH .GLB AND PROCEDURAL RIGS!)
 // ============================================================================
@@ -1995,6 +2194,8 @@ function attachMalaysianCulturalWear({
   ex,
   profile,
   bones,
+  refSkinnedMesh = null,
+  gravityProps = [],
   b2m,
   chestFrontZ,
   chestBackZ,
@@ -2047,8 +2248,9 @@ function attachMalaysianCulturalWear({
     }
   }
 
-  // 2. Modest Baju Kurung Tunic Hem (walking-safe) / Flowing A-Line Kain Kurung Skirt (standing idle)
-  if (profile.hasModestTunicHem && !sitting && hipsBone) {
+  // 2. Tailored Baju Kurung Moden Tunic (TRUE SkinnedMesh on Claire -> ZERO air gap, ZERO stride clipping!)
+  //    and Flowing Full-Length A-Line Kain Kurung Skirt (on standing idle Baju Kurung ladies!)
+  if (profile.hasModestTunicHem && !sitting) {
     const isFullSkirt = Boolean(idlePose && profile.culture === 'tudung_modest');
     const hemMat = getCachedFabricMaterial(
       isFullSkirt ? profile.botHex : profile.topHex,
@@ -2058,11 +2260,22 @@ function attachMalaysianCulturalWear({
         roughness: 0.86
       }
     );
-    const hipsAnchor = makeBoneAnchor(hipsBone, 0, 0, 0);
-    const hemMesh = new THREE.Mesh(isFullSkirt ? ex.fullSkirtGeo : ex.tunicHemGeo, hemMat);
-    hemMesh.castShadow = false;
-    hemMesh.receiveShadow = true;
-    hipsAnchor.add(hemMesh);
+    if (refSkinnedMesh && refSkinnedMesh.skeleton && refSkinnedMesh.parent) {
+      const skGeo = getSkinnedBajuKurungGeometry(refSkinnedMesh.skeleton, isFullSkirt);
+      const skMesh = new THREE.SkinnedMesh(skGeo, hemMat);
+      skMesh.name = isFullSkirt ? 'BajuKurung_SkinnedSkirt' : 'BajuKurung_SkinnedTunic';
+      skMesh.castShadow = false;
+      skMesh.receiveShadow = true;
+      skMesh.frustumCulled = false;
+      skMesh.bind(refSkinnedMesh.skeleton, refSkinnedMesh.bindMatrix);
+      refSkinnedMesh.parent.add(skMesh);
+    } else if (hipsBone) {
+      const hipsAnchor = makeBoneAnchor(hipsBone, 0, 0, 0);
+      const hemMesh = new THREE.Mesh(isFullSkirt ? ex.fullSkirtGeo : ex.tunicHemGeo, hemMat);
+      hemMesh.castShadow = false;
+      hemMesh.receiveShadow = true;
+      hipsAnchor.add(hemMesh);
+    }
   }
 
   // 3. Traditional Malaysian Velvet Songkok OR PJ Casual Baseball Cap
@@ -2106,11 +2319,11 @@ function attachMalaysianCulturalWear({
     lanAnchor.add(ribbon, badge);
   }
 
-  // 6. Worn Everyday Accessories: Crossbody Chest Sling Bag OR Compact Mall Day Backpack
+  // 6. Worn Everyday Accessories: Fitted Crossbody Crescent Sling Bag OR Compact Mall Day Backpack
   if (!sitting && !prop && spine2Bone) {
-    if (profile.wearAccessory === 'sling') {
+    if (profile.wearAccessory === 'sling' && !profile.hasTudung) {
       const slingAnchor = makeBoneAnchor(spine2Bone, 0, 0, 0);
-      const zScale = Math.max(0.96, chestFrontZ / 0.145);
+      const zScale = Math.max(0.94, Math.min(1.28, chestFrontZ / 0.144));
       slingAnchor.scale.set(b2m, b2m, b2m * zScale);
       const sling = new THREE.Mesh(ex.slingGeo, ex.slingMats[Math.abs(seed) % ex.slingMats.length]);
       sling.castShadow = false;
@@ -2126,12 +2339,11 @@ function attachMalaysianCulturalWear({
   }
 
   // 7. Branded Malaysian Shopping Bag (1 Utama / Uniqlo / Parkson / Jaya Grocer / Sephora)
-  //    On Mixamo rigs, LeftHand +Y points DOWN toward floor & -Z points OUTWARD away from thigh!
-  //    Rotating upright-modeled bag by rotation.x = Math.PI hangs it PLUMB DOWNWARD with zero thigh clipping!
+  //    Tracked in gravityProps so syncRigGravityProps keeps it hanging 100% plumb straight downward!
   if (allowBag && !sitting && !prop && profile.bagBrand && leftHandBone) {
     const bagAnchor = new THREE.Group();
     bagAnchor.scale.setScalar(b2m);
-    bagAnchor.position.set(0.005 * b2m, 0.072 * b2m, -0.048 * b2m);
+    bagAnchor.position.set(0.005 * b2m, 0.072 * b2m, -0.056 * b2m);
     bagAnchor.rotation.set(Math.PI, Math.PI * 0.5, 0);
     const bodyMesh = new THREE.Mesh(
       ex.bagBodyGeo,
@@ -2143,15 +2355,16 @@ function attachMalaysianCulturalWear({
     handlesMesh.castShadow = false;
     bagAnchor.add(bodyMesh, handlesMesh);
     leftHandBone.add(bagAnchor);
+    gravityProps.push({ node: bagAnchor, parentBone: leftHandBone, mode: 'bag' });
   }
 
   // 8. Branded Iced Malaysian Bubble Tea / Coffee Cup (CHAGEE / ZUS / TEALIVE) in RightHand!
-  //    rotation.x = Math.PI aligns cup +Y (lid & straw) STRAIGHT UP in world space!
+  //    Tracked in gravityProps so it stays upright with lid & straw pointing straight up!
   if (allowBag && !sitting && !prop && profile.drinkBrand && rightHandBone) {
     const cupAnchor = new THREE.Group();
     cupAnchor.scale.setScalar(b2m);
-    cupAnchor.position.set(0.012 * b2m, 0.074 * b2m, -0.036 * b2m);
-    cupAnchor.rotation.set(Math.PI, 0, 0.08);
+    cupAnchor.position.set(0.012 * b2m, 0.074 * b2m, -0.042 * b2m);
+    cupAnchor.rotation.set(Math.PI, 0, 0.04);
     const cupMesh = new THREE.Mesh(
       ex.cupBodyGeo,
       ex.drinkBrandMats[profile.drinkBrand] || ex.drinkBrandMats.chagee
@@ -2165,6 +2378,7 @@ function attachMalaysianCulturalWear({
     lidMesh.castShadow = false;
     cupAnchor.add(cupMesh, lidMesh);
     rightHandBone.add(cupAnchor);
+    gravityProps.push({ node: cupAnchor, parentBone: rightHandBone, mode: 'cup' });
   }
 }
 
@@ -2260,10 +2474,13 @@ function buildProceduralFallbackRig(seed, profile, { allowBag, sitting, idlePose
   const leftLeg = makeLeg(0.095);
   const rightLeg = makeLeg(-0.095);
 
+  const gravityProps = [];
   attachMalaysianCulturalWear({
     ex,
     profile,
     bones: { headBone, spine2Bone, hipsBone, leftHandBone: left.hand, rightHandBone: right.hand },
+    refSkinnedMesh: null,
+    gravityProps,
     b2m: 1.0,
     chestFrontZ: 0.135,
     chestBackZ: -0.082,
@@ -2279,11 +2496,14 @@ function buildProceduralFallbackRig(seed, profile, { allowBag, sitting, idlePose
   const personalScale = (profile.gender === 'F' ? 0.96 : 1.02) * (0.96 + (Math.abs(seed) % 5) * 0.02);
   g.scale.setScalar(personalScale);
 
-  return {
+  const rig = {
     group: g,
     charRoot: g,
     isSkinnedGLB: false,
+    isIdle: Boolean(idlePose || sitting),
     profile,
+    gravityProps,
+    phase: seed * 1.7,
     mixer: null,
     walkAction: null,
     idleAction: null,
@@ -2299,6 +2519,8 @@ function buildProceduralFallbackRig(seed, profile, { allowBag, sitting, idlePose
     rightArm: right.arm,
     rightForearm: null
   };
+  syncRigGravityProps(rig, 0);
+  return rig;
 }
 
 // ============================================================================
@@ -2417,6 +2639,7 @@ export function createSculptedHumanRig(
   let spineBone = null;
   let spine2Bone = null;
   let hipsBone = null;
+  let refSkinnedMesh = null;
 
   charRoot.traverse((obj) => {
     if (obj.isBone) {
@@ -2444,6 +2667,10 @@ export function createSculptedHumanRig(
 
       const nm = obj.name || '';
       const nmLower = nm.toLowerCase();
+
+      if (obj.isSkinnedMesh && (nm === 'Wolf3D_Outfit_Bottom' || (!refSkinnedMesh && tmpl.gender === 'F' && nm.includes('Bottom')))) {
+        refSkinnedMesh = obj;
+      }
 
       if (nm === 'Wolf3D_Glasses') {
         obj.visible = Math.abs(seed) % 3 === 0;
@@ -2494,7 +2721,8 @@ export function createSculptedHumanRig(
   const b2m = tmpl.boneToMeter;
   const upperSpine = spine2Bone || spineBone;
 
-  // Attach Malaysian 3D garments (tudung, modest hem/skirt, songkok, dupatta) & local props (bags, CHAGEE/ZUS/TEALIVE, sling, backpack, lanyard)
+  // Attach Malaysian 3D garments (tudung, skinned baju kurung tunic/skirt, songkok, dupatta) & local props
+  const gravityProps = [];
   attachMalaysianCulturalWear({
     ex,
     profile,
@@ -2505,6 +2733,8 @@ export function createSculptedHumanRig(
       leftHandBone,
       rightHandBone
     },
+    refSkinnedMesh,
+    gravityProps,
     b2m,
     chestFrontZ: tmpl.chestFrontZ,
     chestBackZ: tmpl.chestBackZ,
@@ -2587,11 +2817,14 @@ export function createSculptedHumanRig(
 
   const noopPivot = new THREE.Group();
 
-  return {
+  const rig = {
     group: g,
     charRoot,
     isSkinnedGLB: true,
+    isIdle: Boolean(idlePose || sitting),
     profile,
+    gravityProps,
+    phase: seed * 1.7,
     mixer,
     walkAction,
     idleAction,
@@ -2607,4 +2840,7 @@ export function createSculptedHumanRig(
     rightArm: noopPivot,
     rightForearm: null
   };
+  // Align shopping bags straight down under gravity & drinks upright on Frame 1!
+  syncRigGravityProps(rig, 0);
+  return rig;
 }

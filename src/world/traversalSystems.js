@@ -5,10 +5,8 @@ import {
   createEscalatorStepTexture,
   createEscalatorStepNormalMap,
   createImaxEscalatorTexture,
-  createEscalatorStandHereTexture,
-  createEscalatorDiagonalSoffitTexture
+  createEscalatorStandHereTexture
 } from '../graphics/proceduralTextures.js';
-import { collapseStaticMeshes } from './batchUtils.js';
 
 function batchGroupLocal(group, excludeObjects = []) {
   const excluded = new Set(excludeObjects.filter(Boolean));
@@ -80,6 +78,19 @@ function batchGroupLocal(group, excludeObjects = []) {
   for (const mesh of meshesToRemove) {
     if (mesh.parent) mesh.parent.remove(mesh);
   }
+
+  // Prune empty non-excluded intermediate wrapper groups left behind after merging
+  function pruneEmpty(node) {
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const ch = node.children[i];
+      if (excluded.has(ch) || ch.userData?.noMerge || ch.userData?.animated) continue;
+      if (ch.isGroup) {
+        pruneEmpty(ch);
+        if (ch.children.length === 0) node.remove(ch);
+      }
+    }
+  }
+  pruneEmpty(group);
 
   for (const b of buckets.values()) {
     if (b.geos.length === 0) continue;
@@ -192,8 +203,95 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     envMapIntensity: 1.45
   });
 
-  // Cached 512x512 Bold Diagonal Black-and-White Graphic Cladding for Oval & Highstreet Criss-Cross Escalators (#161, #166)
-  const ovalDiagSoffitTex = createEscalatorDiagonalSoffitTexture(4, 1);
+  // Cached 512x128 Illuminated Warm-White Architectural Slatted Soffit for Oval & Highstreet Criss-Cross Escalators (POV-30, POV-31)
+  const ovalWhiteSlatSoffitTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#f8f6f0';
+    ctx.fillRect(0, 0, 512, 128);
+    // Illuminated crisp horizontal diffuser slats & subtle architectural shadow reveals
+    for (let y = 0; y < 128; y += 16) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, y + 2, 512, 10);
+      ctx.fillStyle = '#cfd6df';
+      ctx.fillRect(0, y + 12, 512, 4);
+    }
+    // Fine longitudinal seam ribs
+    ctx.fillStyle = 'rgba(130, 144, 160, 0.28)';
+    for (let x = 0; x < 512; x += 64) {
+      ctx.fillRect(x, 0, 3, 128);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 1);
+    tex.anisotropy = 4;
+    return tex;
+  })();
+
+  // Cached 1024x256 Vibrant Green / WINDLAB Branded Outer Side Wrap for Oval Criss-Cross Escalators (POV-30, POV-31)
+  const windlabEscWrapTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 1024, 256);
+    grad.addColorStop(0, '#0a3d28');
+    grad.addColorStop(0.45, '#15803d');
+    grad.addColorStop(0.8, '#22c55e');
+    grad.addColorStop(1, '#14532d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 256);
+    // Sleek diagonal aerodynamic air-stream graphic stripes
+    ctx.fillStyle = 'rgba(187, 247, 208, 0.22)';
+    for (let i = -2; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 170, 256);
+      ctx.lineTo(i * 170 + 70, 256);
+      ctx.lineTo(i * 170 + 185, 0);
+      ctx.lineTo(i * 170 + 115, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#072217';
+    ctx.fillRect(0, 0, 1024, 24);
+    ctx.fillRect(0, 232, 1024, 24);
+    ctx.fillStyle = '#bef264';
+    ctx.fillRect(0, 22, 1024, 6);
+    ctx.fillRect(0, 228, 1024, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 84px "Segoe UI", Arial, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('WINDLAB', 46, 114);
+    ctx.fillStyle = '#d9f99d';
+    ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
+    ctx.fillText('INDOOR SKYDIVING • FLY AT 1 UTAMA E', 46, 184);
+    ctx.fillStyle = '#facc15';
+    ctx.font = '900 58px "Segoe UI", Arial, sans-serif';
+    ctx.fillText('FLY >>', 760, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  })();
+  const windlabEscWrapMat = new THREE.MeshStandardMaterial({
+    map: windlabEscWrapTex,
+    emissive: '#14532d',
+    emissiveIntensity: 0.22,
+    roughness: 0.30,
+    metalness: 0.14
+  });
+  const tgvCrimsonLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.18, 0.14, 0.22) });
+  const ovalSoffitGlowMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    map: ovalWhiteSlatSoffitTex,
+    emissive: '#fff8eb',
+    emissiveIntensity: 0.62,
+    roughness: 0.34,
+    metalness: 0.08
+  });
 
   // Cached 256x256 Circular "STAND HERE" Footprint Decal for Escalator Comb Landing Plates (#099)
   const standHereTex = createEscalatorStandHereTexture();
@@ -223,24 +321,56 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   instStepTrims.userData.noMerge = true;
   root.add(instStepTrims);
 
-  // Shared themed escalator truss & well-soffit materials hoisted outside loop so all 26 banks merge into single draw calls!
+  // Shared themed escalator truss & well-soffit materials hoisted outside loop so each zone batches into ~10 draw calls!
   const gunmetalTrussMat = new THREE.MeshStandardMaterial({
     color: '#2c323b',
     roughness: 0.38,
     metalness: 0.68,
     envMapIntensity: 1.15
   });
-  const tgvTrussMat = new THREE.MeshStandardMaterial({ color: '#2b2826', roughness: 0.42, metalness: 0.45 });
+  const tgvTrussMat = new THREE.MeshStandardMaterial({ color: '#3b151a', roughness: 0.36, metalness: 0.42 });
   const ovalLedTrussMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
-    map: ovalDiagSoffitTex,
-    emissive: '#fff4d8',
-    emissiveIntensity: 0.06,
-    roughness: 0.30,
-    metalness: 0.26,
-    envMapIntensity: 0.95
+    color: '#f2f4f7',
+    map: ovalWhiteSlatSoffitTex,
+    emissive: '#fff6e5',
+    emissiveIntensity: 0.28,
+    roughness: 0.32,
+    metalness: 0.18,
+    envMapIntensity: 0.90
   });
   const wellSoffitMat = new THREE.MeshStandardMaterial({ color: '#f0ece4', roughness: 0.42, metalness: 0.05 });
+
+  // Per-(wing, wing-cluster) zone groups for open atria (collapses stacked multi-floor banks into 1 batch per atrium!)
+  // and per-(wing, cluster, floor) for enclosed 1UE escalators!
+  const escZoneMap = new Map();
+  const escZoneGroups = [];
+  function getEscZone(bank, cx) {
+    const cluster = Math.round(cx / 28);
+    const isOval = bank.wing === 'oval' || bank.wing === 'oval-rim';
+    const isOpenAtrium = isOval || bank.wing === 'rainforest' || bank.wing === 'old' || bank.wing === 'promenade';
+    const key = isOpenAtrium ? `${bank.wing}_${cluster}` : `${bank.wing}_${cluster}_${bank.lowerFloor}`;
+    let zObj = escZoneMap.get(key);
+    if (!zObj) {
+      const grp = new THREE.Group();
+      grp.name = `EscZone_${key}`;
+      root.add(grp);
+      zObj = {
+        group: grp,
+        wing: bank.wing,
+        minFloor: bank.lowerFloor,
+        maxFloor: bank.upperFloor,
+        cx,
+        isOval,
+        isOpenAtrium
+      };
+      escZoneMap.set(key, zObj);
+      escZoneGroups.push(zObj);
+    } else {
+      zObj.minFloor = Math.min(zObj.minFloor, bank.lowerFloor);
+      zObj.maxFloor = Math.max(zObj.maxFloor, bank.upperFloor);
+    }
+    return zObj;
+  }
 
   const escalatorData = [];
   const stepDummy = new THREE.Object3D();
@@ -255,6 +385,8 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     const angle = Math.atan2(dy, dx);
     const cx = (bank.xStart + bank.xEnd) * 0.5;
     const cy = (y0 + y1) * 0.5;
+    const escZone = getEscZone(bank, cx);
+    const zoneRoot = escZone.group;
 
     const g = new THREE.Group();
     g.position.set(cx, cy, bank.z);
@@ -290,7 +422,11 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       : bank.theme === 'rainforest-green'
       ? rfGreenEnamelMat
       : escGlassMat;
-    const activeSkirtLedMat = bank.wing === 'promenade' ? promAmberLedMat : escSkirtLedMat;
+    const activeSkirtLedMat = bank.theme === 'tgv-imax'
+      ? tgvCrimsonLedMat
+      : bank.wing === 'promenade'
+      ? promAmberLedMat
+      : escSkirtLedMat;
 
     // Recessed dark step-chain underbed & architectural under-truss trimmed at the lower end (xStart..xStart+1.85)
     // so ZERO part of an upper escalator's truss or underbed ever pokes below y0 - 0.01 into the well of the floor below!
@@ -307,13 +443,33 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     setInclinedPos(truss, -0.48, 0, dLTruss * 0.5);
     incline.add(truss);
 
+    // Oval illuminated white-slatted soffit panel hugging underside of truss (POV-30, POV-31)
+    if (bank.theme === 'oval-led') {
+      const soffitGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(length - dLTruss - 0.18, 0.04, bank.width * 0.82),
+        ovalSoffitGlowMat
+      );
+      setInclinedPos(soffitGlow, -0.69, 0, dLTruss * 0.5);
+      incline.add(soffitGlow);
+    }
+
+    // Oval North Concourse green / WINDLAB branded outer side cladding wrap facing South into Oval atrium (POV-30, POV-31)
+    if (bank.wing === 'oval-rim' && bank.lowerFloor >= 1 && bank.lowerFloor <= 2 && bank.direction === 1) {
+      const wrapPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(length - dLTruss - 0.12, 0.72, 0.04),
+        windlabEscWrapMat
+      );
+      setInclinedPos(wrapPanel, -0.24, bank.width * 0.48, dLTruss * 0.5);
+      incline.add(wrapPanel);
+    }
+
     // Horizontal floor-mounted lower truss foot resting cleanly on solid floor y0 (x = xStart..xStart+1.70, strictly >= y0)!
     const lowerTrussFoot = new THREE.Mesh(
       new THREE.BoxGeometry(1.52, 0.28, bank.width * 0.90),
       activeTrussMat
     );
     lowerTrussFoot.position.set(bank.xStart + dirSign * 0.88, y0 + 0.14, bank.z);
-    root.add(lowerTrussFoot);
+    zoneRoot.add(lowerTrussFoot);
 
     // Upper horizontal machine-head truss soffit return seated 100% flush with ceiling coffer (y = y1 - 0.605..y1 - 0.02)!
     const upperTrussHead = new THREE.Mesh(
@@ -321,7 +477,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       activeTrussMat
     );
     upperTrussHead.position.set(bank.xEnd + dirSign * 0.48, y1 - 0.3125, bank.z);
-    root.add(upperTrussHead);
+    zoneRoot.add(upperTrussHead);
 
     // Seal the side well-collar soffit seam flush with the 1.36m (z = ±0.68) ceiling well opening, respecting hasUpperStack!
     {
@@ -341,7 +497,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
           wellSoffitMat
         );
         sideClosure.position.set(wellCenterX, y1 - 0.3125, bank.z + zSign * 0.66);
-        root.add(sideClosure);
+        zoneRoot.add(sideClosure);
       }
     }
 
@@ -380,7 +536,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       incline.add(rail);
     }
 
-    root.add(g);
+    zoneRoot.add(g);
 
     // Horizontal Top & Bottom Grooved Stainless Comb Landing Plates + Yellow Comb Teeth + Flush "STAND HERE" Decals + Transparent Curved Clear-Glass Newels!
     for (const endInfo of [
@@ -396,7 +552,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       standDecal.rotation.z = endInfo.sign < 0 ? -Math.PI / 2 : Math.PI / 2;
       standDecal.position.set(endInfo.x + endInfo.sign * 0.16, endInfo.y + 0.043, bank.z);
       standDecal.castShadow = false;
-      root.add(plate, combYellow, standDecal);
+      zoneRoot.add(plate, combYellow, standDecal);
 
       // Transparent curved clear-glass newels with semicircular rubber handrail loops (or themed enamel newels on Rainforest/IMAX!)
       const useGlassNewel = activeBalMat === escGlassMat;
@@ -420,11 +576,11 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
           newelGlassNose.rotation.x = Math.PI / 2;
           if (endInfo.sign < 0) newelGlassNose.rotation.y = Math.PI;
           newelGlassNose.position.set(endInfo.x + endInfo.sign * 0.46, endInfo.y + 0.61, bank.z + zSide);
-          root.add(newelBase, newelClamp, newelInlet, newelGlass, newelGlassNose);
+          zoneRoot.add(newelBase, newelClamp, newelInlet, newelGlass, newelGlassNose);
         } else {
           const newelBody = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.86, 0.09), activeTrussMat);
           newelBody.position.set(endInfo.x - endInfo.sign * 0.06, endInfo.y + 0.43, bank.z + zSide);
-          root.add(newelBody);
+          zoneRoot.add(newelBody);
         }
         const newelTop = new THREE.Mesh(
           new THREE.BoxGeometry(1.08, 0.075, 0.095),
@@ -437,7 +593,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
         );
         newelCurve.rotation.z = endInfo.sign < 0 ? Math.PI / 2 : -Math.PI / 2;
         newelCurve.position.set(endInfo.x + endInfo.sign * 0.46, endInfo.y + 0.61, bank.z + zSide);
-        root.add(newelTop, newelCurve);
+        zoneRoot.add(newelTop, newelCurve);
       }
 
       // Sleek architectural stainless end-cap with zero protruding glowing green dot on rubber handrail!
@@ -446,7 +602,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
         endInfo.isEntry ? greenBeaconMat : amberBeaconMat
       );
       beacon.position.set(endInfo.x, endInfo.y + 0.16, bank.z - bank.width * 0.48);
-      root.add(beacon);
+      zoneRoot.add(beacon);
     }
 
     escalatorData.push({
@@ -455,14 +611,34 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       y0,
       y1,
       dx,
-      dy
+      dy,
+      zone: escZone
     });
   }
 
+  // Batch static geometry (INCLUDING transparent glass balustrades/newels!) locally inside each escalator zone
+  for (const ez of escZoneGroups) {
+    batchGroupLocal(ez.group);
+  }
+
   let escPhase = 0;
+  let stepsVisibilityDirty = true;
   function syncEscalatorSteps() {
     let idx = 0;
     for (const esc of escalatorData) {
+      const zoneVis = !esc.zone || esc.zone.group.visible;
+      if (!zoneVis) {
+        stepDummy.position.set(0, -500, 0);
+        stepDummy.rotation.set(0, 0, 0);
+        stepDummy.scale.set(0, 0, 0);
+        stepDummy.updateMatrix();
+        for (let s = 0; s < STEPS_PER_BANK; s++) {
+          instSteps.setMatrixAt(idx, stepDummy.matrix);
+          instStepTrims.setMatrixAt(idx, stepDummy.matrix);
+          idx++;
+        }
+        continue;
+      }
       for (let s = 0; s < STEPS_PER_BANK; s++) {
         // Real moving staircase cycle: steps glide continuously UP or DOWN & level smoothly at comb landings!
         const rawT = (s / STEPS_PER_BANK + escPhase * esc.direction) % 1;
@@ -487,6 +663,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     }
     instSteps.instanceMatrix.needsUpdate = true;
     instStepTrims.instanceMatrix.needsUpdate = true;
+    stepsVisibilityDirty = false;
   }
   syncEscalatorSteps();
 
@@ -632,8 +809,14 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   }
 
   const elevatorInstances = [];
+  const liftZoneGroups = [];
 
   for (const cfg of ELEVATORS) {
+    const liftZoneGroup = new THREE.Group();
+    liftZoneGroup.name = `LiftZone_${cfg.id}`;
+    root.add(liftZoneGroup);
+    let liftCabLight = null;
+
     const minY = FLOORS[cfg.minFloor].y;
     const maxY = FLOORS[cfg.maxFloor].y;
     const totalH = maxY - minY + 4.4;
@@ -659,7 +842,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       for (const zOff of [-shaftRadius, shaftRadius]) {
         const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, totalH, 12), liftSteelMat);
         rail.position.set(xPos, minY + totalH * 0.5, cfg.z + zOff);
-        root.add(rail);
+        liftZoneGroup.add(rail);
       }
     }
 
@@ -667,11 +850,11 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     for (const zSign of [-1, 1]) {
       const guideRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, totalH, 0.08), liftFrameMat);
       guideRail.position.set(cfg.x, minY + totalH * 0.5, cfg.z + zSign * (shaftRadius - 0.05));
-      root.add(guideRail);
+      liftZoneGroup.add(guideRail);
       for (const xOff of [-0.16, 0.16]) {
         const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, totalH, 6), hoistCableMat);
         cable.position.set(cfg.x + xOff, minY + totalH * 0.5, cfg.z + zSign * (shaftRadius - 0.09));
-        root.add(cable);
+        liftZoneGroup.add(cable);
       }
     }
 
@@ -690,18 +873,18 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     for (const xSign of [-1, 1]) {
       const cwRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, totalH, 0.065), liftFrameMat);
       cwRail.position.set(cwX + xSign * cwRailHalfSpan, minY + totalH * 0.5, cwZ);
-      root.add(cwRail);
+      liftZoneGroup.add(cwRail);
     }
     for (const ropeOff of [-0.14, 0.14]) {
       const cwRope = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, totalH, 6), hoistCableMat);
       cwRope.position.set(cwX + ropeOff, minY + totalH * 0.5, cwZ);
-      root.add(cwRope);
+      liftZoneGroup.add(cwRope);
     }
     // Overhead machined traction deflection sheave tucked beneath shaft crown
     const topSheave = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.09, 18), liftSteelMat);
     topSheave.rotation.x = Math.PI / 2;
     topSheave.position.set(cwX, minY + totalH - 0.36, cwZ);
-    root.add(topSheave);
+    liftZoneGroup.add(topSheave);
 
     // Hollow Architectural Perimeter Floor Transoms, Spider Clamps & Champagne Glow Arcs (100% OPEN interior hoistway!)
     for (let f = cfg.minFloor; f <= cfg.maxFloor; f++) {
@@ -711,7 +894,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       sillPlate.position.set(doorX, fy + 0.01, cfg.z);
       const doorFascia = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, cfg.cabDepth + 0.24), liftFrameMat);
       doorFascia.position.set(doorX, fy - 0.13, cfg.z);
-      root.add(sillPlate, doorFascia);
+      liftZoneGroup.add(sillPlate, doorFascia);
 
       // Straight North & South perimeter transom beams + warm champagne underside accent
       for (const zSign of [-1, 1]) {
@@ -719,7 +902,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
         sideBeam.position.set(sideCenterX, fy - 0.14, cfg.z + zSign * shaftRadius);
         const sideGlow = new THREE.Mesh(new THREE.BoxGeometry(sideLen + 0.04, 0.032, 0.05), liftGlowRingMat);
         sideGlow.position.set(sideCenterX, fy - 0.225, cfg.z + zSign * (shaftRadius + 0.02));
-        root.add(sideBeam, sideGlow);
+        liftZoneGroup.add(sideBeam, sideGlow);
       }
 
       // Curved semi-cylindrical stainless glass transom ring & slim warm champagne halo hugging outer shaft glass!
@@ -738,7 +921,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       curvedGlow.rotation.x = Math.PI / 2;
       curvedGlow.rotation.z = bubbleDir > 0 ? -Math.PI / 2 : Math.PI / 2;
       curvedGlow.position.set(shaftArcCenterX, fy - 0.225, cfg.z);
-      root.add(curvedTransom, curvedGlow);
+      liftZoneGroup.add(curvedTransom, curvedGlow);
 
       // Brushed-chrome spider-glass structural clamp bosses along each floor's curved transom arc
       for (const ang of [-Math.PI * 0.34, -Math.PI * 0.12, Math.PI * 0.12, Math.PI * 0.34]) {
@@ -750,7 +933,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
           cfg.z + Math.sin(ang) * (shaftRadius + 0.03)
         );
         boss.rotation.y = -bubbleDir * ang;
-        root.add(boss);
+        liftZoneGroup.add(boss);
       }
 
       // Counterweight guide-rail steel tie brackets anchoring twin T-rails cleanly to shaft structure (ZERO overlap with moving counterweight!)
@@ -760,7 +943,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       for (const xSign of [-1, 1]) {
         const cwBracket = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, cwBracketLen), liftFrameMat);
         cwBracket.position.set(cwX + xSign * cwRailHalfSpan, fy - 0.14, cwBracketZ);
-        root.add(cwBracket);
+        liftZoneGroup.add(cwBracket);
       }
     }
 
@@ -772,7 +955,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       liftSteelMat
     );
     shaftCap.position.set(cfg.x, minY + totalH, cfg.z);
-    root.add(pitFloor, shaftCap);
+    liftZoneGroup.add(pitFloor, shaftCap);
 
     // Curved Panoramic Low-Iron Fresnel Glass Hoistway Shell facing bubbleDir (theta 0..PI -> faces +X when rotY=0, -X when rotY=PI!)
     const curvedShaftGlass = new THREE.Mesh(
@@ -785,7 +968,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     sideGlassN.position.set(sideCenterX, minY + totalH * 0.5, cfg.z - shaftRadius);
     const sideGlassS = sideGlassN.clone();
     sideGlassS.position.z = cfg.z + shaftRadius;
-    root.add(curvedShaftGlass, sideGlassN, sideGlassS);
+    liftZoneGroup.add(curvedShaftGlass, sideGlassN, sideGlassS);
 
     // Hoistway Portal Arch (Old Wing Speckled Granite + Warm Soffit Downlights, 1UE Champagne-Bronze, Oval Brushed Steel) & Call Button on every served floor!
     for (let f = cfg.minFloor; f <= cfg.maxFloor; f++) {
@@ -852,7 +1035,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       callBtn.position.set(portalXOff + cfg.doorDir * (portalDepth * 0.5 + 0.03), 1.18, cfg.cabDepth * 0.56);
       portalGroup.add(callHousing, callBtn);
 
-      root.add(portalGroup);
+      liftZoneGroup.add(portalGroup);
 
       interactables.push({
         id: `call-${cfg.id}-f${f}`,
@@ -927,7 +1110,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     cwPulley.rotation.x = Math.PI / 2;
     cwPulley.position.y = cwH * 0.5 + 0.10;
     counterweightGroup.add(cwPulley);
-    root.add(counterweightGroup);
+    liftZoneGroup.add(counterweightGroup);
 
     // Moving Iconic 1 Utama Curved Panoramic Glass Bubble Cab (auto-oriented by cfg.doorDir!)
     const cabGroup = new THREE.Group();
@@ -1105,9 +1288,9 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
 
     // Balanced warm interior PointLight on BOTH staggered Oval panoramic lifts (GF & 1F) — crisp luxury legibility, zero floor star-blobs!
     if (isOvalTwin) {
-      const cabLight = new THREE.PointLight('#ffe0a8', 9.5, 13, 1.8);
-      cabLight.position.set(0.12, 2.38, 0);
-      cabGroup.add(cabLight);
+      liftCabLight = new THREE.PointLight('#ffe0a8', 9.5, 13, 1.8);
+      liftCabLight.position.set(0.12, 2.38, 0);
+      cabGroup.add(liftCabLight);
     }
 
     // Curved Champagne-Gold Interior Handrail + Minimal Standoff Brackets
@@ -1169,14 +1352,26 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     cabGroup.userData.noMerge = true;
     counterweightGroup.userData.noMerge = true;
 
-    root.add(cabGroup);
+    liftZoneGroup.add(cabGroup);
 
-    // Locally batch static sub-meshes inside each moving counterweight, sliding door leaf & panoramic cab
-    // (~85 meshes/elevator -> 15 meshes/elevator, saving ~280 draw calls across the 4 panoramic lifts!)
+    // Locally batch static sub-meshes inside each moving counterweight, sliding door leaf, panoramic cab & shaft hoistway!
+    // Excludes moving cabGroup & counterweightGroup so they glide smoothly while slashing ~280+ shaft & glass draw calls!
     batchGroupLocal(counterweightGroup);
     batchGroupLocal(leftDoor);
     batchGroupLocal(rightDoor);
     batchGroupLocal(cabGroup, [leftDoor, rightDoor]);
+    batchGroupLocal(liftZoneGroup, [cabGroup, counterweightGroup]);
+
+    const liftZone = {
+      group: liftZoneGroup,
+      id: cfg.id,
+      cx: cfg.x,
+      minFloor: cfg.minFloor,
+      maxFloor: cfg.maxFloor,
+      isOpenAtrium: isOvalTwin || isOldWingLift || cfg.id === 'rainforest-garden-lift',
+      cabLight: liftCabLight
+    };
+    liftZoneGroups.push(liftZone);
 
     elevatorInstances.push({
       ...cfg,
@@ -1186,6 +1381,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       counterweightGroup,
       leftDoor,
       rightDoor,
+      zone: liftZone,
       currentY: startY,
       targetFloor: cfg.initialFloor,
       currentFloor: cfg.initialFloor,
@@ -1194,12 +1390,54 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     });
   }
 
-  // Batch all 26 escalator banks & static elevator hoistways by material (~310 draw calls -> 11 draw calls!)
-  // Exclude BOTH moving cabGroups AND moving counterweightGroups so both glide smoothly in real time!
-  collapseStaticMeshes(
-    root,
-    elevatorInstances.flatMap((e) => [e.cabGroup, e.counterweightGroup])
-  );
+  // Per-floor & wing visibility culling driven every frame & teleport by main.js
+  let lastVisKey = '';
+  function updateVisibility(floorIdx, px = 0, pz = 0, force = false) {
+    const f = Number.isFinite(floorIdx) ? floorIdx : 1;
+    const x = Number.isFinite(px) ? px : 0;
+    const key = `${f}_${Math.round(x / 4)}`;
+    if (!force && key === lastVisKey) return;
+    lastVisKey = key;
+
+    let anyEscChanged = false;
+    for (const ez of escZoneGroups) {
+      const dx = Math.abs(x - ez.cx);
+      let vis = false;
+      if (ez.isOval) {
+        // 6-story open Oval atrium: keep criss-crossing Oval escalators visible within 86m horizontal range
+        vis = dx <= 86 && f >= ez.minFloor && f <= ez.maxFloor + 1;
+      } else if (ez.isOpenAtrium) {
+        // Multi-floor open Rainforest / Old Wing / Promenade atria
+        vis = dx <= 76 && f >= ez.minFloor && f <= ez.maxFloor + 1;
+      } else {
+        // Enclosed wing escalators (1UE): active connecting floors & local wing only
+        vis = dx <= 68 && (f === ez.minFloor || f === ez.maxFloor);
+      }
+      if (ez.group.visible !== vis) {
+        ez.group.visible = vis;
+        anyEscChanged = true;
+      }
+    }
+
+    for (const lz of liftZoneGroups) {
+      const dx = Math.abs(x - lz.cx);
+      const inFloorRange = f >= lz.minFloor && f <= lz.maxFloor;
+      const vis = dx <= (lz.isOpenAtrium ? 86 : 72) && inFloorRange;
+      lz.group.visible = vis;
+      if (lz.cabLight) {
+        lz.cabLight.visible = vis && dx <= 52;
+      }
+    }
+
+    if (anyEscChanged || force) {
+      stepsVisibilityDirty = true;
+      syncEscalatorSteps();
+    }
+  }
+
+  function setActiveFloor(floorIdx, camPos = null, force = false) {
+    updateVisibility(floorIdx, camPos ? camPos.x : 0, camPos ? camPos.z : 0, force);
+  }
 
   function commandElevator(elevatorId, destFloor, express = false) {
     const lift = elevatorInstances.find((e) => e.id === elevatorId);
@@ -1289,13 +1527,14 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     // Animate all physical 3D staircase escalator steps at 30 Hz (imperceptible vs 60 Hz, halves matrix upload cost)
     escPhase = (escPhase + dt * 0.085) % 1;
     escStepAccum += dt;
-    if (escStepAccum >= 1 / 30) {
+    if (stepsVisibilityDirty || escStepAccum >= 1 / 30) {
       escStepAccum = 0;
       syncEscalatorSteps();
     }
 
     // Update Panoramic Glass Elevators
     for (const lift of elevatorInstances) {
+      if (lift.zone && !lift.zone.group.visible && lift.state === 'open') continue;
       const targetY = FLOORS[lift.targetFloor].y;
 
       if (lift.state === 'closing') {
@@ -1354,6 +1593,8 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     boardElevator,
     getEscalatorConveyor,
     getActiveElevatorUnderPlayer,
+    updateVisibility,
+    setActiveFloor,
     update
   };
 }

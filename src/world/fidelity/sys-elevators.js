@@ -675,8 +675,10 @@ export function build(ctx) {
 
       for (let f = cfg.minFloor; f <= cfg.maxFloor; f++) {
         const fy = FLOORS[f].y;
+        const isOvalGf = f === 1 && (cfg.id === 'oval-lift-north' || cfg.id === 'oval-lift-south');
         // Mid-story intermediate spider-glass horizontal glazing tie ring & 4-point spider fittings
-        if (f < cfg.maxFloor) {
+        // (Kept ultra-clean frameless on GF Oval panoramic lifts so POV-32 Parkson Elite portal shines cleanly!)
+        if (f < cfg.maxFloor && !isOvalGf) {
           const midY = fy + 2.95;
           const midRing = new THREE.Mesh(
             new THREE.TorusGeometry(shaftRadius + 0.02, 0.024, 6, 28, Math.PI),
@@ -737,9 +739,78 @@ export function build(ctx) {
     const mosaicApronGeo = new THREE.PlaneGeometry(2.55, 7.6);
     const dirPlaqueGeo = new THREE.PlaneGeometry(0.68, 1.02);
 
+    const gfCenterSpineGeo = new THREE.BoxGeometry(0.14, 3.45, 0.56);
+    const gfSlimJambGeo = new THREE.BoxGeometry(0.10, 3.15, 0.14);
+    const gfSlimHeaderGeo = new THREE.BoxGeometry(0.10, 0.22, 2.72);
+    const gfTransomGlassMat = new THREE.MeshStandardMaterial({
+      color: '#e8f4fc',
+      roughness: 0.08,
+      metalness: 0.14,
+      transparent: true,
+      opacity: 0.18,
+      depthWrite: false
+    });
+
     for (let f = 0; f <= 6; f++) {
       const fy = FLOORS[f].y;
       const isRoof = f === 6;
+
+      if (f === 1) {
+        // GF LUXE / Oval Panoramic Glass Lobby (POV-32): Ultra-slim champagne-gold & transparent spider-glass
+        // framing instead of thick opaque marble piers so Parkson Elite's full double-bay portal shines cleanly!
+        const spine = new THREE.Mesh(gfCenterSpineGeo, calacattaMat);
+        spine.position.set(doorX + 0.04, fy + 1.725, 0);
+        addStatic(spine);
+
+        for (const zS of [-0.29, 0.29]) {
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 3.45, 0.04), brushedGoldMat);
+          trim.position.set(doorX + 0.11, fy + 1.725, zS);
+          addStatic(trim);
+        }
+
+        const numMat = new THREE.MeshBasicMaterial({
+          map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#c8a248' }),
+          transparent: true
+        });
+        const numMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), numMat);
+        numMesh.position.set(doorX + 0.125, fy + 2.48, 0);
+        numMesh.rotation.y = Math.PI / 2;
+        addStatic(numMesh);
+
+        const dirMat = new THREE.MeshBasicMaterial({
+          map: makeWingDirectoryPlaqueTex(THREE, 'OVAL PANORAMIC LIFTS', '#8e9638', OVAL_ROWS, f)
+        });
+        const dirFrame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.92, 0.48), brushedGoldMat);
+        dirFrame.position.set(doorX + 0.122, fy + 1.48, 0);
+        const dirFace = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.86), dirMat);
+        dirFace.position.set(doorX + 0.142, fy + 1.48, 0);
+        dirFace.rotation.y = Math.PI / 2;
+        addStatic(dirFrame);
+        addStatic(dirFace);
+
+        for (const zCenter of [-2.2, 2.2]) {
+          const slimTop = new THREE.Mesh(gfSlimHeaderGeo, brushedGoldMat);
+          slimTop.position.set(doorX + 0.05, fy + 3.24, zCenter);
+          addStatic(slimTop);
+          const upperGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.68, 1.35), gfTransomGlassMat);
+          upperGlass.rotation.y = Math.PI / 2;
+          upperGlass.position.set(doorX + 0.05, fy + 4.02, zCenter);
+          addStatic(upperGlass);
+
+          for (const zOff of [-1.29, 1.29]) {
+            const slimJamb = new THREE.Mesh(gfSlimJambGeo, brushedGoldMat);
+            slimJamb.position.set(doorX + 0.05, fy + 1.575, zCenter + zOff);
+            addStatic(slimJamb);
+          }
+        }
+
+        // Checkered mosaic lobby mat on floor
+        const apron = new THREE.Mesh(mosaicApronGeo, mosaicFloorMat);
+        apron.rotation.x = -Math.PI / 2;
+        apron.position.set(doorX + 1.48, fy + 0.008, 0);
+        addStatic(apron);
+        continue;
+      }
 
       // Central White-Veined Calacatta Marble Pier between Lift A & Lift B (z = -0.73..+0.73)
       const pier = new THREE.Mesh(centerPierGeo, calacattaMat);

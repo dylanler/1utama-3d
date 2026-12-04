@@ -13,60 +13,158 @@ import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 export function build(ctx) {
   const { THREE, FLOORS, BOUNDS, group } = ctx;
 
-  // 1. Old Wing Centre Court Vaulted End-Wall Compass-Rose Stained-Glass Oculus (256x256 cached)
-  const oculusTex = createFidelityCanvasTexture(THREE, 'sys-arch-oculus', 256, 256, (g, w, h) => {
+  // 1. Old Wing Centre Court Vaulted End-Wall Compass-Rose Stained-Glass Oculus (512x512 radiant leaded glass!)
+  const oculusTex = createFidelityCanvasTexture(THREE, 'sys-arch-oculus-v2', 512, 512, (g, w, h) => {
     const cx = w * 0.5;
     const cy = h * 0.5;
     g.clearRect(0, 0, w, h);
     g.beginPath();
-    g.arc(cx, cy, 122, 0, Math.PI * 2);
-    g.fillStyle = '#e8e4dc';
+    g.arc(cx, cy, 246, 0, Math.PI * 2);
+    g.fillStyle = '#f3efe6';
     g.fill();
     g.beginPath();
-    g.arc(cx, cy, 112, 0, Math.PI * 2);
-    g.fillStyle = '#2b6cb0';
+    g.arc(cx, cy, 228, 0, Math.PI * 2);
+    g.fillStyle = '#1d4ed8';
     g.fill();
-    const segColors = ['#dc2626', '#facc15', '#38bdf8', '#f59e0b'];
+    // Outer stained-glass turquoise/cobalt petal ring
+    const outerCols = ['#0284c7', '#2563eb', '#0ea5e9', '#1d4ed8'];
+    for (let i = 0; i < 16; i++) {
+      const a0 = (i / 16) * Math.PI * 2;
+      const a1 = ((i + 1) / 16) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.arc(cx, cy, 226, a0, a1);
+      g.closePath();
+      g.fillStyle = outerCols[i % outerCols.length];
+      g.fill();
+      g.strokeStyle = '#1e293b';
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    // 8-point vivid crimson, gold, amber & turquoise compass-rose sunburst
+    const segColors = ['#ef4444', '#facc15', '#38bdf8', '#f97316'];
     for (let i = 0; i < 8; i++) {
       const a0 = (i / 8) * Math.PI * 2;
       const a1 = ((i + 0.5) / 8) * Math.PI * 2;
       const a2 = ((i + 1) / 8) * Math.PI * 2;
       g.beginPath();
       g.moveTo(cx, cy);
-      g.lineTo(cx + Math.cos(a0) * 109, cy + Math.sin(a0) * 109);
-      g.lineTo(cx + Math.cos(a1) * 56, cy + Math.sin(a1) * 56);
+      g.lineTo(cx + Math.cos(a0) * 218, cy + Math.sin(a0) * 218);
+      g.lineTo(cx + Math.cos(a1) * 116, cy + Math.sin(a1) * 116);
       g.closePath();
       g.fillStyle = segColors[i % segColors.length];
       g.fill();
-      g.strokeStyle = '#1f2937';
-      g.lineWidth = 2;
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 4;
       g.stroke();
 
       g.beginPath();
       g.moveTo(cx, cy);
-      g.lineTo(cx + Math.cos(a1) * 56, cy + Math.sin(a1) * 56);
-      g.lineTo(cx + Math.cos(a2) * 109, cy + Math.sin(a2) * 109);
+      g.lineTo(cx + Math.cos(a1) * 116, cy + Math.sin(a1) * 116);
+      g.lineTo(cx + Math.cos(a2) * 218, cy + Math.sin(a2) * 218);
       g.closePath();
-      g.fillStyle = '#fef3c7';
+      g.fillStyle = '#fef9c3';
       g.fill();
       g.stroke();
     }
     g.beginPath();
-    g.arc(cx, cy, 27, 0, Math.PI * 2);
+    g.arc(cx, cy, 56, 0, Math.PI * 2);
     g.fillStyle = '#fbbf24';
     g.fill();
     g.strokeStyle = '#7c2d12';
-    g.lineWidth = 3;
+    g.lineWidth = 6;
     g.stroke();
+    g.beginPath();
+    g.arc(cx, cy, 26, 0, Math.PI * 2);
+    g.fillStyle = '#fef3c7';
+    g.fill();
     g.strokeStyle = '#1f2937';
-    g.lineWidth = 3;
+    g.lineWidth = 5;
     g.beginPath();
-    g.arc(cx, cy, 69, 0, Math.PI * 2);
+    g.arc(cx, cy, 142, 0, Math.PI * 2);
     g.stroke();
     g.beginPath();
-    g.arc(cx, cy, 112, 0, Math.PI * 2);
+    g.arc(cx, cy, 226, 0, Math.PI * 2);
     g.stroke();
   });
+
+  // 1B. Old Wing Centre Court Tall Vertical "Treetop Adventure" Atrium Banner (POV-17!)
+  const treetopBannerTex = createFidelityCanvasTexture(THREE, 'sys-arch-treetop-banner', 256, 512, (g, w, h) => {
+    const skyGr = g.createLinearGradient(0, 0, 0, h);
+    skyGr.addColorStop(0, '#0f3d2e');
+    skyGr.addColorStop(0.55, '#14532d');
+    skyGr.addColorStop(1, '#1c1917');
+    g.fillStyle = skyGr;
+    g.fillRect(0, 0, w, h);
+    // Lush illustrated rainforest canopy & rope-bridge motif
+    g.fillStyle = '#22c55e';
+    for (let i = 0; i < 14; i++) {
+      g.beginPath();
+      g.arc(24 + ((i * 53) % (w - 48)), 40 + ((i * 37) % 190), 26 + (i % 3) * 10, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = '#15803d';
+    for (let i = 0; i < 10; i++) {
+      g.beginPath();
+      g.arc(36 + ((i * 61) % (w - 72)), 90 + ((i * 41) % 180), 22 + (i % 2) * 12, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Mustard-yellow high-ropes bridge cables & timber slats
+    g.strokeStyle = '#facc15';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(16, 170);
+    g.quadraticCurveTo(w * 0.5, 225, w - 16, 165);
+    g.stroke();
+    g.strokeStyle = '#d97706';
+    g.lineWidth = 4;
+    for (let rx = 28; rx <= w - 28; rx += 24) {
+      g.beginPath();
+      g.moveTo(rx, 185);
+      g.lineTo(rx, 240);
+      g.stroke();
+    }
+    // Warm sunlit banner badge
+    g.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    g.fillRect(14, 278, w - 28, 166);
+    g.strokeStyle = '#fbbf24';
+    g.lineWidth = 4;
+    g.strokeRect(14, 278, w - 28, 166);
+    g.fillStyle = '#fef08a';
+    g.textAlign = 'center';
+    g.font = '900 30px "Montserrat", "Inter", sans-serif';
+    g.fillText('TREETOP', w * 0.5, 326);
+    g.fillStyle = '#ffffff';
+    g.font = '900 28px "Montserrat", "Inter", sans-serif';
+    g.fillText('ADVENTURE', w * 0.5, 362);
+    g.fillStyle = '#4ade80';
+    g.font = '700 16px "Inter", sans-serif';
+    g.fillText('BY CAMP5 CLIMBING', w * 0.5, 396);
+    g.fillStyle = '#e2e8f0';
+    g.font = '600 13px "Inter", sans-serif';
+    g.fillText('THE RAINFOREST • 1 UTAMA', w * 0.5, 424);
+    // Crisp white/gold footer stripe
+    g.fillStyle = '#b91c1c';
+    g.fillRect(0, h - 46, w, 46);
+    g.fillStyle = '#ffffff';
+    g.font = '800 18px "Inter", sans-serif';
+    g.fillText('1 UTAMA • CENTRE COURT', w * 0.5, h - 17);
+  });
+
+  // 1C. 1F Highstreet Ribbed Cream-Beige Linear Acoustic Ceiling Panel Texture (POV-28!)
+  const hsRibbedTex = createFidelityCanvasTexture(THREE, 'sys-arch-hs1f-ribbed', 256, 256, (g, w, h) => {
+    g.fillStyle = '#ede6d8';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) {
+      g.fillStyle = '#d3c9b7';
+      g.fillRect(0, y, w, 3);
+      g.fillStyle = '#f6f2ea';
+      g.fillRect(0, y + 3, w, 2);
+    }
+  });
+  hsRibbedTex.wrapS = THREE.RepeatWrapping;
+  hsRibbedTex.wrapT = THREE.RepeatWrapping;
+  hsRibbedTex.repeat.set(16, 2);
 
   // 2. Shared PBR Materials
   const whiteGypsumMat = new THREE.MeshStandardMaterial({ color: '#f3f1ec', roughness: 0.56, metalness: 0.04 });
@@ -83,50 +181,100 @@ export function build(ctx) {
   const globePendantMat = new THREE.MeshStandardMaterial({
     color: '#fffef8',
     emissive: '#fff4d6',
-    emissiveIntensity: 1.15,
-    roughness: 0.18,
+    emissiveIntensity: 1.48,
+    roughness: 0.16,
     metalness: 0.02
+  });
+  const hsSlateBlueMat = new THREE.MeshStandardMaterial({
+    color: '#5c6978',
+    roughness: 0.44,
+    metalness: 0.12
+  });
+  const hsSlateLightMat = new THREE.MeshStandardMaterial({
+    color: '#788696',
+    roughness: 0.46,
+    metalness: 0.08
+  });
+  const hsRibbedAcousticMat = new THREE.MeshStandardMaterial({
+    map: hsRibbedTex,
+    roughness: 0.58,
+    metalness: 0.04
   });
   const oculusMat = new THREE.MeshStandardMaterial({
     map: oculusTex,
-    emissive: '#fff4d4',
+    emissive: '#fff6da',
     emissiveMap: oculusTex,
-    emissiveIntensity: 0.65,
+    emissiveIntensity: 1.18,
     transparent: true,
-    roughness: 0.24,
+    roughness: 0.22,
+    side: THREE.DoubleSide
+  });
+  const treetopBannerMat = new THREE.MeshStandardMaterial({
+    map: treetopBannerTex,
+    emissive: '#fef9c3',
+    emissiveMap: treetopBannerTex,
+    emissiveIntensity: 0.22,
+    roughness: 0.42,
+    metalness: 0.04,
     side: THREE.DoubleSide
   });
 
   const animatedObjects = [];
 
   // ==========================================================================
-  // B3. 1F Highstreet Warm Wood-Tone Concentric Oval Ceiling Coffers & Globes
+  // B3. 1F Highstreet Signature Slate-Blue Concentric Stepped Oval Ceiling Medallions,
+  //     Ribbed Cream-Beige Acoustic Panel w/ Curved Slate-Blue Trim & Milk-Glass Globe Pendants (POV-28!)
   // ==========================================================================
   {
     const cy = FLOORS[2].y + 5.26;
-    const woodPadGeo = new THREE.BoxGeometry(16.0, 0.14, 4.2);
-    const ovalRingGeo = new THREE.TorusGeometry(1.55, 0.085, 8, 28);
-    const dropRodGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.68, 6);
-    const globeGeo = new THREE.SphereGeometry(0.26, 12, 10);
+    const acousticPadGeo = new THREE.BoxGeometry(54.0, 0.10, 4.4);
+    const slateTrimEdgeGeo = new THREE.BoxGeometry(54.4, 0.18, 0.28);
+    const ringSpecs = [
+      { r: 2.08, tube: 0.11, dy: -0.07, mat: hsSlateBlueMat },
+      { r: 1.62, tube: 0.095, dy: -0.03, mat: whiteGypsumMat },
+      { r: 1.20, tube: 0.085, dy: 0.00, mat: hsSlateLightMat },
+      { r: 0.80, tube: 0.075, dy: 0.02, mat: whiteGypsumMat }
+    ];
+    const ringGeos = ringSpecs.map((rs) => new THREE.TorusGeometry(rs.r, rs.tube, 8, 32));
+    const coreGlowGeo = new THREE.CircleGeometry(0.68, 22);
+    const dropRodGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.62, 6);
+    const globeGeo = new THREE.SphereGeometry(0.28, 14, 12);
 
     for (const cz of [-11.5, 11.5]) {
-      const pad = new THREE.Mesh(woodPadGeo, honeyWoodMat);
+      // Full-span 1F Highstreet ribbed cream-beige acoustic ceiling strip + matte slate-blue flanking cove rails!
+      const pad = new THREE.Mesh(acousticPadGeo, hsRibbedAcousticMat);
       pad.position.set(85.0, cy, cz);
       pad.castShadow = false;
-      group.add(pad);
-      for (const gx of [79.5, 85.0, 90.5]) {
-        const ring = new THREE.Mesh(ovalRingGeo, whiteGypsumMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.scale.set(1.25, 0.82, 1.0);
-        ring.position.set(gx, cy - 0.09, cz);
-        ring.castShadow = false;
+      const trimIn = new THREE.Mesh(slateTrimEdgeGeo, hsSlateBlueMat);
+      trimIn.position.set(85.0, cy - 0.06, cz - Math.sign(cz) * 2.28);
+      trimIn.castShadow = false;
+      const trimOut = new THREE.Mesh(slateTrimEdgeGeo, hsSlateBlueMat);
+      trimOut.position.set(85.0, cy - 0.06, cz + Math.sign(cz) * 2.28);
+      trimOut.castShadow = false;
+      group.add(pad, trimIn, trimOut);
+
+      // 7 Concentric Stepped Slate-Blue Oval Ceiling Medallions + Glowing Milk-Glass Spherical Globe Pendants!
+      for (const gx of [62.2, 69.8, 77.4, 85.0, 92.6, 100.2, 107.8]) {
+        for (let ri = 0; ri < ringSpecs.length; ri++) {
+          const rs = ringSpecs[ri];
+          const ring = new THREE.Mesh(ringGeos[ri], rs.mat);
+          ring.rotation.x = Math.PI / 2;
+          ring.scale.set(1.26, 0.80, 1.0);
+          ring.position.set(gx, cy + rs.dy, cz);
+          ring.castShadow = false;
+          group.add(ring);
+        }
+        const coreGlow = new THREE.Mesh(coreGlowGeo, globePendantMat);
+        coreGlow.rotation.x = Math.PI / 2;
+        coreGlow.scale.set(1.26, 0.80, 1.0);
+        coreGlow.position.set(gx, cy - 0.06, cz);
         const rod = new THREE.Mesh(dropRodGeo, chromeMat);
-        rod.position.set(gx, cy - 0.42, cz);
+        rod.position.set(gx, cy - 0.36, cz);
         rod.castShadow = false;
         const globe = new THREE.Mesh(globeGeo, globePendantMat);
-        globe.position.set(gx, cy - 0.84, cz);
+        globe.position.set(gx, cy - 0.78, cz);
         globe.castShadow = false;
-        group.add(ring, rod, globe);
+        group.add(coreGlow, rod, globe);
       }
     }
   }
@@ -173,18 +321,32 @@ export function build(ctx) {
       purlin.castShadow = false;
       group.add(purlin);
     }
-    const oculusGeo = new THREE.CircleGeometry(1.75, 28);
-    const oculusFrameGeo = new THREE.TorusGeometry(1.78, 0.10, 8, 28);
-    for (const xEnd of [cc.xMin + 0.18, cc.xMax - 0.18]) {
+    // Enlarged radiant vaulted stained-glass compass-rose oculus (r=3.15m) + tall double-sided vertical "Treetop Adventure" atrium banner (POV-17!)
+    const oculusGeo = new THREE.CircleGeometry(3.15, 36);
+    const oculusFrameGeo = new THREE.TorusGeometry(3.22, 0.16, 10, 36);
+    for (const xEnd of [cc.xMin + 0.20, cc.xMax - 0.20]) {
       const oc = new THREE.Mesh(oculusGeo, oculusMat);
       oc.rotation.y = Math.PI / 2;
-      oc.position.set(xEnd, 31.95, 0);
+      oc.position.set(xEnd, 31.85, 0);
       oc.castShadow = false;
       const fr = new THREE.Mesh(oculusFrameGeo, whiteGypsumMat);
       fr.rotation.y = Math.PI / 2;
-      fr.position.set(xEnd, 31.95, 0);
+      fr.position.set(xEnd, 31.85, 0);
       fr.castShadow = false;
       group.add(oc, fr);
+    }
+    // Tall double-sided vertical "Treetop Adventure" atrium banner suspended cleanly in front of the East stained-glass oculus!
+    const ttBanner = new THREE.Mesh(new THREE.BoxGeometry(0.10, 8.2, 2.95), [
+      treetopBannerMat, treetopBannerMat, darkSteelMat, darkSteelMat, darkSteelMat, darkSteelMat
+    ]);
+    ttBanner.position.set(cc.xMax - 6.8, 23.6, 0);
+    ttBanner.castShadow = false;
+    group.add(ttBanner);
+    for (const tz of [-1.25, 1.25]) {
+      const tWire = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 3.6, 6), chromeMat);
+      tWire.position.set(cc.xMax - 6.8, 29.5, tz);
+      tWire.castShadow = false;
+      group.add(tWire);
     }
   }
 
