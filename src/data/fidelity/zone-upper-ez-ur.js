@@ -37,9 +37,9 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'OV301-N' },
+    match: { lot: 'OV302' },
     patch: {
-      subtitle: 'Where Design Matters... • Calligaris • Natuzzi • Red Tag Sale',
+      subtitle: 'Italian Designer Dining Tables & Chairs • 3F Oval North • Red Tag Sale',
       brandBg: '#141416',
       brandFg: '#ffffff',
       accent: '#dc2626'

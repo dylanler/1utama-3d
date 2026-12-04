@@ -2570,52 +2570,99 @@ export function buildIconicAttractions(scene, interactables) {
     })();
     const sgAstroCutoutMat = new THREE.MeshBasicMaterial({ map: sgAstroCutoutTex, transparent: true, alphaTest: 0.22, side: THREE.DoubleSide });
 
-    // Elevated sci-fi playland deck (bright coffered white soffit underneath so 1F below stays bright!)
-    const sgDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(23.5, 0.26, 10.6),
-      [sgHullDarkSteelMat, sgHullDarkSteelMat, sgHullDarkSteelMat, sgSoffitWhiteMat, sgHullDarkSteelMat, sgHullDarkSteelMat]
-    );
-    sgDeck.position.set(0.4, 0.08, -0.4);
-    const sgUnderRim = new THREE.Mesh(new THREE.BoxGeometry(22.6, 0.06, 9.8), new THREE.MeshBasicMaterial({ color: '#ffecc2' }));
-    sgUnderRim.position.set(0.4, -0.06, -0.4);
-    sg.add(sgDeck, sgUnderRim);
+    // Finished 2F Highstreet Architectural Pavilion Shell (y_local = 0..5.54m -> y_world = 18.0..23.54m <= 23.6m: ZERO 3F slab piercing & ZERO blank pitch-black box jutting into wood-floor 2F Highstreet!)
+    const sgExtMarbleMat = new THREE.MeshStandardMaterial({ color: '#e6dfd1', roughness: 0.36, metalness: 0.05, envMapIntensity: 0.72 });
+    const sgExtOakMat = new THREE.MeshStandardMaterial({ color: '#9c6b3e', roughness: 0.44, metalness: 0.06, envMapIntensity: 0.65 });
+    const sgExtBronzeMat = new THREE.MeshStandardMaterial({ color: '#c4a66e', roughness: 0.28, metalness: 0.72, envMapIntensity: 1.15 });
+    const sgExtPlinthMat = new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.52, metalness: 0.28 });
 
-    // DEEP DARK-LIT 3D MULTI-LEVEL INDOOR PLAY ARENA ENCLOSURE + FORWARD OVERHEAD DARK CANOPY (extends to z=+9.4 @ y=10.55 sealing 100% of bright cream ceiling!) + RIGHT SHROUD SEALING ...HALL BANNER!
-    const arenaBackWall = new THREE.Mesh(new THREE.BoxGeometry(28.0, 20.5, 0.42), sgArenaDarkMat);
-    arenaBackWall.position.set(0.4, 10.25, -3.4);
-    const arenaSideL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 20.5, 11.4), sgArenaDarkMat);
-    arenaSideL.position.set(-9.8, 10.25, 1.4);
-    const arenaSideR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 20.5, 11.4), sgArenaDarkMat);
-    arenaSideR.position.set(7.8, 10.25, 1.4);
-    // Low dark enclosed sci-fi arcade canopy extending forward past POV-29 camera (z_local=-3.8..+12.2 @ y=11.05 -> hides 100% of cream mall ceiling sy=70..100% while leaving 0.85m clean dark headroom above unclipped astronaut!)
-    const arenaCeiling = new THREE.Mesh(new THREE.BoxGeometry(28.0, 0.36, 16.2), sgArenaDarkMat);
-    arenaCeiling.position.set(0.4, 11.05, 4.2);
-    // Matte obsidian-indigo forward side portal shrouds sealing both left gap & right yellow ...HALL banner cleanly!
-    const portalWingL = new THREE.Mesh(new THREE.BoxGeometry(3.8, 12.2, 0.36), sgArenaDarkMat);
-    portalWingL.position.set(-8.6, 5.8, 3.85);
-    const portalWingR = new THREE.Mesh(new THREE.BoxGeometry(5.6, 12.2, 0.36), sgArenaDarkMat);
-    portalWingR.position.set(9.1, 5.8, 2.65);
-    const arenaFloorMid = new THREE.Mesh(new THREE.BoxGeometry(21.0, 0.22, 4.8), sgHullDarkSteelMat);
-    arenaFloorMid.position.set(0.6, 3.6, -0.8);
-    const arenaFloorTop = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.22, 4.6), sgHullDarkSteelMat);
-    arenaFloorTop.position.set(0.8, 6.4, -0.8);
-    // Overhead dark structural arena trusses + warm interior deck LED strips visible inside the dark play arena!
-    for (let tx = -8.6; tx <= 7.6; tx += 2.7) {
-      const trussBeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 14.0), sgArenaTrussMat);
-      trussBeam.position.set(tx, 10.82, 3.4);
-      sg.add(trussBeam);
+    // Compact elevated sci-fi playland deck seated cleanly inside 2F bay (bright warm soffit underneath so 1F below stays bright!)
+    const sgDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(11.1, 0.18, 5.4),
+      [sgExtPlinthMat, sgExtPlinthMat, sgHullDarkSteelMat, sgSoffitWhiteMat, sgExtPlinthMat, sgExtPlinthMat]
+    );
+    sgDeck.position.set(0, 0.09, 0.2);
+    sg.add(sgDeck);
+
+    // Inner dark-indigo sci-fi arcade cavity walls & ceiling strictly <= y=5.44 (world 23.44m!)
+    const innerBackWall = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.36, 0.16), sgArenaDarkMat);
+    innerBackWall.position.set(0, 2.74, -2.24);
+    const innerSideL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.36, 5.0), sgArenaDarkMat);
+    innerSideL.position.set(-5.24, 2.74, 0.22);
+    const innerSideR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.36, 5.0), sgArenaDarkMat);
+    innerSideR.position.set(5.24, 2.74, 0.22);
+    const innerCeiling = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.14, 5.1), sgArenaDarkMat);
+    innerCeiling.position.set(0, 5.42, 0.22);
+    sg.add(innerBackWall, innerSideL, innerSideR, innerCeiling);
+
+    // Finished Highstreet architectural cream-marble, warm honey-oak & champagne-bronze EXTERIOR cladding on West, East, Rear & Top (360° cohesive luxury finish!)
+    const extRearWall = new THREE.Mesh(new THREE.BoxGeometry(11.16, 5.48, 0.18), sgExtMarbleMat);
+    extRearWall.position.set(0, 2.74, -2.42);
+    const extTopCap = new THREE.Mesh(new THREE.BoxGeometry(11.16, 0.10, 5.46), sgExtMarbleMat);
+    extTopCap.position.set(0, 5.50, 0.22);
+    sg.add(extRearWall, extTopCap);
+    const sgSideSignTex = createSignBoardTexture('STARSHIP GALACTICA', '2F HIGHSTREET • SCI-FI FAMILY PLAYLAND', '#0e1a36', '#fde047', '#38bdf8', 512, 256);
+    const sgSideSignMat = new THREE.MeshStandardMaterial({ map: sgSideSignTex, emissive: '#1e3a5f', emissiveMap: sgSideSignTex, emissiveIntensity: 0.26, roughness: 0.34 });
+    for (const side of [-1, 1]) {
+      const extSide = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.48, 5.38), sgExtMarbleMat);
+      extSide.position.set(side * 5.45, 2.74, 0.22);
+      const extBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.20, 5.42), sgExtPlinthMat);
+      extBase.position.set(side * 5.45, 0.10, 0.22);
+      const extOakWain = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.92, 5.36), sgExtOakMat);
+      extOakWain.position.set(side * 5.45, 0.66, 0.22);
+      const extOakCornice = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 5.44), sgExtOakMat);
+      extOakCornice.position.set(side * 5.45, 5.32, 0.22);
+      const extBronzeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.07, 5.44), sgExtBronzeMat);
+      extBronzeTrim.position.set(side * 5.45, 1.15, 0.22);
+      sg.add(extSide, extBase, extOakWain, extOakCornice, extBronzeTrim);
+      for (const pz of [-2.25, 0.22, 2.68]) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.48, 0.24), sgExtBronzeMat);
+        pil.position.set(side * 5.45, 2.74, pz);
+        sg.add(pil);
+      }
+      // Illuminated architectural display vitrine mounted cleanly on East/West Highstreet flank walls
+      const sideFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.68, 2.86), sgExtBronzeMat);
+      sideFrame.position.set(side * 5.58, 2.85, 0.22);
+      const sideSign = new THREE.Mesh(new THREE.PlaneGeometry(2.72, 1.54), sgSideSignMat);
+      sideSign.rotation.y = side * (Math.PI / 2);
+      sideSign.position.set(side * 5.63, 2.85, 0.22);
+      sg.add(sideFrame, sideSign);
+    }
+    // Warm timber + bronze rear architectural trim on North exterior face + sleek front portal cornice framing the glowing sci-fi entrance!
+    const rearOakBand = new THREE.Mesh(new THREE.BoxGeometry(11.12, 0.92, 0.08), sgExtOakMat);
+    rearOakBand.position.set(0, 0.66, -2.52);
+    const rearCornice = new THREE.Mesh(new THREE.BoxGeometry(11.18, 0.34, 0.12), sgExtOakMat);
+    rearCornice.position.set(0, 5.32, -2.50);
+    const frontPortalHeader = new THREE.Mesh(new THREE.BoxGeometry(11.16, 0.28, 0.26), sgExtOakMat);
+    frontPortalHeader.position.set(0, 5.40, 2.78);
+    sg.add(rearOakBand, rearCornice, frontPortalHeader);
+
+    // Uniformly scaled 1:1 aspect-ratio interior sci-fi spacecraft hero core (scale 0.515 -> max local y = 5.38m -> y_world = 23.38m <= 23.6m, ZERO squashing!)
+    const sgHeroCore = new THREE.Group();
+    sgHeroCore.position.set(0.10, 0.14, 0.35);
+    sgHeroCore.scale.setScalar(0.515);
+    sg.add(sgHeroCore);
+
+    const arenaFloorMid = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.22, 4.4), sgHullDarkSteelMat);
+    arenaFloorMid.position.set(0.0, 3.6, -1.2);
+    const arenaFloorTop = new THREE.Mesh(new THREE.BoxGeometry(18.2, 0.22, 4.2), sgHullDarkSteelMat);
+    arenaFloorTop.position.set(0.0, 6.4, -1.2);
+    for (let tx = -7.6; tx <= 7.6; tx += 2.5) {
+      const trussBeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 7.6), sgArenaTrussMat);
+      trussBeam.position.set(tx, 9.85, 0.6);
+      sgHeroCore.add(trussBeam);
     }
     for (const ly of [3.46, 6.26]) {
-      const deckLed = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.06, 0.08), sgWarmInteriorLed);
-      deckLed.position.set(-0.6, ly, 1.35);
-      sg.add(deckLed);
+      const deckLed = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.06, 0.08), sgWarmInteriorLed);
+      deckLed.position.set(0.0, ly, 1.05);
+      sgHeroCore.add(deckLed);
     }
-    for (const [ix, iz, mat] of [[-4.8, -1.0, sgCyanNeon], [-1.6, -1.2, sgWarmInteriorLed], [1.6, -1.4, sgPinkNeon], [5.4, -1.0, sgYellowNeon]]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 10.2, 10), mat);
-      col.position.set(ix, 5.1, iz);
-      sg.add(col);
+    for (const [ix, iz, mat] of [[-4.8, -1.4, sgCyanNeon], [-1.6, -1.6, sgWarmInteriorLed], [1.6, -1.6, sgPinkNeon], [5.2, -1.4, sgYellowNeon]]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9.6, 10), mat);
+      col.position.set(ix, 4.8, iz);
+      sgHeroCore.add(col);
     }
-    sg.add(arenaBackWall, arenaSideL, arenaSideR, arenaCeiling, portalWingL, portalWingR, arenaFloorMid, arenaFloorTop);
+    sgHeroCore.add(arenaFloorMid, arenaFloorTop);
 
     // 1) UPPER-LEFT CANTED 2-WINDOW HEXAGONAL BURNT-ORANGE HONEYCOMB TURRET w/ DARK OPEN OCTAGONAL NETTED CUTOUTS (strictly in front of z=+1.10 beveled face!) & CYAN FASCIA NEON!
     const orangePodG = new THREE.Group();
@@ -2674,7 +2721,7 @@ export function buildIconicAttractions(scene, interactables) {
       legLed.position.set(lx, -2.95, 0.49);
       orangePodG.add(legSteel, legLed);
     }
-    sg.add(orangePodG);
+    sgHeroCore.add(orangePodG);
 
     // 2) TWO-TONE BEVELED SATIN STEEL-BLUE & MUSTARD-OCHRE STEALTH TOWER w/ RECESSED PILL VENT LOUVERS, MITERED NEON CORNERS & DENSE MULTI-LEVEL DARK PLAY CAVITIES!
     const towerG = new THREE.Group();
@@ -2757,7 +2804,7 @@ export function buildIconicAttractions(scene, interactables) {
         towerG.add(nH, nV);
       }
     }
-    sg.add(towerG);
+    sgHeroCore.add(towerG);
 
     // 3) CONTINUOUS ENCLOSED BRUSHED-STEEL SCI-FI RAMP BRIDGE w/ MITERED WHITE NEON WINDOW OUTLINE + DUAL ">>>" CHEVRONS!
     {
@@ -2779,7 +2826,7 @@ export function buildIconicAttractions(scene, interactables) {
       bridgeGeo.translate(0, 0, -0.38);
       const bridgeMesh = new THREE.Mesh(bridgeGeo, sgHullSatinSteelMat);
       bridgeMesh.position.set(0, 0, 2.95);
-      sg.add(bridgeMesh);
+      sgHeroCore.add(bridgeMesh);
 
       // Continuous mitered white neon perimeter tube tracing the hollow trapezoid window cleanly (matching turn_195_02710s.jpg!)
       const winPts = [
@@ -2795,7 +2842,7 @@ export function buildIconicAttractions(scene, interactables) {
         const seg = new THREE.Mesh(new THREE.BoxGeometry(segL, 0.052, 0.045), sgWhiteNeon);
         seg.position.copy(a).add(b).multiplyScalar(0.5);
         seg.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
-        sg.add(seg);
+        sgHeroCore.add(seg);
       }
 
       const rampSlope = Math.atan2(4.15 - 1.92, 1.75 - -4.15);
@@ -2820,7 +2867,7 @@ export function buildIconicAttractions(scene, interactables) {
           rampTopG.add(bU, bL);
         }
       }
-      sg.add(rampTopG);
+      sgHeroCore.add(rampTopG);
     }
 
     // 4) CURVED BEVELED TEAL-LATTICE SPACECRAFT TURRET ROOF + LOWERED 100%-UNCLIPPED SHADED CHIBI-ASTRONAUT!
@@ -2836,12 +2883,12 @@ export function buildIconicAttractions(scene, interactables) {
       const rib = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.62, 0.065), sgHullDarkSteelMat);
       rib.position.set(5.15 + Math.sin(ang) * 1.86, 7.25, 2.05 + Math.cos(ang) * 1.16);
       rib.rotation.y = ang;
-      sg.add(rib);
+      sgHeroCore.add(rib);
     }
-    // Lowered & proportioned cleanly so helmet stays 100% below top edge (top y = 10.18 < canopy 10.55!)
+    // Lowered & proportioned cleanly inside 5.4m ceiling envelope!
     const astroMascotBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 2.85), sgAstroCutoutMat);
     astroMascotBoard.position.set(5.15, 8.76, 2.38);
-    sg.add(turret, turretRim, astroMascotBoard);
+    sgHeroCore.add(turret, turretRim, astroMascotBoard);
 
     // 5) CONTOURED 3D DIE-CUT "STARSHIP GALACTICA • SHIP OF FUN" HERO MARQUEE w/ Curved Comet Swoosh crowning Upper-Center!
     const heroMarqueeDepth = new THREE.Mesh(
@@ -2851,7 +2898,7 @@ export function buildIconicAttractions(scene, interactables) {
     heroMarqueeDepth.position.set(0.15, 7.62, 3.68);
     const heroMarquee = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 3.68), sgHeroMarqueeMat);
     heroMarquee.position.set(0.15, 7.66, 3.76);
-    sg.add(heroMarqueeDepth, heroMarquee);
+    sgHeroCore.add(heroMarqueeDepth, heroMarquee);
 
     // 6) TILTED GLOWING CYAN/PINK "GO >>" NEON PORTAL + GROUNDED TRANSLUCENT PURPLE SPIRAL TUBE SLIDE CLEANLY INSIDE LEFT ARENA (ZERO pod clipping / ZERO floating!)
     const goTiltedG = new THREE.Group();
@@ -2900,7 +2947,7 @@ export function buildIconicAttractions(scene, interactables) {
     const tubeSlide = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(slidePts), 28, 0.50, 14, false), sgSlideMat);
     const slideLandingPad = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.28, 1.35), sgHullDarkSteelMat);
     slideLandingPad.position.set(-5.75, 0.34, 2.85);
-    sg.add(tubeSlide, slideLandingPad, goTiltedG);
+    sgHeroCore.add(tubeSlide, slideLandingPad, goTiltedG);
     root.add(sg);
   }
 
@@ -4176,6 +4223,49 @@ export function buildIconicAttractions(scene, interactables) {
     outerSoffitTrim.position.set(10.62, 4.54, 0.0);
     vestG.add(navyLeftWall, navyLeftBase, navyRightWall, navyRightBase, outerPierL, outerPierR, outerSoffitTrim);
 
+    // 360° COHESIVE 1UE EXTERIOR ARCHITECTURAL CLADDING ON ROLLERWA (wraps South z=+5.66, North z=-5.66 & rear rink flanks in warm satin-white plaster, oak slats, brushed-aluminum base & illuminated rink viewing windows — 100% outside POV-07 interior!)
+    const rwExtPlasterMat = new THREE.MeshStandardMaterial({ color: '#eceae4', roughness: 0.42, metalness: 0.04, envMapIntensity: 0.65 });
+    const rwExtOakMat = new THREE.MeshStandardMaterial({ color: '#a37242', roughness: 0.46, metalness: 0.05 });
+    const rwExtTrimMat = new THREE.MeshStandardMaterial({ color: '#c8d0da', roughness: 0.28, metalness: 0.72 });
+    const rwExtWindowMat = new THREE.MeshStandardMaterial({ color: '#c8e4f6', transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.25, side: THREE.DoubleSide, depthWrite: false });
+    const rwExtSignTex = createSignBoardTexture('ROLLERWA SKATING RINK', 'F603A • KOREA’S #1 NEON ROLLER RINK', '#141b2e', '#f8fafc', '#ec4899', 512, 160);
+    const rwExtSignMat = new THREE.MeshStandardMaterial({ map: rwExtSignTex, emissive: '#3b1c5a', emissiveMap: rwExtSignTex, emissiveIntensity: 0.22, roughness: 0.34 });
+    // Solid matte-white roof cap over vestibule so zero dark ceiling slab shows from angled walkways
+    const rwExtRoofCap = new THREE.Mesh(new THREE.BoxGeometry(5.68, 0.08, 11.66), rwExtPlasterMat);
+    rwExtRoofCap.position.set(7.92, 4.74, 0.0);
+    vestG.add(rwExtRoofCap);
+    for (const zSign of [-1, 1]) {
+      // Finished outer satin-white plaster wall + aluminum base + cornice + oak slats covering cobalt-navy vestibule exterior!
+      const extSideWall = new THREE.Mesh(new THREE.BoxGeometry(5.52, 4.70, 0.16), rwExtPlasterMat);
+      extSideWall.position.set(7.92, 2.35, zSign * 5.64);
+      const extSideBase = new THREE.Mesh(new THREE.BoxGeometry(5.58, 0.20, 0.20), slateBaseMat);
+      extSideBase.position.set(7.92, 0.10, zSign * 5.66);
+      const extSideCornice = new THREE.Mesh(new THREE.BoxGeometry(5.58, 0.22, 0.22), rwExtTrimMat);
+      extSideCornice.position.set(7.92, 4.60, zSign * 5.66);
+      // Framed RollerWa exterior wayfinding lightbox on walkable South/North corridor face
+      const extSignFrame = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.88, 0.08), slateBaseMat);
+      extSignFrame.position.set(7.92, 2.65, zSign * 5.75);
+      const extSignFace = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 0.78), rwExtSignMat);
+      extSignFace.rotation.y = zSign > 0 ? 0 : Math.PI;
+      extSignFace.position.set(7.92, 2.65, zSign * 5.795);
+      vestG.add(extSideWall, extSideBase, extSideCornice, extSignFrame, extSignFace);
+      for (let ox = 5.65; ox <= 10.15; ox += 0.90) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.10, 4.30, 0.06), rwExtOakMat);
+        slat.position.set(ox, 2.35, zSign * 5.74);
+        vestG.add(slat);
+      }
+      // Finished glazed rink-viewing gallery wall enclosing West rink flanks cleanly (x_local=-5.2..+5.18 at z=±11.45 -> players walking 1F peek into the glowing roller rink!)
+      const rinkKneeWall = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.02, 0.22), rwExtPlasterMat);
+      rinkKneeWall.position.set(0.0, 0.51, zSign * 11.45);
+      const rinkHeadWall = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.08, 0.22), rwExtPlasterMat);
+      rinkHeadWall.position.set(0.0, 4.16, zSign * 11.45);
+      const rinkViewGlass = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 2.62), rwExtWindowMat);
+      rinkViewGlass.position.set(0.0, 2.32, zSign * 11.45);
+      const rinkReturnWall = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.70, 5.95), rwExtPlasterMat);
+      rinkReturnWall.position.set(5.22, 2.35, zSign * 8.54);
+      vestG.add(rinkKneeWall, rinkHeadWall, rinkViewGlass, rinkReturnWall);
+    }
+
     // Rich Filled Backlit Golden-Amber Roller-Skate Boot + Glowing Cyan/White Halo + Vivid Electric Violet/Magenta/Cyan Disco Gobo Spots + Soft Top-Lintel Graze Cones!
     const rwWallTex = (() => {
       const c = document.createElement('canvas');
@@ -4653,18 +4743,29 @@ export function buildIconicAttractions(scene, interactables) {
     // Recessed light-grey right portal interior wall closing black gap between golden arch (x=+2.18) and right KELUAR pier (x=+4.02)!
     const rightInnerSeal = new THREE.Mesh(new THREE.BoxGeometry(3.60, 4.58, 0.24), goPortalLightGreyMat);
     rightInnerSeal.position.set(3.65, 2.29, 1.05);
-    // Wide exterior architectural flanking mall walls sealing left/right edges of POV-08 cleanly!
-    const flankWallL = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4.76, 0.42), goPortalWhiteMat);
-    flankWallL.position.set(-7.55, 2.38, 2.10);
-    const flankWallR = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4.76, 0.42), goPortalWhiteMat);
-    flankWallR.position.set(7.55, 2.38, 2.10);
-    // Brushed-steel outer portal surround pillars framing the recessed vestibule
-    for (const sx of [-5.38, 5.38]) {
+    // 360° COHESIVE EXTERIOR ARCHITECTURAL RETURNS (replaced protruding 4.4m flankWallL/R flaps that jutted into 1F walkways with solid flush-returned cream-white side facades + warm oak trim + brushed aluminum base -> ZERO dead-end pockets!)
+    const goExtPlasterMat = new THREE.MeshStandardMaterial({ color: '#eceae4', roughness: 0.42, metalness: 0.04 });
+    const goExtOakMat = new THREE.MeshStandardMaterial({ color: '#a37242', roughness: 0.46, metalness: 0.05 });
+    const goExtRoofCap = new THREE.Mesh(new THREE.BoxGeometry(11.44, 0.10, 4.32), goExtPlasterMat);
+    goExtRoofCap.position.set(0, 4.70, 0.18);
+    const goExtRearFinish = new THREE.Mesh(new THREE.BoxGeometry(11.44, 4.70, 0.14), goExtPlasterMat);
+    goExtRearFinish.position.set(0, 2.35, -1.94);
+    goG.add(goExtRoofCap, goExtRearFinish);
+    for (const sx of [-1, 1]) {
+      // Solid architectural side-return cladding returning cleanly North to z=-2.0 (world -20.2 flush with mall North wall!)
+      const sideReturn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.70, 4.30), goExtPlasterMat);
+      sideReturn.position.set(sx * 5.62, 2.35, 0.18);
+      const sideBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 4.36), goDarkFrameMat);
+      sideBase.position.set(sx * 5.64, 0.10, 0.18);
+      const sideCornice = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 4.36), goSteelTrellisMat);
+      sideCornice.position.set(sx * 5.64, 4.60, 0.18);
+      const sideOakAccent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.28, 0.24), goExtOakMat);
+      sideOakAccent.position.set(sx * 5.72, 2.35, 0.95);
       const steelSurround = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.66, 0.36), goSteelTrellisMat);
-      steelSurround.position.set(sx, 2.33, 2.18);
-      goG.add(steelSurround);
+      steelSurround.position.set(sx * 5.38, 2.33, 2.18);
+      goG.add(sideReturn, sideBase, sideCornice, sideOakAccent, steelSurround);
     }
-    goG.add(vestCeilingW, vestLeftWall, vestRightWall, vestBackSeal, leftInnerSeal, rightInnerSeal, flankWallL, flankWallR);
+    goG.add(vestCeilingW, vestLeftWall, vestRightWall, vestBackSeal, leftInnerSeal, rightInnerSeal);
 
     // Seamless Glossy Terracotta-Orange Vestibule Floor (local y=0.025 -> world 12.025, renderOrder=4 strictly ABOVE 12.022 Reflector!)
     const goFloor = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 4.20), goOrangeFloorMat);
@@ -5388,10 +5489,10 @@ export function buildIconicAttractions(scene, interactables) {
   root.add(pjpacSkybridgeGroup);
 
   // 2F 1UE Courtyard Alcove: Curved Slate-Blue Upholstered Banquette on White Calacatta Marble Plinth Wrapping a Fiddle-Leaf Fig Tree (#130-#131!)
-  // Seated cleanly on SOLID 2F floor at x = -147.2, z = 11.4 (2.6m west of BOUNDS.chessCourtyardVoid xMin = -142.8, clear of escalators & 2F-01!)
+  // Seated cleanly on SOLID 2F floor at x = -151.6, z = 13.8 (1.32m clear west of getChessCourtyardVoid(3) xMin = -148.5 & 3.35m clear of 2F-01 at (-151.0, 10.5)!)
   {
     const alcoveG = new THREE.Group();
-    alcoveG.position.set(-147.2, 18.0, 11.4);
+    alcoveG.position.set(-151.6, 18.0, 13.8);
     const calacattaMat = new THREE.MeshStandardMaterial({ color: '#f3f1ec', roughness: 0.22, metalness: 0.05, envMapIntensity: 1.05 });
     const slateBlueMat = new THREE.MeshStandardMaterial({ color: '#4a5d73', roughness: 0.78, metalness: 0.04 });
     const figPotMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.34, metalness: 0.06 });
@@ -10902,8 +11003,13 @@ export function buildIconicAttractions(scene, interactables) {
       minFloor = 3;
       maxFloor = 4;
     } else if (ch === starshipGroup) {
-      minFloor = 2;
-      maxFloor = 4;
+      // Capped cleanly under 3F slab (y_world <= 23.56m): strictly 2F (floor 3) ONLY — never pierces 3F!
+      minFloor = 3;
+      maxFloor = 3;
+    } else if (ch === pjpacSkybridgeGroup) {
+      // 2F PJPAC skybridge & lobby: strictly 2F (floor 3) ONLY!
+      minFloor = 3;
+      maxFloor = 3;
     }
 
     zoneCullRegistry.push({

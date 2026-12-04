@@ -580,7 +580,7 @@ export function build(ctx) {
   const OVAL_ROWS = [
     { fIdx: 6, code: 'UR', desc: 'Secret Garden • ASCARO' },
     { fIdx: 5, code: '4F', desc: 'GSC Cinema • Camp5' },
-    { fIdx: 4, code: '3F', desc: 'The Ledge • Parkson' },
+    { fIdx: 4, code: '3F', desc: 'The Ledge • XZQT' },
     { fIdx: 3, code: '2F', desc: 'Nike • Pop Mart • Machines' },
     { fIdx: 2, code: '1F', desc: 'Samsonite • Breo • Padini' },
     { fIdx: 1, code: 'G', desc: 'Zara • LUXE G • Parkson' },
@@ -603,7 +603,7 @@ export function build(ctx) {
     { fIdx: 0, code: 'LG', desc: 'AEON Supermarket • Food' }
   ];
   const UE_ROWS = [
-    { fIdx: 4, code: '3F', desc: 'Look • Sky Walkers' },
+    { fIdx: 4, code: '3F', desc: 'Skywalker • NextGen' },
     { fIdx: 3, code: '2F', desc: 'PJPAC • WindLab' },
     { fIdx: 2, code: '1F', desc: 'District K • Game On' },
     { fIdx: 1, code: 'G', desc: 'MRT Pintu B • SportsDirect' },

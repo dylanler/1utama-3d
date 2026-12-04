@@ -32,10 +32,10 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'G106' },
+    match: { lot: 'G106A' },
     patch: {
       accent: '#d4af37',
-      sub: 'Watatime Swiss Watches & Patchi Luxury Chocolates'
+      sub: 'Watatime Swiss Watches & Horology Salon'
     }
   },
   {
@@ -60,10 +60,10 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'G117-G119' },
+    match: { lot: 'G117' },
     patch: {
       accent: '#2b44e0',
-      sub: 'Skechers Cobalt LED Louvers & Foot Locker Orange-Red Sneaker Wall'
+      sub: 'Skechers Cobalt LED Louvers & Slip-Ins Flagship'
     }
   },
   {
@@ -74,17 +74,17 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'G126' },
+    match: { lot: 'G126A' },
     patch: {
       accent: '#e5e7eb',
       sub: 'Tomei Kedai Emas • Cool Light-Grey Matte Fascia & White 3D Letters'
     }
   },
   {
-    match: { lot: 'G128' },
+    match: { lot: 'G128A' },
     patch: {
       accent: '#f0e48c',
-      sub: 'Công Cà Phê Vietnamese Coffee & Gigi Coffee Neon Espresso Bar'
+      sub: 'Công Cà Phê Hanoi Vintage Vietnamese Coconut Coffee'
     }
   },
   {
@@ -109,10 +109,10 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'G139A' },
+    match: { lot: 'G139A1' },
     patch: {
-      accent: '#f97316',
-      sub: 'M·A·C Cosmetics & Guardian Pharmacy Cosmetics Flagship'
+      accent: '#f43f5e',
+      sub: 'M·A·C Professional Makeup Artistry Studio'
     }
   },
   {
@@ -233,7 +233,7 @@ export const storePatches = [
     match: { lot: 'LG125B' },
     patch: {
       accent: '#b83b7a',
-      sub: 'AEON Supermarket East • Delicatessen & Fresh Market'
+      sub: 'AEON Bakery & Deli • Freshly Baked Breads & Delicatessen'
     }
   }
 ];
@@ -252,7 +252,7 @@ export const kioskPatches = [
     patch: {
       color: '#1a2b56',
       accent: '#e2e8f0',
-      sub: 'Whittard of Chelsea 1886 & Cinnabon Bake & Brew'
+      sub: 'Cinnabon Bake & Brew • Fresh Cinnamon Rolls'
     }
   },
   {

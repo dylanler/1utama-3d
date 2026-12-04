@@ -518,20 +518,20 @@ export function build(ctx) {
     addStatic(candleTier);
   }
 
-  // 2D. 1F PADINI CONCEPT STORE (F330-F331: x=121.36, z=-23.2, y=12.0) — Gold-framed mannequin plinths
+  // 2D. 1F PADINI CONCEPT STORE (F331: x=125.0, z=-23.2, y=12.0) — Gold-framed mannequin plinths strictly inside F331
   {
     const plinthGeo = new THREE.BoxGeometry(2.4, 0.36, 0.95);
     const bodyGeo = new THREE.CylinderGeometry(0.18, 0.24, 1.35, 10);
-    for (const dx of [-5.2, 2.6, 6.2]) {
+    for (const dx of [-4.2, 0.0, 4.2]) {
       const plinth = new THREE.Mesh(plinthGeo, satinWhiteMat);
-      plinth.position.set(121.36 + dx, Y1F + 0.18, -23.5);
+      plinth.position.set(125.0 + dx, Y1F + 0.18, -23.5);
       addStatic(plinth);
       const trim = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.05, 1.0), goldTrimMat);
-      trim.position.set(121.36 + dx, Y1F + 0.37, -23.5);
+      trim.position.set(125.0 + dx, Y1F + 0.37, -23.5);
       addStatic(trim);
       for (const mx of [-0.55, 0.55]) {
         const man = new THREE.Mesh(bodyGeo, satinWhiteMat);
-        man.position.set(121.36 + dx + mx, Y1F + 1.08, -23.5);
+        man.position.set(125.0 + dx + mx, Y1F + 1.08, -23.5);
         addStatic(man);
       }
     }
@@ -673,10 +673,10 @@ export function build(ctx) {
 
   // (Removed clashing 2I MR.D.I.Y. pillar & S319A Home's Harmony gold trim/block bed overlay!)
 
-  // 2J. 2F NIKE • BATA (S306-S308: x=63.68, z=-23.2, y=18.0) — Black monolithic portal & white dome pendant lamps
+  // 2J. 2F NIKE (S306-S308: x=60.3, z=-23.2, y=18.0) — Black monolithic portal & white dome pendant lamps strictly inside S306-S308
   {
     const nkPierGeo = new THREE.BoxGeometry(0.92, 4.1, 0.65);
-    for (const px of [54.3, 67.2]) {
+    for (const px of [54.3, 66.1]) {
       const pier = new THREE.Mesh(nkPierGeo, darkCharcoalMat);
       pier.position.set(px, Y2F + 2.05, -22.55);
       addStatic(pier);

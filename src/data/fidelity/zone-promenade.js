@@ -53,9 +53,8 @@ export const storePatches = [
 
   // --- 1F PROMENADE (floor 2) ---
   {
-    match: { lot: 'F202-F203' },
+    match: { lot: 'F202' },
     patch: {
-      name: 'CU • VANZO',
       subtitle: 'South Korean Convenience (씨유) • Lime & Purple Pill Fascia',
       brandBg: '#6d28d9',
       brandFg: '#ffffff',
@@ -67,10 +66,10 @@ export const storePatches = [
   {
     match: { lot: 'S202D' },
     patch: {
-      subtitle: 'White & Cobalt-Blue Car Mats • Chartreuse Inside Scoop Ice Cream',
-      brandBg: '#e5e7eb',
-      brandFg: '#1d4ed8',
-      accent: '#2563eb'
+      subtitle: 'Chartreuse & Cream Malaysian Artisanal Musang King Ice Cream',
+      brandBg: '#facc15',
+      brandFg: '#18181b',
+      accent: '#f59e0b'
     }
   },
   {
@@ -83,9 +82,9 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'S213A' },
+    match: { lot: 'S213A2' },
     patch: {
-      subtitle: 'ITSU 御手 Wellness Chairs & Hypergear Waterproof Gear',
+      subtitle: 'ITSU 御手 Japanese Ergonomic Massage Chairs & Wellness',
       brandBg: '#f4f4f5',
       brandFg: '#18181b',
       accent: '#2563eb'
@@ -151,27 +150,16 @@ export const extraKiosks = [
     kind: 'bakery'
   },
   {
-    id: 'k-vanzo-1f',
-    lot: 'FK2A',
-    name: 'VANZO',
-    sub: 'Smart Car Diffuser • Black & Gold Luxury Island Pavilion',
-    floor: 2,
-    x: -16.0,
-    z: -6.2,
-    color: '#111827',
-    accent: '#d4af37',
-    kind: 'perfume'
-  },
-  {
     id: 'k-lung-ngen',
     lot: 'SK3',
     name: 'LUNG NGEN CLAYPOT COFFEE',
     sub: 'Traditional Claypot Kopi • Terracotta Fretwork & Paper Lanterns',
     floor: 3,
     x: -1.5,
-    z: 6.2,
+    z: 6.3,
     color: '#b84225',
     accent: '#f59e0b',
-    kind: 'cafe'
+    kind: 'cafe',
+    teleport: { x: -1.5, z: 3.6, yaw: Math.PI }
   }
 ];

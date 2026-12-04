@@ -69,13 +69,12 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'LG357-LG358', floor: 0 },
+    match: { lot: 'LG357', floor: 0 },
     patch: {
-      name: 'TIM HORTONS • PARK’S BAGELS',
       brandBg: '#e8dfc8',
       brandFg: '#c8102e',
       accent: '#c8102e',
-      subtitle: 'Canadian Coffee Classics • Timbits & Artisan Hand-Rolled Bagels'
+      subtitle: 'Canadian Fresh Brewed Coffee & Timbits'
     }
   },
   {
@@ -162,12 +161,12 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'G332-G339', floor: 1 },
+    match: { lot: 'G332-G336', floor: 1 },
     patch: {
       brandBg: '#e9e4da',
       brandFg: '#18181b',
       accent: '#b4944e',
-      subtitle: 'M&S Pasar Raya • British Fashion & Food Hall • GF Oval'
+      subtitle: 'M&S Pasar Raya G-332-336 • British Fashion & Food Hall • The Oval'
     }
   },
   {
@@ -221,16 +220,16 @@ export const storePatches = [
       brandBg: '#1b4332',
       brandFg: '#d9f99d',
       accent: '#a3e635',
-      subtitle: 'Iconic Malaysian Nasi Bojari • Forest-Green Portal • Oval'
+      subtitle: 'Iconic Malaysian Nasi Bojari • Forest-Green Portal • The Oval'
     }
   },
   {
-    match: { lot: 'G311-G312', floor: 1 },
+    match: { lot: 'G311', floor: 1 },
     patch: {
       brandBg: '#f6f4ef',
       brandFg: '#18181b',
       accent: '#881337',
-      subtitle: 'Technical Yoga Apparel & Pure Botanical Apothecary • LUXE G'
+      subtitle: 'Technical Yoga, Running & Athletic Apparel • The Oval'
     }
   },
   {
@@ -239,7 +238,7 @@ export const storePatches = [
       brandBg: '#111216',
       brandFg: '#ffffff',
       accent: '#94a3b8',
-      subtitle: 'Sime Darby Beyond Auto • DENZA D9 Luxury EV Showroom & Fred Perry'
+      subtitle: 'Sime Darby Beyond Auto • DENZA D9 Luxury Electric MPV Showroom'
     }
   },
   {
@@ -248,7 +247,7 @@ export const storePatches = [
       brandBg: '#d6d2c8',
       brandFg: '#18181b',
       accent: '#9d747d',
-      subtitle: 'TSL | 謝瑞麟 Artisanal Diamonds & Geox Italian Footwear'
+      subtitle: 'TSL | 謝瑞麟 Artisanal Fine Diamonds & Couture Jewellery'
     }
   }
 ];
@@ -257,8 +256,8 @@ export const kioskPatches = [
   {
     match: { id: 'k-luxe-pop' },
     patch: {
-      name: 'REPLICA • TOM FORD • BELL & ROSS',
-      sub: 'Maison Margiela Replica, Tom Ford, Bell & Ross & Tudor Pavilions • LUXE G'
+      name: 'TOM FORD BEAUTY PAVILION',
+      sub: 'Luxury Fragrance Showcase Pavilion • LUXE G'
     }
   }
 ];

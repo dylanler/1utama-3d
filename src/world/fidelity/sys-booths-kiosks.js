@@ -230,42 +230,9 @@ export function build(ctx) {
   {
     const fy = FLOORS[2].y;
 
-    // 13) 1F 1UE Link — BOX HUNT (FK102), FARM FRESH / MILKBAR (FK109) & MEMORI Vanity Mirror
-    const bhG = new THREE.Group();
-    bhG.position.set(-137.0, fy, -11.5);
-    bhG.add(mesh(new THREE.BoxGeometry(3.8, 0.92, 1.65), M.glossWhite, 0, 0.46, 0));
-    for (let sh = 0; sh < 3; sh++) {
-      bhG.add(mesh(new THREE.BoxGeometry(3.5, 0.05, 0.48), M.glossWhite, 0, 1.18 + sh * 0.38, -0.45));
-      bhG.add(mesh(new THREE.BoxGeometry(3.4, 0.03, 0.08), M.coolLed, 0, 1.15 + sh * 0.38, -0.24));
-      for (let bx = 0; bx < 7; bx++) {
-        const colMat = [M.pastelPink, M.pastelBlue, M.amBankYellow, M.lavender, M.terracotta][(sh + bx) % 5];
-        bhG.add(mesh(new THREE.BoxGeometry(0.32, 0.26, 0.24), colMat, -1.42 + bx * 0.47, 1.33 + sh * 0.38, -0.45));
-      }
-    }
-    const bhSign = makeSignMat('BOX HUNT', 'FK102 • BLIND-BOX COLLECTIBLES', '#111317', '#ffffff', '#38bdf8');
-    bhG.add(mesh(new THREE.BoxGeometry(3.9, 0.48, 0.22), [M.matteBlack, M.matteBlack, M.matteBlack, M.coolLed, bhSign, bhSign], 0, 2.65, -0.45));
-    group.add(bhG);
-    registerKiosk('1f-boxhunt', 'BOX HUNT', 'FK102', 'Tiered LED Blind-Box & Collectibles Kiosk', 2, -137.0, -11.5);
-
-    const ffG = new THREE.Group();
-    ffG.position.set(-137.0, fy, 11.5);
-    ffG.rotation.y = Math.PI;
-    ffG.add(mesh(new THREE.BoxGeometry(4.4, 0.96, 1.9), M.satinWhite, 0, 0.48, 0));
-    for (let sl = -8; sl <= 8; sl++) {
-      ffG.add(mesh(new THREE.BoxGeometry(0.14, 0.62, 0.05), M.warmOak, sl * 0.25, 0.34, 0.97));
-    }
-    for (const gx of [-1.95, 0, 1.95]) {
-      ffG.add(mesh(new THREE.BoxGeometry(0.14, 2.3, 0.14), M.glossWhite, gx, 1.15, 0.92));
-      ffG.add(mesh(new THREE.BoxGeometry(0.14, 2.3, 0.14), M.glossWhite, gx, 1.15, -0.92));
-      ffG.add(mesh(new THREE.BoxGeometry(0.14, 1.25, 0.14), M.glossWhite, gx, 2.68, 0.46, 0.72, 0, 0));
-      ffG.add(mesh(new THREE.BoxGeometry(0.14, 1.25, 0.14), M.glossWhite, gx, 2.68, -0.46, -0.72, 0, 0));
-    }
-    ffG.add(mesh(new THREE.BoxGeometry(2.6, 0.46, 0.62), M.terracotta, 3.6, 0.23, 0.35));
-    addCafeSet(ffG, 3.6, -0.65, M.charcoal, M.matteBlack);
-    const ffSign = makeSignMat('FARM FRESH MILKBAR', 'FRESHNESS STRAIGHT FROM OUR FARM • FK109', '#14532d', '#ffffff', '#bef264');
-    ffG.add(mesh(new THREE.BoxGeometry(4.1, 0.48, 0.16), [M.satinWhite, M.satinWhite, M.satinWhite, M.warmLed, ffSign, ffSign], 0, 2.42, 0.92));
-    group.add(ffG);
-    registerKiosk('1f-farmfresh', 'FARM FRESH MILKBAR', 'FK109', 'Gabled House-Frame Dairy Café & Terracotta Bench', 2, -137.0, 11.5);
+    // (Purged duplicate 13) bhG BOX HUNT (-137,-11.5), ffG FARM FRESH (-137,+11.5 — also floating
+    //  over 1F Giant Chess void!) & 16) alG ALTHOUGH PATISSERIE (93.5,12.2): canonical single-owner
+    //  kiosks k-boxhunt (FK102), k-farmfresh (FK109) & k-although-1f (FK5B) live in mallArchitecture.js!)
 
     // MEMORI Lavender Hollywood-Bulb Vanity Mirror beside k-memori
     const mvG = new THREE.Group();
@@ -280,25 +247,6 @@ export function build(ctx) {
     // (Purged legacy hollow 15) bjG Boost Juice wrap at (-58.5, -15.5) — pov-16-hero.js owns AAA Boost Juice
     //  exclusively and @arch-fixer skipped k-boost in #383 so POV-17's 1F balcony stays 100% clean!)
 
-    // 16) 1F Highstreet-to-Oval — ALTHOUGH Patisserie Greenhouse (x=93.5, z=12.2)
-    const alG = new THREE.Group();
-    alG.position.set(93.5, fy, 12.2);
-    alG.rotation.y = Math.PI;
-    alG.add(mesh(new THREE.BoxGeometry(4.4, 0.94, 1.9), M.glossWhite, 0, 0.47, 0));
-    for (const ax of [-2.1, 2.1]) {
-      for (const az of [-0.9, 0.9]) {
-        alG.add(mesh(new THREE.BoxGeometry(0.10, 2.5, 0.10), M.charcoal, ax, 1.25, az));
-      }
-      alG.add(mesh(new THREE.BoxGeometry(0.10, 1.35, 0.10), M.charcoal, ax, 2.88, 0.45, 0.72, 0, 0));
-      alG.add(mesh(new THREE.BoxGeometry(0.10, 1.35, 0.10), M.charcoal, ax, 2.88, -0.45, -0.72, 0, 0));
-    }
-    alG.add(mesh(new THREE.BoxGeometry(4.3, 0.06, 1.35), M.glassClear, 0, 2.88, 0.45, 0.72, 0, 0));
-    alG.add(mesh(new THREE.BoxGeometry(4.3, 0.06, 1.35), M.glassClear, 0, 2.88, -0.45, -0.72, 0, 0));
-    const alSign = makeSignMat('ALTHOUGH PATISSERIE', 'GREENHOUSE CAFÉ • 1F HIGHSTREET', '#27272a', '#ffffff', '#ec4899');
-    alG.add(mesh(new THREE.BoxGeometry(3.8, 0.48, 0.16), [M.charcoal, M.charcoal, M.charcoal, M.warmLed, alSign, alSign], 0, 2.48, 0.92));
-    group.add(alG);
-    registerKiosk('1f-although', 'ALTHOUGH PATISSERIE', 'FK5D', 'Pitched-Roof Steel & Glass Greenhouse Café', 2, 93.5, 12.2);
-
     // 18) 1F Oval Ring — Matte-White Bench-Planter Islands along Oval Balustrade
     addBenchPlanter(2, 134.0, 14.4, 0, 3.2, M.darkWalnut);
     addBenchPlanter(2, 144.0, 14.4, 0, 3.2, M.darkWalnut);
@@ -310,78 +258,12 @@ export function build(ctx) {
   {
     const fy = FLOORS[3].y;
 
-    // (Purged 21) crude royal-blue UOB & myTukar rectangular box kiosks at x=-63.5/-56.0, z=14.8 cluttering POV-17 right 2F corridor!)
-
-    // 22) 2F Old Wing East Wellness Corridor — REST N GO Relaxation Zone + Directory Totem
-    const rgG = new THREE.Group();
-    rgG.position.set(-33.5, fy, 15.2);
-    // Floor pad strictly <= y + 0.011 (clear of planar Reflector +0.022)
-    rgG.add(mesh(new THREE.BoxGeometry(4.6, 0.004, 2.8), M.hazardYellow, 0, 0.007, 0));
-    rgG.add(mesh(new THREE.BoxGeometry(4.36, 0.004, 2.56), M.carpetDark, 0, 0.010, 0));
-    rgG.add(mesh(new THREE.BoxGeometry(1.15, 1.18, 2.45), M.darkWalnut, -1.7, 0.62, 0));
-    rgG.add(mesh(new THREE.BoxGeometry(3.2, 1.08, 0.12), M.creamPlaster, 0.55, 0.56, 1.18));
-    rgG.add(mesh(new THREE.BoxGeometry(3.2, 1.08, 0.12), M.creamPlaster, 0.55, 0.56, -1.18));
-    const rgSign = makeSignMat('Rest N Go', 'RELAXATION ZONE • TAKE A BREAK', '#e2e0dc', '#292524', '#78350f', 256, 128);
-    rgG.add(mesh(new THREE.PlaneGeometry(1.8, 0.68), rgSign, 0.55, 0.62, 1.25));
-    for (let m = 0; m < 4; m++) {
-      const mx = -0.55 + m * 0.78;
-      rgG.add(mesh(new THREE.BoxGeometry(0.62, 0.42, 0.86), M.espressoWood, mx, 0.28, 0));
-      rgG.add(mesh(new THREE.BoxGeometry(0.62, 0.78, 0.24), M.espressoWood, mx, 0.72, -0.34, -0.22, 0, 0));
-    }
-    group.add(rgG);
-    registerKiosk('2f-restngo', 'Rest N Go RELAXATION ZONE', '2F-OW-E', 'Massage Chair Wellness Island', 3, -33.5, 15.2);
-    addDigitalTotem(3, -33.5, 19.2, Math.PI, true, '2F DIRECTORY', 'OLD WING • 1ST AVE LINK');
-
-    // 23) 2F Old Wing South — CHAMPIGNON Fluted Bakery Kiosk & Toys"R"Us Gachapon Bank
-    const chG = new THREE.Group();
-    chG.position.set(-86.5, fy, 15.0);
-    chG.rotation.y = Math.PI;
-    chG.add(mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.96, 20), M.satinWhite, 0, 0.48, 0));
-    chG.add(mesh(new THREE.CylinderGeometry(1.82, 1.82, 0.06, 20), M.warmOak, 0, 0.99, 0));
-    chG.add(mesh(new THREE.CylinderGeometry(1.88, 1.88, 0.24, 20), M.warmOak, 0, 2.72, 0));
-    for (let p = 0; p < 4; p++) {
-      const a = (p / 4) * Math.PI * 2 + Math.PI / 4;
-      chG.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.72, 8), M.warmOak, Math.cos(a) * 1.55, 1.86, Math.sin(a) * 1.55));
-    }
-    const chSign = makeSignMat('Champignon', 'ARTISAN BAKERY & CAFÉ • 2F', '#f5f5f4', '#451a03', '#b58d5e');
-    chG.add(mesh(new THREE.BoxGeometry(2.6, 0.44, 0.14), [M.warmOak, M.warmOak, M.warmOak, M.warmLed, chSign, chSign], 0, 2.72, 1.85));
-    group.add(chG);
-    registerKiosk('2f-champignon', 'Champignon BAKERY', 'SK111', 'Curved White Fluted-Panel Bakery Island', 3, -86.5, 15.0);
-
-    // (Removed blocking gaG 3-monolith gachapon blocks at (-103.5, 15.5) that obstructed 35% of POV-17 —
-    //  smaller Toys"R"Us gachapon machines remain neatly flush against the storefront at z=20.75 in zone-oldwing-1f-3f.js!)
-
-    // 24) 2F 1UE — DECEMBER WAY KIDSPARK & EGG WAFFLE Stall
-    const dwG = new THREE.Group();
-    dwG.position.set(-158.0, fy, -11.5);
-    dwG.add(mesh(new THREE.BoxGeometry(3.4, 0.94, 1.6), M.pastelBlue, 0, 0.47, 0));
-    dwG.add(mesh(new THREE.BoxGeometry(3.45, 0.18, 1.64), M.pastelPink, 0, 0.86, 0));
-    dwG.add(mesh(new THREE.TorusGeometry(1.75, 0.14, 8, 22, Math.PI), M.amBankYellow, 0, 1.15, -0.65));
-    const dwSign = makeSignMat('DECEMBER WAY KIDSPARK', 'ELECTRIC RIDE-ON CARS • RM10 • 2F 1UE', '#ec4899', '#ffffff', '#fde047');
-    dwG.add(mesh(new THREE.BoxGeometry(3.2, 0.48, 0.16), [M.pastelPink, M.pastelPink, M.pastelPink, M.warmLed, dwSign, dwSign], 0, 2.75, -0.65));
-    const carCols = [M.pastelPink, M.amBankYellow, M.pastelBlue, M.lavender];
-    carCols.forEach((cm, idx) => {
-      const cx = -1.5 + idx * 1.0;
-      dwG.add(mesh(new THREE.BoxGeometry(0.62, 0.34, 0.95), cm, cx, 0.24, 1.65));
-      dwG.add(mesh(new THREE.BoxGeometry(0.52, 0.22, 0.42), M.glossWhite, cx, 0.48, 1.55));
-    });
-    group.add(dwG);
-    registerKiosk('2f-kidspark', 'DECEMBER WAY KIDSPARK', 'SK602', 'Kids Electric Ride-On Car Rental Kiosk', 3, -158.0, -11.5);
-
-    const ewG = new THREE.Group();
-    ewG.position.set(-168.0, fy, 10.5);
-    ewG.rotation.y = Math.PI;
-    ewG.add(mesh(new THREE.BoxGeometry(3.2, 0.96, 1.6), M.satinWhite, 0, 0.48, 0));
-    ewG.add(mesh(new THREE.BoxGeometry(3.28, 0.08, 1.68), M.warmOak, 0, 1.0, 0));
-    for (const ex of [-1.52, 1.52]) {
-      ewG.add(mesh(new THREE.BoxGeometry(0.10, 2.45, 0.10), M.warmOak, ex, 1.22, 0.72));
-      ewG.add(mesh(new THREE.BoxGeometry(0.10, 2.45, 0.10), M.warmOak, ex, 1.22, -0.72));
-    }
-    ewG.add(mesh(new THREE.BoxGeometry(3.4, 0.14, 1.9), M.foliageGreen, 0, 2.52, 0));
-    const ewSign = makeSignMat('EGG WAFFLE & SNACKS', '2F 1UE CURVED GALLERY', '#78350f', '#fef08a', '#86efac');
-    ewG.add(mesh(new THREE.BoxGeometry(2.9, 0.42, 0.14), [M.warmOak, M.warmOak, M.warmOak, M.warmLed, ewSign, ewSign], 0, 2.28, 0.75));
-    group.add(ewG);
-    registerKiosk('2f-eggwaffle', 'EGG WAFFLE STALL', 'SK605', 'Garland-Draped Waffle & Snack Kiosk', 3, -168.0, 10.5);
+    // (Purged duplicate 21) UOB/myTukar, 22) opposite-wall South Rest N Go (-33.5,+15.2),
+    //  23) z-fighting Champignon (-86.5,+15.0), 24) duplicate December Way Kidspark (-158,-11.5)
+    //  & unverified Egg Waffle stall (-168,10.5): canonical single-owner kiosks k-restngo-2f (-37.5,-14.8),
+    //  k-champignon-2f (-86.5,+15.2) & k-december-kidspark (-135.4,-8.6) live in mallArchitecture.js
+    //  with flush architectural trim in zone-oldwing-1f-3f.js & zone-1ue.js!)
+    addDigitalTotem(3, -33.5, 20.3, Math.PI, true, '2F DIRECTORY', 'OLD WING • 1ST AVE LINK');
 
     // 25) 2F Oval South — AmBank Red ATM Booth & Red-Orange Hourglass Lounge
     const amG = new THREE.Group();

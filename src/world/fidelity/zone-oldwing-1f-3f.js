@@ -630,20 +630,20 @@ export function build(ctx) {
     lcBox.position.set(-83.8, fy + 3.55, -21.65);
     addStatic(lcBox);
 
-    // 3G. AEON 2F (S125/S125B, x=-29.2, z=±15.8) — Open yellow WELCOME TO LEGO entrance arch (00:13:36)
-    const legoArchMat = new THREE.MeshBasicMaterial({
-      map: makeBannerTex(THREE, 512, 128, '#facc15', 'WELCOME TO LEGO', 'AEON KIDS WORLD • LEVEL 2', '#dc2626', '#1e3a8a')
+    // 3G. AEON 2F (S125/S125B, x=-29.2, z=±15.8) — Authentic AEON Home & Living fascia arch (eliminates duplicate LEGO signage on 2F!)
+    const aeon2fArchMat = new THREE.MeshBasicMaterial({
+      map: makeBannerTex(THREE, 512, 128, '#fdf8fa', 'ÆON HOME & LIVING', 'LEVEL 2 • FIRST AVENUE LINK', '#b41b72', '#c0268d')
     });
-    const legoHeader = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 5.2), [
-      legoArchMat,
-      legoArchMat,
-      yellowLegoMat,
-      yellowLegoMat,
-      yellowLegoMat,
-      yellowLegoMat
+    const aeon2fHeader = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 5.2), [
+      aeon2fArchMat,
+      aeon2fArchMat,
+      satinWhiteMat,
+      satinWhiteMat,
+      satinWhiteMat,
+      satinWhiteMat
     ]);
-    legoHeader.position.set(-30.1, fy + 3.45, -15.8);
-    addStatic(legoHeader);
+    aeon2fHeader.position.set(-30.1, fy + 3.45, -15.8);
+    addStatic(aeon2fHeader);
 
     // 3H. HWC COFFEE (k-mynews2f at x=-42.5, z=13.8) — Matte-black steel pergola + white LED rim + 3 blue menus (c2_130.jpg)
     const hwcFrameTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 2.4), charcoalMat);
@@ -658,29 +658,36 @@ export function build(ctx) {
       addStatic(screen);
     }
 
-    // 3I. CHAMPIGNONS PÂTISSERIE (x=-86.5, z=15.2) — Warm oak curved canopy & glass pastry case (c2_25.jpg)
-    const champCanopy = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.18, 2.5), warmOakMat);
-    champCanopy.position.set(-86.5, fy + 2.92, 15.2);
+    // 3I. CHAMPIGNONS PÂTISSERIE (single canonical overlay atop k-champignon-2f at x=-86.5, z=15.2 — flush above counter/header, zero z-fighting!)
+    const champCanopy = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.16, 2.35), warmOakMat);
+    champCanopy.position.set(-86.5, fy + 3.09, 15.2);
     addStatic(champCanopy);
-    const pastryGlass = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.72, 0.85), clearGlassMat);
-    pastryGlass.position.set(-86.5, fy + 1.32, 14.55);
+    const pastryGlass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.68, 0.78), clearGlassMat);
+    pastryGlass.position.set(-86.5, fy + 1.42, 14.62);
     addStatic(pastryGlass);
 
-    // 3J. REST N GO RELAXATION ZONE (x=-37.5, z=-14.8) — 4 dark-leather massage chairs & privacy dividers
+    // 3J. REST N GO RELAXATION ZONE (single canonical lounge in front of k-restngo-2f at x=-37.5, z=-12.95 — clear of counter box!)
+    const rngCarpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.004, 1.45), charcoalMat);
+    rngCarpet.position.set(-37.5, fy + 0.008, -12.95);
+    addStatic(rngCarpet);
     for (let c = 0; c < 4; c++) {
       const mx = -39.0 + c * 1.0;
-      const chair = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.05, 0.92), darkWalnutMat);
-      chair.position.set(mx, fy + 0.52, -14.8);
-      addStatic(chair);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.44, 0.88), darkWalnutMat);
+      seat.position.set(mx, fy + 0.24, -12.95);
+      addStatic(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.22), darkWalnutMat);
+      back.position.set(mx, fy + 0.68, -13.28);
+      back.rotation.x = -0.22;
+      addStatic(back);
     }
 
-    // 3K. Freestanding Silver-Framed "The SECRET GARDEN" Directory Easels (c2_25.jpg)
+    // 3K. Silver-Framed "The SECRET GARDEN" Directory Easels tucked cleanly flush against perimeter bays (zero mid-corridor NPC phasing!)
     const sgEaselMat = new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 384, '#f4f7f2', 'SECRET GARDEN', 'UPPER ROOF • 1 UTAMA', '#166534', '#86efac')
     });
     for (const [ex, ez] of [
-      [-96.0, 18.8],
-      [-62.0, -18.8]
+      [-96.0, 20.95],
+      [-62.0, -20.95]
     ]) {
       const stand = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.55, 0.16), [
         stainlessMat,
@@ -691,7 +698,6 @@ export function build(ctx) {
         sgEaselMat
       ]);
       stand.position.set(ex, fy + 0.78, ez);
-      stand.rotation.y = Math.PI / 2;
       addStatic(stand);
     }
   }

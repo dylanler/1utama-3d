@@ -574,9 +574,9 @@ kbd {
   border-radius: 50%;
   margin-right: 4px;
 }
-.dot-old { background: #e9b03f; }
-.dot-rf { background: #15803d; }
-.dot-oval { background: #a10022; }
+.dot-old { background: #fbbf24; }
+.dot-rf { background: #10b981; }
+.dot-oval { background: linear-gradient(90deg, #38bdf8 50%, #ec4899 50%); }
 
 .onecard-top {
   display: flex;
@@ -1000,20 +1000,106 @@ body.modal-open #hud {
 
 .landmarks-strip {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  scrollbar-width: thin;
-  scrollbar-color: #d4c9bc transparent;
-  -webkit-mask-image: linear-gradient(to right, #000 92%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 92%, transparent 100%);
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-bottom: 2px;
 }
-.landmarks-strip::-webkit-scrollbar,
+
+.dir-floorplan-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid var(--ou-crimson);
+  border-radius: 3px;
+  padding: 10px 12px 10px;
+}
+
+.dir-floorplan-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dir-floorplan-header h3 {
+  margin-bottom: 0;
+}
+
+.dir-floorplan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.dir-floorplan-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dir-floorplan-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.dir-floorplan-canvas-wrap {
+  position: relative;
+  width: 100%;
+  background: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+#dir-floorplan-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+
+.dir-floorplan-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  padding: 5px 9px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+  border: 1px solid var(--ou-gold);
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.dir-floorplan-tooltip.hidden {
+  display: none;
+}
+
+.dir-floorplan-hint {
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .directory-body::-webkit-scrollbar {
   height: 5px;
   width: 6px;
 }
-.landmarks-strip::-webkit-scrollbar-thumb,
 .directory-body::-webkit-scrollbar-thumb {
   background: #d4c9bc;
   border-radius: 3px;

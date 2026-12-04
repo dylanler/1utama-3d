@@ -40,12 +40,12 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'G616-G617', floor: 1 },
+    match: { lot: 'G616', floor: 1 },
     patch: {
       brandBg: '#4c1d95',
       brandFg: '#fef08a',
       accent: '#eab308',
-      subtitle: 'Muslim-Friendly Wellness Spa & Aesthetic Clinic'
+      subtitle: 'Muslim-Friendly Wellness Massage & Reflexology Spa'
     }
   },
   {
@@ -115,11 +115,10 @@ export const storePatches = [
     }
   },
 
-  // 2F 1UE verified storefront corrections
+  // 2F 1UE verified single-brand storefront corrections
   {
-    match: { lot: 'S620', floor: 3 },
+    match: { lot: 'S620B', floor: 3 },
     patch: {
-      name: 'BABYSHOP • F.O.S',
       subtitle: 'Baby & Kids Apparel Flagship • Opposite December Way Kidspark',
       brandBg: '#fefce8',
       brandFg: '#1e293b',

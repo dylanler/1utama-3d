@@ -9,7 +9,7 @@ export const FLOORS = [
     index: 0,
     code: 'LG',
     name: 'Lower Ground',
-    subtitle: 'E-Street FlowRider & MODU • AEON • LG Promenade • Rainforest Koi • Jaya Grocer & HEYTEA',
+    subtitle: 'E-Street FlowRider & MODU • AEON • LG Promenade • Rainforest Aquarium & Ippudo • Jaya Grocer & HEYTEA',
     y: 0.0,
     has1UE: true,
     hasOldWing: true,
@@ -21,7 +21,7 @@ export const FLOORS = [
     index: 1,
     code: 'G',
     name: 'Ground Floor',
-    subtitle: 'MRT Pintu B & Sports Direct • Centre Court Uniqlo & Sephora • Promenade PUTIEN • GF Luxe Zara, Chanel & Parkson',
+    subtitle: 'MRT Pintu B & Sports Direct • Centre Court Uniqlo & Sephora • Promenade PUTIEN • GF Rainforest Koi Pond • LUXE G Chanel & Parkson',
     y: 6.0,
     has1UE: true,
     hasOldWing: true,
@@ -57,7 +57,7 @@ export const FLOORS = [
     index: 4,
     code: '3F',
     name: 'Third Floor (EZ / OV / T)',
-    subtitle: 'NextGen T601 • TGV Cinemas IMAX (EZ101) • Celebrity Fitness (EZ216A) • The Ledge Art Gallery, Concierge & XZQT (OV301)',
+    subtitle: 'SKYWALKER Rooftop Park & NextGen Upper • TGV Cinemas IMAX (EZ101) • Celebrity Fitness (EZ216A) • The Ledge Art Gallery & XZQT (OV301)',
     y: 24.0,
     has1UE: true,
     hasOldWing: true,
@@ -99,8 +99,10 @@ export const BOUNDS = {
   rooftop: { xMin: 12, xMax: 178, zMin: -30, zMax: 30, walkZ: 28.0, walkXMin: 14.0, walkXMax: 175.5 },
 
   centreCourtVoid: { xMin: -98, xMax: -50, zMin: -10.5, zMax: 10.5 },
-  // 1 Utama E Open-to-Sky Giant Chess Courtyard Void on 1F..3F (encloses GF Giant Chessboard at x=-139, z=11.4 while clearing 1F k-farmfresh at x=-133.4, z=8.2!)
-  chessCourtyardVoid: { xMin: -142.8, xMax: -135.2, zMin: 7.4, zMax: 15.2 },
+  // Canonical 1UE GF FlowRider Courtyard Void (use getFlowRiderVoid(f) for per-floor queries!)
+  flowRiderVoid: { xMin: -181.0, xMax: -169.8, zMin: -11.0, zMax: 6.2 },
+  // 1 Utama E Open-to-Sky Giant Chess Courtyard Void on 1F..3F (use getChessCourtyardVoid(f) for per-floor queries!)
+  chessCourtyardVoid: { xMin: -153.5, xMax: -135.2, zMin: 6.2, zMax: 15.2 },
   promenadeVoid: { xMin: 0.4, xMax: 5.8, zMin: -2.6, zMax: 2.6 },
   rainforestVoid: { xMin: 20, xMax: 56, zMin: -13.0, zMax: 13.0 },
   koiPond: { xMin: 23, xMax: 53, zMin: -10.2, zMax: 10.2 },
@@ -108,8 +110,47 @@ export const BOUNDS = {
   rainbowBridge2F: { xMin: 36.2, xMax: 39.8, zMin: -13.6, zMax: 13.6 },
   highstreetVoid: { xMin: 70, xMax: 100, zMin: -6.2, zMax: 6.2 },
   ovalVoid: { cx: 138, cz: 0, rx: 19.5, rz: 12.8 },
-  ovalLiftBridge: { xMin: 154.0, xMax: 158.6, zMin: -4.6, zMax: 4.6 }
+  ovalLiftBridge: { xMin: 154.0, xMax: 158.7, zMin: -4.6, zMax: 4.6 }
 };
+
+// ============================================================================
+// LOCKED SINGLE-SOURCE VOID CONTRACT (Round-30)
+// Consumed 1:1 by mallArchitecture.js, collisionSystem.js, crowdSystem.js & main.js 2D Map
+// ============================================================================
+export function getFlowRiderVoid(f) {
+  // G (1) = open FlowRider overlook courtyard w/ 360° glass railings + solid collider (POV-06 stands at (-169.4, 6.6) on solid terrace outside xMax=-169.8, zMax=6.2!)
+  // LG (0), 1F (2, solid under RollerWa!), 2F (3, solid under PJPAC!), 3F (4, solid 3F 1UE!) = null (ZERO floating around RollerWa/PJPAC/3F!)
+  if (f === 1) return { xMin: -181.0, xMax: -169.8, zMin: -11.0, zMax: 6.2 };
+  return null;
+}
+
+export function getChessCourtyardVoid(f) {
+  if (f === 2) return { xMin: -153.5, xMax: -135.2, zMin: 6.2, zMax: 15.2 };
+  if (f === 3 || f === 4) return { xMin: -148.5, xMax: -135.2, zMin: 7.4, zMax: 15.2 };
+  return null;
+}
+
+export function getPromenadeVoids(f) {
+  if (f === 2) return [{ xMin: 0.4, xMax: 5.8, zMin: -2.6, zMax: 2.6 }];
+  if (f === 3) return [
+    { xMin: -16.2, xMax: -6.54, zMin: -2.25, zMax: 2.25 },
+    { xMin: -3.2, xMax: 6.2, zMin: -2.9, zMax: 2.9 }
+  ];
+  if (f === 4) return [{ xMin: -24.0, xMax: 6.5, zMin: -4.2, zMax: 4.2 }];
+  return [];
+}
+
+export function getHighstreetVoid(f) {
+  // 1F (f=2) is SOLID walkable floor! Open ONLY on 2F (3) and 3F (4).
+  if (f === 3 || f === 4) return { xMin: 70.0, xMax: 100.0, zMin: -6.2, zMax: 6.2 };
+  return null;
+}
+
+export function getOvalLiftBridgeBounds(f) {
+  if (f === 6) return { xMin: 157.4, xMax: 158.7, zMin: -4.6, zMax: 4.6 };
+  if (f >= 1 && f <= 5) return { xMin: 154.0, xMax: 158.7, zMin: -4.6, zMax: 4.6 };
+  return null;
+}
 
 export const ESCALATOR_BANKS = [
   // 1 Utama E Paired Side-by-Side Parallel Escalators (LG <-> G <-> 1F <-> 2F <-> 3F — Verified #087, #099, #509)
@@ -253,16 +294,20 @@ export function isAtriumVoid(floorIdx, x, z) {
     // LG beneath the Ground Floor Rainforest Koi Pond is solid walkable LG Rainforest concourse!
     return false;
   }
+  // Single-source GF FlowRider Courtyard Void (1F/2F/3F are SOLID under RollerWa/PJPAC/3F!)
+  const frv = getFlowRiderVoid(floorIdx);
+  if (frv && x > frv.xMin && x < frv.xMax && z > frv.zMin && z < frv.zMax) return true;
   // VERIFIED 2025 WALKTHROUGH (#064, #442, #454): Old Wing Ground Floor Centre Court is SOLID event floor; void opens on 1F (floorIdx >= 2)!
   if (floorIdx >= 2 && floorIdx <= 4) {
     const cc = BOUNDS.centreCourtVoid;
     if (x > cc.xMin && x < cc.xMax && z > cc.zMin && z < cc.zMax) return true;
-    const cv = BOUNDS.chessCourtyardVoid;
-    if (x > cv.xMin && x < cv.xMax && z > cv.zMin && z < cv.zMax) return true;
   }
-  // VERIFIED 2025 WALKTHROUGH (#030, #203, #279, #413): Promenade has open central atrium void on 1F & 2F (floorIdx 2..3)!
-  if (floorIdx >= 2 && floorIdx <= 3) {
-    const pv = BOUNDS.promenadeVoid;
+  const cv = getChessCourtyardVoid(floorIdx);
+  if (cv && x > cv.xMin && x < cv.xMax && z > cv.zMin && z < cv.zMax) return true;
+  // Single-source Promenade Atrium & Escalator Voids (1F, 2F escWell+pv2, 3F pv3 clerestory void!)
+  const pVoids = getPromenadeVoids(floorIdx);
+  for (let i = 0; i < pVoids.length; i++) {
+    const pv = pVoids[i];
     if (x > pv.xMin && x < pv.xMax && z > pv.zMin && z < pv.zMax) return true;
   }
   if (floorIdx >= 1 && floorIdx <= 6) {
@@ -284,14 +329,15 @@ export function isAtriumVoid(floorIdx, x, z) {
       return true;
     }
   }
-  if (floorIdx >= 2 && floorIdx <= 4) {
-    const hs = BOUNDS.highstreetVoid;
-    if (x > hs.xMin && x < hs.xMax && z > hs.zMin && z < hs.zMax) return true;
-  }
+  // Single-source Highstreet Atrium Void (SOLID on 1F f=2; open ONLY on 2F & 3F!)
+  const hs = getHighstreetVoid(floorIdx);
+  if (hs && x > hs.xMin && x < hs.xMax && z > hs.zMin && z < hs.zMax) return true;
   if (floorIdx >= 1 && floorIdx <= 6) {
+    // Twin Oval lift hoistway + z=0 counterweight cutout (x=158.7..161.8, z=-3.9..3.9)
+    if (x >= 158.7 && x <= 161.8 && Math.abs(z) <= 3.9) return true;
     const ov = BOUNDS.ovalVoid;
-    const lb = BOUNDS.ovalLiftBridge;
-    if (x >= lb.xMin && x <= lb.xMax && z >= lb.zMin && z <= lb.zMax) return false;
+    const lb = getOvalLiftBridgeBounds(floorIdx);
+    if (lb && x >= lb.xMin && x <= lb.xMax && z >= lb.zMin && z <= lb.zMax) return false;
     const nx = (x - ov.cx) / ov.rx;
     const nz = (z - ov.cz) / ov.rz;
     if (nx * nx + nz * nz < 1.0) return true;
@@ -312,6 +358,10 @@ export function isWalkableOnFloor(floorIdx, x, z) {
     }
     // 2F Outdoor Saranghae Finger-Heart Rooftop Linkbridge (open-air terrace extending North from 1UE 2F!)
     if (floorIdx === 3 && x >= -144.8 && x <= -136.2 && z >= -34.2 && z <= -19.2) {
+      inside = true;
+    }
+    // 3F Outdoor SKYWALKER Laminated Transparent Glass Deck cantilevered North from 1UE 3F!
+    if (floorIdx === 4 && x >= -146.5 && x <= -135.0 && z >= -27.55 && z <= -19.2) {
       inside = true;
     }
   }
@@ -387,32 +437,51 @@ export function getZoneInfo(floorIdx, x, z) {
     accent = '#fbbf24';
   } else if (x <= 12) {
     wing = 'PROMENADE BRIDGE (2xx)';
-    zone = floorIdx === 4 ? 'EZ216A • CELEBRITY FITNESS SPORTSZONE' : 'LEBUH BANDAR UTAMA SKYBRIDGE & ONE WORLD LINK';
+    zone = floorIdx === 4 ? 'EZ216A • CELEBRITY FITNESS SPORTSZONE' : 'OLD WING ↔ NEW WING CONNECTOR';
     accent = '#a78bfa';
   } else if (x < 62) {
     wing = 'NEW WING • RAINFOREST';
     if (floorIdx === 3 && x >= 36 && x <= 40 && Math.abs(z) <= 13.6) zone = '2F RAINBOW SUSPENSION BRIDGE & FOOD DISTRICT';
-    else if (floorIdx === 0) zone = 'LG RAINFOREST • KOI POND, IPPUDO & AQUARIUM';
+    else if (floorIdx === 0) zone = 'LG RAINFOREST • ARAPAIMA AQUARIUM & IPPUDO';
+    else if (floorIdx === 1) zone = 'GF RAINFOREST • KOI POND, WATERFALL & TREETOP ADVENTURE';
     else zone = `${floor.code} RAINFOREST CANOPY TERRACE`;
     accent = '#10b981';
   } else if (x < 112) {
-    wing = 'NEW WING • HIGHSTREET';
-    if (floorIdx === 1) zone = 'GF LUXE • ZARA, CHANEL, COACH & DIN TAI FUNG';
-    else if (floorIdx === 2) zone = '1F HIGHSTREET • DECATHLON, DYSON & BATH & BODY';
-    else if (floorIdx === 3) zone = '2F HIGHSTREET • NIKE, MACHINES & MR.DIY';
+    wing = floorIdx === 1 ? 'NEW WING • LUXE G' : 'NEW WING • HIGHSTREET';
+    if (floorIdx === 1) zone = 'LUXE G • COACH, MICHAEL KORS, CHANEL & M&S';
+    else if (floorIdx === 2) zone = '1F HIGHSTREET • STARBUCKS, NANDO’S, XIXILI & PULL&BEAR';
+    else if (floorIdx === 3) zone = '2F HIGHSTREET • STARSHIP GALACTICA, MACHINES, NIKE & CUCKOO';
     else if (floorIdx === 4) zone = '3F HIGHSTREET • THE LEDGE ART GALLERY & CONCIERGE';
-    else zone = 'LG HIGHSTREET • ADIDAS, GARRETT & AUNTIE ANNE’S';
+    else zone = 'LG HIGHSTREET • ADIDAS, MONTIGO & TEH TARIK CLUB';
     accent = '#e2e8f0';
   } else {
     wing = 'NEW WING • THE OVAL';
-    if (floorIdx === 0) zone = 'LG OVAL • JAYA GROCER (LG309), HEYTEA & FERRARI 458';
-    else if (x > 160) zone = `${floor.code}320 • PARKSON ELITE ANCHOR`;
-    else if (floorIdx === 3) zone = '2F OVAL • POP MART (S333), TOP TOY & CONCIERGE';
+    if (floorIdx === 0) zone = 'LG OVAL • JAYA GROCER (LG309), HEYTEA & MAZDA MX-5 GRAND SHOWCASE';
+    else if (x > 160) {
+      if (floorIdx === 1) zone = 'G320 • PARKSON ELITE ANCHOR';
+      else if (floorIdx === 2) zone = 'F320 • PARKSON ELITE ANCHOR';
+      else if (floorIdx === 3) zone = 'S320 • PARKSON ELITE ANCHOR';
+      else if (floorIdx === 4) zone = 'OV301 • XZQT LIVING';
+      else zone = `${floor.code} OVAL ANCHOR`;
+    } else if (floorIdx === 3) zone = '2F OVAL • POP MART (S333), TOP TOY & CONCIERGE';
+    else if (floorIdx === 4) zone = '3F OVAL • OV301 XZQT LIVING & PANORAMIC LIFTS';
     else zone = `${floor.code} OVAL ATRIUM & PANORAMIC LIFTS`;
     accent = '#38bdf8';
   }
 
   return { floorCode: floor.code, floorName: floor.name, wing, zone, accent };
+}
+
+// Canonical 9-wing directory normalizer (preserving all store.id keys!)
+export function getCanonicalWing(floor, x) {
+  if (floor === 6) return 'Upper Roof';
+  if (floor === 5) return x >= 112 ? 'The Oval' : 'Entertainment Zone';
+  if (x < -130) return '1 Utama E';
+  if (x < -28) return 'Old Wing';
+  if (x <= 12) return 'Promenade';
+  if (x < 62) return 'Rainforest';
+  if (x < 112) return floor === 1 ? 'LUXE G' : 'Highstreet';
+  return 'The Oval';
 }
 
 // Continuous wall-to-wall storefront generator
@@ -428,7 +497,7 @@ function strip(floor, wing, side, zPos, xStart, items) {
       subtitle: it.sub,
       lot: it.lot,
       floor,
-      wing,
+      wing: getCanonicalWing(floor, cx),
       x: cx,
       z: zPos,
       width: w,
@@ -463,9 +532,9 @@ export const STORES = [
   { id: 'lg101-allit', name: 'ALL IT HYPERMARKET', subtitle: 'PC Components • Laptops • Tech Superstore', lot: 'LG101', floor: 0, wing: 'Old Wing', x: -125.8, z: -15.8, width: 12.4, side: 'W', brandBg: '#1e3a8a', brandFg: '#ffffff', accent: '#60a5fa', style: 'tech' },
   { id: 'lg101s-bless', name: 'KEDAI BLESS', subtitle: 'Community Thrift & Preloved Finds', lot: 'LG126', floor: 0, wing: 'Old Wing', x: -125.8, z: 15.8, width: 12.4, side: 'W', brandBg: '#065f46', brandFg: '#ecfdf5', accent: '#34d399', style: 'fashion' },
   { id: 'lg125-aeon', name: 'AEON', subtitle: 'Japanese Department Store & Home Essentials', lot: 'LG125', floor: 0, wing: 'Old Wing', x: -29.2, z: -15.8, width: 12.4, side: 'E', brandBg: '#831843', brandFg: '#ffffff', accent: '#f472b6', style: 'anchor' },
-  { id: 'lg125s-aeon', name: 'AEON SUPERMARKET', subtitle: 'Sushi • Fresh Produce • Japanese Groceries', lot: 'LG125B', floor: 0, wing: 'Old Wing', x: -29.2, z: 15.8, width: 12.4, side: 'E', brandBg: '#9d174d', brandFg: '#ffffff', accent: '#f472b6', style: 'supermarket' },
-  { id: 'lg301a-famousamos', name: 'FAMOUS AMOS', subtitle: 'Freshly Baked Chocolate Chip Cookies • LG Entry', lot: 'LG301A', floor: 0, wing: 'New Wing', x: 13.4, z: -19.73, width: 6.54, side: 'W', brandBg: '#451a03', brandFg: '#fde68a', accent: '#f59e0b', style: 'bakery' },
-  { id: 'lg301b-garrett', name: 'GARRETT POPCORN', subtitle: 'Handcrafted Chicago Mix Gourmet Popcorn • LG Entry', lot: 'LG301B', floor: 0, wing: 'New Wing', x: 13.4, z: -13.07, width: 6.54, side: 'W', brandBg: '#0f1e47', brandFg: '#ffffff', accent: '#eab308', style: 'bakery' },
+  { id: 'lg125s-aeon', name: 'AEON BAKERY & DELI', subtitle: 'Fresh Baked Japanese Breads • Sushi & Delicatessen', lot: 'LG125B', floor: 0, wing: 'Old Wing', x: -29.2, z: 15.8, width: 12.4, side: 'E', brandBg: '#9d174d', brandFg: '#ffffff', accent: '#f472b6', style: 'bakery' },
+  { id: 'lg301a-famousamos', name: 'FAMOUS AMOS', subtitle: 'Freshly Baked Chocolate Chip Cookies • LG Entry', lot: 'LG301A', floor: 0, wing: 'Rainforest', x: 13.4, z: -19.73, width: 6.54, side: 'W', brandBg: '#451a03', brandFg: '#fde68a', accent: '#f59e0b', style: 'bakery' },
+  { id: 'lg301b-garrett', name: 'GARRETT POPCORN', subtitle: 'Handcrafted Chicago Mix Gourmet Popcorn • LG Entry', lot: 'LG301B', floor: 0, wing: 'Rainforest', x: 13.4, z: -13.07, width: 6.54, side: 'W', brandBg: '#0f1e47', brandFg: '#ffffff', accent: '#eab308', style: 'popcorn' },
   { id: 'lg358-richese', name: 'RICHEESE FACTORY', subtitle: 'Fire Wings • Rich Cheese Dip', lot: 'LG356', floor: 0, wing: 'Rainforest', x: 13.4, z: 16.4, width: 13.2, side: 'W', brandBg: '#b91c1c', brandFg: '#fef08a', accent: '#facc15', style: 'dining' },
 
   ...strip(0, 'Old Wing', 'N', -22.2, -125.2, [
@@ -489,15 +558,15 @@ export const STORES = [
     { lot: 'LG125A', name: 'AEON SUPERMARKET', sub: 'Fresh Groceries • Japanese Delicatessen', w: 18.8, bg: '#9d174d', fg: '#ffffff', ac: '#f472b6', st: 'supermarket' }
   ]),
 
-  // LG Promenade Bridge (Photo-matched POV-19: Blue HP store on left; green 36 Chinese Cuisine + white vivo flagship + Sealantis on right!)
+  // LG Promenade Bridge (Photo-matched POV-19 & #428: Blue HP store, Yong Sheng, Focus Point Optical, Jungle House; South: 36 YITING + white vivo flagship + Sealantis!)
   ...strip(0, 'LG Promenade', 'N', -10.2, -27.5, [
     { lot: 'LG210', name: 'HP EXPERIENCE STORE', sub: 'Laptops • Pavilion • OMEN Gaming & Monitors (POV-19)', w: 9.6, bg: '#0096d6', fg: '#ffffff', ac: '#bae6fd', st: 'tech' },
-    { lot: 'LG218', name: 'WINTER TIME', sub: 'Carlton Luggage & Cold-Weather Apparel', w: 9.6, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'fashion' },
-    { lot: 'LG221', name: 'YONG SHENG 榮成', sub: 'Traditional Handmade Pastries & Gifts', w: 9.6, bg: '#9a3412', fg: '#fef3c7', ac: '#fb923c', st: 'bakery' },
+    { lot: 'LG218', name: 'YONG SHENG GIFT SHOP', sub: 'Traditional Handmade Pastries & Festive Gifts (#428)', w: 9.6, bg: '#9a3412', fg: '#fef3c7', ac: '#fb923c', st: 'bakery' },
+    { lot: 'LG221', name: 'FOCUS POINT OPTICAL', sub: 'Prescription Eyewear • Designer Frames & Contact Lenses (#428)', w: 9.6, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'fashion' },
     { lot: 'LG222', name: 'JUNGLE HOUSE', sub: 'Raw Rainforest Honey & Botanical Drinks', w: 9.6, bg: '#78350f', fg: '#fef08a', ac: '#facc15', st: 'bakery' }
   ]),
   ...strip(0, 'LG Promenade', 'S', 10.2, -27.5, [
-    { lot: 'LG211A', name: '36 CHINESE CUISINE', sub: 'Gilded Timber-Lattice Chinese Restaurant (POV-19)', w: 7.6, bg: '#15803d', fg: '#fef08a', ac: '#4ade80', st: 'dining' },
+    { lot: 'LG211A', name: '36 YITING', sub: 'Gilded Timber-Lattice Contemporary Chinese Dining (POV-19, #428)', w: 7.6, bg: '#15803d', fg: '#fef08a', ac: '#4ade80', st: 'dining' },
     { lot: 'LG211B', name: 'vivo FLAGSHIP', sub: 'X-Series Photography Smartphones & Experience Store (POV-19)', w: 7.48, bg: '#f8fafc', fg: '#2563eb', ac: '#3b82f6', st: 'tech' },
     { lot: 'P289', name: 'SEALANTIS DIVE CENTRE', sub: 'PADI 5★ Indoor Scuba Pool • Promenade', w: 23.2, bg: '#0c4a6e', fg: '#e0f2fe', ac: '#38bdf8', st: 'scuba' }
   ]),
@@ -569,10 +638,11 @@ export const STORES = [
   ...strip(1, 'Old Wing', 'N', -22.2, -125.2, [
     { lot: 'G102', name: 'UNIQLO', sub: 'LifeWear • AIRism • Linen Collection', w: 14.0, bg: '#dc2626', fg: '#ffffff', ac: '#ffffff', st: 'fashion' },
     { lot: 'G102A', name: 'URBAN REVIVO', sub: 'Contemporary Runway Fashion Flagship', w: 9.2, bg: '#f4f4f5', fg: '#111111', ac: '#71717a', st: 'fashion' },
-    { lot: 'G103', name: 'TAG HEUER', sub: 'Swiss Avant-Garde Luxury Watches', w: 8.4, bg: '#111318', fg: '#f8fafc', ac: '#ef4444', st: 'luxury' },
+    { lot: 'G103', name: 'TAG HEUER', sub: 'Swiss Avant-Garde Luxury Watches', w: 4.14, bg: '#111318', fg: '#f8fafc', ac: '#ef4444', st: 'luxury' },
+    { lot: 'G104', name: 'LOVE BONITO', sub: 'Contemporary Asian Womenswear Boutique (#483)', w: 4.14, bg: '#f6efe8', fg: '#2b241d', ac: '#d4a373', st: 'fashion' },
     { lot: 'G105', name: 'LEVI’S', sub: '501 Original Denim & Tailor Shop', w: 8.6, bg: '#1e293b', fg: '#f8fafc', ac: '#dc2626', st: 'fashion' },
     { lot: 'G106A', name: 'WATATIME', sub: 'Swiss Luxury Timepieces & Horology', w: 4.24, bg: '#27201c', fg: '#fde68a', ac: '#d4af37', st: 'luxury' },
-    { lot: 'G106B', name: 'PATCHI', sub: 'Luxury Lebanese Artisanal Chocolate Boutique', w: 4.24, bg: '#3b1e14', fg: '#f8e6c2', ac: '#c9a66b', st: 'bakery' },
+    { lot: 'G106B', name: 'ANTA SUPERSTORE', sub: 'Performance Basketball & Running Superstore (POV-13, #469)', w: 4.24, bg: '#111827', fg: '#ffffff', ac: '#ef4444', st: 'sports' },
     { lot: 'G108-G109', name: 'COTTON ON', sub: 'Australian Everyday Apparel & Denim', w: 9.4, bg: '#27272a', fg: '#f8fafc', ac: '#e4e4e7', st: 'fashion' },
     { lot: 'G115', name: 'SA SA', sub: 'Asian Skincare, Masks & Beauty (West of Haidilao)', w: 9.2, bg: '#be185d', fg: '#ffffff', ac: '#f472b6', st: 'beauty' },
     { lot: 'G116', name: 'HAI DI LAO 海底捞', sub: 'Signature Tomato & Mala Hotpot • Noodle Dance', w: 15.6, bg: '#991b1b', fg: '#ffffff', ac: '#f87171', st: 'dining' },
@@ -584,7 +654,8 @@ export const STORES = [
     { lot: 'G139A1', name: 'M·A·C COSMETICS', sub: 'Professional Makeup Artistry & Cosmetics', w: 4.64, bg: '#111111', fg: '#ffffff', ac: '#f43f5e', st: 'beauty' },
     { lot: 'G139A2', name: 'GUARDIAN', sub: 'Health, Skincare & Personal Care Pharmacy', w: 4.64, bg: '#ea580c', fg: '#ffffff', ac: '#fde047', st: 'beauty' },
     { lot: 'G139C', name: 'SEPHORA', sub: 'International Skincare • Fragrance • Beauty', w: 17.6, bg: '#000000', fg: '#ffffff', ac: '#f43f5e', st: 'sephora' },
-    { lot: 'G139B-G139D', name: 'STARBUCKS RESERVE', sub: 'Artisan Pour-Over Coffee • Paris Baguette Forecourt Spur', w: 16.4, bg: '#181412', fg: '#fef3c7', ac: '#d4af5e', st: 'kopitiam' },
+    { lot: 'G139B-G139D', name: 'STARBUCKS RESERVE', sub: 'Artisan Pour-Over Coffee • South-West Concourse', w: 11.4, bg: '#181412', fg: '#fef3c7', ac: '#d4af5e', st: 'kopitiam' },
+    { lot: 'G139E', name: 'LOVE & CO.', sub: 'Bespoke Bridal Jewellery & Solitaire Diamonds (POV-14, #453)', w: 4.88, bg: '#f6f1ea', fg: '#231b15', ac: '#d4af37', st: 'luxury' },
     { lot: 'G135', name: 'MUJI 無印良品', sub: 'Japanese Living, Apparel & Stationery', w: 11.4, bg: '#7f1d1d', fg: '#ffffff', ac: '#d6d3d1', st: 'furniture' },
     { lot: 'G133', name: 'SACOOR BLUE', sub: 'Portuguese Contemporary Menswear & Tailoring', w: 9.6, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'luxury' },
     { lot: 'G129A', name: 'CHARLES & KEITH', sub: 'Contemporary Footwear & Sculpted Handbags', w: 11.2, bg: '#eae4da', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
@@ -606,25 +677,29 @@ export const STORES = [
     { lot: 'G203A-G206', name: 'TGI FRIDAYS', sub: 'American Ribs & Grill • Promenade East', w: 14.8, bg: '#991b1b', fg: '#ffffff', ac: '#f87171', st: 'dining' }
   ]),
 
-  // New Wing GF (`LUXE G` + The Oval — 2025 Walkthrough Verified #338–#404!)
-  // North: DeGem + H&M (West Escalator Corner!) -> Steve Madden -> Calvin Klein -> Lacoste -> Coach (opposite Michael Kors across Main Entrance!) -> Lancôme -> YSL (G329) -> Chanel (G330) -> Marks & Spencer (G332-339) -> Aldo (G340) -> Naelofar (G341) -> ZARA (right beside Parkson Elite!)
+  // New Wing GF (`Rainforest` -> `LUXE G` -> `The Oval` — Video-Verified Exact Oval Order #390/#394/#398!)
+  // North: DeGem -> H&M -> Steve Madden -> Melangé -> Calvin Klein -> Lacoste -> Furla -> Braun Büffel -> Lancôme -> YSL -> Chanel -> M&S (G332-G336) -> Aldo -> LAMY -> Maybank -> Madam Kwan's -> L'Occitane -> ZARA!
   ...strip(1, 'LUXE G', 'N', -23.2, 13.8, [
     { lot: 'G302', name: 'DEGEM', sub: 'Fine Diamond Jewellery • West LUXE G Escalator', w: 10.6, bg: '#1e1b4b', fg: '#fde68a', ac: '#fbbf24', st: 'luxury' },
     { lot: 'G303', name: 'H&M', sub: 'Global Fashion Flagship • Adjacent to DeGem', w: 12.2, bg: '#991b1b', fg: '#ffffff', ac: '#ef4444', st: 'fashion' },
     { lot: 'G358A', name: 'STEVE MADDEN', sub: 'New York Runway Footwear & Leather Boots', w: 5.64, bg: '#18181b', fg: '#ffffff', ac: '#e4e4e7', st: 'luxury' },
     { lot: 'G358B', name: 'MELANGÉ', sub: 'Curated Designer Handbags & Accessories', w: 5.64, bg: '#f4efe6', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
-    { lot: 'G357', name: 'CALVIN KLEIN', sub: 'Minimalist Tailoring & Underwear Flagship', w: 11.0, bg: '#141416', fg: '#ffffff', ac: '#a1a1aa', st: 'luxury' },
-    { lot: 'G359', name: 'LACOSTE', sub: 'French Tennis Heritage Polo & Footwear', w: 10.6, bg: '#14532d', fg: '#ffffff', ac: '#22c55e', st: 'fashion' },
-    { lot: 'G345-G347', name: 'L’OCCITANE', sub: 'Provence Botanical Skincare • Yellow Arch Portal (#380)', w: 12.2, bg: '#eab308', fg: '#ffffff', ac: '#facc15', st: 'beauty' },
-    { lot: 'G328', name: 'LANCÔME', sub: 'French Haute Skincare • Adjacent to YSL Beauty', w: 10.4, bg: '#111111', fg: '#ffffff', ac: '#ec4899', st: 'beauty' },
-    { lot: 'G329', name: 'YSL BEAUTY', sub: 'Yves Saint Laurent Couture Cosmetics & Fragrance', w: 10.4, bg: '#111111', fg: '#ffffff', ac: '#d4af37', st: 'beauty' },
-    { lot: 'G330', name: 'CHANEL', sub: 'GF Luxe Haute Parfumerie & Beauté • Gloss-Black Portal', w: 11.0, bg: '#09090b', fg: '#ffffff', ac: '#fbbf24', st: 'luxury' },
-    { lot: 'G332-G339', name: 'MARKS & SPENCER', sub: 'M&S Pasar Raya • British Fashion & Food Hall', w: 17.8, bg: '#18181b', fg: '#ffffff', ac: '#d4af37', st: 'luxury' },
-    { lot: 'G340', name: 'ALDO', sub: 'Montreal Contemporary Footwear & Leather Goods', w: 6.04, bg: '#f6f2ec', fg: '#181512', ac: '#18181b', st: 'luxury' },
-    { lot: 'G341', name: 'NAELOFAR', sub: 'Malaysian Modest Hijab Couture & Ready-to-Wear', w: 6.04, bg: '#f5e6e8', fg: '#5c232c', ac: '#c99383', st: 'luxury' },
-    { lot: 'G319', name: 'ZARA', sub: 'Woman • Man • Kids • Adjacent to Parkson Elite', w: 27.6, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' }
+    { lot: 'G357', name: 'CALVIN KLEIN', sub: 'Minimalist Tailoring & Underwear Flagship', w: 10.6, bg: '#141416', fg: '#ffffff', ac: '#a1a1aa', st: 'luxury' },
+    { lot: 'G359', name: 'LACOSTE', sub: 'French Tennis Heritage Polo & Footwear', w: 10.2, bg: '#14532d', fg: '#ffffff', ac: '#22c55e', st: 'fashion' },
+    { lot: 'G327', name: 'FURLA', sub: 'Italian Contemporary Leather Bags & Accessories (#403)', w: 5.8, bg: '#f5f0e8', fg: '#18181b', ac: '#c9a66b', st: 'luxury' },
+    { lot: 'G327B', name: 'BRAUN BÜFFEL', sub: 'German Heritage Fine Leather Goods (#408)', w: 6.0, bg: '#1f1c19', fg: '#f8f5ef', ac: '#d4af37', st: 'luxury' },
+    { lot: 'G328', name: 'LANCÔME', sub: 'French Haute Skincare • Adjacent to YSL Beauty', w: 8.0, bg: '#111111', fg: '#ffffff', ac: '#ec4899', st: 'beauty' },
+    { lot: 'G329', name: 'YSL BEAUTY', sub: 'Yves Saint Laurent Couture Cosmetics & Fragrance', w: 8.0, bg: '#111111', fg: '#ffffff', ac: '#d4af37', st: 'beauty' },
+    { lot: 'G330', name: 'CHANEL', sub: 'GF Oval Haute Parfumerie & Beauté • Gloss-Black Portal', w: 10.8, bg: '#09090b', fg: '#ffffff', ac: '#fbbf24', st: 'luxury' },
+    { lot: 'G332-G336', name: 'MARKS & SPENCER', sub: 'M&S Pasar Raya G-332-336 • British Fashion & Food Hall (#394)', w: 15.6, bg: '#18181b', fg: '#ffffff', ac: '#d4af37', st: 'luxury' },
+    { lot: 'G340', name: 'ALDO', sub: 'Montreal Contemporary Footwear & Leather Goods (#390)', w: 6.0, bg: '#111216', fg: '#ffffff', ac: '#e4e4e7', st: 'luxury' },
+    { lot: 'G341B2', name: 'LAMY', sub: 'Heidelberg Fine Fountain Pens & Writing Design (#390)', w: 5.2, bg: '#f4f4f6', fg: '#111827', ac: '#dc2626', st: 'tech' },
+    { lot: 'G341B1', name: 'MAYBANK', sub: 'Premier Banking Branch & ATM Lounge • The Oval (#390)', w: 6.0, bg: '#facc15', fg: '#111827', ac: '#eab308', st: 'transit' },
+    { lot: 'G342-G343', name: 'MADAM KWAN’S', sub: 'Iconic Malaysian Nasi Bojari • Next to Maybank Oval (#390)', w: 9.2, bg: '#1b4332', fg: '#d9f99d', ac: '#a3e635', st: 'dining' },
+    { lot: 'G345-G347', name: 'L’OCCITANE', sub: 'Provence Botanical Skincare • Opposite WAY 曜 (#398)', w: 6.4, bg: '#eab308', fg: '#ffffff', ac: '#facc15', st: 'beauty' },
+    { lot: 'G319', name: 'ZARA', sub: 'Woman • Man • Kids • Adjacent to Parkson Elite', w: 14.8, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' }
   ]),
-  // South: Astons -> HSBC Amanah -> Din Tai Fung -> Polo -> BritishIndia -> Aesop -> Coach (RIGHT of Valet in POV-26) -> [Valet Portal] -> Michael Kors (LEFT of Valet in POV-26) -> Madam Kwan's -> Maybank -> LAMY -> Lululemon -> Puras -> Denza -> Fred Perry -> TSL -> Geox -> Come True Cafe!
+  // South: Astons -> HSBC Amanah -> Din Tai Fung -> Polo -> BritishIndia -> Aesop -> Coach -> [Valet Portal] -> Michael Kors -> Tudor -> Naelofar -> Lululemon -> Puras -> Denza -> Fred Perry -> TSL -> Geox -> WAY 曜 -> Come True Cafe!
   ...strip(1, 'LUXE G', 'S', 23.2, 13.8, [
     { lot: 'G360A', name: 'ASTONS', sub: 'Chargrilled Western Steaks & Specialities', w: 5.64, bg: '#292524', fg: '#fde68a', ac: '#dc2626', st: 'dining' },
     { lot: 'G360B', name: 'HSBC AMANAH', sub: 'Premier Islamic Wealth & Banking Centre', w: 5.64, bg: '#f4f4f5', fg: '#111827', ac: '#dc2626', st: 'transit' },
@@ -637,21 +712,22 @@ export const STORES = [
   // Open GF Luxe Main Entrance / Valet Parking / Central Park Portal (`fac-luxeg-entrance`, x=79.5, w=11.0, z=23.2 — Verified #400–#402!)
   ...strip(1, 'LUXE G', 'S', 23.2, 85.4, [
     { lot: 'G308', name: 'MICHAEL KORS', sub: 'Jet Set Handbags • Directly Left of Valet Main Entrance (#400)', w: 10.8, bg: '#eae4d8', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
-    { lot: 'G342-G343', name: 'MADAM KWAN’S', sub: 'Iconic Malaysian Nasi Bojari • Next to Maybank Oval', w: 12.6, bg: '#451a03', fg: '#fde68a', ac: '#d97706', st: 'dining' },
-    { lot: 'G341B1', name: 'MAYBANK', sub: 'Premier Banking Branch & ATM Lounge • Oval', w: 5.84, bg: '#facc15', fg: '#111827', ac: '#eab308', st: 'transit' },
-    { lot: 'G341B2', name: 'LAMY', sub: 'Heidelberg Fine Fountain Pens & Writing Design', w: 5.84, bg: '#f4f4f6', fg: '#111827', ac: '#dc2626', st: 'tech' },
-    { lot: 'G311', name: 'LULULEMON', sub: 'Technical Yoga, Running & Athletic Apparel', w: 6.24, bg: '#1c1d22', fg: '#ffffff', ac: '#e11d48', st: 'sports' },
-    { lot: 'G312', name: 'PURAS', sub: 'Pure Botanical Essential Oils & Aromatherapy', w: 5.44, bg: '#f0ebe2', fg: '#2b241d', ac: '#7c9a6e', st: 'beauty' },
-    { lot: 'G314', name: 'DENZA BY BYD', sub: 'Sime Darby Luxury Electric MPV Showroom', w: 7.40, bg: '#111827', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
-    { lot: 'G314A', name: 'FRED PERRY', sub: 'British Laurel Wreath Subcultural Fashion', w: 5.88, bg: '#141519', fg: '#fde68a', ac: '#d4af37', st: 'fashion' },
-    { lot: 'G315', name: 'TSL 谢瑞麟', sub: 'Artisanal Fine Diamonds & Couture Jewellery', w: 5.84, bg: '#27201c', fg: '#fde68a', ac: '#d4af37', st: 'luxury' },
-    { lot: 'G315B', name: 'GEOX', sub: 'Italian Breathable Leather Footwear', w: 5.84, bg: '#ede6da', fg: '#1c1814', ac: '#0f4c81', st: 'luxury' },
-    { lot: 'G315A', name: 'COME TRUE CAFE 成真咖啡', sub: 'Oval Overlook • Soufflé Pancakes & Specialty Brew', w: 14.2, bg: '#ffffff', fg: '#14332d', ac: '#c9a66b', st: 'kopitiam' }
+    { lot: 'G308B', name: 'TUDOR', sub: 'Swiss Manufacture Luxury Timepieces • By Valet Entrance (#418)', w: 7.2, bg: '#141416', fg: '#ffffff', ac: '#dc2626', st: 'luxury' },
+    { lot: 'G341', name: 'NAELOFAR', sub: 'Malaysian Modest Hijab Couture & Ready-to-Wear', w: 7.2, bg: '#f5e6e8', fg: '#5c232c', ac: '#c99383', st: 'luxury' },
+    { lot: 'G311', name: 'LULULEMON', sub: 'Technical Yoga, Running & Athletic Apparel', w: 7.6, bg: '#1c1d22', fg: '#ffffff', ac: '#e11d48', st: 'sports' },
+    { lot: 'G312', name: 'PURAS', sub: 'Pure Botanical Essential Oils & Aromatherapy', w: 6.4, bg: '#f0ebe2', fg: '#2b241d', ac: '#7c9a6e', st: 'beauty' },
+    { lot: 'G314', name: 'DENZA BY BYD', sub: 'Sime Darby Beyond Auto • DENZA D9 Luxury Electric MPV Showroom', w: 7.8, bg: '#111827', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
+    { lot: 'G314A', name: 'FRED PERRY', sub: 'British Laurel Wreath Subcultural Fashion', w: 6.4, bg: '#141519', fg: '#fde68a', ac: '#d4af37', st: 'fashion' },
+    { lot: 'G315', name: 'TSL 谢瑞麟', sub: 'Artisanal Fine Diamonds & Couture Jewellery', w: 6.4, bg: '#27201c', fg: '#fde68a', ac: '#d4af37', st: 'luxury' },
+    { lot: 'G315B', name: 'GEOX', sub: 'Italian Breathable Leather Footwear', w: 6.4, bg: '#ede6da', fg: '#1c1814', ac: '#0f4c81', st: 'luxury' },
+    { lot: 'G344', name: 'WAY 曜', sub: 'Modern Malaysian-Chinese Gastronomy • Opposite L’Occitane (#398)', w: 7.52, bg: '#1b1d22', fg: '#fde68a', ac: '#c9a66b', st: 'dining' },
+    { lot: 'G315A', name: 'COME TRUE CAFE 成真咖啡', sub: 'Oval Overlook • Soufflé Pancakes & Specialty Brew', w: 12.2, bg: '#ffffff', fg: '#14332d', ac: '#c9a66b', st: 'kopitiam' }
   ]),
+  { id: 'g-rf-treetop', name: 'TREETOP ADVENTURE', subtitle: 'Rainforest Canopy Rope Course & Arboretum 1 Utama Pavilion', lot: 'G-RF', floor: 1, wing: 'Rainforest', x: 26.0, z: -9.8, width: 10.0, side: 'N', brandBg: '#14532d', brandFg: '#fef08a', accent: '#eab308', style: 'sports', directoryOnly: true, teleport: { x: 21.8, z: -9.8, yaw: 0.72 } },
   { id: 'g320-parkson', name: 'PARKSON ELITE 百盛', subtitle: 'Cosmetics • Designer Handbags • Luxury Department Store', lot: 'G320', floor: 1, wing: 'The Oval', x: 173.0, z: 0, width: 45.6, side: 'E', brandBg: '#1c1917', brandFg: '#ffffff', accent: '#d4af37', style: 'anchor' },
 
   // ===================== FLOOR 2: FIRST FLOOR (1F / F — 2025 Walkthrough Verified #196–#335!) =====================
-  { id: 'f603a-rollerwa', name: 'ROLLERWA SKATING RINK', subtitle: 'Korea’s Iconic Neon Indoor Roller Rink & Cafe • 1UE', lot: 'F603A-F613', floor: 2, wing: '1 Utama E', x: -183.2, z: 0, width: 39.6, side: 'W', brandBg: '#4c1d95', brandFg: '#f5d0fe', accent: '#ec4899', style: 'rollerwa' },
+  { id: 'f603a-rollerwa', name: 'ROLLERWA SKATING RINK', subtitle: 'Korea’s Iconic Neon Indoor Roller Rink & Cafe • 1UE', lot: 'F603A-F613', floor: 2, wing: '1 Utama E', x: -183.2, z: 0, width: 39.6, side: 'W', brandBg: '#4c1d95', brandFg: '#f5d0fe', accent: '#ec4899', style: 'rollerwa', teleport: { x: -162.0, z: 3.5, yaw: 1.45 } },
   { id: 'f-ue-en', name: 'ON AIR 1 BY AFORADIO', subtitle: 'Live Broadcast Studio • Opposite RollerWa Glass Rink', lot: 'F615', floor: 2, wing: '1 Utama E', x: -130.8, z: -15.0, width: 10.2, side: 'E', brandBg: '#0f172a', brandFg: '#ffffff', accent: '#38bdf8', style: 'tech' },
   { id: 'f-ue-es', name: 'MISSION Q', subtitle: 'Immersive Escape Room & Mystery Challenges', lot: 'F625', floor: 2, wing: '1 Utama E', x: -130.8, z: 15.0, width: 10.2, side: 'E', brandBg: '#1e1b4b', brandFg: '#fef08a', accent: '#f43f5e', style: 'arcade' },
   ...strip(2, '1 Utama E', 'N', -20.2, -182.8, [
@@ -673,13 +749,14 @@ export const STORES = [
   { id: 'f142-nealsyard', name: 'NEAL’S YARD REMEDIES', subtitle: 'Organic Botanical Skincare • Melvita Adjacent', lot: 'F142', floor: 2, wing: 'Old Wing', x: -125.8, z: 15.8, width: 12.4, side: 'W', brandBg: '#1e3a8a', brandFg: '#ffffff', accent: '#60a5fa', style: 'beauty' },
   { id: 'f125-aeon', name: 'AEON', subtitle: 'Fashion Department Store • Mens & Ladies', lot: 'F125', floor: 2, wing: 'Old Wing', x: -29.2, z: -15.8, width: 12.4, side: 'E', brandBg: '#831843', brandFg: '#ffffff', accent: '#f472b6', style: 'anchor' },
   { id: 'f125b-aeon', name: 'AEON STYLE', subtitle: 'Shoes • Handbags • Travel Accessories', lot: 'F125B', floor: 2, wing: 'Old Wing', x: -29.2, z: 15.8, width: 12.4, side: 'E', brandBg: '#9d174d', brandFg: '#ffffff', accent: '#f472b6', style: 'anchor' },
-  { id: 'f301-clarins', name: 'CLARINS', subtitle: 'French Plant-Based Skincare • Opposite Rocku Yakiniku', lot: 'F301', floor: 2, wing: 'New Wing 1F', x: 13.4, z: -13.5, width: 7.4, side: 'W', brandBg: '#991b1b', brandFg: '#ffffff', accent: '#fca5a5', style: 'beauty' },
+  { id: 'f301-clarins', name: 'CLARINS', subtitle: 'French Plant-Based Skincare • Opposite Rocku Yakiniku', lot: 'F301', floor: 2, wing: 'Rainforest', x: 13.4, z: -13.5, width: 7.4, side: 'W', brandBg: '#991b1b', brandFg: '#ffffff', accent: '#fca5a5', style: 'beauty' },
   { id: 'f355-rocku', name: 'ROCKU YAKINIKU', subtitle: 'Japanese Charcoal Yakiniku • Opposite Clarins & 1F WC', lot: 'F355-F357', floor: 2, wing: 'Rainforest', x: 13.4, z: 16.4, width: 13.2, side: 'W', brandBg: '#1c1917', brandFg: '#fde68a', accent: '#f59e0b', style: 'japanese' },
 
   ...strip(2, 'Old Wing', 'N', -22.2, -125.2, [
     { lot: 'F102', name: 'UNIQLO', sub: 'Upper Duplex • UT Graphic Tees • Kids', w: 18.0, bg: '#dc2626', fg: '#ffffff', ac: '#ffffff', st: 'fashion' },
     { lot: 'F107', name: 'GIORDANO', sub: 'Minimalist Everyday Essentials & Polo Basics', w: 9.6, bg: '#1e293b', fg: '#ffffff', ac: '#38bdf8', st: 'fashion' },
-    { lot: 'F111', name: 'CHEETAH', sub: 'Casual Menswear & Active Lifestyle', w: 10.6, bg: '#111827', fg: '#f8fafc', ac: '#f59e0b', st: 'fashion' },
+    { lot: 'F111', name: 'CHEETAH', sub: 'Casual Menswear & Active Lifestyle', w: 5.4, bg: '#111827', fg: '#f8fafc', ac: '#f59e0b', st: 'fashion' },
+    { lot: 'F113', name: 'WACOAL', sub: 'Japanese Precision Fit Intimate Apparel • Butik Wacoal F-113 (#254)', w: 5.08, bg: '#831843', fg: '#fce7f3', ac: '#f472b6', st: 'fashion' },
     { lot: 'F116A-F117', name: 'NICHII', sub: 'Modern Malaysian Ladies Fashion', w: 10.6, bg: '#ede6da', fg: '#18181b', ac: '#b4944e', st: 'fashion' },
     { lot: 'F118', name: 'BRANDS OUTLET (BO)', sub: 'Bright Orange-Red Casual Streetwear Megastore', w: 18.8, bg: '#ea580c', fg: '#ffffff', ac: '#fef08a', st: 'fashion' },
     { lot: 'F120', name: 'VINCCI', sub: 'Minimalist Ivory Footwear & Handbags Flagship', w: 13.4, bg: '#f4efe6', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
@@ -696,9 +773,9 @@ export const STORES = [
     { lot: 'F133A2', name: 'SANS & SANS', sub: 'Modern Minimalist Tailored Ladies Fashion', w: 6.24, bg: '#ece6dc', fg: '#1c1814', ac: '#8b6a44', st: 'fashion' }
   ]),
   ...strip(2, 'Old Wing', 'S', 22.2, -68.0, [
-    { lot: 'F130C1', name: 'OUTPOZT', sub: 'Urban Multi-Brand Streetwear Concept Store', w: 4.69, bg: '#1b1d26', fg: '#ffffff', ac: '#f59e0b', st: 'fashion' },
+    { lot: 'F130C1', name: 'TOKYO SECRET', sub: 'Hanjuku Cheese Tarts & Japanese Café (#240)', w: 4.69, bg: '#3b2416', fg: '#fef3c7', ac: '#f59e0b', st: 'bakery' },
     { lot: 'F130C2', name: 'DIAMOND & PLATINUM', sub: 'Bridal Solitaires & Bespoke Diamond Jewellery', w: 4.69, bg: '#1e1b4b', fg: '#e0e7ff', ac: '#a78bfa', st: 'luxury' },
-    { lot: 'F131A', name: 'WACOAL', sub: 'Japanese Precision Fit Intimate Apparel', w: 4.69, bg: '#831843', fg: '#fce7f3', ac: '#f472b6', st: 'fashion' },
+    { lot: 'F131A', name: 'SALON DU CHOCOLAT', sub: 'Artisanal Belgian Chocolate Café & Crepes (#245)', w: 4.69, bg: '#451a03', fg: '#fde68a', ac: '#d97706', st: 'bakery' },
     { lot: 'F131B', name: 'NYONYA COLORS', sub: 'Traditional Handcrafted Nyonya Kuih & Curry Laksa', w: 4.69, bg: '#7c2d12', fg: '#fef3c7', ac: '#f59e0b', st: 'kopitiam' },
     { lot: 'F128', name: 'MUJI 無印良品', sub: 'Upper Duplex • Oak Furniture & Stationery', w: 10.2, bg: '#7f1d1d', fg: '#ffffff', ac: '#d6d3d1', st: 'furniture' },
     { lot: 'F126-F127', name: 'WONG KOK CHAR CHAN TENG', sub: 'Hong Kong Iced Milk Tea & Baked Cheese Rice', w: 9.0, bg: '#991b1b', fg: '#fef08a', ac: '#f59e0b', st: 'kopitiam' }
@@ -739,7 +816,7 @@ export const STORES = [
     { lot: 'F330', name: 'SOMETIME', sub: 'Malaysian Designer Handbags & Leather Co-Creations', w: 7.24, bg: '#f5efe6', fg: '#181512', ac: '#b4944e', st: 'luxury' },
     { lot: 'F331', name: 'PADINI CONCEPT STORE', sub: 'Seed • Padini Authentics • Vincci (Oval Arc)', w: 13.04, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' },
     { lot: 'F333A', name: 'SAMSONITE', sub: 'Luxury Polycarbonate Travel Luggage • Oval', w: 6.74, bg: '#0c1e3a', fg: '#ffffff', ac: '#38bdf8', st: 'luxury' },
-    { lot: 'F333B', name: 'TOMAZ', sub: 'Heritage Leather Loafers, Dress Shoes & Suits', w: 6.74, bg: '#1a1612', fg: '#ffffff', ac: '#d4af37', st: 'luxury' },
+    { lot: 'F334', name: 'SUPERGA', sub: 'Italian Heritage Canvas Sneakers (#335)', w: 6.74, bg: '#f4f4f5', fg: '#1e293b', ac: '#2563eb', st: 'sports' },
     { lot: 'F319', name: 'DECATHLON', sub: 'Giant Blue LED Wall • Directly Adjacent to Parkson Elite!', w: 26.8, bg: '#1d4ed8', fg: '#ffffff', ac: '#60a5fa', st: 'sports' }
   ]),
   // 1F South: Verified #199, #304–#305, #312–#318, #334 (POV-28 framing: XIXILI vitrine -> Nando's -> Starbucks!)
@@ -758,13 +835,14 @@ export const STORES = [
     { lot: 'F335', name: 'WAH CHAN GOLDSMITH', sub: '916 Fine Gold & Diamond Boutique • Oval', w: 11.4, bg: '#451a03', fg: '#fde047', ac: '#eab308', st: 'luxury' },
     { lot: 'F336', name: 'CHEEVIT CHEEVA', sub: 'Chiang Mai Bingsu Café • Adjacent to TanYu', w: 11.4, bg: '#ede6da', fg: '#231b15', ac: '#b4944e', st: 'kopitiam' },
     { lot: 'F337-F338', name: 'TANYU GRILLED FISH 探鱼', sub: 'Chongqing Charcoal Grilled Fish • Oval Alcove', w: 12.4, bg: '#7f1d1d', fg: '#fde047', ac: '#ef4444', st: 'dining' },
-    { lot: 'F341', name: 'ECCO', sub: 'Danish Comfort Leather • Adjacent to Bath & Body Works', w: 11.2, bg: '#ede6da', fg: '#1c1814', ac: '#8b6a44', st: 'luxury' },
-    { lot: 'F342', name: 'BATH & BODY WORKS', sub: '3-Wick Candles & Fine Fragrance Mists • Oval Ring', w: 11.2, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'beauty' }
+    { lot: 'F341', name: 'ECCO', sub: 'Danish Comfort Leather • Adjacent to Bath & Body Works', w: 7.4, bg: '#ede6da', fg: '#1c1814', ac: '#8b6a44', st: 'luxury' },
+    { lot: 'F342', name: 'BATH & BODY WORKS', sub: '3-Wick Candles & Fine Fragrance Mists • Oval Ring', w: 7.6, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'beauty' },
+    { lot: 'F333B', name: 'TOMAZ', sub: 'Heritage Leather Loafers, Dress Shoes & Suits • Adjacent to Parkson (#346)', w: 7.28, bg: '#1a1612', fg: '#ffffff', ac: '#d4af37', st: 'luxury' }
   ]),
   { id: 'f320-parkson', name: 'PARKSON ELITE (APPAREL & MENSWEAR)', subtitle: 'Polo Ralph Lauren • Braun Büffel • Adjacent to Decathlon', lot: 'F320', floor: 2, wing: 'The Oval', x: 173.0, z: 0, width: 45.6, side: 'E', brandBg: '#09090b', brandFg: '#fde047', accent: '#eab308', style: 'anchor' },
 
   // ===================== FLOOR 3: SECOND FLOOR (2F / S — 2025 Walkthrough Verified #001–#194!) =====================
-  { id: 's611-pjpac', name: 'PJPAC PERFORMING ARTS CENTRE', subtitle: 'Stage 1 Proscenium Theatre • Nero Space • The Theatre Café (2F–3F)', lot: 'S611', floor: 3, wing: '1 Utama E', x: -183.2, z: 0, width: 39.6, side: 'W', brandBg: '#09090b', brandFg: '#fde68a', accent: '#f59e0b', style: 'cinema' },
+  { id: 's611-pjpac', name: 'PJPAC PERFORMING ARTS CENTRE', subtitle: 'Stage 1 Proscenium Theatre • Nero Space • The Theatre Café (2F)', lot: 'S611', floor: 3, wing: '1 Utama E', x: -183.2, z: 0, width: 39.6, side: 'W', brandBg: '#09090b', brandFg: '#fde68a', accent: '#f59e0b', style: 'cinema', teleport: { x: -162.0, z: 4.5, yaw: 1.48 } },
   { id: 's-ue-en1', name: 'F.O.S', subtitle: 'Factory Outlet Store Essentials • FlowRider View', lot: 'S620A', floor: 3, wing: '1 Utama E', x: -130.8, z: -17.58, width: 5.04, side: 'E', brandBg: '#991b1b', brandFg: '#ffffff', accent: '#fca5a5', style: 'fashion' },
   { id: 's-ue-en2', name: 'BABYSHOP', subtitle: 'Baby Fashion, Strollers & Nursery Essentials', lot: 'S620B', floor: 3, wing: '1 Utama E', x: -130.8, z: -12.42, width: 5.04, side: 'E', brandBg: '#0284c7', brandFg: '#ffffff', accent: '#fde047', style: 'toys' },
   { id: 's-ue-es1', name: 'MONSOON-ID', subtitle: 'Award-Winning Hair Styling & Colour Salon', lot: 'S621A', floor: 3, wing: '1 Utama E', x: -130.8, z: 12.42, width: 5.04, side: 'E', brandBg: '#1c1917', brandFg: '#f5efe6', accent: '#c9a66b', style: 'beauty' },
@@ -775,9 +853,9 @@ export const STORES = [
   ]),
   // Open 8.6m sunlit terrace portal at x=-144.7..-136.1 leading directly out onto Outdoor Saranghae Finger-Heart / Skywalker Rooftop Bridge!
   ...strip(3, '1 Utama E', 'S', 20.2, -182.8, [
-    { lot: 'S606', name: 'NEXT GEN NINJA ARENA', sub: 'Trampoline Zone • Climbing • Kids Cafe & Arcade', w: 22.4, bg: '#f8fafc', fg: '#1e1b4b', ac: '#38bdf8', st: 'toys' },
-    { lot: 'SF1UE-A', name: 'LEGO® CERTIFIED STORE', sub: 'Brick Models • Star Wars • Technic Collectibles', w: 12.40, bg: '#ffd500', fg: '#111827', ac: '#e3000b', st: 'toys' },
-    { lot: 'SF1UE-B', name: 'KIDDO', sub: 'Educational STEM Toys & Kids Ride-Ons', w: 9.88, bg: '#0284c7', fg: '#ffffff', ac: '#facc15', st: 'toys' }
+    { lot: 'S611B', name: 'THE THEATRE CAFÉ', sub: 'PJPAC Artisan Coffee & Pre-Show Bistro (#124)', w: 16.0, bg: '#1e1b26', fg: '#fde68a', ac: '#f59e0b', st: 'cafe' },
+    { lot: 'S611C', name: 'NERO EVENT SPACE', sub: 'PJPAC Black-Box Experimental Theatre & Arts Gallery (#124)', w: 18.8, bg: '#111116', fg: '#f8fafc', ac: '#a855f7', st: 'gallery' },
+    { lot: 'S622', name: 'KIDDO', sub: 'Educational STEM Toys & Kids Ride-Ons', w: 9.88, bg: '#0284c7', fg: '#ffffff', ac: '#facc15', st: 'toys' }
   ]),
 
   // Old Wing 2F (2025 Walkthrough Verified #033–#075, #136–#139: Harvey Norman [dark charcoal!] opposite LEGO -> Gintell (S142, opposite TGV escalator!) -> Toys"R"Us (S140) -> Fipper (S139) -> Energized -> Wondermama (S131) -> Hokkaido Sushi (S129) -> Soxworld (S126A) & North: ITone Superstore [red] -> SIGNATURE -> Crystal Corner -> Popular -> Fei Fan!)
@@ -789,12 +867,13 @@ export const STORES = [
   { id: 's347a-ua-w', name: 'UNDER ARMOUR', subtitle: 'Brand House • Immediately West of Food District (#025)', lot: 'S347A-S348', floor: 3, wing: 'Rainforest', x: 13.4, z: 16.4, width: 13.2, side: 'W', brandBg: '#09090b', brandFg: '#ffffff', accent: '#dc2626', style: 'sports' },
 
   ...strip(3, 'Old Wing', 'N', -22.2, -125.2, [
-    { lot: 'S103A', name: "GAMER'S HIDEOUT", sub: 'PlayStation • Nintendo Switch & Console Games', w: 4.69, bg: '#1e293b', fg: '#f8fafc', ac: '#38bdf8', st: 'toys' },
+    { lot: 'S102A', name: "GAMER'S HIDEOUT", sub: 'PlayStation • Nintendo Switch & Console Games (#038)', w: 4.69, bg: '#1e293b', fg: '#f8fafc', ac: '#38bdf8', st: 'toys' },
     { lot: 'S103B', name: 'CRYSTAL CORNER', sub: 'Natural Quartz Geodes & Feng Shui Crystals', w: 4.69, bg: '#2e1065', fg: '#f5d0fe', ac: '#c084fc', st: 'luxury' },
-    { lot: 'S106', name: 'SIGNATURE', sub: 'Bespoke Culinary Cabinets • Adjacent to ITone', w: 10.5, bg: '#292524', fg: '#fde68a', ac: '#f59e0b', st: 'furniture' },
+    { lot: 'S103C', name: 'GAMERS ARENA', sub: 'Esports Peripherals • Custom PC & Gaming Chairs (#060)', w: 4.8, bg: '#111827', fg: '#38bdf8', ac: '#ef4444', st: 'tech' },
+    { lot: 'S106', name: 'SIGNATURE', sub: 'Bespoke Culinary Cabinets • Adjacent to ITone', w: 5.58, bg: '#292524', fg: '#fde68a', ac: '#f59e0b', st: 'furniture' },
     { lot: 'S109', name: 'ITone SUPERSTORE', sub: 'ASUS • Lenovo • MSI Gaming Laptops (Red Fascia)', w: 10.5, bg: '#dc2626', fg: '#ffffff', ac: '#fef08a', st: 'tech' },
-    { lot: 'S113A1', name: 'U-TWO', sub: 'Contemporary Streetwear • Opposite llaollao.', w: 5.19, bg: '#18181b', fg: '#ffffff', ac: '#d4af37', st: 'fashion' },
-    { lot: 'S113A2', name: 'APT SALON', sub: 'Modern Hair Styling & Colour Studio', w: 5.19, bg: '#efe8dc', fg: '#1c1814', ac: '#b4944e', st: 'beauty' },
+    { lot: 'S113A', name: 'U-TWO', sub: 'Contemporary Streetwear • Opposite llaollao.', w: 5.19, bg: '#18181b', fg: '#ffffff', ac: '#d4af37', st: 'fashion' },
+    { lot: 'S113B', name: 'THE NAIL PARLOUR', sub: 'Luxury Manicure, Pedicure & Nail Spa (#079)', w: 5.19, bg: '#f6eef0', fg: '#5c232c', ac: '#e198b0', st: 'beauty' },
     { lot: 'S108A', name: 'LE CREUSET', sub: 'French Enamelled Cast Iron Cookware Boutique', w: 5.19, bg: '#c2410c', fg: '#ffffff', ac: '#fdba74', st: 'kitchenware' },
     { lot: 'S108B', name: 'DREAME', sub: 'Smart Robot Vacuums & Haircare Flagship', w: 5.19, bg: '#14171f', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
     { lot: 'S116', name: 'POPULAR BOOKSTORE', sub: 'Fiction • Manga • Stationery • Gadgets', w: 18.2, bg: '#b91c1c', fg: '#ffffff', ac: '#fca5a5', st: 'books' },
@@ -807,7 +886,8 @@ export const STORES = [
     { lot: 'S140', name: 'TOYS“R”US', sub: 'LEGO • Nerf • Barbie • Gachapon Wall', w: 18.0, bg: '#1d4ed8', fg: '#fef08a', ac: '#facc15', st: 'toys' },
     { lot: 'S139A', name: 'FIPPER', sub: 'Natural Thai Rubber Sandals & Lifestyle Slides', w: 5.24, bg: '#166534', fg: '#fef08a', ac: '#facc15', st: 'sports' },
     { lot: 'S139B', name: 'LI-NING', sub: 'Championship Badminton & Performance Athletics', w: 5.24, bg: '#991b1b', fg: '#ffffff', ac: '#ef4444', st: 'sports' },
-    { lot: 'S135', name: 'MOTHERCARE', sub: 'Baby Strollers, Nursery & Maternity', w: 9.6, bg: '#0e7490', fg: '#ffffff', ac: '#38bdf8', st: 'toys' },
+    { lot: 'S134', name: 'WINTER TIME', sub: 'Cold-Weather Travel Apparel & Luggage • 2F Centre Court (#083)', w: 4.74, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'fashion' },
+    { lot: 'S135', name: 'MOTHERCARE', sub: 'Baby Strollers, Nursery & Maternity', w: 4.74, bg: '#0e7490', fg: '#ffffff', ac: '#38bdf8', st: 'toys' },
     { lot: 'S131', name: 'WONDERMAMA', sub: 'Malaysian Fusion Dining • Cyan Neon Wall', w: 11.6, bg: '#0f172a', fg: '#67e8f9', ac: '#22d3ee', st: 'dining' },
     { lot: 'S129', name: 'HOKKAIDO SUSHI 北海道寿司', sub: 'Wood-Slat Japanese Sushi & Lantern Dining', w: 12.6, bg: '#451a03', fg: '#fde68a', ac: '#f59e0b', st: 'japanese' },
     { lot: 'S126A1', name: 'SOXWORLD', sub: 'Performance Hosiery & Patterned Socks', w: 7.34, bg: '#881337', fg: '#ffffff', ac: '#fb7185', st: 'fashion' },
@@ -831,7 +911,7 @@ export const STORES = [
     { lot: 'S221', name: 'GOOD2U CONCEPT STORE', sub: 'Value Fashion • Directly Opposite SK2A Samsung', w: 9.6, bg: '#18181b', fg: '#ffffff', ac: '#facc15', st: 'fashion' },
     { lot: 'S222', name: 'DZI KINGDOM', sub: 'Tibetan Dzi Beads & Feng Shui Jewellery (LOT-S222)', w: 9.6, bg: '#451a03', fg: '#fde047', ac: '#eab308', st: 'luxury' },
     { lot: 'S218A', name: 'THE NORTH FACE', sub: 'Never Stop Exploring Alpine Expedition Gear', w: 4.74, bg: '#18181b', fg: '#ffffff', ac: '#ef4444', st: 'sports' },
-    { lot: 'S218B', name: 'CONVERSE', sub: 'Chuck Taylor All Star Heritage Sneakers', w: 4.74, bg: '#141416', fg: '#ffffff', ac: '#f8fafc', st: 'sports' }
+    { lot: 'S218B', name: 'SHOJIKIYA', sub: 'Authentic Japanese Snacks, Matcha & Confectionery (#207)', w: 4.74, bg: '#7f1d1d', fg: '#fef3c7', ac: '#f59e0b', st: 'bakery' }
   ]),
 
   // New Wing 2F: 2025 Walkthrough Verified (#023–#025, #146–#194)
@@ -863,29 +943,30 @@ export const STORES = [
     { lot: 'S341B', name: 'GAAGOOKIDS', sub: 'Playful Designer Children’s Apparel & Accessories', w: 5.14, bg: '#f6f1ea', fg: '#1e293b', ac: '#f59e0b', st: 'toys' },
     { lot: 'S345A', name: 'PUMA', sub: 'Nitro Running & Motorsport Streetwear Flagship', w: 5.44, bg: '#09090b', fg: '#ffffff', ac: '#dc2626', st: 'sports' },
     { lot: 'S345B', name: 'GUESS KIDS', sub: 'California Denim & Junior Fashion Boutique', w: 5.44, bg: '#f4f4f6', fg: '#18181b', ac: '#dc2626', st: 'fashion' },
-    { lot: 'S335A', name: 'KAISON', sub: 'Warm Taupe-Wood Home Décor & Florals (#163!)', w: 11.2, bg: '#9c856b', fg: '#ffffff', ac: '#e8dcc8', st: 'furniture' },
-    { lot: 'S333', name: 'POP MART', sub: 'Hot-Pink Labubu • Molly • Skullpanda Flagship (#165!)', w: 14.8, bg: '#ec1878', fg: '#ffffff', ac: '#f472b6', st: 'toys' },
-    { lot: 'S332A1', name: 'REMAX', sub: 'Smart Mobile Audio, Power Banks & Tech Accessories', w: 5.24, bg: '#1e293b', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
-    { lot: 'S332A2', name: 'VICTORIA FACELIFT', sub: 'UK Non-Invasive Facial Lifting & Skin Sanctuary', w: 5.24, bg: '#f5efe6', fg: '#231b15', ac: '#c9a66b', st: 'beauty' },
-    { lot: 'S328', name: 'HONOR', sub: 'Magic Flagship Store & Smart Ecosystem', w: 5.54, bg: '#111827', fg: '#ffffff', ac: '#60a5fa', st: 'tech' },
-    { lot: 'S320A', name: 'JUNIOR LOOKBOOK', sub: 'Luxury Designer Kids Fashion Boutique', w: 5.54, bg: '#f4efe6', fg: '#181512', ac: '#b4944e', st: 'fashion' },
-    { lot: 'S330A', name: 'TOP TOY', sub: 'Global Trendy Blind Boxes & Dream Toy Land', w: 6.24, bg: '#7dd3fc', fg: '#0f172a', ac: '#ec4899', st: 'toys' },
-    { lot: 'S330B', name: 'SIAM OASIS', sub: 'Traditional Thai Herbal Reflexology & Massage', w: 6.24, bg: '#2b2019', fg: '#fde68a', ac: '#d4af37', st: 'beauty' },
-    { lot: 'S322A', name: 'HOBILITY', sub: 'Japanese Anime Figures, Gundam & Hobby Kits', w: 6.14, bg: '#312e81', fg: '#f5d0fe', ac: '#c084fc', st: 'toys' },
-    { lot: 'S322B', name: 'TREEHOUSE', sub: 'Boutique Kids Lifestyle & Colour Culture Studio', w: 6.14, bg: '#14532d', fg: '#fef9c3', ac: '#4ade80', st: 'toys' }
+    { lot: 'S335A', name: 'KAISON', sub: 'Warm Taupe-Wood Home Décor & Florals (#163!)', w: 10.2, bg: '#9c856b', fg: '#ffffff', ac: '#e8dcc8', st: 'furniture' },
+    { lot: 'S332A1', name: 'REMAX', sub: 'Smart Mobile Audio, Power Banks & Tech Accessories (#334)', w: 5.24, bg: '#1e293b', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
+    { lot: 'S333', name: 'POP MART', sub: 'Hot-Pink Labubu • Molly • Skullpanda Flagship (#165, #334)', w: 13.6, bg: '#ec1878', fg: '#ffffff', ac: '#f472b6', st: 'toys' },
+    { lot: 'S332A2', name: 'VICTORIA FACELIFT', sub: 'UK Non-Invasive Facial Lifting & Skin Sanctuary (#193)', w: 5.24, bg: '#f5efe6', fg: '#231b15', ac: '#c9a66b', st: 'beauty' },
+    { lot: 'S320A', name: 'JUNIOR LOOKBOOK', sub: 'Luxury Designer Kids Fashion Boutique', w: 5.24, bg: '#f4efe6', fg: '#181512', ac: '#b4944e', st: 'fashion' },
+    { lot: 'S330A', name: 'TOP TOY', sub: 'Global Trendy Blind Boxes & Dream Toy Land', w: 5.64, bg: '#7dd3fc', fg: '#0f172a', ac: '#ec4899', st: 'toys' },
+    { lot: 'S330C', name: 'XIAOMI AUTHORIZED STORE', sub: 'Mi Smartphones • Smart Home & Service Centre (#203)', w: 5.44, bg: '#f8fafc', fg: '#18181b', ac: '#f97316', st: 'tech' },
+    { lot: 'S330B', name: 'SIAM OASIS', sub: 'Traditional Thai Herbal Reflexology & Massage', w: 5.24, bg: '#2b2019', fg: '#fde68a', ac: '#d4af37', st: 'beauty' },
+    { lot: 'S322A', name: 'HOBILITY', sub: 'Japanese Anime Figures, Gundam & Hobby Kits', w: 5.24, bg: '#312e81', fg: '#f5d0fe', ac: '#c084fc', st: 'toys' },
+    { lot: 'S322B', name: 'TREEHOUSE', sub: 'Boutique Kids Lifestyle & Colour Culture Studio', w: 5.24, bg: '#14532d', fg: '#fef9c3', ac: '#4ade80', st: 'toys' },
+    { lot: 'S328', name: 'HONOR', sub: 'Magic Flagship Store • Immediately Adjacent to Sensory Pod (#184)', w: 5.88, bg: '#111827', fg: '#ffffff', ac: '#60a5fa', st: 'tech' }
   ]),
-  // 2F Oval `SENSORY POD` & `BABY ROOM` + ONECARD Concierge occupy remaining 2F Oval South span cleanly (x=151.6..172.6)!
+  { id: 's308b-starship-galactica', name: 'STARSHIP GALACTICA', subtitle: 'Multi-Level Cosmic Indoor Playground • Opposite Machines & Cuckoo (2F Highstreet)', lot: 'S308B', floor: 3, wing: 'Highstreet', x: 85.5, z: 3.4, width: 11.2, side: 'N', brandBg: '#1e1b4b', brandFg: '#67e8f9', accent: '#38bdf8', style: 'arcade', directoryOnly: true, teleport: { x: 96.5, z: 12.5, yaw: 0.72 } },
+  // 2F Oval `SENSORY POD` & `BABY ROOM` + ONECARD Concierge occupy remaining 2F Oval South span cleanly (x=151.7..172.6)!
   { id: 's320-parkson', name: 'PARKSON ELITE (HOME & KIDS LIVING)', subtitle: 'Fine Bedding • Porcelain • Luggage & Nursery', lot: 'S320', floor: 3, wing: 'The Oval', x: 173.0, z: 0, width: 45.6, side: 'E', brandBg: '#09090b', brandFg: '#fde047', accent: '#eab308', style: 'furniture' },
 
-  // ===================== FLOOR 4: THIRD FLOOR (3F — EZ / OV / T — 2025 Walkthrough Verified #036–#042, #087–#106!) =====================
-  { id: 't601a-pjpac', name: 'PJPAC LEVEL 3', subtitle: 'Stage 1 Upper Balcony • The Lounge & Performing Arts Gallery', lot: 'T601A-W', floor: 4, wing: '1 Utama E', x: -183.2, z: -9.93, width: 19.74, side: 'W', brandBg: '#09090b', brandFg: '#fde68a', accent: '#f59e0b', style: 'cinema' },
-  { id: 't601b-nextgen', name: 'NEXTGEN MEZZANINE', subtitle: 'Upper VR Arena • Sky Lounge & Party Suites', lot: 'T601B-W', floor: 4, wing: '1 Utama E', x: -183.2, z: 9.93, width: 19.74, side: 'W', brandBg: '#4c1d95', brandFg: '#fef08a', accent: '#f472b6', style: 'arcade' },
-  { id: 't-ue-en', name: '1UE 3F PANORAMIC MRT OVERLOOK', subtitle: 'Glazed Viewing Deck Overlooking MRT Kajang Line & Rooftop Deck', lot: 'T601A', floor: 4, wing: '1 Utama E', x: -130.8, z: -15.0, width: 10.2, side: 'E', brandBg: '#0f172a', brandFg: '#e0f2fe', accent: '#38bdf8', style: 'gallery' },
+  // ===================== FLOOR 4: THIRD FLOOR (3F — EZ / OV / T — Video-Verified SKYWALKER Rooftop Park, PJPAC Studio 2, TGV IMAX, Celebrity Fitness, The Ledge & XZQT!) =====================
+  { id: 't601a-pjpac', name: 'PJPAC STUDIO 2', subtitle: 'Performing Arts Studio 2 & Upper Rehearsal Gallery', lot: 'T602', floor: 4, wing: '1 Utama E', x: -183.2, z: -9.93, width: 19.74, side: 'W', brandBg: '#09090b', brandFg: '#fde68a', accent: '#f59e0b', style: 'cinema', teleport: { x: -162.0, z: -5.5, yaw: 1.57 } },
+  { id: 't601b-nextgen', name: 'NEXTGEN UPPER', subtitle: 'Upper Mezzanine VR Arena & Family Party Suites', lot: 'T603', floor: 4, wing: '1 Utama E', x: -183.2, z: 9.93, width: 19.74, side: 'W', brandBg: '#4c1d95', brandFg: '#fef08a', accent: '#f472b6', style: 'arcade', teleport: { x: -162.0, z: 8.0, yaw: 1.57 } },
   ...strip(4, '1 Utama E', 'N', -20.2, -182.8, [
-    { lot: 'T601-N', name: 'NEXTGEN VR ARENA & SIM RACING', sub: 'Hologate VR • Motion Cockpits • E-Sports', w: 51.6, bg: '#1e1b4b', fg: '#67e8f9', ac: '#38bdf8', st: 'arcade' }
+    { lot: 'T601', name: 'SKYWALKER ROOFTOP PARK', sub: 'Cantilevered Glass Sky Deck Overlooking Saranghae Bridge (#110–#118)', w: 51.6, bg: '#1e1b4b', fg: '#67e8f9', ac: '#38bdf8', st: 'gallery' }
   ]),
   ...strip(4, '1 Utama E', 'S', 20.2, -182.8, [
-    { lot: 'T601-S', name: 'PJPAC THE TERRACE & PARTY SUITES', sub: 'Sky Rooftop Deck Above Saranghae • One World Pool View', w: 51.6, bg: '#312e81', fg: '#fbcfe8', ac: '#ec4899', st: 'dining' }
+    { lot: 'T604', name: 'PJPAC UPPER GALLERY', sub: 'Stage 1 Upper Circle & Performing Arts Exhibition Hall', w: 51.6, bg: '#312e81', fg: '#fbcfe8', ac: '#ec4899', st: 'cinema' }
   ]),
 
   // Old Wing 3F — TGV CINEMAS 1 UTAMA (EZ101 — 2025 Walkthrough Verified #036–#042: Maybank IMAX, Bites Concessions, TGV Junior, Beanie, Halls 1–7!)
@@ -902,20 +983,20 @@ export const STORES = [
     { lot: 'EZ101-BOX', name: 'TGV BITES & BANPRESTO COLLECTIBLES', sub: 'Official Cinema Snacks & Anime Merchandise Gallery (#038)', w: 47.8, bg: '#4c0519', fg: '#ffe4e6', ac: '#f43f5e', st: 'bakery' }
   ]),
 
-  // 3F Sportszone Promenade — Celebrity Fitness Upper Studios (EZ216A — connected above 2F S-216A entry!)
-  { id: 'ez216a-celeb-n', name: 'CELEBRITY FITNESS MEGACLUB (UPPER)', subtitle: 'Saltar Trampoline • Dance Studio • Free Weights Over Lebuh BU', lot: 'EZ216A', floor: 4, wing: 'Sportszone', x: -8, z: -10.2, width: 38.4, side: 'N', brandBg: '#7f1d1d', brandFg: '#ffffff', accent: '#ef4444', style: 'gym' },
-  { id: 'ez216a-celeb-s', name: 'CELEBRITY FITNESS SPIN & YOGA', subtitle: 'Peloton Cycling • Floating Yoga • Recovery Sauna', lot: 'EZ216A', floor: 4, wing: 'Sportszone', x: -8, z: 10.2, width: 38.4, side: 'S', brandBg: '#18181b', brandFg: '#fca5a5', accent: '#ef4444', style: 'gym' },
+  // 3F Promenade — Celebrity Fitness Upper Studios (EZ216A & EZ216B — connected above 2F S-216A entry!)
+  { id: 'ez216a-celeb-n', name: 'CELEBRITY FITNESS MEGACLUB (UPPER)', subtitle: 'Saltar Trampoline • Dance Studio • Free Weights Over Lebuh BU', lot: 'EZ216A', floor: 4, wing: 'Promenade', x: -8, z: -10.2, width: 38.4, side: 'N', brandBg: '#7f1d1d', brandFg: '#ffffff', accent: '#ef4444', style: 'gym' },
+  { id: 'ez216a-celeb-s', name: 'CELEBRITY FITNESS SPIN & YOGA', subtitle: 'Peloton Cycling • Floating Yoga • Recovery Sauna', lot: 'EZ216B', floor: 4, wing: 'Promenade', x: -8, z: 10.2, width: 38.4, side: 'S', brandBg: '#18181b', brandFg: '#fca5a5', accent: '#ef4444', style: 'gym' },
 
-  // New Wing 3F — The Ledge Art Gallery & XZQT (OV301 — Verified #153, #168, #310!)
+  // New Wing 3F — The Ledge Art Gallery & Oval Italian Designer Living (OV301 XZQT flagship + Calligaris & Natuzzi galleries!)
   ...strip(4, 'New Wing 3F', 'N', -23.2, 60.8, [
     { lot: '3F-LEDGE', name: 'THE LEDGE ART GALLERY', sub: 'Contemporary Malaysian Visual Arts & Exhibitions', w: 55.0, bg: '#0f172a', fg: '#f8fafc', ac: '#38bdf8', st: 'gallery' },
-    { lot: 'OV301-N', name: 'XZQT ITALIAN DESIGNER LIVING', sub: 'Calligaris • Natuzzi • Luxury Dining Galleries', w: 57.0, bg: '#1c1917', fg: '#fde68a', ac: '#f59e0b', st: 'furniture' }
+    { lot: 'OV302', name: 'CALLIGARIS ITALY GALLERY', sub: 'Italian Designer Dining Tables & Chairs • 3F Oval North', w: 57.0, bg: '#1c1917', fg: '#fde68a', ac: '#f59e0b', st: 'furniture' }
   ]),
-  { id: 'ov301-xzqt', name: 'XZQT FLAGSHIP FURNITURE SHOWROOM', subtitle: 'Imported Italian Leather Sofas & Marble Tables', lot: 'OV301', floor: 4, wing: 'The Oval', x: 173.0, z: 0, width: 45.6, side: 'E', brandBg: '#1c1917', brandFg: '#fde68a', accent: '#eab308', style: 'furniture' },
-  { id: 'ov301-xzqt-s', name: 'XZQT ITALIAN DESIGNER LIVING', subtitle: 'Calligaris • Natuzzi • 3F Oval South Glass Gallery (POV-31)', lot: 'OV301-S', floor: 4, wing: 'The Oval', x: 149.7, z: 23.2, width: 46.6, side: 'S', brandBg: '#1c1917', brandFg: '#fde68a', accent: '#dc2626', style: 'furniture' },
+  { id: 'ov301-xzqt', name: 'XZQT ITALIAN DESIGNER LIVING', subtitle: 'Where Design Matters... • Imported Italian Leather Sofas & Marble Tables', lot: 'OV301', floor: 4, wing: 'The Oval', x: 173.0, z: 0, width: 45.6, side: 'E', brandBg: '#141416', brandFg: '#ffffff', accent: '#dc2626', style: 'furniture' },
+  { id: 'ov301-xzqt-s', name: 'NATUZZI ITALIA SHOWROOM', subtitle: 'Italian Leather Sectionals & Luxury Living • 3F Oval South (POV-31)', lot: 'OV303', floor: 4, wing: 'The Oval', x: 149.7, z: 23.2, width: 46.6, side: 'S', brandBg: '#1c1917', brandFg: '#fde68a', accent: '#dc2626', style: 'furniture' },
 
   // ===================== FLOOR 5: 4F–5F ENTERTAINMENT ZONE (EZ / OV — Stacked 4F CELLINI + 5F STANZO Verified #157!) =====================
-  { id: 'ez501-camp5-w', name: 'CAMP5 INDOOR CLIMBING GYM', subtitle: '24m Panoramic Glass Lead Wall • Bouldering • Eat Well Café', lot: 'EZ501', floor: 5, wing: 'Entertainment Zone', x: 13.5, z: 0, width: 45.6, side: 'W', brandBg: '#7c2d12', brandFg: '#fed7aa', accent: '#fb923c', style: 'sports' },
+  { id: 'ez501-camp5-w', name: 'CAMP5 INDOOR CLIMBING GYM', subtitle: '24m Panoramic Glass Lead Wall • Bouldering • Eat Well Café', lot: 'EZ501', floor: 5, wing: 'Entertainment Zone', x: 13.5, z: 0, width: 45.6, side: 'W', brandBg: '#7c2d12', brandFg: '#fed7aa', accent: '#fb923c', style: 'sports', teleport: { x: 24.5, z: -18.8, yaw: 1.24 } },
   ...strip(5, 'Entertainment Zone', 'N', -23.2, 14.2, [
     { lot: 'EZ403', name: 'GSC CINEMAS 1 UTAMA (15 HALLS)', sub: 'BIG 4K Laser • Dolby Atmos • ScreenX 270° • 4DX', w: 54.0, bg: '#c5a87e', fg: '#141414', ac: '#facc15', st: 'cinema' },
     { lot: 'EZ403-PREST', name: 'GSC PRESTIGE LOUNGE & GSC PLAY', sub: 'VIP Recliner Dining Suites & Family PlayPark', w: 52.0, bg: '#c5a87e', fg: '#141414', ac: '#f59e0b', st: 'cinema' },
@@ -927,7 +1008,13 @@ export const STORES = [
     { lot: 'EZ502', name: 'DIVA KARAOKE LOUNGE (5F–6F)', sub: 'VIP Themed KTV Suites • Concert Sound', w: 40.0, bg: '#4c1d95', fg: '#f5d0fe', ac: '#e879f9', st: 'arcade' },
     { lot: 'EZ503', name: 'CROSS FIRE RHYTHM ARCADE', sub: 'maimai DX • Sound Voltex • Taiko • Racing', w: 40.4, bg: '#09090b', fg: '#67e8f9', ac: '#22d3ee', st: 'arcade' }
   ]),
-  { id: 'ov501-stanzo', name: 'STANZO COLLECTION (5F OVAL)', subtitle: 'Avant-Garde German & Italian Luxury Interiors • Above 4F Cellini', lot: 'OV501', floor: 5, wing: 'The Oval', x: 173.0, z: 0, width: 45.6, side: 'E', brandBg: '#111827', brandFg: '#fde68a', accent: '#f59e0b', style: 'furniture' }
+  { id: 'ov501-stanzo', name: 'STANZO COLLECTION (5F OVAL)', subtitle: 'Avant-Garde German & Italian Luxury Interiors • Above 4F Cellini', lot: 'OV501', floor: 5, wing: 'The Oval', x: 173.0, z: 0, width: 45.6, side: 'E', brandBg: '#111827', brandFg: '#fde68a', accent: '#f59e0b', style: 'furniture' },
+
+  // ===================== FLOOR 6: UPPER ROOF (UR601–UR603A — First-Class Searchable Directory Venues!) =====================
+  { id: 'ur603a-secret-garden', name: 'THE SECRET GARDEN', subtitle: 'Southeast Asia’s Largest Rooftop Botanical Garden • 500+ Exotic Species & Glasshouse', lot: 'UR603A', floor: 6, wing: 'Upper Roof', x: 42.0, z: -16.8, width: 24.0, side: 'N', brandBg: '#065f46', brandFg: '#ecfdf5', accent: '#34d399', style: 'gallery', directoryOnly: true, teleport: { x: 19.0, z: -16.8, yaw: -1.57 } },
+  { id: 'ur601-ascaro-padel', name: 'ASCARO PADEL & SOCIAL CLUB', subtitle: 'Panoramic Rooftop Padel Courts • Sunset Lounge & KLCC Views', lot: 'UR601', floor: 6, wing: 'Upper Roof', x: 135.0, z: -21.0, width: 24.0, side: 'N', brandBg: '#0f172a', brandFg: '#f8fafc', accent: '#38bdf8', style: 'sports', directoryOnly: true, teleport: { x: 114.5, z: -24.5, yaw: -1.40 } },
+  { id: 'ur602-padang-futsal', name: 'PADANG FUTSAL ROOFTOP', subtitle: 'Open-Air Rooftop Futsal Pitch & Floodlit Sports Cage', lot: 'UR602', floor: 6, wing: 'Upper Roof', x: 89.0, z: -11.5, width: 22.0, side: 'N', brandBg: '#15803d', brandFg: '#ffffff', accent: '#4ade80', style: 'sports', directoryOnly: true, teleport: { x: 68.0, z: -15.5, yaw: -1.38 } },
+  { id: 'ur603-baseball-cage', name: 'BASEBALL BATTING CAGE', subtitle: 'Automated Rooftop Baseball & Softball Batting Cages', lot: 'UR603', floor: 6, wing: 'Upper Roof', x: 89.0, z: 16.5, width: 22.0, side: 'S', brandBg: '#1e293b', brandFg: '#fde68a', accent: '#f59e0b', style: 'sports', directoryOnly: true, teleport: { x: 68.0, z: 16.5, yaw: -1.57 } }
 ];
 
 // ============================================================================
@@ -944,11 +1031,11 @@ export const MALL_FACILITIES = [
   { id: 'fac-cp-purple-south', facilityType: 'carpark-lobby', zoneColor: '#7c3aed', name: 'PURPLE ZONE CAR PARK LOBBY (OVAL 3F)', subtitle: '1PAY Ticketless LPR • Car Finder Touch Kiosk', lot: 'CP-PURPLE3', floor: 4, wing: 'The Oval', x: 122.1, z: 23.2, width: 8.2, side: 'S' },
 
   // Transit Portals, Link Walkways & Open Rainforest Canopy Overlooks (Architectural Elements — NEVER Storefronts!)
-  { id: 'fac-mrt-pintu-b', facilityType: 'transit-portal', zoneColor: '#0284c7', name: 'MRT BANDAR UTAMA (PINTU B) SKYWALK & 1UE CAR PARK', subtitle: '8-Step Skywalk • G628 Kaki 5 • PJPAC Drop-Off & 1UE Car Park Entrance (#489–#499)', lot: 'MRT-B', floor: 1, wing: '1 Utama E', x: -183.2, z: 0, width: 39.6, side: 'W' },
+  { id: 'fac-mrt-pintu-b', facilityType: 'transit-portal', zoneColor: '#0284c7', name: 'MRT BANDAR UTAMA (PINTU B) SKYWALK & 1UE CAR PARK', subtitle: '8-Step Skywalk • G628 Kaki 5 • PJPAC Drop-Off & 1UE Car Park Entrance (#489–#499)', lot: 'MRT-B', floor: 1, wing: '1 Utama E', x: -170.0, z: 2.0, width: 12.0, side: 'W', teleport: { x: -162.0, z: 2.0, yaw: Math.PI / 2 } },
   { id: 'fac-rf-overlook-s', facilityType: 'canopy-overlook', zoneColor: '#10b981', name: 'RAINFOREST CANOPY ECO-WALKWAY (3F)', subtitle: 'Open Botanical Treetop Viewing Deck & Rest Benches', lot: 'RF-3FS', floor: 4, wing: 'Rainforest', x: 31.8, z: 23.2, width: 36.0, side: 'S' },
   { id: 'fac-rf-overlook-w', facilityType: 'canopy-overlook', zoneColor: '#10b981', name: 'RAINFOREST CANOPY OVERLOOK (3F WEST)', subtitle: 'Open Treetop Atrium Gallery • Secret Garden Lift Access', lot: 'RF-3F', floor: 4, wing: 'Rainforest', x: 13.4, z: -16.4, width: 13.2, side: 'W' },
   { id: 'fac-estreet-alfresco', facilityType: 'transit-portal', zoneColor: '#059669', name: 'E-STREET ALFRESCO GARDEN ACCESS', subtitle: 'Outdoor Garden Terrace & Direct Escalator Link to MRT Pintu B', lot: 'LG-EXT', floor: 0, wing: '1 Utama E', x: -130.8, z: -15.0, width: 10.2, side: 'E' },
-  { id: 'fac-1ue-3f-link', facilityType: 'transit-portal', zoneColor: '#be123c', name: '3F PEDESTRIAN LINK TO TGV IMAX', subtitle: 'Direct Covered Link Corridor to Old Wing 3F Maybank IMAX', lot: '3F-LINK', floor: 4, wing: '1 Utama E', x: -130.8, z: 15.0, width: 10.2, side: 'E' },
+  { id: 'fac-1ue-3f-link', facilityType: 'transit-portal', zoneColor: '#0284c7', name: '3F 1UE ESCALATOR & SKYWALKER ACCESS', subtitle: 'Escalator Lobby & Cantilevered Glass Access to SKYWALKER Rooftop Park', lot: '3F-1UE', floor: 4, wing: '1 Utama E', x: -130.8, z: -15.0, width: 10.2, side: 'E', teleport: { x: -138.0, z: -15.0, yaw: -Math.PI / 2 } },
 
   // Recessed Restroom, Baby Care, Sensory Pod & Surau (Prayer Room) Service Corridors (Tucked BESIDE Toilets — Verified #025, #098, #135, #159, #200, #320, #506!)
   { id: 'fac-surau-g1ue', facilityType: 'restroom-surau', surauGender: 'SURAU LELAKI & WANITA', zoneColor: '#3f362e', name: 'RESTROOMS, BABY ROOM & PRAYER ROOM (GF 1UE)', subtitle: 'Beside G618 IJN First Pharmacy • Gents & Ladies • Baby Room • Lift & Prayer Room (#506)', lot: 'G1UE-WC/SURAU', floor: 1, wing: '1 Utama E', x: -162.8, z: 20.2, width: 7.8, side: 'S' },
@@ -970,43 +1057,42 @@ export const MALL_FACILITIES = [
 // VERIFIED 2025 CENTER-CONCOURSE 3D ISLAND KIOSKS (STOCKED WITH PROPS & STAFF!)
 // ============================================================================
 export const KIOSKS = [
-  // LG Kiosks (Verified #426–#427: Bungkus Kaw Kaw beneath West Old Wing void!)
+  // LG Kiosks (Verified #426–#427: Bungkus Kaw Kaw beneath West Old Wing void; Garrett Popcorn is at LG301B store!)
   { id: 'k-kenangan', lot: 'LGK101B', name: 'KENANGAN COFFEE', sub: 'Kenangan Latte', floor: 0, x: -110.5, z: -8.5, color: '#78350f', accent: '#fbbf24', kind: 'cafe' },
   { id: 'k-bungkus', lot: 'LGK105-LGK108', name: 'BUNGKUS KAW KAW', sub: 'Cham & Nasi Lemak • Old Wing West Void (#426)', floor: 0, x: -88.0, z: 2.5, color: '#14532d', accent: '#fde047', kind: 'cafe' },
-  { id: 'k-garrett', lot: 'LGK2', name: 'GARRETT POPCORN', sub: 'Chicago Mix Tin', floor: 0, x: 81.5, z: -10.5, color: '#1e3a8a', accent: '#fde68a', kind: 'popcorn' },
   { id: 'k-auntie', lot: 'LGK3', name: 'AUNTIE ANNE’S', sub: 'Cinnamon Pretzels', floor: 0, x: 95.5, z: -11.5, color: '#1d4ed8', accent: '#facc15', kind: 'bakery' },
 
-  // G Kiosks (Verified #149, #387–#389, #442, #455–#456, #480, #502: Nadeje opposite AEON, Nespresso, Cinnabon, Bell & Ross / Tom Ford Luxe pavilions, Photoism + Pop Mart Robo Shop!)
+  // G Kiosks (Verified #149, #387–#389, #442, #455–#456, #480, #502: 100% single-brand Malaysian names!)
   { id: 'k-photoism', lot: 'GK601', name: 'PHOTOISM', sub: 'Korean 4-Cut Self-Photo Studio Booths (#480)', floor: 1, x: -162.0, z: -10.5, color: '#18181b', accent: '#f8fafc', kind: 'photobooth' },
   { id: 'k-popmart-robo', lot: 'GK602', name: 'POP MART ROBO SHOP', sub: 'Yellow Blind-Box Vending Kiosk • Near Mixue (#502)', floor: 1, x: -176.0, z: 9.5, color: '#facc15', accent: '#111827', kind: 'tech' },
   { id: 'k-beutea', lot: 'GK102', name: 'BEUTEA 茶仙子', sub: 'Jasmine Peach Oolong', floor: 1, x: -108, z: 7.5, color: '#065f46', accent: '#a7f3d0', kind: 'cafe' },
   { id: 'k-nespresso', lot: 'GK104', name: 'NESPRESSO', sub: 'Grand Cru Coffee Pavilion • Centre Court West (#442)', floor: 1, x: -91.5, z: -13.5, color: '#1c1917', accent: '#d4af37', kind: 'cafe' },
-  { id: 'k-cinnabon', lot: 'GK108', name: 'CINNABON • WHITTARD', sub: 'Fresh Cinnamon Rolls & Chelsea Tea • Opposite Haidilao (#455)', floor: 1, x: -56.5, z: 14.0, color: '#1e3a8a', accent: '#fde68a', kind: 'bakery' },
+  { id: 'k-cinnabon', lot: 'GK108', name: 'CINNABON', sub: 'Fresh Cinnamon Rolls & Specialty Coffee • Opposite Haidilao (#455)', floor: 1, x: -56.5, z: 14.0, color: '#1e3a8a', accent: '#fde68a', kind: 'bakery' },
   { id: 'k-nadeje', lot: 'GK101', name: 'NADEJE PATISSERIE', sub: 'Melaka Mille Crêpe • Directly Opposite AEON (#456)', floor: 1, x: -37.0, z: -13.5, color: '#1e3a8a', accent: '#fde68a', kind: 'bakery' },
-  { id: 'k-luxe-pop', lot: 'GF-LUXE', name: 'TOM FORD • REPLICA', sub: 'LUXE G Fragrance Pavilion (Relocated Clear of POV-27 Sightline)', floor: 1, x: 108.5, z: -13.5, color: '#09090b', accent: '#fbbf24', kind: 'perfume' },
+  { id: 'k-luxe-pop', lot: 'GF-LUXE', name: 'TOM FORD BEAUTY PAVILION', sub: 'LUXE G Luxury Fragrance Pavilion (Clear of POV-27 Sightline)', floor: 1, x: 108.5, z: -13.5, color: '#09090b', accent: '#fbbf24', kind: 'perfume' },
 
-  // 1F Kiosks (Verified #173–#175, #197–#198, #201, #220, #301–#304, #327–#335!)
+  // 1F Kiosks (Verified #173–#175, #197–#198, #201, #220, #301–#304, #327–#335; k-boost aligned to real POV-16 (-49.0, -11.3)!)
   { id: 'k-memori', lot: 'FK113', name: 'MEMORI 추억', sub: 'Korean Self-Photo Arch Booth • 1UE Link (#230, #277)', floor: 2, x: -148.5, z: -7.5, color: '#27202b', accent: '#ec4899', kind: 'photobooth' },
-  { id: 'k-boost', lot: 'FK101', name: 'BOOST JUICE BARS', sub: 'Love Life Smoothies & Fresh Juices • Outside AEON 1F (POV-16)', floor: 2, x: -58.5, z: -15.5, color: '#65a30d', accent: '#bef264', kind: 'cafe' },
-  { id: 'k-baskin', lot: 'FK8', name: 'BASKIN-ROBBINS', sub: '31 Handcrafted Flavours • 1F Promenade (#200, #302)', floor: 2, x: -15.5, z: 6.3, color: '#be185d', accent: '#fbcfe8', kind: 'bakery' },
-  { id: 'k-ogawa', lot: 'FK7', name: 'OGAWA • POKÉMON', sub: 'Wellness Massage Chair Pavilion • 1F Promenade (#201, #301)', floor: 2, x: 9.6, z: -6.4, color: '#991b1b', accent: '#facc15', kind: 'tech' },
-  { id: 'k-havaianas', lot: 'FK4', name: 'HAVAIANAS • LiHO TEA', sub: 'Red-Canopy Flip-Flop & Bubble Tea Islands (#197–#198, #335)', floor: 2, x: 64.5, z: 0.0, color: '#dc2626', accent: '#fef08a', kind: 'cafe' },
-  { id: 'k-yomaro', lot: 'FK5A', name: 'YOMARO • JUICE WORKS', sub: 'Frozen Yogurt & Fresh Juices • 1F Highstreet (#173, #328)', floor: 2, x: 85.0, z: -11.5, color: '#166534', accent: '#f97316', kind: 'bakery' },
-  { id: 'k-owala', lot: 'FK2', name: 'OWALA • ADOPT’', sub: 'FreeSip Insulated Tumblers & French Perfume (#304)', floor: 2, x: 106.0, z: 0.0, color: '#0e7490', accent: '#67e8f9', kind: 'tech' },
+  { id: 'k-boost', lot: 'FK101', name: 'BOOST JUICE BARS', sub: 'Love Life Smoothies & Fresh Juices • Outside AEON 1F (POV-16)', floor: 2, x: -49.0, z: -11.3, color: '#65a30d', accent: '#bef264', kind: 'cafe', teleport: { x: -54.2, z: -11.3, yaw: -Math.PI / 2 } },
+  { id: 'k-baskin', lot: 'FK8', name: 'BASKIN-ROBBINS', sub: '31 Handcrafted Flavours • 1F Promenade (#200, #302)', floor: 2, x: -15.5, z: 6.3, color: '#be185d', accent: '#fbcfe8', kind: 'bakery', teleport: { x: -20.5, z: 6.3, yaw: -Math.PI / 2 } },
+  { id: 'k-ogawa', lot: 'FK7', name: 'OGAWA WELLNESS PAVILION', sub: 'Wellness Massage Chair Pavilion • 1F Promenade (#201, #301)', floor: 2, x: 9.6, z: -6.4, color: '#991b1b', accent: '#facc15', kind: 'tech' },
+  { id: 'k-havaianas', lot: 'FK4', name: 'HAVAIANAS', sub: 'Red-Canopy Brazilian Flip-Flop Island • 1F Highstreet (#197)', floor: 2, x: 64.5, z: 0.0, color: '#dc2626', accent: '#fef08a', kind: 'fashion' },
+  { id: 'k-yomaro', lot: 'FK5A', name: 'YOMARO YOGURT', sub: 'Frozen Yogurt & Fresh Toppings • 1F Highstreet (#173, #328)', floor: 2, x: 85.0, z: -11.5, color: '#166534', accent: '#f97316', kind: 'bakery' },
+  { id: 'k-owala', lot: 'FK2', name: 'OWALA', sub: 'FreeSip Insulated Stainless Tumblers • 1F Highstreet (#304)', floor: 2, x: 106.0, z: 0.0, color: '#0e7490', accent: '#67e8f9', kind: 'tech' },
 
-  // 2F Kiosks (Verified #026–#032, #047, #063, #140–#147, #176, #188, #193: SK9A Sushi Zanmai + SK9 ZUS near Parkson, llaollao at Centre Court East, Samsung SK2A + Chizu + Pokedots on Promenade, Haagen-Dazs opposite OPPO!)
+  // 2F Kiosks (Verified #026–#032, #047, #063, #140–#147, #176, #188, #193: solid walkway clearances outside 2F Promenade voids!)
   { id: 'k-tealive', lot: 'SK101', name: 'TEALIVE PLUS', sub: 'Bang Bang Pearl Tea', floor: 3, x: -107, z: 9.2, color: '#4c1d95', accent: '#c084fc', kind: 'cafe' },
   { id: 'k-llaollao', lot: 'SK106A', name: 'LLAOLLAO', sub: 'Biscoff Frozen Yogurt • Opposite U-TWO Centre Court (#063)', floor: 3, x: -52.5, z: -14.8, color: '#166534', accent: '#86efac', kind: 'bakery' },
-  { id: 'k-mynews2f', lot: 'SK109', name: 'myNEWS • RAYA BLISS', sub: 'Convenience & Beverage Kiosk • Opposite Soxworld (#047)', floor: 3, x: -42.5, z: 13.8, color: '#ea580c', accent: '#fef08a', kind: 'cafe' },
-  { id: 'k-chizu', lot: 'SK28', name: 'CHIZU チズ • NELSON’S', sub: 'Japanese Cheese Toast & Sweet Corn • 2F Promenade (#031, #140)', floor: 3, x: -17.0, z: 6.3, color: '#78350f', accent: '#fbbf24', kind: 'bakery' },
-  { id: 'k-samsung', lot: 'SK2A', name: 'SAMSUNG EXPERIENCE', sub: 'Galaxy S25 Ultra • Opposite Good2U & Res|Toe|Run (#030, #142)', floor: 3, x: -11.0, z: 6.3, color: '#0f172a', accent: '#38bdf8', kind: 'tech' },
-  { id: 'k-pokedots', lot: 'SK29', name: 'pokédots. • CHIANG MAI', sub: 'Hot-Pink Pavilion Opposite Celebrity Fitness (#026, #029)', floor: 3, x: 9.6, z: -6.4, color: '#ec1878', accent: '#fce7f3', kind: 'bakery' },
-  { id: 'k-haagen', lot: 'SK5', name: 'HÄAGEN-DAZS • NEW ERA', sub: 'Atrium Ice Cream Booth Opposite OPPO (#147, #193)', floor: 3, x: 64.5, z: -9.8, color: '#4c0519', accent: '#fde68a', kind: 'bakery' },
+  { id: 'k-mynews2f', lot: 'SK109', name: 'HWC COFFEE', sub: 'Specialty Coffee Pavilion • Opposite Soxworld (#047)', floor: 3, x: -42.5, z: 13.8, color: '#141416', accent: '#38bdf8', kind: 'cafe' },
+  { id: 'k-chizu', lot: 'SK28', name: 'CHIZU チズ', sub: 'Japanese Cheese Tea & Honzu Toast • 2F Promenade (#031, #140)', floor: 3, x: -17.0, z: 6.3, color: '#78350f', accent: '#fbbf24', kind: 'bakery', teleport: { x: -22.2, z: 6.3, yaw: -Math.PI / 2 } },
+  { id: 'k-samsung', lot: 'SK2A', name: 'SAMSUNG EXPERIENCE', sub: 'Galaxy S25 Ultra • Opposite Good2U & Res|Toe|Run (#030, #142)', floor: 3, x: -11.0, z: 6.3, color: '#0f172a', accent: '#38bdf8', kind: 'tech', teleport: { x: -11.0, z: 3.3, yaw: Math.PI } },
+  { id: 'k-pokedots', lot: 'SK29', name: 'pokédots.', sub: 'Hot-Pink Pavilion Opposite Celebrity Fitness (#026, #029)', floor: 3, x: 9.6, z: -6.4, color: '#ec1878', accent: '#fce7f3', kind: 'bakery' },
+  { id: 'k-haagen', lot: 'SK5', name: 'HÄAGEN-DAZS', sub: 'Atrium Ice Cream Booth Opposite OPPO (#147, #193)', floor: 3, x: 64.5, z: -9.8, color: '#4c0519', accent: '#fde68a', kind: 'bakery' },
   { id: 'k-zus2f', lot: 'SK9', name: 'ZUS COFFEE', sub: 'Spanish Latte • Back-to-Back w/ Sushi Zanmai (#176, #188)', floor: 3, x: 105.5, z: -7.5, color: '#1e3a8a', accent: '#fbbf24', kind: 'cafe' },
   { id: 'k-sushizanmai', lot: 'SK9A', name: 'SUSHI ZANMAI 寿司三昧', sub: 'Open-Concept Timber-Slatted Conveyor Sushi Pavilion (#188)', floor: 3, x: 114.2, z: -7.5, color: '#8ab14c', accent: '#dc2626', kind: 'sushi-booth' },
 
   // 3F & 4F Kiosks (Verified #038: TGV Banpresto/Collectibles Kiosk inside 3F TGV Foyer!)
-  { id: 'k-tgv-pop', lot: 'EZ101-K', name: 'TGV BANPRESTO • BITES', sub: 'Collectibles Display & Cinema Concessions (#038)', floor: 4, x: -87.0, z: -15.2, color: '#1e293b', accent: '#38bdf8', kind: 'popcorn' },
+  { id: 'k-tgv-pop', lot: 'EZ101-K', name: 'TGV BANPRESTO COLLECTIBLES', sub: 'Collectibles Display & Cinema Concessions (#038)', floor: 4, x: -87.0, z: -15.2, color: '#1e293b', accent: '#38bdf8', kind: 'popcorn' },
   { id: 'k-newsplus', lot: 'EK5', name: 'NEWSPLUS', sub: 'Cinema Snacks & Drinks', floor: 5, x: 86, z: -7.0, color: '#ca8a04', accent: '#fef08a', kind: 'bakery' }
 ];
 
@@ -1121,26 +1207,106 @@ export const LANDMARKS = [
   {
     id: 'spawn-gsc-ez',
     name: '4F–5F Entertainment: GSC 15-Hall, Wangsa Bowl & Camp5',
-    wing: 'New Wing • EZ401–503',
+    wing: 'Entertainment Zone',
     floor: 5,
     x: 56.0,
     z: -5.0,
     yaw: -0.5,
     category: 'Entertainment',
-    description: 'Experience the refurbished GSC 15-Screen Cinema (E403), Wangsa Bowl (EZ401), Camp5 24m Climbing Gym (EZ501), Diva KTV & Cross Fire!',
+    description: 'Experience the refurbished GSC 15-Screen Cinema (EZ403), Wangsa Bowl (EZ401), Camp5 24m Climbing Gym (EZ501), Diva KTV & Cross Fire!',
     isStamp: false,
     upoints: 0
   },
   {
     id: 'spawn-tgv-3f',
     name: '3F: TGV Maybank IMAX (EZ101), Celebrity Fitness & Ledge',
-    wing: '3F Old & New Wing',
+    wing: 'Old Wing',
     floor: 4,
     x: -102.0,
     z: -12.5,
     yaw: -0.35,
     category: 'Entertainment & Art',
     description: 'Visit PJ’s sole Maybank IMAX Laser at TGV (EZ101), Bites Concessions & TGV Junior, then walk to The Ledge Art Gallery on 3F Highstreet.',
+    isStamp: false,
+    upoints: 0
+  },
+  // 1F Quick-Jump Landmarks (closes empty 1F landmarks tab!)
+  {
+    id: 'spawn-rollerwa-1f',
+    name: '1F 1UE: RollerWa Neon Skating Rink (F603A)',
+    wing: '1 Utama E',
+    floor: 2,
+    x: -162.0,
+    z: 3.5,
+    yaw: 1.45,
+    category: 'Sports Tourism',
+    description: 'Step into Korea’s iconic neon-lit RollerWa indoor roller-skating rink & Cafe Disco at District K (F603A-F613).',
+    isStamp: false,
+    upoints: 0
+  },
+  {
+    id: 'spawn-gameon-1f',
+    name: '1F 1UE: Game On Sports Hub (F601)',
+    wing: '1 Utama E',
+    floor: 2,
+    x: -170.6,
+    z: -12.2,
+    yaw: 0,
+    category: 'Entertainment',
+    description: 'Walk through the rainbow-lit portal into Game On Sports Hub — indoor mini-golf, PS5 arena, karaoke pods & ninja course.',
+    isStamp: false,
+    upoints: 0
+  },
+  {
+    id: 'spawn-oldwing-1f',
+    name: '1F Old Wing: AEON, Nitori & HOOGA',
+    wing: 'Old Wing',
+    floor: 2,
+    x: -64.0,
+    z: -14.2,
+    yaw: -1.35,
+    category: 'Shopping',
+    description: 'Browse 1F Old Wing from Nitori & HOOGA across Centre Court past Brands Outlet, Boost Juice & AEON Style.',
+    isStamp: false,
+    upoints: 0
+  },
+  {
+    id: 'spawn-highstreet-1f',
+    name: '1F Highstreet: Decathlon, Starbucks & Nando’s',
+    wing: 'Highstreet',
+    floor: 2,
+    x: 78.5,
+    z: 10.5,
+    yaw: 1.95,
+    category: 'Shopping & Dining',
+    description: 'Explore 1F Highstreet past XIXILI, Nando’s, Starbucks, Pull&Bear, Dyson, Bath & Body Works, Decathlon & Parkson Elite.',
+    isStamp: false,
+    upoints: 0
+  },
+  // 2F Outdoor Saranghae Finger-Heart Bridge & 3F SKYWALKER Rooftop Park Landmarks
+  {
+    id: 'spawn-saranghae-2f',
+    name: '2F 1UE: Saranghae Finger-Heart Rooftop Bridge',
+    wing: '1 Utama E',
+    floor: 3,
+    x: -140.5,
+    z: -21.5,
+    yaw: 0,
+    category: 'Rooftop Landmark',
+    description: 'Stroll out onto the open-air Saranghae Finger-Heart rooftop linkbridge connecting 1 Utama E with One World Hotel.',
+    isStamp: false,
+    upoints: 0
+  },
+  {
+    id: 'spawn-skywalker-3f',
+    name: '3F 1UE: SKYWALKER Glass-Floor Rooftop Park',
+    wing: '1 Utama E',
+    floor: 4,
+    x: -140.8,
+    z: -22.2,
+    yaw: 0,
+    category: 'Rooftop Landmark',
+    description: 'Step onto the cantilevered laminated transparent glass deck of SKYWALKER overlooking the Saranghae Finger-Heart Bridge below.',
     isStamp: false,
     upoints: 0
   }
@@ -1243,7 +1409,7 @@ export const LEVEL_VERIFICATION_SHOTS = {
     aimShot('UR-05', 'UR603 Baseball Cage @ 1 Utama Batting Nets', 68.0, 16.5, 89.0, 16.5, -0.02),
     aimShot('UR-06', 'UR601 ASCARO Padel Panoramic Courts & Floodlights', 114.5, -24.5, 135.0, -21.0, -0.01),
     aimShot('UR-07', 'UR601 ASCARO Sunset Lounge & Oval Glass Dome', 118.5, 18.8, 138.0, 15.5, -0.01),
-    aimShot('UR-08', 'Upper Roof Oval Diagrid Glass Dome Looking Down', 155.5, -3.5, 134.0, 2.0, -0.26),
+    aimShot('UR-08', 'Upper Roof Oval Diagrid Glass Dome Looking Down', 157.0, -6.5, 134.0, 2.0, -0.26),
     aimShot('UR-09', 'Petaling Jaya Skyline: One World Hotel & Bandar Utama', 33.5, -24.8, -12.0, -88.0, 0.17),
     aimShot('UR-10', 'Eastern Horizon: KLCC Twin Towers & Merdeka 118 Vista', 162.5, -2.5, 420.0, 4.0, 0.13)
   ]
@@ -1251,9 +1417,22 @@ export const LEVEL_VERIFICATION_SHOTS = {
 
 applyDataFidelityPatches({ STORES, KIOSKS, MALL_FACILITIES, LANDMARKS });
 
-// Round-29 Single-Brand Storefront Guarantee: ensure no fidelity patch ever re-introduces a `•` dual-brand title on any store!
+// Round-29/30 Single-Brand & Canonical Wing Guarantee across ALL stores, kiosks & facilities!
 for (const s of STORES) {
-  if (s && typeof s.name === 'string' && s.name.includes('•')) {
+  if (!s) continue;
+  if (typeof s.name === 'string' && s.name.includes('•')) {
     s.name = s.name.replace(/\s*•\s*/g, ' ').replace(/\s+/g, ' ').trim();
   }
+  s.wing = getCanonicalWing(s.floor, s.x);
+}
+for (const k of KIOSKS) {
+  if (!k) continue;
+  if (typeof k.name === 'string' && k.name.includes('•')) {
+    k.name = k.name.split('•')[0].trim();
+  }
+  k.wing = getCanonicalWing(k.floor, k.x);
+}
+for (const f of MALL_FACILITIES) {
+  if (!f) continue;
+  f.wing = getCanonicalWing(f.floor, f.x);
 }

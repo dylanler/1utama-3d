@@ -73,7 +73,7 @@
 
           <div class="feature-chips">
             <span>2F Rainbow Bridge &amp; Food District</span>
-            <span>LG Koi Pond &amp; Ippudo (LG352)</span>
+            <span>GF Koi Pond &amp; LG Ippudo (LG352)</span>
             <span>1UE FlowRider, Rollerwa &amp; WINDLAB</span>
             <span>Outdoor Saranghae Finger-Heart Bridge</span>
             <span>Jaya Grocer (LG309) &amp; Parkson Elite</span>
@@ -120,10 +120,10 @@
       <!-- Top-Left Zone & Atmosphere Controls -->
       <div class="hud-top-left">
         <div class="location-card">
-          <div id="hud-floor-badge" class="floor-badge">G</div>
+          <div id="hud-floor-badge" class="floor-badge">2F</div>
           <div class="location-meta">
-            <div id="hud-wing" class="wing-label">THE RAINFOREST</div>
-            <div id="hud-zone" class="zone-label">RAINBOW SUSPENSION BRIDGE</div>
+            <div id="hud-wing" class="wing-label">NEW WING • RAINFOREST</div>
+            <div id="hud-zone" class="zone-label">2F RAINBOW SUSPENSION BRIDGE &amp; FOOD DISTRICT</div>
           </div>
         </div>
 
@@ -154,7 +154,7 @@
       <div class="hud-top-right">
         <div class="minimap-card">
           <div class="minimap-header">
-            <span id="minimap-title">LEVEL G • LIVE FLOORPLAN</span>
+            <span id="minimap-title">LEVEL 2F • LIVE FLOORPLAN</span>
             <span id="fps-counter">60 FPS</span>
           </div>
           <canvas id="minimap-canvas" width="248" height="106"></canvas>
@@ -238,19 +238,29 @@
         </div>
 
         <div class="dir-search-row">
-          <input id="dir-search-input" type="search" placeholder="Search 308 official outlets by brand or lot number (e.g. Jaya Grocer, LG309, Ippudo, Chanel, Next Gen)..." autocomplete="off" />
+          <input id="dir-search-input" type="search" placeholder="Search all verified stores, kiosks, attractions or lots (e.g. Jaya Grocer, LG309, Starship Galactica, Secret Garden)..." autocomplete="off" />
           <div id="dir-cat-pills" class="dir-cat-pills"></div>
         </div>
         <div id="dir-floor-tabs" class="dir-floor-tabs"></div>
 
         <div class="directory-body">
+          <div class="dir-section dir-floorplan-section">
+            <div class="dir-floorplan-head">
+              <h3>INTERACTIVE 2D FLOORPLAN MAP</h3>
+              <span id="dir-floorplan-hint" class="dir-floorplan-hint">Click any pin on the map to teleport</span>
+            </div>
+            <div class="dir-floorplan-wrap">
+              <canvas id="dir-floorplan-canvas" width="760" height="220"></canvas>
+            </div>
+          </div>
+
           <div class="dir-section dir-landmarks-compact">
             <h3>QUICK-JUMP LANDMARKS</h3>
             <div id="dir-landmarks-grid" class="landmarks-strip"></div>
           </div>
 
           <div class="dir-section">
-            <h3 id="dir-section-title">OFFICIAL SINGLE-BRAND OUTLETS (<span id="dir-store-count">168</span> STORES)</h3>
+            <h3 id="dir-section-title">OFFICIAL SINGLE-BRAND OUTLETS (<span id="dir-store-count">0</span> STORES)</h3>
             <div id="dir-stores-grid" class="stores-grid"></div>
           </div>
         </div>

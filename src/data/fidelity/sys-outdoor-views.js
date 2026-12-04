@@ -7,10 +7,10 @@ export const extraLandmarks = [
   {
     id: 'spawn-mrt-pintu-b',
     name: 'MRT Bandar Utama (Pintu B) Skywalk Portal',
-    wing: '1 Utama E • Ground Floor (G)',
+    wing: '1 Utama E',
     floor: 1,
-    x: -175.0,
-    z: 0.0,
+    x: -162.0,
+    z: 2.0,
     yaw: Math.PI / 2,
     category: 'Transit Portal',
     description:
@@ -21,7 +21,7 @@ export const extraLandmarks = [
   {
     id: 'spawn-luxe-valet',
     name: 'LUXE G Main Entrance & Valet Porte-Cochere',
-    wing: 'New Wing • LUXE G',
+    wing: 'LUXE G',
     floor: 1,
     x: 79.6,
     z: 17.5,

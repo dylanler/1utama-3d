@@ -362,16 +362,16 @@ export function build(ctx) {
     const towerH = 19.3; // y: 5.85 .. 25.15
     const towerMidY = dropY + towerH * 0.5;
 
-    // Main smooth golden-ochre front tower mass
-    addMesh(new THREE.BoxGeometry(towerW, towerH, 4.1), ochreFrontMat, towerCenterX, towerMidY, towerFrontZ - 2.05);
+    // Main smooth golden-ochre front tower mass (strictly z >= 28.10 outdoors!)
+    addMesh(new THREE.BoxGeometry(towerW, towerH, 3.4), ochreFrontMat, towerCenterX, towerMidY, towerFrontZ - 1.7);
 
     // Subtle 45-degree beveled vertical architectural corner chamfers
     const chamferGeo = new THREE.BoxGeometry(0.26, towerH + 0.04, 0.26);
     addMesh(chamferGeo, ochreCheekMat, -122.08, towerMidY, towerFrontZ - 0.08, 0, Math.PI * 0.25, 0);
     addMesh(chamferGeo, ochreFrontMat, -115.52, towerMidY, towerFrontZ - 0.08, 0, Math.PI * 0.25, 0);
 
-    // Crown coping cap at top of tower
-    addMesh(new THREE.BoxGeometry(towerW + 0.24, 0.26, 4.35), ochreTrimDarkMat, towerCenterX, dropY + towerH + 0.08, towerFrontZ - 2.05);
+    // Crown coping cap at top of tower (strictly z >= 28.08 outdoors!)
+    addMesh(new THREE.BoxGeometry(towerW + 0.24, 0.26, 3.54), ochreTrimDarkMat, towerCenterX, dropY + towerH + 0.08, towerFrontZ - 1.65);
 
     // Receding angled West/Left tower cheek (cleanly stops at x=-126.2 leaving carpark catwalk & floodlights exposed!)
     const cheekLen = 4.6;
@@ -392,10 +392,10 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(towerW + 0.16, 0.06, 0.16), ochreTrimDarkMat, towerCenterX, 19.96, towerFrontZ + 0.04);
     addMesh(new THREE.BoxGeometry(towerW + 0.16, 0.06, 0.16), ochreTrimDarkMat, towerCenterX, 19.04, towerFrontZ + 0.04);
 
-    // Stepped ochre lower shoulder connecting tower cheek smoothly to carpark facade
-    addMesh(new THREE.BoxGeometry(4.8, 10.6, 3.1), ochreCheekMat, -124.4, dropY + 5.3, 29.45);
-    addMesh(new THREE.BoxGeometry(4.9, 0.66, 3.24), brightYellowBandMat, -124.4, 15.60, 29.50);
-    addMesh(new THREE.BoxGeometry(4.9, 0.24, 3.28), ochreTrimDarkMat, -124.4, 16.08, 29.52);
+    // Stepped ochre lower shoulder connecting tower cheek smoothly to carpark facade (strictly z >= 28.10!)
+    addMesh(new THREE.BoxGeometry(4.8, 10.6, 2.9), ochreCheekMat, -124.4, dropY + 5.3, 29.55);
+    addMesh(new THREE.BoxGeometry(4.9, 0.66, 3.04), brightYellowBandMat, -124.4, 15.60, 29.60);
+    addMesh(new THREE.BoxGeometry(4.9, 0.24, 3.08), ochreTrimDarkMat, -124.4, 16.08, 29.62);
     // Recessed dark mechanical vent slot tucked under shoulder eaves
     addMesh(new THREE.BoxGeometry(2.6, 0.92, 0.45), carparkVoidMat, -125.1, 14.15, 30.85);
     // Dark recessed square architectural vent/soffit opening directly beneath the bottom-left of the ladder (matching photo!)
@@ -885,14 +885,14 @@ export function build(ctx) {
     const cpMidX = (cpLeft + cpRight) * 0.5;
     const cpFrontZ = 30.65;
 
-    // 5A. Upper Open Carpark Deck + Exposed Corrugated Galvanized Steel Roof (y = 16.0..19.0)
-    addMesh(new THREE.BoxGeometry(cpW, 2.75, 2.4), carparkVoidMat, cpMidX, 17.35, cpFrontZ - 1.45);
+    // 5A. Upper Open Carpark Deck + Exposed Corrugated Galvanized Steel Roof (y = 16.0..19.0, strictly z >= 28.10!)
+    addMesh(new THREE.BoxGeometry(cpW, 2.75, 2.3), carparkVoidMat, cpMidX, 17.35, cpFrontZ - 1.35);
     // Glowing recessed fluorescent ceiling strips peeking inside dark upper carpark bay
     for (const tx of [-140.5, -135.2, -130.0]) {
       addMesh(new THREE.BoxGeometry(1.85, 0.10, 0.18), carparkTubeMat, tx, 18.25, cpFrontZ - 0.55);
     }
     // Exposed corrugated galvanized steel roof canopy overhanging cleanly with crisp silver fascia
-    addMesh(new THREE.BoxGeometry(cpW + 0.8, 0.30, 3.8), darkCharcoalSteelMat, cpMidX, 18.78, cpFrontZ - 0.65, 0.07, 0, 0);
+    addMesh(new THREE.BoxGeometry(cpW + 0.8, 0.30, 3.4), darkCharcoalSteelMat, cpMidX, 18.78, cpFrontZ - 0.45, 0.07, 0, 0);
     addMesh(new THREE.BoxGeometry(cpW + 0.9, 0.18, 0.24), brushedLightSteelMat, cpMidX, 18.92, cpFrontZ + 0.92);
     // Visible corrugated roof purlin ribs along under-eave
     for (let rx = -144.0; rx <= -126.0; rx += 2.2) {
@@ -1068,7 +1068,10 @@ export function build(ctx) {
     ivyPlaneGeo.computeVertexNormals();
 
     const IVY_COUNT = 144;
+    const ivyAnchor = new THREE.Vector3(-135.4, 11.2, cpFrontZ + 0.45);
     const ivyInst = new THREE.InstancedMesh(ivyPlaneGeo, ivyCardMat, IVY_COUNT);
+    // Anchor InstancedMesh strictly outdoors (NEVER at world origin 0,0,0 inside LG Promenade!)
+    ivyInst.position.copy(ivyAnchor);
     ivyInst.castShadow = false;
     ivyInst.receiveShadow = false;
     const dummy = new THREE.Object3D();
@@ -1086,7 +1089,7 @@ export function build(ctx) {
       const iy = tier === 0 ? 12.15 + rand() * 0.38 : tier === 1 ? 11.35 + scallop * 0.44 : 10.52 + scallop * 0.52;
       const iz = cpFrontZ + 0.26 + (tier === 0 ? 0.36 : tier === 1 ? 0.28 : 0.18) + (rand() - 0.5) * 0.24;
 
-      dummy.position.set(ix, iy, iz);
+      dummy.position.set(ix - ivyAnchor.x, iy - ivyAnchor.y, iz - ivyAnchor.z);
       dummy.rotation.set(
         -0.12 + (rand() - 0.5) * 0.32,
         (rand() - 0.5) * 0.72,
@@ -1104,6 +1107,8 @@ export function build(ctx) {
     }
     ivyInst.instanceMatrix.needsUpdate = true;
     if (ivyInst.instanceColor) ivyInst.instanceColor.needsUpdate = true;
+    ivyInst.computeBoundingBox();
+    ivyInst.computeBoundingSphere();
     heroRoot.add(ivyInst);
   }
 
@@ -1221,7 +1226,10 @@ export function build(ctx) {
     // 38 Airy wispy backlit foliage spray planes (ONLY 1 draw call!)
     const treeCardGeo = new THREE.PlaneGeometry(2.9, 3.0);
     const TREE_CARDS = 38;
+    const treeAnchor = new THREE.Vector3(-110.8, 10.2, 32.8);
     const treeInst = new THREE.InstancedMesh(treeCardGeo, treeLeafMat, TREE_CARDS);
+    // Anchor InstancedMesh strictly outdoors (NEVER at world origin 0,0,0 inside LG Promenade!)
+    treeInst.position.copy(treeAnchor);
     treeInst.castShadow = false;
     treeInst.receiveShadow = false;
     const dummy = new THREE.Object3D();
@@ -1236,7 +1244,7 @@ export function build(ctx) {
       const tz = Math.max(31.85, ts.z + Math.sin(ringA) * rad * 0.55);
       const ty = ts.topY - 1.45 + (1.0 - rad / (ts.spread * 1.15)) * 1.20 + (rand() - 0.5) * 0.85;
 
-      dummy.position.set(tx, ty, tz);
+      dummy.position.set(tx - treeAnchor.x, ty - treeAnchor.y, tz - treeAnchor.z);
       dummy.rotation.set(
         (rand() - 0.5) * 0.26,
         (rand() - 0.5) * 1.25,
@@ -1254,6 +1262,8 @@ export function build(ctx) {
     }
     treeInst.instanceMatrix.needsUpdate = true;
     if (treeInst.instanceColor) treeInst.instanceColor.needsUpdate = true;
+    treeInst.computeBoundingBox();
+    treeInst.computeBoundingSphere();
     heroRoot.add(treeInst);
   }
 

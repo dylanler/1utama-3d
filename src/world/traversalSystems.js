@@ -170,10 +170,12 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     metalness: 0.16
   });
   const rfGreenEnamelMat = new THREE.MeshStandardMaterial({
-    color: '#14532d',
-    roughness: 0.22,
-    metalness: 0.30,
-    envMapIntensity: 1.05
+    color: '#1b6338',
+    emissive: '#0c361d',
+    emissiveIntensity: 0.12,
+    roughness: 0.24,
+    metalness: 0.32,
+    envMapIntensity: 1.12
   });
   const escGlassMat = new THREE.MeshPhysicalMaterial({
     color: '#d8f1ee',
@@ -287,14 +289,54 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
   instStepTrims.userData.noMerge = true;
   root.add(instStepTrims);
 
+  // Cached 512x128 Brushed Satin-Silver Architectural Escalator Underside & Truss Cladding (replaces pitch-black #000 undersides across 1UE, Old Wing & Promenade — ROAM-03/11/12!)
+  const satinCladSoffitTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0.0, '#d8dde3');
+    g.addColorStop(0.5, '#e4e7ec');
+    g.addColorStop(1.0, '#cfd5dd');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 128);
+    // Crisp architectural transverse brushed-aluminum cladding panel seams & subtle bevel highlights
+    for (let x = 0; x < 512; x += 64) {
+      ctx.fillStyle = 'rgba(72, 82, 96, 0.36)';
+      ctx.fillRect(x, 0, 2, 128);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.fillRect(x + 2, 0, 2, 128);
+    }
+    // Fine lengthwise satin metal brush grain + outer fascia edge lines
+    ctx.fillStyle = 'rgba(90, 100, 115, 0.22)';
+    ctx.fillRect(0, 8, 512, 2);
+    ctx.fillRect(0, 118, 512, 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 1);
+    tex.anisotropy = 4;
+    return tex;
+  })();
+
   // Shared themed escalator truss & well-soffit materials hoisted outside loop so each zone batches into ~10 draw calls!
   const gunmetalTrussMat = new THREE.MeshStandardMaterial({
-    color: '#2c323b',
-    roughness: 0.38,
-    metalness: 0.68,
-    envMapIntensity: 1.15
+    color: '#dce2e8',
+    map: satinCladSoffitTex,
+    emissive: '#e8e4dc',
+    emissiveIntensity: 0.16,
+    roughness: 0.32,
+    metalness: 0.56,
+    envMapIntensity: 1.18
   });
-  const tgvTrussMat = new THREE.MeshStandardMaterial({ color: '#3b151a', roughness: 0.36, metalness: 0.42 });
+  const tgvTrussMat = new THREE.MeshStandardMaterial({
+    color: '#4e1f26',
+    emissive: '#2c1014',
+    emissiveIntensity: 0.14,
+    roughness: 0.34,
+    metalness: 0.42
+  });
   const ovalLedTrussMat = new THREE.MeshStandardMaterial({
     color: '#f2f4f7',
     map: ovalWhiteSlatSoffitTex,
@@ -399,10 +441,13 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       ? promAmberLedMat
       : escSkirtLedMat;
 
-    // Recessed dark step-chain underbed & architectural under-truss trimmed at the lower end (xStart..xStart+1.85)
-    // so ZERO part of an upper escalator's truss or underbed ever pokes below y0 - 0.01 into the well of the floor below!
+    // Recessed step-chain underbed & architectural satin-clad under-truss trimmed at lower end (xStart..xStart+1.85)
+    // so ZERO part of an upper escalator's truss pokes below y0 - 0.01 AND zero pitch-black underside shows from below!
     const dLUnder = (0.34 + 0.07 * cosA - 0.01) / Math.max(0.25, sinA);
-    const underBed = new THREE.Mesh(new THREE.BoxGeometry(length - dLUnder, 0.14, bank.width * 0.78), skirtDarkMat);
+    const underBed = new THREE.Mesh(
+      new THREE.BoxGeometry(length - dLUnder, 0.14, bank.width * 0.78),
+      isOvalBank || isRainforestBank || isTgvBank ? skirtDarkMat : gunmetalTrussMat
+    );
     setInclinedPos(underBed, -0.34, 0, dLUnder * 0.5);
     incline.add(underBed);
 
@@ -414,7 +459,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     setInclinedPos(truss, -0.48, 0, dLTruss * 0.5);
     incline.add(truss);
 
-    // Oval illuminated warm-white slatted soffit panel + smooth curved sculptural white outer side cladding on G->1F & 1F->2F (POV-30, POV-31)
+    // Architectural underside soffit cladding plate on ALL escalators (Oval gets illuminated white slatted soffit; 1UE/Old Wing/Promenade get crisp brushed satin-silver soffit panel with subtle recessed warm trim -> ZERO pitch-black slabs!)
     if (isOvalBank) {
       const soffitGlow = new THREE.Mesh(
         new THREE.BoxGeometry(length - dLTruss - 0.18, 0.055, bank.width * 0.86),
@@ -432,6 +477,13 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
           incline.add(whiteSideClad);
         }
       }
+    } else {
+      const stdSoffitPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(length - dLTruss - 0.06, 0.042, bank.width * 0.88),
+        activeTrussMat
+      );
+      setInclinedPos(stdSoffitPlate, -0.68, 0, dLTruss * 0.5);
+      incline.add(stdSoffitPlate);
     }
 
     // Horizontal floor-mounted lower truss foot resting cleanly on solid floor y0 (x = xStart..xStart+1.70, strictly >= y0)!

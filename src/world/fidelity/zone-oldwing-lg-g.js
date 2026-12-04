@@ -183,64 +183,8 @@ export function build(ctx) {
     group.add(rug, rugInlay);
   }
 
-  // B1b. POV-13 HERO: OLD WING GF CENTRE COURT — CRISP RED "COTTON ON" FACADE HIGHLIGHT & "ANTA SUPERSTORE" ESCALATOR BRANDING!
-  {
-    // Vibrant red "COTTON ON" backlit overhead fascia strip & bright open apparel glow visible across Centre Court (POV-13!)
-    const cottonCanvas = document.createElement('canvas');
-    cottonCanvas.width = 512;
-    cottonCanvas.height = 128;
-    const cc = cottonCanvas.getContext('2d');
-    cc.fillStyle = '#c81e1e';
-    cc.fillRect(0, 0, 512, 128);
-    cc.fillStyle = '#ffffff';
-    cc.textAlign = 'center';
-    cc.textBaseline = 'middle';
-    cc.font = '900 66px "Inter", Arial, sans-serif';
-    cc.fillText('COTTON ON', 256, 66);
-    const cottonTex = new THREE.CanvasTexture(cottonCanvas);
-    if (THREE.SRGBColorSpace) cottonTex.colorSpace = THREE.SRGBColorSpace;
-    const cottonMat = new THREE.MeshStandardMaterial({
-      map: cottonTex,
-      emissive: '#ffffff',
-      emissiveMap: cottonTex,
-      emissiveIntensity: 0.45,
-      roughness: 0.28
-    });
-    // Prominent red COTTON ON fascia facing SE into Centre Court along North anchor bay & South-West sightline
-    const cottonSign = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.92, 0.16), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, cottonMat, cottonMat]);
-    cottonSign.position.set(-72.0, 6.0 + 4.12, -21.55);
-    group.add(cottonSign);
-
-    // Bold crimson "ANTA SUPERSTORE" escalator side branding panel on Old Wing East GF escalator balustrade (left of POV-13!)
-    const antaCanvas = document.createElement('canvas');
-    antaCanvas.width = 512;
-    antaCanvas.height = 128;
-    const ac = antaCanvas.getContext('2d');
-    ac.fillStyle = '#dc2626';
-    ac.fillRect(0, 0, 512, 128);
-    ac.fillStyle = '#ffffff';
-    ac.textAlign = 'center';
-    ac.textBaseline = 'middle';
-    ac.font = 'italic 900 54px "Inter", Arial, sans-serif';
-    ac.fillText('ANTA SUPERSTORE', 256, 56);
-    ac.fillStyle = '#fef08a';
-    ac.font = '700 22px "Inter", Arial, sans-serif';
-    ac.fillText('KEEP MOVING  •  OLD WING 1F', 256, 102);
-    const antaTex = new THREE.CanvasTexture(antaCanvas);
-    if (THREE.SRGBColorSpace) antaTex.colorSpace = THREE.SRGBColorSpace;
-    const antaMat = new THREE.MeshStandardMaterial({
-      map: antaTex,
-      emissive: '#ffffff',
-      emissiveMap: antaTex,
-      emissiveIntensity: 0.35,
-      roughness: 0.28
-    });
-    // Sloped branding banner hugging the GF -> 1F Old Wing East escalator west flank (clear of walkway!)
-    const antaWrap = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.72, 0.08), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, antaMat, antaMat]);
-    antaWrap.position.set(-53.5, 6.0 + 2.35, -3.5);
-    antaWrap.rotation.z = 0.52;
-    group.add(antaWrap);
-  }
+  // (Purged B1b legacy cottonSign protruding 5cm past pov-13-hero.js recessed G108-G109 COTTON ON
+  //  3D channel-letter fascia & floating 4.8m mid-air antaWrap corridor plane per #436/#440/#456!)
 
   // B2. UNIQLO (G102, x=-118.2, z=-22.2, side='N', y=6.0): Flanking White Portal Piers + 3D Backlit Twin Red Square Plaques (c1_04, c1_07)
   {

@@ -119,20 +119,13 @@ export function build(ctx) {
     for (let bx = -24.0; bx <= 6.5; bx += 4.5) {
       addMesh(transBeamGeo, whitePlasterMat, bx, clerTopY - 0.34, 0);
     }
-    // Upper double-tier dark-mullioned clerestory daylight windows lining North & South rims above 3F glass balustrades (z = ±4.28, y = 25.6..29.2)!
-    const clerGlassGeo = new THREE.PlaneGeometry(30.4, 3.45);
-    const clerMullVGeo = new THREE.BoxGeometry(0.085, 3.55, 0.14);
-    const clerMullHGeo = new THREE.BoxGeometry(30.6, 0.085, 0.14);
+    // Slim ceiling-level double-sided soffit valance beams tying skylight roof cleanly into 3F Promenade ceiling
+    // (Purged 30.4m 1-sided PlaneGeometry clerestory sheets & torso-height mullions at y=25.6..29.2 per Round-30 #436/#440!)
+    const valanceBeamGeo = new THREE.BoxGeometry(31.0, 0.44, 0.24);
     for (const side of [-1, 1]) {
       const cz = side * 4.28;
       addMesh(new THREE.BoxGeometry(38.0, 0.16, 2.85), whitePlasterMat, -8.0, ceilY - 0.06, side * 5.85);
-      addMesh(clerGlassGeo, daylightGlassMat, -8.75, 27.42, cz, 0, side > 0 ? Math.PI : 0, 0);
-      for (const hy of [25.68, 26.85, 28.02, 29.18]) {
-        addMesh(clerMullHGeo, matteBlackMat, -8.75, hy, cz);
-      }
-      for (let mx = -24.0; mx <= 6.5; mx += 2.2) {
-        addMesh(clerMullVGeo, matteBlackMat, mx, 27.42, cz);
-      }
+      addMesh(valanceBeamGeo, whitePlasterMat, -8.75, clerTopY - 0.28, cz);
     }
 
     // LG Promenade (POV-19): Lowered central white recessed plaster ceiling (~3.85m) with bright warm-white LED coves over connector!
@@ -175,27 +168,29 @@ export function build(ctx) {
 
     for (const fIdx of [2, 3]) {
       const y = fIdx * 6.0;
-      const railY = y + 1.12;
-      // Stainless tubular top handrail caps along all 4 sides of the void
-      addMesh(capHGeoX, chromeMat, (pv.xMin + pv.xMax) * 0.5, railY, pv.zMin, 0, 0, Math.PI / 2);
-      addMesh(capHGeoX, chromeMat, (pv.xMin + pv.xMax) * 0.5, railY, pv.zMax, 0, 0, Math.PI / 2);
-      addMesh(capHGeoZ, chromeMat, pv.xMin, railY, (pv.zMin + pv.zMax) * 0.5, Math.PI / 2, 0, 0);
-      addMesh(capHGeoZ, chromeMat, pv.xMax, railY, (pv.zMin + pv.zMax) * 0.5, Math.PI / 2, 0, 0);
+      // 1F (fIdx===2) uses BOUNDS.promenadeVoid [0.4..5.8, -2.6..2.6]; 2F (fIdx===3) expanded pv2 [-3.2..6.2, -2.9..2.9]
+      // has full canonical balustrades owned by mallArchitecture.js (skip legacy pv rails on 2F so nothing floats inside pv2!).
+      if (fIdx === 2) {
+        const railY = y + 1.12;
+        addMesh(capHGeoX, chromeMat, (pv.xMin + pv.xMax) * 0.5, railY, pv.zMin, 0, 0, Math.PI / 2);
+        addMesh(capHGeoX, chromeMat, (pv.xMin + pv.xMax) * 0.5, railY, pv.zMax, 0, 0, Math.PI / 2);
+        addMesh(capHGeoZ, chromeMat, pv.xMin, railY, (pv.zMin + pv.zMax) * 0.5, Math.PI / 2, 0, 0);
+        addMesh(capHGeoZ, chromeMat, pv.xMax, railY, (pv.zMin + pv.zMax) * 0.5, Math.PI / 2, 0, 0);
 
-      // Subtle underside LED accent along void fascia edge
-      addMesh(voidGlowGeoX, coolLedMat, (pv.xMin + pv.xMax) * 0.5, y - 0.14, pv.zMin);
-      addMesh(voidGlowGeoX, coolLedMat, (pv.xMin + pv.xMax) * 0.5, y - 0.14, pv.zMax);
+        addMesh(voidGlowGeoX, coolLedMat, (pv.xMin + pv.xMax) * 0.5, y - 0.14, pv.zMin);
+        addMesh(voidGlowGeoX, coolLedMat, (pv.xMin + pv.xMax) * 0.5, y - 0.14, pv.zMax);
 
-      // Brushed chrome glass clamp standoffs
-      for (const sx of [pv.xMin + 0.8, (pv.xMin + pv.xMax) * 0.5, pv.xMax - 0.8]) {
-        for (const sz of [pv.zMin, pv.zMax]) {
-          addMesh(standoffGeo, chromeMat, sx, y + 0.34, sz, Math.PI / 2, 0, 0);
-          addMesh(standoffGeo, chromeMat, sx, y + 0.78, sz, Math.PI / 2, 0, 0);
+        for (const sx of [pv.xMin + 0.8, (pv.xMin + pv.xMax) * 0.5, pv.xMax - 0.8]) {
+          for (const sz of [pv.zMin, pv.zMax]) {
+            addMesh(standoffGeo, chromeMat, sx, y + 0.34, sz, Math.PI / 2, 0, 0);
+            addMesh(standoffGeo, chromeMat, sx, y + 0.78, sz, Math.PI / 2, 0, 0);
+          }
         }
       }
 
-      // Stainless twin recycling/trash bins at the east escalator landing (2f & 1f verified)
-      for (const bz of [-2.65, 2.65]) {
+      // Stainless twin recycling/trash bins at the east escalator landing (clear of expanded 2F pv2/escWell!)
+      const binZ = fIdx === 3 ? 3.45 : 2.65;
+      for (const bz of [-binZ, binZ]) {
         addMesh(binBodyGeo, chromeMat, -5.6, y + 0.39, bz);
         addMesh(binRimGeo, matteBlackMat, -5.6, y + 0.78, bz, Math.PI / 2, 0, 0);
       }
@@ -273,7 +268,7 @@ export function build(ctx) {
       c.font = '800 26px "Inter", sans-serif';
       c.textAlign = 'center';
       c.fillText('1 UTAMA DIRECTORY', w * 0.5, 62);
-      const rows = ['LG  Sealantis • Wok Hey', 'G   PUTIEN • Tai Er', '1F  CU • Baskin-Robbins', '2F  Samsung • Chizu', '3F  Celebrity Fitness'];
+      const rows = ['LG  Sealantis • HP • vivo', 'G   PUTIEN • Tai Er', '1F  CU • Baskin-Robbins', '2F  Samsung • Chizu', '3F  Celebrity Fitness'];
       rows.forEach((r, idx) => {
         c.fillStyle = idx === 2 ? '#3b82f6' : '#1e293b';
         c.fillRect(18, 112 + idx * 66, w - 36, 52);
@@ -332,22 +327,16 @@ export function build(ctx) {
     }
   }
 
-  // 8B. Wok Hey (LG210, North x=-22.7, z=-9.65) — warm red/gold wok-bar counter overhang & glowing lanterns
+  // 8B. HP Experience Store (LG210, North x=-22.7, z=-9.65) — sleek HP cobalt-blue tech fascia accent (photo-matched turn_428!)
   {
-    addMesh(new THREE.BoxGeometry(8.8, 0.18, 0.52), matteBlackMat, -22.7, 3.45, -9.55);
-    addMesh(new THREE.BoxGeometry(8.6, 0.06, 0.14), goldTrimMat, -22.7, 3.34, -9.32);
-    const lanGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.34, 10);
-    for (const lx of [-25.2, -22.7, -20.2]) {
-      const lan = addMesh(lanGeo, redLanternMat, lx, 3.05, -9.45);
-      animatedObjects.push(lan);
-      animatedLanterns.push({ mesh: lan, phase: lx * 0.3 });
-    }
+    addMesh(new THREE.BoxGeometry(8.8, 0.16, 0.36), matteBlackMat, -22.7, 3.55, -9.58);
+    addMesh(new THREE.BoxGeometry(8.6, 0.08, 0.16), cyanGlowMat, -22.7, 3.43, -9.42);
   }
 
-  // 8C. Bee Cheng Hiang (LG211A, South x=-19.9, z=+9.65) — imperial red/gold eave trim & warm bakkwa glow
+  // 8C. 36 Yiting (LG211A, South x=-23.7, z=+9.65) — emerald-green & gold Chinese cuisine eave trim (clear of vivo LG211B!)
   {
-    addMesh(new THREE.BoxGeometry(14.2, 0.16, 0.44), terracottaMat, -19.9, 3.55, 9.58);
-    addMesh(new THREE.BoxGeometry(14.2, 0.07, 0.48), goldTrimMat, -19.9, 3.44, 9.56);
+    addMesh(new THREE.BoxGeometry(7.2, 0.16, 0.42), forestGreenMat, -23.7, 3.55, 9.58);
+    addMesh(new THREE.BoxGeometry(7.2, 0.07, 0.46), goldTrimMat, -23.7, 3.44, 9.56);
   }
 
   // 8D. Jungle House (LG222, North x=+6.46, z=-9.65) — golden honeycomb portal pillars
@@ -556,28 +545,28 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(9.0, 0.12, 0.18), purpleGlowMat, 6.46, 21.82, -9.52);
   }
 
-  // 8O. Lung Ngen Claypot Coffee (k-lung-ngen at x=-1.5, y=18.0, z=6.2) — Overhead black steel gantry + lantern (2f_05.jpg!)
+  // 8O. Lung Ngen Claypot Coffee (k-lung-ngen at x=-1.5, y=18.0, z=6.2) — Overhead black steel gantry flush above header (zero z-fighting!)
   {
     const lx = -1.5;
     const ly = 18.0;
     const lz = 6.2;
-    const postGeo = new THREE.BoxGeometry(0.09, 2.75, 0.09);
-    for (const dx of [-1.75, 1.75]) {
-      for (const dz of [-1.15, 1.15]) {
-        addMesh(postGeo, matteBlackMat, lx + dx, ly + 1.38, lz + dz);
+    const postGeo = new THREE.BoxGeometry(0.09, 3.06, 0.09);
+    for (const dx of [-1.96, 1.96]) {
+      for (const dz of [-1.12, 1.12]) {
+        addMesh(postGeo, matteBlackMat, lx + dx, ly + 1.53, lz + dz);
       }
     }
-    // Overhead black gantry frame
-    addMesh(new THREE.BoxGeometry(3.65, 0.14, 0.12), matteBlackMat, lx, ly + 2.78, lz - 1.15);
-    addMesh(new THREE.BoxGeometry(3.65, 0.14, 0.12), matteBlackMat, lx, ly + 2.78, lz + 1.15);
-    addMesh(new THREE.BoxGeometry(0.12, 0.14, 2.40), matteBlackMat, lx - 1.75, ly + 2.78, lz);
-    addMesh(new THREE.BoxGeometry(0.12, 0.14, 2.40), matteBlackMat, lx + 1.75, ly + 2.78, lz);
-    // Warm hanging claypot lantern under gantry
-    const lnLan = addMesh(new THREE.SphereGeometry(0.24, 10, 8), redLanternMat, lx, ly + 2.38, lz - 0.85);
+    // Overhead black gantry frame cleanly above k-lung-ngen's 3.00m fascia header
+    addMesh(new THREE.BoxGeometry(4.02, 0.12, 0.12), matteBlackMat, lx, ly + 3.08, lz - 1.12);
+    addMesh(new THREE.BoxGeometry(4.02, 0.12, 0.12), matteBlackMat, lx, ly + 3.08, lz + 1.12);
+    addMesh(new THREE.BoxGeometry(0.12, 0.12, 2.34), matteBlackMat, lx - 1.96, ly + 3.08, lz);
+    addMesh(new THREE.BoxGeometry(0.12, 0.12, 2.34), matteBlackMat, lx + 1.96, ly + 3.08, lz);
+    // Warm hanging claypot lantern under gantry (front corner clear of counter)
+    const lnLan = addMesh(new THREE.SphereGeometry(0.22, 10, 8), redLanternMat, lx + 1.45, ly + 2.66, lz + 0.92);
     animatedObjects.push(lnLan);
     animatedLanterns.push({ mesh: lnLan, phase: 2.1 });
     // Gold geometric fretwork trim band along counter front
-    addMesh(new THREE.BoxGeometry(3.4, 0.18, 0.08), goldTrimMat, lx, ly + 0.92, lz - 1.18);
+    addMesh(new THREE.BoxGeometry(3.4, 0.14, 0.06), goldTrimMat, lx, ly + 0.88, lz + 1.04);
   }
 
   // 8P. pokédots. (k-pokedots at x=9.6, y=18.0, z=-6.4) — Potted ficus foliage & dark-wood slatted bench (2f_02.jpg!)

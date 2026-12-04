@@ -3,35 +3,6 @@
 // Strictly additive via src/data/fidelity/index.js — zero edits to mallLayout.js.
 
 export const storePatches = [
-  // === LG RAINFOREST (01:38:51–01:39:15) ===
-  {
-    match: { lot: 'LG302', floor: 0 },
-    patch: {
-      brandBg: '#f4f5f7',
-      brandFg: '#dc2626',
-      accent: '#dc2626',
-      subtitle: 'Japanese Home Electronics & OLED TVs • Base of Rainforest Escalator'
-    }
-  },
-  {
-    match: { lot: 'LG350', floor: 0 },
-    patch: {
-      brandBg: '#23262e',
-      brandFg: '#d9f99d',
-      accent: '#f97316',
-      subtitle: 'Nautical Seafood in a Pan • Wall-Mounted Marlin & Lifebuoy'
-    }
-  },
-  {
-    match: { lot: 'LG348', floor: 0 },
-    patch: {
-      brandBg: '#18181a',
-      brandFg: '#ffffff',
-      accent: '#ef4444',
-      subtitle: 'Authentic Thai Street Cuisine • Matte Black Rainforest Dining'
-    }
-  },
-
   // === GF RAINFOREST (01:25:03–01:33:51) ===
   {
     match: { lot: 'G353', floor: 1 },
@@ -51,15 +22,6 @@ export const storePatches = [
       subtitle: 'Self-Serving Hotpot • Open Canopy Concourse Dining Terrace'
     }
   },
-  {
-    match: { lot: 'G342-G343', floor: 1 },
-    patch: {
-      brandBg: '#1b4332',
-      brandFg: '#d9f99d',
-      accent: '#a3e635',
-      subtitle: 'Iconic Malaysian Nasi Bojari • Deep Forest-Green Rainforest Facade'
-    }
-  },
 
   // === 1F RAINFOREST (00:51:15–00:52:03, 01:16:09–01:23:51) ===
   {
@@ -71,36 +33,8 @@ export const storePatches = [
       subtitle: 'Flame-Grilled PERi-PERi Chicken • Raw Concrete & Carved Wood Patio'
     }
   },
-  {
-    match: { lot: 'F352', floor: 2 },
-    patch: {
-      brandBg: '#1e1e20',
-      brandFg: '#ffffff',
-      accent: '#15803d',
-      subtitle: 'Rainforest Canopy Coffee • Ribbed Wave-Slat Timber Soffit'
-    }
-  },
 
   // === 2F RAINFOREST (00:00:12–00:05:12, 00:38:27–00:38:51) ===
-  {
-    match: { lot: 'S302', floor: 3 },
-    patch: {
-      brandBg: '#dcd8cf',
-      brandFg: '#1e3a8a',
-      accent: '#2563eb',
-      subtitle: 'KEDAI PAKAIAN SUKAN • Light Slatted Fascia Opposite Food District'
-    }
-  },
-  {
-    match: { lot: 'S303A-S303B', floor: 3 },
-    patch: {
-      name: 'CONVERSE • NEW BALANCE',
-      brandBg: '#141416',
-      brandFg: '#ffffff',
-      accent: '#f8fafc',
-      subtitle: 'S303 Butik • Chuck Taylor All Star & Made in USA 990'
-    }
-  },
   {
     match: { lot: 'S346-S347', floor: 3 },
     patch: {
@@ -116,7 +50,7 @@ export const storePatches = [
       brandBg: '#9c856b',
       brandFg: '#ffffff',
       accent: '#e8dcc8',
-      subtitle: 'Warm Taupe-Wood Home Décor & Florals • Rainforest Atrium Rim'
+      subtitle: 'Warm Taupe-Wood Home Décor & Florals • 2F Highstreet Rim'
     }
   }
 ];
@@ -125,7 +59,7 @@ export const extraLandmarks = [
   {
     id: 'rf-treetop-adventure-gf',
     name: 'GF Rainforest Treetop Adventure & Arboretum',
-    wing: 'New Wing • Ground Floor (G) Rainforest',
+    wing: 'Rainforest',
     floor: 1,
     x: 21.8,
     z: -9.8,
@@ -138,7 +72,7 @@ export const extraLandmarks = [
   {
     id: 'rf-food-district-2f',
     name: '2F Food District & Foliage Arches',
-    wing: 'New Wing • 2F Rainforest',
+    wing: 'Rainforest',
     floor: 3,
     x: 24.8,
     z: 17.8,

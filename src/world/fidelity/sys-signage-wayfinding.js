@@ -73,15 +73,38 @@ export function build(ctx) {
 
   // ==========================================================================
   // 1. WING COLOR-CODED OVERHEAD HANGING DIRECTIONAL SIGNS
+  //    (All corridor signs use rotY = Math.PI/2 -> Face 4 (+Z) faces WESTBOUND
+  //     walkers heading -X; Face 5 (-Z) faces EASTBOUND walkers heading +X.
+  //     Separate front & back textures ensure ← / → / ↑ NEVER invert 180°!)
   // ==========================================================================
 
-  // 1A. 1 Utama E Staggered 4-Panel Color-Coded Hanging Signs (exact Photo 4!)
+  // 1A. 1 Utama E Staggered 4-Panel Color-Coded Hanging Signs (zero bogus 3F TGV link!)
   const ueFloorSpecs = [
-    { f: 0, code: 'LG', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet • Surau', '↑'], p4: ['FlowRider', 'E-Street • P', '↑'] },
-    { f: 1, code: 'GF', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet • Baby', '↑'], p4: ['MRT Pintu B', 'One World Hotel', '→'] },
-    { f: 2, code: '1F', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet', '↑'], p4: ['District K', 'RollerWa • PJPAC', '↑'] },
-    { f: 3, code: '2F', p1: ['Promenade', 'Centre Court', '←'], p2: ['Lift', 'Toilet', '↑'], p4: ['Escalator', 'WindLab • PJPAC', '↑'] },
-    { f: 4, code: '3F', p1: ['TGV IMAX', 'Old Wing Link', '←'], p2: ['Lift', 'Toilet', '↑'], p4: ['NextGen', 'Sky Walker', '↑'] }
+    {
+      f: 0, code: 'LG',
+      w1: ['Restrooms', 'Lift • Surau', '←'], w2: ['E-Street', 'Dining • P', '↑'], w4: ['FlowRider', 'Surf Arena', '↑'],
+      e1: ['Old Wing', 'Centre Court', '↑'], e2: ['Promenade', 'Rainforest', '↑'], e4: ['Restrooms', 'Lift • Surau', '→']
+    },
+    {
+      f: 1, code: 'GF',
+      w1: ['Restrooms', 'Lift • Baby', '←'], w2: ['MRT Pintu B', 'Bandar Utama', '↑'], w4: ['One World Hotel', 'Mixue • Sports', '↑'],
+      e1: ['Old Wing', 'Centre Court', '↑'], e2: ['Promenade', 'Rainforest • Oval', '↑'], e4: ['Restrooms', 'Lift • Baby', '→']
+    },
+    {
+      f: 2, code: '1F',
+      w1: ['Restrooms', 'Lift • Baby', '←'], w2: ['District K', 'Game On', '↑'], w4: ['RollerWa', 'Mission Q', '↑'],
+      e1: ['Old Wing', 'Nitori • AEON', '↑'], e2: ['Promenade', 'Rainforest • Oval', '↑'], e4: ['Restrooms', 'Lift • Baby', '→']
+    },
+    {
+      f: 3, code: '2F',
+      w1: ['Restrooms', 'Lift • Baby', '←'], w2: ['PJPAC', 'Stage 1 • Nero', '↑'], w4: ['WindLab', 'Saranghae Bridge', '↑'],
+      e1: ['Old Wing', 'Harvey Norman', '↑'], e2: ['Promenade', 'Rainforest • Oval', '↑'], e4: ['Restrooms', 'Lift • Baby', '→']
+    },
+    {
+      f: 4, code: '3F',
+      w1: ['Restrooms', 'Lift', '←'], w2: ['Skywalker', 'Rooftop Park', '↑'], w4: ['PJPAC Studio 2', 'NextGen Upper', '↑'],
+      e1: ['Escalator to 2F', 'Centre Court (2F)', '↑'], e2: ['Lift Lobby', 'Car Park', '↑'], e4: ['Restrooms', 'Baby Room', '→']
+    }
   ];
 
   for (const spec of ueFloorSpecs) {
@@ -89,16 +112,19 @@ export function build(ctx) {
     const ceilY = floorCeilY(spec.f);
     const baseY = fy + 4.32;
 
-    const mNavy = makeSignFaceMat(create1UEPanelTexture('#252c48', spec.p1[0], spec.p1[1], spec.p1[2], false), 0.18);
-    const mBurg = makeSignFaceMat(create1UEPanelTexture('#7c2228', spec.p2[0], spec.p2[1], spec.p2[2], false), 0.18);
+    const mNavyW = makeSignFaceMat(create1UEPanelTexture('#252c48', spec.w1[0], spec.w1[1], spec.w1[2], false), 0.18);
+    const mNavyE = makeSignFaceMat(create1UEPanelTexture('#252c48', spec.e1[0], spec.e1[1], spec.e1[2], false), 0.18);
+    const mBurgW = makeSignFaceMat(create1UEPanelTexture('#7c2228', spec.w2[0], spec.w2[1], spec.w2[2], false), 0.18);
+    const mBurgE = makeSignFaceMat(create1UEPanelTexture('#7c2228', spec.e2[0], spec.e2[1], spec.e2[2], false), 0.18);
     const mHub = makeSignFaceMat(create1UEPanelTexture('#232428', spec.code, '', '', true), 0.22);
-    const mOrg = makeSignFaceMat(create1UEPanelTexture('#d45d28', spec.p4[0], spec.p4[1], spec.p4[2], false), 0.22);
+    const mOrgW = makeSignFaceMat(create1UEPanelTexture('#d45d28', spec.w4[0], spec.w4[1], spec.w4[2], false), 0.22);
+    const mOrgE = makeSignFaceMat(create1UEPanelTexture('#d45d28', spec.e4[0], spec.e4[1], spec.e4[2], false), 0.22);
 
     const panels = [
-      { dx: -1.44, dy: -0.14, mat: mNavy },
-      { dx: -0.48, dy: 0.08, mat: mBurg },
-      { dx: 0.48, dy: -0.06, mat: mHub },
-      { dx: 1.44, dy: 0.04, mat: mOrg }
+      { dx: -1.44, dy: -0.14, matW: mNavyW, matE: mNavyE },
+      { dx: -0.48, dy: 0.08, matW: mBurgW, matE: mBurgE },
+      { dx: 0.48, dy: -0.06, matW: mHub, matE: mHub },
+      { dx: 1.44, dy: 0.04, matW: mOrgW, matE: mOrgE }
     ];
 
     // ONE clean staggered 4-panel sign per floor (2F/3F shifted east to -143.0 cleanly outside POV-09/POV-10 PJPAC galleries!)
@@ -108,7 +134,7 @@ export function build(ctx) {
       for (const p of panels) {
         const mesh = new THREE.Mesh(
           uePanelGeo,
-          [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, p.mat, p.mat]
+          [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, p.matW, p.matE]
         );
         const px = loc.x + Math.cos(rotY) * p.dx;
         const pz = loc.z - Math.sin(rotY) * p.dx;
@@ -126,103 +152,116 @@ export function build(ctx) {
     }
   }
 
-  // 1B. Old Wing Terracotta-Maroon Horizontal Hanging Directional Signs (LG–3F, 2 clean non-stacked intersections/floor)
+  // Helper for photo-matched POV-14 / POV-15 dark-maroon Old Wing Level banners (front + mirrored back)
+  function makeOldWingLevelBannerMat(levelCode, row1, row2) {
+    const c = document.createElement('canvas');
+    c.width = 768;
+    c.height = 160;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5c1424';
+    g.fillRect(0, 0, 768, 160);
+    g.fillStyle = '#8b2238';
+    g.fillRect(0, 0, 768, 10);
+    g.fillRect(0, 150, 768, 10);
+    g.fillStyle = '#f8f4ec';
+    g.fillRect(20, 22, 168, 116);
+    g.fillStyle = '#5c1424';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 28px "Inter", Arial, sans-serif';
+    g.fillText('Level', 104, 54);
+    g.font = '900 62px "Inter", Arial, sans-serif';
+    g.fillText(levelCode, 104, 106);
+    g.textAlign = 'left';
+    g.fillStyle = '#ffffff';
+    g.font = '800 30px "Inter", Arial, sans-serif';
+    g.fillText(row1, 216, 56);
+    g.fillStyle = '#fde68a';
+    g.font = '700 26px "Inter", Arial, sans-serif';
+    g.fillText(row2, 216, 112);
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 2;
+    return makeSignFaceMat(tex, 0.34);
+  }
+
+  // 1B. Old Wing Terracotta-Maroon Horizontal Hanging Directional Signs (LG–3F, separate Westbound/Eastbound faces!)
   const owFloorLabels = ['LG', 'G', '1', '2', '3'];
   for (let f = 0; f <= 4; f++) {
     const fy = FLOORS[f].y;
     const ceilY = floorCeilY(f);
     const y = fy + 4.34;
     const lbl = owFloorLabels[f];
+    const is3F = f === 4;
 
-    const texWest = createOldWingSignTexture(
-      lbl,
-      '↖ TGV CINEMAS',
-      '← 1 UTAMA E • MRT',
-      '↑ PROMENADE • OVAL',
-      '→ Restrooms • Lift • Surau'
+    // North corridor (-102, -15.6): South (+Z) = Centre Court (LEFT westbound / RIGHT eastbound)
+    const matNorthWestbound = makeSignFaceMat(
+      createOldWingSignTexture(
+        lbl,
+        is3F ? '↑ TGV MAYBANK IMAX' : '↑ 1 UTAMA E • MRT',
+        is3F ? '↑ Escalator to 2F' : '↑ One World Hotel',
+        '← CENTRE COURT',
+        '→ Restrooms • Lift'
+      ),
+      0.22
     );
-    const texEast = createOldWingSignTexture(
-      lbl,
-      '← CENTRE COURT',
-      '← TGV • 1 UTAMA E',
-      '↑ AEON • 1ST AVENUE',
-      '→ Restrooms • Baby • Lift'
+    const matNorthEastbound = makeSignFaceMat(
+      createOldWingSignTexture(
+        lbl,
+        is3F ? '↑ TGV HALLS 1–7' : '↑ PROMENADE • OVAL',
+        is3F ? '↑ Bites • Escalator' : '↑ AEON • Rainforest',
+        '→ CENTRE COURT',
+        '← Restrooms • Lift'
+      ),
+      0.22
     );
-    const matWest = makeSignFaceMat(texWest, 0.22);
-    const matEast = makeSignFaceMat(texEast, 0.22);
+
+    // South corridor (-46, +15.6): North (-Z) = AEON/Centre Court (RIGHT westbound / LEFT eastbound); South (+Z) = Restrooms/Surau
+    const matSouthWestbound = makeSignFaceMat(
+      createOldWingSignTexture(
+        lbl,
+        is3F ? '↑ TGV MAYBANK IMAX' : '↑ CENTRE COURT',
+        is3F ? '↑ Escalator to 2F' : '↑ 1 UTAMA E • MRT',
+        '→ AEON • Lift',
+        '← Restrooms • Surau'
+      ),
+      0.22
+    );
+    const matSouthEastbound = makeSignFaceMat(
+      createOldWingSignTexture(
+        lbl,
+        is3F ? '↑ CAR PARK LOBBY' : '↑ PROMENADE • OVAL',
+        is3F ? '↑ Escalator to 2F' : '↑ Rainforest • Parkson',
+        '← AEON • Lift',
+        '→ Restrooms • Surau'
+      ),
+      0.22
+    );
 
     const owPlacements = [
-      { x: -102, z: -15.6, mat: matWest },
-      { x: -46, z: 15.6, mat: matEast }
+      { x: -102, z: -15.6, matW: matNorthWestbound, matE: matNorthEastbound },
+      { x: -46, z: 15.6, matW: matSouthWestbound, matE: matSouthEastbound }
     ];
-    // Photo-matched POV-14 (GF Sephora South corridor) & POV-15 (1F HOOGA South corridor) dark-maroon Level G / Level 1 signs!
+    // Photo-matched POV-14 (GF Sephora South corridor) & POV-15 (1F HOOGA South corridor) w/ mirrored back-faces!
     if (f === 1) {
-      const pov14Canvas = document.createElement('canvas');
-      pov14Canvas.width = 768;
-      pov14Canvas.height = 160;
-      const g14 = pov14Canvas.getContext('2d');
-      g14.fillStyle = '#5c1424';
-      g14.fillRect(0, 0, 768, 160);
-      g14.fillStyle = '#8b2238';
-      g14.fillRect(0, 0, 768, 10);
-      g14.fillRect(0, 150, 768, 10);
-      // Left cream-gold "Level G" badge
-      g14.fillStyle = '#f8f4ec';
-      g14.fillRect(20, 22, 168, 116);
-      g14.fillStyle = '#5c1424';
-      g14.textAlign = 'center';
-      g14.textBaseline = 'middle';
-      g14.font = '800 28px "Inter", Arial, sans-serif';
-      g14.fillText('Level', 104, 54);
-      g14.font = '900 62px "Inter", Arial, sans-serif';
-      g14.fillText('G', 104, 106);
-      // Directional rows
-      g14.textAlign = 'left';
-      g14.fillStyle = '#ffffff';
-      g14.font = '800 30px "Inter", Arial, sans-serif';
-      g14.fillText('↑  CENTRE COURT  •  AEON  •  PROMENADE', 216, 56);
-      g14.fillStyle = '#fde68a';
-      g14.font = '700 26px "Inter", Arial, sans-serif';
-      g14.fillText('→  SEPHORA  •  LOVE & CO.  •  Restrooms', 216, 112);
-      const pov14Tex = new THREE.CanvasTexture(pov14Canvas);
-      if (THREE.SRGBColorSpace) pov14Tex.colorSpace = THREE.SRGBColorSpace;
-      pov14Tex.anisotropy = 2;
-      owPlacements.push({ x: -88.5, z: 16.5, mat: makeSignFaceMat(pov14Tex, 0.34) });
+      owPlacements.push({
+        x: -88.5,
+        z: 16.5,
+        matW: makeOldWingLevelBannerMat('G', '↑  UNIQLO  •  1 UTAMA E  •  MRT', '←  SEPHORA  •  LOVE & CO.  •  Restrooms'),
+        matE: makeOldWingLevelBannerMat('G', '↑  CENTRE COURT  •  AEON  •  PROMENADE', '→  SEPHORA  •  LOVE & CO.  •  Restrooms')
+      });
     } else if (f === 2) {
-      const pov15Canvas = document.createElement('canvas');
-      pov15Canvas.width = 768;
-      pov15Canvas.height = 160;
-      const g15 = pov15Canvas.getContext('2d');
-      g15.fillStyle = '#5c1424';
-      g15.fillRect(0, 0, 768, 160);
-      g15.fillStyle = '#8b2238';
-      g15.fillRect(0, 0, 768, 10);
-      g15.fillRect(0, 150, 768, 10);
-      g15.fillStyle = '#f8f4ec';
-      g15.fillRect(20, 22, 168, 116);
-      g15.fillStyle = '#5c1424';
-      g15.textAlign = 'center';
-      g15.textBaseline = 'middle';
-      g15.font = '800 28px "Inter", Arial, sans-serif';
-      g15.fillText('Level', 104, 54);
-      g15.font = '900 62px "Inter", Arial, sans-serif';
-      g15.fillText('1', 104, 106);
-      g15.textAlign = 'left';
-      g15.fillStyle = '#ffffff';
-      g15.font = '800 30px "Inter", Arial, sans-serif';
-      g15.fillText('↑  CENTRE COURT  •  AEON  •  PROMENADE', 216, 56);
-      g15.fillStyle = '#fde68a';
-      g15.font = '700 26px "Inter", Arial, sans-serif';
-      g15.fillText('→  HOOGA  •  iORA  •  Escalator  •  Lift', 216, 112);
-      const pov15Tex = new THREE.CanvasTexture(pov15Canvas);
-      if (THREE.SRGBColorSpace) pov15Tex.colorSpace = THREE.SRGBColorSpace;
-      pov15Tex.anisotropy = 2;
-      owPlacements.push({ x: -101.5, z: 16.5, mat: makeSignFaceMat(pov15Tex, 0.34) });
+      owPlacements.push({
+        x: -101.5,
+        z: 16.5,
+        matW: makeOldWingLevelBannerMat('1', '↑  NITORI  •  1 UTAMA E  •  DISTRICT K', '←  HOOGA  •  iORA  •  Escalator  •  Lift'),
+        matE: makeOldWingLevelBannerMat('1', '↑  CENTRE COURT  •  AEON  •  PROMENADE', '→  HOOGA  •  iORA  •  Escalator  •  Lift')
+      });
     }
     for (const p of owPlacements) {
       const board = new THREE.Mesh(
         owBoardGeo,
-        [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, p.mat, p.mat]
+        [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, p.matW, p.matE]
       );
       board.position.set(p.x, y, p.z);
       board.rotation.y = Math.PI / 2;
@@ -232,50 +271,83 @@ export function build(ctx) {
   }
 
   // 1C. Promenade Slate-Blue, Rainforest Green, Highstreet Rose & Oval Olive Pill Signs
-  //     (Single clean sign per intersection; GF LUXE G owned exclusively by zone-newwing-lg-g.js!)
+  //     (Distinct Westbound frontTex & Eastbound backTex — Promenade One World/MRT strictly points West ←!)
   const wingPillConfigs = [
-    // Promenade (LG, G only — 1F/2F Promenade hanging signs are owned exclusively by pov-21-hero.js & pov-22-hero.js,
-    //  preventing duplicate blue hanging signs in POV-21 sx 28..36% & POV-22 sx 49..52%!)
+    // Promenade (LG, G only — 1F/2F Promenade hanging signs are owned exclusively by pov-21-hero.js & pov-22-hero.js)
     ...[0, 1].flatMap((f) => {
       const code = FLOORS[f].code;
-      const tex = createPillWayfindingTexture({
+      const frontTex = createPillWayfindingTexture({
+        wingName: 'PROMENADE',
+        floorCode: code,
+        outerHex: '#5d7491',
+        pillHex: '#3c516b',
+        emblem: 'wave',
+        leftText: '← One World • MRT',
+        leftSub: '↑ 1 Utama E • Old Wing',
+        rightText: '↑ Centre Court • AEON',
+        rightSub: '→ Toilet • Lift'
+      });
+      const backTex = createPillWayfindingTexture({
         wingName: 'PROMENADE',
         floorCode: code,
         outerHex: '#5d7491',
         pillHex: '#3c516b',
         emblem: 'wave',
         leftText: '← Toilet • Lift',
-        leftSub: '← 1 Utama E • Centre Court',
+        leftSub: '← One World • MRT',
         rightText: '↑ Rainforest • Oval',
-        rightSub: '→ One World • MRT'
+        rightSub: '↑ Highstreet • Parkson'
       });
-      return [{ f, x: -19.2, z: 0.0, rotY: Math.PI / 2, tex }];
+      return [{ f, x: -19.2, z: 0.0, rotY: Math.PI / 2, frontTex, backTex }];
     }),
 
     // Rainforest (LG, G, 1F, 2F, 3F) — forest-green pill signs (clear of 2F Rainbow Bridge x=36.2..39.8!)
     ...[0, 1, 2, 3, 4].flatMap((f) => {
       const code = FLOORS[f].code;
-      const tex = createPillWayfindingTexture({
+      const frontTex = createPillWayfindingTexture({
         wingName: 'RAINFOREST',
         floorCode: code,
         outerHex: '#2a5c45',
         pillHex: '#1b3f2f',
         emblem: 'leaf',
-        leftText: f === 3 ? '← Food District' : '← Koi Pond • Promenade',
-        leftSub: '← Secret Garden Lift',
+        leftText: '↑ Promenade • Old Wing',
+        leftSub: '← 1 Utama E • MRT',
+        rightText: f === 3 ? '← Food District' : '← Koi Pond • Treetop',
+        rightSub: '→ Secret Garden Lift'
+      });
+      const backTex = createPillWayfindingTexture({
+        wingName: 'RAINFOREST',
+        floorCode: code,
+        outerHex: '#2a5c45',
+        pillHex: '#1b3f2f',
+        emblem: 'leaf',
+        leftText: '← Secret Garden Lift',
+        leftSub: f === 3 ? '→ Food District' : '→ Koi Pond • Treetop',
         rightText: '↑ Highstreet • Oval',
-        rightSub: '→ Treetop Adventure'
+        rightSub: f === 4 ? '↑ The Ledge • XZQT' : '↑ Parkson • GSC 4F'
       });
       return [
-        { f, x: 27.5, z: -17.2, rotY: Math.PI / 2, tex },
-        { f, x: 48.5, z: 17.2, rotY: Math.PI / 2, tex }
+        { f, x: 27.5, z: -17.2, rotY: Math.PI / 2, frontTex, backTex },
+        { f, x: 48.5, z: 17.2, rotY: Math.PI / 2, frontTex, backTex }
       ];
     }),
 
     // Highstreet (1F, 2F, 3F dusty-rose mauve — GF LUXE G skipped here so zone-newwing-lg-g owns it exclusively!)
     ...[2, 3, 4].flatMap((f) => {
       const code = FLOORS[f].code;
-      const tex = createPillWayfindingTexture({
+      const frontTex = createPillWayfindingTexture({
+        wingName: 'HIGHSTREET',
+        floorCode: code,
+        outerHex: '#b06275',
+        pillHex: '#8f4255',
+        darkText: false,
+        emblem: 'grid',
+        leftText: '↑ Rainforest • Promenade',
+        leftSub: '← Old Wing • 1UE',
+        rightText: '→ Lift • ATM',
+        rightSub: '← Toilet • Baby'
+      });
+      const backTex = createPillWayfindingTexture({
         wingName: 'HIGHSTREET',
         floorCode: code,
         outerHex: '#b06275',
@@ -283,50 +355,66 @@ export function build(ctx) {
         darkText: false,
         emblem: 'grid',
         leftText: '← Lift • ATM',
-        leftSub: '← Rainforest • Promenade',
-        rightText: '→ Toilet • Baby',
-        rightSub: f >= 3 ? '↑ GSC 4F • The Oval' : '→ Prayer Room (3F)'
+        leftSub: '→ Toilet • Baby',
+        rightText: f === 4 ? '↑ The Oval • XZQT' : '↑ The Oval • Parkson',
+        rightSub: f >= 3 ? '↑ GSC 4F • Camp5' : '→ Prayer Room (3F)'
       });
       return [
-        { f, x: 76.5, z: -13.2, rotY: Math.PI / 2, tex },
-        { f, x: 93.5, z: 13.2, rotY: Math.PI / 2, tex }
+        { f, x: 76.5, z: -13.2, rotY: Math.PI / 2, frontTex, backTex },
+        { f, x: 93.5, z: 13.2, rotY: Math.PI / 2, frontTex, backTex }
       ];
     }),
 
-    // The Oval (LG, G, 1F, 2F, 3F) — exact Photo 6 olive-chartreuse pill aesthetic!
+    // The Oval (LG, G, 1F, 2F, 3F) — exact olive-chartreuse pill aesthetic! (3F shows The Ledge • XZQT, NOT Parkson!)
     ...[0, 1, 2, 3, 4].flatMap((f) => {
       const code = FLOORS[f].code;
-      const tex = createPillWayfindingTexture({
+      const frontTex = createPillWayfindingTexture({
         wingName: 'OVAL',
         floorCode: code,
         outerHex: '#a6ad32',
         pillHex: '#5c6618',
         emblem: 'oval',
-        leftText: '→ Toilet (OKU/Baby)',
-        leftSub: '← Prayer Room (3F)',
-        rightText: '↑ Parkson • Lifts',
-        rightSub: 'Treetop • Secret Garden'
+        leftText: '↑ Highstreet • Rainforest',
+        leftSub: '← Promenade • Old Wing',
+        rightText: '→ Toilet (OKU/Baby)',
+        rightSub: '← Prayer Room (3F)'
+      });
+      const backTex = createPillWayfindingTexture({
+        wingName: 'OVAL',
+        floorCode: code,
+        outerHex: '#a6ad32',
+        pillHex: '#5c6618',
+        emblem: 'oval',
+        leftText: '← Toilet (OKU/Baby)',
+        leftSub: '→ Prayer Room (3F)',
+        rightText: f === 4 ? '↑ The Ledge • XZQT' : '↑ Parkson • Lifts',
+        rightSub: '↑ Secret Garden (UR)'
       });
       return [
-        { f, x: 125.5, z: -17.0, rotY: Math.PI / 2, tex },
-        { f, x: 150.5, z: 17.0, rotY: Math.PI / 2, tex }
+        { f, x: 125.5, z: -17.0, rotY: Math.PI / 2, frontTex, backTex },
+        { f, x: 150.5, z: 17.0, rotY: Math.PI / 2, frontTex, backTex }
       ];
     })
   ];
 
   const pillMatCache = new Map();
-  for (const cfg of wingPillConfigs) {
-    let mat = pillMatCache.get(cfg.tex);
+  const getPillMat = (tex) => {
+    let mat = pillMatCache.get(tex);
     if (!mat) {
-      mat = makeSignFaceMat(cfg.tex, 0.22);
-      pillMatCache.set(cfg.tex, mat);
+      mat = makeSignFaceMat(tex, 0.22);
+      pillMatCache.set(tex, mat);
     }
+    return mat;
+  };
+  for (const cfg of wingPillConfigs) {
+    const frontMat = getPillMat(cfg.frontTex);
+    const backMat = getPillMat(cfg.backTex);
     const fy = FLOORS[cfg.f].y;
     const ceilY = floorCeilY(cfg.f);
     const y = fy + 4.35;
     const board = new THREE.Mesh(
       pillBoardGeo,
-      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, mat, mat]
+      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, frontMat, backMat]
     );
     board.position.set(cfg.x, y, cfg.z);
     board.rotation.y = cfg.rotY;
@@ -335,58 +423,60 @@ export function build(ctx) {
   }
 
   // 1D. POV-26 HERO: SLEEK SUSPENDED CHAMPAGNE-GOLD & MATTE-BLACK "LUXE G" DIRECTIONAL BLADE!
-  //     Centered directly in POV-26 upper sightline (cam: floor:1, x:79.5, z:5.2, yaw:-3.1416 -> looking +Z!)
+  //     Separate Westbound (Face 4) & Eastbound (Face 5) arrow faces!
   {
-    const luxeCanvas = document.createElement('canvas');
-    luxeCanvas.width = 1024;
-    luxeCanvas.height = 224;
-    const lg = luxeCanvas.getContext('2d');
-    // Matte-black luxury body
-    lg.fillStyle = '#141518';
-    lg.fillRect(0, 0, 1024, 224);
-    // Satin champagne-gold left "LUXE G" architectural wing plate
-    const goldGrad = lg.createLinearGradient(0, 0, 210, 224);
-    goldGrad.addColorStop(0, '#d8c088');
-    goldGrad.addColorStop(0.5, '#c4a769');
-    goldGrad.addColorStop(1, '#ae9052');
-    lg.fillStyle = goldGrad;
-    lg.fillRect(10, 10, 204, 204);
-    // Sleek satin champagne-gold perimeter frame
-    lg.strokeStyle = '#cbb074';
-    lg.lineWidth = 10;
-    lg.strokeRect(5, 5, 1014, 214);
-    // "LUXE" + elegant tall "G" inside champagne-gold left block
-    lg.fillStyle = '#18181b';
-    lg.textAlign = 'center';
-    lg.textBaseline = 'middle';
-    lg.font = '700 32px Georgia, serif';
-    lg.fillText('LUXE', 112, 58);
-    lg.font = '300 112px "Inter", "Helvetica Neue", Arial, sans-serif';
-    lg.fillText('G', 112, 146);
+    const makeLuxeMat = (rows) => {
+      const luxeCanvas = document.createElement('canvas');
+      luxeCanvas.width = 1024;
+      luxeCanvas.height = 224;
+      const lg = luxeCanvas.getContext('2d');
+      lg.fillStyle = '#141518';
+      lg.fillRect(0, 0, 1024, 224);
+      const goldGrad = lg.createLinearGradient(0, 0, 210, 224);
+      goldGrad.addColorStop(0, '#d8c088');
+      goldGrad.addColorStop(0.5, '#c4a769');
+      goldGrad.addColorStop(1, '#ae9052');
+      lg.fillStyle = goldGrad;
+      lg.fillRect(10, 10, 204, 204);
+      lg.strokeStyle = '#cbb074';
+      lg.lineWidth = 10;
+      lg.strokeRect(5, 5, 1014, 214);
+      lg.fillStyle = '#18181b';
+      lg.textAlign = 'center';
+      lg.textBaseline = 'middle';
+      lg.font = '700 32px Georgia, serif';
+      lg.fillText('LUXE', 112, 58);
+      lg.font = '300 112px "Inter", "Helvetica Neue", Arial, sans-serif';
+      lg.fillText('G', 112, 146);
+      lg.textAlign = 'left';
+      for (let r = 0; r < rows.length; r++) {
+        const row = rows[r];
+        lg.fillStyle = '#f8f6f0';
+        lg.font = '600 30px "Inter", "Helvetica Neue", Arial, sans-serif';
+        for (const [txt, rx] of row.cols) {
+          lg.fillText(txt, rx, row.y);
+        }
+        if (r < 2) {
+          lg.fillStyle = 'rgba(203, 176, 116, 0.50)';
+          lg.fillRect(236, row.y + 32, 756, 2.5);
+        }
+      }
+      const luxeTex = new THREE.CanvasTexture(luxeCanvas);
+      if (THREE.SRGBColorSpace) luxeTex.colorSpace = THREE.SRGBColorSpace;
+      luxeTex.anisotropy = 2;
+      return makeSignFaceMat(luxeTex, 0.36);
+    };
 
-    // 3 Crisp horizontal rows listing exact real-life LUXE G destinations!
-    const rows = [
+    const luxeFrontMat = makeLuxeMat([
+      { y: 50, cols: [['→  Toilet', 244], ['Lift', 520]] },
+      { y: 114, cols: [['↑  Rainforest', 244], ['Promenade', 520], ['Old Wing', 790]] },
+      { y: 178, cols: [['←  Valet Parking', 244], ['Taxi • E-Hailing', 520]] }
+    ]);
+    const luxeBackMat = makeLuxeMat([
       { y: 50, cols: [['←  Toilet', 244], ['Lift', 520]] },
-      { y: 114, cols: [['↑  Valet Parking', 244], ['Main Entrance', 520], ['Central Park', 790]] },
-      { y: 178, cols: [['→  Taxi Stand', 244], ['E-Hailing Lounge', 520]] }
-    ];
-    lg.textAlign = 'left';
-    for (let r = 0; r < rows.length; r++) {
-      const row = rows[r];
-      lg.fillStyle = '#f8f6f0';
-      lg.font = '600 30px "Inter", "Helvetica Neue", Arial, sans-serif';
-      for (const [txt, rx] of row.cols) {
-        lg.fillText(txt, rx, row.y);
-      }
-      if (r < 2) {
-        lg.fillStyle = 'rgba(203, 176, 116, 0.50)';
-        lg.fillRect(236, row.y + 32, 756, 2.5);
-      }
-    }
-    const luxeTex = new THREE.CanvasTexture(luxeCanvas);
-    if (THREE.SRGBColorSpace) luxeTex.colorSpace = THREE.SRGBColorSpace;
-    luxeTex.anisotropy = 2;
-    const luxeFaceMat = makeSignFaceMat(luxeTex, 0.36);
+      { y: 114, cols: [['↑  The Oval', 244], ['Main Entrance', 520], ['Central Park', 790]] },
+      { y: 178, cols: [['→  Valet Parking', 244], ['Taxi • E-Hailing', 520]] }
+    ]);
     const champagneTrimMat = new THREE.MeshStandardMaterial({ color: '#cbb074', roughness: 0.28, metalness: 0.72 });
 
     const fyGF = FLOORS[1].y;
@@ -395,7 +485,7 @@ export function build(ctx) {
     // Placed cleanly in West LUXE G concourse (64.5, -15.2) so zone-newwing-lg-g.js remains single-owner of (79.5, 10.6) in POV-26 (zero double sign!)
     const luxeBoard = new THREE.Mesh(
       new THREE.BoxGeometry(3.85, 0.84, 0.09),
-      [champagneTrimMat, champagneTrimMat, champagneTrimMat, champagneTrimMat, luxeFaceMat, luxeFaceMat]
+      [champagneTrimMat, champagneTrimMat, champagneTrimMat, champagneTrimMat, luxeFrontMat, luxeBackMat]
     );
     luxeBoard.position.set(64.5, luxeY, -15.2);
     luxeBoard.rotation.y = Math.PI / 2;
@@ -726,7 +816,8 @@ export function build(ctx) {
     { x: -29.4, f: 3, z: -15.2, yOff: 2.35, rotY: -Math.PI / 2, variant: 'first-ave' },
     { x: -131.2, f: 3, z: -14.8, yOff: 2.35, rotY: -Math.PI / 2, variant: 'pjpac-stack' },
     { x: -64.0, f: 1, z: 21.8, yOff: 2.35, rotY: Math.PI, variant: 'water-police' },
-    { x: -182.2, f: 1, z: 0.0, yOff: 4.35, rotY: Math.PI / 2, variant: 'mrt-welcome', scaleX: 2.6, scaleY: 1.55 }
+    // Relocated off GF FlowRider void (-182.2, 0) flush onto solid North GF 1UE perimeter fascia wall!
+    { x: -175.0, f: 1, z: -19.85, yOff: 4.35, rotY: 0, variant: 'mrt-welcome', scaleX: 2.2, scaleY: 1.3 }
   ];
 
   for (const wp of wallPlaques) {

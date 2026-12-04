@@ -426,11 +426,11 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(11.4, 0.22, 0.24), brassGoldMat, vx, GF_Y + 5.08, 22.88);
     for (const bx of [vx - 5.2, vx + 5.2]) {
       addMesh(new THREE.BoxGeometry(0.18, 5.1, 0.22), brassGoldMat, bx, GF_Y + 2.55, 22.88);
-      addMesh(new THREE.CylinderGeometry(0.14, 0.16, 0.96, 12), bronzeArchMat, bx, GF_Y + 0.48, 22.25);
-      addMesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 12), warmLedMat, bx, GF_Y + 0.86, 22.25);
+      addMesh(new THREE.CylinderGeometry(0.14, 0.16, 0.96, 12), bronzeArchMat, bx, GF_Y + 0.48, 23.18);
+      addMesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 12), warmLedMat, bx, GF_Y + 0.86, 23.18);
     }
-    addMesh(new THREE.BoxGeometry(1.15, 1.08, 0.62), bronzeArchMat, vx - 4.15, GF_Y + 0.54, 21.95);
-    addMesh(new THREE.BoxGeometry(1.22, 0.08, 0.68), brassGoldMat, vx - 4.15, GF_Y + 1.10, 21.95);
+    addMesh(new THREE.BoxGeometry(1.15, 1.08, 0.62), bronzeArchMat, vx - 4.15, GF_Y + 0.54, 23.22);
+    addMesh(new THREE.BoxGeometry(1.22, 0.08, 0.68), brassGoldMat, vx - 4.15, GF_Y + 1.10, 23.22);
 
     // Exterior Grand LUXE G Valet Porte-Cochere
     addMesh(new THREE.BoxGeometry(24.0, 0.95, 12.5), bronzeArchMat, vx, 11.4, 34.0);

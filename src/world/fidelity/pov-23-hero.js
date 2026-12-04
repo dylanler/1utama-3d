@@ -1434,24 +1434,26 @@ export function build(ctx) {
     floorArc.receiveShadow = true;
     group.add(floorArc);
 
-    // Crisp grounded AO contact-shadow strip hugging the full curved outer toe of our sleek low terracotta curb!
-    const curbAoStrip = buildEllipticalArcMesh(THREE, {
-      cx: RF_CX,
-      cz: RF_CZ,
-      rxIn: RF_RX + 0.18,
-      rzIn: RF_RZ + 0.18,
-      rxOut: RF_RX + 0.72,
-      rzOut: RF_RZ + 0.62,
-      aStart: 0.55,
-      aEnd: 2.45,
-      segs: 48,
-      y: GF_Y + 0.0305,
-      radialUV: true,
-      faceDown: false,
-      mat: aoStripMat
-    });
-    curbAoStrip.renderOrder = 4;
-    group.add(curbAoStrip);
+    // Crisp grounded AO contact-shadow strips hugging both arcs of our sleek low terracotta curb (open at boardwalk mouth a=1.54..1.695!)
+    for (const [aoA0, aoA1, aoSegs] of [[0.55, 1.540, 26], [1.695, 2.45, 22]]) {
+      const curbAoStrip = buildEllipticalArcMesh(THREE, {
+        cx: RF_CX,
+        cz: RF_CZ,
+        rxIn: RF_RX + 0.18,
+        rzIn: RF_RZ + 0.18,
+        rxOut: RF_RX + 0.72,
+        rzOut: RF_RZ + 0.62,
+        aStart: aoA0,
+        aEnd: aoA1,
+        segs: aoSegs,
+        y: GF_Y + 0.0305,
+        radialUV: true,
+        faceDown: false,
+        mat: aoStripMat
+      });
+      curbAoStrip.renderOrder = 4;
+      group.add(curbAoStrip);
+    }
 
     // 2 Flush brushed-stainless floor service hatch frames in foreground grey-stone tiles
     const hatchFrameGeo = new THREE.BoxGeometry(0.60, 0.008, 0.60);
@@ -1480,62 +1482,78 @@ export function build(ctx) {
     const railGrp = new THREE.Group();
     railGrp.name = 'POV23_CurvedStainlessBalustrade';
 
-    const aStart = 0.55;
-    const aEnd = 2.45;
-    const smoothSegs = 56;
-    const curbTopY = GF_Y + 0.165; // sleek low 13.7cm curved lip (cleanly covers Stage A 0.16m curb!)
-
-    // 3A. Smooth Continuous Curved Low Terracotta Bullnose Curb (ZERO blocky segments or polygonal kinks!)
-    const curbOuterWall = buildEllipticalWallRibbon(THREE, {
-      cx: RF_CX, cz: RF_CZ, rx: RF_RX + 0.18, rz: RF_RZ + 0.18,
-      aStart, aEnd, segs: smoothSegs, yBot: GF_Y + 0.028, yTop: curbTopY, inward: false, mat: terracottaCurbMat
-    });
-    const curbInnerWall = buildEllipticalWallRibbon(THREE, {
-      cx: RF_CX, cz: RF_CZ, rx: RF_RX - 0.14, rz: RF_RZ - 0.14,
-      aStart, aEnd, segs: smoothSegs, yBot: GF_Y + 0.028, yTop: curbTopY, inward: true, mat: terracottaCurbMat
-    });
-    const curbTopCap = buildEllipticalArcMesh(THREE, {
-      cx: RF_CX, cz: RF_CZ, rxIn: RF_RX - 0.15, rzIn: RF_RZ - 0.15, rxOut: RF_RX + 0.19, rzOut: RF_RZ + 0.19,
-      aStart, aEnd, segs: smoothSegs, y: curbTopY, uvScale: 2.0, faceDown: false, mat: terracottaCurbMat
-    });
-    railGrp.add(curbOuterWall, curbInnerWall, curbTopCap);
-
-    // 3B. Butter-Smooth Continuous Specular Brushed-Stainless Tubular Rails (56 segments -> zero facets!)
-    const topRailPts = [];
-    const upperBarPts = [];
-    const botBarPts = [];
-    for (let i = 0; i <= smoothSegs; i++) {
-      const a = aStart + ((aEnd - aStart) * i) / smoothSegs;
-      const px = RF_CX + Math.cos(a) * RF_RX;
-      const pz = RF_CZ + Math.sin(a) * RF_RZ;
-      topRailPts.push(new THREE.Vector3(px, GF_Y + 1.08, pz));
-      upperBarPts.push(new THREE.Vector3(px, GF_Y + 0.98, pz));
-      botBarPts.push(new THREE.Vector3(px, GF_Y + 0.22, pz));
-    }
-    const topRailCurve = new THREE.CatmullRomCurve3(topRailPts);
-    const upperBarCurve = new THREE.CatmullRomCurve3(upperBarPts);
-    const botBarCurve = new THREE.CatmullRomCurve3(botBarPts);
-
-    railGrp.add(
-      new THREE.Mesh(new THREE.TubeGeometry(topRailCurve, 56, 0.036, 8, false), brushedSteelMat),
-      new THREE.Mesh(new THREE.TubeGeometry(upperBarCurve, 52, 0.032, 6, false), brushedSteelPostMat),
-      new THREE.Mesh(new THREE.TubeGeometry(botBarCurve, 52, 0.032, 6, false), brushedSteelPostMat)
-    );
-
-    // 3C. Deterministic Stage-A Dark-Green Picket & Post Encasement + Dense Intermediate Stainless Pickets!
-    //     Every legacy mallArchitecture.js picket (segs=56, r=0.013) is 100% encased inside r=0.016 specular steel,
-    //     paired w/ crisp intermediate stainless pickets (~0.125m spacing) -> ZERO double-railing collision!
+    // Round-30 360° Cohesion: Split balustrade cleanly around the GF South Koi Pond Boardwalk mouth
+    // (Boardwalk 3: x=35.95..38.45 -> a in [1.540, 1.695]), opening the 12-cell South boardwalk seamlessly!
+    const railArcs = [
+      { a0: 0.55, a1: 1.540, segs: 34 },  // East-SE foreground arc up to boardwalk East post
+      { a0: 1.695, a1: 2.45, segs: 26 }   // SW arc from boardwalk West post onward
+    ];
+    const curbTopY = GF_Y + 0.165;
     const picketGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.80, 5, 1, true);
     const postGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.92, 6, 1, true);
     const flangeGeo = new THREE.CylinderGeometry(0.056, 0.062, 0.024, 8);
     const neckGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.12, 5, 1, true);
 
+    for (const arc of railArcs) {
+      const { a0, a1, segs } = arc;
+      // 3A. Smooth Continuous Curved Low Terracotta Bullnose Curb
+      railGrp.add(
+        buildEllipticalWallRibbon(THREE, {
+          cx: RF_CX, cz: RF_CZ, rx: RF_RX + 0.18, rz: RF_RZ + 0.18,
+          aStart: a0, aEnd: a1, segs, yBot: GF_Y + 0.028, yTop: curbTopY, inward: false, mat: terracottaCurbMat
+        }),
+        buildEllipticalWallRibbon(THREE, {
+          cx: RF_CX, cz: RF_CZ, rx: RF_RX - 0.14, rz: RF_RZ - 0.14,
+          aStart: a0, aEnd: a1, segs, yBot: GF_Y + 0.028, yTop: curbTopY, inward: true, mat: terracottaCurbMat
+        }),
+        buildEllipticalArcMesh(THREE, {
+          cx: RF_CX, cz: RF_CZ, rxIn: RF_RX - 0.15, rzIn: RF_RZ - 0.15, rxOut: RF_RX + 0.19, rzOut: RF_RZ + 0.19,
+          aStart: a0, aEnd: a1, segs, y: curbTopY, uvScale: 2.0, faceDown: false, mat: terracottaCurbMat
+        })
+      );
+
+      // 3B. Butter-Smooth Continuous Specular Brushed-Stainless Tubular Rails
+      const topRailPts = [];
+      const upperBarPts = [];
+      const botBarPts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = a0 + ((a1 - a0) * i) / segs;
+        const px = RF_CX + Math.cos(a) * RF_RX;
+        const pz = RF_CZ + Math.sin(a) * RF_RZ;
+        topRailPts.push(new THREE.Vector3(px, GF_Y + 1.08, pz));
+        upperBarPts.push(new THREE.Vector3(px, GF_Y + 0.98, pz));
+        botBarPts.push(new THREE.Vector3(px, GF_Y + 0.22, pz));
+      }
+      railGrp.add(
+        new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topRailPts), segs, 0.036, 8, false), brushedSteelMat),
+        new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(upperBarPts), segs, 0.032, 6, false), brushedSteelPostMat),
+        new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(botBarPts), segs, 0.032, 6, false), brushedSteelPostMat)
+      );
+
+      // Terminal brushed-stainless newel posts cleanly framing the open boardwalk mouth!
+      for (const endAng of [a0, a1]) {
+        if (endAng === 1.540 || endAng === 1.695) {
+          const ex = RF_CX + Math.cos(endAng) * RF_RX;
+          const ez = RF_CZ + Math.sin(endAng) * RF_RZ;
+          const tPost = new THREE.Mesh(postGeo, brushedSteelPostMat);
+          tPost.position.set(ex, GF_Y + 0.62, ez);
+          const tFlange = new THREE.Mesh(flangeGeo, steelClampMat);
+          tFlange.position.set(ex, curbTopY + 0.012, ez);
+          const tNeck = new THREE.Mesh(neckGeo, steelClampMat);
+          tNeck.position.set(ex, GF_Y + 1.03, ez);
+          railGrp.add(tPost, tFlange, tNeck);
+        }
+      }
+    }
+
+    // 3C. Deterministic Stage-A Dark-Green Picket & Post Encasement + Dense Intermediate Stainless Pickets (skipping boardwalk mouth!)
     const stageASegs = 56;
     for (let s = 0; s < stageASegs; s++) {
       const a1 = (s / stageASegs) * Math.PI * 2;
       const a2 = ((s + 1) / stageASegs) * Math.PI * 2;
       const am = (a1 + a2) * 0.5;
-      if (am < aStart || am > aEnd) continue;
+      if (am < 0.55 || am > 2.45) continue;
+      if (am > 1.535 && am < 1.700) continue; // Keep South Koi Pond boardwalk entry 100% open!
 
       const x1 = RF_CX + Math.cos(a1) * RF_RX;
       const z1 = RF_CZ + Math.sin(a1) * RF_RZ;
@@ -1544,28 +1562,33 @@ export function build(ctx) {
       const segLen = Math.hypot(x2 - x1, z2 - z1);
 
       // Sleek brushed-stainless structural stanchion post encasing Stage A's postEnd at (x1, z1)
-      const post = new THREE.Mesh(postGeo, brushedSteelPostMat);
-      post.position.set(x1, GF_Y + 0.62, z1);
-      const flange = new THREE.Mesh(flangeGeo, steelClampMat);
-      flange.position.set(x1, curbTopY + 0.012, z1);
-      const neck = new THREE.Mesh(neckGeo, steelClampMat);
-      neck.position.set(x1, GF_Y + 1.03, z1);
-      railGrp.add(post, flange, neck);
+      if (a1 <= 1.538 || a1 >= 1.698) {
+        const post = new THREE.Mesh(postGeo, brushedSteelPostMat);
+        post.position.set(x1, GF_Y + 0.62, z1);
+        const flange = new THREE.Mesh(flangeGeo, steelClampMat);
+        flange.position.set(x1, curbTopY + 0.012, z1);
+        const neck = new THREE.Mesh(neckGeo, steelClampMat);
+        neck.position.set(x1, GF_Y + 1.03, z1);
+        railGrp.add(post, flange, neck);
+      }
 
-      // Exact Stage A picket count + dense midpoint stainless pickets (for foreground visibility a <= 1.65)
+      // Exact Stage A picket count + dense midpoint stainless pickets (for foreground visibility a <= 1.54)
       const pCount = Math.max(3, Math.round(segLen / 0.24));
-      const isForeground = am <= 1.68;
+      const isForeground = am <= 1.54;
       for (let p = 0; p < pCount; p++) {
         const frac = (p + 0.5) / pCount;
+        const pa = a1 + (a2 - a1) * frac;
+        if (pa > 1.538 && pa < 1.698) continue;
         const px = x1 + (x2 - x1) * frac;
         const pz = z1 + (z2 - z1) * frac;
         const pWrap = new THREE.Mesh(picketGeo, brushedSteelMat);
         pWrap.position.set(px, GF_Y + 0.60, pz);
         railGrp.add(pWrap);
 
-        // Add sleek intermediate stainless picket strictly in visible foreground arc for dense photo rhythm
         if (isForeground && p < pCount - 1) {
           const midFrac = (p + 1.0) / pCount;
+          const ma = a1 + (a2 - a1) * midFrac;
+          if (ma > 1.538 && ma < 1.698) continue;
           const mx = x1 + (x2 - x1) * midFrac;
           const mz = z1 + (z2 - z1) * midFrac;
           const pMid = new THREE.Mesh(picketGeo, brushedSteelMat);
@@ -1793,19 +1816,19 @@ export function build(ctx) {
       leafClusters: 22, leafScale: 1.04, seed: 1.4
     });
 
-    // Tree 2: Far-left lush rainforest backdrop behind far-left silver railing (sx ~ 2..15%)
+    // Tree 2: Far-left lush rainforest backdrop behind far-left silver railing (strictly West of Boardwalk 3 x=35.95..38.45!)
     addOrganicRainforestTree({
-      x: 35.6, z: 10.6, height: 6.8, trunkR: 0.15, leanX: 0.32, leanZ: -0.45,
+      x: 34.8, z: 10.6, height: 6.8, trunkR: 0.15, leanX: -0.22, leanZ: -0.45,
       forkSpecs: [
-        { t: 0.52, dx: 0.95, dy: 1.45, dz: -0.65, rMul: 0.50 },
+        { t: 0.52, dx: 0.85, dy: 1.45, dz: -0.65, rMul: 0.50 },
         { t: 0.70, dx: -0.85, dy: 1.35, dz: -0.48, rMul: 0.45 }
       ],
       leafClusters: 16, leafScale: 1.04, seed: 2.7
     });
 
-    // Tree 3: Slender dark-bark crooked tree framing LEFT edge of central TREETOP ADVENTURE canopy window (sx ~ 42%)
+    // Tree 3: Slender dark-bark crooked tree framing LEFT edge of central TREETOP ADVENTURE canopy window (clear of Boardwalk 3!)
     addOrganicRainforestTree({
-      x: 37.6, z: 5.2, height: 8.1, trunkR: 0.13, leanX: -0.85, leanZ: -0.68,
+      x: 35.3, z: 5.2, height: 8.1, trunkR: 0.13, leanX: -0.55, leanZ: -0.68,
       forkSpecs: [
         { t: 0.48, dx: 1.35, dy: 2.25, dz: -0.75, rMul: 0.54 },
         { t: 0.66, dx: -1.15, dy: 1.80, dz: -0.45, rMul: 0.46 },
@@ -1875,9 +1898,10 @@ export function build(ctx) {
     }
 
     // Lush multi-depth shaded tropical fern & botanical understory screen behind the curved stainless balustrade
-    // (100% masks legacy cartoon island paddle leaves with fine feathered Malaysian rainforest greenery!)
+    // (skipping Boardwalk 3 entry mouth a in [1.49, 1.74] so walking onto the Koi Pond boardwalk is 100% open!)
     for (let u = 0; u < 24; u++) {
       const a = 0.84 + (u / 23) * 0.86;
+      if (a > 1.49 && a < 1.74) continue;
       const depthLayer = u % 2 === 0 ? 0.58 : 1.05;
       const ux = RF_CX + Math.cos(a) * (RF_RX - depthLayer);
       const uz = RF_CZ + Math.sin(a) * (RF_RZ - depthLayer * 0.78);
@@ -1964,7 +1988,8 @@ export function build(ctx) {
       ttGrp.add(pg);
     }
 
-    const leftPole = { x: 36.4, z: 7.6, poleR: 0.16, topY: 12.6, platY: GF_Y + 2.15, platR: 0.88 };
+    // Keep leftPole + overhead deck strictly West of Boardwalk 3 (x <= 35.88 < 35.95 -> 0 boardwalk overlap!)
+    const leftPole = { x: 35.0, z: 7.6, poleR: 0.16, topY: 12.6, platY: GF_Y + 2.15, platR: 0.88 };
     const rightPole = { x: 47.2, z: 7.4, poleR: 0.19, topY: 12.8, platY: GF_Y + 2.05, platR: 0.96 };
     addTreetopHeroPole(leftPole);
     addTreetopHeroPole(rightPole);
@@ -2035,8 +2060,8 @@ export function build(ctx) {
       signGrp.add(signCabinet, topTrim, botTrim);
       ttGrp.add(signGrp);
 
-      // Soft cool-blue shaded glazed opposite-atrium gallery depth panel (zero harsh white rectangle!)
-      const bgGalleryPanel = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.0), bgGalleryMat);
+      // Soft cool-blue shaded glazed opposite-atrium gallery depth panel (solid box -> 0 exposed single-sided backface!)
+      const bgGalleryPanel = new THREE.Mesh(new THREE.BoxGeometry(8.6, 3.0, 0.08), bgGalleryMat);
       bgGalleryPanel.position.set(signX - 0.55, GF_Y + 3.25, signZ - 0.65);
       bgGalleryPanel.rotation.set(0, signYaw, 0);
       ttGrp.add(bgGalleryPanel);

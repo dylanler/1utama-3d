@@ -280,19 +280,19 @@ export function build(ctx) {
     // (Removed 5B duplicate Game On floating torus rings, 5C single dark RollerWa kiosk/stanchions colliding w/ POV-07,
     //  and 5D duplicate olive-gold lift core so pov-07-hero.js & pov-08-hero.js have a spotless 1F District K canvas!)
 
-    // 5E. 1F 1UE Lime-Green & Dusty-Pink Slatted Benches + White Fiddle-Leaf Planters (verified 01:05:21, 01:07:57)
+    // 5E. 1F 1UE Lime-Green & Dusty-Pink Slatted Benches + White Fiddle-Leaf Planters (shifted West strictly clear of 1F Giant Chess void xMin=-153.5!)
     {
       const seatGeo = new THREE.BoxGeometry(2.1, 0.10, 0.58);
       const legGeo = new THREE.BoxGeometry(0.08, 0.44, 0.54);
       const potGeo = new THREE.CylinderGeometry(0.38, 0.32, 0.68, 12);
       const bushGeo = new THREE.SphereGeometry(0.46, 10, 8);
-      for (const bx of [-160.0, -153.5]) {
+      for (const bx of [-162.5, -157.8]) {
         addMesh(group, seatGeo, limeBenchMat, bx, y1F + 0.46, 13.8);
         addMesh(group, legGeo, darkCharcoalMat, bx - 0.85, y1F + 0.22, 13.8);
         addMesh(group, legGeo, darkCharcoalMat, bx + 0.85, y1F + 0.22, 13.8);
       }
-      addMesh(group, potGeo, whiteMat, -156.8, y1F + 0.34, 13.8);
-      addMesh(group, bushGeo, leafGreenMat, -156.8, y1F + 1.02, 13.8);
+      addMesh(group, potGeo, whiteMat, -160.15, y1F + 0.34, 13.8);
+      addMesh(group, bushGeo, leafGreenMat, -160.15, y1F + 1.02, 13.8);
 
       // Dusty-pink slatted bench opposite olive-gold lift core
       addMesh(group, seatGeo, pinkBenchMat, -169.5, y1F + 0.46, 13.8);
@@ -361,12 +361,12 @@ export function build(ctx) {
       addMesh(group, new THREE.BoxGeometry(0.72, 4.4, 0.72), new THREE.MeshStandardMaterial({ map: pillarTex, roughness: 0.4 }), -156.8, y2F + 2.2, -17.6);
     }
 
-    // 6B. DECEMBER WAY KIDSPARK (2F 1UE, x=-135.4, z=-8.6) — Rainbow Arch & 4 Mini Electric Ride-On Cars (verified 00:34:27)
+    // 6B. DECEMBER WAY KIDSPARK (2F 1UE, x=-135.4, z=-8.6) — Rainbow Arch & 4 Mini Electric Ride-On Cars framing canonical k-december-kidspark!
     {
       const kx = -135.4, kz = -8.6;
       const archCols = ['#f472b6', '#facc15', '#38bdf8'];
       for (let i = 0; i < 3; i++) {
-        addMesh(group, new THREE.TorusGeometry(1.55 - i * 0.14, 0.06, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: archCols[i], roughness: 0.3 }), kx, y2F + 1.55, kz, 0, Math.PI / 2);
+        addMesh(group, new THREE.TorusGeometry(2.05 - i * 0.14, 0.055, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: archCols[i], roughness: 0.3 }), kx, y2F + 1.48, kz - 0.80, 0, 0);
       }
       const miniColors = ['#f472b6', '#facc15', '#38bdf8', '#a855f7'];
       const miniGeo = new THREE.BoxGeometry(0.86, 0.42, 0.52);
@@ -376,11 +376,11 @@ export function build(ctx) {
       }
     }
 
-    // 6C. 2F 1UE Pastel-Pink Park Benches & Fiddle-Leaf Fig Planters (verified 00:34:51)
+    // 6C. 2F 1UE Pastel-Pink Park Benches (shifted West strictly clear of 2F Giant Chess void xMin=-148.5 & alcoveG at (-151.6,13.8)!)
     {
       const seatGeo = new THREE.BoxGeometry(2.0, 0.10, 0.58);
       const legGeo = new THREE.BoxGeometry(0.08, 0.44, 0.54);
-      for (const bx of [-148.5, -158.0]) {
+      for (const bx of [-156.5, -161.5]) {
         addMesh(group, seatGeo, pinkBenchMat, bx, y2F + 0.46, 13.6);
         addMesh(group, legGeo, whiteMat, bx - 0.82, y2F + 0.22, 13.6);
         addMesh(group, legGeo, whiteMat, bx + 0.82, y2F + 0.22, 13.6);
@@ -430,7 +430,7 @@ export function build(ctx) {
       c.fillText('MRT KAJANG LINE OVERLOOK', w * 0.5, h * 0.45);
       c.font = '600 18px Arial, sans-serif';
       c.fillStyle = '#94a3b8';
-      c.fillText('BANDAR UTAMA (SBK09)  •  1 UTAMA E LEVEL 3', w * 0.5, h * 0.78);
+      c.fillText('BANDAR UTAMA (KG09)  •  SKYWALKER LEVEL 3', w * 0.5, h * 0.78);
     });
     addMesh(group, new THREE.BoxGeometry(0.12, 0.68, 2.7), [new THREE.MeshBasicMaterial({ map: overlookTex }), darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat], -132.4, y3F + 1.15, -11.5);
     addMesh(group, new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), steelMat, -132.4, y3F + 0.5, -12.4);

@@ -11,14 +11,65 @@
 //   • All 5 elevators (3 solid non-door shaft walls + dynamic doorDir-aware door barrier)
 //   • Storefront glass frontage, perimeter walls, wing connector shoulders & all atrium voids
 // ============================================================================
-import {
+import * as MallLayout from '../data/mallLayout.js';
+
+const {
   FLOORS,
   BOUNDS,
   ESCALATOR_BANKS,
   ELEVATORS,
   KIOSKS,
   getEscalatorWellsForFloor
-} from '../data/mallLayout.js';
+} = MallLayout;
+
+// Canonical single-source void accessors (delegates directly to mallLayout.js exports
+// per Round-30 Phase 2 contract, with exact locked fallback during parallel landing)
+function getFlowRiderVoid(f) {
+  if (typeof MallLayout.getFlowRiderVoid === 'function') {
+    return MallLayout.getFlowRiderVoid(f);
+  }
+  return f === 1 ? { xMin: -181.0, xMax: -169.8, zMin: -11.0, zMax: 6.2 } : null;
+}
+
+function getChessCourtyardVoid(f) {
+  if (typeof MallLayout.getChessCourtyardVoid === 'function') {
+    return MallLayout.getChessCourtyardVoid(f);
+  }
+  if (f === 2) return { xMin: -153.5, xMax: -135.2, zMin: 6.2, zMax: 15.2 };
+  if (f === 3 || f === 4) return { xMin: -148.5, xMax: -135.2, zMin: 7.4, zMax: 15.2 };
+  return null;
+}
+
+function getPromenadeVoids(f) {
+  if (typeof MallLayout.getPromenadeVoids === 'function') {
+    return MallLayout.getPromenadeVoids(f);
+  }
+  if (f === 2) return [{ xMin: 0.4, xMax: 5.8, zMin: -2.6, zMax: 2.6 }];
+  if (f === 3) {
+    return [
+      { xMin: -16.2, xMax: -6.54, zMin: -2.25, zMax: 2.25 },
+      { xMin: -3.2, xMax: 6.2, zMin: -2.9, zMax: 2.9 }
+    ];
+  }
+  if (f === 4) return [{ xMin: -24.0, xMax: 6.5, zMin: -4.2, zMax: 4.2 }];
+  return [];
+}
+
+function getHighstreetVoid(f) {
+  if (typeof MallLayout.getHighstreetVoid === 'function') {
+    return MallLayout.getHighstreetVoid(f);
+  }
+  return f === 3 || f === 4 ? { xMin: 70.0, xMax: 100.0, zMin: -6.2, zMax: 6.2 } : null;
+}
+
+function getOvalLiftBridgeBounds(f) {
+  if (typeof MallLayout.getOvalLiftBridgeBounds === 'function') {
+    return MallLayout.getOvalLiftBridgeBounds(f);
+  }
+  if (f === 6) return { xMin: 157.4, xMax: 158.7, zMin: -4.6, zMax: 4.6 };
+  if (f >= 1 && f <= 5) return { xMin: 154.0, xMax: 158.7, zMin: -4.6, zMax: 4.6 };
+  return null;
+}
 
 const CELL_SIZE = 4.0;
 const INV_CELL = 1.0 / CELL_SIZE;
@@ -297,28 +348,34 @@ function resolveEllipticalVoids(floorIdx, st, r) {
     }
   }
 
-  // 2. THE OVAL ELLIPTICAL ATRIUM VOID + EAST OVAL LIFT BRIDGE (x=154.0..158.6, |z|<=4.6)
+  // 2. THE OVAL ELLIPTICAL ATRIUM VOID + FLOOR-EXACT EAST OVAL LIFT BRIDGE (G..4F: xMin=154.0; UR: retracted xMin=157.4!)
   const ov = BOUNDS.ovalVoid;
   const dOval = closestPointOutsideEllipse(st.x, st.z, ov.cx, ov.cz, ov.rx + r, ov.rz + r, _candA);
   if (dOval > 0) {
-    const lb = BOUNDS.ovalLiftBridge;
-    const dBridge = closestPointInBox(
-      st.x,
-      st.z,
-      lb.xMin + r,
-      lb.xMax + 1.2,
-      lb.zMin + r,
-      lb.zMax - r,
-      _candB
-    );
-    if (dBridge > 0) {
-      if (dBridge < dOval) {
-        st.x = _candB.x;
-        st.z = _candB.z;
-      } else {
-        st.x = _candA.x;
-        st.z = _candA.z;
+    const lb = getOvalLiftBridgeBounds(floorIdx);
+    if (lb) {
+      const dBridge = closestPointInBox(
+        st.x,
+        st.z,
+        lb.xMin + r,
+        lb.xMax + 1.2,
+        lb.zMin + r,
+        lb.zMax - r,
+        _candB
+      );
+      if (dBridge > 0) {
+        if (dBridge < dOval) {
+          st.x = _candB.x;
+          st.z = _candB.z;
+        } else {
+          st.x = _candA.x;
+          st.z = _candA.z;
+        }
+        hit = true;
       }
+    } else {
+      st.x = _candA.x;
+      st.z = _candA.z;
       hit = true;
     }
   }
@@ -547,7 +604,9 @@ function resolveElevators(floorIdx, st, prevX, prevZ, r, traversal, isNpc, flags
     const cabAtFloor = Boolean(inst && Math.abs(inst.currentY - floorY) < 0.85);
     const doorOpen = Boolean(cabAtFloor && inst.doorOpenAmount >= 0.55);
 
+    // Require cabAtFloor so no player or probe can ever stand floating inside an empty hoistway shaft!
     const wasInside =
+      cabAtFloor &&
       Math.abs(prevX - lift.x) <= outerHW + 0.08 &&
       Math.abs(prevZ - lift.z) <= outerHD + 0.08;
 
@@ -820,23 +879,55 @@ function buildCollisionRegistry() {
   }
 
   // ==========================================================================
-  // 2. RECTANGULAR ATRIUM VOID BALUSTRADES (Centre Court, Chess, Promenade, Highstreet)
+  // 2. RECTANGULAR ATRIUM VOID BALUSTRADES (100% SINGLE-SOURCE FROM mallLayout.js!)
   // ==========================================================================
-  for (let f = 2; f <= 4; f++) {
-    // 1F, 2F, 3F: Old Wing Centre Court Void + 1UE Giant Chess Courtyard Void + Highstreet Void
-    const cc = BOUNDS.centreCourtVoid;
-    addAABB(f, cc.xMin, cc.xMax, cc.zMin, cc.zMax, 'voids', 'centre-court-void');
+  for (let f = 0; f < FLOORS.length; f++) {
+    // 2A. Old Wing Centre Court Void (1F, 2F, 3F — GF Centre Court is SOLID event floor!)
+    if (f >= 2 && f <= 4) {
+      const cc = BOUNDS.centreCourtVoid;
+      addAABB(f, cc.xMin, cc.xMax, cc.zMin, cc.zMax, 'voids', 'centre-court-void');
+    }
 
-    const cv = BOUNDS.chessCourtyardVoid;
-    addAABB(f, cv.xMin, cv.xMax, cv.zMin, cv.zMax, 'voids', 'chess-courtyard-void');
+    // 2B. 1UE FlowRider Open-Air Courtyard Void (GF only: solid slabs under 1F RollerWa, 2F PJPAC & 3F 1UE!)
+    const fr = getFlowRiderVoid(f);
+    if (fr) {
+      addAABB(f, fr.xMin, fr.xMax, fr.zMin, fr.zMax, 'voids', 'flowrider-courtyard-void');
+    }
 
-    const hs = BOUNDS.highstreetVoid;
-    addAABB(f, hs.xMin, hs.xMax, hs.zMin, hs.zMax, 'voids', 'highstreet-void');
-  }
-  for (let f = 2; f <= 3; f++) {
-    // 1F, 2F: Promenade Central Atrium Void
-    const pv = BOUNDS.promenadeVoid;
-    addAABB(f, pv.xMin, pv.xMax, pv.zMin, pv.zMax, 'voids', 'promenade-void');
+    // 2C. 1UE Giant Chess Courtyard Void (1F widened xMin=-153.5, zMin=6.2; 2F/3F xMin=-148.5, zMin=7.4!)
+    const cv = getChessCourtyardVoid(f);
+    if (cv) {
+      addAABB(f, cv.xMin, cv.xMax, cv.zMin, cv.zMax, 'voids', 'chess-courtyard-void');
+    }
+
+    // 2D. Promenade Atrium & Clerestory Skylight Voids (1F pv1, 2F escWell+pv2, 3F pv3!)
+    const pvs = getPromenadeVoids(f);
+    for (let pi = 0; pi < pvs.length; pi++) {
+      const pv = pvs[pi];
+      // Tag 2F unified Promenade escalator well (`xMin < -10`) so active pr-up-2/pr-dn-2 riders
+      // glide smoothly across the xEnd=-6.5 comb-plate while normal walkers/NPCs never float over the well!
+      const is2FPromEscWell = f === 3 && pv.xMin < -10;
+      addAABB(
+        f,
+        pv.xMin,
+        pv.xMax,
+        pv.zMin,
+        pv.zMax,
+        'voids',
+        is2FPromEscWell ? 'promenade-2f-esc-well' : `promenade-void-${pi}`
+      );
+    }
+
+    // 2E. Highstreet Void (2F & 3F ONLY — 1F Highstreet is SOLID walkable floor; ZERO 372 m² ghost wall!)
+    const hs = getHighstreetVoid(f);
+    if (hs) {
+      addAABB(f, hs.xMin, hs.xMax, hs.zMin, hs.zMax, 'voids', 'highstreet-void');
+    }
+
+    // 2F. Twin Oval Lift Counterweight Pit Spine (G..UR: closes 1.5m gap at x=158.7..161.8, z=0 over 6-storey pit!)
+    if (f >= 1) {
+      addAABB(f, 158.7, 161.8, -0.82, 0.82, 'voids', 'oval-twin-lift-spine-void');
+    }
   }
 
   // ==========================================================================
@@ -856,9 +947,10 @@ function buildCollisionRegistry() {
     }
   }
 
-  // 3C. Promenade Skybridge Columns (f=1,2,3 — EXACT mallArchitecture.js:1508 x ∈ [-21.2, -7.5, 5.5], z = ±4.1!)
+  // 3C. Promenade Skybridge Columns (EXACT mallArchitecture.js:2229 — GF West cols shifted to -26.2 clear of PUTIEN!)
   for (const f of [1, 2, 3]) {
-    for (const cx of [-21.2, -7.5, 5.5]) {
+    const prColXs = f === 1 ? [-26.2, -7.5, 5.5] : [-21.2, -7.5, 5.5];
+    for (const cx of prColXs) {
       addCyl(f, cx, -4.1, 0.45, 'columns', `promenade-col-${cx}-n`);
       addCyl(f, cx, 4.1, 0.45, 'columns', `promenade-col-${cx}-s`);
     }
@@ -1157,21 +1249,45 @@ function buildCollisionRegistry() {
   addBox(1, -143.2, -18.0, 1.48, 0.56, 'attractions', 'gf-miltoast-planter-w');
   addBox(1, -135.2, -18.0, 1.48, 0.56, 'attractions', 'gf-miltoast-planter-e');
 
-  // 6C. 1F (Floor 2): RollerWa Elliptical Rink, Rental Desk & Lacing Bench
+  // 6C. 1F (Floor 2): RollerWa Rink & Vestibule Perimeter + Game On Sports Hub Portal Perimeter
   addEllipse(2, -174.5, 0.0, 5.14, 11.30, 'attractions', '1f-rollerwa-rink');
   addAABB(2, -169.3, -167.0, -8.0, -4.4, 'attractions', '1f-rollerwa-rental');
   addAABB(2, -167.45, -166.55, 3.8, 6.6, 'attractions', '1f-rollerwa-bench');
+  // RollerWa vestibule solid return walls (iconicAttractions.js:4120-4525; East entrance facing POV-07 stays OPEN!)
+  addAABB(2, -169.35, -168.95, -5.55, 5.55, 'attractions', '1f-rollerwa-vest-back');
+  addAABB(2, -169.30, -164.65, -5.70, -5.30, 'attractions', '1f-rollerwa-vest-n');
+  addAABB(2, -169.30, -164.65, 5.00, 5.70, 'attractions', '1f-rollerwa-vest-s');
+  // Game On Sports Hub portal solid enclosure walls (iconicAttractions.js:4718-4768; central golden rainbow arch stays OPEN!)
+  // (Round-30: protruding flankWallL/R flaps removed by @attractions-fixer -> flush side-return walls only!)
+  addAABB(2, -176.35, -175.85, -20.20, -15.73, 'attractions', '1f-gameon-vest-w');
+  addAABB(2, -165.35, -164.85, -20.20, -15.73, 'attractions', '1f-gameon-vest-e');
+  addAABB(2, -176.10, -172.35, -17.50, -17.15, 'attractions', '1f-gameon-seal-l');
+  addAABB(2, -168.85, -165.10, -17.35, -17.00, 'attractions', '1f-gameon-seal-r');
 
-  // 6D. 2F (Floor 3): WindLab Skydiving Cylinder, PJPAC Box Office & Modular Benches, Banquette, Saranghae Finger-Heart
+  // 6D. 2F (Floor 3): WindLab Skydiving Cylinder, PJPAC Box Office & Foyer Perimeter, Starship Galactica Perimeter, Banquette, Saranghae Finger-Heart
   addCyl(3, -170.5, -12.8, 3.12, 'attractions', '2f-windlab-cylinder');
   addBox(3, -164.5, -10.2, 0.90, 0.56, 'attractions', '2f-windlab-stand');
   addBox(3, -169.5, -7.8, 2.55, 0.78, 'attractions', '2f-windlab-bench');
   addAABB(3, -179.0, -177.8, -6.05, -2.95, 'attractions', '2f-pjpac-boxoffice');
+  addAABB(3, -182.2, -179.0, -9.20, -0.40, 'attractions', '2f-pjpac-foyer-wall');
   addOBB(3, -173.2, 2.4, 2.2, 0.76, 0.25, 'attractions', '2f-pjpac-bench-1');
   addOBB(3, -170.6, 5.2, 2.2, 0.76, -0.35, 'attractions', '2f-pjpac-bench-2');
   addOBB(3, -175.8, 5.4, 2.2, 0.76, 0.45, 'attractions', '2f-pjpac-bench-3');
   addOBB(3, -171.4, -1.4, 2.2, 0.76, -0.20, 'attractions', '2f-pjpac-bench-4');
-  addCyl(3, -147.2, 11.4, 1.80, 'attractions', '2f-courtyard-banquette');
+  // Starship Galactica 2F compact outer enclosure perimeter (iconicAttractions.js:2316-2638, 11.16m x 5.42m bay, rotY=0.24; South entrance open, POV-29 clear!)
+  {
+    const sgCx = 85.5, sgCz = -0.8, sgRot = 0.24;
+    const sgCos = Math.cos(sgRot), sgSin = Math.sin(sgRot);
+    const addSgWall = (lx, lz, w, d, tag) => {
+      const wx = sgCx + lx * sgCos + lz * sgSin;
+      const wz = sgCz - lx * sgSin + lz * sgCos;
+      addOBB(3, wx, wz, w, d, sgRot, 'attractions', tag);
+    };
+    addSgWall(0.0, -2.40, 11.20, 0.45, '2f-starship-back-wall');
+    addSgWall(-5.45, 0.22, 0.45, 5.45, '2f-starship-side-w');
+    addSgWall(5.45, 0.22, 0.45, 5.45, '2f-starship-side-e');
+  }
+  addCyl(3, -151.6, 13.8, 1.80, 'attractions', '2f-courtyard-banquette');
   addCyl(3, -140.5, -32.55, 0.85, 'attractions', '2f-saranghae-fingerheart');
   for (const sx of [-3.65, 3.65]) {
     for (const sz of [-2.65, 2.35]) {
@@ -1200,17 +1316,19 @@ function buildCollisionRegistry() {
   }
 
   // 6G. Upper Roof (Floor 6): Secret Garden Beds, Lotus Pond, Glasshouse, Padang Futsal, Baseball Cage, ASCARO Padel, Sunset Lounge
+  // Beds 4, 5 & 8 keep a continuous >=2.2m walkable Secret Garden exit corridor along x=13.0..15.4
+  // so riders exiting `rainforest-garden-lift` (x=17.5, doorDir=-1) walk straight into the Secret Garden (0 trapped islands)!
   const urGardenBeds = [
     [24.0, -22.4, 15.0, 5.8],
     [46.0, -22.4, 16.0, 5.8],
     [24.0, 22.5, 14.0, 6.5],
     [46.0, 22.5, 16.0, 6.5],
-    [16.0, -6.4, 4.0, 5.4],
-    [16.0, 6.4, 4.0, 5.4],
+    [16.85, -6.5, 2.8, 4.6],
+    [16.85, 6.5, 2.8, 4.6],
     [52.0, 21.5, 10.0, 5.2],
-    // 3 foreground limestone planter beds flanking z=-16.8 pergola (kept 0.05m clear of spawn-secret-garden at (19,-13.5))
-    [16.8, -20.6, 4.4, 1.35],
-    [16.55, -13.0, 3.88, 1.32],
+    // 3 foreground limestone planter beds flanking z=-16.8 pergola (kept clear of spawn-secret-garden & West lift corridor!)
+    [17.2, -20.6, 3.6, 1.35],
+    [16.9, -13.0, 3.3, 1.32],
     [22.8, -20.6, 4.8, 1.35]
   ];
   for (let i = 0; i < urGardenBeds.length; i++) {
@@ -1223,7 +1341,8 @@ function buildCollisionRegistry() {
     addBox(6, px, -14.9, 0.34, 0.34, 'attractions', `ur-pergola-post-s-${px}`);
   }
   addCyl(6, 59.0, 12.5, 4.95, 'attractions', 'ur-lotus-pond');
-  addCyl(6, 59.0, -12.0, 5.35, 'attractions', 'ur-geodesic-glasshouse');
+  // Match 5.30m stone conservatory plinth + 0.15m overhang margin -> cleanly seals the <0.83m wedge against Rainforest void (UR -> 1 single connected island!)
+  addCyl(6, 59.0, -12.0, 5.45, 'attractions', 'ur-geodesic-glasshouse');
   // Padang Futsal perimeter net walls (West entry open so visitors can step onto the pitch!)
   addAABB(6, 75.0, 101.2, -19.55, -19.05, 'attractions', 'ur-futsal-net-n');
   addAABB(6, 75.0, 101.2, -4.95, -4.45, 'attractions', 'ur-futsal-net-s');
@@ -1233,10 +1352,11 @@ function buildCollisionRegistry() {
   addAABB(6, 99.75, 100.25, 4.0, 22.75, 'attractions', 'ur-baseball-net-e');
   addBox(6, 89.0, 2.5, 4.6, 1.4, 'attractions', 'ur-baseball-dugout');
   addBox(6, 77.6, 11.4, 0.9, 0.9, 'attractions', 'ur-baseball-radar');
-  // ASCARO Padel Club courts (North/South glass walls, East/West enclosures — South concourse open!)
+  // ASCARO Padel Club courts (North/East/West glass walls + South glass walls with 3.2m centered open entrance gates!)
   for (const [cx, tag] of [[133.0, 'ur-padel-court-w'], [154.0, 'ur-padel-court-e']]) {
     addAABB(6, cx - 9.25, cx + 9.25, -26.4, -26.0, 'attractions', `${tag}-n`);
-    addAABB(6, cx - 9.25, cx + 9.25, -17.0, -16.6, 'attractions', `${tag}-s`);
+    addAABB(6, cx - 9.25, cx - 1.60, -17.0, -16.6, 'attractions', `${tag}-s-w`);
+    addAABB(6, cx + 1.60, cx + 9.25, -17.0, -16.6, 'attractions', `${tag}-s-e`);
     addAABB(6, cx - 9.35, cx - 8.95, -26.4, -16.6, 'attractions', `${tag}-w`);
     addAABB(6, cx + 8.95, cx + 9.35, -26.4, -16.6, 'attractions', `${tag}-e`);
   }
@@ -1263,7 +1383,7 @@ export function createCollisionSystem() {
     insideElevator: null
   };
 
-  function resolveStaticGrid(floorIdx, st, r, hitCategories = null) {
+  function resolveStaticGrid(floorIdx, st, r, hitCategories = null, activeEscalator = null) {
     const fl = floors[floorIdx];
     if (!fl) return false;
 
@@ -1272,6 +1392,12 @@ export function createCollisionSystem() {
     const cx1 = Math.floor((st.x + pad) * INV_CELL);
     const cz0 = Math.floor((st.z - pad) * INV_CELL);
     const cz1 = Math.floor((st.z + pad) * INV_CELL);
+
+    const riding2FPromEsc = Boolean(
+      floorIdx === 3 &&
+      activeEscalator &&
+      (activeEscalator.id === 'pr-up-2' || activeEscalator.id === 'pr-dn-2')
+    );
 
     queryStamp = (queryStamp + 1) & 0x3fffffff;
     if (queryStamp === 0) {
@@ -1292,6 +1418,7 @@ export function createCollisionSystem() {
           const c = bucket[i];
           if (c._stamp === stamp) continue;
           c._stamp = stamp;
+          if (riding2FPromEsc && c.tag === 'promenade-2f-esc-well') continue;
           if (resolvePrimitive(st, c, r)) {
             collided = true;
             if (hitCategories && !hitCategories.includes(c.category)) {
@@ -1437,7 +1564,7 @@ export function createCollisionSystem() {
       for (let iter = 0; iter < 3; iter++) {
         let iterHit = false;
 
-        if (resolveStaticGrid(fIdx, _st, playerRadius, hitCategories)) {
+        if (resolveStaticGrid(fIdx, _st, playerRadius, hitCategories, activeEscalator)) {
           iterHit = true;
         }
         if (resolveEllipticalVoids(fIdx, _st, playerRadius)) {

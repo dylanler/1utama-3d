@@ -31,21 +31,21 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'F311', floor: 2 },
+    match: { lot: 'F311B', floor: 2 },
     patch: {
       brandBg: '#141418',
       brandFg: '#ffffff',
       accent: '#a855f7',
-      subtitle: 'Ivory Buttonscarves Boutique & Jet-Black Dyson Airwrap Demo Lab'
+      subtitle: 'Jet-Black Dyson Airwrap & Supersonic Demo Lab'
     }
   },
   {
-    match: { lot: 'F330-F331', floor: 2 },
+    match: { lot: 'F331', floor: 2 },
     patch: {
       brandBg: '#111114',
       brandFg: '#ffffff',
       accent: '#eab308',
-      subtitle: 'Sometime Minimalist Bags & Padini Concept Store • 1F Oval Arc'
+      subtitle: 'Padini Concept Store • Seed & Authentics • 1F Oval Arc'
     }
   },
   {
@@ -94,12 +94,12 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'F352', floor: 2 },
+    match: { lot: 'F352A', floor: 2 },
     patch: {
       brandBg: '#1b241d',
       brandFg: '#ffffff',
       accent: '#4ade80',
-      subtitle: 'Light-Oak Timber Starbucks Canopy & Neon-Green Shake Shack Burgers'
+      subtitle: 'Highstreet Espresso Lounge • Dark Timber & Perforated Brass Soffit'
     }
   },
   {
@@ -146,7 +146,7 @@ export const storePatches = [
       brandBg: '#111114',
       brandFg: '#ffffff',
       accent: '#ef4444',
-      subtitle: 'Monolithic Black Nike Sneaker Gallery & Crisp White Red-Script Bata'
+      subtitle: 'Monolithic Black Nike Running, Jordan & Football Flagship'
     }
   },
   {
@@ -230,8 +230,8 @@ export const extraKiosks = [
   {
     id: 'k-nateskin-1f',
     lot: 'FK3A',
-    name: 'Nateskin. • LUMI',
-    sub: 'Cobalt-Blue Grooming Counter & Butter-Yellow Arched Beauty Pavilion',
+    name: 'Nateskin.',
+    sub: 'Cobalt-Blue Grooming & Personal Care Counter • 1F Highstreet',
     floor: 2,
     x: 61.5,
     z: -10.5,

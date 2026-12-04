@@ -1,27 +1,16 @@
 // ============================================================================
-// ROUND-29 PHASE 4 HERO MODULE: POV-28 (1F Highstreet South Concourse)
-// Locked inspection camera: floor=2 (y=12.0), pos=(78.5, 13.68, 10.5), yaw=1.9215, pitch=0.01
-// Photo-matched against real 2025 1 Utama walkthrough POV-28 (turn_224_03097s.jpg):
-//  1. Iconic curving Highstreet 1F horizontal-banded rectangular porcelain-granite floor runner
-//     (satin charcoal, warm mid-grey, soft light-grey, muted ivory) w/ smooth convex rounded
-//     dark-charcoal foreground corner + clean marble mask over orphan legacy z=13.44 trim line
-//  2. Unburied 6-ring deeply stepped concentric dark slate-blue oval ceiling medallions
-//     strictly below a crisp transversely-ribbed cream-beige acoustic slatted ceiling (hiding
-//     legacy straight ceiling bars), bold rounded dark slate-blue bulkhead correctly anchored at
-//     ceiling soffit height (y=16.72m), dark-charcoal louvered storefront soffit w/ warm LED cove
-//  3. Foreground-left XIXILI designer lingerie vitrine (beveled matte slate-charcoal frame,
-//     gleaming reflection-streaked glass, bright cream/gold molded interior cleanly in front of
-//     legacy mullions, counter, shelves, 4 sculpted LatheGeometry lingerie mannequins on brushed-gold
-//     round & wireframe stands, glowing pastel-lavender RM 90 vertical promo lightbox)
-//  4. Mid-left Nando's flame-grilled portal (bright glowing 3D crimson script on matte-black fascia,
-//     luminous backlit amber honey-timber slat soffit, carved geometric wooden host desk swallowing
-//     legacy lectern + olive stools, warm open dining room, board-formed concrete pier w/ backlit menu)
-//  5. Mid-center-left unblocked STARBUCKS portal (cantilevered glowing perforated brass/wood pin-light
-//     soffit canopy + upper espresso bulkhead masking legacy duplicate sign, glowing white STARBUCKS
-//     channel letters, emerald Siren disc, warm café interior w/ lit pastry case, warm-oak A-frame)
-//  6. Right-perimeter Highstreet cohesion (unmirrored u=1-t curved sunlit boutique arcade masking
-//     legacy bogus Rainforest Nando's sign, brushed champagne-taupe cladding on hs-col, sculpted
-//     curved walnut benches w/ arched 3D tropical broadleaf foliage & rich grounded AO contact shadows)
+// ROUND-30 360° FREE-ROAM HERO MODULE: POV-28 (1F Highstreet South Concourse)
+// Cleanly de-staged for seamless 360° Rainforest <-> Highstreet walkability:
+//  1. Iconic curving Highstreet 1F horizontal-banded rectangular porcelain-granite
+//     floor runner (y = floorY + 0.028) w/ smooth convex rounded charcoal corner
+//  2. Unburied 6-ring deeply stepped concentric dark slate-blue oval ceiling
+//     medallions + milk-glass globe pendants, ribbed cream-beige acoustic ceiling,
+//     rounded dark slate-blue bulkhead & louvered storefront soffit (strictly overhead)
+//  3. Flush 1F South perimeter storefront finishes (|z| >= 19.5 strictly!):
+//     • F349-F350 XIXILI designer lingerie vitrine (x = 68.4..79.0)
+//     • F351 NANDO'S flame-grilled portal & concrete pier (x = 57.0..68.4)
+//     • F352A STARBUCKS coffee portal & pin-light canopy (x = 51.4..57.0)
+// ZERO mid-corridor stage walls, ZERO partitions, ZERO floor-visibility pop-in!
 // ============================================================================
 
 function makeCanvasTexture(
@@ -1062,171 +1051,7 @@ function createStarbucksAFrameTexture(THREE) {
   );
 }
 
-// 15. Rich Sunlit Highstreet 1F Right-Perimeter Boutique Shopfronts (UNMIRRORED u=1-t, ZERO blank white boxes!)
-function createRightGalleryTexture(THREE) {
-  return makeCanvasTexture(
-    THREE,
-    1024,
-    512,
-    (ctx, w, h) => {
-      // Warm architectural limestone piers & dark-bronze storefront framing
-      const wallGr = ctx.createLinearGradient(0, 0, 0, h);
-      wallGr.addColorStop(0, '#dfd6c7');
-      wallGr.addColorStop(0.55, '#e8e0d2');
-      wallGr.addColorStop(1, '#cfc5b4');
-      ctx.fillStyle = wallGr;
-      ctx.fillRect(0, 0, w, h);
-
-      // Upper matte slate-blue/charcoal architectural cornice matching Highstreet 1F
-      ctx.fillStyle = '#333d4b';
-      ctx.fillRect(0, 0, w, 68);
-      ctx.fillStyle = '#cfa96c';
-      ctx.fillRect(0, 66, w, 5);
-
-      const shops = [
-        { x: 26, w: 218, brand: 'PROMENADE LINK', fascia: '#232830', fg: '#f8f5ef', wallA: '#f6ebd9', wallB: '#dfc9a8', accent: '#b88c52', type: 'fashion' },
-        { x: 274, w: 222, brand: 'SWAROVSKI', fascia: '#1f2336', fg: '#ffffff', wallA: '#f9f4f8', wallB: '#e8d8e6', accent: '#d89ab2', type: 'jewel' },
-        { x: 526, w: 222, brand: 'PANDORA', fascia: '#f5efe7', fg: '#2b2522', wallA: '#fffaf3', wallB: '#ecdcc8', accent: '#d9a4a8', type: 'jewel' },
-        { x: 778, w: 220, brand: 'HIGHSTREET CAFÉ', fascia: '#2c221b', fg: '#fde68a', wallA: '#4e3523', wallB: '#2a1b12', accent: '#e09b4e', type: 'cafe' }
-      ];
-
-      for (const s of shops) {
-        // Storefront fascia header
-        ctx.fillStyle = s.fascia;
-        ctx.fillRect(s.x - 4, 76, s.w + 8, 52);
-        ctx.fillStyle = s.fg;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '700 18px "Montserrat", "Georgia", serif';
-        ctx.fillText(s.brand, s.x + s.w * 0.5, 102);
-
-        // Dark-bronze glass storefront frame
-        ctx.fillStyle = '#25282e';
-        ctx.fillRect(s.x - 4, 128, s.w + 8, 336);
-
-        // Warm lit interior backdrop gradient
-        const ig = ctx.createLinearGradient(s.x, 134, s.x, 458);
-        ig.addColorStop(0, s.wallA);
-        ig.addColorStop(1, s.wallB);
-        ctx.fillStyle = ig;
-        ctx.fillRect(s.x, 134, s.w, 324);
-
-        // Overhead warm spotlight wash pools
-        for (const ox of [0.28, 0.72]) {
-          const sp = ctx.createRadialGradient(s.x + s.w * ox, 165, 8, s.x + s.w * ox, 210, 95);
-          sp.addColorStop(0, 'rgba(255,248,225,0.85)');
-          sp.addColorStop(1, 'rgba(255,245,215,0.0)');
-          ctx.fillStyle = sp;
-          ctx.fillRect(s.x, 134, s.w, 240);
-        }
-
-        // Rich interior retail depth (shelves, hanging racks, jewelry vitrines, or warm café booths!)
-        if (s.type === 'fashion') {
-          // Warm backlit garment shelving + two dressed mannequin silhouettes
-          ctx.fillStyle = '#c4a67d';
-          ctx.fillRect(s.x + 16, 206, s.w - 32, 6);
-          ctx.fillRect(s.x + 16, 276, s.w - 32, 6);
-          const garms = ['#3a4458', '#8c564b', '#d9c5b2', '#2f3e46', '#a47148', '#52414c'];
-          for (let g = 0; g < 6; g++) {
-            ctx.fillStyle = garms[g];
-            ctx.fillRect(s.x + 24 + g * 28, 214, 20, 56);
-          }
-          // Floor display table
-          ctx.fillStyle = '#b99c74';
-          ctx.fillRect(s.x + 28, 368, s.w - 56, 76);
-          ctx.fillStyle = '#fffaf0';
-          ctx.fillRect(s.x + 26, 364, s.w - 52, 8);
-        } else if (s.type === 'jewel') {
-          // Illuminated crystal/jewelry boutique niches + velvet display counters
-          for (let n = 0; n < 3; n++) {
-            const nx = s.x + 14 + n * 66;
-            ctx.fillStyle = '#fffdf9';
-            ctx.fillRect(nx, 186, 56, 128);
-            ctx.strokeStyle = s.accent;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(nx, 186, 56, 128);
-            ctx.fillStyle = s.accent;
-            ctx.fillRect(nx + 10, 232, 36, 4);
-            ctx.fillRect(nx + 10, 274, 36, 4);
-          }
-          ctx.fillStyle = '#efe7dc';
-          ctx.fillRect(s.x + 16, 358, s.w - 32, 88);
-          ctx.fillStyle = '#c8a66a';
-          ctx.fillRect(s.x + 16, 356, s.w - 32, 6);
-        } else {
-          // Moody warm amber café interior w/ glowing pendant globes & wood counter
-          for (const px of [0.28, 0.52, 0.76]) {
-            ctx.fillStyle = '#ffeab8';
-            ctx.beginPath();
-            ctx.arc(s.x + s.w * px, 212, 12, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#1b1410';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(s.x + s.w * px, 134);
-            ctx.lineTo(s.x + s.w * px, 200);
-            ctx.stroke();
-          }
-          ctx.fillStyle = '#734b2e';
-          ctx.fillRect(s.x + 14, 344, s.w - 28, 104);
-          ctx.fillStyle = '#e8c48c';
-          ctx.fillRect(s.x + 14, 340, s.w - 28, 8);
-        }
-
-        // Crisp slim vertical glass mullions + subtle diagonal glass reflection sheen
-        ctx.fillStyle = 'rgba(35,38,44,0.45)';
-        ctx.fillRect(s.x + s.w * 0.5 - 2, 134, 4, 324);
-        ctx.fillStyle = 'rgba(255,255,255,0.16)';
-        ctx.beginPath();
-        ctx.moveTo(s.x + 18, 134);
-        ctx.lineTo(s.x + 62, 134);
-        ctx.lineTo(s.x + 14, 458);
-        ctx.lineTo(s.x, 458);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Grounded honed dark-charcoal base skirting
-      ctx.fillStyle = '#3c4047';
-      ctx.fillRect(0, 466, w, 46);
-    },
-    { srgb: true, clamp: true }
-  );
-}
-
-// Brushed champagne-taupe architectural column cladding texture (replaces flat untextured tan!)
-function createChampagneColumnTexture(THREE) {
-  return makeCanvasTexture(
-    THREE,
-    256,
-    512,
-    (ctx, w, h) => {
-      const rand = detRand(2822);
-      const gr = ctx.createLinearGradient(0, 0, w, 0);
-      gr.addColorStop(0.0, '#bcae99');
-      gr.addColorStop(0.28, '#d4c8b6');
-      gr.addColorStop(0.52, '#ded4c4');
-      gr.addColorStop(0.78, '#c5b7a3');
-      gr.addColorStop(1.0, '#bcae99');
-      ctx.fillStyle = gr;
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle vertical satin brushed architectural composite grain
-      for (let i = 0; i < 240; i++) {
-        const x = rand() * w;
-        ctx.fillStyle = rand() > 0.5 ? 'rgba(255,252,245,0.06)' : 'rgba(65,58,48,0.06)';
-        ctx.fillRect(x, 0, 1.5, h);
-      }
-      // Subtle vertical panel seam joints
-      ctx.fillStyle = 'rgba(55,52,48,0.22)';
-      ctx.fillRect(w * 0.25, 0, 1.5, h);
-      ctx.fillRect(w * 0.75, 0, 1.5, h);
-    },
-    { srgb: true, clamp: false }
-  );
-}
-
-// 16. Dusty-Rose Highstreet 1F Overhead Wayfinding Blade Texture
+// 15. Dusty-Rose Highstreet 1F Overhead Wayfinding Blade Texture
 function createHighstreetBladeTexture(THREE) {
   return makeCanvasTexture(
     THREE,
@@ -1401,43 +1226,9 @@ function createMannequinTorsoGeo(THREE, halfBust = false) {
   return geo;
 }
 
-// Sculpted organic curved broadleaf tropical leaf geometry (replaces flat green rectangular shards!)
-function createArchedLeafGeo(THREE) {
-  const sh = new THREE.Shape();
-  sh.moveTo(0, 0);
-  sh.bezierCurveTo(0.12, 0.10, 0.17, 0.28, 0.09, 0.44);
-  sh.bezierCurveTo(0.05, 0.52, 0.015, 0.58, 0, 0.62);
-  sh.bezierCurveTo(-0.015, 0.58, -0.05, 0.52, -0.09, 0.44);
-  sh.bezierCurveTo(-0.17, 0.28, -0.12, 0.10, 0, 0);
-  const geo = new THREE.ShapeGeometry(sh, 3);
-  // Gently arch leaf tip forward along +Z so every leaf has lush organic 3D curvature!
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const py = pos.getY(i);
-    const px = pos.getX(i);
-    const archZ = py * py * 0.42 - Math.abs(px) * 0.18;
-    pos.setZ(i, archZ);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const floorY = FLOORS && FLOORS[2] ? FLOORS[2].y : 12.0;
-
-  // Dedicated non-merged group for upper-West meshes (x < 62, y >= 15.0) so FidelityCell_F3_rainforest
-  // distance culling (dx <= 14 from cam x=78.5) NEVER hides Starbucks canopy/sign or west ceiling medallions!
-  const upperWestGroup = new THREE.Group();
-  upperWestGroup.name = 'POV28_UpperWestUnCulled';
-  upperWestGroup.userData.noMerge = true;
-  group.add(upperWestGroup);
-
-  // Dedicated AO contact shadow group preserving renderOrder = 4
-  const aoShadowGroup = new THREE.Group();
-  aoShadowGroup.name = 'POV28_AoContactShadows';
-  aoShadowGroup.userData.noMerge = true;
-  group.add(aoShadowGroup);
 
   // ============================================================================
   // SHARED CALIBRATED PBR MATERIALS
@@ -1586,36 +1377,7 @@ export function build(ctx) {
     opacity: 0.34,
     depthWrite: false
   });
-  const travertineColMat = new THREE.MeshStandardMaterial({
-    color: '#e5ddd0',
-    roughness: 0.36,
-    metalness: 0.08
-  });
-  const champagneColMat = new THREE.MeshStandardMaterial({
-    map: createChampagneColumnTexture(THREE),
-    roughness: 0.30,
-    metalness: 0.48
-  });
-  const foliageDeepMat = new THREE.MeshStandardMaterial({
-    color: '#1e5028',
-    roughness: 0.72,
-    metalness: 0.02,
-    side: THREE.DoubleSide
-  });
-  const foliageMidMat = new THREE.MeshStandardMaterial({
-    color: '#2e6b37',
-    roughness: 0.68,
-    metalness: 0.02,
-    side: THREE.DoubleSide
-  });
-  const foliageFreshMat = new THREE.MeshStandardMaterial({
-    color: '#478649',
-    roughness: 0.64,
-    metalness: 0.02,
-    side: THREE.DoubleSide
-  });
-
-  // Rich grounded AO Contact Shadow helper (sits at floorY + 0.031 cleanly above BOTH floor & banded runner!)
+  // Rich grounded AO Contact Shadow helper (batched per spatial cell preserving renderOrder = 4)
   const aoTex = createAoShadowTexture(THREE);
   const aoMat = new THREE.MeshBasicMaterial({
     map: aoTex,
@@ -1631,18 +1393,14 @@ export function build(ctx) {
     m.scale.set(w, d, 1);
     m.position.set(x, floorY + 0.031, z);
     m.renderOrder = 4;
-    aoShadowGroup.add(m);
+    group.add(m);
     return m;
   }
 
-  function addSmart(mesh, forceUpperWest = false) {
+  function addSmart(mesh) {
     mesh.castShadow = false;
     mesh.receiveShadow = false;
-    if (forceUpperWest) {
-      upperWestGroup.add(mesh);
-    } else {
-      group.add(mesh);
-    }
+    group.add(mesh);
     return mesh;
   }
 
@@ -1708,17 +1466,17 @@ export function build(ctx) {
     const ceilY = floorY + 4.86; // 16.86m (strictly 5cm BELOW legacy Phase-3A straight bars at 16.91m -> 100% hidden!)
     const soffitY = floorY + 4.92; // 16.92m dark-charcoal louvered storefront soffit
 
-    // Curved ceiling ribbon with crisp transversely-ribbed cream-beige acoustic slats (ZERO flat beige!)
+    // Curved ceiling ribbon strictly outside the open 1F Rainforest courtyard void (rx=17.6, rz=12.8 at cx=38)
     const ceilSamples = [
-      { x: 77.2, zL: 14.55, zR: 5.20 },
-      { x: 74.2, zL: 15.40, zR: 5.50 },
-      { x: 70.0, zL: 16.25, zR: 6.10 },
-      { x: 65.0, zL: 17.05, zR: 6.85 },
-      { x: 59.5, zL: 17.65, zR: 7.75 },
-      { x: 53.5, zL: 18.05, zR: 8.75 },
-      { x: 47.0, zL: 18.30, zR: 9.75 },
-      { x: 39.5, zL: 18.40, zR: 10.65 },
-      { x: 33.5, zL: 18.40, zR: 11.20 }
+      { x: 77.2, zL: 14.55, zR: 6.40 },
+      { x: 74.2, zL: 15.40, zR: 6.60 },
+      { x: 70.0, zL: 16.25, zR: 7.00 },
+      { x: 65.0, zL: 17.05, zR: 7.60 },
+      { x: 59.5, zL: 17.65, zR: 8.40 },
+      { x: 53.5, zL: 18.05, zR: 9.80 },
+      { x: 47.0, zL: 18.30, zR: 12.10 },
+      { x: 39.5, zL: 18.40, zR: 13.45 },
+      { x: 33.5, zL: 18.40, zR: 13.30 }
     ];
     const ceilMesh = new THREE.Mesh(createCurvedCeilingGeo(THREE, ceilSamples, ceilY, 0.42, 0.16), ribbedCeilMat);
     addSmart(ceilMesh, true);
@@ -1789,11 +1547,11 @@ export function build(ctx) {
       { x: 61.5, z: 11.5, sc: 0.96, hero: true },
       { x: 53.5, z: 12.6, sc: 0.90, hero: false },
       { x: 45.5, z: 13.8, sc: 0.84, hero: false },
-      // Row 2 (staggered upper-right hero pulled cleanly inward clear of hs-col 70.2,6.8 & receding right curve!)
+      // Row 2 (staggered upper-right hero cleanly outside Rainforest void & hs-col)
       { x: 74.2, z: 9.8, sc: 0.98, hero: true },
-      { x: 65.5, z: 8.6, sc: 0.94, hero: true },
-      { x: 57.5, z: 9.6, sc: 0.88, hero: false },
-      { x: 50.0, z: 10.8, sc: 0.82, hero: false }
+      { x: 65.5, z: 9.0, sc: 0.94, hero: true },
+      { x: 57.5, z: 10.0, sc: 0.88, hero: false },
+      { x: 50.8, z: 12.0, sc: 0.82, hero: false }
     ];
 
     for (const md of medallions) {
@@ -2369,9 +2127,9 @@ export function build(ctx) {
     addSmart(pastryGlow);
     addSmart(pastryCap);
 
-    // Warm-oak wooden A-frame chalkboard easel outside Starbucks
+    // Warm-oak wooden A-frame chalkboard easel tucked flush beside Starbucks entrance (z = 21.38 >= 19.5)
     const afX = 55.25;
-    const afZ = 21.12;
+    const afZ = 21.38;
     const afGroup = new THREE.Group();
     afGroup.position.set(afX, floorY, afZ);
     afGroup.rotation.set(0, -0.32, 0);
@@ -2408,169 +2166,5 @@ export function build(ctx) {
     addSmart(distGlowStrip, true);
   }
 
-  // ============================================================================
-  // 6. RIGHT-PERIMETER HIGHSTREET 1F COHESION, UNMIRRORED BOUTIQUE ARCADE,
-  //    ARCHED 3D TROPICAL FOLIAGE PLANTERS & GROUNDED AO CONTACT SHADOWS
-  // ============================================================================
-  {
-    // A. Curved Right-Perimeter Highstreet Boutique Shopfront Arcade (UNMIRRORED u = 1 - t!)
-    //    Still 4/4 ray-verified masking legacy bogus Rainforest Nando's sign (53.2, 15.4, 7.6)!
-    const galTex = createRightGalleryTexture(THREE);
-    const galMat = new THREE.MeshStandardMaterial({
-      map: galTex,
-      emissive: '#fff4dc',
-      emissiveMap: galTex,
-      emissiveIntensity: 0.30,
-      roughness: 0.36,
-      metalness: 0.08
-    });
-
-    const segs = 12;
-    const aStart = 0.16;
-    const aEnd = 1.24;
-    const rx = 19.85;
-    const rz = 14.05;
-    const wallH = 4.92;
-
-    const pos = [];
-    const norm = [];
-    const uv = [];
-    const idx = [];
-    for (let i = 0; i <= segs; i++) {
-      const t = i / segs;
-      const a = aStart + t * (aEnd - aStart);
-      const px = 38.0 + Math.cos(a) * rx;
-      const pz = Math.sin(a) * rz;
-      const nx = Math.cos(a) / rx;
-      const nz = Math.sin(a) / rz;
-      const nl = Math.hypot(nx, nz) || 1;
-      pos.push(px, floorY, pz);
-      pos.push(px, floorY + wallH, pz);
-      norm.push(nx / nl, 0, nz / nl, nx / nl, 0, nz / nl);
-      // PHASE-4 FIX: u = 1 - t so screen-LEFT -> screen-RIGHT reads cleanly unmirrored!
-      uv.push(1.0 - t, 0, 1.0 - t, 1);
-      if (i < segs) {
-        const b = i * 2;
-        idx.push(b, b + 1, b + 2);
-        idx.push(b + 1, b + 3, b + 2);
-      }
-    }
-    const arcGeo = new THREE.BufferGeometry();
-    arcGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    arcGeo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
-    arcGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    arcGeo.setIndex(idx);
-    const arcWall = new THREE.Mesh(arcGeo, galMat);
-    addSmart(arcWall, true);
-
-    const pilGeo = new THREE.BoxGeometry(0.46, wallH, 0.36);
-    for (let i = 0; i <= 4; i++) {
-      const a = aStart + (i / 4) * (aEnd - aStart);
-      const px = 38.0 + Math.cos(a) * (rx + 0.08);
-      const pz = Math.sin(a) * (rz + 0.08);
-      const pil = new THREE.Mesh(pilGeo, travertineColMat);
-      pil.position.set(px, floorY + wallH * 0.5, pz);
-      pil.rotation.set(0, -a + Math.PI * 0.5, 0);
-      addSmart(pil, true);
-      addAoShadow(px, pz, 1.15, 1.15);
-    }
-
-    // B. Brushed Champagne-Taupe Architectural Wrap on hs-col (70.2, 6.8) w/ Grounded AO
-    const colX = 70.2;
-    const colZ = 6.8;
-    const colWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.61, 0.61, 4.88, 16), champagneColMat);
-    colWrap.position.set(colX, floorY + 2.44, colZ);
-    addSmart(colWrap);
-
-    const ringGeo = new THREE.CylinderGeometry(0.625, 0.625, 0.048, 16);
-    for (const ry of [1.25, 2.50, 3.75]) {
-      const rRing = new THREE.Mesh(ringGeo, slateBulkheadMat);
-      rRing.position.set(colX, floorY + ry, colZ);
-      addSmart(rRing);
-    }
-    const colPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.66, 0.28, 16), charcoalStoneMat);
-    colPlinth.position.set(colX, floorY + 0.14, colZ);
-    const colTopTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.62, 0.16, 16), slateBulkheadMat);
-    colTopTrim.position.set(colX, floorY + 4.82, colZ);
-    addSmart(colPlinth);
-    addSmart(colTopTrim, true);
-    addAoShadow(colX, colZ, 2.75, 2.75);
-
-    // C. Sculpted Curved Seating & Lush Multi-Layered Organic Broadleaf Tropical Planters!
-    //    Replaces flat green rectangle cards with curved organic arched 3D foliage fronds!
-    const islandSpots = [
-      { x: 66.2, z: 6.45, rotY: 0.12 },
-      { x: 61.8, z: 7.05, rotY: 0.22 }
-    ];
-    const archedLeafGeo = createArchedLeafGeo(THREE);
-    const stemGeo = new THREE.CylinderGeometry(0.022, 0.036, 0.56, 6);
-    const soilGeo = new THREE.BoxGeometry(1.18, 0.06, 0.78);
-    const soilMat = new THREE.MeshStandardMaterial({ color: '#2b221a', roughness: 0.92 });
-    const leafMats = [foliageDeepMat, foliageMidMat, foliageFreshMat];
-
-    for (const sp of islandSpots) {
-      const ig = new THREE.Group();
-      ig.position.set(sp.x, floorY, sp.z);
-      ig.rotation.set(0, sp.rotY, 0);
-
-      const base = new THREE.Mesh(new THREE.BoxGeometry(3.40, 0.44, 0.94), travertineColMat);
-      base.position.set(0, 0.22, 0);
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.07, 0.98), warmOakMat);
-      seat.position.set(-0.62, 0.47, 0);
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(3.44, 0.04, 0.98), champagneGoldMat);
-      trim.position.set(0, 0.06, 0);
-
-      const pot = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.66, 0.94), travertineColMat);
-      pot.position.set(1.06, 0.33, 0);
-      const soil = new THREE.Mesh(soilGeo, soilMat);
-      soil.position.set(1.06, 0.64, 0);
-      ig.add(base, seat, trim, pot, soil);
-
-      // 3-tier lush organic arched tropical broadleaf shrubs (ZERO flat rectangle cards!)
-      const tiers = [
-        { count: 6, yOff: 0.72, tilt: 0.86, r: 0.14, sc: 1.05, phase: 0.0 },
-        { count: 5, yOff: 0.94, tilt: 0.56, r: 0.10, sc: 0.92, phase: 0.62 },
-        { count: 4, yOff: 1.12, tilt: 0.30, r: 0.06, sc: 0.74, phase: 1.25 }
-      ];
-      for (const sx of [0.80, 1.32]) {
-        const stem = new THREE.Mesh(stemGeo, darkWalnutMat);
-        stem.position.set(sx, 0.88, 0);
-        ig.add(stem);
-        for (let t = 0; t < tiers.length; t++) {
-          const tr = tiers[t];
-          for (let b = 0; b < tr.count; b++) {
-            const ang = (b / tr.count) * Math.PI * 2 + tr.phase + sx * 1.4;
-            const lf = new THREE.Mesh(archedLeafGeo, leafMats[(t + b) % 3]);
-            lf.position.set(sx + Math.cos(ang) * tr.r, tr.yOff, Math.sin(ang) * tr.r);
-            lf.rotation.order = 'YXZ';
-            lf.rotation.set(tr.tilt, ang, 0);
-            lf.scale.setScalar(tr.sc);
-            ig.add(lf);
-          }
-        }
-      }
-
-      group.add(ig);
-      addAoShadow(sp.x, sp.z, 4.45, 1.95, sp.rotY);
-    }
-
-    // Refined far-right boutique gallery vitrine behind hs-col (cleanly hides stray red k-havaianas pole!)
-    const rightScreenFrame = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.45, 0.16), travertineColMat);
-    rightScreenFrame.position.set(67.8, floorY + 1.725, 5.25);
-    rightScreenFrame.rotation.set(0, 0.35, 0);
-    const rightScreenAccent = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.85, 0.18), galMat);
-    rightScreenAccent.position.set(67.8, floorY + 1.76, 5.25);
-    rightScreenAccent.rotation.set(0, 0.35, 0);
-    addSmart(rightScreenFrame);
-    addSmart(rightScreenAccent);
-    addAoShadow(67.8, 5.25, 3.85, 0.85, 0.35);
-  }
-
-  return {
-    group,
-    onFloorChange(fIdx) {
-      upperWestGroup.visible = Math.abs(fIdx - 2) <= 1;
-      aoShadowGroup.visible = fIdx === 2;
-    }
-  };
+  return { group };
 }

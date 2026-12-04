@@ -1050,59 +1050,60 @@ export function build(ctx) {
 
   // ==========================================================================
   // 1. ELEVATED 2F/3F VAULTED CLERESTORY DAYLIGHT ATRIUM (TOP-LEFT sx=0..44%)
-  //    Every mesh center cy <= 26.94 -> F4 -> 100% visible on 2F (culledOn2F=0)
+  //    Round-30 360° Cohesion: strictly tucked inside pv3 void (z<=4.02),
+  //    solid double-sided glazing (0 FrontSide paper backfaces), and ZERO 3F
+  //    walkway cross-walls or opaque North void blockers!
   // ==========================================================================
   {
-    const clerZ = 4.10;
+    const clerZ = 3.92; // Strictly inside 3F pv3 void (zMin=-4.2..zMax=+4.2) so 0 overlap w/ 3F South walkway!
     const bayXs = [-24.0, -19.5, -15.0, -10.5, -6.0, -1.5];
 
     // Creamy-white architectural spandrel beam below clerestory windows (y=23.35..24.35)
-    addStatic(new THREE.BoxGeometry(24.0, 1.02, 0.34), concretePierMat, -12.75, 23.86, clerZ);
-    // Soft pale recessed architectural vent grilles (replacing harsh black dots!)
+    addStatic(new THREE.BoxGeometry(24.0, 1.02, 0.30), concretePierMat, -12.75, 23.86, clerZ);
+    // Soft pale recessed architectural vent grilles facing -Z into atrium
     const ventGeo = new THREE.CircleGeometry(0.10, 10);
     for (let vx = -21.75; vx <= -3.75; vx += 2.25) {
-      addStatic(ventGeo, softVentMat, vx, 23.78, clerZ - 0.175, 0, Math.PI, 0);
+      addStatic(ventGeo, softVentMat, vx, 23.78, clerZ - 0.155, 0, Math.PI, 0);
     }
 
-    // Structural white concrete piers + transverse vaulted white roof beams every 4.5m
-    const pierGeo = new THREE.BoxGeometry(0.66, 3.62, 0.62);
-    const transBeamGeo = new THREE.BoxGeometry(0.54, 0.42, 8.65);
+    // Structural white concrete piers (strictly inside pv3 z<=4.08) + transverse vaulted white roof beams
+    const pierGeo = new THREE.BoxGeometry(0.64, 3.62, 0.50);
+    const transBeamGeo = new THREE.BoxGeometry(0.54, 0.42, 8.20);
     for (let i = 0; i < bayXs.length; i++) {
       const px = bayXs[i];
-      addStatic(pierGeo, concretePierMat, px, 25.15, clerZ - 0.12);
+      addStatic(pierGeo, concretePierMat, px, 25.15, clerZ - 0.10);
       addStatic(transBeamGeo, plasterWhiteMat, px, 26.85, 0.0);
     }
 
-    // Luminous pale sky-blue 5x2 anodized-slate-mullioned clerestory bays + soft daylight ceiling coffers
+    // Solid double-sided luminous pale sky-blue 5x2 clerestory glazing (BoxGeometry -> 0 FrontSide backfaces on 3F!)
     const paneW = 3.88;
     const paneH = 2.32;
-    const paneGeo = new THREE.PlaneGeometry(paneW, paneH);
+    const paneGeo = new THREE.BoxGeometry(paneW, paneH, 0.045);
     const mullVGeo = new THREE.BoxGeometry(0.055, paneH + 0.04, 0.10);
     const mullHGeo = new THREE.BoxGeometry(paneW + 0.06, 0.065, 0.10);
-    const roofCofferGeo = new THREE.BoxGeometry(3.96, 0.12, 8.45);
-    const roofSkylightGeo = new THREE.PlaneGeometry(3.84, 5.4);
+    const roofCofferGeo = new THREE.BoxGeometry(3.96, 0.12, 8.15);
+    const roofSkylightGeo = new THREE.BoxGeometry(3.84, 0.04, 5.4);
 
     for (let i = 0; i < bayXs.length - 1; i++) {
       const bx = (bayXs[i] + bayXs[i + 1]) * 0.5;
-      addStatic(paneGeo, clerestoryGlassMat, bx, 25.52, clerZ + 0.06, 0, Math.PI, 0);
+      addStatic(paneGeo, clerestoryGlassMat, bx, 25.52, clerZ + 0.02);
 
       for (const hy of [24.38, 25.52, 26.66]) {
-        addStatic(mullHGeo, slateMullionMat, bx, hy, clerZ - 0.01);
+        addStatic(mullHGeo, slateMullionMat, bx, hy, clerZ);
       }
       for (let m = 0; m <= 5; m++) {
         const mx = bx - paneW * 0.5 + (m / 5) * paneW;
-        addStatic(mullVGeo, slateMullionMat, mx, 25.52, clerZ - 0.01);
+        addStatic(mullVGeo, slateMullionMat, mx, 25.52, clerZ);
       }
 
-      // Soft daylight-tinted vaulted coffer ceiling panels between white transverse roof beams
+      // Soft daylight-tinted vaulted coffer ceiling panels strictly overhead (cy <= 26.94 -> 100% visible on 2F!)
       addStatic(roofCofferGeo, cofferBounceMat, bx, 26.94, 0.0);
-      addStatic(roofSkylightGeo, clerestoryGlassMat, bx, 26.86, 0.4, Math.PI / 2, 0, 0);
+      addStatic(roofSkylightGeo, clerestoryGlassMat, bx, 26.86, 0.4);
     }
 
-    // North upper atrium return wall + stepped white cross-bulkhead over corridor
-    addStatic(new THREE.BoxGeometry(24.0, 3.45, 0.28), plasterWhiteMat, -12.75, 25.15, -4.15);
-    addStatic(new THREE.BoxGeometry(1.15, 1.85, 5.4), plasterWhiteMat, -12.2, 24.45, -6.5);
-    addStatic(new THREE.BoxGeometry(1.15, 1.65, 5.4), plasterWhiteMat, -19.8, 24.35, -6.5);
+    // Slim overhead North clerestory cornice beam strictly ABOVE 3F headroom (y=26.64..26.98)
+    // Leaves 3F North Promenade 100% open & unobstructed (0 trapped 3F pockets, 0 walkway walls!)
+    addStatic(new THREE.BoxGeometry(24.0, 0.34, 0.28), plasterWhiteMat, -12.75, 26.81, -4.02);
   }
 
   // ==========================================================================
@@ -1202,14 +1203,12 @@ export function build(ctx) {
     addStatic(new THREE.PlaneGeometry(0.58, 1.35), scrMat1, kWestX + 0.55, floorY + 1.32, kz + 0.47, 0, Math.PI, 0);
 
     // --- NEUTRAL CREAM ARCHITECTURAL MALL PIER MASKING FAR-LEFT LEGACY DUPLICATE & YELLOW STRIPES (sx = 0..10%) ---
-    // Covers DZI KINGDOM yellow vertical stripes & eliminates duplicate 'Good2U' left of COL (-7.5,+4.1),
-    // leaving ONLY the single clean hero 'GOOD2U' storefront directly above SK 2A SAMSUNG!
-    addStatic(new THREE.BoxGeometry(5.2, 5.25, 0.42), warmCreamWallMat, -7.55, floorY + 2.625, 9.18);
-    // Subtle dark-bronze architectural vertical reveal trims + baseboard plinth matching Promenade gallery walls
-    addStatic(new THREE.BoxGeometry(5.24, 0.14, 0.46), darkPlinthMat, -7.55, floorY + 0.07, 9.18);
-    addStatic(new THREE.BoxGeometry(5.24, 0.10, 0.46), soffitStepMat, -7.55, floorY + 3.45, 9.16);
+    // Flush strictly at perimeter storefront line (z = +9.54, outside walkZ = 9.0 -> 0 walkway obstruction!)
+    addStatic(new THREE.BoxGeometry(5.2, 5.25, 0.24), warmCreamWallMat, -7.55, floorY + 2.625, 9.54);
+    addStatic(new THREE.BoxGeometry(5.24, 0.14, 0.28), darkPlinthMat, -7.55, floorY + 0.07, 9.54);
+    addStatic(new THREE.BoxGeometry(5.24, 0.10, 0.28), soffitStepMat, -7.55, floorY + 3.45, 9.52);
     for (const rx of [-9.4, -7.6, -5.8]) {
-      addStatic(new THREE.BoxGeometry(0.05, 5.15, 0.45), soffitStepMat, rx, floorY + 2.62, 9.16);
+      addStatic(new THREE.BoxGeometry(0.05, 5.15, 0.27), soffitStepMat, rx, floorY + 2.62, 9.52);
     }
 
     // --- REFINED MINIMALIST WRAP OVER LEGACY WOOD-STICK k-chizu (x=-17.0, z=6.3, sx=31..38%) ---
@@ -1272,15 +1271,16 @@ export function build(ctx) {
       addAoStrip(cx, cz, 0.34, len + 0.16, rotY);
     }
 
-    buildHeroGlassBalustrade(-3.22, -2.92, 1.2, -2.92);
+    // Exact perimeter balustrades matching single-source 2F pv2 [-3.2..6.2,-2.9..2.9] & escWell [-16.2..-6.54,-2.25..2.25]
+    // Leaves the 3.34m cross-bridge landing (x = -6.54..-3.2) 100% open & walkable!
+    buildHeroGlassBalustrade(-3.22, -2.92, 6.20, -2.92);
     buildHeroGlassBalustrade(-3.22, -2.92, -3.22, 2.92);
     buildHeroGlassBalustrade(-16.2, -2.28, -6.54, -2.28);
     buildHeroGlassBalustrade(-16.2, -2.28, -16.2, 2.28);
-    // Symmetric South escalator-well glass balustrade + frosted architectural landing screen (z = +2.32)
-    // Visually encloses the escalator landing cleanly in front of COL (-7.5, +4.1), eliminating handrail-through-collar illusion!
-    buildHeroGlassBalustrade(-16.2, 2.32, -5.25, 2.32);
-    addStatic(new THREE.BoxGeometry(2.15, 0.92, 0.03), frostedModestyGlassMat, -6.32, floorY + 0.60, 2.34);
-    addStatic(new THREE.BoxGeometry(0.08, 1.14, 0.08), brushedSteelMat, -5.26, floorY + 0.57, 2.32);
+    // Symmetric South escalator-well glass balustrade strictly aligned to escWell.xMax = -6.54
+    buildHeroGlassBalustrade(-16.2, 2.30, -6.58, 2.30);
+    addStatic(new THREE.BoxGeometry(2.10, 0.92, 0.03), frostedModestyGlassMat, -7.64, floorY + 0.60, 2.32);
+    addStatic(new THREE.BoxGeometry(0.08, 1.14, 0.08), brushedSteelMat, -6.58, floorY + 0.57, 2.30);
 
     // Crisp yellow-and-red Malaysian escalator safety caution plaque mounted cleanly on near North void glass!
     const cautionTex = createEscalatorCautionTexture(THREE);
@@ -1621,11 +1621,12 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(4.65, 1.24, 0.44), coralShopMat, -17.65, floorY + 3.84, -9.38);
 
     // --- 6F. CLEAN WHITE STEPPED PLASTER CEILING SOFFIT + SOFT WARM RECESSED DOWNLIGHTS ---
-    addStatic(new THREE.BoxGeometry(24.0, 0.24, 4.30), plasterWhiteMat, -13.0, floorY + 5.02, -7.70);
-    addStatic(new THREE.BoxGeometry(24.0, 0.34, 1.85), plasterWhiteMat, -13.0, floorY + 5.14, -4.62);
-    // Soft stepped plaster shadow fascia & warm indirect cove strip (replaces harsh black ink line!)
-    addStatic(new THREE.BoxGeometry(24.0, 0.07, 0.05), soffitStepMat, -13.0, floorY + 4.94, -5.54);
-    addStatic(new THREE.BoxGeometry(24.0, 0.025, 0.04), warmCoveWashMat, -13.0, floorY + 4.98, -5.51);
+    // Extends seamlessly East to x=+6.5 (full Promenade span -> 0 abrupt mid-corridor ceiling edge in ROAM-14!)
+    addStatic(new THREE.BoxGeometry(31.5, 0.24, 4.30), plasterWhiteMat, -9.25, floorY + 5.02, -7.70);
+    addStatic(new THREE.BoxGeometry(31.5, 0.34, 1.85), plasterWhiteMat, -9.25, floorY + 5.14, -4.62);
+    // Soft stepped plaster shadow fascia & warm indirect cove strip
+    addStatic(new THREE.BoxGeometry(31.5, 0.07, 0.05), soffitStepMat, -9.25, floorY + 4.94, -5.54);
+    addStatic(new THREE.BoxGeometry(31.5, 0.025, 0.04), warmCoveWashMat, -9.25, floorY + 4.98, -5.51);
 
     // Softly recessed warm glowing plaster downlight cans (NO cartoon black outline rings!)
     const soffitDlGeo = new THREE.PlaneGeometry(0.58, 0.58);

@@ -204,11 +204,14 @@ export function build(ctx) {
     });
     const easelStand = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.65, 0.12), steelMat);
     easelStand.position.set(3.8, 0.825, -0.2);
-    const easelFace = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.08), new THREE.MeshBasicMaterial({ map: sgTrailTex }));
+    const easelMat = new THREE.MeshBasicMaterial({ map: sgTrailTex });
+    const easelFace = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.08), easelMat);
     easelFace.rotation.y = Math.PI;
     easelFace.position.set(3.8, 1.02, -0.27);
+    const easelBack = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.08), easelMat);
+    easelBack.position.set(3.8, 1.02, -0.13);
 
-    csGroup.add(deskBody, deskTop, deskTrim, csSign, easelStand, easelFace);
+    csGroup.add(deskBody, deskTop, deskTrim, csSign, easelStand, easelFace, easelBack);
     group.add(csGroup);
   }
 

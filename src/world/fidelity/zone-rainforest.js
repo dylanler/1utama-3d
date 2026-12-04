@@ -838,25 +838,30 @@ export function build(ctx) {
     });
 
     // Coordinates (POV-25 cam: x=37.9, y=19.65, z=17.45, yaw=-PI looking +Z -> LEFT=+X, RIGHT=-X!)
-    // Portal at zFront=20.85, deep 4-rib moss tunnel runs z=20.85..22.74 (STRICTLY IN FRONT of S343 threshold 22.94,
-    // fascia lintel 22.80, turfPlinth 23.25 & 6 packs 24.80!), Arch opening x=36.60..39.44 (CLEAR of birchPier x<=36.54!)
-    const zFront = 20.85;
-    const zTunnelBack = 22.74;
-    const tunnelD = zTunnelBack - zFront; // 1.89m true 3D receding depth (55% perspective shrinkage across 4 ribs!)
+    // ROUND-30 COHESION FIX (ROAM-16): Recessed cleanly to zFront=21.85..23.18 (flush architectural perimeter relief
+    // with sealed East/West returns & recessed HVAC ceiling pocket — ZERO protruding corridor wall or dangling pipes!)
+    const zFront = 21.85;
+    const zTunnelBack = 23.18;
+    const tunnelD = zTunnelBack - zFront; // 1.33m receding 4-rib moss & fairy-light arch tunnel
     const archCX = 38.02;
     const archHalfW = 1.42; // Opening x = 36.60 .. 39.44
     const springY = 1.98;
-    const archH = 3.74;     // Portal header beam at y=3.74 (sy ~9% from top of POV-25 frame!)
+    const archH = 3.74;     // Portal header beam at y=3.74
 
-    // 1. Warm Matte Beige Terrazzo Floor spanning walkway threshold & interior dining aisle
-    const archFloor = new THREE.Mesh(new THREE.PlaneGeometry(12.4, 5.8), matteTerrazzoMat);
+    // 1. Warm Matte Beige Terrazzo Floor threshold pad cleanly framing Food District entry
+    const archFloor = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 3.0), matteTerrazzoMat);
     archFloor.rotation.x = -Math.PI / 2;
-    archFloor.position.set(37.9, 0.016, 20.8);
+    archFloor.position.set(38.1, 0.016, 21.85);
     fdArchGrp.add(archFloor);
 
-    // 2. Glossy Black Restroom Wall (x = 41.32..44.5), Teal Dado, Flush White Icons & White Subway-Tile Pilaster!
+    // 2. Glossy Black Restroom Wall (x = 41.32..44.5), Teal Dado, Flush White Icons, White Subway-Tile Pilaster
+    //    + SOLID Finished East Return Cheek sealing cleanly back to z=23.28 (ZERO hollow side gap in ROAM-16!)
     const wcWall = new THREE.Mesh(new THREE.BoxGeometry(3.2, archH + 0.55, 0.36), glossyBlackWallMat);
     wcWall.position.set(42.92, (archH + 0.55) * 0.5, zFront + 0.16);
+    const wcEastReturn = new THREE.Mesh(new THREE.BoxGeometry(0.24, archH + 0.55, tunnelD + 0.16), glossyBlackWallMat);
+    wcEastReturn.position.set(44.40, (archH + 0.55) * 0.5, zFront + tunnelD * 0.5 + 0.06);
+    const wcEastDado = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.18, tunnelD + 0.12), tealDadoMat);
+    wcEastDado.position.set(44.54, 0.60, zFront + tunnelD * 0.5 + 0.06);
     const wcDado = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.18, 0.06), tealDadoMat);
     wcDado.position.set(42.92, 0.60, zFront - 0.03);
     const wcPicto = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), wcPictoMat);
@@ -864,7 +869,7 @@ export function build(ctx) {
     wcPicto.position.set(42.10, 2.66, zFront - 0.04);
     const subwayPilaster = new THREE.Mesh(new THREE.BoxGeometry(0.36, archH + 0.35, 0.40), subwayTileMat);
     subwayPilaster.position.set(41.22, (archH + 0.35) * 0.5, zFront + 0.14);
-    fdArchGrp.add(wcWall, wcDado, wcPicto, subwayPilaster);
+    fdArchGrp.add(wcWall, wcEastReturn, wcEastDado, wcDado, wcPicto, subwayPilaster);
 
     // 3. Left Matte Dark-Crimson Steel Panel (x = 39.46..41.04) w/ TRUE `\` Diagonal Cut
     //    (Open dark glass triangle sits in BOTTOM-LEFT corner below 'FOOD' matching real photo!)
@@ -939,13 +944,13 @@ export function build(ctx) {
     diagRail.position.set(36.56 - slopeW * 0.5, 1.36, zFront - 0.03);
     diagRail.rotation.z = Math.atan2(2.04, slopeW);
 
-    // Clean moody dark Food-Hall interior backdrop placed at z=22.36 (10cm IN FRONT of birchPier 22.46 & S346 bullseyes 22.63!)
-    const rightPortalBack = new THREE.Mesh(new THREE.PlaneGeometry(4.4, archH + 1.2), fdSideMoodyMat);
+    // Clean moody dark Food-Hall interior backdrop placed at z=23.12 (cleanly behind recessed polka screen!)
+    const rightPortalBack = new THREE.Mesh(new THREE.PlaneGeometry(4.4, archH + 1.1), fdSideMoodyMat);
     rightPortalBack.rotation.y = Math.PI;
-    rightPortalBack.position.set(34.45, (archH + 1.2) * 0.5, 22.36);
-    // Crisp white architectural structural column on far-right edge (matching real photo — ZERO bullseye bleed!)
-    const rightWhiteCol = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH + 0.65, 0.56), whitePlasterMat);
-    rightWhiteCol.position.set(33.24, (archH + 0.65) * 0.5, zFront + 0.18);
+    rightPortalBack.position.set(34.45, (archH + 1.1) * 0.5, zTunnelBack - 0.06);
+    // Crisp solid white architectural structural column & West return cheek sealing cleanly back to z=23.28!
+    const rightWhiteCol = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH + 0.65, tunnelD + 0.18), whitePlasterMat);
+    rightWhiteCol.position.set(33.24, (archH + 0.65) * 0.5, zFront + tunnelD * 0.5 + 0.06);
     fdArchGrp.add(polkaScreen, diagRail, rightPortalBack, rightWhiteCol);
 
     // 6. Deep Receding 4-Rib Golden-Framed Continuous Lush Moss & Fairy-Light Arch Tunnel (z = 20.85 .. 23.22!)
@@ -973,12 +978,12 @@ export function build(ctx) {
     const goldArchGeo = new THREE.TorusGeometry(archHalfW - 0.055, 0.045, 10, 32, Math.PI);
     const innerLedArcGeo = new THREE.TorusGeometry(archHalfW - 0.105, 0.015, 6, 32, Math.PI);
     const goldLegGeo = new THREE.BoxGeometry(0.075, springY, 0.075);
-    const kickPlateGeo = new THREE.BoxGeometry(0.055, 0.76, 0.61);
-    const sideGlassGeo = new THREE.PlaneGeometry(0.59, springY - 0.78);
+    const kickPlateGeo = new THREE.BoxGeometry(0.055, 0.76, 0.44);
+    const sideGlassGeo = new THREE.PlaneGeometry(0.42, springY - 0.78);
     const frondCardGeo = new THREE.PlaneGeometry(0.56, 0.44);
     const tinyBulbGeo = new THREE.SphereGeometry(0.021, 5, 5);
 
-    const ribZs = [zFront + 0.06, zFront + 0.66, zFront + 1.26, zFront + 1.85];
+    const ribZs = [zFront + 0.05, zFront + 0.47, zFront + 0.89, zFront + 1.30];
     for (let ri = 0; ri < ribZs.length; ri++) {
       const rz = ribZs[ri];
       const gArch = new THREE.Mesh(goldArchGeo, brassArchMat);
@@ -993,7 +998,7 @@ export function build(ctx) {
         leg.position.set(legX, springY * 0.5, rz);
         fdArchGrp.add(leg);
         if (ri < ribZs.length - 1) {
-          const midZ = rz + 0.30;
+          const midZ = rz + 0.21;
           const kick = new THREE.Mesh(kickPlateGeo, yellowKickMat);
           kick.position.set(legX, 0.38, midZ);
           const sGlass = new THREE.Mesh(sideGlassGeo, archGlassMat);
@@ -1005,7 +1010,7 @@ export function build(ctx) {
 
       // Multi-layered lush trailing botanical foliage drapes along EVERY bay of the curved moss vault
       if (ri < ribZs.length - 1) {
-        const bayMidZ = rz + 0.30;
+        const bayMidZ = rz + 0.21;
         for (let f = 0; f < 13; f++) {
           const ang = 0.08 + (f / 12) * (Math.PI - 0.16);
           const rF = archHalfW - 0.13 - (f % 2) * 0.05;
@@ -1013,7 +1018,7 @@ export function build(ctx) {
           card.position.set(
             archCX + Math.cos(ang) * rF,
             springY + Math.sin(ang) * rF - 0.06,
-            bayMidZ + ((f % 3) - 1) * 0.13
+            bayMidZ + ((f % 3) - 1) * 0.09
           );
           card.rotation.z = ang - Math.PI / 2;
           card.rotation.x = 0.22 + (f % 2) * 0.18;
@@ -1026,7 +1031,7 @@ export function build(ctx) {
             const t = step / 8;
             const ang = 0.18 + t * (Math.PI - 0.36);
             const rW = archHalfW - 0.145;
-            const zw = rz + 0.06 + (diagDir > 0 ? t : 1 - t) * 0.48;
+            const zw = rz + 0.04 + (diagDir > 0 ? t : 1 - t) * 0.34;
             const sag = Math.sin(t * Math.PI) * 0.06;
             pts.push(new THREE.Vector3(archCX + Math.cos(ang) * rW, springY + Math.sin(ang) * rW - sag, zw));
             if (step > 0 && step < 8) {
@@ -1064,15 +1069,15 @@ export function build(ctx) {
       fdArchGrp.add(cBase, cTop);
     };
 
-    // Left banquette stools + dining table along inner-left side of tunnel (strictly inside z=20.85..22.70!)
-    for (const bz of [zFront + 0.45, zFront + 1.05, zFront + 1.62]) {
+    // Left banquette stools + dining table along inner-left side of tunnel (strictly inside z=21.85..23.15!)
+    for (const bz of [zFront + 0.34, zFront + 0.78, zFront + 1.15]) {
       addFlutedBanquette(archCX + archHalfW - 0.44, bz);
     }
     // Right dining table & fluted bronze stools deeper inside the moody arch aisle
     const tblTopGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.045, 16);
     const tblPostGeo = new THREE.CylinderGeometry(0.035, 0.04, 0.72, 8);
     const tblBaseGeo = new THREE.CylinderGeometry(0.22, 0.24, 0.04, 12);
-    for (const tz of [zFront + 0.85, zFront + 1.52]) {
+    for (const tz of [zFront + 0.56, zFront + 1.06]) {
       const tx = archCX - archHalfW + 0.48;
       const tTop = new THREE.Mesh(tblTopGeo, diningTableWoodMat);
       tTop.position.set(tx, 0.74, tz);
@@ -1086,7 +1091,7 @@ export function build(ctx) {
     const pendCordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.52, 5);
     const pendDomeGeo = new THREE.CylinderGeometry(0.06, 0.16, 0.14, 12);
     const pendGlobeGeo = new THREE.SphereGeometry(0.065, 8, 8);
-    for (const pz of [zFront + 0.75, zFront + 1.50]) {
+    for (const pz of [zFront + 0.48, zFront + 1.02]) {
       const cord = new THREE.Mesh(pendCordGeo, blackIndustrialMat);
       cord.position.set(archCX, springY + archHalfW - 0.38, pz);
       const dome = new THREE.Mesh(pendDomeGeo, pendantShadeMat);
@@ -1096,42 +1101,49 @@ export function build(ctx) {
       fdArchGrp.add(cord, dome, globe);
     }
 
-    // 8. Deep Matte-Black Exposed Industrial Ceiling Plenum + 3D Galvanized Silver HVAC Ducts, Flanges & Dark Steel Beams!
-    //    Low matte-black plenum soffit at y=4.26 + dark vertical baffle at z=22.36 (above y=3.70) COMPLETELY hides
-    //    the legacy beige horizontal plank soffit through BOTH upper arch spandrels & above top crimson rail!
-    const indPlenumCeil = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.16, 6.2), blackIndustrialMat);
-    indPlenumCeil.position.set(37.9, 4.30, zFront - 0.4);
-    const indRearBaffle = new THREE.Mesh(new THREE.BoxGeometry(13.6, 1.85, 0.14), blackIndustrialMat);
-    indRearBaffle.position.set(37.9, 4.65, 22.38);
-    fdArchGrp.add(indPlenumCeil, indRearBaffle);
+    // 8. Recessed Matte-Black Exposed Industrial Ceiling Pocket + 3D Galvanized Silver HVAC Ducts & Steel Beams
+    //    Strictly tucked INSIDE the portal recess (x=32.72..44.52, z=21.25..23.28) with crisp white-plaster outer fascia
+    //    trim wrapping front/East/West edges so ROAM-16 sees seamless bright mall ceiling architecture!
+    const indPlenumCeil = new THREE.Mesh(new THREE.BoxGeometry(11.80, 0.16, 2.04), blackIndustrialMat);
+    indPlenumCeil.position.set(38.62, 4.30, 22.26);
+    const indRearBaffle = new THREE.Mesh(new THREE.BoxGeometry(11.80, 1.85, 0.14), blackIndustrialMat);
+    indRearBaffle.position.set(38.62, 4.65, 23.16);
+    // Crisp white-plaster perimeter ceiling fascia lip seamlessly transitioning into 2F Rainforest white ceiling!
+    const indFrontLip = new THREE.Mesh(new THREE.BoxGeometry(11.96, 0.46, 0.16), whitePlasterMat);
+    indFrontLip.position.set(38.62, 4.38, 21.24);
+    const indEastLip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 2.12), whitePlasterMat);
+    indEastLip.position.set(44.52, 4.38, 22.26);
+    const indWestLip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 2.12), whitePlasterMat);
+    indWestLip.position.set(32.72, 4.38, 22.26);
+    fdArchGrp.add(indPlenumCeil, indRearBaffle, indFrontLip, indEastLip, indWestLip);
 
-    // 3D Dark Steel Industrial Ceiling I-Beams running across exposed black plenum
-    const beamGeo = new THREE.BoxGeometry(13.2, 0.16, 0.14);
-    for (const bz of [zFront - 0.85, zFront + 0.35, zFront + 1.15]) {
+    // 3D Dark Steel Industrial Ceiling I-Beams tucked cleanly inside the recessed pocket
+    const beamGeo = new THREE.BoxGeometry(11.40, 0.14, 0.12);
+    for (const bz of [zFront - 0.28, zFront + 0.45]) {
       const bm = new THREE.Mesh(beamGeo, steelBeamMat);
-      bm.position.set(37.9, 4.14, bz);
+      bm.position.set(38.62, 4.14, bz);
       fdArchGrp.add(bm);
     }
-    // 3D Galvanized Silver Cylindrical HVAC Ducts w/ Ring Flanges + Sprinkler Conduit Pipes cleanly visible above red rail!
-    const ductGeo = new THREE.CylinderGeometry(0.19, 0.19, 12.8, 16);
+    // 3D Galvanized Silver Cylindrical HVAC Ducts w/ Ring Flanges + Sprinkler Conduit Pipes strictly inside portal bay!
+    const ductGeo = new THREE.CylinderGeometry(0.17, 0.17, 11.2, 16);
     ductGeo.rotateZ(Math.PI / 2);
-    const flangeGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16);
+    const flangeGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.05, 16);
     flangeGeo.rotateZ(Math.PI / 2);
-    const pipeGeo = new THREE.CylinderGeometry(0.042, 0.042, 12.8, 8);
+    const pipeGeo = new THREE.CylinderGeometry(0.038, 0.038, 11.2, 8);
     pipeGeo.rotateZ(Math.PI / 2);
-    for (const [dy, dz] of [[3.98, zFront - 0.25], [3.94, zFront + 0.72]]) {
+    for (const [dy, dz] of [[3.98, zFront - 0.05], [3.96, zFront + 0.68]]) {
       const duct = new THREE.Mesh(ductGeo, galvDuctMat);
-      duct.position.set(37.9, dy, dz);
+      duct.position.set(38.62, dy, dz);
       fdArchGrp.add(duct);
-      for (const fx of [34.2, 36.6, 39.2, 41.6]) {
+      for (const fx of [34.2, 36.8, 39.4, 42.0]) {
         const flg = new THREE.Mesh(flangeGeo, galvFlangeMat);
         flg.position.set(fx, dy, dz);
         fdArchGrp.add(flg);
       }
     }
-    for (const [py, pz] of [[3.82, zFront + 0.32], [4.08, zFront - 0.62]]) {
+    for (const [py, pz] of [[3.84, zFront + 0.30], [4.08, zFront - 0.32]]) {
       const pipe = new THREE.Mesh(pipeGeo, galvDuctMat);
-      pipe.position.set(37.9, py, pz);
+      pipe.position.set(38.62, py, pz);
       fdArchGrp.add(pipe);
     }
 

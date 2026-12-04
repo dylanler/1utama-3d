@@ -298,7 +298,7 @@ export function build(ctx) {
   {
     const trackRailGeo = new THREE.BoxGeometry(44.0, 0.06, 0.08);
     const spotHeadGeo = new THREE.CylinderGeometry(0.07, 0.085, 0.22, 8);
-    for (const fIdx of [2, 3]) {
+    for (const fIdx of [2, 3, 4]) {
       const railY = FLOORS[fIdx].y - 0.62;
       for (const zE of [-10.25, 10.25]) {
         const rail = new THREE.Mesh(trackRailGeo, darkSteelMat);
@@ -376,7 +376,7 @@ export function build(ctx) {
     const medFrameGeo = new THREE.BoxGeometry(0.32, 0.32, 0.05);
     const medDiamondGeo = new THREE.BoxGeometry(0.18, 0.18, 0.06);
 
-    for (const fIdx of [2, 3]) {
+    for (const fIdx of [2, 3, 4]) {
       const fy = FLOORS[fIdx].y;
       for (const zE of [cc.zMin, cc.zMax]) {
         const rail = new THREE.Mesh(oakLongGeo, medOakMat);

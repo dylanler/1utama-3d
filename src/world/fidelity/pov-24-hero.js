@@ -1245,227 +1245,42 @@ export function build(ctx) {
   }
 
   // ============================================================================
-  // ASSEMBLY 3: CENTER BRIDGE EXIT AXIS — MOODY DARK PERFORATED METAL DINING
-  //             SCREENS, SOFTLY LIT TABLES & TONED-DOWN ARCHITECTURAL PORTAL!
-  //   Strictly placed at z = 12.56 .. 16.92 (100% BEHIND POV-25 camera z=17.45!)
-  //   Front lintel wraps cleanly forward to z = 12.56, masking the harsh white
-  //   horizontal louver bars at z = 12.74!
+  // ASSEMBLY 3: OPEN WALK-THROUGH RAINBOW BRIDGE SOUTH PORTAL FRAME (z=12.56..13.4)
+  //   Round-30 360° Cohesion Fix (ROAM-16): Tore down the freestanding black
+  //   dining pavilion box, dark floor slab, mid-corridor tables, wet-floor cone,
+  //   and 9.2m paper-thin single-sided backdrop wall at z=16.92! Keeps ONLY the
+  //   clean finished dark-steel bridge portal frame anchored at z=12.56..13.38,
+  //   leaving the entire 2F Rainforest South terrazzo walkway 100% open 360°!
   // ============================================================================
   {
     const exitGrp = new THREE.Group();
     exitGrp.position.set(38.0, F2_Y, 0);
     heroRoot.add(exitGrp);
 
-    const perfScreenTex = makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
-      c.clearRect(0, 0, w, h);
-      c.fillStyle = '#15181c';
-      c.fillRect(0, 0, w, h);
-      c.globalCompositeOperation = 'destination-out';
-      const padX = 28;
-      const padY = 26;
-      const cols = 14;
-      const rows = 14;
-      const cellW = (w - padX * 2) / cols;
-      const cellH = (h - padY * 2) / rows;
-      for (let r = 0; r < rows; r++) {
-        for (let col = 0; col < cols; col++) {
-          const hx = padX + col * cellW + cellW * 0.24;
-          const hy = padY + r * cellH + cellH * 0.24;
-          c.fillRect(hx, hy, cellW * 0.52, cellH * 0.52);
-        }
-      }
-      c.globalCompositeOperation = 'source-over';
-      c.fillStyle = '#121519';
-      c.fillRect(0, h * 0.48, w, 18);
-      c.strokeStyle = 'rgba(200, 215, 224, 0.14)';
-      c.lineWidth = 2;
-      c.strokeRect(4, 4, w - 8, h - 8);
-    });
-    const perfScreenMat = new THREE.MeshStandardMaterial({
-      map: perfScreenTex,
-      alphaTest: 0.48,
-      roughness: 0.42,
-      metalness: 0.64,
-      side: THREE.DoubleSide
-    });
-
-    const diningBackTex = makeCanvasTexture(
-      THREE,
-      1024,
-      512,
-      (c, w, h) => {
-        const bg = c.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0.0, '#0d1114');
-        bg.addColorStop(0.24, '#182024');
-        bg.addColorStop(0.72, '#222a2c');
-        bg.addColorStop(1.0, '#161b1e');
-        c.fillStyle = bg;
-        c.fillRect(0, 0, w, h);
-
-        const winPositions = [88, 224, 360, 520, 660, 800];
-        for (const wx of winPositions) {
-          const wg = c.createLinearGradient(wx, 45, wx, 415);
-          wg.addColorStop(0.0, 'rgba(186, 216, 202, 0.48)');
-          wg.addColorStop(0.55, 'rgba(146, 186, 168, 0.34)');
-          wg.addColorStop(1.0, 'rgba(38, 50, 44, 0.14)');
-          c.fillStyle = wg;
-          c.fillRect(wx, 46, 108, 365);
-        }
-        c.fillStyle = '#101417';
-        for (const cx of [198, 472, 770]) c.fillRect(cx, 0, 26, h);
-
-        for (const px of [165, 385, 595, 840]) {
-          const pg = c.createRadialGradient(px, 165, 4, px, 165, 72);
-          pg.addColorStop(0.0, 'rgba(255, 226, 174, 0.52)');
-          pg.addColorStop(0.45, 'rgba(218, 168, 100, 0.18)');
-          pg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-          c.fillStyle = pg;
-          c.beginPath();
-          c.arc(px, 165, 72, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.fillStyle = '#121518';
-        for (const tx of [140, 320, 550, 720, 870]) {
-          c.fillRect(tx, 342, 76, 10);
-          c.fillRect(tx + 34, 352, 8, 68);
-          c.fillRect(tx + 12, 418, 52, 6);
-        }
-        const fl = c.createLinearGradient(0, 415, 0, h);
-        fl.addColorStop(0, 'rgba(38, 48, 48, 0.85)');
-        fl.addColorStop(1, 'rgba(20, 24, 26, 0.96)');
-        c.fillStyle = fl;
-        c.fillRect(0, 415, w, h - 415);
-      },
-      { clamp: true }
-    );
-    const diningBackMat = new THREE.MeshStandardMaterial({
-      map: diningBackTex,
-      emissive: '#94b8a6',
-      emissiveMap: diningBackTex,
-      emissiveIntensity: 0.40,
-      roughness: 0.48,
-      metalness: 0.08,
-      side: THREE.FrontSide
-    });
-
-    // 1) Dark Slate-Charcoal Threshold Landing & Shaded Dining Floor
-    const exitFloor = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 3.60), darkSlateFloorMat);
-    exitFloor.rotation.set(-Math.PI / 2, 0, 0);
-    exitFloor.position.set(0, 0.029, 15.15);
-    exitGrp.add(exitFloor);
-
-    const doorMat = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.016, 0.78), darkPlinthMat);
-    doorMat.position.set(0, 0.036, 13.78);
+    // Subtle dark welcome threshold mat right at the bridge exit lip (z = 13.15)
+    const doorMat = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.014, 0.68), darkPlinthMat);
+    doorMat.position.set(0, 0.034, 13.15);
     exitGrp.add(doorMat);
 
-    // 2) Moody Charcoal Portal Header & Jambs wrapping CLEANLY over z = 12.74 white louver bars!
-    const exitSoffit = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.24, 4.10), darkSteelMat);
-    exitSoffit.position.set(0, 4.26, 14.90);
-    exitGrp.add(exitSoffit);
+    // Clean finished dark-steel open bridge portal jambs & overhead lintel at z = 12.56..13.38 (100% open walk-through!)
     for (const jx of [-2.42, 2.42]) {
-      const darkJamb = new THREE.Mesh(new THREE.BoxGeometry(0.58, 4.40, 0.92), darkSteelMat);
-      darkJamb.position.set(jx, 2.20, 13.02);
+      const darkJamb = new THREE.Mesh(new THREE.BoxGeometry(0.56, 4.40, 0.84), darkSteelMat);
+      darkJamb.position.set(jx, 2.20, 12.98);
       exitGrp.add(darkJamb);
     }
-    // Front face at z = 12.56 cleanly conceals legacy white slats at z = 12.74!
-    const darkLintel = new THREE.Mesh(new THREE.BoxGeometry(5.60, 1.04, 0.88), darkSteelMat);
-    darkLintel.position.set(0, 3.98, 13.00);
+    // Front face at z = 12.56 cleanly conceals legacy white slats at z = 12.74 with solid finished rear face at z = 13.40!
+    const darkLintel = new THREE.Mesh(new THREE.BoxGeometry(5.56, 1.04, 0.84), darkSteelMat);
+    darkLintel.position.set(0, 3.98, 12.98);
     exitGrp.add(darkLintel);
-    // Subtle matte gunmetal architectural louver ribs (subdued, zero harsh bright white bar!)
-    const subtleLouverGeo = new THREE.BoxGeometry(4.52, 0.055, 0.06);
+    // Subtle matte gunmetal architectural louver ribs on both bridge-facing & concourse-facing sides
+    const subtleLouverGeo = new THREE.BoxGeometry(4.52, 0.055, 0.05);
     for (let lv = 0; lv < 3; lv++) {
-      const rib = new THREE.Mesh(subtleLouverGeo, gunmetalMastMat);
-      rib.position.set(0, 3.74 + lv * 0.20, 12.54);
-      exitGrp.add(rib);
+      const ribN = new THREE.Mesh(subtleLouverGeo, gunmetalMastMat);
+      ribN.position.set(0, 3.74 + lv * 0.20, 12.54);
+      const ribS = new THREE.Mesh(subtleLouverGeo, gunmetalMastMat);
+      ribS.position.set(0, 3.74 + lv * 0.20, 13.42);
+      exitGrp.add(ribN, ribS);
     }
-
-    // 3) Single-Sided Backlit Dining Interior Backdrop at z = 16.92 (100% invisible from POV-25!)
-    const diningBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 4.32), diningBackMat);
-    diningBackdrop.rotation.set(0, Math.PI, 0);
-    diningBackdrop.position.set(0, 2.16, 16.92);
-    exitGrp.add(diningBackdrop);
-
-    // 4) 5 Tall Matte-Black Perforated Metal Square-Grid Dining Screens
-    const screenSpecs = [
-      { x: -3.25, w: 1.42, h: 3.95, z: 15.96 },
-      { x: -1.48, w: 1.24, h: 3.95, z: 16.22 },
-      { x: 0.04, w: 1.18, h: 3.95, z: 16.04 },
-      { x: 1.56, w: 1.26, h: 3.95, z: 16.24 },
-      { x: 3.28, w: 1.42, h: 3.95, z: 15.96 }
-    ];
-    for (const sc of screenSpecs) {
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(sc.w, sc.h), perfScreenMat);
-      panel.position.set(sc.x, sc.h * 0.5 + 0.04, sc.z);
-      exitGrp.add(panel);
-      for (const s of [-1, 1]) {
-        const stile = new THREE.Mesh(new THREE.BoxGeometry(0.065, sc.h, 0.085), darkSteelMat);
-        stile.position.set(sc.x + s * (sc.w * 0.5), sc.h * 0.5 + 0.04, sc.z);
-        exitGrp.add(stile);
-      }
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(sc.w + 0.08, 0.08, 0.09), darkSteelMat);
-      topRail.position.set(sc.x, sc.h + 0.04, sc.z);
-      exitGrp.add(topRail);
-    }
-
-    // 5) 4 Sculpted Bistro Dining Tables & 8 Curved-Back Charcoal Chairs
-    const tblTopGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.045, 12);
-    const tblPedGeo = new THREE.CylinderGeometry(0.036, 0.045, 0.72, 6);
-    const tblBaseGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.03, 10);
-    const chairSeatGeo = new THREE.CylinderGeometry(0.20, 0.19, 0.04, 8);
-    const chairBackGeo = new THREE.BoxGeometry(0.36, 0.34, 0.035);
-    const chairLegGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.44, 5);
-    const tableShadowGeo = new THREE.CircleGeometry(0.58, 12);
-    tableShadowGeo.rotateX(-Math.PI / 2);
-
-    const tableSpots = [
-      [-1.92, 15.32],
-      [-0.78, 15.54],
-      [0.82, 15.52],
-      [1.96, 15.34]
-    ];
-    for (const [tx, tz] of tableSpots) {
-      const sh = new THREE.Mesh(tableShadowGeo, aoShadowMat);
-      sh.position.set(tx, 0.032, tz);
-      sh.renderOrder = 4;
-      const top = new THREE.Mesh(tblTopGeo, bistroWoodMat);
-      top.position.set(tx, 0.76, tz);
-      const ped = new THREE.Mesh(tblPedGeo, darkSteelMat);
-      ped.position.set(tx, 0.39, tz);
-      const base = new THREE.Mesh(tblBaseGeo, darkSteelMat);
-      base.position.set(tx, 0.045, tz);
-      exitGrp.add(sh, top, ped, base);
-
-      for (const side of [-1, 1]) {
-        const cx = tx + side * 0.52;
-        const seat = new THREE.Mesh(chairSeatGeo, darkSteelMat);
-        seat.position.set(cx, 0.46, tz);
-        const back = new THREE.Mesh(chairBackGeo, darkSteelMat);
-        back.position.set(cx + side * 0.18, 0.68, tz);
-        back.rotation.set(0, Math.PI / 2, 0);
-        const leg = new THREE.Mesh(chairLegGeo, darkSteelMat);
-        leg.position.set(cx, 0.23, tz);
-        exitGrp.add(seat, back, leg);
-      }
-    }
-
-    // 6) Tiny Authentic Malaysian Yellow "CAUTION WET FLOOR" A-Frame Cone at bridge exit threshold
-    const wetSignMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.42, metalness: 0.06 });
-    const wetGrp = new THREE.Group();
-    wetGrp.position.set(0.24, 0.032, 14.32);
-    wetGrp.rotation.set(0, 0.18, 0);
-    const wetPanelGeo = new THREE.BoxGeometry(0.24, 0.52, 0.025);
-    const wetA = new THREE.Mesh(wetPanelGeo, wetSignMat);
-    wetA.position.set(0, 0.25, -0.07);
-    wetA.rotation.set(0.24, 0, 0);
-    const wetB = new THREE.Mesh(wetPanelGeo, wetSignMat);
-    wetB.position.set(0, 0.25, 0.07);
-    wetB.rotation.set(-0.24, 0, 0);
-    const wetSh = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10), aoShadowMat);
-    wetSh.rotation.set(-Math.PI / 2, 0, 0);
-    wetSh.position.set(0, 0.004, 0);
-    wetSh.renderOrder = 4;
-    wetGrp.add(wetA, wetB, wetSh);
-    exitGrp.add(wetGrp);
   }
 
   // ============================================================================
@@ -1569,11 +1384,11 @@ export function build(ctx) {
     );
     skyGroup.add(southGutter);
 
-    // Continuous Full-Height Dark-Steel Left-of-Center Structural Mast (y = 14.0 -> y = 44.0, well past top of frame!)
+    // Continuous Full-Height Dark-Steel Left-of-Center Structural Mast (y = 18.0 -> y = 44.0, well above GF POV-23 -> 0 pop-in needed!)
     const mastX = 40.42;
     const mastZ = 4.65;
-    const mastShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 30.0, 12), gunmetalMastMat);
-    mastShaft.position.set(mastX, 29.0, mastZ);
+    const mastShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 26.0, 12), gunmetalMastMat);
+    mastShaft.position.set(mastX, 31.0, mastZ);
     skyGroup.add(mastShaft);
 
     // Engineered bolted structural splice collars at 2F skylight sill (y=22.48) & upper truss ring (y=29.20)
@@ -1745,13 +1560,8 @@ export function build(ctx) {
     if (obj.isMesh) obj.castShadow = false;
   });
 
-  function onFloorChange(floorIdx) {
-    // Keep high skylight glazing veil & continuous mast visible across 1F..UR, cleanly hidden on LG/GF (POV-23 pristine!)
-    skyGroup.visible = floorIdx >= 2;
-  }
-
+  // Persistent across ALL floors (Round-30: zero onFloorChange sky pop-in!)
   return {
-    group: heroRoot,
-    onFloorChange
+    group: heroRoot
   };
 }

@@ -70,20 +70,18 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'F136', floor: 2 },
+    match: { lot: 'F136A', floor: 2 },
     patch: {
-      name: 'THE FACE SHOP • belif',
-      subtitle: 'Cream-Gold K-Beauty & belif Herbal Skincare Flagship',
+      subtitle: 'Cream-Gold Seoul Botanical K-Beauty Skincare',
       brandBg: '#f3ede0',
       brandFg: '#8c6b32',
       accent: '#c9a66b'
     }
   },
   {
-    match: { lot: 'F133A', floor: 2 },
+    match: { lot: 'F133A1', floor: 2 },
     patch: {
-      name: 'ELLE • SANS & SANS',
-      subtitle: 'Parisian Womenswear & Greige Plaster Boutique',
+      subtitle: 'Parisian Contemporary Womenswear & Greige Plaster Boutique',
       brandBg: '#f5f4f0',
       brandFg: '#27272a',
       accent: '#a1a1aa'
@@ -112,10 +110,9 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'S103', floor: 3 },
+    match: { lot: 'S102A', floor: 3 },
     patch: {
-      name: "GAMER'S HIDEOUT • CRYSTAL CORNER",
-      subtitle: 'PS5 • Nintendo Switch • Glowing Red Neon & Ice-Blue Crystal Vitrines',
+      subtitle: 'PS5 • Nintendo Switch • Glowing Red Neon Console Gaming Flagship',
       brandBg: '#111214',
       brandFg: '#ffffff',
       accent: '#ef4444'
@@ -133,18 +130,16 @@ export const storePatches = [
   {
     match: { lot: 'S113A', floor: 3 },
     patch: {
-      name: 'U-TWO • APT SALON',
-      subtitle: 'Minimalist White Streetwear & Hair Atelier • Opposite llaollao',
+      subtitle: 'Minimalist White Streetwear • Opposite llaollao',
       brandBg: '#f8fafc',
       brandFg: '#18181b',
       accent: '#dc2626'
     }
   },
   {
-    match: { lot: 'S108', floor: 3 },
+    match: { lot: 'S108A', floor: 3 },
     patch: {
-      name: 'LE CREUSET • DREAME',
-      subtitle: 'Flame-Red Cast Iron Cookware & Matte-Black Smart Home Showroom',
+      subtitle: 'Flame-Red French Enamelled Cast Iron Cookware Boutique',
       brandBg: '#b83d2c',
       brandFg: '#ffffff',
       accent: '#f8fafc'
@@ -180,10 +175,9 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'S139', floor: 3 },
+    match: { lot: 'S139A', floor: 3 },
     patch: {
-      name: 'FIPPER • LI-NING',
-      subtitle: 'Light-Oak Slatted Rubber Sandals & Sportswear Wall',
+      subtitle: 'Light-Oak Slatted Natural Rubber Sandals Boutique',
       brandBg: '#b89e76',
       brandFg: '#ffffff',
       accent: '#dc2626'
@@ -208,10 +202,9 @@ export const storePatches = [
     }
   },
   {
-    match: { lot: 'S126A', floor: 3 },
+    match: { lot: 'S126A1', floor: 3 },
     patch: {
-      name: 'THE NAIL SHOP • SOXWORLD',
-      subtitle: 'Terracotta Nail Atelier & Crisp White Hosiery Boutique • Opposite HWC Coffee',
+      subtitle: 'Crisp White Patterned Hosiery Boutique • Opposite HWC Coffee',
       brandBg: '#a83b32',
       brandFg: '#ffffff',
       accent: '#f8fafc'
@@ -240,7 +233,7 @@ export const storePatches = [
   {
     match: { lot: 'EZ101', floor: 4 },
     patch: {
-      name: 'TGV CINEMAS • MAYBANK IMAX',
+      name: 'TGV CINEMAS MAYBANK IMAX',
       subtitle: 'Corrugated Silver Wall • Maybank IMAX Laser • Junior • Beanie • Halls 1–7',
       brandBg: '#cfd3d8',
       brandFg: '#111827',
@@ -286,18 +279,6 @@ export const extraKiosks = [
     color: '#f4f0e8',
     accent: '#b89468',
     kind: 'bakery'
-  },
-  {
-    id: 'k-uob-mytukar-2f',
-    lot: 'SK103',
-    name: 'UOB • myTukar PAVILION',
-    sub: 'UOB Credit Cards & myTukar Auto Trade-In • 2F Centre Court East',
-    floor: 3,
-    x: -58.5,
-    z: 14.8,
-    color: '#1d4ed8',
-    accent: '#ea580c',
-    kind: 'tech'
   },
   {
     id: 'k-restngo-2f',

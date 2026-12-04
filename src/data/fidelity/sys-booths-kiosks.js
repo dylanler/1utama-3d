@@ -11,8 +11,8 @@ export const kioskPatches = [
   {
     match: { id: 'k-bungkus' },
     patch: {
-      name: 'BUNGKUS KAW KAW • COCONUT SHAKE',
-      sub: 'Cham, Nasi Lemak & Coconut Shake • Old Wing West Void',
+      name: 'BUNGKUS KAW KAW',
+      sub: 'Cham, Nasi Lemak & Teh Tarik • Old Wing West Void',
       color: '#2c3a24',
       accent: '#fde047'
     }
@@ -40,8 +40,8 @@ export const kioskPatches = [
   {
     match: { id: 'k-cinnabon' },
     patch: {
-      name: 'CINNABON • WHITTARD OF CHELSEA',
-      sub: 'Bake & Brew Cinnamon Rolls & 1886 Heritage Tea • Opposite Tomei',
+      name: 'CINNABON',
+      sub: 'Freshly Baked Cinnamon Rolls & Specialty Coffee • Opposite Tomei',
       color: '#1a2b56',
       accent: '#fde68a'
     }
@@ -58,8 +58,8 @@ export const kioskPatches = [
   {
     match: { id: 'k-luxe-pop' },
     patch: {
-      name: 'BELL & ROSS • TOM FORD • REPLICA',
-      sub: 'LUXE G Luxury Watch & Fragrance Pavilions + Pebble Seating',
+      name: 'TOM FORD BEAUTY PAVILION',
+      sub: 'LUXE G Luxury Fragrance Pavilion & Pebble Seating',
       color: '#111318',
       accent: '#d4af37'
     }
@@ -105,8 +105,8 @@ export const kioskPatches = [
   {
     match: { id: 'k-havaianas' },
     patch: {
-      name: 'HAVAIANAS • LiHO TEA',
-      sub: 'Terracotta-Red Flip-Flop Pavilion & White Perforated Tea Counter',
+      name: 'HAVAIANAS',
+      sub: 'Terracotta-Red Brazilian Flip-Flop Pavilion • 1F Highstreet',
       color: '#d84315',
       accent: '#fef08a'
     }
@@ -125,7 +125,7 @@ export const kioskPatches = [
   {
     match: { id: 'k-mynews2f' },
     patch: {
-      name: 'HWC COFFEE • SPECIALTY',
+      name: 'HWC COFFEE',
       sub: 'Matte-Black Steel Island • 3 Digital Menu Screens • Opposite Soxworld',
       color: '#18181b',
       accent: '#38bdf8'

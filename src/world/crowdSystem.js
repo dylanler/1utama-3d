@@ -165,6 +165,49 @@ function _resolveFallbackNpcPosition(floorIdx, x, z, radius = 0.36) {
   return { x: rx, z: rz };
 }
 
+// Exact architectural floor cutout keep-out rects (mirrors mallArchitecture.js shape.holes + 0.55m safety margin!)
+// Guarantees 0 floating NPCs over frVoid, chessHole, Promenade pv2/pv3/escWell, UR bridge, or Oval lift pits!
+const FLOOR_VOID_CUTOUTS = [
+  // 1UE FlowRider 3-storey courtyard void (frVoid)
+  { floors: [1],       minX: -181.6, maxX: -168.4, minZ: -11.7, maxZ: 7.6 },
+  { floors: [2, 3, 4], minX: -181.6, maxX: -166.5, minZ: -11.7, maxZ: 9.1 },
+  // 1UE Giant Chess open-air courtyard void (chessHole)
+  { floors: [2],       minX: -154.1, maxX: -134.6, minZ: 5.6,   maxZ: 15.9 },
+  { floors: [3, 4],    minX: -149.1, maxX: -134.6, minZ: 6.8,   maxZ: 15.9 },
+  // 2F Promenade expanded void + escalator well (pv2 + escWell)
+  { floors: [3],       minX: -16.9,  maxX: -5.9,   minZ: -2.9,  maxZ: 2.9 },
+  { floors: [3],       minX: -3.9,   maxX: 6.9,    minZ: -3.6,  maxZ: 3.6 },
+  // 3F Promenade clerestory skylight void (pv3)
+  { floors: [4],       minX: -24.6,  maxX: 7.2,    minZ: -4.9,  maxZ: 4.9 },
+  // 3F Oval North escalator truss pocket (between oval-rim-up-3 z=-16.2 & oval-rim-dn-3 z=-19.0!)
+  { floors: [4],       minX: 131.2,  maxX: 144.8,  minZ: -20.8, maxZ: -14.8 },
+  // UR retracted Oval lift bridge drop
+  { floors: [6],       minX: 153.4,  maxX: 157.9,  minZ: -5.1,  maxZ: 5.1 },
+  // Twin Oval Lift merged shaft pit (G..UR)
+  { floors: [1, 2, 3, 4, 5, 6], minX: 158.1, maxX: 162.4, minZ: -4.5, maxZ: 4.5 }
+];
+
+function _pushOutOfCutouts(floorIdx, rx, rz) {
+  let x = rx;
+  let z = rz;
+  for (let i = 0; i < FLOOR_VOID_CUTOUTS.length; i++) {
+    const c = FLOOR_VOID_CUTOUTS[i];
+    if (!c.floors.includes(floorIdx)) continue;
+    if (x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ) {
+      const dLeft = x - c.minX;
+      const dRight = c.maxX - x;
+      const dTop = z - c.minZ;
+      const dBot = c.maxZ - z;
+      const m = Math.min(dLeft, dRight, dTop, dBot);
+      if (m === dRight) x = c.maxX + 0.15;
+      else if (m === dLeft) x = c.minX - 0.15;
+      else if (m === dBot) z = c.maxZ + 0.15;
+      else z = c.minZ - 0.15;
+    }
+  }
+  return { x, z };
+}
+
 // Protected POV sightline / showcase keep-out zones so NPCs never photobomb hero camera lenses or walk onto HOOGA podium / 3F skylight
 const POV_LENS_BUBBLES = [
   { floor: 1, x: -160.5, z: 2.5, r: 5.2 }, // POV-03 MRT Pintu B skywalk & golden tactile strip
@@ -200,10 +243,11 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
     rz = fb.z;
   }
 
-  // Keep 3F Promenade (floor 4) NPCs strictly off the translucent 2F Promenade skylight glass (x in [-24.5, +7.0], |z| < 4.9)
-  if (floorIdx === 4 && rx >= -24.6 && rx <= 7.2 && Math.abs(rz) < 4.9) {
-    rz = rz >= 0 ? 5.1 : -5.1;
-  }
+  // Enforce exact architectural floor cutouts (frVoid, chessHole, pv2, pv3, Oval esc pocket, UR bridge, lift pit!)
+  const cut = _pushOutOfCutouts(floorIdx, rx, rz);
+  rx = cut.x;
+  rz = cut.z;
+
   // Keep 1F Old Wing South (floor 2) NPCs strictly outside F140B HOOGA display podium & left directory totem (POV-15)
   if (floorIdx === 2 && rx >= -124.0 && rx <= -98.0 && rz > 14.2) {
     rz = 14.0;
@@ -219,7 +263,7 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
       const d = Math.sqrt(d2) || 0.001;
       const px = b.x + (dx / d) * (b.r + 0.15);
       const pz = b.z + (dz / d) * (b.r + 0.15);
-      // Re-resolve against static obstacles so pushing out of a lens bubble never pushes into a wall/column!
+      // Re-resolve against static obstacles & cutouts so pushing out of a lens bubble never pushes into a void/wall!
       if (_externalResolveNpc) {
         const rr = _externalResolveNpc(floorIdx, px, pz, radius);
         if (rr && Number.isFinite(rr.x) && Number.isFinite(rr.z)) {
@@ -230,8 +274,23 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
         rx = px;
         rz = pz;
       }
+      const cut2 = _pushOutOfCutouts(floorIdx, rx, rz);
+      rx = cut2.x;
+      rz = cut2.z;
     }
   }
+
+  // Final mallLayout isAtriumVoid / isWalkableOnFloor guard (ZERO NPCs floating over Rainforest/Oval/atrium voids!)
+  if (isAtriumVoid(floorIdx, rx, rz) || !isWalkableOnFloor(floorIdx, rx, rz)) {
+    if (!isAtriumVoid(floorIdx, x, z) && isWalkableOnFloor(floorIdx, x, z)) {
+      const cutOrig = _pushOutOfCutouts(floorIdx, x, z);
+      if (!isAtriumVoid(floorIdx, cutOrig.x, cutOrig.z) && isWalkableOnFloor(floorIdx, cutOrig.x, cutOrig.z)) {
+        rx = cutOrig.x;
+        rz = cutOrig.z;
+      }
+    }
+  }
+
   return { x: rx, z: rz };
 }
 
@@ -245,16 +304,16 @@ const PATROL_ROUTES = [
   { floor: 0, x1: -166, z1: 7.8, x2: -136, z2: 7.8, count: 5 },
   { floor: 0, x1: -119, z1: -16.8, x2: -48, z2: -16.8, count: 10 },
   { floor: 0, x1: -118, z1: 16.8, x2: -48, z2: 16.8, count: 10 },
-  { floor: 0, x1: -24, z1: -6.8, x2: 10, z2: -6.8, count: 4 },
-  { floor: 0, x1: -24, z1: 6.8, x2: 10, z2: 6.8, count: 4 },
+  { floor: 0, x1: -24, z1: -4.6, x2: 10, z2: -4.6, count: 4, narrow: true },
+  { floor: 0, x1: -24, z1: 4.6, x2: 10, z2: 4.6, count: 4, narrow: true },
   { floor: 0, x1: 64, z1: -14.8, x2: 101, z2: -14.8, count: 7 },
   { floor: 0, x1: 64, z1: 14.2, x2: 101, z2: 14.2, count: 7 },
   { floor: 0, x1: 118, z1: -14.2, x2: 130, z2: -14.2, count: 4 },
   { floor: 0, x1: 128, z1: 15.8, x2: 156, z2: 15.8, count: 6 },
 
-  // G: 1UE MRT Link & Mixue (clear of POV-03 MRT skywalk x < -154!), Old Wing (clear of POV-14 Sephora lens x=-86!), Promenade, Rainforest, GF Luxe (clear of POV-26 Valet!), Oval
+  // G: 1UE MRT Link & Mixue (strictly east of frVoid x=-169.15 & POV-03 MRT skywalk!), Old Wing, Promenade, Rainforest, GF Luxe, Oval
   { floor: 1, x1: -152, z1: 1.8, x2: -136, z2: 1.8, count: 4, narrow: true },
-  { floor: 1, x1: -175, z1: -6.2, x2: -150, z2: -6.2, count: 5 },
+  { floor: 1, x1: -166.5, z1: -6.5, x2: -150, z2: -6.5, count: 4, narrow: true },
   { floor: 1, x1: -118, z1: -17.4, x2: -48, z2: -17.4, count: 10 },
   { floor: 1, x1: -118, z1: 17.6, x2: -100, z2: 17.6, count: 4, narrow: true },
   { floor: 1, x1: -76, z1: 17.6, x2: -48, z2: 17.6, count: 5 },
@@ -268,9 +327,9 @@ const PATROL_ROUTES = [
   { floor: 1, x1: 88, z1: 15.6, x2: 114, z2: 15.6, count: 5 },
   { floor: 1, x1: 128, z1: 15.6, x2: 155, z2: 15.6, count: 5 },
 
-  // 1F: District K / Rollerwa, Old Wing (clear of POV-15 HOOGA podium x=-122..-99 & totem!), Promenade (clear of POV-21 lens!), Highstreet, Oval
+  // 1F: District K / Rollerwa (strictly clear of frVoid x<=-167.2 & chessHole z>=6.2!), Old Wing, Promenade, Highstreet, Oval
   { floor: 2, x1: -158.2, z1: -2.6, x2: -149.2, z2: -2.6, count: 3, narrow: true },
-  { floor: 2, x1: -158.0, z1: 5.8, x2: -148.8, z2: 5.8, count: 3, narrow: true },
+  { floor: 2, x1: -159.5, z1: 2.8, x2: -149.5, z2: 2.8, count: 3, narrow: true },
   { floor: 2, x1: -118, z1: -18.2, x2: -64, z2: -18.2, count: 7 },
   { floor: 2, x1: -96, z1: 15.8, x2: -48, z2: 15.8, count: 7 },
   { floor: 2, x1: -24, z1: -6.8, x2: -10, z2: -6.8, count: 3, narrow: true },
@@ -278,9 +337,9 @@ const PATROL_ROUTES = [
   { floor: 2, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
   { floor: 2, x1: 70, z1: 16.4, x2: 154, z2: 16.4, count: 9 },
 
-  // 2F: PJPAC diagonal sunlit glass corridor (aligned strictly along centerline, >= 1.9m clear of right curtain-wall mullions!), Old Wing, Promenade, 2F Rainbow Bridge, Highstreet, Oval
-  { floor: 3, x1: -154.6, z1: 7.4, x2: -161.8, z2: 1.1, count: 4, narrow: true },
-  { floor: 3, x1: -118, z1: -17.6, x2: -58, z2: -17.6, count: 7 },
+  // 2F: Open 1UE concourse (strictly clear of frVoid & chessHole!), Old Wing, Promenade (clear of pv2/escWell!), 2F Rainbow Bridge, Highstreet, Oval
+  { floor: 3, x1: -163.5, z1: 2.4, x2: -150.5, z2: 2.4, count: 4, narrow: true },
+  { floor: 3, x1: -118, z1: -16.6, x2: -58, z2: -16.6, count: 7 },
   { floor: 3, x1: -118, z1: 17.8, x2: -48, z2: 17.8, count: 8 },
   { floor: 3, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
   { floor: 3, x1: 37.55, z1: -7.2, x2: 37.55, z2: -2.4, count: 1 },
@@ -290,9 +349,9 @@ const PATROL_ROUTES = [
   { floor: 3, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
   { floor: 3, x1: 70, z1: 16.8, x2: 154, z2: 16.8, count: 9 },
 
-  // 3F: PJPAC diagonal purple arched tunnel, TGV IMAX (clear of left Maybank IMAX totem!), Celebrity Fitness, Ledge, XZQT
-  { floor: 4, x1: -156.8, z1: 5.9, x2: -166.8, z2: -0.2, count: 4, narrow: true },
-  { floor: 4, x1: -102, z1: -17.2, x2: -90, z2: -17.2, count: 3, narrow: true },
+  // 3F: Open 1UE concourse (strictly clear of frVoid/VR/chessHole!), TGV IMAX, Promenade (strictly clear of pv3 skylight!), Ledge, Oval (split cleanly around oval-rim-up/dn-3 escalators!)
+  { floor: 4, x1: -162.5, z1: 1.8, x2: -151.0, z2: 1.8, count: 3, narrow: true },
+  { floor: 4, x1: -102, z1: -15.8, x2: -88, z2: -15.8, count: 3, narrow: true },
   { floor: 4, x1: -80, z1: -17.4, x2: -48, z2: -17.4, count: 5 },
   { floor: 4, x1: -116, z1: 16.4, x2: -48, z2: 16.4, count: 6 },
   // 3F Promenade: Strictly on solid N/S perimeter walkways clear of translucent 2F Promenade skylight glass (|z| <= 4.6)!
@@ -300,7 +359,8 @@ const PATROL_ROUTES = [
   { floor: 4, x1: -24, z1: 6.4, x2: 10, z2: 6.4, count: 2, narrow: true },
   { floor: 4, x1: 22, z1: -18.4, x2: 54, z2: -18.4, count: 3 },
   { floor: 4, x1: 70, z1: -16.2, x2: 101, z2: -16.2, count: 3 },
-  { floor: 4, x1: 117, z1: -16.2, x2: 156, z2: -16.2, count: 3 },
+  { floor: 4, x1: 117, z1: -16.2, x2: 129, z2: -16.2, count: 2, narrow: true },
+  { floor: 4, x1: 147, z1: -16.2, x2: 158, z2: -16.2, count: 2, narrow: true },
   { floor: 4, x1: 70, z1: 16.0, x2: 101, z2: 16.0, count: 3 },
   { floor: 4, x1: 117, z1: 16.0, x2: 156, z2: 16.0, count: 4 },
 
@@ -358,9 +418,9 @@ const AMBIENT_VISITORS = [
   { floor: 2, x: -13.2, z: -6.6, rotY: -1.8, prefCulture: 'pj_smart_casual' },
   // 2F-05 Concierge visitor cleanly in front of counter
   { floor: 3, x: -48.8, z: 14.5, rotY: Math.PI / 2, prefCulture: 'office_bandar_utama' },
-  // 3F-01 NextGen VR spectators
-  { floor: 4, x: -164.5, z: -5.5, rotY: -1.1, prefCulture: 'pj_smart_casual' },
-  { floor: 4, x: -165.0, z: 2.2, rotY: -2.0, prefCulture: 'tudung_modest' },
+  // 3F-01 1UE spectators cleanly in open east concourse (clear of frVoid, Hologate VR, PJPAC & chessHole!)
+  { floor: 4, x: -154.0, z: -5.2, rotY: -1.1, prefCulture: 'pj_smart_casual' },
+  { floor: 4, x: -154.5, z: 2.4, rotY: -2.0, prefCulture: 'tudung_modest' },
   // LG-05 Old Wing AEON Supermarket & Bungkus Kaw Kaw shoppers
   { floor: 0, x: -40.2, z: 15.2, rotY: Math.PI, prefCulture: 'tudung_modest' },
   { floor: 0, x: -38.5, z: 18.2, rotY: 0.4, prefCulture: 'malay_batik_kurta' },

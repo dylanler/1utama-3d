@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-import {
+import * as MallLayout from './data/mallLayout.js';
+const {
   FLOORS,
   BOUNDS,
   STORES,
@@ -11,8 +12,52 @@ import {
   ELEVATORS,
   LEVEL_VERIFICATION_SHOTS,
   getZoneInfo,
-  isWalkableOnFloor
-} from './data/mallLayout.js';
+  isWalkableOnFloor,
+  isAtriumVoid
+} = MallLayout;
+
+// Canonical Single-Source Void Helpers (delegates 1:1 to MallLayout exports once loaded, with locked fallback!)
+const getFlowRiderVoid = (f) =>
+  typeof MallLayout.getFlowRiderVoid === 'function'
+    ? MallLayout.getFlowRiderVoid(f)
+    : f === 1
+      ? { xMin: -181.0, xMax: -169.8, zMin: -11.0, zMax: 6.2 }
+      : null;
+const getChessCourtyardVoid = (f) =>
+  typeof MallLayout.getChessCourtyardVoid === 'function'
+    ? MallLayout.getChessCourtyardVoid(f)
+    : f === 2
+      ? { xMin: -153.5, xMax: -135.2, zMin: 6.2, zMax: 15.2 }
+      : f === 3 || f === 4
+        ? { xMin: -148.5, xMax: -135.2, zMin: 7.4, zMax: 15.2 }
+        : null;
+const getPromenadeVoids = (f) =>
+  typeof MallLayout.getPromenadeVoids === 'function'
+    ? MallLayout.getPromenadeVoids(f)
+    : f === 2
+      ? [{ xMin: 0.4, xMax: 5.8, zMin: -2.6, zMax: 2.6 }]
+      : f === 3
+        ? [
+            { xMin: -16.2, xMax: -6.54, zMin: -2.25, zMax: 2.25 },
+            { xMin: -3.2, xMax: 6.2, zMin: -2.9, zMax: 2.9 }
+          ]
+        : f === 4
+          ? [{ xMin: -24.0, xMax: 6.5, zMin: -4.2, zMax: 4.2 }]
+          : [];
+const getHighstreetVoid = (f) =>
+  typeof MallLayout.getHighstreetVoid === 'function'
+    ? MallLayout.getHighstreetVoid(f)
+    : f === 3 || f === 4
+      ? { xMin: 70.0, xMax: 100.0, zMin: -6.2, zMax: 6.2 }
+      : null;
+const getOvalLiftBridgeBounds = (f) =>
+  typeof MallLayout.getOvalLiftBridgeBounds === 'function'
+    ? MallLayout.getOvalLiftBridgeBounds(f)
+    : f === 6
+      ? { xMin: 157.4, xMax: 158.7, zMin: -4.6, zMax: 4.6 }
+      : f >= 1 && f <= 5
+        ? { xMin: 154.0, xMax: 158.7, zMin: -4.6, zMax: 4.6 }
+        : null;
 import { setTextureAnisotropy } from './graphics/proceduralTextures.js';
 import {
   createAtriumPMREM,
@@ -1655,23 +1700,244 @@ let selectedDirFloor = 'ALL';
 let selectedDirCat = 'ALL';
 let dirSearchQuery = '';
 
+// Ensure Interactive 2D Floorplan Canvas exists inside #directory-modal (reuses index.html element if present, or injects cleanly!)
+let dirFloorplanCanvas = document.getElementById('dir-floorplan-canvas');
+let dirFloorplanTitleEl = document.getElementById('dir-floorplan-title');
+let dirFloorplanTooltipEl = document.getElementById('dir-floorplan-tooltip');
+if (!dirFloorplanCanvas && dirModal) {
+  const dirBody = dirModal.querySelector('.directory-body');
+  if (dirBody) {
+    const fpSec = document.createElement('div');
+    fpSec.id = 'dir-floorplan-section';
+    fpSec.className = 'dir-section dir-floorplan-section';
+    fpSec.innerHTML = `
+      <div class="dir-floorplan-header">
+        <h3 id="dir-floorplan-title">INTERACTIVE 2D FLOORPLAN</h3>
+        <div class="dir-floorplan-legend">
+          <span><i style="background:#ec4899"></i>1UE</span>
+          <span><i style="background:#fbbf24"></i>Old Wing</span>
+          <span><i style="background:#a78bfa"></i>Promenade</span>
+          <span><i style="background:#10b981"></i>Rainforest</span>
+          <span><i style="background:#38bdf8"></i>Highstreet / Oval</span>
+          <span><i style="background:#020617;border:1px solid #64748b"></i>Atrium Void</span>
+          <span><i style="background:#facc15"></i>Escalator</span>
+          <span><i style="background:#22d3ee"></i>Lift</span>
+          <span><i style="background:#f97316;border-radius:50%"></i>Store Pin</span>
+          <span><i style="background:#a10022;border:1px solid #e9b03f;border-radius:50%"></i>Landmark</span>
+        </div>
+      </div>
+      <div class="dir-floorplan-canvas-wrap">
+        <canvas id="dir-floorplan-canvas" width="920" height="236"></canvas>
+        <div id="dir-floorplan-tooltip" class="dir-floorplan-tooltip hidden"></div>
+      </div>
+      <div class="dir-floorplan-hint">
+        <span>Click any pin on the floorplan to fast-travel safely outside the outlet • Select a floor tab above to inspect each level's exact cutouts &amp; skybridges</span>
+        <span id="dir-floorplan-meta"></span>
+      </div>
+    `;
+    dirBody.insertBefore(fpSec, dirBody.firstChild);
+    dirFloorplanCanvas = document.getElementById('dir-floorplan-canvas');
+    dirFloorplanTitleEl = document.getElementById('dir-floorplan-title');
+    dirFloorplanTooltipEl = document.getElementById('dir-floorplan-tooltip');
+  }
+} else if (dirFloorplanCanvas && !dirFloorplanTooltipEl && dirFloorplanCanvas.parentElement) {
+  dirFloorplanCanvas.parentElement.style.position = 'relative';
+  dirFloorplanTooltipEl = document.createElement('div');
+  dirFloorplanTooltipEl.id = 'dir-floorplan-tooltip';
+  dirFloorplanTooltipEl.className = 'dir-floorplan-tooltip hidden';
+  dirFloorplanCanvas.parentElement.appendChild(dirFloorplanTooltipEl);
+}
+
 const DIR_CATS = [
-  { id: 'ALL', label: 'All Stores' },
-  { id: 'fashion', label: 'Fashion & Luxury', styles: ['fashion', 'luxury', 'beauty', 'sephora', 'anchor'] },
-  { id: 'dining', label: 'Dining & Café', styles: ['dining', 'kopitiam', 'bakery', 'japanese', 'korean', 'wok', 'cafe', 'popcorn'] },
-  { id: 'sports', label: 'Sports & Lifestyle', styles: ['sports', 'gym', 'furniture', 'kitchenware', 'books', 'tech'] },
-  { id: 'fun', label: 'Entertainment & 1UE', styles: ['cinema', 'arcade', 'rollerwa', 'skydiving', 'toys', 'lovelock', 'scuba'] },
-  { id: 'market', label: 'Supermarket & Banks', styles: ['supermarket', 'herbal', 'transit', 'gallery'] },
+  { id: 'ALL', label: 'All Outlets' },
+  { id: 'fashion', label: 'Fashion & Beauty', styles: ['fashion', 'luxury', 'beauty', 'sephora', 'anchor', 'perfume'] },
+  { id: 'dining', label: 'Dining & Café', styles: ['dining', 'kopitiam', 'bakery', 'japanese', 'korean', 'wok', 'cafe', 'popcorn', 'sushi-booth'] },
+  { id: 'sports', label: 'Sports & Lifestyle', styles: ['sports', 'gym', 'furniture', 'kitchenware', 'books', 'tech', 'padel', 'futsal', 'baseball'] },
+  { id: 'fun', label: 'Entertainment & 1UE', styles: ['cinema', 'arcade', 'rollerwa', 'skydiving', 'toys', 'lovelock', 'scuba', 'photobooth', 'garden', 'rooftop', 'padel', 'futsal', 'baseball'] },
+  { id: 'market', label: 'Supermarket & Services', styles: ['supermarket', 'herbal', 'transit', 'gallery', 'bank', 'pharmacy', 'optical'] },
   { id: 'facilities', label: 'Mall Facilities & Car Park', isFacilities: true }
 ];
 
+// ============================================================================
+// VOID-SAFE & COLLISION-SAFE TELEPORT RESOLVER (ZERO FLOATING / ESCALATOR SPAWNS!)
+// ============================================================================
+function isPointInCanonicalVoid(floorIdx, x, z, margin = 0.55) {
+  const m = margin;
+  if (typeof isAtriumVoid === 'function') {
+    if (
+      isAtriumVoid(floorIdx, x, z) ||
+      isAtriumVoid(floorIdx, x + m, z) ||
+      isAtriumVoid(floorIdx, x - m, z) ||
+      isAtriumVoid(floorIdx, x, z + m) ||
+      isAtriumVoid(floorIdx, x, z - m)
+    ) {
+      return true;
+    }
+  }
+  const inRect = (r) => r && x >= r.xMin - m && x <= r.xMax + m && z >= r.zMin - m && z <= r.zMax + m;
+  if (inRect(getFlowRiderVoid(floorIdx))) return true;
+  if (inRect(getChessCourtyardVoid(floorIdx))) return true;
+  for (const pv of getPromenadeVoids(floorIdx)) {
+    if (inRect(pv)) return true;
+  }
+  if (inRect(getHighstreetVoid(floorIdx))) return true;
+  if (floorIdx >= 2 && floorIdx <= 4 && inRect(BOUNDS.centreCourtVoid)) return true;
+  if (floorIdx >= 1 && floorIdx <= 6) {
+    const rxRF = floorIdx <= 3 ? 17.6 : floorIdx === 4 ? 18.0 : floorIdx === 5 ? 18.75 : 19.65;
+    const rzRF = floorIdx <= 3 ? 12.8 : floorIdx === 4 ? 13.1 : floorIdx === 5 ? 13.65 : 14.3;
+    const nxR = (x - 38.0) / (rxRF + m);
+    const nzR = z / (rzRF + m);
+    if (nxR * nxR + nzR * nzR < 1.0) {
+      const onBoardwalk =
+        floorIdx === 1 &&
+        ((x >= 20.2 && x <= 46.4 && Math.abs(z) <= 2.9) || (x >= 34.2 && x <= 40.0 && Math.abs(z) <= 12.8));
+      const rb = BOUNDS.rainbowBridge2F;
+      const onRainbow = floorIdx === 3 && x >= rb.xMin + 0.3 && x <= rb.xMax - 0.3 && z >= rb.zMin && z <= rb.zMax;
+      if (!onBoardwalk && !onRainbow) return true;
+    }
+    const ov = BOUNDS.ovalVoid;
+    const lb = getOvalLiftBridgeBounds(floorIdx);
+    const onOvalBridge = lb && x >= lb.xMin + 0.2 && x <= lb.xMax - 0.2 && z >= lb.zMin + 0.3 && z <= lb.zMax - 0.3;
+    const nxO = (x - ov.cx) / (ov.rx + m);
+    const nzO = (z - ov.cz) / (ov.rz + m);
+    if (!onOvalBridge && nxO * nxO + nzO * nzO < 1.0) return true;
+  }
+  return false;
+}
+
+function isPointOnEscalatorRamp(floorIdx, x, z) {
+  for (let i = 0; i < ESCALATOR_BANKS.length; i++) {
+    const e = ESCALATOR_BANKS[i];
+    if (e.lowerFloor !== floorIdx && e.upperFloor !== floorIdx) continue;
+    const x0 = Math.min(e.xStart, e.xEnd) - 0.65;
+    const x1 = Math.max(e.xStart, e.xEnd) + 0.65;
+    if (x >= x0 && x <= x1 && Math.abs(z - e.z) <= (e.width || 1.5) * 0.78) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isPointSafeToStand(floorIdx, x, z, radius = 0.44) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+  if (
+    !isWalkableOnFloor(floorIdx, x, z) ||
+    !isWalkableOnFloor(floorIdx, x + 0.35, z) ||
+    !isWalkableOnFloor(floorIdx, x - 0.35, z) ||
+    !isWalkableOnFloor(floorIdx, x, z + 0.35) ||
+    !isWalkableOnFloor(floorIdx, x, z - 0.35)
+  ) {
+    return false;
+  }
+  if (isPointInCanonicalVoid(floorIdx, x, z, 0.55)) return false;
+  if (isPointOnEscalatorRamp(floorIdx, x, z)) return false;
+  if (player && player.collisionSystem && typeof player.collisionSystem.inspectPoint === 'function') {
+    const hits = player.collisionSystem.inspectPoint(floorIdx, x, z, radius, traversal);
+    if (hits && hits.length > 0) return false;
+  }
+  return true;
+}
+
+function resolveSafeTeleportTarget(unit, preferredPos = null) {
+  const floorIdx = unit.floor;
+  const lookYaw = (tx, tz) => Math.atan2(-(unit.x - tx), -(unit.z - tz));
+
+  if (preferredPos && isPointSafeToStand(floorIdx, preferredPos.x, preferredPos.z)) {
+    return {
+      x: preferredPos.x,
+      z: preferredPos.z,
+      yaw: preferredPos.yaw ?? lookYaw(preferredPos.x, preferredPos.z)
+    };
+  }
+
+  // Landmarks already specify curated stand coordinates; use directly if safe, else spiral cleanly nearby
+  if (unit.isLandmark || unit.side === 'L') {
+    if (isPointSafeToStand(floorIdx, unit.x, unit.z)) {
+      return { x: unit.x, z: unit.z, yaw: unit.yaw ?? 0 };
+    }
+  }
+
+  const side = unit.side;
+  if (side === 'N' || side === 'S' || side === 'W' || side === 'E') {
+    const nX = side === 'W' ? 1 : side === 'E' ? -1 : 0;
+    const nZ = side === 'N' ? 1 : side === 'S' ? -1 : 0;
+    const rX = -nZ;
+    const rZ = nX;
+    const dists = [3.6, 4.4, 2.8, 5.2, 6.2, 2.2];
+    const lats = [0, 1.8, -1.8, 3.6, -3.6, 5.5, -5.5];
+    for (const d of dists) {
+      for (const lat of lats) {
+        const cx = unit.x + nX * d + rX * lat;
+        const cz = unit.z + nZ * d + rZ * lat;
+        if (isPointSafeToStand(floorIdx, cx, cz)) {
+          return { x: cx, z: cz, yaw: lookYaw(cx, cz) };
+        }
+      }
+    }
+    // Side-wing perpendicular fallback (e.g., 4F EZ501 Camp5 beside Rainforest void & lift shaft!)
+    for (const d of [2.4, 1.6, 3.2, 4.5]) {
+      for (const lat of [8.0, -8.0, 11.5, -11.5, 15.0, -15.0]) {
+        const cx = unit.x + nX * d + rX * lat;
+        const cz = unit.z + nZ * d + rZ * lat;
+        if (isPointSafeToStand(floorIdx, cx, cz)) {
+          return { x: cx, z: cz, yaw: lookYaw(cx, cz) };
+        }
+      }
+    }
+  }
+
+  // Kiosk / open-concourse radial ring probe
+  const ringDirs = [
+    [0, 1], [0, -1], [1, 0], [-1, 0],
+    [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707]
+  ];
+  for (const d of [3.2, 4.2, 2.6, 5.2, 6.4, 8.0, 10.5]) {
+    for (const [dx, dz] of ringDirs) {
+      const cx = unit.x + dx * d;
+      const cz = unit.z + dz * d;
+      if (isPointSafeToStand(floorIdx, cx, cz)) {
+        return { x: cx, z: cz, yaw: unit.yaw ?? lookYaw(cx, cz) };
+      }
+    }
+  }
+
+  // Final guaranteed collision-system pushout fallback
+  const seedX = preferredPos ? preferredPos.x : unit.x;
+  const seedZ = preferredPos ? preferredPos.z : unit.z;
+  if (player && player.collisionSystem && typeof player.collisionSystem.findSafeWalkablePoint === 'function') {
+    const safe = player.collisionSystem.findSafeWalkablePoint(floorIdx, seedX, seedZ, 0.44, traversal);
+    return { x: safe.x, z: safe.z, yaw: unit.yaw ?? lookYaw(safe.x, safe.z) };
+  }
+  return { x: seedX, z: seedZ, yaw: unit.yaw ?? 0 };
+}
+
+function teleportToDirectoryUnit(unit) {
+  const target = resolveSafeTeleportTarget(unit);
+  closeDirectoryModal();
+  closeIntroOverlay();
+  player.teleportTo(unit.floor, target.x, target.z, target.yaw, 0.02);
+  if (unit.isLandmark && unit.isStamp) {
+    awardStamp(unit.id, unit.upoints);
+  }
+  const fCode = FLOORS[unit.floor] ? FLOORS[unit.floor].code : '';
+  const suffix = unit.lot ? ` (${fCode} • Lot ${unit.lot})` : ` (${fCode})`;
+  showToast(`Arrived at ${unit.name}${suffix}`);
+}
+
+const totalDirectoryOutlets = () => STORES.length + KIOSKS.length + MALL_FACILITIES.length;
 if (dirSearchInput) {
-  dirSearchInput.placeholder = `Search ${STORES.length + KIOSKS.length} verified stores, brands or lots (e.g. Sephora, Food District, G320)...`;
+  dirSearchInput.placeholder = `Search ${totalDirectoryOutlets()} verified outlets, kiosks, landmarks & facilities (e.g. Sephora, Putien, Secret Garden, Surau, G320)...`;
   dirSearchInput.addEventListener('input', (e) => {
     dirSearchQuery = (e.target.value || '').trim().toLowerCase();
     renderDirectoryContent();
   });
 }
+
+let activeDirFloorplanPins = [];
+let hoveredDirPin = null;
+let dirFloorplanFloorIdx = 3;
+let lastDirFilteredStores = [];
+let lastDirFilteredLandmarks = [];
 
 function renderDirectoryContent() {
   dirTabs.innerHTML = '';
@@ -1705,9 +1971,15 @@ function renderDirectoryContent() {
     selectedDirFloor === 'ALL' ? null : FLOORS.find((f) => f.code === selectedDirFloor)?.index;
 
   dirLandmarksGrid.innerHTML = '';
-  const filteredLandmarks = LANDMARKS.filter(
-    (lm) => floorFilterIdx === null || lm.floor === floorFilterIdx
-  );
+  const filteredLandmarks = LANDMARKS.filter((lm) => {
+    if (floorFilterIdx !== null && lm.floor !== floorFilterIdx) return false;
+    if (dirSearchQuery) {
+      const fInfo = FLOORS[lm.floor];
+      const hay = `${lm.name} ${lm.category || ''} ${lm.desc || ''} ${fInfo ? `${fInfo.code} ${fInfo.name}` : ''}`.toLowerCase();
+      if (!hay.includes(dirSearchQuery)) return false;
+    }
+    return true;
+  });
   for (const lm of filteredLandmarks) {
     const chip = document.createElement('button');
     chip.className = 'landmark-chip';
@@ -1718,131 +1990,96 @@ function renderDirectoryContent() {
       <strong>${shortTitle} →</strong>
     `;
     chip.addEventListener('click', () => {
-      closeDirectoryModal();
-      closeIntroOverlay();
-      player.teleportTo(lm.floor, lm.x, lm.z, lm.yaw);
-      if (lm.isStamp) awardStamp(lm.id, lm.upoints);
-      showToast(`Teleported to ${FLOORS[lm.floor].code} • ${lm.name}`);
+      teleportToDirectoryUnit({ ...lm, isLandmark: true });
     });
     dirLandmarksGrid.appendChild(chip);
+  }
+  const lmWrap = dirLandmarksGrid.closest('.dir-landmarks-compact');
+  if (lmWrap) {
+    lmWrap.style.display = filteredLandmarks.length > 0 ? '' : 'none';
   }
 
   dirStoresGrid.innerHTML = '';
   const activeCatObj = DIR_CATS.find((c) => c.id === selectedDirCat);
   const isFacTab = Boolean(activeCatObj && activeCatObj.isFacilities);
+  const mappedKiosks = KIOSKS.map((k) => ({
+    id: k.id,
+    name: k.name,
+    subtitle: `${k.sub || 'Specialty Kiosk'} (Concourse Kiosk)`,
+    lot: k.lot,
+    floor: k.floor,
+    wing: k.wing || 'Kiosk',
+    style: k.kind || 'cafe',
+    x: k.x,
+    z: k.z,
+    side: 'K',
+    isKiosk: true
+  }));
+  const mappedFacilities = MALL_FACILITIES.map((f) => ({ ...f, isFacility: true }));
+
   const allUnits = isFacTab
-    ? MALL_FACILITIES.map((f) => ({ ...f, isFacility: true }))
-    : [
-        ...STORES,
-        ...KIOSKS.map((k) => ({
-          id: k.id,
-          name: k.name,
-          subtitle: `${k.sub} (Concourse Kiosk)`,
-          lot: k.lot,
-          floor: k.floor,
-          wing: 'Kiosk',
-          style: k.kind || 'cafe',
-          x: k.x,
-          z: k.z,
-          side: 'K'
-        }))
-      ];
+    ? mappedFacilities
+    : selectedDirCat === 'ALL' && dirSearchQuery
+      ? [...STORES, ...mappedKiosks, ...mappedFacilities]
+      : [...STORES, ...mappedKiosks];
+
   const filteredStores = allUnits.filter((s) => {
     if (floorFilterIdx !== null && s.floor !== floorFilterIdx) return false;
     if (activeCatObj && activeCatObj.styles && !activeCatObj.styles.includes(s.style || 'fashion')) return false;
     if (dirSearchQuery) {
-      const hay = `${s.name} ${s.lot} ${s.wing} ${s.subtitle || ''}`.toLowerCase();
+      const fInfo = FLOORS[s.floor];
+      const hay = `${s.name} ${s.lot || ''} ${s.wing || ''} ${s.subtitle || ''} ${fInfo ? `${fInfo.code} ${fInfo.name}` : ''}`.toLowerCase();
       if (!hay.includes(dirSearchQuery)) return false;
     }
     return true;
   });
+
   const dirBannerSubEl = document.getElementById('dir-banner-sub');
   const dirSecTitleEl = document.getElementById('dir-section-title');
   if (dirBannerSubEl) {
     dirBannerSubEl.textContent = isFacTab
-      ? 'IT’S ALL IN ONE • CLICK ANY FACILITY OR CAR PARK LOBBY TO TELEPORT'
-      : 'IT’S ALL IN ONE • CLICK ANY SINGLE-BRAND OUTLET TO TELEPORT';
+      ? 'IT’S ALL IN ONE • CLICK ANY FACILITY OR FLOORPLAN PIN TO TELEPORT'
+      : 'IT’S ALL IN ONE • CLICK ANY OUTLET OR FLOORPLAN PIN TO TELEPORT';
   }
   if (dirSecTitleEl) {
     dirSecTitleEl.innerHTML = isFacTab
       ? `MALL FACILITIES, ACCESS &amp; CAR PARK (<span id="dir-store-count">${filteredStores.length}</span> FACILITIES)`
-      : `OFFICIAL SINGLE-BRAND OUTLETS (<span id="dir-store-count">${filteredStores.length}</span> STORES)`;
+      : `OFFICIAL SINGLE-BRAND OUTLETS (<span id="dir-store-count">${filteredStores.length}</span> OUTLETS)`;
   } else {
-    document.getElementById('dir-store-count').textContent = String(filteredStores.length);
+    const cntEl = document.getElementById('dir-store-count');
+    if (cntEl) cntEl.textContent = String(filteredStores.length);
   }
   if (dirSearchInput) {
     dirSearchInput.placeholder = isFacTab
       ? `Search ${MALL_FACILITIES.length} mall facilities: restrooms, suraus, car park lobbies, overlooks & MRT links...`
-      : `Search ${STORES.length + KIOSKS.length} verified stores, brands or lots (e.g. Sephora, Food District, G320)...`;
+      : `Search ${totalDirectoryOutlets()} verified outlets, kiosks, landmarks & facilities (e.g. Sephora, Putien, Secret Garden, Surau, G320)...`;
   }
 
   for (const s of filteredStores) {
     const item = document.createElement('div');
     item.className = 'store-dir-item';
-    const topTag = s.isFacility ? `${FLOORS[s.floor].code} • FACILITY` : `${FLOORS[s.floor].code} • LOT ${s.lot}`;
+    const topTag = s.isFacility
+      ? `${FLOORS[s.floor].code} • FACILITY`
+      : s.isKiosk
+        ? `${FLOORS[s.floor].code} • KIOSK ${s.lot}`
+        : `${FLOORS[s.floor].code} • LOT ${s.lot}`;
     item.innerHTML = `
       <div class="store-dir-top">
         <span>${topTag}</span>
         <span>${s.wing}</span>
       </div>
       <div class="store-dir-name">${s.name}</div>
-      <div class="store-dir-sub">${s.subtitle}</div>
+      <div class="store-dir-sub">${s.subtitle || ''}</div>
     `;
-    item.addEventListener('click', () => {
-      let tx = s.x;
-      let tz = s.z;
-      let tyaw = 0;
-      if (s.side === 'N') {
-        tz = s.z + 5.6;
-        tyaw = 0;
-      } else if (s.side === 'S') {
-        tz = s.z - 5.6;
-        tyaw = Math.PI;
-      } else if (s.side === 'W') {
-        tx = s.x + 8.0;
-        tyaw = Math.PI / 2;
-      } else if (s.side === 'E') {
-        tx = s.x - 6.8;
-        tyaw = -Math.PI / 2;
-      } else {
-        const isSafeStand = (cx, cz) => {
-          const r = 0.35;
-          return (
-            isWalkableOnFloor(s.floor, cx, cz) &&
-            isWalkableOnFloor(s.floor, cx + r, cz) &&
-            isWalkableOnFloor(s.floor, cx - r, cz) &&
-            isWalkableOnFloor(s.floor, cx, cz + r) &&
-            isWalkableOnFloor(s.floor, cx, cz - r)
-          );
-        };
-        const candidates = [
-          [0, 5.2, 0],
-          [0, -5.2, Math.PI],
-          [5.2, 0, Math.PI / 2],
-          [-5.2, 0, -Math.PI / 2],
-          [0, 3.2, 0],
-          [0, -3.2, Math.PI],
-          [3.2, 0, Math.PI / 2],
-          [-3.2, 0, -Math.PI / 2]
-        ];
-        const chosen = candidates.find(([dx, dz]) => isSafeStand(s.x + dx, s.z + dz));
-        if (chosen) {
-          tx = s.x + chosen[0];
-          tz = s.z + chosen[1];
-          tyaw = chosen[2];
-        } else {
-          tx = s.x;
-          tz = s.z;
-          tyaw = 0;
-        }
-      }
-      closeDirectoryModal();
-      closeIntroOverlay();
-      player.teleportTo(s.floor, tx, tz, tyaw);
-      showToast(`Arrived outside ${s.name} (${FLOORS[s.floor].code} • Lot ${s.lot})`);
-    });
+    item.addEventListener('click', () => teleportToDirectoryUnit(s));
     dirStoresGrid.appendChild(item);
   }
+
+  // Render interactive 2D architectural floorplan for selected floor (or live player floor when 'ALL')
+  lastDirFilteredStores = filteredStores;
+  lastDirFilteredLandmarks = filteredLandmarks;
+  dirFloorplanFloorIdx = floorFilterIdx !== null ? floorFilterIdx : (player ? player.floorIndex : 3);
+  drawDirectoryFloorplan(dirFloorplanFloorIdx, filteredStores, filteredLandmarks);
 }
 
 function openDirectoryModal() {
@@ -1855,6 +2092,7 @@ function openDirectoryModal() {
 
 function closeDirectoryModal() {
   dirModal.classList.add('hidden');
+  if (dirFloorplanTooltipEl) dirFloorplanTooltipEl.classList.add('hidden');
   const introHidden = document.getElementById('intro-overlay').classList.contains('hidden');
   player.modalOpen = !introHidden;
   document.body.classList.toggle('modal-open', !introHidden);
@@ -1871,18 +2109,321 @@ function closeIntroOverlay() {
 }
 
 // ============================================================================
-// 6. LIVE 4-WING ARCHITECTURAL VECTOR MINIMAP (PRE-BAKED OFFSCREEN FLOOR CACHE!)
+// 6. UNIFIED 1:1 3D-ACCURATE 2D FLOORPLAN ENGINE (HUD MINIMAP + MODAL MAP)
+// Driven directly by locked Single-Source Void helpers (MallLayout) across all 7 levels!
 // ============================================================================
-const minimapCanvas = document.getElementById('minimap-canvas');
-const mCtx = minimapCanvas.getContext('2d');
+const MAP_WORLD_XMIN = -194;
+const MAP_WORLD_SPAN_X = 378; // -194 .. +184
+const MAP_WORLD_ZMIN = -37;
+const MAP_WORLD_SPAN_Z = 74;  // -37 .. +37 (includes 2F Saranghae Bridge z=-34.2 & 3F SKYWALKER z=-27.6!)
 
-function mapWorldToMini(wx, wz) {
-  const mx = ((wx + 192) / 376) * minimapCanvas.width;
-  const my = ((wz + 36) / 72) * minimapCanvas.height;
-  return [mx, my];
+function mapWorldToCanvas(wx, wz, W, H) {
+  return [((wx - MAP_WORLD_XMIN) / MAP_WORLD_SPAN_X) * W, ((wz - MAP_WORLD_ZMIN) / MAP_WORLD_SPAN_Z) * H];
 }
 
+function renderArchitecturalFloorplan(ctx, floorIndex, W, H, detailed = false) {
+  const floor = FLOORS[floorIndex];
+  if (!floor) return;
+  const toXY = (wx, wz) => mapWorldToCanvas(wx, wz, W, H);
+  const sx = W / MAP_WORLD_SPAN_X;
+  const sy = H / MAP_WORLD_SPAN_Z;
+
+  // Clean dark architectural blueprint ground
+  ctx.fillStyle = detailed ? '#0f172a' : '#181c24';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle architectural grid in detailed modal map
+  if (detailed) {
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = -180; gx <= 180; gx += 20) {
+      const [px] = toXY(gx, 0);
+      ctx.beginPath();
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, H);
+      ctx.stroke();
+    }
+    for (let gz = -30; gz <= 30; gz += 10) {
+      const [, py] = toXY(0, gz);
+      ctx.beginPath();
+      ctx.moveTo(0, py);
+      ctx.lineTo(W, py);
+      ctx.stroke();
+    }
+  }
+
+  // Lebuh Bandar Utama highway underpass corridor below Promenade
+  const [rx1] = toXY(-27, 0);
+  const [rx2] = toXY(11, 0);
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
+  ctx.fillRect(rx1, 0, rx2 - rx1, H);
+  if (detailed) {
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo((rx1 + rx2) * 0.5, 0);
+    ctx.lineTo((rx1 + rx2) * 0.5, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const drawVoidRect = (r, strokeHex = 'rgba(148, 163, 184, 0.55)', fillHex = 'rgba(2, 6, 23, 0.86)') => {
+    if (!r) return;
+    const [x1, y1] = toXY(r.xMin, r.zMin);
+    const [x2, y2] = toXY(r.xMax, r.zMax);
+    ctx.fillStyle = fillHex;
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.strokeStyle = strokeHex;
+    ctx.lineWidth = detailed ? 1.2 : 0.8;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  };
+
+  // 1. 1 UTAMA E (1UE) + 2F Saranghae Bridge + 3F SKYWALKER + FlowRider (GF) + Giant Chess (1F..3F)
+  if (floor.has1UE) {
+    const [x1, y1] = toXY(BOUNDS.ueWing.xMin, BOUNDS.ueWing.zMin);
+    const [x2, y2] = toXY(BOUNDS.ueWing.xMax, BOUNDS.ueWing.zMax);
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.24)';
+    ctx.strokeStyle = '#ec4899';
+    ctx.lineWidth = detailed ? 1.5 : 1.1;
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+    // 2F Outdoor Saranghae Bridge (z = -34.2..-19.2)
+    if (floorIndex === 3) {
+      const [bx1, by1] = toXY(-147.2, -34.2);
+      const [bx2, by2] = toXY(-135.2, -19.2);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.34)';
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = detailed ? 1.4 : 1.0;
+      ctx.fillRect(bx1, by1, bx2 - bx1, by2 - by1);
+      ctx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+    }
+    // 3F Cantilevered SKYWALKER Glass Skywalk (z = -27.55..-23.4)
+    if (floorIndex === 4) {
+      const [sx1, sy1] = toXY(-146.2, -27.55);
+      const [sx2, sy2] = toXY(-135.2, -23.4);
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.36)';
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = detailed ? 1.4 : 1.0;
+      ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+      ctx.strokeRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+    }
+
+    // FlowRider Courtyard Void (GF ONLY — LG/1F/2F/3F are solid walkable slabs!)
+    const frVoid = getFlowRiderVoid(floorIndex);
+    if (frVoid) {
+      drawVoidRect(frVoid, '#38bdf8', 'rgba(8, 47, 73, 0.88)');
+    }
+    // Giant Chess Courtyard Void (1F..3F)
+    const chessVoid = getChessCourtyardVoid(floorIndex);
+    if (chessVoid) {
+      drawVoidRect(chessVoid, '#f472b6', 'rgba(2, 6, 23, 0.86)');
+    }
+  }
+
+  // 2. OLD WING + Centre Court Atrium Void (OPENS ON 1F+ ONLY — LG & GF ARE SOLID!)
+  if (floor.hasOldWing) {
+    const [x1, y1] = toXY(BOUNDS.oldWing.xMin, BOUNDS.oldWing.zMin);
+    const [x2, y2] = toXY(BOUNDS.oldWing.xMax, BOUNDS.oldWing.zMax);
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = detailed ? 1.5 : 1.1;
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+    if (floorIndex >= 2 && floorIndex <= 4) {
+      drawVoidRect(BOUNDS.centreCourtVoid, 'rgba(251, 191, 36, 0.65)');
+    } else if (floorIndex === 1 && detailed) {
+      // Subtle solid Centre Court event plaza outline on GF
+      const cc = BOUNDS.centreCourtVoid;
+      const [cx1, cy1] = toXY(cc.xMin, cc.zMin);
+      const [cx2, cy2] = toXY(cc.xMax, cc.zMax);
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx.strokeRect(cx1, cy1, cx2 - cx1, cy2 - cy1);
+      ctx.setLineDash([]);
+    }
+  }
+
+  // 3. PROMENADE LINKBRIDGE + 1F/2F/3F Atrium Voids
+  if (floor.hasPromenade) {
+    const [lx1, ly1] = toXY(BOUNDS.promenade.xMin, BOUNDS.promenade.zMin);
+    const [lx2, ly2] = toXY(BOUNDS.promenade.xMax, BOUNDS.promenade.zMax);
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.34)';
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = detailed ? 1.4 : 1.0;
+    ctx.fillRect(lx1, ly1, lx2 - lx1, ly2 - ly1);
+    ctx.strokeRect(lx1, ly1, lx2 - lx1, ly2 - ly1);
+
+    for (const pv of getPromenadeVoids(floorIndex)) {
+      drawVoidRect(pv, 'rgba(196, 181, 253, 0.72)');
+    }
+  }
+
+  // 4. NEW WING (Rainforest, LUXE G, Highstreet, The Oval, 4F EZ & UR Rooftop)
+  if (floor.hasNewWing) {
+    const b = floor.isRooftop ? BOUNDS.rooftop : BOUNDS.newWing;
+    const [nx1, ny1] = toXY(b.xMin, b.zMin);
+    const [nx2, ny2] = toXY(b.xMax, b.zMax);
+    ctx.fillStyle = floor.isRooftop ? 'rgba(16, 185, 129, 0.28)' : 'rgba(56, 189, 248, 0.22)';
+    ctx.strokeStyle = floor.isRooftop ? '#34d399' : '#38bdf8';
+    ctx.lineWidth = detailed ? 1.5 : 1.1;
+    ctx.fillRect(nx1, ny1, nx2 - nx1, ny2 - ny1);
+    ctx.strokeRect(nx1, ny1, nx2 - nx1, ny2 - ny1);
+
+    // True Elliptical Rainforest Atrium (SOLID LG; Koi Pond + Merbau Boardwalks on GF; Rainbow Bridge on 2F; Open Void on 1F/3F/4F/UR)
+    const [rfcx, rfcy] = toXY(38.0, 0);
+    const rxRF = floorIndex <= 3 ? 17.6 : floorIndex === 4 ? 18.0 : floorIndex === 5 ? 18.75 : 19.65;
+    const rzRF = floorIndex <= 3 ? 12.8 : floorIndex === 4 ? 13.1 : floorIndex === 5 ? 13.65 : 14.3;
+    ctx.beginPath();
+    ctx.ellipse(rfcx, rfcy, rxRF * sx, rzRF * sy, 0, 0, Math.PI * 2);
+    if (floorIndex === 0) {
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.34)';
+      ctx.fill();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = detailed ? 1.3 : 0.9;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = floorIndex === 1 ? 'rgba(6, 78, 59, 0.88)' : 'rgba(2, 24, 22, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = detailed ? 1.5 : 1.0;
+      ctx.stroke();
+
+      // GF Koi Pond Walkable Merbau Wooden Boardwalks
+      if (floorIndex === 1) {
+        ctx.fillStyle = '#c28a4e';
+        const [w1x1, w1y1] = toXY(19.8, -3.3);
+        const [w1x2, w1y2] = toXY(46.8, 3.3);
+        ctx.fillRect(w1x1, w1y1, w1x2 - w1x1, w1y2 - w1y1);
+        const [w2x1, w2y1] = toXY(33.8, -13.2);
+        const [w2x2, w2y2] = toXY(40.4, 13.2);
+        ctx.fillRect(w2x1, w2y1, w2x2 - w2x1, w2y2 - w2y1);
+      }
+      // 2F Rainbow Suspension Bridge
+      if (floorIndex === 3) {
+        const rb = BOUNDS.rainbowBridge2F;
+        const [bx1, by1] = toXY(rb.xMin, rb.zMin);
+        const [bx2, by2] = toXY(rb.xMax, rb.zMax);
+        ctx.fillStyle = '#e9b03f';
+        ctx.fillRect(bx1, by1, bx2 - bx1, by2 - by1);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = detailed ? 1.2 : 0.8;
+        ctx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+      }
+    }
+
+    // Highstreet Void (OPEN ON 2F & 3F ONLY — 1F Highstreet is SOLID walkable floor!)
+    const hsVoid = getHighstreetVoid(floorIndex);
+    if (hsVoid) {
+      drawVoidRect(hsVoid, 'rgba(56, 189, 248, 0.65)');
+    }
+
+    // The Oval Atrium (SOLID ON LG — OPEN ON GF..UR!) + Exact Proportional Ellipse + Oval Lift Bridge
+    const ov = BOUNDS.ovalVoid;
+    const [ocx, ocy] = toXY(ov.cx, ov.cz);
+    ctx.beginPath();
+    ctx.ellipse(ocx, ocy, ov.rx * sx, ov.rz * sy, 0, 0, Math.PI * 2);
+    if (floorIndex === 0) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.fill();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+      ctx.lineWidth = detailed ? 1.3 : 0.9;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)';
+      ctx.lineWidth = detailed ? 1.5 : 1.0;
+      ctx.stroke();
+
+      const lb = getOvalLiftBridgeBounds(floorIndex);
+      if (lb) {
+        const [lbx1, lby1] = toXY(lb.xMin, lb.zMin);
+        const [lbx2, lby2] = toXY(lb.xMax, lb.zMax);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(lbx1, lby1, lbx2 - lbx1, lby2 - lby1);
+      }
+    }
+  }
+
+  // 5. ESCALATOR BANKS (Yellow bars)
+  ctx.fillStyle = '#facc15';
+  const escW = detailed ? 7 : 4;
+  const escH = detailed ? 3.5 : 2.6;
+  for (let i = 0; i < ESCALATOR_BANKS.length; i++) {
+    const e = ESCALATOR_BANKS[i];
+    if (e.lowerFloor === floorIndex || e.upperFloor === floorIndex) {
+      const [ex, ey] = toXY((e.xStart + e.xEnd) * 0.5, e.z);
+      ctx.fillRect(ex - escW * 0.5, ey - escH * 0.5, escW, escH);
+    }
+  }
+
+  // 6. PANORAMIC GLASS ELEVATORS (Cyan-white squares)
+  const liftSz = detailed ? 8 : 4.2;
+  for (let i = 0; i < ELEVATORS.length; i++) {
+    const lift = ELEVATORS[i];
+    if (floorIndex >= lift.minFloor && floorIndex <= lift.maxFloor) {
+      const [lx, ly] = toXY(lift.x, lift.z);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(lx - liftSz * 0.5, ly - liftSz * 0.5, liftSz, liftSz);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(lx - liftSz * 0.5, ly - liftSz * 0.5, liftSz, liftSz);
+      if (detailed) {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 7px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('L', lx, ly + 0.5);
+      }
+    }
+  }
+
+  // 7. Wing & Landmark Labels on Detailed Directory Modal Floorplan
+  if (detailed) {
+    ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const drawWingLabel = (wx, wz, text, col) => {
+      const [lx, ly] = toXY(wx, wz);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      const tw = ctx.measureText(text).width + 10;
+      ctx.fillRect(lx - tw * 0.5, ly - 7, tw, 14);
+      ctx.fillStyle = col;
+      ctx.fillText(text, lx, ly);
+    };
+    if (floor.has1UE) {
+      drawWingLabel(-159, 0, floorIndex === 1 ? '1UE • FLOWRIDER' : '1 UTAMA E', '#f9a8d4');
+      if (floorIndex === 3) drawWingLabel(-141, -28.5, 'SARANGHAE', '#fbcfe8');
+      if (floorIndex === 4) drawWingLabel(-141, -30.5, 'SKYWALKER', '#a5f3fc');
+    }
+    if (floor.hasOldWing) {
+      drawWingLabel(-76, 0, floorIndex === 1 ? 'OLD WING • CENTRE COURT (SOLID)' : 'OLD WING • CENTRE COURT', '#fde68a');
+    }
+    if (floor.hasPromenade) {
+      drawWingLabel(-8, -16, 'PROMENADE', '#ddd6fe');
+    }
+    if (floor.hasNewWing) {
+      if (floor.isRooftop) {
+        drawWingLabel(38, 0, 'RAINFOREST VOID', '#6ee7b7');
+        drawWingLabel(95, 0, 'SECRET GARDEN & PADANG', '#a7f3d0');
+        drawWingLabel(138, 0, 'OVAL DOME', '#bae6fd');
+      } else {
+        drawWingLabel(38, floorIndex === 3 ? -16.5 : 0, floorIndex === 1 ? 'KOI POND' : floorIndex === 3 ? '2F RAINBOW BRIDGE' : 'RAINFOREST', '#6ee7b7');
+        drawWingLabel(86, 0, floorIndex === 1 ? 'LUXE G' : floorIndex === 5 ? 'ENTERTAINMENT ZONE' : 'HIGHSTREET', '#bae6fd');
+        drawWingLabel(138, 0, floorIndex === 0 ? 'THE OVAL (SOLID LG)' : 'THE OVAL', '#7dd3fc');
+      }
+    }
+  }
+}
+
+const minimapCanvas = document.getElementById('minimap-canvas');
+const mCtx = minimapCanvas.getContext('2d');
 const minimapFloorCache = new Map();
+
 function getOrBakeMinimapFloor(floorIndex) {
   if (minimapFloorCache.has(floorIndex)) return minimapFloorCache.get(floorIndex);
   const W = minimapCanvas.width;
@@ -1891,76 +2432,7 @@ function getOrBakeMinimapFloor(floorIndex) {
   off.width = W;
   off.height = H;
   const ctx = off.getContext('2d');
-  const floor = FLOORS[floorIndex];
-
-  const [rx1] = mapWorldToMini(-27, 0);
-  const [rx2] = mapWorldToMini(11, 0);
-  ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
-  ctx.fillRect(rx1, 0, rx2 - rx1, H);
-
-  if (floor.has1UE) {
-    const [x1, y1] = mapWorldToMini(BOUNDS.ueWing.xMin, BOUNDS.ueWing.zMin);
-    const [x2, y2] = mapWorldToMini(BOUNDS.ueWing.xMax, BOUNDS.ueWing.zMax);
-    ctx.fillStyle = 'rgba(236, 72, 153, 0.24)';
-    ctx.strokeStyle = '#ec4899';
-    ctx.lineWidth = 1.1;
-    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-  }
-
-  if (floor.hasOldWing) {
-    const [x1, y1] = mapWorldToMini(BOUNDS.oldWing.xMin, BOUNDS.oldWing.zMin);
-    const [x2, y2] = mapWorldToMini(BOUNDS.oldWing.xMax, BOUNDS.oldWing.zMax);
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
-    ctx.strokeStyle = '#fbbf24';
-    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-
-    if (floorIndex >= 1) {
-      const [vx1, vy1] = mapWorldToMini(BOUNDS.centreCourtVoid.xMin, BOUNDS.centreCourtVoid.zMin);
-      const [vx2, vy2] = mapWorldToMini(BOUNDS.centreCourtVoid.xMax, BOUNDS.centreCourtVoid.zMax);
-      ctx.fillStyle = 'rgba(3, 7, 18, 0.75)';
-      ctx.fillRect(vx1, vy1, vx2 - vx1, vy2 - vy1);
-    }
-  }
-
-  if (floor.hasPromenade) {
-    const [lx1, ly1] = mapWorldToMini(BOUNDS.promenade.xMin, BOUNDS.promenade.zMin);
-    const [lx2, ly2] = mapWorldToMini(BOUNDS.promenade.xMax, BOUNDS.promenade.zMax);
-    ctx.fillStyle = 'rgba(167, 139, 250, 0.38)';
-    ctx.fillRect(lx1, ly1, lx2 - lx1, ly2 - ly1);
-  }
-
-  if (floor.hasNewWing) {
-    const b = floor.isRooftop ? BOUNDS.rooftop : BOUNDS.newWing;
-    const [nx1, ny1] = mapWorldToMini(b.xMin, b.zMin);
-    const [nx2, ny2] = mapWorldToMini(b.xMax, b.zMax);
-    ctx.fillStyle = floor.isRooftop ? 'rgba(16, 185, 129, 0.28)' : 'rgba(56, 189, 248, 0.22)';
-    ctx.strokeStyle = floor.isRooftop ? '#34d399' : '#38bdf8';
-    ctx.fillRect(nx1, ny1, nx2 - nx1, ny2 - ny1);
-    ctx.strokeRect(nx1, ny1, nx2 - nx1, ny2 - ny1);
-
-    const [rfx1, rfy1] = mapWorldToMini(20, -13);
-    const [rfx2, rfy2] = mapWorldToMini(56, 13);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.38)';
-    ctx.fillRect(rfx1, rfy1, rfx2 - rfx1, rfy2 - rfy1);
-
-    const [ocx, ocy] = mapWorldToMini(138, 0);
-    ctx.beginPath();
-    ctx.ellipse(ocx, ocy, 13, 16, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(3, 7, 18, 0.65)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.6)';
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = '#facc15';
-  for (const e of ESCALATOR_BANKS) {
-    if (e.lowerFloor === floorIndex || e.upperFloor === floorIndex) {
-      const [ex, ey] = mapWorldToMini((e.xStart + e.xEnd) * 0.5, e.z);
-      ctx.fillRect(ex - 2, ey - 1.5, 4, 3);
-    }
-  }
+  renderArchitecturalFloorplan(ctx, floorIndex, W, H, false);
   minimapFloorCache.set(floorIndex, off);
   return off;
 }
@@ -1971,8 +2443,7 @@ function drawMinimap() {
   mCtx.clearRect(0, 0, W, H);
   mCtx.drawImage(getOrBakeMinimapFloor(player.floorIndex), 0, 0);
 
-  const px = ((player.footPos.x + 192) / 376) * W;
-  const py = ((player.footPos.z + 36) / 72) * H;
+  const [px, py] = mapWorldToCanvas(player.footPos.x, player.footPos.z, W, H);
   const lookAngle = Math.atan2(-Math.cos(player.yaw), -Math.sin(player.yaw));
 
   mCtx.save();
@@ -1993,6 +2464,164 @@ function drawMinimap() {
   mCtx.strokeStyle = '#0284c7';
   mCtx.lineWidth = 1.4;
   mCtx.stroke();
+}
+
+function drawDirectoryFloorplan(floorIndex, filteredStores = [], filteredLandmarks = []) {
+  if (!dirFloorplanCanvas) return;
+  const ctx = dirFloorplanCanvas.getContext('2d');
+  const W = dirFloorplanCanvas.width;
+  const H = dirFloorplanCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+  renderArchitecturalFloorplan(ctx, floorIndex, W, H, true);
+
+  activeDirFloorplanPins = [];
+  const floorStores = filteredStores.filter((u) => u.floor === floorIndex);
+  const floorLandmarks = filteredLandmarks.filter((lm) => lm.floor === floorIndex);
+
+  // Draw store / kiosk / facility pins on this level
+  for (let i = 0; i < floorStores.length; i++) {
+    const u = floorStores[i];
+    const [px, py] = mapWorldToCanvas(u.x, u.z, W, H);
+    const isHov = hoveredDirPin && hoveredDirPin.unit === u;
+    const r = isHov ? 5.6 : u.isFacility ? 3.8 : u.isKiosk ? 3.6 : 3.3;
+    ctx.beginPath();
+    if (u.isFacility) {
+      ctx.rect(px - r, py - r, r * 2, r * 2);
+      ctx.fillStyle = isHov ? '#5eead4' : '#14b8a6';
+    } else if (u.isKiosk) {
+      ctx.moveTo(px, py - r - 0.8);
+      ctx.lineTo(px + r + 0.8, py);
+      ctx.lineTo(px, py + r + 0.8);
+      ctx.lineTo(px - r - 0.8, py);
+      ctx.closePath();
+      ctx.fillStyle = isHov ? '#e9d5ff' : '#c084fc';
+    } else {
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = isHov ? '#fde047' : '#f97316';
+    }
+    ctx.fill();
+    ctx.strokeStyle = isHov ? '#ffffff' : 'rgba(15, 23, 42, 0.85)';
+    ctx.lineWidth = isHov ? 1.8 : 0.9;
+    ctx.stroke();
+    activeDirFloorplanPins.push({ px, py, r: Math.max(7, r + 4), unit: u, kind: u.isFacility ? 'Facility' : u.isKiosk ? 'Kiosk' : 'Outlet' });
+  }
+
+  // Draw prominent crimson/gold landmark pins on top
+  for (let i = 0; i < floorLandmarks.length; i++) {
+    const lm = floorLandmarks[i];
+    const [px, py] = mapWorldToCanvas(lm.x, lm.z, W, H);
+    const isHov = hoveredDirPin && hoveredDirPin.unit && hoveredDirPin.unit.id === lm.id;
+    const r = isHov ? 7.2 : 5.4;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#a10022';
+    ctx.fill();
+    ctx.strokeStyle = isHov ? '#ffffff' : '#e9b03f';
+    ctx.lineWidth = isHov ? 2.2 : 1.7;
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 8px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('★', px, py + 0.5);
+    activeDirFloorplanPins.push({ px, py, r: 10, unit: { ...lm, isLandmark: true }, kind: 'Landmark' });
+  }
+
+  // Draw live player position marker when viewing the player's current floor
+  if (player && player.floorIndex === floorIndex) {
+    const [px, py] = mapWorldToCanvas(player.footPos.x, player.footPos.z, W, H);
+    const lookAngle = Math.atan2(-Math.cos(player.yaw), -Math.sin(player.yaw));
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(lookAngle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 22, -0.45, 0.45);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.36)';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+  }
+
+  const fObj = FLOORS[floorIndex];
+  if (dirFloorplanTitleEl && fObj) {
+    const isHere = player && player.floorIndex === floorIndex;
+    dirFloorplanTitleEl.textContent = `INTERACTIVE 2D FLOORPLAN — LEVEL ${fObj.code} (${fObj.name})${isHere ? ' • YOU ARE HERE' : ''}`;
+  }
+  const metaEl = document.getElementById('dir-floorplan-meta');
+  if (metaEl && fObj) {
+    metaEl.textContent = `${floorStores.length} outlets • ${floorLandmarks.length} landmarks shown on ${fObj.code}`;
+  }
+}
+
+if (dirFloorplanCanvas) {
+  const findPinAtEvent = (e) => {
+    const rect = dirFloorplanCanvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const mx = ((e.clientX - rect.left) / rect.width) * dirFloorplanCanvas.width;
+    const my = ((e.clientY - rect.top) / rect.height) * dirFloorplanCanvas.height;
+    let best = null;
+    let bestD2 = Infinity;
+    // Prefer landmarks when overlapping (iterate from end since landmarks are pushed last!)
+    for (let i = activeDirFloorplanPins.length - 1; i >= 0; i--) {
+      const pin = activeDirFloorplanPins[i];
+      const dx = mx - pin.px;
+      const dy = my - pin.py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= pin.r * pin.r && d2 < bestD2) {
+        bestD2 = d2;
+        best = pin;
+      }
+    }
+    return best;
+  };
+
+  dirFloorplanCanvas.addEventListener('mousemove', (e) => {
+    const pin = findPinAtEvent(e);
+    const changed = pin !== hoveredDirPin;
+    hoveredDirPin = pin;
+    dirFloorplanCanvas.style.cursor = pin ? 'pointer' : 'crosshair';
+    if (dirFloorplanTooltipEl) {
+      if (pin) {
+        const u = pin.unit;
+        const lotTag = u.lot ? `${u.lot} • ` : '';
+        dirFloorplanTooltipEl.textContent = `${lotTag}${u.name} (${u.wing || pin.kind}) — Click to Teleport`;
+        const rect = dirFloorplanCanvas.getBoundingClientRect();
+        dirFloorplanTooltipEl.style.left = `${(pin.px / dirFloorplanCanvas.width) * rect.width}px`;
+        dirFloorplanTooltipEl.style.top = `${(pin.py / dirFloorplanCanvas.height) * rect.height}px`;
+        dirFloorplanTooltipEl.classList.remove('hidden');
+      } else {
+        dirFloorplanTooltipEl.classList.add('hidden');
+      }
+    }
+    if (changed) {
+      drawDirectoryFloorplan(dirFloorplanFloorIdx, lastDirFilteredStores, lastDirFilteredLandmarks);
+    }
+  });
+
+  dirFloorplanCanvas.addEventListener('mouseleave', () => {
+    if (hoveredDirPin) {
+      hoveredDirPin = null;
+      if (dirFloorplanTooltipEl) dirFloorplanTooltipEl.classList.add('hidden');
+      drawDirectoryFloorplan(dirFloorplanFloorIdx, lastDirFilteredStores, lastDirFilteredLandmarks);
+    }
+  });
+
+  dirFloorplanCanvas.addEventListener('click', (e) => {
+    const pin = findPinAtEvent(e);
+    if (pin && pin.unit) {
+      hoveredDirPin = null;
+      teleportToDirectoryUnit(pin.unit);
+    }
+  });
 }
 
 // ============================================================================
@@ -2334,6 +2963,7 @@ window.__1UTAMA__ = {
   openDirectoryModal,
   closeIntroOverlay,
   setPhotoMode,
+  resolveSafeTeleportTarget,
   FLOORS,
   STORES,
   KIOSKS,
@@ -2468,9 +3098,13 @@ window.__1UTAMA__ = {
     const angIdx = Math.max(0, Math.min(2, Number(angle || 0)));
     const dist = k.id === 'k-sushizanmai' ? 7.2 : k.id === 'k-nadeje' || k.id === 'k-beutea' ? 6.4 : 5.8;
     const theta = angIdx === 0 ? 0.18 : angIdx === 1 ? -0.62 : 0.72;
-    const camX = k.x + Math.sin(theta) * dist;
-    const camZ = k.z + Math.cos(theta) * dist;
-    const yaw = Math.atan2(-(k.x - camX), -(k.z - camZ));
+    const rawX = k.x + Math.sin(theta) * dist;
+    const rawZ = k.z + Math.cos(theta) * dist;
+    const rawYaw = Math.atan2(-(k.x - rawX), -(k.z - rawZ));
+    const safePt = resolveSafeTeleportTarget({ ...k, side: 'K' }, { x: rawX, z: rawZ, yaw: rawYaw });
+    const camX = safePt.x;
+    const camZ = safePt.z;
+    const yaw = safePt.yaw;
     player.teleportTo(k.floor, camX, camZ, yaw, -0.08);
     player.footPos.set(camX, FLOORS[k.floor].y, camZ);
     camera.position.set(camX, FLOORS[k.floor].y + 1.85, camZ);
@@ -2566,9 +3200,13 @@ window.__1UTAMA__ = {
         : angIdx === 1
           ? -Math.min(dist * (isZusPastryBay ? 0.16 : isOutsideBay ? 0.24 : isSportsTight ? 0.26 : 0.38), isZusPastryBay ? 0.95 : isOutsideBay ? 1.6 : isSportsTight ? 1.8 : 2.9)
           : Math.min(dist * (isStarbucksBay ? 0.24 : isSportsTight ? 0.26 : 0.38), isStarbucksBay ? 1.5 : isSportsTight ? 1.8 : 2.9);
-    const camX = st.x + nX * dist + rX * lat;
-    const camZ = st.z + nZ * dist + rZ * lat;
-    const yaw = Math.atan2(-(st.x - camX), -(st.z - camZ));
+    const rawX = st.x + nX * dist + rX * lat;
+    const rawZ = st.z + nZ * dist + rZ * lat;
+    const rawYaw = Math.atan2(-(st.x - rawX), -(st.z - rawZ));
+    const safePt = resolveSafeTeleportTarget(st, { x: rawX, z: rawZ, yaw: rawYaw });
+    const camX = safePt.x;
+    const camZ = safePt.z;
+    const yaw = safePt.yaw;
     player.teleportTo(st.floor, camX, camZ, yaw, 0.08);
     player.footPos.set(camX, FLOORS[st.floor].y, camZ);
     camera.position.set(camX, FLOORS[st.floor].y + 1.68, camZ);
@@ -2621,9 +3259,13 @@ window.__1UTAMA__ = {
     const rZ = nX;
     const dist = angIdx === 2 ? 4.4 : 6.6;
     const lat = angIdx === 0 ? 0 : angIdx === 1 ? -2.2 : 1.4;
-    const camX = fac.x + nX * dist + rX * lat;
-    const camZ = fac.z + nZ * dist + rZ * lat;
-    const yaw = Math.atan2(-(fac.x - camX), -(fac.z - camZ));
+    const rawX = fac.x + nX * dist + rX * lat;
+    const rawZ = fac.z + nZ * dist + rZ * lat;
+    const rawYaw = Math.atan2(-(fac.x - rawX), -(fac.z - rawZ));
+    const safePt = resolveSafeTeleportTarget(fac, { x: rawX, z: rawZ, yaw: rawYaw });
+    const camX = safePt.x;
+    const camZ = safePt.z;
+    const yaw = safePt.yaw;
     player.teleportTo(fac.floor, camX, camZ, yaw, 0.04);
     player.footPos.set(camX, FLOORS[fac.floor].y, camZ);
     camera.position.set(camX, FLOORS[fac.floor].y + 1.68, camZ);
@@ -2966,6 +3608,18 @@ if (qualityPreset.useComposer) {
 syncWorldVisibility(player.floorIndex, camera.position, true);
 syncCourtLights(camera.position, true);
 syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
+const initZone = getZoneInfo(player.floorIndex, player.footPos.x, player.footPos.z);
+if (floorBadgeEl) floorBadgeEl.textContent = initZone.floorCode;
+if (wingEl) {
+  wingEl.textContent = initZone.wing;
+  wingEl.style.color = initZone.accent;
+}
+if (zoneEl) zoneEl.textContent = initZone.zone;
+if (minimapTitleEl) minimapTitleEl.textContent = `LEVEL ${initZone.floorCode} • LIVE FLOORPLAN`;
+lastFloorCode = initZone.floorCode;
+lastWingText = initZone.wing;
+lastWingColor = initZone.accent;
+lastZoneText = initZone.zone;
 drawMinimap();
 
 const frame1T0 = performance.now();
