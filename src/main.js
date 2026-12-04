@@ -214,8 +214,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-// Static PCFSoft shadow map baked on floor change / >=48m walk / every 120 frames (~0.0ms/frame amortized!)
+renderer.shadowMap.type = THREE.PCFShadowMap;
+// Static PCF shadow map baked on floor change / >=48m walk / every 120 frames (~0.0ms/frame amortized!)
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 container.appendChild(renderer.domElement);
@@ -255,6 +255,7 @@ sunLight.shadow.camera.top = 76;
 sunLight.shadow.camera.bottom = -76;
 sunLight.shadow.bias = -0.00028;
 sunLight.shadow.normalBias = 0.024;
+sunLight.shadow.radius = 2.8;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
@@ -435,10 +436,12 @@ let weatherReady = false;
 let isContextLost = false;
 let bloomModulesPromise = null;
 let bloomComposerInitPromise = null;
+let bloomInitFailed = false;
 let bloomComposer = null;
 let ultraBloomPass = null;
 let postModulesPromise = null;
 let composerInitPromise = null;
+let composerInitFailed = false;
 let composer = null;
 let renderPass = null;
 let bloomPass = null;
@@ -505,6 +508,7 @@ function createBloomRT(w, h) {
 
 function ensureBloomComposerAsync() {
   if (bloomComposer) return Promise.resolve(bloomComposer);
+  if (bloomInitFailed) return Promise.resolve(null);
   if (bloomComposerInitPromise) return bloomComposerInitPromise;
   bloomComposerInitPromise = loadBloomModules()
     .then(({ EffectComposer, RenderPass, UnrealBloomPass, OutputPass }) => {
@@ -533,7 +537,8 @@ function ensureBloomComposerAsync() {
       return bloomComposer;
     })
     .catch((err) => {
-      console.warn('[1Utama] Lightweight bloom composer init failed:', err);
+      bloomInitFailed = true;
+      console.warn('[1Utama] Lightweight bloom composer init failed (latched off):', err);
       return null;
     })
     .finally(() => {
@@ -556,6 +561,7 @@ function createDepthRT(w, h) {
 
 function ensureUltraComposerAsync() {
   if (composer) return Promise.resolve(composer);
+  if (composerInitFailed) return Promise.resolve(null);
   if (composerInitPromise) return composerInitPromise;
   composerInitPromise = loadPostprocessingModules()
     .then(({ EffectComposer, RenderPass, UnrealBloomPass, SMAAPass, ShaderPass, OutputPass }) => {
@@ -609,7 +615,8 @@ function ensureUltraComposerAsync() {
       return composer;
     })
     .catch((err) => {
-      console.warn('[1Utama] Lazy post-processing chunk load failed:', err);
+      composerInitFailed = true;
+      console.warn('[1Utama] Lazy post-processing chunk load failed (latched off):', err);
       return null;
     })
     .finally(() => {
@@ -697,7 +704,7 @@ function renderSceneFrame() {
     architecture.setActiveFloor(player.floorIndex, true, true, camera.position);
     forceRefreshReflectors();
   }
-  if (qualityPreset.useComposer) {
+  if (qualityPreset.useComposer && !composerInitFailed) {
     if (composer) {
       composer.render();
     } else {
@@ -706,7 +713,7 @@ function renderSceneFrame() {
       lastSceneRenderStats.calls = renderer.info.render.calls;
       lastSceneRenderStats.triangles = renderer.info.render.triangles;
     }
-  } else if (qualityPreset.useBloom) {
+  } else if (qualityPreset.useBloom && !bloomInitFailed) {
     if (bloomComposer) {
       bloomComposer.render();
     } else {
@@ -734,8 +741,38 @@ let pendingCrowdClearance = null;
 let lastTime = performance.now();
 const floorReflectorMeshes = [];
 const _reflHiddenObjs = [];
+const fidelityModuleBounds = [];
 let lastVisFloor = -1;
 const lastVisCamPos = new THREE.Vector3(99999, 0, 99999);
+
+function indexFidelityModuleBounds(fidGroup) {
+  fidelityModuleBounds.length = 0;
+  if (!fidGroup) return;
+  const box = new THREE.Box3();
+  for (let i = 0; i < fidGroup.children.length; i++) {
+    const ch = fidGroup.children[i];
+    if (!ch || !ch.name) continue;
+    if (!ch.name.startsWith('Fidelity_pov-') && !ch.name.startsWith('Fidelity_zone-')) continue;
+    const prevVis = ch.visible;
+    ch.visible = true;
+    ch.updateMatrixWorld(true);
+    box.setFromObject(ch);
+    ch.visible = prevVis;
+    if (box.isEmpty()) continue;
+    fidelityModuleBounds.push({
+      group: ch,
+      name: ch.name,
+      minX: box.min.x,
+      maxX: box.max.x,
+      minY: box.min.y,
+      maxY: box.max.y,
+      minZ: box.min.z,
+      maxZ: box.max.z,
+      isTall: box.max.y - box.min.y > 9.5,
+      isExterior: ch.name === 'Fidelity_pov-01-hero' || ch.name === 'Fidelity_pov-02-hero'
+    });
+  }
+}
 
 function freezeStaticMatrices(rootObj) {
   if (!rootObj) return;
@@ -775,10 +812,44 @@ function syncWorldVisibility(floorIdx, camPos = camera.position, force = false) 
   }
   if (fidelity && typeof fidelity.setActiveFloor === 'function') {
     fidelity.setActiveFloor(floorIdx, camPos, force || isBigJump);
-    // Guarantee exterior vista & open-air courtyard skyline remain visible on exterior/1UE/terrace/rooftop POVs!
-    if (fidelity.group && (floorIdx === 6 || cx < -128 || Math.abs(cz) > 15.5)) {
-      const extCell = fidelity.group.getObjectByName('FidelityCell_Exterior');
-      if (extCell) extCell.visible = true;
+    if (fidelity.group) {
+      // Guarantee exterior vista & open-air courtyard skyline remain visible on exterior/1UE/terrace/rooftop POVs!
+      if (floorIdx === 6 || cx < -128 || Math.abs(cz) > 15.5) {
+        const extCell = fidelity.group.getObjectByName('FidelityCell_Exterior');
+        if (extCell) extCell.visible = true;
+      }
+
+      // Cull unhinted off-wing / off-floor Fidelity_pov-* & Fidelity_zone-* subtrees using precomputed world Box3
+      const camY = (FLOORS[floorIdx] ? FLOORS[floorIdx].y : 6.0) + 2.0;
+      const isStrictlyIndoors = Math.abs(cz) <= 28 && cx > -185 && floorIdx !== 6;
+      for (let i = 0; i < fidelityModuleBounds.length; i++) {
+        const b = fidelityModuleBounds[i];
+        if (!b.group.visible) continue;
+        if (b.isExterior && isStrictlyIndoors) {
+          b.group.visible = false;
+          continue;
+        }
+        const bdx = cx < b.minX ? b.minX - cx : cx > b.maxX ? cx - b.maxX : 0;
+        const bdz = cz < b.minZ ? b.minZ - cz : cz > b.maxZ ? cz - b.maxZ : 0;
+        const bdy = camY < b.minY ? b.minY - camY : camY > b.maxY ? camY - b.maxY : 0;
+        const maxH = b.isExterior ? 105 : 58;
+        const maxV = b.isTall || b.isExterior ? 24 : 6.5;
+        if (bdx > maxH || bdz > maxH || bdy > maxV) {
+          b.group.visible = false;
+        }
+      }
+
+      // When camera is strictly outdoors (e.g., POV-01/02 exterior roads), hide non-active-floor indoor cells behind solid facades!
+      if (Math.abs(cz) > 36 && floorIdx !== 6) {
+        const keepPrefix = `FidelityCell_F${floorIdx}_`;
+        const fCh = fidelity.group.children;
+        for (let i = 0; i < fCh.length; i++) {
+          const ch = fCh[i];
+          if (ch.visible && ch.name && ch.name.startsWith('FidelityCell_F') && !ch.name.startsWith(keepPrefix)) {
+            ch.visible = false;
+          }
+        }
+      }
     }
   }
   if (isBigJump) {
@@ -1092,6 +1163,7 @@ if (fidelity && fidelity.whenReady && typeof fidelity.whenReady.then === 'functi
     harvestSceneDynamicLights(fidelity.group);
     optimizeSceneMaterialsForSmoothFPS(fidelity.group);
     if (fidelity.group) {
+      indexFidelityModuleBounds(fidelity.group);
       for (let i = 0; i < fidelity.group.children.length; i++) {
         const cell = fidelity.group.children[i];
         if (cell && cell.name && cell.name.startsWith('FidelityCell_')) {

@@ -1,24 +1,28 @@
 // ============================================================================
-// FIDELITY WORLD 3D HERO MODULE: pov-01-hero.js
+// FIDELITY WORLD 3D HERO MODULE: pov-01-hero.js (Phase 4 AAA Polish Edition)
 // Scene: POV-01 — Exterior MRT Bandar Utama Viaduct & 1 Utama E Pylon
 // Calibrated to locked Option B camera:
 //   { floor: 2, x: -214.0, z: 38.0, yaw: 0.32, pitch: -0.07, yOff: 0.8 }
 // Matches real-life YouTube walkthrough frame `turn_000_00002s.jpg`:
-//   - Beveled trapezoidal precast concrete MRT Kajang Line viaduct w/ vertically
-//     ribbed concrete parapet, sculpted flared Y-piers, chamfered far ribbed
-//     grey-bronze acoustic noise barrier & sleek 4-car Siemens Inspiro MRT train
-//   - Iconic angled light-grey trapezoid 1 Utama E hero pylon w/ exact logo stack
-//     (3-stroke brushed-gold E -> red 1 UTAMA -> DISTRICT 지구K -> orange swirl
-//      WINDLAB INDOOR SKYDIVING -> bold italic FLOWRIDER surf the waves)
+//   - Painted sunlit Malaysian afternoon cumulus clouds & pale blue sky breaks
+//   - Beveled trapezoidal concrete MRT Kajang Line viaduct w/ vertically ribbed
+//     parapet, uncluttered open-span intersection (Y-piers at sx~60% & 70%),
+//     crisp ribbed metallic louver acoustic wall w/ 3D H-beam steel posts &
+//     sculpted aerodynamic 4-car Siemens Inspiro MRT train
+//   - Angled light-grey trapezoid 1 Utama E hero pylon w/ exact 5-logo stack
+//     (gold 3-stroke E -> red 1 UTAMA -> DISTRICT 지구K -> orange swirl
+//      WINDLAB INDOOR SKYDIVING -> bold italic FLOWRIDER® surf the waves)
 //     & dark-charcoal 1UE wing facade w/ crisp orange/pink trim & open walkways
-//   - Lebuh Bandar Utama multi-lane sunlit intersection w/ yellow-hatched box
-//     junction, bottom-left zebra crossing, B&W striped Malaysian traffic signal
-//     poles, yellow diamond signs & 16 sculpted multi-part Malaysian vehicles
+//   - Sunlit Lebuh Bandar Utama multi-lane intersection w/ crisp soft viaduct
+//     cast shadow, weathered yellow-hatched box junction, bottom-left zebra
+//     crossing + sculpted cyclist, B&W striped signal poles & 17 sculpted PBR
+//     Malaysian sedans/hatchbacks/MPVs (tinted glass, A/B/C pillars, recessed
+//     wheels/arches, alloy rims, lamps & grounded AO shadows — zero collisions!)
 //   - Vertical 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' digital highway billboard
-//     above leafy Petaling Jaya pitched-roof houses & distant skyline condos
+//     above layered lush PJ tropical canopy, pitched-roof houses & distant skyline
 //   - Dark-charcoal ribbed precast retaining wall, curved 3-bay cream/maroon
-//     '1 UTAMA SHOPPING CENTRE' stone monument sign & multi-layered botanical
-//     tropical street trees (zero Play-Doh spheres!)
+//     '1 UTAMA SHOPPING CENTRE' stone monument sign & dark rough-bark foreground
+//     tropical trees (incl. reddish-bronze crown, zero Play-Doh spheres!)
 // ============================================================================
 
 export function build(ctx) {
@@ -57,7 +61,7 @@ export function build(ctx) {
     return m;
   }
 
-  // Deterministic pseudo-random helper for repeatable weathering & foliage
+  // Deterministic pseudo-random generator for repeatable weathering & foliage
   let rngState = 133791;
   function rand() {
     rngState = (rngState * 1664525 + 1013904223) >>> 0;
@@ -70,10 +74,10 @@ export function build(ctx) {
 
   // 1. Soft radial AO contact-shadow disc texture
   const aoTex = makeTex(128, 128, (g, w, h) => {
-    const rg = g.createRadialGradient(w * 0.5, h * 0.5, 6, w * 0.5, h * 0.5, w * 0.5);
-    rg.addColorStop(0, 'rgba(10, 14, 18, 0.62)');
-    rg.addColorStop(0.55, 'rgba(12, 16, 22, 0.34)');
-    rg.addColorStop(1, 'rgba(12, 16, 22, 0.0)');
+    const rg = g.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, w * 0.5);
+    rg.addColorStop(0, 'rgba(8, 12, 16, 0.72)');
+    rg.addColorStop(0.55, 'rgba(10, 14, 20, 0.38)');
+    rg.addColorStop(1, 'rgba(10, 14, 20, 0.0)');
     g.fillStyle = rg;
     g.fillRect(0, 0, w, h);
   });
@@ -94,97 +98,216 @@ export function build(ctx) {
     return m;
   }
 
-  // 2. Vertically ribbed precast concrete parapet texture (MRT Kajang Line)
+  // 2. Sculpted Sunlit Malaysian Afternoon Cumulus Cloud & Pale Blue Sky-Break Canopy (1024x512)
+  const cloudSkyTex = makeTex(1024, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+
+    // Subtle airy Malaysian afternoon pale-blue sky base gradient fading cleanly to transparent at edges
+    const skyBase = g.createLinearGradient(0, 0, 0, h);
+    skyBase.addColorStop(0.0, 'rgba(162, 194, 224, 0.88)');
+    skyBase.addColorStop(0.45, 'rgba(182, 208, 232, 0.78)');
+    skyBase.addColorStop(0.82, 'rgba(206, 220, 234, 0.42)');
+    skyBase.addColorStop(1.0, 'rgba(218, 228, 238, 0.0)');
+    g.fillStyle = skyBase;
+    g.fillRect(0, 0, w, h);
+
+    // Helper to paint layered cumulus puffs (warm sunlit ivory tops + soft cool silver-blue bellies)
+    const drawCumulusBank = (cx, cy, rx, ry, puffCount, topAlpha, bellyAlpha) => {
+      // Cool silver-grey cloud underside belly
+      for (let i = 0; i < puffCount; i++) {
+        const px = cx + (rand() - 0.5) * rx * 1.5;
+        const py = cy + ry * 0.22 + (rand() - 0.35) * ry * 0.45;
+        const pr = (0.34 + rand() * 0.36) * ry;
+        const bg = g.createRadialGradient(px, py - pr * 0.15, pr * 0.1, px, py, pr);
+        bg.addColorStop(0, `rgba(170, 184, 200, ${bellyAlpha})`);
+        bg.addColorStop(0.6, `rgba(184, 196, 210, ${bellyAlpha * 0.55})`);
+        bg.addColorStop(1, 'rgba(184, 196, 210, 0)');
+        g.fillStyle = bg;
+        g.beginPath();
+        g.ellipse(px, py, pr * 1.55, pr * 0.92, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      // Bright sunlit warm-white cumulus cauliflower crests
+      for (let i = 0; i < puffCount + 4; i++) {
+        const px = cx + (rand() - 0.5) * rx * 1.45;
+        const py = cy - ry * 0.12 + (rand() - 0.55) * ry * 0.55;
+        const pr = (0.30 + rand() * 0.42) * ry;
+        const tg = g.createRadialGradient(px - pr * 0.18, py - pr * 0.24, pr * 0.06, px, py, pr);
+        tg.addColorStop(0, `rgba(250, 252, 255, ${topAlpha})`);
+        tg.addColorStop(0.55, `rgba(236, 241, 248, ${topAlpha * 0.72})`);
+        tg.addColorStop(1, 'rgba(232, 238, 246, 0)');
+        g.fillStyle = tg;
+        g.beginPath();
+        g.ellipse(px, py, pr * 1.45, pr * 0.95, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    };
+
+    // Match the iconic dramatic cumulus formations in turn_000_00002s.jpg!
+    drawCumulusBank(165, 190, 210, 125, 14, 0.88, 0.55); // Left cloud bank behind Sunway
+    drawCumulusBank(460, 130, 260, 145, 18, 0.92, 0.58); // Big sunlit center-top cumulus mass
+    drawCumulusBank(740, 165, 250, 130, 16, 0.88, 0.52); // Right cumulus mass behind 1UE pylon
+    drawCumulusBank(340, 275, 240, 95, 12, 0.74, 0.44);  // Mid-horizon drifting stratocumulus
+    drawCumulusBank(630, 270, 220, 88, 12, 0.76, 0.45);  // Right-horizon soft cloud layer
+
+    // Carve airy pale cerulean-blue tropical sky pockets between cumulus tops
+    g.globalCompositeOperation = 'source-atop';
+    for (const [bx, by, brx, bry] of [[285, 88, 105, 58], [625, 76, 115, 52], [88, 72, 95, 48]]) {
+      const bg = g.createRadialGradient(bx, by, 10, bx, by, brx);
+      bg.addColorStop(0, 'rgba(132, 178, 222, 0.48)');
+      bg.addColorStop(1, 'rgba(132, 178, 222, 0)');
+      g.fillStyle = bg;
+      g.beginPath();
+      g.ellipse(bx, by, brx, bry, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+
+    // Feather left/right/bottom margins seamlessly into skyDome
+    g.globalCompositeOperation = 'destination-in';
+    const maskX = g.createLinearGradient(0, 0, w, 0);
+    maskX.addColorStop(0, 'rgba(255,255,255,0)');
+    maskX.addColorStop(0.08, 'rgba(255,255,255,1)');
+    maskX.addColorStop(0.92, 'rgba(255,255,255,1)');
+    maskX.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = maskX;
+    g.fillRect(0, 0, w, h);
+
+    const maskY = g.createLinearGradient(0, 0, 0, h);
+    maskY.addColorStop(0, 'rgba(255,255,255,0.95)');
+    maskY.addColorStop(0.76, 'rgba(255,255,255,0.90)');
+    maskY.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = maskY;
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+  });
+
+  // 3. Furrowed Dark Rough Tropical Tree-Bark Texture (256x256 — immune to color pooling!)
+  const barkTex = makeTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#3b2c20';
+    g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 6) {
+      const shade = 38 + Math.floor(rand() * 28);
+      g.fillStyle = `rgb(${shade + 14}, ${shade + 4}, ${shade - 4})`;
+      g.fillRect(x, 0, 4 + rand() * 3, h);
+    }
+    // Deep vertical bark crevices & subtle lichen patches
+    for (let i = 0; i < 160; i++) {
+      const bx = rand() * w;
+      const by = rand() * h;
+      g.fillStyle = i % 5 === 0 ? 'rgba(98, 92, 74, 0.25)' : 'rgba(18, 12, 8, 0.55)';
+      g.fillRect(bx, by, 2 + rand() * 4, 16 + rand() * 36);
+    }
+  }, { repeatX: 1, repeatY: 2 });
+
+  // 4. Layered Dark-Forest Petaling Jaya Hillside Canopy Texture (512x256)
+  const hillsideCanopyTex = makeTex(512, 256, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#3a5738');
+    bg.addColorStop(0.5, '#2b452a');
+    bg.addColorStop(1, '#1f3420');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    const tones = ['#1e3520', '#2b4a2a', '#395e34', '#4a703e', '#597d44'];
+    for (let i = 0; i < 480; i++) {
+      const x = rand() * w;
+      const y = rand() * h;
+      const r = 8 + rand() * 18;
+      g.fillStyle = tones[Math.floor(rand() * tones.length)];
+      g.beginPath();
+      g.ellipse(x, y, r * 1.25, r * 0.85, rand() * 3.14, 0, Math.PI * 2);
+      g.fill();
+    }
+  }, { repeatX: 3, repeatY: 1 });
+
+  // 5. Vertically ribbed precast concrete parapet texture (MRT Kajang Line)
   const ribbedParapetTex = makeTex(512, 256, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#cfd4d8');
-    bg.addColorStop(0.18, '#c2c7cc');
-    bg.addColorStop(0.88, '#aeb4ba');
-    bg.addColorStop(1, '#8c939b');
+    bg.addColorStop(0, '#d2d7db');
+    bg.addColorStop(0.18, '#c3c8cd');
+    bg.addColorStop(0.88, '#adb3b9');
+    bg.addColorStop(1, '#889098');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    // Fine vertical precast flute ribs (iconic MRT Kajang Line corrugated parapet)
     for (let x = 0; x < w; x += 8) {
-      g.fillStyle = 'rgba(255,255,255,0.28)';
+      g.fillStyle = 'rgba(255,255,255,0.30)';
       g.fillRect(x, 0, 3, h);
-      g.fillStyle = 'rgba(42,50,58,0.28)';
+      g.fillStyle = 'rgba(38,46,54,0.32)';
       g.fillRect(x + 4, 0, 3, h);
     }
 
-    // Top concrete coping bevel shadow & subtle tropical rainwater streaks
-    const topSh = g.createLinearGradient(0, 0, 0, 34);
-    topSh.addColorStop(0, 'rgba(30,36,44,0.34)');
-    topSh.addColorStop(1, 'rgba(30,36,44,0)');
+    const topSh = g.createLinearGradient(0, 0, 0, 36);
+    topSh.addColorStop(0, 'rgba(26,32,40,0.36)');
+    topSh.addColorStop(1, 'rgba(26,32,40,0)');
     g.fillStyle = topSh;
     g.fillRect(0, 14, w, 24);
 
-    // Precast panel vertical expansion seams
-    g.fillStyle = 'rgba(45,52,60,0.45)';
+    g.fillStyle = 'rgba(42,48,56,0.48)';
     for (let x = 0; x < w; x += 128) {
       g.fillRect(x, 0, 3, h);
     }
 
-    // Subtle organic weathered concrete speckles
-    for (let i = 0; i < 650; i++) {
-      const px = rand() * w;
-      const py = rand() * h;
+    for (let i = 0; i < 600; i++) {
       g.fillStyle = i % 2 === 0 ? 'rgba(35,40,46,0.06)' : 'rgba(255,255,255,0.06)';
-      g.fillRect(px, py, 3 + rand() * 5, 6 + rand() * 14);
+      g.fillRect(rand() * w, rand() * h, 3 + rand() * 5, 6 + rand() * 14);
     }
   }, { repeatX: 20, repeatY: 1 });
 
-  // 3. Ribbed grey-bronze/taupe far MRT acoustic noise barrier texture
+  // 6. HIGH-CONTRAST Vertically Ribbed Metallic Grey-Bronze Acoustic Barrier Texture
+  //    (repeatX: 1 — 1:1 clean UV tiling via ExtrudeGeometry UVs so ZERO mipmap blur!)
   const acousticBarrierTex = makeTex(512, 256, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#857c70');
-    bg.addColorStop(0.5, '#736a5e');
-    bg.addColorStop(1, '#585249');
+    bg.addColorStop(0, '#9a9081');
+    bg.addColorStop(0.42, '#7d7466');
+    bg.addColorStop(1, '#554f46');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    // Fine vertical corrugated acoustic absorber slats
-    for (let x = 0; x < w; x += 6) {
-      g.fillStyle = 'rgba(245,238,225,0.14)';
-      g.fillRect(x, 0, 2, h);
-      g.fillStyle = 'rgba(28,24,20,0.28)';
-      g.fillRect(x + 3, 0, 2, h);
+    // Bold high-contrast vertical metallic acoustic louver flutes (clearly legible from 50m!)
+    for (let x = 0; x < w; x += 16) {
+      g.fillStyle = 'rgba(248, 240, 224, 0.28)';
+      g.fillRect(x, 0, 5, h);
+      g.fillStyle = 'rgba(28, 24, 20, 0.44)';
+      g.fillRect(x + 7, 0, 6, h);
     }
 
-    // Horizontal acoustic panel seam lines
-    g.fillStyle = 'rgba(32,28,24,0.32)';
-    for (const py of [58, 128, 196]) {
-      g.fillRect(0, py, w, 4);
+    // Horizontal acoustic cassette panel shadow rails
+    for (const py of [56, 128, 198]) {
+      g.fillStyle = 'rgba(24, 21, 18, 0.52)';
+      g.fillRect(0, py, w, 6);
+      g.fillStyle = 'rgba(235, 226, 210, 0.22)';
+      g.fillRect(0, py + 6, w, 3);
     }
 
-    // Structural dark vertical steel H-beam mullions
-    for (let x = 0; x < w; x += 64) {
-      g.fillStyle = '#3f3b36';
-      g.fillRect(x, 0, 7, h);
-      g.fillStyle = 'rgba(220,214,202,0.22)';
-      g.fillRect(x + 7, 0, 2, h);
+    // Painted vertical structural dark steel post bands every 128px (paired w/ real 3D H-beams!)
+    for (let x = 0; x < w; x += 128) {
+      g.fillStyle = '#332f2b';
+      g.fillRect(x, 0, 12, h);
+      g.fillStyle = 'rgba(230, 222, 208, 0.30)';
+      g.fillRect(x + 12, 0, 3, h);
     }
-  }, { repeatX: 11, repeatY: 1 });
+  }, { repeatX: 1, repeatY: 1 });
+  acousticBarrierTex.wrapS = THREE.RepeatWrapping;
+  acousticBarrierTex.wrapT = THREE.ClampToEdgeWrapping;
 
-  // 4. Precast concrete box-girder underside/web subtle seam texture
+  // 7. Precast concrete box-girder underside/web subtle seam texture
   const girderConcreteTex = makeTex(512, 256, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#9aa1a8');
+    bg.addColorStop(0, '#9ea5ac');
     bg.addColorStop(0.45, '#868d95');
-    bg.addColorStop(1, '#6c737b');
+    bg.addColorStop(1, '#686f77');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(32,38,44,0.24)';
-    for (let x = 0; x < w; x += 64) {
-      g.fillRect(x, 0, 2, h);
-    }
-    for (let i = 0; i < 450; i++) {
-      g.fillStyle = i % 2 === 0 ? 'rgba(20,24,30,0.05)' : 'rgba(255,255,255,0.04)';
+    g.fillStyle = 'rgba(28,34,40,0.28)';
+    for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 3, h);
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(20,24,30,0.06)' : 'rgba(255,255,255,0.045)';
       g.fillRect(rand() * w, rand() * h, 8 + rand() * 14, 4 + rand() * 10);
     }
   }, { repeatX: 12, repeatY: 1 });
 
-  // 5. Dark charcoal ribbed precast concrete retaining wall texture
+  // 8. Dark charcoal ribbed precast concrete retaining wall texture
   const retainingWallTex = makeTex(512, 256, (g, w, h) => {
     g.fillStyle = '#5a6067';
     g.fillRect(0, 0, w, h);
@@ -200,22 +323,18 @@ export function build(ctx) {
         const shade = 74 + ((r * 17 + c * 31) & 15);
         g.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 9})`;
         g.fillRect(bx + 2, by + 2, cw - 4, rh - 4);
-        // Split-face vertical block ribs
-        g.fillStyle = 'rgba(255,255,255,0.09)';
-        for (let rx = bx + 6; rx < bx + cw - 4; rx += 9) {
-          g.fillRect(rx, by + 3, 3, rh - 6);
-        }
-        // Top highlight & bottom mortar shadow
-        g.fillStyle = 'rgba(230,236,242,0.14)';
+        g.fillStyle = 'rgba(255,255,255,0.10)';
+        for (let rx = bx + 6; rx < bx + cw - 4; rx += 9) g.fillRect(rx, by + 3, 3, rh - 6);
+        g.fillStyle = 'rgba(230,236,242,0.15)';
         g.fillRect(bx + 2, by + 2, cw - 4, 2);
-        g.fillStyle = 'rgba(20,24,28,0.42)';
+        g.fillStyle = 'rgba(20,24,28,0.46)';
         g.fillRect(bx, by + rh - 2, cw, 2);
         g.fillRect(bx, by, 2, rh);
       }
     }
   }, { repeatX: 6, repeatY: 2 });
 
-  // 6. Curved cream/maroon '1 UTAMA SHOPPING CENTRE' stone monument panel texture
+  // 9. Curved cream/maroon '1 UTAMA SHOPPING CENTRE' stone monument panel texture
   const monumentPanelTex = makeTex(1024, 256, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#6e433a');
@@ -224,28 +343,22 @@ export function build(ctx) {
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    // Fine honed maroon-brown granite texture grain
-    for (let i = 0; i < 1100; i++) {
+    for (let i = 0; i < 1000; i++) {
       g.fillStyle = i % 2 === 0 ? 'rgba(255,220,195,0.045)' : 'rgba(22,10,8,0.075)';
       g.fillRect(rand() * w, rand() * h, 4 + rand() * 8, 3 + rand() * 6);
     }
-    // Subtle recessed architectural border
     g.strokeStyle = 'rgba(226, 204, 170, 0.35)';
     g.lineWidth = 6;
     g.strokeRect(18, 16, w - 36, h - 32);
 
-    // Raised metallic champagne-gold lettering: 1 UTAMA / SHOPPING CENTRE
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-
-    // Soft cast shadow beneath raised gold letters
     g.fillStyle = 'rgba(24, 10, 8, 0.58)';
     g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
     g.fillText('1  U T A M A', w * 0.5 + 4, h * 0.39 + 4);
     g.font = '800 38px "Inter", "Montserrat", Arial, sans-serif';
     g.fillText('S H O P P I N G   C E N T R E', w * 0.5 + 3, h * 0.72 + 3);
 
-    // Metallic champagne-gold gradient fill
     const goldGrad = g.createLinearGradient(0, h * 0.18, 0, h * 0.85);
     goldGrad.addColorStop(0, '#f3dfb2');
     goldGrad.addColorStop(0.5, '#d6b46e');
@@ -257,15 +370,8 @@ export function build(ctx) {
     g.fillText('S H O P P I N G   C E N T R E', w * 0.5, h * 0.72);
   });
 
-  // 7. Iconic 1 Utama E Hero Pylon Texture (1024x2048 — EXACT real logo stack!)
-  //    Top -> Bottom:
-  //      (1) Brushed-gold 3-stroke stylized 'E' ribbon emblem
-  //      (2) Crisp bold red '1 UTAMA' (NO 'SHOPPING CENTRE • E')
-  //      (3) 'DISTRICT 지구K' (large coral-pink K)
-  //      (4) Orange tornado swirl + 'WINDLAB INDOOR SKYDIVING'
-  //      (5) Bold italic dark-charcoal 'FLOWRIDER® surf the waves'
+  // 10. Iconic 1 Utama E Hero Pylon Texture (1024x2048 — Exact 5-Logo Stack!)
   const heroPylonTex = makeTex(1024, 2048, (g, w, h) => {
-    // Matte silver-grey composite architectural aluminum cladding
     const bg = g.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#dde1e5');
     bg.addColorStop(0.45, '#d2d7dc');
@@ -273,7 +379,6 @@ export function build(ctx) {
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    // Delicate horizontal ACP aluminum seam joints
     g.strokeStyle = 'rgba(72, 82, 94, 0.13)';
     g.lineWidth = 3;
     for (let y = 170; y < h; y += 170) {
@@ -283,13 +388,11 @@ export function build(ctx) {
       g.stroke();
     }
 
-    // Center X of logos gently tracks pylon visual axis (x ~ 0.44..0.48 of full UV width)
     const cx = w * 0.46;
 
-    // --- LOGO 1: 3-Stroke Brushed-Gold Stylized 'E' Ribbon Emblem ---
+    // Logo 1: Brushed-Gold 3-Stroke Stylized 'E' Ribbon Emblem
     {
       const drawStroke = (x0, y0, cx1, cy1, cx2, cy2, x1, y1, thick) => {
-        // Cast shadow on aluminum panel
         g.save();
         g.lineCap = 'round';
         g.lineJoin = 'round';
@@ -300,7 +403,6 @@ export function build(ctx) {
         g.bezierCurveTo(cx1 + 7, cy1 + 9, cx2 + 7, cy2 + 9, x1 + 7, y1 + 9);
         g.stroke();
 
-        // Rich metallic brushed-gold gradient
         const gg = g.createLinearGradient(x0, y0 - 20, x1, y1 + 30);
         gg.addColorStop(0, '#b98229');
         gg.addColorStop(0.35, '#e8b95b');
@@ -313,7 +415,6 @@ export function build(ctx) {
         g.bezierCurveTo(cx1, cy1, cx2, cy2, x1, y1);
         g.stroke();
 
-        // Warm champagne top highlight rib
         g.strokeStyle = 'rgba(255, 248, 220, 0.55)';
         g.lineWidth = thick * 0.28;
         g.beginPath();
@@ -322,116 +423,92 @@ export function build(ctx) {
         g.stroke();
         g.restore();
       };
-
-      // Top sweeping gold wave of 'E'
       drawStroke(cx - 108, 272, cx - 32, 232, cx + 68, 206, cx + 152, 162, 34);
-      // Middle sweeping gold wave of 'E'
       drawStroke(cx - 122, 358, cx - 22, 326, cx + 52, 304, cx + 134, 274, 34);
-      // Bottom sweeping gold wave + subtle upward flourish of 'E'
       drawStroke(cx - 134, 444, cx - 30, 424, cx + 58, 412, cx + 140, 386, 36);
-      // Subtle curved left spine tie giving the classic fluid 'E' gesture
       drawStroke(cx - 104, 278, cx - 132, 336, cx - 144, 392, cx - 128, 444, 22);
     }
 
-    // --- LOGO 2: Bold Spaced Red '1 UTAMA' ---
-    {
-      g.save();
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
-      const label = '1   U T A M A';
-      g.fillStyle = 'rgba(35, 20, 24, 0.22)';
-      g.fillText(label, cx + 4, 588 + 5);
-      g.fillStyle = '#cf2433';
-      g.fillText(label, cx, 588);
-      g.restore();
-    }
+    // Logo 2: Bold Spaced Red '1 UTAMA'
+    g.save();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
+    g.fillStyle = 'rgba(35, 20, 24, 0.22)';
+    g.fillText('1   U T A M A', cx + 4, 588 + 5);
+    g.fillStyle = '#cf2433';
+    g.fillText('1   U T A M A', cx, 588);
+    g.restore();
 
-    // --- LOGO 3: 'DISTRICT 지구K' (Large Coral-Pink K!) ---
-    {
-      g.save();
-      g.textBaseline = 'middle';
-      // Top 'DISTRICT'
-      g.textAlign = 'left';
-      g.font = '900 62px "Inter", "Montserrat", Arial, sans-serif';
-      g.fillStyle = '#20262e';
-      g.fillText('DISTRICT', cx - 224, 882);
+    // Logo 3: 'DISTRICT 지구K' (large coral-pink K)
+    g.save();
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    g.font = '900 62px "Inter", "Montserrat", Arial, sans-serif';
+    g.fillStyle = '#20262e';
+    g.fillText('DISTRICT', cx - 224, 882);
+    g.font = '900 82px "Malgun Gothic", "Noto Sans KR", Arial, sans-serif';
+    g.fillStyle = '#20262e';
+    g.fillText('지구', cx - 218, 992);
+    g.font = '900 228px "Inter", "Montserrat", Arial, sans-serif';
+    g.fillStyle = 'rgba(40, 22, 30, 0.16)';
+    g.fillText('K', cx - 42 + 5, 1022 + 6);
+    g.fillStyle = '#e85b75';
+    g.fillText('K', cx - 42, 1022);
+    g.restore();
 
-      // Bold Hangul '지구' on left
-      g.font = '900 82px "Malgun Gothic", "Noto Sans KR", Arial, sans-serif';
-      g.fillStyle = '#20262e';
-      g.fillText('지구', cx - 218, 992);
-
-      // Large iconic coral-pink 'K' on right
-      g.font = '900 228px "Inter", "Montserrat", Arial, sans-serif';
-      g.fillStyle = 'rgba(40, 22, 30, 0.16)';
-      g.fillText('K', cx - 42 + 5, 1022 + 6);
-      g.fillStyle = '#e85b75';
-      g.fillText('K', cx - 42, 1022);
-      g.restore();
-    }
-
-    // --- LOGO 4: Orange Swirl 'WINDLAB INDOOR SKYDIVING' ---
-    {
-      g.save();
-      const swX = cx - 208;
-      const swY = 1388;
-      // Multi-arc vibrant orange dynamic vortex swirl ring
-      for (let i = 0; i < 4; i++) {
-        const startA = i * (Math.PI * 0.5) + 0.25;
-        const r = 56 - i * 4;
-        g.strokeStyle = i % 2 === 0 ? '#f58220' : '#fb923c';
-        g.lineWidth = 11 - i * 1.2;
-        g.lineCap = 'round';
-        g.beginPath();
-        g.arc(swX, swY, r, startA, startA + Math.PI * 0.85);
-        g.stroke();
-      }
-      g.strokeStyle = '#ea580c';
-      g.lineWidth = 8;
+    // Logo 4: Orange Swirl 'WINDLAB INDOOR SKYDIVING'
+    g.save();
+    const swX = cx - 208;
+    const swY = 1388;
+    for (let i = 0; i < 4; i++) {
+      const startA = i * (Math.PI * 0.5) + 0.25;
+      const r = 56 - i * 4;
+      g.strokeStyle = i % 2 === 0 ? '#f58220' : '#fb923c';
+      g.lineWidth = 11 - i * 1.2;
+      g.lineCap = 'round';
       g.beginPath();
-      g.arc(swX, swY, 34, 0.6, Math.PI * 1.9);
+      g.arc(swX, swY, r, startA, startA + Math.PI * 0.85);
       g.stroke();
-
-      // Bold 'WINDLAB' + 'INDOOR SKYDIVING'
-      g.textAlign = 'left';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#1f252c';
-      g.font = '900 72px "Inter", "Montserrat", Arial, sans-serif';
-      g.fillText('WINDLAB', cx - 126, 1372);
-      g.fillStyle = '#475569';
-      g.font = '700 24px "Inter", "Montserrat", Arial, sans-serif';
-      g.fillText('I N D O O R   S K Y D I V I N G', cx - 122, 1424);
-      g.restore();
     }
+    g.strokeStyle = '#ea580c';
+    g.lineWidth = 8;
+    g.beginPath();
+    g.arc(swX, swY, 34, 0.6, Math.PI * 1.9);
+    g.stroke();
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#1f252c';
+    g.font = '900 72px "Inter", "Montserrat", Arial, sans-serif';
+    g.fillText('WINDLAB', cx - 126, 1372);
+    g.fillStyle = '#475569';
+    g.font = '700 24px "Inter", "Montserrat", Arial, sans-serif';
+    g.fillText('I N D O O R   S K Y D I V I N G', cx - 122, 1424);
+    g.restore();
 
-    // --- LOGO 5: Bold Dark Italic 'FLOWRIDER® surf the waves' ---
-    {
-      g.save();
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#1f252c';
-      g.font = 'italic 900 78px "Inter", "Arial Black", Arial, sans-serif';
-      g.fillText('FLOWRIDER', cx - 10, 1724);
-      g.font = '700 26px Arial, sans-serif';
-      g.fillText('®', cx + 228, 1702);
-      g.fillStyle = '#3f4852';
-      g.font = '700 32px "Inter", Arial, sans-serif';
-      g.fillText('s u r f   t h e   w a v e s', cx - 4, 1788);
-      g.restore();
-    }
+    // Logo 5: Bold Dark Italic 'FLOWRIDER® surf the waves'
+    g.save();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#1f252c';
+    g.font = 'italic 900 78px "Inter", "Arial Black", Arial, sans-serif';
+    g.fillText('FLOWRIDER', cx - 10, 1724);
+    g.font = '700 26px Arial, sans-serif';
+    g.fillText('®', cx + 228, 1702);
+    g.fillStyle = '#3f4852';
+    g.font = '700 32px "Inter", Arial, sans-serif';
+    g.fillText('s u r f   t h e   w a v e s', cx - 4, 1788);
+    g.restore();
   });
 
-  // 8. Vertical 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' Billboard (512x1024)
+  // 11. Vertical 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' Billboard (512x1024)
   const sunwayTex = makeTex(512, 1024, (g, w, h) => {
-    // Top 24% light ice-blue -> white banner
     const topG = g.createLinearGradient(0, 0, 0, 246);
     topG.addColorStop(0, '#d8eef8');
     topG.addColorStop(1, '#ffffff');
     g.fillStyle = topG;
     g.fillRect(0, 0, w, 246);
 
-    // SUNWAY + INTERNATIONAL SCHOOLS on left
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     g.fillStyle = '#0e2d5c';
@@ -441,11 +518,10 @@ export function build(ctx) {
     g.font = '800 24px "Inter", Arial, sans-serif';
     g.fillText('INTERNATIONAL SCHOOLS', 28, 174);
 
-    // Detailed Sunway heraldic crest shield on top-right
+    // Sunway heraldic crest shield
     const sx = 426;
     const sy = 122;
     g.save();
-    // Shield silhouette
     g.beginPath();
     g.moveTo(sx - 44, sy - 58);
     g.lineTo(sx + 44, sy - 58);
@@ -457,7 +533,6 @@ export function build(ctx) {
     g.fill();
     g.save();
     g.clip();
-    // Quartered heraldry (blue / crimson / gold)
     g.fillStyle = '#dc2626';
     g.fillRect(sx, sy - 58, 46, 62);
     g.fillRect(sx - 46, sy + 4, 46, 66);
@@ -468,7 +543,6 @@ export function build(ctx) {
     g.strokeStyle = '#eab308';
     g.lineWidth = 6;
     g.stroke();
-    // Crown accent above shield
     g.fillStyle = '#eab308';
     g.beginPath();
     g.moveTo(sx - 28, sy - 64);
@@ -480,7 +554,6 @@ export function build(ctx) {
     g.fill();
     g.restore();
 
-    // Middle 48%: Vibrant crimson OPEN DAY hero block
     const midG = g.createLinearGradient(0, 246, 0, 738);
     midG.addColorStop(0, '#e11d2a');
     midG.addColorStop(0.55, '#d01624');
@@ -490,172 +563,258 @@ export function build(ctx) {
 
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    // Bold bright golden-yellow OPEN DAY (exact photo match!)
     g.fillStyle = '#fde047';
     g.font = '900 84px "Inter", "Arial Black", Arial, sans-serif';
     g.fillText('OPEN DAY', w * 0.5, 366);
-
-    // Bold crisp white 19 APRIL
     g.fillStyle = '#ffffff';
     g.font = '900 66px "Inter", Arial, sans-serif';
     g.fillText('19 APRIL', w * 0.5, 504);
-
-    // Crisp white 10AM - 3PM
     g.font = '800 44px "Inter", Arial, sans-serif';
     g.fillText('10AM - 3PM', w * 0.5, 616);
-
-    // Subtle crisp divider line
     g.fillStyle = 'rgba(255,255,255,0.28)';
     g.fillRect(92, 682, w - 184, 4);
 
-    // Bottom 28%: Crisp white PROGRAMME TALKS + crimson bottom stripe
     g.fillStyle = '#f8fafc';
     g.fillRect(0, 738, w, h - 738);
     g.fillStyle = '#112a4d';
     g.font = '900 54px "Inter", Arial, sans-serif';
     g.fillText('PROGRAMME', w * 0.5, 822);
     g.fillText('TALKS', w * 0.5, 898);
-
     g.fillStyle = '#dc1e2a';
     g.fillRect(0, h - 54, w, 54);
   });
 
-  // 9. MRT Kajang Line Siemens Inspiro 4-Car Train Side Livery Texture (1024x256)
+  // 12. MRT Kajang Line Siemens Inspiro 4-Car Train Side Livery Texture (1024x256)
   const mrtCoachTex = makeTex(1024, 256, (g, w, h) => {
-    // Sleek silver-white aluminum coach body
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#eef2f5');
-    bg.addColorStop(0.55, '#dfe5ea');
-    bg.addColorStop(1, '#c0c8d0');
+    bg.addColorStop(0, '#edf1f5');
+    bg.addColorStop(0.55, '#d9e0e7');
+    bg.addColorStop(1, '#b6bfc8');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
     // Roofline dark charcoal gutter & Kajang Line thin upper blue accent
-    g.fillStyle = '#334155';
-    g.fillRect(0, 0, w, 18);
+    g.fillStyle = '#242d38';
+    g.fillRect(0, 0, w, 20);
     g.fillStyle = '#1d4ed8';
     g.fillRect(0, 22, w, 10);
 
-    // Continuous dark tinted passenger window ribbon w/ 4 twin sliding door bays
-    g.fillStyle = '#1e293b';
-    g.fillRect(20, 48, w - 40, 110);
-    // Specular overcast sky reflection band along windows
-    const refG = g.createLinearGradient(0, 48, 0, 158);
-    refG.addColorStop(0, 'rgba(186, 214, 236, 0.36)');
-    refG.addColorStop(0.45, 'rgba(148, 178, 204, 0.12)');
-    refG.addColorStop(1, 'rgba(15, 23, 42, 0.25)');
+    // High-contrast dark tinted continuous passenger window ribbon
+    g.fillStyle = '#121a24';
+    g.fillRect(16, 44, w - 32, 114);
+    const refG = g.createLinearGradient(0, 44, 0, 158);
+    refG.addColorStop(0, 'rgba(196, 222, 242, 0.42)');
+    refG.addColorStop(0.45, 'rgba(130, 164, 194, 0.14)');
+    refG.addColorStop(1, 'rgba(10, 16, 24, 0.30)');
     g.fillStyle = refG;
-    g.fillRect(20, 48, w - 40, 110);
+    g.fillRect(16, 44, w - 32, 114);
 
-    // Vertical silver aluminum door & window mullions (4 double-door sets per car)
+    // 4 crisp double sliding door frames & mullions per coach
     for (let i = 0; i < 4; i++) {
-      const dx = 92 + i * 240;
-      // Door frame outline
-      g.strokeStyle = '#cbd5e1';
-      g.lineWidth = 6;
-      g.strokeRect(dx, 44, 116, 174);
-      // Center door split seam
-      g.fillStyle = '#475569';
-      g.fillRect(dx + 56, 44, 4, 174);
-      // Lower door body infill
-      g.fillStyle = '#d5dce3';
-      g.fillRect(dx + 4, 158, 50, 58);
-      g.fillRect(dx + 62, 158, 50, 58);
+      const dx = 86 + i * 240;
+      g.strokeStyle = '#d4dce4';
+      g.lineWidth = 7;
+      g.strokeRect(dx, 40, 120, 178);
+      g.fillStyle = '#2d3748';
+      g.fillRect(dx + 58, 40, 5, 178);
+      g.fillStyle = '#cfd7e0';
+      g.fillRect(dx + 4, 156, 52, 60);
+      g.fillRect(dx + 64, 156, 52, 60);
     }
 
-    // Iconic RapidKL Kajang Line blue & emerald-green lower skirt stripes
+    // Iconic RapidKL Kajang Line deep blue + emerald-green lower skirt bands
     g.fillStyle = '#1d4ed8';
     g.fillRect(0, 176, w, 20);
     g.fillStyle = '#059669';
     g.fillRect(0, 198, w, 14);
-    g.fillStyle = '#475569';
-    g.fillRect(0, 224, w, 32);
+    g.fillStyle = '#334155';
+    g.fillRect(0, 222, w, 34);
   });
 
-  // 10. MRT Rounded Aerodynamic Front Cab Face Texture (512x512)
+  // 13. MRT Sculpted Aerodynamic Front Cab Face Texture (512x512 — crisp dark windshield & cowl!)
   const mrtCabTex = makeTex(512, 512, (g, w, h) => {
-    // Bright metallic silver-white outer nose cowl
     const bg = g.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#f1f5f9');
-    bg.addColorStop(0.5, '#dde3ea');
-    bg.addColorStop(1, '#bcc5cf');
+    bg.addColorStop(0, '#f4f7fa');
+    bg.addColorStop(0.5, '#dce2e9');
+    bg.addColorStop(1, '#b0bac4');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
-    // Gloss-black curved Siemens Inspiro front mask
-    g.fillStyle = '#141a22';
+    // Bold silver-white contoured outer cowl ring around deep gloss-black Siemens Inspiro mask
+    g.fillStyle = '#0e141c';
     g.beginPath();
-    g.moveTo(76, 62);
-    g.quadraticCurveTo(w * 0.5, 28, w - 76, 62);
-    g.lineTo(w - 54, 344);
-    g.quadraticCurveTo(w * 0.5, 382, 54, 344);
+    g.moveTo(64, 52);
+    g.quadraticCurveTo(w * 0.5, 18, w - 64, 52);
+    g.lineTo(w - 42, 356);
+    g.quadraticCurveTo(w * 0.5, 396, 42, 356);
     g.closePath();
     g.fill();
 
-    // Panoramic curved driver windshield with overcast sky gleam
-    const wg = g.createLinearGradient(0, 96, 0, 276);
-    wg.addColorStop(0, '#7c93a8');
-    wg.addColorStop(0.45, '#303f52');
-    wg.addColorStop(1, '#0f172a');
+    // Panoramic curved driver windshield w/ sunlit overcast sky specular gradient
+    const wg = g.createLinearGradient(0, 96, 0, 286);
+    wg.addColorStop(0, '#8ca8c0');
+    wg.addColorStop(0.38, '#2d3f54');
+    wg.addColorStop(1, '#0b121c');
     g.fillStyle = wg;
     g.beginPath();
-    g.moveTo(96, 118);
-    g.quadraticCurveTo(w * 0.5, 92, w - 96, 118);
-    g.lineTo(w - 84, 276);
-    g.quadraticCurveTo(w * 0.5, 294, 84, 276);
+    g.moveTo(86, 114);
+    g.quadraticCurveTo(w * 0.5, 86, w - 86, 114);
+    g.lineTo(w - 72, 286);
+    g.quadraticCurveTo(w * 0.5, 304, 72, 286);
     g.closePath();
     g.fill();
 
-    // Amber destination LED strip at top of windshield ('KAJANG')
-    g.fillStyle = '#f59e0b';
-    g.fillRect(154, 72, w - 308, 22);
+    // Glowing amber destination LED display
+    g.fillStyle = '#d97706';
+    g.fillRect(148, 66, w - 296, 26);
     g.fillStyle = '#fef3c7';
     g.font = '900 18px monospace';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('KAJANG LINE', w * 0.5, 84);
+    g.fillText('KAJANG LINE', w * 0.5, 80);
 
     // RapidKL MRT badge
     g.fillStyle = '#ef4444';
-    g.fillRect(w * 0.5 - 38, 306, 36, 18);
+    g.fillRect(w * 0.5 - 40, 310, 38, 20);
     g.fillStyle = '#2563eb';
-    g.fillRect(w * 0.5 + 2, 306, 36, 18);
+    g.fillRect(w * 0.5 + 2, 310, 38, 20);
 
     // Twin warm-white LED headlight clusters
-    for (const hx of [108, w - 108]) {
+    for (const hx of [98, w - 98]) {
       g.fillStyle = '#fef9c3';
       g.beginPath();
-      g.ellipse(hx, 348, 32, 14, 0, 0, Math.PI * 2);
+      g.ellipse(hx, 354, 34, 15, 0, 0, Math.PI * 2);
       g.fill();
     }
 
-    // Lower front coupler apron & Kajang emerald/blue chin accents
+    // Lower front coupler apron & Kajang Line stripes
     g.fillStyle = '#1d4ed8';
-    g.fillRect(34, 412, w - 68, 22);
+    g.fillRect(28, 412, w - 56, 22);
     g.fillStyle = '#059669';
-    g.fillRect(34, 438, w - 68, 14);
-    g.fillStyle = '#334155';
-    g.fillRect(160, 456, w - 320, 44);
+    g.fillRect(28, 438, w - 56, 14);
+    g.fillStyle = '#2b333d';
+    g.fillRect(150, 456, w - 300, 46);
   });
 
-  // 11. Lebuh Bandar Utama Sunlit Intersection Asphalt Texture (1024x1024)
-  //     Includes weathered sunlit Malaysian grey asphalt, subtle viaduct shadow
-  //     band, bold yellow-hatched box junction, white lane lines & turn arrows!
-  const intersectionTex = makeTex(1024, 1024, (g, w, h) => {
-    // Weathered sunlit Malaysian grey asphalt base
-    g.fillStyle = '#8b8e90';
+  // 14. Automotive PBR Side Greenhouse Texture (512x128 — tinted windows, A/B/C pillars & chrome trim!)
+  const carSideGlassTex = makeTex(512, 128, (g, w, h) => {
+    // Dark smoked automotive glass base w/ realistic overcast sky horizon reflection
+    const wg = g.createLinearGradient(0, 0, 0, h);
+    wg.addColorStop(0, '#5a6d7e');
+    wg.addColorStop(0.32, '#243140');
+    wg.addColorStop(0.55, '#141c26');
+    wg.addColorStop(1, '#0b1016');
+    g.fillStyle = wg;
     g.fillRect(0, 0, w, h);
 
-    // Fine aggregate speckle & subtle wheel-track sheen
-    for (let i = 0; i < 3200; i++) {
-      const px = rand() * w;
-      const py = rand() * h;
-      g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(30,34,38,0.065)';
-      g.fillRect(px, py, 3 + rand() * 8, 3 + rand() * 8);
+    // Diagonal sky reflection highlight streak across side glass
+    g.fillStyle = 'rgba(220, 236, 250, 0.22)';
+    g.beginPath();
+    g.moveTo(70, 0);
+    g.lineTo(175, 0);
+    g.lineTo(125, h);
+    g.lineTo(25, h);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(295, 0);
+    g.lineTo(365, 0);
+    g.lineTo(320, h);
+    g.lineTo(255, h);
+    g.closePath();
+    g.fill();
+
+    // Matte-black structural A-pillar (right), B-pillar (center), C-pillar (left)
+    g.fillStyle = '#181c22';
+    g.fillRect(0, 0, 26, h);         // C-pillar
+    g.fillRect(232, 0, 32, h);       // B-pillar dividing front/rear side doors
+    g.fillRect(w - 28, 0, 28, h);    // A-pillar
+    g.fillRect(0, 0, w, 12);         // Upper roof gutter weatherstrip
+
+    // Crisp brushed chrome lower window beltline molding
+    g.fillStyle = '#cbd5e1';
+    g.fillRect(0, h - 10, w, 6);
+    g.fillStyle = '#14181e';
+    g.fillRect(0, h - 4, w, 4);
+  });
+
+  // 15. Automotive PBR Windshield / Rear Glass Texture (256x128 — reflective tinted glass!)
+  const carWindshieldTex = makeTex(256, 128, (g, w, h) => {
+    const wg = g.createLinearGradient(0, 0, 0, h);
+    wg.addColorStop(0, '#7c96ae');
+    wg.addColorStop(0.40, '#2a394a');
+    wg.addColorStop(1, '#0d131a');
+    g.fillStyle = wg;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(235, 245, 255, 0.24)';
+    g.beginPath();
+    g.moveTo(30, 0);
+    g.lineTo(118, 0);
+    g.lineTo(84, h);
+    g.lineTo(10, h);
+    g.closePath();
+    g.fill();
+    // Black frit perimeter border & subtle wiper blade at bottom
+    g.strokeStyle = '#10141a';
+    g.lineWidth = 14;
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#10141a';
+    g.fillRect(38, h - 18, 96, 5);
+  });
+
+  // 16. Sculpted 5-Spoke Alloy Wheel Rim Texture (128x128)
+  const wheelRimTex = makeTex(128, 128, (g, w, h) => {
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    g.fillStyle = '#181b20';
+    g.fillRect(0, 0, w, h);
+    // Dark rubber tire sidewall
+    g.fillStyle = '#20242a';
+    g.beginPath();
+    g.arc(cx, cy, 62, 0, Math.PI * 2);
+    g.fill();
+    // Recessed dark brake-rotor cavity
+    g.fillStyle = '#12151a';
+    g.beginPath();
+    g.arc(cx, cy, 42, 0, Math.PI * 2);
+    g.fill();
+    // Silver machined alloy rim lip
+    g.strokeStyle = '#d4dce4';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.arc(cx, cy, 40, 0, Math.PI * 2);
+    g.stroke();
+    // 5 metallic alloy spokes
+    g.strokeStyle = '#cbd5e1';
+    g.lineWidth = 7;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.lineTo(cx + Math.cos(a) * 38, cy + Math.sin(a) * 38);
+      g.stroke();
+    }
+    g.fillStyle = '#94a3b8';
+    g.beginPath();
+    g.arc(cx, cy, 10, 0, Math.PI * 2);
+    g.fill();
+  });
+
+  // 17. Lebuh Bandar Utama Sunlit Intersection Asphalt Texture (1024x1024)
+  //     Weathered sunlit Malaysian grey asphalt, subtle desaturated yellow-hatched
+  //     box junction & rich realistic soft-edged viaduct cast shadow!
+  const intersectionTex = makeTex(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#909395';
+    g.fillRect(0, 0, w, h);
+
+    // Fine realistic Malaysian asphalt aggregate texture
+    for (let i = 0; i < 3800; i++) {
+      g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(26,30,34,0.070)';
+      g.fillRect(rand() * w, rand() * h, 3 + rand() * 8, 3 + rand() * 8);
     }
 
-    // Subtle darker tire-wear lane paths
-    g.strokeStyle = 'rgba(42, 46, 52, 0.14)';
+    // Subtle darker worn tire-track ribbons
+    g.strokeStyle = 'rgba(46, 50, 56, 0.14)';
     g.lineWidth = 34;
     for (const ly of [330, 440, 560, 680]) {
       g.beginPath();
@@ -664,7 +823,7 @@ export function build(ctx) {
       g.stroke();
     }
 
-    // Crisp weathered Malaysian YELLOW-HATCHED BOX JUNCTION (lower-left/center!)
+    // Weathered, realistically desaturated Malaysian YELLOW-HATCHED BOX JUNCTION!
     const bx = 135;
     const by = 290;
     const bw = 490;
@@ -673,9 +832,9 @@ export function build(ctx) {
     g.beginPath();
     g.rect(bx, by, bw, bh);
     g.clip();
-    g.strokeStyle = 'rgba(222, 186, 62, 0.86)';
-    g.lineWidth = 9;
-    for (let k = -bh; k < bw + bh; k += 54) {
+    g.strokeStyle = 'rgba(202, 174, 88, 0.62)';
+    g.lineWidth = 5;
+    for (let k = -bh; k < bw + bh; k += 56) {
       g.beginPath();
       g.moveTo(bx + k, by);
       g.lineTo(bx + k + bh, by + bh);
@@ -686,16 +845,16 @@ export function build(ctx) {
       g.stroke();
     }
     g.restore();
-    g.strokeStyle = 'rgba(228, 192, 66, 0.92)';
-    g.lineWidth = 12;
+    g.strokeStyle = 'rgba(206, 178, 92, 0.68)';
+    g.lineWidth = 7;
     g.strokeRect(bx, by, bw, bh);
 
-    // Crisp white lane markings, stop bars & directional arrows
-    g.fillStyle = 'rgba(236, 240, 244, 0.82)';
-    g.fillRect(640, 310, 14, 380);
-    g.strokeStyle = 'rgba(236, 240, 244, 0.78)';
-    g.lineWidth = 7;
-    g.setLineDash([30, 26]);
+    // Crisp faded white lane dividers, stop bars & directional arrows
+    g.fillStyle = 'rgba(232, 236, 240, 0.72)';
+    g.fillRect(640, 310, 12, 380);
+    g.strokeStyle = 'rgba(232, 236, 240, 0.68)';
+    g.lineWidth = 6;
+    g.setLineDash([28, 26]);
     for (const ly of [405, 515, 625]) {
       g.beginPath();
       g.moveTo(670, ly);
@@ -704,51 +863,74 @@ export function build(ctx) {
     }
     g.setLineDash([]);
 
-    // White painted directional left/straight road arrows in foreground right lanes
     for (const [ax, ay] of [[750, 665], [750, 765], [520, 815]]) {
-      g.fillStyle = 'rgba(238, 242, 245, 0.78)';
-      g.fillRect(ax - 36, ay - 6, 62, 12);
+      g.fillStyle = 'rgba(232, 236, 240, 0.70)';
+      g.fillRect(ax - 36, ay - 5, 60, 10);
       g.beginPath();
-      g.moveTo(ax - 58, ay);
-      g.lineTo(ax - 28, ay - 20);
-      g.lineTo(ax - 28, ay + 20);
+      g.moveTo(ax - 56, ay);
+      g.lineTo(ax - 28, ay - 18);
+      g.lineTo(ax - 28, ay + 18);
       g.closePath();
       g.fill();
     }
 
-    // Soft realistic overhead MRT viaduct shadow sweeping diagonally across upper-left road!
-    const sh = g.createLinearGradient(80, 90, 380, 480);
-    sh.addColorStop(0, 'rgba(28, 32, 38, 0.56)');
-    sh.addColorStop(0.55, 'rgba(32, 36, 42, 0.42)');
-    sh.addColorStop(1, 'rgba(32, 36, 42, 0.0)');
+    // Rich, realistic SOFT-EDGED VIADUCT CAST SHADOW sweeping diagonally across intersection!
+    const sh = g.createLinearGradient(40, 40, 460, 560);
+    sh.addColorStop(0.0, 'rgba(22, 26, 32, 0.68)');
+    sh.addColorStop(0.45, 'rgba(26, 30, 36, 0.54)');
+    sh.addColorStop(0.78, 'rgba(30, 34, 40, 0.24)');
+    sh.addColorStop(1.0, 'rgba(30, 34, 40, 0.0)');
     g.fillStyle = sh;
     g.beginPath();
     g.moveTo(0, 0);
     g.lineTo(w, 0);
-    g.lineTo(w, 260);
-    g.lineTo(0, 520);
+    g.lineTo(w, 290);
+    g.lineTo(0, 610);
     g.closePath();
     g.fill();
   });
 
-  // 12. Bottom-left diagonal white zebra crossing decal texture (512x256)
+  // 18. Seamless Weathered Highway Asphalt Texture (512x512 — for receding highway lanes!)
+  const highwayAsphaltTex = makeTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#86898c';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1800; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(24,28,34,0.07)';
+      g.fillRect(rand() * w, rand() * h, 4 + rand() * 8, 4 + rand() * 8);
+    }
+    // Subtle dark tire tracks & crisp white edge stripes
+    g.fillStyle = 'rgba(42, 46, 52, 0.14)';
+    g.fillRect(w * 0.22, 0, 54, h);
+    g.fillRect(w * 0.64, 0, 54, h);
+    g.fillStyle = 'rgba(235, 240, 245, 0.72)';
+    g.fillRect(18, 0, 8, h);
+    g.fillRect(w - 26, 0, 8, h);
+    g.strokeStyle = 'rgba(235, 240, 245, 0.68)';
+    g.lineWidth = 7;
+    g.setLineDash([42, 34]);
+    g.beginPath();
+    g.moveTo(w * 0.5, 0);
+    g.lineTo(w * 0.5, h);
+    g.stroke();
+    g.setLineDash([]);
+  }, { repeatX: 1, repeatY: 3 });
+
+  // 19. Bottom-left diagonal white zebra crossing decal texture (512x256)
   const zebraTex = makeTex(512, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgba(242, 246, 250, 0.90)';
-    for (let x = 18; x < w - 18; x += 58) {
-      g.fillRect(x, 14, 34, h - 28);
-    }
+    g.fillStyle = 'rgba(240, 244, 248, 0.86)';
+    for (let x = 18; x < w - 18; x += 58) g.fillRect(x, 14, 34, h - 28);
   });
 
-  // 13. Black-and-white Malaysian traffic signal pole stripes
+  // 20. Black-and-white Malaysian traffic signal pole stripes
   const stripedPoleTex = makeTex(64, 256, (g, w, h) => {
     for (let y = 0; y < h; y += 32) {
-      g.fillStyle = (y / 32) % 2 === 0 ? '#e8ecef' : '#1e232a';
+      g.fillStyle = (y / 32) % 2 === 0 ? '#e6eaee' : '#1b2028';
       g.fillRect(0, y, w, 32);
     }
   }, { repeatX: 1, repeatY: 2 });
 
-  // 14. Yellow diamond Malaysian road warning sign texture
+  // 21. Yellow diamond Malaysian road warning sign texture
   const diamondSignTex = makeTex(128, 128, (g, w, h) => {
     g.fillStyle = '#eab308';
     g.fillRect(0, 0, w, h);
@@ -768,11 +950,10 @@ export function build(ctx) {
     g.fill();
   });
 
-  // 15. Alpha-tested botanical tropical leaf-cluster textures (3 authentic palettes!)
+  // 22. Alpha-tested botanical tropical leaf-cluster textures (3 authentic palettes!)
   function makeFoliageTex(colors, twigHex) {
     return makeTex(512, 512, (g, w, h) => {
       g.clearRect(0, 0, w, h);
-      // Organic woody twigs radiating from center-bottom
       g.strokeStyle = twigHex;
       g.lineCap = 'round';
       for (let b = 0; b < 9; b++) {
@@ -789,8 +970,7 @@ export function build(ctx) {
         );
         g.stroke();
       }
-      // 190 pointed overlapping serrated tropical leaflets (dense core, airy serrated silhouette!)
-      for (let i = 0; i < 190; i++) {
+      for (let i = 0; i < 195; i++) {
         const a = rand() * Math.PI * 2;
         const dist = Math.pow(rand(), 0.72) * (w * 0.41);
         const lx = w * 0.5 + Math.cos(a) * dist;
@@ -798,7 +978,6 @@ export function build(ctx) {
         const len = 24 + rand() * 34;
         const wid = 10 + rand() * 14;
         const rot = a + (rand() - 0.5) * 1.1;
-        // Lighter sunlit tips on top half, deeper shade on bottom
         const topBias = ly < h * 0.44 ? 1 : 0;
         const colIdx = Math.min(colors.length - 1, Math.floor(rand() * colors.length * 0.8 + topBias));
         g.save();
@@ -811,7 +990,6 @@ export function build(ctx) {
         g.quadraticCurveTo(0, wid, -len * 0.5, 0);
         g.closePath();
         g.fill();
-        // Subtle central leaf midrib vein
         g.strokeStyle = 'rgba(255,255,235,0.16)';
         g.lineWidth = 1.5;
         g.beginPath();
@@ -823,16 +1001,16 @@ export function build(ctx) {
     });
   }
 
-  const foliageLushTex = makeFoliageTex(['#1c3820', '#274c28', '#366332', '#4c7b3c', '#688f46'], '#3b2e22');
-  const foliageWarmTex = makeFoliageTex(['#264022', '#39592b', '#567536', '#7a8a3d', '#969c46'], '#463626');
-  const foliageRedTex = makeFoliageTex(['#3b2422', '#592d2a', '#753935', '#4c462c', '#8c4a42'], '#3b2922');
+  const foliageLushTex = makeFoliageTex(['#1c3820', '#274c28', '#366332', '#4c7b3c', '#688f46'], '#3b2c20');
+  const foliageWarmTex = makeFoliageTex(['#264022', '#39592b', '#567536', '#7a8a3d', '#969c46'], '#403022');
+  const foliageRedTex = makeFoliageTex(['#3b2422', '#592d2a', '#753935', '#4c462c', '#8c4a42'], '#38261e');
 
-  // 16. Distant PJ / Damansara High-Rise Condo Tower Curtain-Wall Texture (256x512)
+  // 23. Soft Atmospheric-Haze Distant PJ / Damansara High-Rise Curtain-Wall Texture (256x512)
   function makeSkylineTex(baseHex, glassHex, bandHex) {
     return makeTex(256, 512, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, baseHex);
-      bg.addColorStop(1, '#bcc7d2');
+      bg.addColorStop(1, '#c8d3de');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
       const floors = 24;
@@ -846,21 +1024,24 @@ export function build(ctx) {
           g.fillRect(c * (w / 6) + 4, y + 6, w / 6 - 8, fh - 8);
         }
       }
+      // Subtle tropical atmospheric mist veil for realistic 1km skyline depth
+      g.fillStyle = 'rgba(210, 224, 236, 0.28)';
+      g.fillRect(0, 0, w, h);
     });
   }
 
-  const skylineBlueTex = makeSkylineTex('#8ea5b8', '#526e84', '#c5d2dc');
-  const skylineWhiteTex = makeSkylineTex('#dbe3ea', '#899fb0', '#eef3f7');
+  const skylineBlueTex = makeSkylineTex('#9ab0c2', '#6d879c', '#cfdbe4');
+  const skylineWhiteTex = makeSkylineTex('#dfe7ee', '#9eb2c2', '#f0f5f9');
 
-  // 17. Dark-Charcoal 1UE Wing Upper Wall Texture w/ subtle vertical ACP joints
+  // 24. Dark-Charcoal 1UE Wing Upper Wall Texture w/ ACP joints
   const ueCharcoalWallTex = makeTex(512, 512, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#7c8289');
-    bg.addColorStop(0.55, '#686e75');
-    bg.addColorStop(1, '#52585f');
+    bg.addColorStop(0, '#787e85');
+    bg.addColorStop(0.55, '#646a71');
+    bg.addColorStop(1, '#4e545b');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(32, 36, 42, 0.28)';
+    g.strokeStyle = 'rgba(28, 32, 38, 0.30)';
     g.lineWidth = 3;
     for (let x = 0; x < w; x += 64) {
       g.beginPath();
@@ -876,7 +1057,7 @@ export function build(ctx) {
     }
   });
 
-  // 18. Small blue/white 'NORTH E' parking entrance sign below 1UE pylon
+  // 25. Small blue/white 'NORTH E →' parking entrance sign below 1UE pylon
   const northESignTex = makeTex(256, 64, (g, w, h) => {
     g.fillStyle = '#1e3a5f';
     g.fillRect(0, 0, w, h);
@@ -888,20 +1069,27 @@ export function build(ctx) {
   });
 
   // --------------------------------------------------------------------------
-  // SHARED CALIBRATED STANDARD PBR MATERIALS
+  // SHARED CALIBRATED STANDARD PBR MATERIALS (Lean Draw-Call Pool!)
   // --------------------------------------------------------------------------
-  const concreteLightMat = new THREE.MeshStandardMaterial({ color: '#c4c9ce', roughness: 0.84, metalness: 0.04 });
+  const cloudSkyMat = new THREE.MeshBasicMaterial({
+    map: cloudSkyTex,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    side: THREE.BackSide
+  });
+  const concreteLightMat = new THREE.MeshStandardMaterial({ color: '#c6cbd0', roughness: 0.84, metalness: 0.04 });
   const concreteMidMat = new THREE.MeshStandardMaterial({ map: girderConcreteTex, roughness: 0.86, metalness: 0.05 });
-  const concreteShadowMat = new THREE.MeshStandardMaterial({ color: '#4d535a', roughness: 0.90, metalness: 0.05 });
-  const concretePierMat = new THREE.MeshStandardMaterial({ color: '#9ea4aa', roughness: 0.84, metalness: 0.04 });
-  const concretePierShadeMat = new THREE.MeshStandardMaterial({ color: '#6b727a', roughness: 0.88, metalness: 0.04 });
+  const concreteShadowMat = new THREE.MeshStandardMaterial({ color: '#454b52', roughness: 0.90, metalness: 0.05 });
+  const concretePierMat = new THREE.MeshStandardMaterial({ color: '#a0a6ac', roughness: 0.84, metalness: 0.04 });
+  const concretePierShadeMat = new THREE.MeshStandardMaterial({ color: '#686f77', roughness: 0.88, metalness: 0.04 });
   const parapetRibMat = new THREE.MeshStandardMaterial({ map: ribbedParapetTex, roughness: 0.82, metalness: 0.05 });
-  const acousticBarrierMat = new THREE.MeshStandardMaterial({ map: acousticBarrierTex, roughness: 0.62, metalness: 0.34, side: THREE.DoubleSide });
+  const acousticBarrierMat = new THREE.MeshStandardMaterial({ map: acousticBarrierTex, roughness: 0.58, metalness: 0.36, side: THREE.DoubleSide });
   const retainingWallMat = new THREE.MeshStandardMaterial({ map: retainingWallTex, roughness: 0.88, metalness: 0.04 });
-  const steelDarkMat = new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.44, metalness: 0.68 });
-  const steelGalvMat = new THREE.MeshStandardMaterial({ color: '#b4bcc4', roughness: 0.34, metalness: 0.78 });
-  const railSteelMat = new THREE.MeshStandardMaterial({ color: '#5b636b', roughness: 0.40, metalness: 0.76 });
-  const ballastMat = new THREE.MeshStandardMaterial({ color: '#4b4744', roughness: 0.95, metalness: 0.02 });
+  const steelDarkMat = new THREE.MeshStandardMaterial({ color: '#262b33', roughness: 0.42, metalness: 0.72 });
+  const steelGalvMat = new THREE.MeshStandardMaterial({ color: '#b8c0c8', roughness: 0.32, metalness: 0.80 });
+  const railSteelMat = new THREE.MeshStandardMaterial({ color: '#586068', roughness: 0.38, metalness: 0.78 });
+  const ballastMat = new THREE.MeshStandardMaterial({ color: '#474340', roughness: 0.95, metalness: 0.02 });
 
   const pylonFaceMat = new THREE.MeshStandardMaterial({
     map: heroPylonTex,
@@ -911,9 +1099,9 @@ export function build(ctx) {
     roughness: 0.42,
     metalness: 0.14
   });
-  const pylonTrimMat = new THREE.MeshStandardMaterial({ color: '#b5bcc4', roughness: 0.38, metalness: 0.32 });
+  const pylonTrimMat = new THREE.MeshStandardMaterial({ color: '#b6bdc5', roughness: 0.38, metalness: 0.32 });
   const ueCharcoalMat = new THREE.MeshStandardMaterial({ map: ueCharcoalWallTex, roughness: 0.64, metalness: 0.16 });
-  const ueDarkRecessMat = new THREE.MeshStandardMaterial({ color: '#242930', roughness: 0.78, metalness: 0.12 });
+  const ueDarkRecessMat = new THREE.MeshStandardMaterial({ color: '#20252c', roughness: 0.78, metalness: 0.12 });
   const ueOrangeTrimMat = new THREE.MeshStandardMaterial({
     color: '#f58220',
     emissive: '#f58220',
@@ -930,8 +1118,8 @@ export function build(ctx) {
   });
   const ueWalkGlassMat = new THREE.MeshStandardMaterial({
     color: '#7a95a6',
-    roughness: 0.16,
-    metalness: 0.45,
+    roughness: 0.14,
+    metalness: 0.48,
     transparent: true,
     opacity: 0.42,
     depthWrite: false
@@ -939,8 +1127,8 @@ export function build(ctx) {
   const warmWalkGlowMat = new THREE.MeshStandardMaterial({
     color: '#ffe8c2',
     emissive: '#ffcf86',
-    emissiveIntensity: 0.85,
-    roughness: 0.4
+    emissiveIntensity: 0.95,
+    roughness: 0.38
   });
 
   const creamStoneMat = new THREE.MeshStandardMaterial({ color: '#dcd0bc', roughness: 0.76, metalness: 0.04 });
@@ -958,14 +1146,15 @@ export function build(ctx) {
   });
 
   const asphaltMainMat = new THREE.MeshStandardMaterial({ map: intersectionTex, roughness: 0.84, metalness: 0.04 });
-  const asphaltPlainMat = new THREE.MeshStandardMaterial({ color: '#828689', roughness: 0.86, metalness: 0.04 });
+  const highwayAsphaltMat = new THREE.MeshStandardMaterial({ map: highwayAsphaltTex, roughness: 0.86, metalness: 0.04 });
   const asphaltShadeMat = new THREE.MeshStandardMaterial({ color: '#585d63', roughness: 0.88, metalness: 0.04 });
   const zebraMat = new THREE.MeshStandardMaterial({ map: zebraTex, transparent: true, depthWrite: false, roughness: 0.78 });
   const curbConcreteMat = new THREE.MeshStandardMaterial({ color: '#c8cac6', roughness: 0.82, metalness: 0.04 });
   const stripedPoleMat = new THREE.MeshStandardMaterial({ map: stripedPoleTex, roughness: 0.46, metalness: 0.36 });
   const diamondSignMat = new THREE.MeshStandardMaterial({ map: diamondSignTex, roughness: 0.38, metalness: 0.18 });
-  const turfGroundMat = new THREE.MeshStandardMaterial({ color: '#395932', roughness: 0.94, metalness: 0.02 });
-  const hillHazeMat = new THREE.MeshStandardMaterial({ color: '#64796a', roughness: 0.96, metalness: 0.0 });
+  const turfGroundMat = new THREE.MeshStandardMaterial({ map: hillsideCanopyTex, roughness: 0.94, metalness: 0.02 });
+  const hillHazeMat = new THREE.MeshStandardMaterial({ color: '#6b8072', roughness: 0.96, metalness: 0.0 });
+  const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.94, metalness: 0.02 });
 
   const foliageLushMat = new THREE.MeshStandardMaterial({
     map: foliageLushTex,
@@ -988,45 +1177,47 @@ export function build(ctx) {
     metalness: 0.02,
     side: THREE.DoubleSide
   });
-  const barkMat = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 0.92, metalness: 0.02 });
 
-  const mrtSideMat = new THREE.MeshStandardMaterial({ map: mrtCoachTex, roughness: 0.28, metalness: 0.42 });
-  const mrtCabMat = new THREE.MeshStandardMaterial({ map: mrtCabTex, roughness: 0.24, metalness: 0.46 });
-  const mrtRoofMat = new THREE.MeshStandardMaterial({ color: '#cfd6de', roughness: 0.34, metalness: 0.52 });
-  const mrtBellowMat = new THREE.MeshStandardMaterial({ color: '#262b32', roughness: 0.86, metalness: 0.08 });
-  const headlightMat = new THREE.MeshStandardMaterial({ color: '#fffbeb', emissive: '#fef08a', emissiveIntensity: 1.45, roughness: 0.2 });
-  const taillightMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.25, roughness: 0.25 });
-  const sigRedMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.35, roughness: 0.2 });
-  const sigGreenMat = new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#22c55e', emissiveIntensity: 1.35, roughness: 0.2 });
+  const mrtSideMat = new THREE.MeshStandardMaterial({ map: mrtCoachTex, roughness: 0.26, metalness: 0.44 });
+  const mrtCabMat = new THREE.MeshStandardMaterial({ map: mrtCabTex, roughness: 0.20, metalness: 0.48 });
+  const mrtRoofMat = new THREE.MeshStandardMaterial({ color: '#d0d7df', roughness: 0.32, metalness: 0.54 });
+  const mrtBellowMat = new THREE.MeshStandardMaterial({ color: '#242930', roughness: 0.86, metalness: 0.08 });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: '#fffbeb', emissive: '#fef08a', emissiveIntensity: 1.50, roughness: 0.18 });
+  const taillightMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 1.35, roughness: 0.22 });
+  const sigRedMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.45, roughness: 0.2 });
+  const sigGreenMat = new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#22c55e', emissiveIntensity: 1.45, roughness: 0.2 });
 
-  // Shared botanical foliage cluster builder (multi-plane crossed leaf-sprig cards — ZERO spheres!)
+  const carSideGlassMat = new THREE.MeshStandardMaterial({ map: carSideGlassTex, roughness: 0.10, metalness: 0.72 });
+  const carWindshieldMat = new THREE.MeshStandardMaterial({ map: carWindshieldTex, roughness: 0.08, metalness: 0.74 });
+  const wheelRimMat = new THREE.MeshStandardMaterial({ map: wheelRimTex, roughness: 0.48, metalness: 0.45 });
+  const tireTreadMat = new THREE.MeshStandardMaterial({ color: '#181b20', roughness: 0.90, metalness: 0.04 });
+
+  // Shared botanical foliage cluster builder (textured furrowed dark-bark trunks + multi-plane leaf cards!)
   const leafCardGeo = new THREE.PlaneGeometry(1, 1);
-  const trunkCylGeo = new THREE.CylinderGeometry(0.14, 0.24, 1.0, 6);
+  const trunkCylGeo = new THREE.CylinderGeometry(0.13, 0.22, 1.0, 6);
 
   function addBotanicalTree(x, y, z, scale, mat, trunkH = 3.2) {
-    // Trunk + 2 organic forked main limbs
     addStatic(trunkCylGeo, barkMat, x, y + trunkH * 0.5, z, 0, 0, 0, scale, trunkH, scale);
-    addStatic(trunkCylGeo, barkMat, x + 0.42 * scale, y + trunkH + 0.65 * scale, z - 0.15 * scale, 0.12, 0, -0.45, scale * 0.62, 1.8 * scale, scale * 0.62);
-    addStatic(trunkCylGeo, barkMat, x - 0.38 * scale, y + trunkH + 0.55 * scale, z + 0.22 * scale, -0.14, 0, 0.48, scale * 0.58, 1.6 * scale, scale * 0.58);
+    addStatic(trunkCylGeo, barkMat, x + 0.40 * scale, y + trunkH + 0.62 * scale, z - 0.14 * scale, 0.12, 0, -0.46, scale * 0.58, 1.75 * scale, scale * 0.58);
+    addStatic(trunkCylGeo, barkMat, x - 0.36 * scale, y + trunkH + 0.52 * scale, z + 0.20 * scale, -0.14, 0, 0.48, scale * 0.54, 1.55 * scale, scale * 0.54);
 
-    // 9 layered overlapping angled botanical leaf cards forming a natural feathery tropical crown
     const cards = [
-      [0.0, 0.4, 0.0, 4.8, 3.8, 0.22, 0.32],
-      [0.0, 0.5, 0.0, 4.6, 3.7, -0.18, 1.36],
-      [0.0, 0.6, 0.0, 4.4, 3.6, 0.14, 2.38],
-      [-1.35, 0.1, 0.45, 3.4, 2.8, 0.25, 0.65],
-      [1.35, 0.2, -0.40, 3.5, 2.9, -0.22, 1.75],
-      [0.25, 1.25, 0.35, 3.6, 2.7, 0.35, 0.92],
-      [-0.65, 1.15, -0.65, 3.3, 2.6, -0.28, 2.10],
-      [0.95, -0.35, 0.75, 2.9, 2.3, 0.18, 0.20],
-      [-0.95, -0.30, -0.55, 2.8, 2.2, -0.16, 1.48]
+      [0.0, 0.35, 0.0, 4.7, 3.8, 0.22, 0.32],
+      [0.0, 0.45, 0.0, 4.5, 3.7, -0.18, 1.36],
+      [0.0, 0.55, 0.0, 4.3, 3.5, 0.14, 2.38],
+      [-1.30, 0.08, 0.42, 3.3, 2.8, 0.25, 0.65],
+      [1.30, 0.18, -0.38, 3.4, 2.9, -0.22, 1.75],
+      [0.25, 1.22, 0.35, 3.5, 2.7, 0.35, 0.92],
+      [-0.62, 1.12, -0.62, 3.2, 2.6, -0.28, 2.10],
+      [0.92, -0.32, 0.72, 2.8, 2.3, 0.18, 0.20],
+      [-0.92, -0.28, -0.52, 2.7, 2.2, -0.16, 1.48]
     ];
     for (const [ox, oy, oz, cw, ch, rx, ry] of cards) {
       addStatic(
         leafCardGeo,
         mat,
         x + ox * scale,
-        y + trunkH + (1.2 + oy) * scale,
+        y + trunkH + (1.15 + oy) * scale,
         z + oz * scale,
         rx,
         ry,
@@ -1038,7 +1229,6 @@ export function build(ctx) {
     }
   }
 
-  // Compact leafy shrub cluster (for monument base & roadside planter berms)
   function addShrubCluster(x, y, z, scale, mat) {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI + 0.25;
@@ -1047,23 +1237,36 @@ export function build(ctx) {
   }
 
   // --------------------------------------------------------------------------
-  // LAYER 1: WIDE EXTERIOR GROUND VERGE, PJ HILLSIDE, PITCHED-ROOF HOUSES &
-  //          DISTANT PETALING JAYA / DAMANSARA SKYLINE (100% EXT coords!)
+  // LAYER 0: DISTANT PAINTED SUNLIT MALAYSIAN AFTERNOON CUMULUS CLOUD CANOPY
+  //          (Curved sky arc strictly behind skyline at f~228m, 100% EXT!)
+  // --------------------------------------------------------------------------
+  {
+    const cloudArcGeo = new THREE.CylinderGeometry(235, 235, 160, 18, 1, true, -0.78, 1.56);
+    const cloudMesh = new THREE.Mesh(cloudArcGeo, cloudSkyMat);
+    cloudMesh.position.set(-214.0, 94.0, 38.0);
+    // Aim center of arc along camera forward yaw (0.32 -> -Z rotated +0.32 around Y)
+    cloudMesh.rotation.set(0, Math.PI + 0.32, 0);
+    cloudMesh.renderOrder = -10;
+    group.add(cloudMesh);
+  }
+
+  // --------------------------------------------------------------------------
+  // LAYER 1: EXTERIOR GROUND, LAYERED LUSH PJ HILLSIDE & PITCHED-ROOF HOUSES,
+  //          AND DISTANT PETALING JAYA / DAMANSARA SKYLINE (100% EXT!)
   // --------------------------------------------------------------------------
   const streetY = 0.0;
   {
-    // Continuous exterior urban turf verge west of 1UE (x = -380..-196, z = -150..+45)
-    addStatic(new THREE.PlaneGeometry(184, 195), turfGroundMat, -288.0, streetY - 0.12, -52.5, -Math.PI * 0.5);
+    // Textured forested ground verge west of 1UE (x = -380..-196, z = -150..+45)
+    addStatic(new THREE.PlaneGeometry(184, 195), turfGroundMat, -288.0, streetY - 0.14, -52.5, -Math.PI * 0.5);
 
-    // Distant hazy Selangor green hillside silhouettes on far-left horizon (sx ~ 0..22%)
-    const hillGeo = new THREE.CylinderGeometry(18, 36, 14, 10);
+    // Distant hazy Selangor green hillside silhouettes on far-left horizon
+    const hillGeo = new THREE.CylinderGeometry(18, 38, 14, 10);
     addStatic(hillGeo, hillHazeMat, -356, 21.0, -26, 0, 0.3, 0, 1.5, 1.1, 1.3);
     addStatic(hillGeo, hillHazeMat, -342, 19.5, -48, 0, 0.8, 0, 1.8, 1.0, 1.4);
     addStatic(hillGeo, hillHazeMat, -320, 18.0, -72, 0, 0.4, 0, 1.6, 0.9, 1.4);
 
-    // Elevated leafy Petaling Jaya residential terrace ridge behind the viaduct (sx ~ 0..14%, sy ~ 59..68%)
-    const pjRidgeMat = new THREE.MeshStandardMaterial({ color: '#2b4728', roughness: 0.94 });
-    addStatic(new THREE.BoxGeometry(68, 14.5, 58), pjRidgeMat, -310, 7.2, -14);
+    // Textured leafy hillside terrace supporting PJ bungalows (zero flat olive wedge!)
+    addStatic(new THREE.BoxGeometry(68, 14.5, 58), turfGroundMat, -310, 7.2, -14);
 
     // Authentic PJ pitched-roof terraced houses & corner bungalow peeking over left viaduct
     const houseCreamMat = new THREE.MeshStandardMaterial({ color: '#e6dfd4', roughness: 0.78 });
@@ -1083,47 +1286,45 @@ export function build(ctx) {
       addStatic(new THREE.BoxGeometry(h.w + 0.8, 0.35, h.d + 0.8), houseEaveMat, h.x, h.y + h.h + 0.15, h.z, 0, 0.32, 0);
       addStatic(hipRoofGeo, h.roofMat, h.x, h.y + h.h + 1.85, h.z, 0, 0.32 + Math.PI * 0.25, 0, h.w * 0.78, 3.2, h.d * 0.78);
       if (h.doubleTier) {
-        // Distinctive Malaysian two-tier overhanging bungalow hip roof matching turn_000_00002s.jpg
         addStatic(new THREE.BoxGeometry(h.w * 0.62, 0.28, h.d * 0.62), houseEaveMat, h.x, h.y + h.h + 2.8, h.z, 0, 0.32, 0);
         addStatic(hipRoofGeo, h.roofMat, h.x, h.y + h.h + 4.1, h.z, 0, 0.32 + Math.PI * 0.25, 0, h.w * 0.48, 2.4, h.d * 0.48);
       }
     }
 
-    // Lush mature Malaysian rain-tree treeline running behind the viaduct across sx = 12..52%
+    // Dense layered Malaysian rain-tree treeline completely clothing the left hillside & behind viaduct!
     const bgTreeline = [
-      [-292, 13.0, -18, 2.3, foliageLushMat],
-      [-283, 13.0, -24, 2.5, foliageWarmMat],
-      [-274, 12.8, -32, 2.6, foliageLushMat],
-      [-266, 12.5, -42, 2.4, foliageLushMat],
-      [-258, 12.2, -52, 2.3, foliageWarmMat],
-      [-250, 12.0, -60, 2.2, foliageLushMat],
-      [-286, 13.5, -6, 2.2, foliageLushMat],
-      [-278, 12.8, -14, 2.1, foliageWarmMat],
-      [-298, 13.2, -6, 2.0, foliageLushMat]
+      [-328, 13.5, 2, 2.4, foliageLushMat],
+      [-318, 13.5, -2, 2.3, foliageWarmMat],
+      [-309, 13.4, -7, 2.2, foliageLushMat],
+      [-298, 13.2, -6, 2.3, foliageLushMat],
+      [-292, 13.0, -18, 2.5, foliageLushMat],
+      [-283, 13.0, -24, 2.7, foliageWarmMat],
+      [-274, 12.8, -32, 2.8, foliageLushMat],
+      [-266, 12.5, -42, 2.6, foliageLushMat],
+      [-258, 12.2, -52, 2.5, foliageWarmMat],
+      [-250, 12.0, -60, 2.4, foliageLushMat],
+      [-286, 13.5, -6, 2.4, foliageLushMat],
+      [-278, 12.8, -14, 2.3, foliageWarmMat]
     ];
     for (const [tx, ty, tz, sc, mat] of bgTreeline) {
-      addBotanicalTree(tx, ty, tz, sc, mat, 2.4 * sc);
+      addBotanicalTree(tx, ty, tz, sc, mat, 2.3 * sc);
     }
 
-    // Distant PJ / Damansara High-Rise Skyline Towers (f ~ 135..160m)
-    const skyBlueMat = new THREE.MeshStandardMaterial({ map: skylineBlueTex, roughness: 0.46, metalness: 0.28 });
-    const skyWhiteMat = new THREE.MeshStandardMaterial({ map: skylineWhiteTex, roughness: 0.48, metalness: 0.18 });
-    const skyCrownMat = new THREE.MeshStandardMaterial({ color: '#6b7e91', roughness: 0.55, metalness: 0.32 });
+    // Distant PJ / Damansara High-Rise Skyline Towers (softened atmospheric haze!)
+    const skyBlueMat = new THREE.MeshStandardMaterial({ map: skylineBlueTex, roughness: 0.52, metalness: 0.22 });
+    const skyWhiteMat = new THREE.MeshStandardMaterial({ map: skylineWhiteTex, roughness: 0.52, metalness: 0.16 });
+    const skyCrownMat = new THREE.MeshStandardMaterial({ color: '#8698a8', roughness: 0.58, metalness: 0.26 });
 
-    // (a) Left-center twin-block modern residential tower (sx ~ 31..37%, sy ~ 61..76%!)
     const ltX = -307.0;
     const ltZ = -84.0;
     addStatic(new THREE.BoxGeometry(14.5, 48.0, 11.0), skyBlueMat, ltX, 24.0, ltZ, 0, 0.28, 0);
     addStatic(new THREE.BoxGeometry(10.0, 46.0, 9.5), skyBlueMat, ltX + 10.5, 23.0, ltZ - 3.0, 0, 0.28, 0);
     addStatic(new THREE.BoxGeometry(22.0, 3.2, 12.0), skyCrownMat, ltX + 4.5, 49.0, ltZ - 1.5, 0, 0.28, 0);
-    // Subtle rooftop tower crane mast silhouette
-    addStatic(new THREE.BoxGeometry(0.45, 7.5, 0.45), steelDarkMat, ltX + 2.0, 54.0, ltZ, 0, 0, 0);
-    addStatic(new THREE.BoxGeometry(9.0, 0.35, 0.35), steelDarkMat, ltX + 5.5, 57.2, ltZ, 0, 0.2, 0);
+    addStatic(new THREE.BoxGeometry(0.42, 7.5, 0.42), steelDarkMat, ltX + 2.0, 54.0, ltZ);
+    addStatic(new THREE.BoxGeometry(9.0, 0.32, 0.32), steelDarkMat, ltX + 5.5, 57.2, ltZ, 0, 0.2, 0);
 
-    // (b) Far-left distant slender spire peek (sx ~ 1.5%)
     addStatic(new THREE.BoxGeometry(4.5, 54.0, 4.5), skyWhiteMat, -396.0, 27.0, -34.0);
 
-    // (c) Mid-right white/silver Damansara residential condo cluster flanking existing pjT1(-225,-108)
     const rTowers = [
       { x: -242.0, z: -116.0, w: 14.0, h: 48.0, d: 10.5, mat: skyWhiteMat },
       { x: -214.0, z: -119.0, w: 9.5, h: 42.0, d: 9.0, mat: skyWhiteMat },
@@ -1138,34 +1339,27 @@ export function build(ctx) {
 
   // --------------------------------------------------------------------------
   // LAYER 2: VERTICAL 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' BILLBOARD
-  //          (Upper-left: sx ~ 9.5..20.5%, sy ~ 66..94%, f ~ 53m, 100% EXT!)
   // --------------------------------------------------------------------------
   {
     const sbG = new THREE.Group();
     sbG.position.set(-270.4, streetY, -0.5);
-    // Angled slightly toward camera so dark 3D cabinet right flank is clearly visible
     sbG.rotation.set(0, 0.54, 0);
     group.add(sbG);
 
-    // Heavy structural steel monopole rising through the trees behind the viaduct
     addStatic(new THREE.CylinderGeometry(0.55, 0.72, 23.5, 10), steelDarkMat, 0, 11.75, -0.25, 0, 0, 0, 1, 1, 1, sbG);
-    // Steel support truss collar under cabinet
     addStatic(new THREE.BoxGeometry(7.2, 0.75, 1.35), steelDarkMat, 0, 21.6, -0.1, 0, 0, 0, 1, 1, 1, sbG);
-    // Thick 3D dark aluminum digital LED billboard housing cabinet (w=11.0, h=17.4, d=1.15)
     addStatic(new THREE.BoxGeometry(11.0, 17.4, 1.15), steelDarkMat, 0, 30.6, 0, 0, 0, 0, 1, 1, 1, sbG);
-    // Crisp brushed aluminum top & bottom trim bezels
     addStatic(new THREE.BoxGeometry(11.2, 0.28, 1.25), steelGalvMat, 0, 39.38, 0, 0, 0, 0, 1, 1, 1, sbG);
     addStatic(new THREE.BoxGeometry(11.2, 0.28, 1.25), steelGalvMat, 0, 21.82, 0, 0, 0, 0, 1, 1, 1, sbG);
-    // High-res glowing digital LED face (+Z faces camera -> unmirrored!)
     addStatic(new THREE.PlaneGeometry(10.55, 16.95), sunwayFaceMat, 0, 30.6, 0.61, 0, 0, 0, 1, 1, 1, sbG);
-    // Side access maintenance catwalk rail on dark right flank
     addStatic(new THREE.BoxGeometry(0.18, 16.6, 0.25), steelGalvMat, 5.64, 30.6, 0.2, 0, 0, 0, 1, 1, 1, sbG);
   }
 
   // --------------------------------------------------------------------------
   // LAYER 3: BEVELED TRAPEZOIDAL CONCRETE MRT KAJANG LINE VIADUCT,
-  //          VERTICALLY RIBBED PARAPET, FLARED Y-PIERS, FAR ACOUSTIC BARRIER
-  //          & SLEEK 4-CAR SIEMENS INSPIRO MRT TRAIN!
+  //          VERTICALLY RIBBED PARAPET, OPEN-SPAN FLARED Y-PIERS (sx~60% & 70%),
+  //          RIBBED METALLIC ACOUSTIC BARRIER w/ 3D H-BEAM POSTS &
+  //          SCULPTED 4-CAR SIEMENS INSPIRO MRT TRAIN!
   // --------------------------------------------------------------------------
   let mrtTrainGroup = null;
   let mrtBaseZ = 0;
@@ -1176,16 +1370,11 @@ export function build(ctx) {
     const viaLen = viaDir.length();
     const viaMid = viaA.clone().add(viaB).multiplyScalar(0.5);
 
-    // Build exact right-handed local basis for gently rising viaduct:
-    //   local +Z = along viaduct from near-left (viaA) to far-right behind pylon (viaB)
-    //   local +X = worldUp x zAxis (points toward FAR/west edge away from camera)
-    //   local -X = points toward NEAR/east edge facing camera (parapet & shadowed belly)
-    //   local +Y = zAxis x xAxis (GUARANTEED strictly upward, yAxis.y > +0.99!)
+    // Strictly right-handed basis (yAxis.y > +0.99 guaranteed!)
     const zAxis = viaDir.clone().normalize();
     const worldUp = new THREE.Vector3(0, 1, 0);
     const xAxis = new THREE.Vector3().crossVectors(worldUp, zAxis).normalize();
     const yAxis = new THREE.Vector3().crossVectors(zAxis, xAxis).normalize();
-    // nearSign = -1 because camera (-214, 14.48, 38) is on the -X side of xAxis
     const toCam = new THREE.Vector3(-214, 14.48, 38).sub(viaMid);
     const nearSign = xAxis.dot(toCam) >= 0 ? 1 : -1;
     const farSign = -nearSign;
@@ -1198,68 +1387,42 @@ export function build(ctx) {
     viaG.quaternion.copy(viaQuat);
     group.add(viaG);
 
-    // A. Extruded Beveled Trapezoidal Precast Concrete Box-Girder Cross-Section
-    //    Local X: -4.4..+4.4m (width 8.8m), Local Y: -2.85..+0.0m (bottom soffit to deck top)
+    // A. Extruded Beveled Trapezoidal Precast Concrete Box-Girder
     const girderShape = new THREE.Shape();
-    girderShape.moveTo(-2.15, -2.85);   // bottom soffit edge
-    girderShape.lineTo(2.15, -2.85);    // bottom soffit edge
-    girderShape.lineTo(4.35, -0.58);    // sloped trapezoidal belly cheek
-    girderShape.lineTo(4.35, 0.0);      // outer deck cantilever lip
-    girderShape.lineTo(-4.35, 0.0);     // outer deck cantilever lip
-    girderShape.lineTo(-4.35, -0.58);   // sloped trapezoidal belly cheek
+    girderShape.moveTo(-2.15, -2.85);
+    girderShape.lineTo(2.15, -2.85);
+    girderShape.lineTo(4.35, -0.58);
+    girderShape.lineTo(4.35, 0.0);
+    girderShape.lineTo(-4.35, 0.0);
+    girderShape.lineTo(-4.35, -0.58);
     girderShape.closePath();
 
-    const girderGeo = new THREE.ExtrudeGeometry(girderShape, {
-      depth: viaLen,
-      bevelEnabled: false,
-      steps: 1
-    });
+    const girderGeo = new THREE.ExtrudeGeometry(girderShape, { depth: viaLen, bevelEnabled: false, steps: 1 });
     girderGeo.translate(0, 0, -viaLen * 0.5);
     girderGeo.computeVertexNormals();
     addStatic(girderGeo, concreteMidMat, 0, 0, 0, 0, 0, 0, 1, 1, 1, viaG);
 
-    // Distinct darker shaded underside cheek fascia along the angled NEAR belly (deep shadow contrast in photo!)
     const bellyStripW = Math.hypot(4.35 - 2.15, 2.85 - 0.58);
     const bellyAngle = Math.atan2(2.85 - 0.58, 4.35 - 2.15);
-    addStatic(
-      new THREE.BoxGeometry(bellyStripW, 0.14, viaLen),
-      concreteShadowMat,
-      nearSign * 3.28,
-      -1.72,
-      0,
-      0,
-      0,
-      nearSign * bellyAngle,
-      1,
-      1,
-      1,
-      viaG
-    );
-    // Shadowed bottom soffit slab
+    addStatic(new THREE.BoxGeometry(bellyStripW, 0.14, viaLen), concreteShadowMat, nearSign * 3.28, -1.72, 0, 0, 0, nearSign * bellyAngle, 1, 1, 1, viaG);
     addStatic(new THREE.BoxGeometry(4.32, 0.12, viaLen), concreteShadowMat, 0, -2.84, 0, 0, 0, 0, 1, 1, 1, viaG);
 
-    // B. Vertically Ribbed Precast Concrete Parapet Wall along NEAR edge facing camera
-    //    Height ~1.95m (y = 0.0..1.95) with crisp overhanging top coping cap & rail
+    // B. Vertically Ribbed Precast Concrete Parapet Wall + Coping + Rails
     addStatic(new THREE.BoxGeometry(0.42, 1.88, viaLen), parapetRibMat, nearSign * 4.24, 0.94, 0, 0, 0, 0, 1, 1, 1, viaG);
-    // Crisp beveled light-concrete top coping cap along parapet
     addStatic(new THREE.BoxGeometry(0.62, 0.24, viaLen), concreteLightMat, nearSign * 4.28, 1.98, 0, 0, 0, 0, 1, 1, 1, viaG);
-    // Lower drip-groove ledge separating ribbed parapet from dark angled belly
     addStatic(new THREE.BoxGeometry(0.56, 0.20, viaLen), concreteLightMat, nearSign * 4.32, -0.04, 0, 0, 0, 0, 1, 1, 1, viaG);
-    // Far-side low parapet curb
     addStatic(new THREE.BoxGeometry(0.38, 1.25, viaLen), concreteLightMat, farSign * 4.22, 0.62, 0, 0, 0, 0, 1, 1, 1, viaG);
 
-    // C. Track Deck Slab, Twin Steel Running Rails & Third-Rail Conductor Beams
+    // C. Track Deck Slab, Running Rails & Exposed Near Steel Walkway Rails
     addStatic(new THREE.BoxGeometry(7.9, 0.16, viaLen), ballastMat, 0, 0.08, 0, 0, 0, 0, 1, 1, 1, viaG);
     for (const rx of [-2.45, -1.05, 1.05, 2.45]) {
       addStatic(new THREE.BoxGeometry(0.12, 0.16, viaLen), railSteelMat, rx, 0.22, 0, 0, 0, 0, 1, 1, 1, viaG);
     }
-    // Exposed high-contrast top steel walkway rails along near parapet crest (visible in photo!)
     addStatic(new THREE.BoxGeometry(0.14, 0.18, viaLen), railSteelMat, nearSign * 3.85, 2.28, 0, 0, 0, 0, 1, 1, 1, viaG);
     addStatic(new THREE.BoxGeometry(0.12, 0.14, viaLen), railSteelMat, nearSign * 2.90, 2.18, 0, 0, 0, 0, 1, 1, 1, viaG);
 
-    // D. Tall Ribbed Grey-Bronze Acoustic Noise Barrier on FAR Track Edge
-    //    Starts around t=0.28 (sx ~ 49%) with distinctive chamfered leading ramp & extends behind 1UE pylon!
-    const acStartZ = -viaLen * 0.5 + viaLen * 0.27; // t = 0.27
+    // D. Tall Ribbed Grey-Bronze Metallic Acoustic Noise Barrier w/ Real 3D Steel H-Beam Posts!
+    const acStartZ = -viaLen * 0.5 + viaLen * 0.27;
     const acEndZ = viaLen * 0.5;
     const acLen = acEndZ - acStartZ;
     const acH = 4.65;
@@ -1267,24 +1430,30 @@ export function build(ctx) {
     acShape.moveTo(0, 0);
     acShape.lineTo(acLen, 0);
     acShape.lineTo(acLen, acH);
-    acShape.lineTo(2.4, acH);    // iconic angled leading chamfer at sx ~ 50%!
+    acShape.lineTo(2.4, acH);
     acShape.lineTo(0, acH * 0.62);
     acShape.closePath();
 
-    const acGeo = new THREE.ExtrudeGeometry(acShape, { depth: 0.24, bevelEnabled: false });
+    const acGeo = new THREE.ExtrudeGeometry(acShape, { depth: 0.22, bevelEnabled: false });
     const acPos = acGeo.attributes.position;
     const acUv = acGeo.attributes.uv;
     for (let i = 0; i < acPos.count; i++) {
-      acUv.setXY(i, acPos.getX(i) / 7.5, acPos.getY(i) / acH);
+      // Crisp 1:1 UV scale (5.2m per 512px panel) -> sharp metallic louver ribs, ZERO mipmap blur!
+      acUv.setXY(i, acPos.getX(i) / 5.2, acPos.getY(i) / acH);
     }
     acUv.needsUpdate = true;
     acGeo.computeVertexNormals();
-    // Place along FAR track edge (farSign * 4.18) running cleanly from acStartZ -> acEndZ (+Z)
     addStatic(acGeo, acousticBarrierMat, farSign * 4.18, 1.05, acStartZ, 0, -Math.PI * 0.5, 0, 1, 1, 1, viaG);
-    // Crisp dark top edge flange on acoustic barrier
-    addStatic(new THREE.BoxGeometry(0.42, 0.22, acLen - 2.4), steelDarkMat, farSign * 4.10, 1.05 + acH + 0.08, acStartZ + 2.4 + (acLen - 2.4) * 0.5, 0, 0, 0, 1, 1, 1, viaG);
 
-    // E. Sculpted Flared Y-Piers (True Malaysian MRT Kajang Line Goblet Capitals!)
+    // Crisp dark-steel top canopy lip + mid horizontal rail + 18 real 3D vertical structural H-beam posts!
+    addStatic(new THREE.BoxGeometry(0.46, 0.22, acLen - 2.4), steelDarkMat, farSign * 4.02, 1.05 + acH + 0.08, acStartZ + 2.4 + (acLen - 2.4) * 0.5, 0, 0, 0, 1, 1, 1, viaG);
+    addStatic(new THREE.BoxGeometry(0.18, 0.14, acLen - 2.4), steelDarkMat, farSign * 4.00, 1.05 + acH * 0.52, acStartZ + 2.4 + (acLen - 2.4) * 0.5, 0, 0, 0, 1, 1, 1, viaG);
+    const acPostGeo = new THREE.BoxGeometry(0.24, acH + 0.1, 0.18);
+    for (let pz = acStartZ + 2.6; pz <= acEndZ - 1.0; pz += 3.8) {
+      addStatic(acPostGeo, steelDarkMat, farSign * 4.04, 1.05 + acH * 0.5, pz, 0, 0, 0, 1, 1, 1, viaG);
+    }
+
+    // E. Sculpted Flared Y-Piers (UNOBSTRUCTED INTERSECTION — First Y-Pier right beside 1 Utama Monument at sx~60%!)
     const pierHeadShape = new THREE.Shape();
     pierHeadShape.moveTo(-1.02, 0.0);
     pierHeadShape.quadraticCurveTo(-1.12, 2.35, -2.88, 3.85);
@@ -1304,7 +1473,6 @@ export function build(ctx) {
     pierHeadGeo.translate(0, 0, -1.025);
     pierHeadGeo.computeVertexNormals();
 
-    // Recessed V-shaped shadow indent triangle on the front face of each flared Y-pier head
     const vIndentShape = new THREE.Shape();
     vIndentShape.moveTo(-1.55, 3.65);
     vIndentShape.lineTo(1.55, 3.65);
@@ -1313,7 +1481,8 @@ export function build(ctx) {
     const vIndentGeo = new THREE.ShapeGeometry(vIndentShape);
 
     const pierYaw = Math.atan2(xAxis.x, xAxis.z);
-    for (const [t, hasDetail] of [[0.20, false], [0.46, true], [0.68, true], [0.88, false]]) {
+    // Removed obstructing t=0.20 pier! First Y-pier now sits cleanly at t=0.43 (sx~60.2%) right beside Monument!
+    for (const [t, hasDetail] of [[0.43, true], [0.67, true], [0.87, false]]) {
       const pt = viaA.clone().lerp(viaB, t);
       const soffitY = pt.y - 2.75;
       const pg = new THREE.Group();
@@ -1336,9 +1505,10 @@ export function build(ctx) {
       addAoPad(pt.x, streetY + 0.032, pt.z, 5.2, 5.2, 0);
     }
 
-    // F. Sleek Rounded-Nose 4-Car MRT Kajang Line Siemens Inspiro Train!
-    //    Positioned on the far track (farSign * 1.65) with aerodynamic nose emerging
-    //    right at sx ~ 66.5% (t = 0.56) and 4 cars stretching cleanly behind 1UE pylon!
+    // Subtle deep-shadow background concrete abutment column tucked under far-left retaining embankment (matches photo sx~31%)
+    addStatic(new THREE.CylinderGeometry(0.65, 0.72, 10.2, 8), concreteShadowMat, -244.5, 5.1, -4.5);
+
+    // F. Sculpted Aerodynamic 4-Car MRT Kajang Line Siemens Inspiro Train!
     const trainAnchor = new THREE.Group();
     trainAnchor.position.copy(viaMid);
     trainAnchor.quaternion.copy(viaQuat);
@@ -1346,8 +1516,8 @@ export function build(ctx) {
 
     mrtTrainGroup = new THREE.Group();
     mrtTrainGroup.userData.noMerge = true;
-    mrtBaseZ = -viaLen * 0.5 + viaLen * 0.56;
-    mrtTrainGroup.position.set(farSign * 1.65, 0.85, mrtBaseZ);
+    mrtBaseZ = -viaLen * 0.5 + viaLen * 0.55;
+    mrtTrainGroup.position.set(farSign * 1.65, 0.90, mrtBaseZ);
     trainAnchor.add(mrtTrainGroup);
 
     const carLen = 11.4;
@@ -1369,39 +1539,57 @@ export function build(ctx) {
     coachShellGeo.translate(0, 0, -carLen * 0.5);
     coachShellGeo.computeVertexNormals();
 
-    const sideDecalGeo = new THREE.PlaneGeometry(carLen - 0.25, carH - 0.45);
-    const hvacGeo = new THREE.BoxGeometry(1.95, 0.34, 6.2);
+    // Sculpted aerodynamic sloped lead-car nose profile (extruded side silhouette!)
+    const noseProfile = new THREE.Shape();
+    noseProfile.moveTo(0.0, 0.0);
+    noseProfile.lineTo(2.45, 0.15);
+    noseProfile.quadraticCurveTo(2.75, 0.65, 2.52, 1.38);
+    noseProfile.quadraticCurveTo(2.05, 2.55, 1.15, carH - 0.10);
+    noseProfile.lineTo(0.0, carH);
+    noseProfile.closePath();
+    const noseAeroGeo = new THREE.ExtrudeGeometry(noseProfile, {
+      depth: carW * 0.90,
+      curveSegments: 5,
+      bevelEnabled: true,
+      bevelThickness: 0.10,
+      bevelSize: 0.08,
+      bevelSegments: 1
+    });
+    noseAeroGeo.translate(0, 0, -carW * 0.45);
+    noseAeroGeo.rotateY(Math.PI * 0.5); // maps profile +X to -Z (pointing forward toward viewer!)
+    noseAeroGeo.computeVertexNormals();
+
+    const sideDecalGeo = new THREE.PlaneGeometry(carLen - 0.25, carH - 0.42);
+    const hvacGeo = new THREE.BoxGeometry(1.98, 0.36, 4.4);
+    const hvacVentGeo = new THREE.BoxGeometry(1.60, 0.06, 3.6);
     const bellowGeo = new THREE.BoxGeometry(2.42, 2.72, carGap + 0.16);
 
     for (let c = 0; c < 4; c++) {
       const cz = c * (carLen + carGap) + carLen * 0.5;
       addStatic(coachShellGeo, mrtRoofMat, 0, 0, cz, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
-      // Crisp side passenger window & RapidKL Kajang Line livery decals on both flanks
-      addStatic(sideDecalGeo, mrtSideMat, carW * 0.504, carH * 0.48, cz, 0, Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
-      addStatic(sideDecalGeo, mrtSideMat, -carW * 0.504, carH * 0.48, cz, 0, -Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
-      // Sleek roof HVAC shroud
-      addStatic(hvacGeo, concreteLightMat, 0, carH + 0.14, cz, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
+      addStatic(sideDecalGeo, mrtSideMat, carW * 0.506, carH * 0.48, cz, 0, Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
+      addStatic(sideDecalGeo, mrtSideMat, -carW * 0.506, carH * 0.48, cz, 0, -Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
+      // Twin detailed roof HVAC pods per car w/ dark vent louvers
+      for (const hz of [-2.8, 2.8]) {
+        addStatic(hvacGeo, concreteLightMat, 0, carH + 0.16, cz + hz, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
+        addStatic(hvacVentGeo, steelDarkMat, 0, carH + 0.35, cz + hz, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
+      }
 
       if (c > 0) {
         addStatic(bellowGeo, mrtBellowMat, 0, 1.48, cz - carLen * 0.5 - carGap * 0.5, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
       }
 
       if (c === 0) {
-        // Aerodynamic sloped rounded Siemens Inspiro front nose facing -Z (toward camera left-front!)
-        const noseBody = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.94, carH * 0.88, 1.65), mrtRoofMat);
-        noseBody.position.set(0, carH * 0.45, -0.58);
-        noseBody.rotation.set(-0.22, 0, 0);
-        mrtTrainGroup.add(noseBody);
-
-        // Front curved nose mask face (facing -Z toward viewer!)
-        const noseFace = new THREE.Mesh(new THREE.PlaneGeometry(carW * 0.92, carH * 0.86), mrtCabMat);
-        noseFace.position.set(0, carH * 0.46, -1.44);
-        noseFace.rotation.set(0.22, Math.PI, 0);
-        mrtTrainGroup.add(noseFace);
-
-        // Glowing warm-white LED headlights (selective bloom > 0.92!)
-        for (const hx of [-0.82, 0.82]) {
-          addStatic(new THREE.BoxGeometry(0.42, 0.16, 0.10), headlightMat, hx, 0.92, -1.48, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
+        // Sculpted curved aerodynamic lead-car nose facing -Z toward viewer
+        addStatic(noseAeroGeo, mrtRoofMat, 0, 0.04, 0.05, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
+        // Gloss-black curved cab windshield & front mask facing oblique camera cleanly!
+        addStatic(new THREE.PlaneGeometry(carW * 0.86, carH * 0.84), mrtCabMat, 0, 1.72, -2.02, 0.46, Math.PI, 0, 1, 1, 1, mrtTrainGroup);
+        // Wrap-around dark side cab quarter-windows so nose glass reads unmistakably at 3/4 oblique angle!
+        addStatic(new THREE.PlaneGeometry(1.75, 1.15), carSideGlassMat, nearSign * (carW * 0.485), 1.98, -0.92, 0, nearSign * Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
+        addStatic(new THREE.PlaneGeometry(1.75, 1.15), carSideGlassMat, farSign * (carW * 0.485), 1.98, -0.92, 0, farSign * Math.PI * 0.5, 0, 1, 1, 1, mrtTrainGroup);
+        // Twin glowing warm-white LED headlights
+        for (const hx of [-0.78, 0.78]) {
+          addStatic(new THREE.BoxGeometry(0.42, 0.16, 0.12), headlightMat, hx, 0.86, -2.52, 0, 0, 0, 1, 1, 1, mrtTrainGroup);
         }
       }
     }
@@ -1410,18 +1598,13 @@ export function build(ctx) {
 
   // --------------------------------------------------------------------------
   // LAYER 4: ICONIC ANGLED 1 UTAMA E HERO PYLON & DARK-CHARCOAL 1UE FACADE
-  //          (Right third: sx ~ 76..100%, f ~ 24.5m, 100% EXT x < -195.5!)
   // --------------------------------------------------------------------------
   {
     const pylonG = new THREE.Group();
-    // Anchored at (-204.6, 0, 9.4), facing camera cleanly (yaw = 0.32 matches camera right axis!)
     pylonG.position.set(-204.6, streetY, 9.4);
     pylonG.rotation.set(0, 0.32, 0);
     group.add(pylonG);
 
-    // Exact flaring trapezoid silhouette matching turn_000_00002s.jpg:
-    //   bottom: x = -2.95 .. +2.55, y = 9.8
-    //   top:    x = -2.45 .. +5.55, y = 25.8 (left) -> 26.5 (right tilted top cornice!)
     const pBotL = -2.95;
     const pBotR = 2.55;
     const pTopL = -2.45;
@@ -1442,77 +1625,54 @@ export function build(ctx) {
       bevelEnabled: true,
       bevelThickness: 0.08,
       bevelSize: 0.06,
-      bevelSegments: 2
+      bevelSegments: 1
     });
     pylonBodyGeo.translate(0, 0, -1.55);
     pylonBodyGeo.computeVertexNormals();
     addStatic(pylonBodyGeo, pylonTrimMat, 0, 0, 0, 0, 0, 0, 1, 1, 1, pylonG);
 
-    // Front trapezoid sign face with ORTHOGONAL planar UVs so logos have ZERO trapezoid distortion!
     const faceGeo = new THREE.ShapeGeometry(pylonShape);
     const fPos = faceGeo.attributes.position;
     const fUv = faceGeo.attributes.uv;
     const uMin = -3.15;
-    const uMax = 4.95; // keeps logo column cleanly centered visually between bottom & top edges
+    const uMax = 4.95;
     for (let i = 0; i < fPos.count; i++) {
-      const vx = fPos.getX(i);
-      const vy = fPos.getY(i);
-      fUv.setXY(i, (vx - uMin) / (uMax - uMin), (vy - pBotY) / (pTopYR - pBotY));
+      fUv.setXY(i, (fPos.getX(i) - uMin) / (uMax - uMin), (fPos.getY(i) - pBotY) / (pTopYR - pBotY));
     }
     fUv.needsUpdate = true;
     faceGeo.computeVertexNormals();
     addStatic(faceGeo, pylonFaceMat, 0, 0, 0.11, 0, 0, 0, 1, 1, 1, pylonG);
 
-    // Structural dark concrete undercroft & twin support piers below pylon (y = 0..9.8)
+    // Structural undercroft piers + 'NORTH E →' entrance sign below pylon
     addStatic(new THREE.BoxGeometry(5.1, 9.85, 2.2), concretePierShadeMat, -0.2, 4.925, -1.45, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(1.15, 9.85, 1.15), concretePierMat, -2.15, 4.925, -0.55, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(1.15, 9.85, 1.15), concretePierMat, 1.85, 4.925, -0.55, 0, 0, 0, 1, 1, 1, pylonG);
-    // Recessed dark architectural shadow overhang under pylon base
     addStatic(new THREE.BoxGeometry(5.6, 0.45, 1.9), steelDarkMat, -0.2, 9.58, -0.78, 0, 0, 0, 1, 1, 1, pylonG);
-    // Small 'NORTH E →' blue roadside entrance sign tucked below pylon
     const northEMat = new THREE.MeshStandardMaterial({ map: northESignTex, roughness: 0.36 });
     addStatic(new THREE.BoxGeometry(1.9, 0.56, 0.14), steelDarkMat, -0.45, 6.75, -0.35, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.PlaneGeometry(1.82, 0.48), northEMat, -0.45, 6.75, -0.27, 0, 0, 0, 1, 1, 1, pylonG);
-    // Subtle rooftop lightning mast rising behind right top of pylon (visible in photo!)
     addStatic(new THREE.CylinderGeometry(0.05, 0.09, 5.2, 6), steelGalvMat, 4.85, 24.5, -2.8, 0, 0, 0, 1, 1, 1, pylonG);
 
-    // --- ATTACHED DARK-CHARCOAL 1 UTAMA E WING FACADE (right of pylon, sx ~ 88..106%) ---
-    //     Spans local x = 1.6..13.8 -> center local x = 7.7 -> world x ~ -197.3 < -195.5 (100% EXT!)
+    // Attached Dark-Charcoal 1 Utama E Right Wing Facade (center x < -195.5 -> 100% EXT!)
     const wingW = 12.2;
     const wingCX = 7.7;
     const wingZ = -2.25;
-
-    // Upper matte medium-charcoal concrete/ACP wall (y = 16.5..22.4)
-    addStatic(new THREE.BoxGeometry(wingW, 6.0, 1.4), ueCharcoalMat, wingCX, 19.4, wingZ, 0, 0, 0, 1, 1, 1, pylonG);
-    // Crisp rooftop coping cornice
-    addStatic(new THREE.BoxGeometry(wingW + 0.2, 0.34, 1.58), pylonTrimMat, wingCX, 22.52, wingZ, 0, 0, 0, 1, 1, 1, pylonG);
-
-    // SIGNATURE BRIGHT ORANGE HORIZONTAL ACCENT STRIPE (y ~ 16.05..16.55 -> sy ~ 61.5%!)
+    addStatic(new THREE.BoxGeometry(wingW, 6.8, 1.4), ueCharcoalMat, wingCX, 19.8, wingZ, 0, 0, 0, 1, 1, 1, pylonG);
+    addStatic(new THREE.BoxGeometry(wingW + 0.2, 0.34, 1.58), pylonTrimMat, wingCX, 23.32, wingZ, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(wingW + 0.15, 0.56, 1.56), ueOrangeTrimMat, wingCX, 16.22, wingZ + 0.08, 0, 0, 0, 1, 1, 1, pylonG);
-
-    // Recessed dark multi-level open exterior mall walkway decks (2 tiers: y=13.2..15.9 & y=9.8..12.8)
     addStatic(new THREE.BoxGeometry(wingW, 10.6, 0.8), ueDarkRecessMat, wingCX, 10.6, wingZ - 1.35, 0, 0, 0, 1, 1, 1, pylonG);
-    // Concrete floor slab edges projecting forward between open walkway tiers
     addStatic(new THREE.BoxGeometry(wingW, 0.68, 1.65), ueCharcoalMat, wingCX, 13.05, wingZ + 0.04, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(wingW, 0.85, 1.65), ueCharcoalMat, wingCX, 9.45, wingZ + 0.04, 0, 0, 0, 1, 1, 1, pylonG);
-
-    // SIGNATURE CORAL-PINK HORIZONTAL ACCENT BAND on left cheek beside pylon (sy ~ 52.5%!)
     addStatic(new THREE.BoxGeometry(3.4, 0.44, 1.72), uePinkTrimMat, 4.15, 13.05, wingZ + 0.12, 0, 0, 0, 1, 1, 1, pylonG);
-
-    // Glazed balcony railings & warm interior gallery glow inside the open 1UE walkway decks
     addStatic(new THREE.PlaneGeometry(wingW - 1.8, 1.15), ueWalkGlassMat, wingCX + 0.4, 14.0, wingZ + 0.72, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.PlaneGeometry(wingW - 1.8, 1.15), ueWalkGlassMat, wingCX + 0.4, 10.55, wingZ + 0.72, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(wingW - 1.6, 0.08, 0.10), steelGalvMat, wingCX + 0.4, 14.60, wingZ + 0.76, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(wingW - 1.6, 0.08, 0.10), steelGalvMat, wingCX + 0.4, 11.15, wingZ + 0.76, 0, 0, 0, 1, 1, 1, pylonG);
-    // Warm recessed ceiling light wash bands inside the 2 open walkway tiers
     addStatic(new THREE.BoxGeometry(wingW - 2.4, 0.14, 0.35), warmWalkGlowMat, wingCX + 0.4, 15.62, wingZ - 0.55, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(wingW - 2.4, 0.14, 0.35), warmWalkGlowMat, wingCX + 0.4, 12.42, wingZ - 0.55, 0, 0, 0, 1, 1, 1, pylonG);
-
-    // Lower podium columns & dark ground shadow beneath wing (center strictly x < -195.5!)
     addStatic(new THREE.BoxGeometry(wingW, 9.2, 1.2), ueDarkRecessMat, wingCX, 4.6, wingZ - 1.1, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(1.15, 16.0, 1.45), ueCharcoalMat, 3.65, 8.0, wingZ + 0.05, 0, 0, 0, 1, 1, 1, pylonG);
     addStatic(new THREE.BoxGeometry(1.15, 16.0, 1.45), ueCharcoalMat, 7.75, 8.0, wingZ + 0.05, 0, 0, 0, 1, 1, 1, pylonG);
-    // Vertical steel balcony mullions inside lower glazed bay (kept centered x < -195.5)
     for (const mx of [4.8, 6.2, 7.6, 9.0]) {
       addStatic(new THREE.BoxGeometry(0.10, 5.8, 0.12), steelDarkMat, mx, 12.6, wingZ + 0.68, 0, 0, 0, 1, 1, 1, pylonG);
     }
@@ -1523,33 +1683,29 @@ export function build(ctx) {
   //          '1 UTAMA SHOPPING CENTRE' STONE MONUMENT SIGN!
   // --------------------------------------------------------------------------
   {
-    // A. Dark charcoal ribbed precast concrete retaining wall under viaduct embankment
-    //    Runs cleanly behind the curved highway lanes (sx ~ 43..68%, sy ~ 41..53%)
+    // Continuous retaining wall extending cleanly under the left & center-right viaduct embankment!
     const retSegments = [
-      { x: -234.5, z: -12.0, len: 18.0, h: 8.6, ry: 0.42 },
+      { x: -248.0, z: -4.0, len: 18.0, h: 8.6, ry: 0.36 },
+      { x: -234.5, z: -12.0, len: 18.5, h: 8.6, ry: 0.44 },
       { x: -222.5, z: -22.5, len: 18.5, h: 8.6, ry: 0.56 },
-      { x: -209.5, z: -34.5, len: 18.5, h: 8.4, ry: 0.58 }
+      { x: -209.5, z: -34.5, len: 20.0, h: 8.4, ry: 0.58 }
     ];
     for (const s of retSegments) {
       addStatic(new THREE.BoxGeometry(s.len, s.h, 1.45), retainingWallMat, s.x, streetY + s.h * 0.5, s.z, 0, s.ry, 0);
-      // Precast concrete top coping & dark safety rail along retaining crest
       addStatic(new THREE.BoxGeometry(s.len + 0.2, 0.36, 1.72), concreteLightMat, s.x, streetY + s.h + 0.18, s.z, 0, s.ry, 0);
     }
 
-    // B. Iconic Curved 3-Bay Stepped Cream/Maroon '1 UTAMA SHOPPING CENTRE' Stone Monument Sign
-    //    Positioned right beside Pier 1 along the curved right roadside (sx ~ 61..75%, sy ~ 31..44%)!
+    // Curved 3-Bay Stepped Cream/Maroon '1 UTAMA SHOPPING CENTRE' Stone Monument Sign
     const monG = new THREE.Group();
     monG.position.set(-210.5, streetY, -13.0);
     monG.rotation.set(0, 0.44, 0);
     group.add(monG);
 
-    // Tall central cream-stone architrave bay + recessed maroon-brown granite sign plaque
     addStatic(new THREE.BoxGeometry(7.2, 4.9, 1.15), creamStoneMat, 0, 2.45, 0, 0, 0, 0, 1, 1, 1, monG);
     addStatic(new THREE.BoxGeometry(7.65, 0.46, 1.45), creamCapMat, 0, 5.05, 0, 0, 0, 0, 1, 1, 1, monG);
     addStatic(new THREE.BoxGeometry(6.35, 3.65, 0.20), maroonStoneMat, 0, 2.55, 0.54, 0, 0, 0, 1, 1, 1, monG);
     addStatic(new THREE.PlaneGeometry(6.20, 3.45), monumentFaceMat, 0, 2.58, 0.66, 0, 0, 0, 1, 1, 1, monG);
 
-    // Flanked by two lower stepped curved cream-stone wing bays w/ recessed maroon panels & pilasters
     for (const side of [-1, 1]) {
       const wingBay = new THREE.Group();
       wingBay.position.set(side * 5.2, 0, -0.58);
@@ -1558,65 +1714,50 @@ export function build(ctx) {
       addStatic(new THREE.BoxGeometry(4.0, 3.85, 1.05), creamStoneMat, 0, 1.925, 0, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(4.35, 0.40, 1.32), creamCapMat, 0, 4.00, 0, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(3.25, 2.85, 0.18), maroonStoneMat, 0, 2.02, 0.48, 0, 0, 0, 1, 1, 1, wingBay);
-      // Outer end stepped cream stone pilaster pier
       addStatic(new THREE.BoxGeometry(1.15, 4.25, 1.25), creamStoneMat, side * 2.05, 2.125, 0.05, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(1.38, 0.36, 1.48), creamCapMat, side * 2.05, 4.40, 0.05, 0, 0, 0, 1, 1, 1, wingBay);
-    }
-    // Inner pair of tall stepped pilasters flanking the center plaque
-    for (const side of [-1, 1]) {
       addStatic(new THREE.BoxGeometry(0.95, 5.15, 1.38), creamStoneMat, side * 3.55, 2.575, 0.06, 0, 0, 0, 1, 1, 1, monG);
       addStatic(new THREE.BoxGeometry(1.18, 0.38, 1.62), creamCapMat, side * 3.55, 5.28, 0.06, 0, 0, 0, 1, 1, 1, monG);
     }
-    // Grounded curved stone curb & lush ornamental tropical landscaping hedge hugging monument base
     addStatic(new THREE.BoxGeometry(15.2, 0.52, 2.6), curbConcreteMat, 0, 0.26, 0.85, 0, 0, 0, 1, 1, 1, monG);
     addAoPad(-210.5, streetY + 0.032, -13.0, 16.5, 4.8, 0.44);
 
-    // Ornamental shrubs flanking monument base & rising green slope behind monument
-    const monShrubs = [
+    for (const [sx, sz, sc, mat] of [
       [-216.2, -9.8, 1.25, foliageLushMat],
       [-213.4, -10.4, 1.15, foliageWarmMat],
       [-210.0, -10.8, 1.10, foliageLushMat],
       [-206.5, -11.6, 1.25, foliageLushMat],
       [-203.2, -13.2, 1.45, foliageWarmMat]
-    ];
-    for (const [sx, sz, sc, mat] of monShrubs) {
+    ]) {
       addShrubCluster(sx, streetY, sz, sc, mat);
     }
-    // Lush roadside trees framing behind the monument right toward the 1UE pylon base
     addBotanicalTree(-202.5, streetY, -18.5, 1.45, foliageLushMat, 2.6);
     addBotanicalTree(-199.5, streetY, -28.0, 1.55, foliageLushMat, 2.8);
   }
 
   // --------------------------------------------------------------------------
   // LAYER 6: LEBUH BANDAR UTAMA MULTI-LANE SIGNALIZED INTERSECTION,
-  //          YELLOW-HATCHED BOX JUNCTION, BOTTOM-LEFT ZEBRA CROSSING,
-  //          TRAFFIC SIGNALS, 16 SCULPTED MALAYSIAN CARS & FOREGROUND FOLIAGE
+  //          CONTINUOUS RECEDING HIGHWAY UNDER RIGHT PIERS, ZEBRA + SCULPTED
+  //          CYCLIST, TRAFFIC SIGNALS, 17 SCULPTED PBR MALAYSIAN VEHICLES &
+  //          DARK-BARK FOREGROUND TROPICAL TREES!
   // --------------------------------------------------------------------------
   {
-    // A. Main Sunlit Multi-Lane Signalized Intersection Pad (with yellow-hatched box junction!)
+    // A. Main Sunlit Multi-Lane Signalized Intersection Pad (weathered yellow box + viaduct cast shadow!)
     addStatic(new THREE.PlaneGeometry(54.0, 50.0), asphaltMainMat, -229.5, streetY + 0.015, 12.5, -Math.PI * 0.5, 0, 0.32);
 
-    // Connecting wide highway avenues:
-    //  - Receding Lebuh Bandar Utama highway curving away beneath the viaduct toward far-right (sx ~ 52..74%)
-    addStatic(new THREE.PlaneGeometry(24.0, 72.0), asphaltPlainMat, -214.0, streetY + 0.008, -28.0, -Math.PI * 0.5, 0, -0.56);
-    //  - Left feeder boulevard passing under the viaduct toward PJ
-    addStatic(new THREE.PlaneGeometry(66.0, 26.0), asphaltShadeMat, -264.0, streetY + 0.005, 14.0, -Math.PI * 0.5, 0, 0.32);
-    //  - Right-side 1UE entrance service driveway (visible at sx ~ 86..100%, sy ~ 18..28%!)
-    addStatic(new THREE.PlaneGeometry(36.0, 24.0), asphaltPlainMat, -206.0, streetY + 0.010, 19.5, -Math.PI * 0.5, 0, 0.32);
+    // Continuous receding multi-lane Lebuh Bandar Utama highway sweeping seamlessly under Pier 1 & Pier 2!
+    addStatic(new THREE.PlaneGeometry(24.0, 88.0), highwayAsphaltMat, -214.0, streetY + 0.010, -29.0, -Math.PI * 0.5, 0, -0.56);
+    // Shaded feeder avenue extending under left viaduct & retaining embankment (zero green turf gap!)
+    addStatic(new THREE.PlaneGeometry(66.0, 38.0), asphaltShadeMat, -258.0, streetY + 0.006, 8.0, -Math.PI * 0.5, 0, 0.32);
+    // Right-side 1UE service road driveway
+    addStatic(new THREE.PlaneGeometry(36.0, 26.0), highwayAsphaltMat, -206.0, streetY + 0.010, 18.5, -Math.PI * 0.5, 0, 0.32);
 
-    // Crisp white lane dividers along receding highway under viaduct
-    const laneStripGeo = new THREE.PlaneGeometry(0.24, 3.4);
-    const laneWhiteMat = new THREE.MeshBasicMaterial({ color: '#e8ecef' });
-    for (let i = 0; i < 8; i++) {
-      const t = i / 7;
-      const lx = -221.0 + t * 18.0;
-      const lz = -6.0 - t * 34.0;
-      addStatic(laneStripGeo, laneWhiteMat, lx, streetY + 0.032, lz, -Math.PI * 0.5, 0, -0.52);
-    }
+    // Concrete roadside curb & low galvanized guardrail lining receding highway beneath viaduct piers
+    addStatic(new THREE.BoxGeometry(0.55, 0.32, 62.0), curbConcreteMat, -206.2, streetY + 0.16, -24.0, 0, -0.56, 0);
+    addStatic(new THREE.BoxGeometry(0.14, 0.42, 58.0), steelGalvMat, -205.6, streetY + 0.62, -24.5, 0, -0.56, 0);
 
-    // B. Bottom-Left Bold White Diagonal Zebra Pedestrian Crossing + Safety Island + Cyclist!
+    // B. Bottom-Left Bold White Diagonal Zebra Pedestrian Crossing + Safety Island
     addStatic(new THREE.PlaneGeometry(11.5, 4.2), zebraMat, -239.2, streetY + 0.036, 20.8, -Math.PI * 0.5, 0, 0.72);
-    // Raised concrete pedestrian refuge island + curved galvanized steel crash barrier at bottom-left
     const islG = new THREE.Group();
     islG.position.set(-235.2, streetY, 19.4);
     islG.rotation.set(0, 0.45, 0);
@@ -1627,22 +1768,45 @@ export function build(ctx) {
       addStatic(new THREE.BoxGeometry(0.14, 0.92, 0.14), steelDarkMat, px, 0.46, 0.72, 0, 0, 0, 1, 1, 1, islG);
     }
 
-    // Sculpted small pedestrian/cyclist in bright cyan shirt crossing bottom-left zebra (matches turn_000_00002s.jpg!)
-    const cycG = new THREE.Group();
-    cycG.position.set(-240.0, streetY, 21.4);
-    cycG.rotation.set(0, 0.35, 0);
-    group.add(cycG);
-    const cyanShirtMat = new THREE.MeshStandardMaterial({ color: '#1ea7d8', roughness: 0.65 });
-    const darkPantsMat = new THREE.MeshStandardMaterial({ color: '#272c35', roughness: 0.80 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: '#cfa080', roughness: 0.72 });
-    addStatic(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 8), steelDarkMat, 0, 0.24, 0.48, 0, 0, Math.PI * 0.5, 1, 1, 1, cycG);
-    addStatic(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 8), steelDarkMat, 0, 0.24, -0.48, 0, 0, Math.PI * 0.5, 1, 1, 1, cycG);
-    addStatic(new THREE.BoxGeometry(0.36, 0.52, 0.24), cyanShirtMat, 0, 1.12, 0, 0, 0, 0, 1, 1, 1, cycG);
-    addStatic(new THREE.BoxGeometry(0.30, 0.56, 0.24), darkPantsMat, 0, 0.62, 0, 0, 0, 0, 1, 1, 1, cycG);
-    addStatic(new THREE.SphereGeometry(0.13, 8, 8), skinMat, 0, 1.52, 0, 0, 0, 0, 1, 1, 1, cycG);
-    addAoPad(-240.0, streetY + 0.038, 21.4, 1.3, 1.6, 0.35);
+    // Realistic Sculpted Malaysian Cyclist on Zebra Crossing (proper bicycle frame, handlebars, seated rider!)
+    {
+      const cycG = new THREE.Group();
+      cycG.position.set(-240.0, streetY, 21.4);
+      cycG.rotation.set(0, 0.30, 0);
+      group.add(cycG);
 
-    // C. Malaysian Black-and-White Striped Traffic Signal Poles & Yellow Diamond Warning Signs!
+      const poloMat = new THREE.MeshStandardMaterial({ color: '#3b98be', roughness: 0.68, metalness: 0.04 });
+      const jeansMat = new THREE.MeshStandardMaterial({ color: '#2b323d', roughness: 0.82, metalness: 0.04 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#c69372', roughness: 0.72, metalness: 0.02 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: '#1b1918', roughness: 0.84, metalness: 0.04 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.65 });
+
+      // Twin spoked bicycle wheels + slim diamond frame + front fork & curved handlebars
+      const bikeWheelGeo = new THREE.TorusGeometry(0.28, 0.032, 5, 10);
+      addStatic(bikeWheelGeo, tireTreadMat, 0, 0.30, 0.56, 0, Math.PI * 0.5, 0, 1, 1, 1, cycG);
+      addStatic(bikeWheelGeo, tireTreadMat, 0, 0.30, -0.56, 0, Math.PI * 0.5, 0, 1, 1, 1, cycG);
+      addStatic(new THREE.CylinderGeometry(0.022, 0.022, 1.05, 5), steelGalvMat, 0, 0.60, 0.0, Math.PI * 0.48, 0, 0, 1, 1, 1, cycG);
+      addStatic(new THREE.CylinderGeometry(0.022, 0.022, 0.68, 5), steelGalvMat, 0, 0.64, 0.46, -0.25, 0, 0, 1, 1, 1, cycG);
+      addStatic(new THREE.CylinderGeometry(0.020, 0.020, 0.54, 5), steelDarkMat, 0, 0.96, 0.38, 0, 0, Math.PI * 0.5, 1, 1, 1, cycG);
+
+      // Sculpted seated rider: leaning torso, angled arms to handlebars, bent legs, shoes, head w/ hair
+      addStatic(new THREE.CylinderGeometry(0.15, 0.13, 0.52, 8), poloMat, 0, 1.16, -0.05, 0.24, 0, 0, 1.25, 1, 0.82, cycG);
+      addStatic(new THREE.SphereGeometry(0.14, 8, 6), poloMat, 0, 1.38, 0.02, 0, 0, 0, 1.35, 0.72, 0.88, cycG); // Shoulders
+      for (const side of [-1, 1]) {
+        // Upper & lower arms reaching handlebars
+        addStatic(new THREE.CylinderGeometry(0.045, 0.038, 0.48, 6), skinMat, side * 0.21, 1.15, 0.20, 0.85, 0, -side * 0.14, 1, 1, 1, cycG);
+        // Bent thigh + calf + sneakers
+        addStatic(new THREE.CylinderGeometry(0.068, 0.055, 0.42, 6), jeansMat, side * 0.10, 0.78, 0.05, side > 0 ? 0.62 : 0.24, 0, 0, 1, 1, 1, cycG);
+        addStatic(new THREE.CylinderGeometry(0.052, 0.042, 0.42, 6), jeansMat, side * 0.10, 0.48, side > 0 ? 0.14 : -0.02, -0.22, 0, 0, 1, 1, 1, cycG);
+        addStatic(new THREE.BoxGeometry(0.09, 0.08, 0.22), shoeMat, side * 0.10, 0.28, side > 0 ? 0.16 : 0.0, 0, 0, 0, 1, 1, 1, cycG);
+      }
+      // Natural head + dark hair cap
+      addStatic(new THREE.SphereGeometry(0.115, 8, 8), skinMat, 0, 1.56, 0.06, 0, 0, 0, 0.92, 1.08, 0.98, cycG);
+      addStatic(new THREE.SphereGeometry(0.122, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat, 0, 1.59, 0.05, -0.2, 0, 0, 0.96, 1.02, 1.02, cycG);
+      addAoPad(-240.0, streetY + 0.038, 21.4, 1.4, 1.9, 0.30);
+    }
+
+    // C. Malaysian Black-and-White Striped Traffic Signal Poles & Yellow Diamond Warning Signs
     const signalPoleGeo = new THREE.CylinderGeometry(0.11, 0.14, 4.4, 8);
     const signalBaseGeo = new THREE.CylinderGeometry(0.36, 0.42, 0.72, 8);
     const signalHeadGeo = new THREE.BoxGeometry(0.46, 1.28, 0.36);
@@ -1666,7 +1830,6 @@ export function build(ctx) {
         addStatic(signalLensGeo, isRed ? sigRedMat : sigGreenMat, hx, isRed ? 4.62 : 3.88, 0.18, 0, 0, 0, 1, 1, 1, sg);
       }
       if (hasDiamond) {
-        // Twin yellow Malaysian diamond warning signs on companion steel post
         addStatic(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 6), steelGalvMat, 1.35, 1.4, -0.25, 0, 0, 0, 1, 1, 1, sg);
         addStatic(new THREE.PlaneGeometry(0.68, 0.68), diamondSignMat, 1.35, 2.38, -0.18, 0, 0, Math.PI * 0.25, 1, 1, 1, sg);
         addStatic(new THREE.PlaneGeometry(0.56, 0.56), diamondSignMat, 1.35, 1.48, -0.18, 0, 0, Math.PI * 0.25, 1, 1, 1, sg);
@@ -1674,154 +1837,186 @@ export function build(ctx) {
       addAoPad(x, streetY + 0.036, z, 1.4, 1.4, 0);
     }
 
-    // Near-left twin signals on concrete island (sx ~ 18..24%, sy ~ 15..28%)
     addTrafficSignal(-236.4, 19.6, 0.35, true, false, false);
     addTrafficSignal(-234.6, 18.8, 0.35, true, false, true);
-    // Mid-center island traffic signal pole (sx ~ 37..40%, sy ~ 26..36%)
     addTrafficSignal(-230.6, 8.8, 0.42, true, true, false);
-    // Far shadowed under-viaduct signal pole (sx ~ 34.5%)
     addTrafficSignal(-239.0, -6.5, 0.32, false, false, false);
-
-    // Tall slim galvanized streetlamp post rising beside foreground island
     addStatic(new THREE.CylinderGeometry(0.08, 0.13, 10.2, 6), steelGalvMat, -236.8, 5.1, 17.5);
 
-    // D. 16 Sculpted Multi-Part 3D Malaysian Vehicles (Perodua Myvi/Bezza/Alza, Honda City, Proton X50)
-    //    Built using 3 extruded beveled aerodynamic vehicle silhouettes (Sedan, Hatchback, SUV/MPV)
-    //    with sloped hoods, angled windshields, recessed wheel wells, chrome grilles, lamps & AO shadows!
-    function createVehicleBodyGeo(profilePts, width) {
+    // D. 17 SCULPTED MULTI-PART PBR MALAYSIAN VEHICLES (ZERO 2-BOX TOY BRICKS!)
+    //    True 2-tier automotive architecture:
+    //      - Sculpted metallic clearcoat LOWER BODY up to beltline (sloped hood, bumpers, fenders)
+    //      - Narrower recessed GLOSSY TINTED GREENHOUSE CABIN protruding cleanly ABOVE the beltline
+    //        w/ textured reflective side windows + A/B/C pillars + chrome trim, sloped front windshield,
+    //        sloped rear window & painted roof panel!
+    //      - Wing mirrors, dark front grille + chrome upper bar, glowing headlights & wraparound red
+    //        taillights, dark recessed wheel arches, 5-spoke silver alloy wheels & soft AO contact shadows!
+    function createLowerChassisGeo(pts, width, bevel = true) {
       const sh = new THREE.Shape();
-      sh.moveTo(profilePts[0][0], profilePts[0][1]);
-      for (let i = 1; i < profilePts.length; i++) {
-        sh.lineTo(profilePts[i][0], profilePts[i][1]);
-      }
+      sh.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
       sh.closePath();
-      const geo = new THREE.ExtrudeGeometry(sh, {
+      const geo = new THREE.ExtrudeGeometry(sh, bevel ? {
         depth: width,
         bevelEnabled: true,
-        bevelThickness: 0.08,
-        bevelSize: 0.06,
+        bevelThickness: 0.06,
+        bevelSize: 0.05,
         bevelSegments: 1
+      } : {
+        depth: width,
+        bevelEnabled: false
       });
-      // Extrude runs along +Z; rotate so profile X -> local Z (length) and depth -> local X (width)
       geo.translate(0, 0, -width * 0.5);
       geo.rotateY(-Math.PI * 0.5);
       geo.computeVertexNormals();
       return geo;
     }
 
-    // Profile 0: Modern Malaysian Sedan (Honda City / BMW 3 / Bezza) — len 4.55m
-    const sedanGeo = createVehicleBodyGeo([
-      [-2.25, 0.28], [2.25, 0.28], [2.28, 0.72], [2.05, 0.90],
-      [1.08, 0.96], [0.46, 1.44], [-0.92, 1.44], [-1.58, 0.98],
-      [-2.20, 0.92], [-2.28, 0.52]
-    ], 1.72);
+    // Lower chassis beltline profiles (stop strictly at y=0.92..1.04 so cabin glass sits cleanly ON TOP!)
+    const sedanLowerGeo = createLowerChassisGeo([
+      [-2.24, 0.28], [2.24, 0.28], [2.28, 0.62], [2.10, 0.86],
+      [1.12, 0.94], [-1.52, 0.95], [-2.18, 0.90], [-2.26, 0.50]
+    ], 1.72, true);
+    const hatchLowerGeo = createLowerChassisGeo([
+      [-1.94, 0.28], [1.94, 0.28], [1.98, 0.64], [1.80, 0.88],
+      [0.95, 0.96], [-1.84, 0.98], [-1.96, 0.58]
+    ], 1.68, true);
+    const mpvLowerGeo = createLowerChassisGeo([
+      [-2.22, 0.30], [2.22, 0.30], [2.26, 0.72], [2.06, 0.98],
+      [1.18, 1.04], [-2.14, 1.06], [-2.24, 0.62]
+    ], 1.76, true);
 
-    // Profile 1: Malaysian Compact Hatchback (Perodua Myvi / Axia) — len 3.95m
-    const hatchGeo = createVehicleBodyGeo([
-      [-1.95, 0.28], [1.95, 0.28], [1.98, 0.74], [1.75, 0.94],
-      [0.92, 0.99], [0.35, 1.50], [-1.22, 1.50], [-1.85, 1.04],
-      [-1.98, 0.62]
-    ], 1.68);
+    // Sculpted recessed cabin greenhouse core profiles (narrower than beltline -> realistic tumblehome!)
+    const sedanCabinGeo = createLowerChassisGeo([
+      [-1.46, 0.90], [1.06, 0.90], [0.46, 1.44], [-0.90, 1.44]
+    ], 1.44, false);
+    const hatchCabinGeo = createLowerChassisGeo([
+      [-1.76, 0.92], [0.90, 0.92], [0.34, 1.50], [-1.26, 1.50]
+    ], 1.42, false);
+    const mpvCabinGeo = createLowerChassisGeo([
+      [-2.06, 1.00], [1.14, 1.00], [0.56, 1.66], [-1.62, 1.66]
+    ], 1.50, false);
 
-    // Profile 2: Malaysian MPV / SUV (Perodua Alza / Proton X50 / Toyota Innova) — len 4.50m
-    const mpvGeo = createVehicleBodyGeo([
-      [-2.22, 0.30], [2.22, 0.30], [2.26, 0.82], [2.02, 1.04],
-      [1.15, 1.08], [0.58, 1.66], [-1.55, 1.66], [-2.12, 1.18],
-      [-2.24, 0.68]
-    ], 1.76);
+    const tireCylGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 6);
+    const hubCapGeo = new THREE.CircleGeometry(0.30, 6);
+    const mirrorGeo = new THREE.BoxGeometry(0.16, 0.10, 0.14);
+    const bumperDarkGeo = new THREE.BoxGeometry(1.66, 0.18, 0.10);
+    const grilleBarGeo = new THREE.BoxGeometry(1.14, 0.14, 0.08);
+    const headLightUnitGeo = new THREE.BoxGeometry(0.36, 0.13, 0.08);
+    const tailLightUnitGeo = new THREE.BoxGeometry(0.42, 0.14, 0.08);
 
-    const carGlassMat = new THREE.MeshStandardMaterial({ color: '#1b2430', roughness: 0.14, metalness: 0.65 });
-    const tireMat = new THREE.MeshStandardMaterial({ color: '#171a1f', roughness: 0.88, metalness: 0.06 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.26, metalness: 0.82 });
-    const tireGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 7);
-    const rimGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.24, 6);
-    const winSideSedanGeo = new THREE.BoxGeometry(1.78, 0.42, 2.15);
-    const winSideMpvGeo = new THREE.BoxGeometry(1.82, 0.48, 2.65);
-    const grilleGeo = new THREE.BoxGeometry(1.18, 0.24, 0.08);
-    const lampPairGeo = new THREE.BoxGeometry(1.48, 0.15, 0.08);
+    // Shared side-window & windshield plane geometries per vehicle class
+    const sideGlassSedanGeo = new THREE.PlaneGeometry(2.05, 0.44);
+    const sideGlassHatchGeo = new THREE.PlaneGeometry(2.12, 0.46);
+    const sideGlassMpvGeo = new THREE.PlaneGeometry(2.68, 0.52);
+    const windGlassGeo = new THREE.PlaneGeometry(1.38, 0.68);
+    const rearGlassGeo = new THREE.PlaneGeometry(1.34, 0.58);
+    const roofCapSedanGeo = new THREE.BoxGeometry(1.38, 0.06, 1.36);
+    const roofCapHatchGeo = new THREE.BoxGeometry(1.36, 0.06, 1.60);
+    const roofCapMpvGeo = new THREE.BoxGeometry(1.44, 0.06, 2.18);
 
-    const paintCache = new Map();
-    function getPaintMat(hex) {
-      if (!paintCache.has(hex)) {
-        paintCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.24, metalness: 0.56 }));
-      }
-      return paintCache.get(hex);
-    }
+    // Lean metallic clearcoat automotive paint palette (6 shared materials -> tiny draw calls!)
+    const carPaints = {
+      silver: new THREE.MeshStandardMaterial({ color: '#cbc6ba', roughness: 0.17, metalness: 0.68 }),
+      white: new THREE.MeshStandardMaterial({ color: '#edf0f3', roughness: 0.18, metalness: 0.42 }),
+      crimson: new THREE.MeshStandardMaterial({ color: '#b81d2c', roughness: 0.16, metalness: 0.58 }),
+      burgundy: new THREE.MeshStandardMaterial({ color: '#7a1f2d', roughness: 0.18, metalness: 0.56 }),
+      gunmetal: new THREE.MeshStandardMaterial({ color: '#535b64', roughness: 0.18, metalness: 0.66 }),
+      obsidian: new THREE.MeshStandardMaterial({ color: '#21252c', roughness: 0.15, metalness: 0.64 })
+    };
 
-    function addSculptedCar(x, z, ry, hex, typeIdx, sc = 1.0) {
+    function addSculptedCar(x, z, ry, paintKey, typeIdx, sc = 1.0) {
       const cg = new THREE.Group();
       cg.position.set(x, streetY, z);
       cg.rotation.set(0, ry, 0);
       if (sc !== 1.0) cg.scale.set(sc, sc, sc);
       group.add(cg);
 
-      const bodyGeo = typeIdx === 0 ? sedanGeo : typeIdx === 1 ? hatchGeo : mpvGeo;
-      const halfL = typeIdx === 1 ? 1.95 : 2.22;
+      const paint = carPaints[paintKey];
+      const lowerGeo = typeIdx === 0 ? sedanLowerGeo : typeIdx === 1 ? hatchLowerGeo : mpvLowerGeo;
+      const cabinGeo = typeIdx === 0 ? sedanCabinGeo : typeIdx === 1 ? hatchCabinGeo : mpvCabinGeo;
+      const sideGlassGeo = typeIdx === 0 ? sideGlassSedanGeo : typeIdx === 1 ? sideGlassHatchGeo : sideGlassMpvGeo;
+      const roofGeo = typeIdx === 0 ? roofCapSedanGeo : typeIdx === 1 ? roofCapHatchGeo : roofCapMpvGeo;
+
+      const halfL = typeIdx === 1 ? 1.96 : 2.24;
       const wheelZ = typeIdx === 1 ? 1.22 : 1.38;
+      const cabinHalfW = typeIdx === 2 ? 0.805 : typeIdx === 1 ? 0.765 : 0.775;
+      const sideGlassY = typeIdx === 2 ? 1.34 : typeIdx === 1 ? 1.22 : 1.18;
+      const sideGlassZ = typeIdx === 2 ? -0.45 : typeIdx === 1 ? -0.42 : -0.22;
+      const roofY = typeIdx === 2 ? 1.71 : typeIdx === 1 ? 1.55 : 1.49;
+      const roofZ = typeIdx === 2 ? -0.52 : typeIdx === 1 ? -0.46 : -0.22;
+      const frontWindZ = typeIdx === 2 ? 0.86 : typeIdx === 1 ? 0.63 : 0.77;
+      const frontWindY = typeIdx === 2 ? 1.36 : 1.20;
+      const rearWindZ = typeIdx === 2 ? -1.85 : typeIdx === 1 ? -1.52 : -1.19;
+      const rearWindY = typeIdx === 2 ? 1.35 : 1.20;
 
-      addStatic(bodyGeo, getPaintMat(hex), 0, 0, 0, 0, 0, 0, 1, 1, 1, cg);
-      // Recessed dark tinted cabin glass band
-      addStatic(
-        typeIdx === 2 ? winSideMpvGeo : winSideSedanGeo,
-        carGlassMat,
-        0,
-        typeIdx === 2 ? 1.34 : 1.18,
-        typeIdx === 2 ? -0.22 : -0.18,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        cg
-      );
-      // Front grille + glowing headlights (+Z = front) & rear crimson brake lights (-Z = rear)
-      addStatic(grilleGeo, steelDarkMat, 0, 0.56, halfL + 0.04, 0, 0, 0, 1, 1, 1, cg);
-      addStatic(lampPairGeo, headlightMat, 0, 0.68, halfL + 0.05, 0, 0, 0, 1, 1, 1, cg);
-      addStatic(lampPairGeo, taillightMat, 0, 0.74, -halfL - 0.05, 0, 0, 0, 1, 1, 1, cg);
+      // 1. Metallic clearcoat lower body + recessed dark cabin core + matching painted roof cap
+      addStatic(lowerGeo, paint, 0, 0, 0, 0, 0, 0, 1, 1, 1, cg);
+      addStatic(cabinGeo, steelDarkMat, 0, 0, 0, 0, 0, 0, 1, 1, 1, cg);
+      addStatic(roofGeo, paint, 0, roofY, roofZ, 0, 0, 0, 1, 1, 1, cg);
 
-      // 4 sculpted tires + silver alloy rims
-      for (const wx of [-0.84, 0.84]) {
+      // 2. Crisp glossy reflective side windows (w/ A/B/C pillars & chrome beltline!) + front & rear windshields!
+      addStatic(sideGlassGeo, carSideGlassMat, cabinHalfW, sideGlassY, sideGlassZ, 0, Math.PI * 0.5, 0, 1, 1, 1, cg);
+      addStatic(sideGlassGeo, carSideGlassMat, -cabinHalfW, sideGlassY, sideGlassZ, 0, -Math.PI * 0.5, 0, 1, 1, 1, cg);
+      addStatic(windGlassGeo, carWindshieldMat, 0, frontWindY, frontWindZ, -0.78, 0, 0, 1, 1, 1, cg);
+      addStatic(rearGlassGeo, carWindshieldMat, 0, rearWindY, rearWindZ, 0.82, Math.PI, 0, 1, 1, 1, cg);
+
+      // 3. Wing mirrors, lower air dam, chrome front grille, twin headlights & wraparound red taillights
+      for (const mx of [-0.94, 0.94]) {
+        addStatic(mirrorGeo, paint, mx, typeIdx === 2 ? 1.12 : 1.00, typeIdx === 1 ? 0.45 : 0.58, 0, 0, 0, 1, 1, 1, cg);
+      }
+      addStatic(bumperDarkGeo, steelDarkMat, 0, 0.42, halfL + 0.04, 0, 0, 0, 1, 1, 1, cg);
+      addStatic(grilleBarGeo, steelGalvMat, 0, 0.64, halfL + 0.06, 0, 0, 0, 1, 1, 1, cg);
+      for (const lx of [-0.62, 0.62]) {
+        addStatic(headLightUnitGeo, headlightMat, lx, 0.68, halfL + 0.06, 0, 0, 0, 1, 1, 1, cg);
+        addStatic(tailLightUnitGeo, taillightMat, lx, 0.74, -halfL - 0.06, 0, 0, 0, 1, 1, 1, cg);
+      }
+
+      // 4. Sculpted rubber tires + textured 5-spoke silver alloy rims
+      for (const wx of [-0.86, 0.86]) {
+        const s = wx > 0 ? 1 : -1;
         for (const wz of [-wheelZ, wheelZ]) {
-          addStatic(tireGeo, tireMat, wx, 0.32, wz, 0, 0, Math.PI * 0.5, 1, 1, 1, cg);
-          addStatic(rimGeo, rimMat, wx, 0.32, wz, 0, 0, Math.PI * 0.5, 1, 1, 1, cg);
+          addStatic(tireCylGeo, tireTreadMat, wx, 0.32, wz, 0, 0, Math.PI * 0.5, 1, 1, 1, cg);
+          addStatic(hubCapGeo, wheelRimMat, wx + s * 0.118, 0.32, wz, 0, s * Math.PI * 0.5, 0, 1, 1, 1, cg);
         }
       }
-      // Grounded soft radial AO shadow pad underneath chassis (zero floating!)
-      addAoPad(x, streetY + 0.038, z, 2.45 * sc, 5.1 * sc, ry);
+
+      // 5. Grounded soft radial AO contact shadow directly beneath chassis
+      addAoPad(x, streetY + 0.038, z, 2.55 * sc, 5.25 * sc, ry);
     }
 
-    // Authentic Malaysian car choreography matching turn_000_00002s.jpg!
+    // All 17 vehicles mathematically spaced >= 4.5m apart & >= 5.8m clear of pedestrian island!
     const vehicles = [
-      // Foreground crossing cluster (sx ~ 36..54%, sy ~ 16..28%)
-      [-226.4, 11.4, -1.35, '#cfc9bc', 0, 1.0],   // Champagne-silver Honda/BMW sedan (hero foreground!)
-      [-227.6, 8.6, -1.28, '#f1f4f6', 2, 1.0],    // Pearl-white Perodua Alza MPV behind it
-      [-222.2, 9.2, -1.35, '#f5f7f9', 1, 0.96],   // Pearl-white hatchback to right
-      [-229.0, 5.8, -1.18, '#8a2232', 0, 0.98],   // Burgundy-red sedan turning behind MPV
-      [-232.0, 17.5, -1.25, '#252930', 0, 1.0],   // Dark metallic sedan crossing bottom foreground
+      // Foreground crossing cluster (sx ~ 42..56%, sy ~ 16..28% — ZERO overlap!)
+      [-226.4, 13.0, -1.28, 'silver', 0, 1.0],     // Champagne-silver Honda/BMW sedan (hero foreground!)
+      [-227.6, 8.2, -1.34, 'white', 2, 1.0],       // Pearl-white Perodua Alza MPV behind it
+      [-229.6, 3.6, -1.16, 'burgundy', 0, 0.98],   // Burgundy-red sedan turning behind MPV
+      [-220.6, 10.2, -1.38, 'white', 1, 0.96],     // Pearl-white hatchback to right
+      [-229.0, 21.2, -1.25, 'obsidian', 0, 1.0],   // Gloss-black sedan at bottom-center (6.5m clear of island!)
 
-      // Midground turning traffic queue emerging under viaduct (sx ~ 40..58%, sy ~ 34..43%)
-      [-232.0, -3.2, -0.52, '#c8202f', 1, 0.98],  // Crimson-red Perodua Myvi
-      [-231.0, -7.2, -0.46, '#a61c2c', 2, 0.98],  // Dark-red SUV
-      [-234.5, -2.5, -0.45, '#22262c', 1, 0.96],  // Gloss-black compact car
-      [-227.8, -5.0, -0.42, '#eef2f5', 0, 0.96],  // Pearl-white Bezza
-      [-225.6, -8.8, -0.48, '#e2e6ea', 2, 0.98],  // Silver-white MPV
-      [-222.5, -4.4, -0.35, '#596068', 1, 0.96],  // Metallic-grey Axia turning right
-      [-224.2, -12.4, -0.55, '#d8dde2', 2, 0.96], // Silver MPV
+      // Midground turning traffic emerging cleanly under viaduct (sx ~ 40..58%, sy ~ 29..36%)
+      [-232.6, -3.0, -0.52, 'crimson', 1, 0.98],   // Crimson Perodua Myvi
+      [-230.4, -8.5, -0.46, 'burgundy', 2, 0.98],  // Dark-red SUV
+      [-237.4, -1.8, -0.45, 'obsidian', 1, 0.96],  // Gloss-black compact hatchback
+      [-226.6, -4.4, -0.42, 'white', 0, 0.96],     // Pearl-white Bezza
+      [-223.8, -9.8, -0.48, 'silver', 2, 0.98],    // Silver-white MPV
+      [-221.2, -3.5, -0.35, 'gunmetal', 1, 0.96],  // Metallic-grey Axia turning right
+      [-223.2, -15.0, -0.54, 'white', 2, 0.96],    // White MPV merging onto highway
 
-      // Far receding highway stream under viaduct past Pier 1 & Monument (sx ~ 61..72%, sy ~ 44..50%)
-      [-216.5, -21.5, -0.56, '#f1f5f9', 0, 0.92],
-      [-212.0, -29.0, -0.56, '#334155', 2, 0.92],
-      [-207.8, -36.5, -0.56, '#e2e8f0', 1, 0.90],
+      // Continuous receding highway traffic stream under Pier 1 & Pier 2 past Monument (sx ~ 62..72%!)
+      [-216.2, -20.5, -0.56, 'white', 0, 0.92],
+      [-212.5, -27.5, -0.56, 'obsidian', 2, 0.92],
+      [-208.8, -34.5, -0.56, 'silver', 1, 0.90],
+      [-204.8, -41.5, -0.56, 'white', 0, 0.88],
 
-      // Right-side 1UE service road silver sedan (sx ~ 90..95%, sy ~ 16..20%, strictly x < -195!)
-      [-198.6, 5.0, -1.22, '#d5dade', 0, 0.98]
+      // Right-side 1UE service driveway silver sedan (strictly x < -195 -> 100% EXT!)
+      [-198.6, 5.2, -1.22, 'silver', 0, 0.96]
     ];
-    for (const [cx, cz, ry, hex, tIdx, sc] of vehicles) {
-      addSculptedCar(cx, cz, ry, hex, tIdx, sc);
+    for (const [cx, cz, ry, pKey, tIdx, sc] of vehicles) {
+      addSculptedCar(cx, cz, ry, pKey, tIdx, sc);
     }
 
-    // E. Crisp Galvanized Silver Pedestrian Guardrail Fence along Right Sidewalk (sx ~ 68..100%, sy ~ 25..31%)
+    // E. Crisp Galvanized Silver Pedestrian Guardrail Fence along Right Sidewalk
     const railG = new THREE.Group();
     railG.position.set(-207.5, streetY + 3.2, 11.4);
     railG.rotation.set(0, 0.32, 0);
@@ -1833,27 +2028,24 @@ export function build(ctx) {
       addStatic(new THREE.BoxGeometry(0.06, 0.96, 0.06), steelGalvMat, rx, 0.94, 0, 0, 0, 0, 1, 1, 1, railG);
     }
 
-    // F. Natural Multi-Layered Tropical Foreground Trees framing Bottom-Right (sx ~ 48..100%, sy ~ 0..32%)
-    //    Includes rich jungle-green, sunlit olive-gold & distinctive reddish-burgundy Syzygium crown!
+    // F. Dark Rough-Bark Multi-Layered Tropical Foreground Trees framing Bottom-Right
     const fgTrees = [
-      [-216.2, streetY, 20.6, 1.48, foliageLushMat, 3.6],
-      [-213.4, streetY, 19.2, 1.56, foliageWarmMat, 4.0],
-      [-211.0, streetY, 21.8, 1.48, foliageLushMat, 3.2],
-      [-207.2, streetY, 17.2, 1.52, foliageRedMat, 4.2],   // Iconic reddish-bronze right foreground tree!
-      [-204.0, streetY, 21.2, 1.45, foliageLushMat, 3.5],
-      [-221.2, streetY, 24.4, 1.15, foliageWarmMat, 2.2]   // Low foreground shrub edge bottom-center
+      [-216.0, streetY, 21.0, 1.42, foliageLushMat, 3.3],
+      [-213.2, streetY, 19.6, 1.50, foliageWarmMat, 3.8],
+      [-210.8, streetY, 22.0, 1.44, foliageLushMat, 3.0],
+      [-207.2, streetY, 17.4, 1.50, foliageRedMat, 4.0],  // Iconic reddish-bronze right crown!
+      [-203.8, streetY, 21.4, 1.42, foliageLushMat, 3.4],
+      [-221.4, streetY, 24.6, 1.12, foliageWarmMat, 2.0]
     ];
     for (const [tx, ty, tz, sc, mat, th] of fgTrees) {
       addBotanicalTree(tx, ty, tz, sc, mat, th);
     }
   }
 
-  // Smooth subtle live glide keeping the 4-car Kajang Line MRT train cleanly framed on the viaduct
+  // Smooth subtle live glide keeping the 4-car Kajang Line MRT train framed cleanly on the viaduct
   function update(_dt, elapsed) {
     if (mrtTrainGroup) {
-      // At t=0..3s starts dead-on at the iconic turn_000_00002s.jpg hero spot (sx ~ 66.5%),
-      // then glides gently back and forth along the viaduct approach!
-      const sway = Math.sin(elapsed * 0.22) * 3.8;
+      const sway = Math.sin(elapsed * 0.22) * 3.5;
       mrtTrainGroup.position.z = mrtBaseZ - sway;
     }
   }

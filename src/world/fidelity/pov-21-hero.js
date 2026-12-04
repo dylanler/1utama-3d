@@ -1,5 +1,6 @@
 // ============================================================================
 // POV-21 AAA HERO MODULE — 1F PROMENADE ESCALATOR ATRIUM VOID & SLATE-BLUE COLUMNS
+// Round-29 Phase 4 Final Convergence Polish
 // Locked Camera: floor 2 (y=12.0), eye (-3.8, 13.68, -6.4), yaw 1.54 (West -X), pitch 0.0
 // Photo-matched against real 2025 1 Utama 4K Walkthrough (turn_231_03190s.jpg)
 // ============================================================================
@@ -67,33 +68,32 @@ export function build(ctx) {
   // PROCEDURAL HIGH-RES PBR CANVAS2D TEXTURES
   // ==========================================================================
 
-  // 1. Fine 36-Flute Column White Shaft Texture (crisp vertical concave/convex architectural fluting)
+  // 1. Fine 36-Flute Column White Shaft Texture
   const fluteWhiteTex = makeTexture(THREE, 512, 128, (c, w, h) => {
     const flutes = 36;
     const fw = w / flutes;
     for (let i = 0; i < flutes; i++) {
       const x0 = i * fw;
       const g = c.createLinearGradient(x0, 0, x0 + fw, 0);
-      g.addColorStop(0.0, '#c2c9d2');
-      g.addColorStop(0.14, '#e6ebf0');
+      g.addColorStop(0.0, '#c0c8d2');
+      g.addColorStop(0.15, '#e8edf2');
       g.addColorStop(0.38, '#ffffff');
       g.addColorStop(0.68, '#eef2f6');
-      g.addColorStop(0.88, '#bcc5cf');
-      g.addColorStop(1.0, '#d2d8e0');
+      g.addColorStop(0.88, '#b8c1cc');
+      g.addColorStop(1.0, '#cfd6df');
       c.fillStyle = g;
       c.fillRect(x0, 0, fw + 0.6, h);
     }
-    // Subtle vertical ambient shading from ceiling to floor
     const vg = c.createLinearGradient(0, 0, 0, h);
     vg.addColorStop(0.0, 'rgba(20, 28, 38, 0.08)');
-    vg.addColorStop(0.12, 'rgba(255, 255, 255, 0.0)');
-    vg.addColorStop(0.92, 'rgba(255, 255, 255, 0.0)');
-    vg.addColorStop(1.0, 'rgba(15, 25, 38, 0.12)');
+    vg.addColorStop(0.14, 'rgba(255, 255, 255, 0.0)');
+    vg.addColorStop(0.90, 'rgba(255, 255, 255, 0.0)');
+    vg.addColorStop(1.0, 'rgba(15, 25, 38, 0.14)');
     c.fillStyle = vg;
     c.fillRect(0, 0, w, h);
   });
 
-  // 2. 3-Tier Gloss Slate-Blue Ombre Fluted Collar Texture (photo-matched rich ice -> cerulean -> deep navy)
+  // 2. 3-Tier Gloss Slate-Blue Ombre Fluted Collar Textures
   function makeBlueFluteTex(hiHex, midHex, loHex, grooveHex) {
     return makeTexture(THREE, 512, 128, (c, w, h) => {
       const flutes = 36;
@@ -110,84 +110,76 @@ export function build(ctx) {
         c.fillStyle = g;
         c.fillRect(x0, 0, fw + 0.6, h);
       }
-      // Subtle gloss band top & bottom bevel
-      c.fillStyle = 'rgba(255,255,255,0.18)';
+      c.fillStyle = 'rgba(255,255,255,0.20)';
       c.fillRect(0, 0, w, 4);
-      c.fillStyle = 'rgba(0,12,24,0.22)';
+      c.fillStyle = 'rgba(0,12,24,0.24)';
       c.fillRect(0, h - 5, w, 5);
     });
   }
-  const blueTierTopTex = makeBlueFluteTex('#bddbe8', '#98bfd2', '#739cb2', '#5b8298');
-  const blueTierMidTex = makeBlueFluteTex('#69a2be', '#437998', '#2c5c78', '#1f455c');
-  const blueTierBotTex = makeBlueFluteTex('#2d6b8e', '#174868', '#0d314a', '#082235');
+  const blueTierTopTex = makeBlueFluteTex('#c0deeb', '#95bed2', '#6e98af', '#557d94');
+  const blueTierMidTex = makeBlueFluteTex('#69a2be', '#3e7696', '#285874', '#1b4158');
+  const blueTierBotTex = makeBlueFluteTex('#2a688c', '#154666', '#0b2e47', '#061e30');
 
   // 3. Reflective Brushed Stainless-Steel Escalator Truss Cladding Texture
   const brushedSteelTex = makeTexture(THREE, 512, 512, (c, w, h) => {
-    // Rich anisotropic specular diagonal gradient mimicking real 1 Utama stainless escalator side reflection
     const baseG = c.createLinearGradient(0, 0, w, h * 0.85);
-    baseG.addColorStop(0.0, '#78808a');
-    baseG.addColorStop(0.20, '#b5bdc6');
-    baseG.addColorStop(0.38, '#eef2f6');
-    baseG.addColorStop(0.47, '#d5dce4');
-    baseG.addColorStop(0.62, '#69717b');
-    baseG.addColorStop(0.80, '#aeb6bf');
-    baseG.addColorStop(1.0, '#828a94');
+    baseG.addColorStop(0.0, '#747d88');
+    baseG.addColorStop(0.20, '#b8c0ca');
+    baseG.addColorStop(0.38, '#f0f4f8');
+    baseG.addColorStop(0.47, '#d4dce4');
+    baseG.addColorStop(0.62, '#646c76');
+    baseG.addColorStop(0.80, '#aeb6c0');
+    baseG.addColorStop(1.0, '#7d8690');
     c.fillStyle = baseG;
     c.fillRect(0, 0, w, h);
 
-    // Fine directional brushed-metal micro-streaks
     for (let y = 0; y < h; y += 2) {
       const a = 0.03 + ((y * 17) % 9) * 0.008;
       c.fillStyle = (y % 4 === 0) ? `rgba(255,255,255,${a})` : `rgba(20,28,36,${a})`;
       c.fillRect(0, y, w, 1);
     }
 
-    // Crisp architectural stainless panel seams
-    c.strokeStyle = 'rgba(32, 38, 46, 0.45)';
+    c.strokeStyle = 'rgba(28, 34, 42, 0.48)';
     c.lineWidth = 3;
     for (let x = 128; x < w; x += 128) {
       c.beginPath();
       c.moveTo(x, 0);
       c.lineTo(x, h);
       c.stroke();
-      c.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.36)';
       c.lineWidth = 1.5;
       c.beginPath();
       c.moveTo(x + 2.5, 0);
       c.lineTo(x + 2.5, h);
       c.stroke();
-      c.strokeStyle = 'rgba(32, 38, 46, 0.45)';
+      c.strokeStyle = 'rgba(28, 34, 42, 0.48)';
       c.lineWidth = 3;
     }
 
-    // Top & bottom subtle shadow-gap flange trim
-    c.fillStyle = 'rgba(24, 28, 34, 0.55)';
+    c.fillStyle = 'rgba(22, 26, 32, 0.56)';
     c.fillRect(0, 0, w, 12);
     c.fillRect(0, h - 14, w, 14);
-    c.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    c.fillStyle = 'rgba(255, 255, 255, 0.44)';
     c.fillRect(0, 12, w, 4);
   });
 
-  // 4. Center Overhead Backlit Slate-Blue Hanging '1F' Promenade Wayfinding Sign Texture (1024x256)
+  // 4. Center Overhead Backlit Slate-Blue Hanging '1F' Promenade Wayfinding Sign (1024x256)
   const prom1FSignTex = makeTexture(THREE, 1024, 256, (c, w, h) => {
-    // Sleek satin anodized silver-slate outer body
     const bgG = c.createLinearGradient(0, 0, w, h);
-    bgG.addColorStop(0, '#728ea3');
-    bgG.addColorStop(0.32, '#5e7e96');
-    bgG.addColorStop(1, '#4d6f89');
+    bgG.addColorStop(0, '#5a768d');
+    bgG.addColorStop(0.28, '#4c6b84');
+    bgG.addColorStop(1, '#3f5f78');
     c.fillStyle = bgG;
     c.fillRect(0, 0, w, h);
 
-    // Subtle glowing backlit outer border bezel
-    c.strokeStyle = '#cbe4f4';
-    c.lineWidth = 7;
+    c.strokeStyle = '#c5e2f5';
+    c.lineWidth = 6;
     c.strokeRect(5, 5, w - 10, h - 10);
 
-    // Left Zone Block: PROMENADE + Wave Emblem + Large Crisp '1F'
-    c.fillStyle = 'rgba(255,255,255,0.14)';
+    // Deeper slate-blue left zone block so crisp white '1F' pops with high legibility
+    c.fillStyle = 'rgba(20, 42, 62, 0.28)';
     c.fillRect(10, 10, 212, h - 20);
 
-    // Minimalist Promenade double-wave icon
     c.strokeStyle = '#eaf6ff';
     c.lineWidth = 5;
     c.lineCap = 'round';
@@ -206,26 +198,24 @@ export function build(ctx) {
     c.fillText('PROMENADE', 116, 94);
 
     c.fillStyle = '#ffffff';
-    c.font = '800 94px "Montserrat", "Inter", Arial, sans-serif';
+    c.font = '800 96px "Montserrat", "Inter", Arial, sans-serif';
     c.fillText('1F', 116, 174);
 
-    // Middle & Right Deep Slate-Teal-Blue Directional Pill Panels
     const pills = [
       { x: 242, w: 374, top: '←  Toilet  •  Lift', bot: '←  1 Utama E  •  Centre Court' },
       { x: 632, w: 374, top: '↑  Rainforest  •  Oval', bot: '→  One World  •  MRT' }
     ];
     for (const pl of pills) {
       const pG = c.createLinearGradient(pl.x, 22, pl.x, h - 22);
-      pG.addColorStop(0, '#274d68');
-      pG.addColorStop(1, '#1d3c54');
+      pG.addColorStop(0, '#224661');
+      pG.addColorStop(1, '#19354c');
       c.fillStyle = pG;
       roundRectPath(c, pl.x, 24, pl.w, h - 48, 18);
       c.fill();
-      c.strokeStyle = 'rgba(186, 224, 248, 0.42)';
+      c.strokeStyle = 'rgba(186, 224, 248, 0.45)';
       c.lineWidth = 3;
       c.stroke();
 
-      // Subtle horizontal pill divider hairline
       c.strokeStyle = 'rgba(200, 232, 250, 0.28)';
       c.lineWidth = 2;
       c.beginPath();
@@ -244,51 +234,42 @@ export function build(ctx) {
     }
   });
 
-  // 5. Sleek Glossy Matte-Black Backlit 'TANGOO' Boutique Lightbox Sign Texture (512x256)
+  // 5. Sleek Frameless Glossy Matte-Black Backlit 'TANGOO' Boutique Lightbox (512x256)
   const tangooSignTex = makeTexture(THREE, 512, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#1c1f24');
-    g.addColorStop(0.5, '#101216');
-    g.addColorStop(1, '#090a0d');
+    g.addColorStop(0, '#181a1f');
+    g.addColorStop(0.5, '#0d0f13');
+    g.addColorStop(1, '#07080a');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
 
-    // Subtle glass sheen across upper edge
-    const sheen = c.createLinearGradient(0, 0, w * 0.8, h * 0.45);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.12)');
+    // Crisp subtle glass sheen across upper left
+    const sheen = c.createLinearGradient(0, 0, w * 0.7, h * 0.42);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.11)');
     sheen.addColorStop(1, 'rgba(255,255,255,0.0)');
     c.fillStyle = sheen;
-    c.fillRect(0, 0, w, h * 0.5);
+    c.fillRect(0, 0, w, h * 0.48);
 
-    // Crisp slim silver inner bezel
-    c.strokeStyle = '#8b95a3';
-    c.lineWidth = 6;
-    c.strokeRect(8, 8, w - 16, h - 16);
+    c.strokeStyle = '#404650';
+    c.lineWidth = 4;
+    c.strokeRect(6, 6, w - 12, h - 12);
 
-    // Glowing crisp white condensed 'TANGOO' wordmark matching real boutique typography
     c.save();
-    c.translate(w * 0.5, h * 0.48);
-    c.scale(0.86, 1.18);
-    c.shadowColor = 'rgba(255, 250, 240, 0.85)';
+    c.translate(w * 0.5, h * 0.49);
+    c.scale(0.84, 1.24);
+    c.shadowColor = 'rgba(255, 252, 242, 0.90)';
     c.shadowBlur = 18;
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '900 108px "Montserrat", "Impact", "Arial Narrow", sans-serif';
+    c.font = '900 112px "Montserrat", "Impact", "Arial Narrow", sans-serif';
     c.fillText('TANGOO', 0, 0);
     c.restore();
-
-    // Subtle gold-cream fashion subtitle
-    c.fillStyle = '#d6cfc4';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = '600 19px "Montserrat", "Inter", Arial, sans-serif';
-    c.fillText('F A S H I O N   B O U T I Q U E', w * 0.5, h * 0.83);
   });
 
   // 6. Bright Off-White Painted Boutique Brick Wall with Warm Track-Spotlight Scallops (512x512)
   const whiteBrickTex = makeTexture(THREE, 512, 512, (c, w, h) => {
-    c.fillStyle = '#f2eee7';
+    c.fillStyle = '#f2ede4';
     c.fillRect(0, 0, w, h);
 
     const rows = 20;
@@ -298,121 +279,231 @@ export function build(ctx) {
     for (let r = 0; r < rows; r++) {
       const xOff = (r % 2) * (cW * 0.5);
       for (let col = -1; col <= cols; col++) {
-        const tone = 240 + ((r * 11 + col * 7) % 7) - 3;
-        c.fillStyle = `rgb(${tone}, ${tone - 3}, ${tone - 8})`;
+        const tone = 241 + ((r * 11 + col * 7) % 7) - 3;
+        c.fillStyle = `rgb(${tone}, ${tone - 3}, ${tone - 9})`;
         c.fillRect(col * cW + xOff + 2, r * rH + 2, cW - 4, rH - 4);
       }
     }
 
-    // Warm golden-ivory boutique track-spotlight pools cascading down upper wall (photo-matched!)
-    for (const sx of [w * 0.22, w * 0.52, w * 0.82]) {
-      const sg = c.createRadialGradient(sx, h * 0.20, 12, sx, h * 0.34, 155);
-      sg.addColorStop(0.0, 'rgba(255, 249, 232, 0.72)');
-      sg.addColorStop(0.45, 'rgba(255, 242, 215, 0.32)');
-      sg.addColorStop(1.0, 'rgba(255, 240, 210, 0.0)');
+    // Warm golden-ivory boutique track-spotlight scallops cascading down upper brick wall!
+    for (const sx of [w * 0.18, w * 0.48, w * 0.78]) {
+      const sg = c.createRadialGradient(sx, h * 0.16, 10, sx, h * 0.34, 170);
+      sg.addColorStop(0.0, 'rgba(255, 250, 232, 0.85)');
+      sg.addColorStop(0.45, 'rgba(255, 240, 208, 0.42)');
+      sg.addColorStop(1.0, 'rgba(255, 238, 202, 0.0)');
       c.fillStyle = sg;
       c.fillRect(0, 0, w, h);
     }
 
-    // Gentle shadow falloff toward top ceiling crease
-    const topG = c.createLinearGradient(0, 0, 0, h * 0.16);
-    topG.addColorStop(0, 'rgba(130, 118, 102, 0.24)');
+    const topG = c.createLinearGradient(0, 0, 0, h * 0.14);
+    topG.addColorStop(0, 'rgba(130, 118, 102, 0.22)');
     topG.addColorStop(1, 'rgba(130, 118, 102, 0.0)');
     c.fillStyle = topG;
-    c.fillRect(0, 0, w, h * 0.16);
+    c.fillRect(0, 0, w, h * 0.14);
   });
 
-  // 7. Colorful Patterned Resort & Floral Dress Rack Drapery Texture (512x512)
-  const floralDressTex = makeTexture(THREE, 512, 512, (c, w, h) => {
-    // Rich multi-garment hanging folds with vivid resort prints matching TANGOO right rack
-    const garments = [
-      { base: '#b8252a', pat: '#f8d7a8', acc: '#2d5c42' },
-      { base: '#f4ede2', pat: '#d6534b', acc: '#2b4a62' },
-      { base: '#21374d', pat: '#f0b86e', acc: '#e85d52' },
-      { base: '#d96b43', pat: '#fff5e4', acc: '#1f4e3d' },
-      { base: '#1e2026', pat: '#e6c88e', acc: '#d94c4c' },
-      { base: '#e9decb', pat: '#3c7a5f', acc: '#cf4242' },
-      { base: '#9e1f33', pat: '#f5b8c2', acc: '#fff2d6' },
-      { base: '#2f5e4e', pat: '#f5d47a', acc: '#f2785c' }
-    ];
-    const sw = w / garments.length;
-    garments.forEach((gm, idx) => {
-      const x0 = idx * sw;
-      const g = c.createLinearGradient(x0, 0, x0 + sw, 0);
-      g.addColorStop(0, 'rgba(0,0,0,0.28)');
-      g.addColorStop(0.28, gm.base);
-      g.addColorStop(0.55, gm.base);
-      g.addColorStop(1, 'rgba(0,0,0,0.34)');
-      c.fillStyle = gm.base;
-      c.fillRect(x0, 0, sw, h);
-
-      // Stylized botanical/floral resort print clusters
-      for (let p = 0; p < 16; p++) {
-        const px = x0 + ((p * 23 + idx * 11) % (sw - 12)) + 6;
-        const py = 24 + ((p * 59 + idx * 37) % (h - 48));
-        c.fillStyle = p % 2 === 0 ? gm.pat : gm.acc;
-        for (let pet = 0; pet < 5; pet++) {
-          const ang = (pet / 5) * Math.PI * 2;
-          c.beginPath();
-          c.ellipse(px + Math.cos(ang) * 7, py + Math.sin(ang) * 7, 5.5, 3.2, ang, 0, Math.PI * 2);
-          c.fill();
-        }
-      }
-      c.fillStyle = g;
-      c.fillRect(x0, 0, sw, h);
-    });
-  });
-
-  // 8. Satin-Reflective Pale Elongated Running-Bond Porcelain Floor Texture (1024x1024)
-  const satinPorcelainTex = makeTexture(THREE, 1024, 1024, (c, w, h) => {
-    c.fillStyle = '#efeae0';
+  // 7. Bright Illuminated TANGOO Boutique Interior Depth Backdrop for Glass Vitrine (1024x512)
+  // Cleanly masks all legacy mustard-gold mullions behind the glass while rendering authentic boutique depth!
+  const vitrineBackdropTex = makeTexture(THREE, 1024, 512, (c, w, h) => {
+    // Warm cream-white plaster interior walls & bright sunlit ambient falloff
+    const wallG = c.createLinearGradient(0, 0, 0, h);
+    wallG.addColorStop(0.0, '#ede7dc');
+    wallG.addColorStop(0.18, '#faf6ee');
+    wallG.addColorStop(0.78, '#f1ebe0');
+    wallG.addColorStop(1.0, '#e3dbd0');
+    c.fillStyle = wallG;
     c.fillRect(0, 0, w, h);
 
-    // Elongated 3:1 rectangular tiles running lengthwise along corridor X
-    const rows = 16;
+    // Subtle painted white brick texture across rear boutique wall
+    c.fillStyle = 'rgba(195, 185, 170, 0.18)';
+    for (let y = 24; y < h * 0.82; y += 22) {
+      c.fillRect(0, y, w, 1.5);
+    }
+
+    // 3 warm sunlit recessed boutique wardrobe bays with oak shelving & softly lit draped apparel silhouettes
+    const bays = [
+      { x: 48, bw: 280, pal: ['#1e222a', '#d8c9b8', '#9a2835', '#f5efe6', '#334e5e'] },
+      { x: 372, bw: 280, pal: ['#f4ede2', '#262b33', '#c87058', '#e8dcc8', '#23423a'] },
+      { x: 696, bw: 280, pal: ['#222730', '#d4a68e', '#f2eae0', '#8f2532', '#3c5a70'] }
+    ];
+    for (const bay of bays) {
+      // Recessed warm-lit niche background
+      const ng = c.createLinearGradient(bay.x, 48, bay.x, 420);
+      ng.addColorStop(0.0, '#fff9eb');
+      ng.addColorStop(0.22, '#faf3e6');
+      ng.addColorStop(1.0, '#e6ded2');
+      c.fillStyle = ng;
+      c.fillRect(bay.x, 54, bay.bw, 376);
+
+      // Warm cove top highlight inside niche
+      const glow = c.createRadialGradient(bay.x + bay.bw * 0.5, 68, 12, bay.x + bay.bw * 0.5, 130, 160);
+      glow.addColorStop(0.0, 'rgba(255, 248, 224, 0.90)');
+      glow.addColorStop(1.0, 'rgba(255, 245, 215, 0.0)');
+      c.fillStyle = glow;
+      c.fillRect(bay.x, 54, bay.bw, 220);
+
+      // Sleek matte-black steel hanging rail & folded shelf above
+      c.fillStyle = '#c9b496';
+      c.fillRect(bay.x + 12, 118, bay.bw - 24, 10);
+      // Neatly folded luxury knitwear stacks on top oak shelf
+      for (let s = 0; s < 3; s++) {
+        c.fillStyle = bay.pal[s % bay.pal.length];
+        roundRectPath(c, bay.x + 28 + s * 82, 86, 56, 30, 4);
+        c.fill();
+      }
+      c.fillStyle = '#24272e';
+      c.fillRect(bay.x + 16, 172, bay.bw - 32, 6);
+
+      // Softly shaded draped dresses hanging on rail
+      const gW = (bay.bw - 52) / bay.pal.length;
+      bay.pal.forEach((col, gi) => {
+        const gx = bay.x + 26 + gi * gW;
+        const gH = 165 + (gi % 3) * 18;
+        c.fillStyle = col;
+        c.beginPath();
+        c.moveTo(gx + 6, 180);
+        c.lineTo(gx + gW - 8, 180);
+        c.lineTo(gx + gW - 2, 180 + gH);
+        c.lineTo(gx, 180 + gH);
+        c.closePath();
+        c.fill();
+        // Soft drapery vertical fold shadow
+        c.fillStyle = 'rgba(0,0,0,0.14)';
+        c.fillRect(gx + gW * 0.45, 182, 4, gH - 4);
+      });
+
+      // Clean warm cream pedestal shelf below
+      c.fillStyle = '#d8cec0';
+      c.fillRect(bay.x, 422, bay.bw, 20);
+      // Slim matte-silver architectural niche border
+      c.strokeStyle = '#cbc3b6';
+      c.lineWidth = 3;
+      c.strokeRect(bay.x, 54, bay.bw, 388);
+    }
+
+    // Subtle interior cream floor reflection strip along bottom
+    c.fillStyle = '#ede6da';
+    c.fillRect(0, 444, w, h - 444);
+  });
+
+  // 8. Individual Painterly Resort Floral Fabric Texture (for sculpted 3D draped dresses — zero barcode stripes!)
+  function makeDressFabricTex(baseHex, bloom1, bloom2, leafHex) {
+    return makeTexture(THREE, 256, 256, (c, w, h) => {
+      c.fillStyle = baseHex;
+      c.fillRect(0, 0, w, h);
+
+      // Gentle vertical fabric pleat shadows
+      for (let x = 0; x < w; x += 28) {
+        const pg = c.createLinearGradient(x, 0, x + 28, 0);
+        pg.addColorStop(0.0, 'rgba(0,0,0,0.22)');
+        pg.addColorStop(0.35, 'rgba(255,255,255,0.08)');
+        pg.addColorStop(0.75, 'rgba(0,0,0,0.04)');
+        pg.addColorStop(1.0, 'rgba(0,0,0,0.20)');
+        c.fillStyle = pg;
+        c.fillRect(x, 0, 28, h);
+      }
+
+      // Painterly scattered tropical resort floral motifs
+      for (let i = 0; i < 24; i++) {
+        const px = ((i * 53 + 19) % (w - 28)) + 14;
+        const py = ((i * 71 + 23) % (h - 28)) + 14;
+        // Leaves
+        c.fillStyle = leafHex;
+        c.beginPath();
+        c.ellipse(px - 8, py + 6, 9, 4, -0.5, 0, Math.PI * 2);
+        c.ellipse(px + 9, py - 5, 8, 3.5, 0.6, 0, Math.PI * 2);
+        c.fill();
+        // Petals
+        c.fillStyle = i % 2 === 0 ? bloom1 : bloom2;
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2 + i * 0.3;
+          c.beginPath();
+          c.ellipse(px + Math.cos(a) * 6, py + Math.sin(a) * 6, 5.5, 3.5, a, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.fillStyle = '#fde68a';
+        c.beginPath();
+        c.arc(px, py, 2.5, 0, Math.PI * 2);
+        c.fill();
+      }
+    });
+  }
+  const dressFabricMats = [
+    new THREE.MeshStandardMaterial({ map: makeDressFabricTex('#9f1d28', '#fbd6a8', '#f472b6', '#23533a'), roughness: 0.56, metalness: 0.04, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ map: makeDressFabricTex('#f2eae0', '#d94848', '#2c5b78', '#3c7a57'), roughness: 0.54, metalness: 0.04, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ map: makeDressFabricTex('#1d324a', '#f2b866', '#ec6255', '#2c6853'), roughness: 0.52, metalness: 0.06, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ map: makeDressFabricTex('#cf5f3c', '#fff3dc', '#f6c453', '#1f523e'), roughness: 0.56, metalness: 0.04, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ map: makeDressFabricTex('#214d40', '#f6d27a', '#f27c62', '#84cc16'), roughness: 0.54, metalness: 0.05, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ map: makeDressFabricTex('#1b1d24', '#e5c17d', '#e05757', '#35664c'), roughness: 0.48, metalness: 0.08, side: THREE.DoubleSide })
+  ];
+
+  // 9. Satin-Reflective Warm Elongated Running-Bond Porcelain Floor Texture (1024x1024)
+  // Photo-matched warm cream-greige tiles (#dfd8cb) w/ baked realistic LED channel streak + blue column reflection + boutique spill!
+  const satinPorcelainTex = makeTexture(THREE, 1024, 1024, (c, w, h) => {
+    c.fillStyle = '#ddd6c9';
+    c.fillRect(0, 0, w, h);
+
+    // Elongated 3:1 rectangular porcelain tiles running lengthwise along corridor X
+    // PlaneGeometry(lenX=25, widthZ=4.06) -> U runs along X, V runs along Z (v=0 is z=-8.12 shopfront side, v=1 is z=-4.06 void side!)
+    const rows = 14;
     const cols = 4;
     const rH = h / rows;
     const cW = w / cols;
     for (let r = 0; r < rows; r++) {
       const xOff = (r % 2) * (cW * 0.5);
       for (let col = -1; col <= cols; col++) {
-        const delta = ((r * 13 + col * 19 + 41) % 7) - 3;
-        const rr = 239 + delta;
-        const gg = 235 + delta;
-        const bb = 226 + delta;
+        const delta = ((r * 13 + col * 19 + 41) % 9) - 4;
+        const rr = 222 + delta;
+        const gg = 216 + delta;
+        const bb = 204 + delta;
         c.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
-        c.fillRect(col * cW + xOff + 1.5, r * rH + 1.5, cW - 3, rH - 3);
+        c.fillRect(col * cW + xOff + 2, r * rH + 2, cW - 4, rH - 4);
       }
-      // Ultra-crisp fine warm-stone grout joints
-      c.fillStyle = 'rgba(182, 174, 158, 0.55)';
-      c.fillRect(0, r * rH, w, 1.8);
+      // Distinct warm stone grout lines (eliminates flat white blowout!)
+      c.fillStyle = 'rgba(154, 145, 130, 0.62)';
+      c.fillRect(0, r * rH, w, 2.2);
+    }
+    // Cross-joints on every tile row
+    c.fillStyle = 'rgba(158, 149, 134, 0.50)';
+    for (let r = 0; r < rows; r++) {
+      const xOff = (r % 2) * (cW * 0.5);
+      for (let col = 0; col <= cols; col++) {
+        c.fillRect(col * cW + xOff, r * rH, 2, rH);
+      }
     }
 
-    // Soft satin sheen reflection bands along walkway center & under overhead linear LED channel!
-    const centerSheen = c.createLinearGradient(0, h * 0.15, 0, h * 0.88);
-    centerSheen.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
-    centerSheen.addColorStop(0.28, 'rgba(255, 254, 248, 0.28)');
-    centerSheen.addColorStop(0.50, 'rgba(255, 253, 245, 0.42)');
-    centerSheen.addColorStop(0.74, 'rgba(255, 250, 238, 0.22)');
-    centerSheen.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
-    c.fillStyle = centerSheen;
-    c.fillRect(0, 0, w, h);
+    // Realistic satin specular reflection of continuous linear overhead LED channel (z ≈ -7.65 -> near v = 0.14..0.34)
+    const ledRefl = c.createLinearGradient(0, h * 0.02, 0, h * 0.42);
+    ledRefl.addColorStop(0.0, 'rgba(255, 250, 236, 0.28)');
+    ledRefl.addColorStop(0.32, 'rgba(255, 254, 248, 0.52)');
+    ledRefl.addColorStop(0.55, 'rgba(255, 253, 246, 0.34)');
+    ledRefl.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    c.fillStyle = ledRefl;
+    c.fillRect(0, 0, w, h * 0.44);
+
+    // Subtle central corridor sky/soffit ambient gloss gradient + dark ceiling louver reflection contrast
+    const midRefl = c.createLinearGradient(0, h * 0.40, 0, h * 0.96);
+    midRefl.addColorStop(0.0, 'rgba(110, 114, 122, 0.08)');
+    midRefl.addColorStop(0.45, 'rgba(255, 254, 250, 0.24)');
+    midRefl.addColorStop(0.82, 'rgba(78, 118, 146, 0.14)'); // soft cool slate-blue reflection smear along column/void edge!
+    midRefl.addColorStop(1.0, 'rgba(42, 68, 92, 0.18)');
+    c.fillStyle = midRefl;
+    c.fillRect(0, h * 0.40, w, h * 0.58);
   }, 5.5, 1.0);
 
-  // 9. Narrow Pale Washed-Ash Timber Shopfront Border Texture (512x512)
+  // 10. Narrow Pale Washed-Ash Timber Shopfront Border Texture (512x512)
   const paleTimberTex = makeTexture(THREE, 512, 512, (c, w, h) => {
-    c.fillStyle = '#ddd6c8';
+    c.fillStyle = '#d3cbbd';
     c.fillRect(0, 0, w, h);
     const strips = 10;
     const sH = h / strips;
     for (let i = 0; i < strips; i++) {
       const y0 = i * sH;
       const sh = ((i * 7 + 3) % 5) * 3 - 6;
-      c.fillStyle = `rgb(${216 + sh}, ${209 + sh}, ${196 + sh})`;
-      c.fillRect(0, y0 + 1, w, sH - 2);
+      c.fillStyle = `rgb(${208 + sh}, ${199 + sh}, ${184 + sh})`;
+      c.fillRect(0, y0 + 1.2, w, sH - 2.4);
 
-      // Delicate straight pale oak grain lines
-      c.strokeStyle = 'rgba(154, 144, 128, 0.24)';
+      c.strokeStyle = 'rgba(142, 130, 114, 0.28)';
       c.lineWidth = 1.2;
       for (let g = 0; g < 4; g++) {
         const gy = y0 + 8 + g * (sH * 0.22);
@@ -421,171 +512,185 @@ export function build(ctx) {
         c.bezierCurveTo(w * 0.35, gy + 2.5, w * 0.7, gy - 2.5, w, gy);
         c.stroke();
       }
-      // Subtle cross-plank end joints
       const jx = ((i * 173 + 90) % (w - 60)) + 30;
-      c.fillStyle = 'rgba(148, 138, 122, 0.42)';
-      c.fillRect(jx, y0, 1.8, sH);
-      c.fillRect(0, y0, w, 1.5);
+      c.fillStyle = 'rgba(138, 126, 110, 0.48)';
+      c.fillRect(jx, y0, 2, sH);
+      c.fillRect(0, y0, w, 1.6);
     }
+    // Warm sunlit boutique glow wash near shopfront edge (v=0..0.45)
+    const spill = c.createLinearGradient(0, 0, 0, h * 0.55);
+    spill.addColorStop(0.0, 'rgba(255, 248, 232, 0.34)');
+    spill.addColorStop(1.0, 'rgba(255, 248, 232, 0.0)');
+    c.fillStyle = spill;
+    c.fillRect(0, 0, w, h * 0.55);
   }, 7.0, 1.0);
 
-  // 10. Across-the-Void Cobalt-Blue Boutique + Glowing Digital Display + 'DRUM' Signage
-  const acrossVoidCobaltTex = makeTexture(THREE, 1024, 512, (c, w, h) => {
-    // Deep royal-cobalt atrium wall matching photo's vibrant blue shopfront across void
-    const bg = c.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#0e3c78');
-    bg.addColorStop(0.45, '#134d96');
-    bg.addColorStop(1, '#0b2d5c');
-    c.fillStyle = bg;
+  // 11. Across-the-Void Illuminated 'DRUM' + Cobalt-Blue 'E&F' Boutique Alcove Texture (1024x512)
+  const acrossVoidHeaderTex = makeTexture(THREE, 1024, 256, (c, w, h) => {
+    // Sleek dark obsidian fascia header band with crisp glowing 'DRUM' left + gold 'E&F' right
+    c.fillStyle = '#0e1117';
     c.fillRect(0, 0, w, h);
+    c.fillStyle = '#144c94';
+    c.fillRect(w * 0.52, 0, w * 0.48, h);
 
-    // Upper dark architectural soffit header with crisp white 'DRUM' on left & 'E&F' gold emblem on right
-    c.fillStyle = '#12151c';
-    c.fillRect(0, 0, w, 128);
-    c.fillStyle = '#252a35';
-    c.fillRect(0, 124, w, 5);
+    // Crisp recessed silver divider line
+    c.fillStyle = '#334155';
+    c.fillRect(0, h - 10, w, 10);
 
-    // Glowing crisp white 'DRUM' urban fashion sign on the left side across the void
+    // Bold backlit white 'DRUM' streetwear sign (left-center across void, visible above handrails!)
     c.save();
-    c.shadowColor = 'rgba(255,255,255,0.75)';
-    c.shadowBlur = 14;
+    c.shadowColor = 'rgba(255, 255, 255, 0.88)';
+    c.shadowBlur = 18;
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '900 72px "Montserrat", "Inter", Arial, sans-serif';
-    c.fillText('D R U M', w * 0.28, 62);
+    c.font = '900 104px "Montserrat", "Inter", Arial, sans-serif';
+    c.fillText('DRUM', w * 0.26, h * 0.48);
     c.restore();
 
-    // Right-side E&F boutique crest header
-    c.fillStyle = '#e5c98b';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = '700 36px Georgia, serif';
-    c.fillText('E & F', w * 0.74, 52);
     c.fillStyle = '#cbd5e1';
-    c.font = '600 15px "Inter", Arial, sans-serif';
-    c.fillText('CONCEPT GALLERY', w * 0.74, 92);
+    c.textAlign = 'center';
+    c.font = '600 20px "Inter", Arial, sans-serif';
+    c.fillText('URBAN  STREETWEAR', w * 0.26, h * 0.82);
 
-    // Left bay: bright recessed streetwear interior showcase under DRUM
-    const drG = c.createLinearGradient(44, 150, 44, h - 24);
-    drG.addColorStop(0, '#eef1f5');
-    drG.addColorStop(1, '#cbd2dc');
-    c.fillStyle = drG;
-    c.fillRect(42, 148, 430, h - 170);
-    // Minimalist clothing silhouettes inside DRUM window
-    c.fillStyle = '#262b33';
-    c.fillRect(68, 220, 378, 8);
-    const rackCols = ['#1e293b', '#e2e8f0', '#475569', '#0f172a', '#cbd5e1', '#334155', '#94a3b8'];
-    for (let i = 0; i < 7; i++) {
-      c.fillStyle = rackCols[i];
-      c.fillRect(80 + i * 52, 232, 38, 175);
-    }
+    // Right cobalt-blue 'E & F' crest header
+    c.fillStyle = '#f2d68d';
+    c.font = '700 58px Georgia, serif';
+    c.fillText('E & F', w * 0.76, h * 0.44);
+    c.fillStyle = '#dbeafe';
+    c.font = '600 22px "Montserrat", Arial, sans-serif';
+    c.fillText('ATRIUM  GALLERY', w * 0.76, h * 0.76);
+  });
 
-    // Right bay: glowing bright azure-blue promotional LCD display mounted on cobalt wall (exact photo detail!)
-    c.fillStyle = '#091526';
-    roundRectPath(c, 566, 178, 360, 198, 10);
-    c.fill();
-    const scrG = c.createLinearGradient(576, 188, 916, 366);
-    scrG.addColorStop(0, '#38bdf8');
-    scrG.addColorStop(0.5, '#0284c7');
-    scrG.addColorStop(1, '#1e3a8a');
-    c.fillStyle = scrG;
-    roundRectPath(c, 576, 188, 340, 178, 6);
+  const acrossVoidScreenTex = makeTexture(THREE, 512, 256, (c, w, h) => {
+    const sg = c.createLinearGradient(0, 0, w, h);
+    sg.addColorStop(0.0, '#38bdf8');
+    sg.addColorStop(0.5, '#0284c7');
+    sg.addColorStop(1.0, '#1e3a8a');
+    c.fillStyle = sg;
+    c.fillRect(0, 0, w, h);
+    // Soft glowing editorial circles
+    c.fillStyle = 'rgba(255,255,255,0.16)';
+    c.beginPath();
+    c.arc(w * 0.22, h * 0.45, 86, 0, Math.PI * 2);
+    c.arc(w * 0.78, h * 0.65, 68, 0, Math.PI * 2);
     c.fill();
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
-    c.font = '800 32px "Montserrat", Arial, sans-serif';
-    c.fillText('NEW SEASON', 746, 258);
+    c.textBaseline = 'middle';
+    c.font = '800 42px "Montserrat", Arial, sans-serif';
+    c.fillText('SPRING EDITION', w * 0.5, h * 0.42);
     c.fillStyle = '#e0f2fe';
-    c.font = '600 20px "Inter", Arial, sans-serif';
-    c.fillText('1 UTAMA PROMENADE', 746, 304);
-
-    // Sleek cream counter below screen
-    c.fillStyle = '#e5e2db';
-    c.fillRect(540, 412, 420, 100);
+    c.font = '600 22px "Inter", Arial, sans-serif';
+    c.fillText('1 UTAMA PROMENADE • 1F', w * 0.5, h * 0.68);
   });
 
-  // 11. Illuminated 'Spring Deals' Promotional Standee Poster (256x512)
+  // 12. Editorial-Grade 'Spring Deals' Illuminated Mall Standee Poster (256x512)
   const standeeTex = makeTexture(THREE, 256, 512, (c, w, h) => {
     const bg = c.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#fdf4f5');
-    bg.addColorStop(0.35, '#ffffff');
-    bg.addColorStop(1, '#f3f6fa');
+    bg.addColorStop(0.0, '#fff5f7');
+    bg.addColorStop(0.28, '#ffffff');
+    bg.addColorStop(0.76, '#fbf8f4');
+    bg.addColorStop(1.0, '#f1ebe2');
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
 
-    // Subtle botanical blossoms at top corners
-    c.fillStyle = '#f9a8d4';
-    for (const [bx, by, br] of [[32, 38, 18], [56, 26, 14], [222, 42, 18], [198, 28, 12]]) {
+    // Delicate pastel sakura petal cluster header
+    const petals = [
+      [26, 32, 16, '#fbcfe8'], [48, 22, 12, '#f9a8d4'], [68, 34, 9, '#fce7f3'],
+      [226, 36, 15, '#fbcfe8'], [204, 24, 11, '#f9a8d4'], [184, 38, 8, '#fce7f3']
+    ];
+    for (const [px, py, pr, col] of petals) {
+      c.fillStyle = col;
       c.beginPath();
-      c.arc(bx, by, br, 0, Math.PI * 2);
+      c.arc(px, py, pr, 0, Math.PI * 2);
       c.fill();
     }
 
-    c.fillStyle = '#be185d';
+    c.fillStyle = '#9d174d';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = 'italic 700 44px Georgia, serif';
-    c.fillText('Spring', w * 0.5, 92);
-    c.fillStyle = '#9f1239';
-    c.font = '800 22px "Montserrat", Arial, sans-serif';
-    c.fillText('STYLE OFFERS', w * 0.5, 134);
+    c.font = 'italic 700 46px Georgia, serif';
+    c.fillText('Spring', w * 0.5, 84);
+    c.fillStyle = '#be185d';
+    c.font = '700 18px "Montserrat", Arial, sans-serif';
+    c.fillText('BEAUTY & STYLE', w * 0.5, 122);
 
-    // Clean 2x3 product tile showcase grid
-    const tileCols = ['#1e3a5f', '#d97706', '#be123c', '#0f766e', '#4338ca', '#b45309'];
-    for (let i = 0; i < 6; i++) {
-      const tx = 24 + (i % 2) * 108;
-      const ty = 172 + Math.floor(i / 2) * 86;
-      c.fillStyle = '#f1f5f9';
-      roundRectPath(c, tx, ty, 98, 74, 8);
+    // 4 editorial shaded luxury bottle / gift showcase cards (replaces flat color blocks!)
+    const cards = [
+      { x: 20, y: 150, cw: 102, ch: 122, tint: '#fdf2f8', bottle: '#d97706', cap: '#92400e', lbl: 'ELIXIR' },
+      { x: 134, y: 150, cw: 102, ch: 122, tint: '#f0f9ff', bottle: '#be123c', cap: '#18181b', lbl: 'ROSE' },
+      { x: 20, y: 286, cw: 102, ch: 122, tint: '#fefce8', bottle: '#0f766e', cap: '#d4af37', lbl: 'SERUM' },
+      { x: 134, y: 286, cw: 102, ch: 122, tint: '#f5f3ff', bottle: '#1e3a5f', cap: '#cbd5e1', lbl: 'BLOOM' }
+    ];
+    for (const cd of cards) {
+      c.fillStyle = cd.tint;
+      roundRectPath(c, cd.x, cd.y, cd.cw, cd.ch, 10);
       c.fill();
-      c.fillStyle = tileCols[i];
-      roundRectPath(c, tx + 24, ty + 14, 50, 44, 6);
+      c.strokeStyle = 'rgba(180, 165, 150, 0.35)';
+      c.lineWidth = 1.5;
+      c.stroke();
+      // Shaded glass flacon silhouette
+      const bx = cd.x + cd.cw * 0.5;
+      const by = cd.y + 62;
+      const bg2 = c.createLinearGradient(bx - 18, by - 26, bx + 18, by + 26);
+      bg2.addColorStop(0, '#ffffff');
+      bg2.addColorStop(0.28, cd.bottle);
+      bg2.addColorStop(1, '#111827');
+      c.fillStyle = bg2;
+      roundRectPath(c, bx - 18, by - 24, 36, 52, 6);
       c.fill();
+      // Cap & gold collar
+      c.fillStyle = cd.cap;
+      roundRectPath(c, bx - 9, by - 40, 18, 16, 3);
+      c.fill();
+      // Crisp white bottle label
+      c.fillStyle = 'rgba(255,255,255,0.88)';
+      c.fillRect(bx - 12, by - 8, 24, 18);
+      c.fillStyle = '#334155';
+      c.font = '700 11px "Inter", Arial, sans-serif';
+      c.fillText(cd.lbl, bx, cd.y + 106);
     }
 
-    // Bottom yellow promo banner pill
-    c.fillStyle = '#f59e0b';
-    roundRectPath(c, 26, 442, w - 52, 44, 12);
+    // Bottom warm gold-amber promo banner
+    const banG = c.createLinearGradient(20, 428, 236, 480);
+    banG.addColorStop(0, '#f59e0b');
+    banG.addColorStop(1, '#d97706');
+    c.fillStyle = banG;
+    roundRectPath(c, 20, 428, w - 40, 52, 12);
     c.fill();
-    c.fillStyle = '#18181b';
-    c.font = '800 18px "Inter", Arial, sans-serif';
-    c.fillText('UP TO 30% OFF', w * 0.5, 464);
+    c.fillStyle = '#ffffff';
+    c.font = '800 19px "Montserrat", Arial, sans-serif';
+    c.fillText('BUY 2 SAVE 20%', w * 0.5, 455);
   });
 
-  // 12. Grounded Soft Radial AO Contact Shadow Texture (256x256)
+  // 13. Crisp Two-Layer Grounded Contact AO Shadow Texture (tight dark umbra core + soft penumbra)
   const aoTex = makeTexture(THREE, 256, 256, (c, w, h) => {
-    const g = c.createRadialGradient(w * 0.5, h * 0.5, w * 0.08, w * 0.5, h * 0.5, w * 0.5);
-    g.addColorStop(0.0, 'rgba(12, 18, 28, 0.52)');
-    g.addColorStop(0.45, 'rgba(12, 18, 28, 0.26)');
-    g.addColorStop(0.78, 'rgba(12, 18, 28, 0.08)');
-    g.addColorStop(1.0, 'rgba(12, 18, 28, 0.0)');
+    const g = c.createRadialGradient(w * 0.5, h * 0.5, w * 0.06, w * 0.5, h * 0.5, w * 0.5);
+    g.addColorStop(0.0, 'rgba(8, 12, 20, 0.72)');
+    g.addColorStop(0.32, 'rgba(8, 12, 20, 0.48)');
+    g.addColorStop(0.62, 'rgba(10, 14, 22, 0.18)');
+    g.addColorStop(1.0, 'rgba(10, 14, 22, 0.0)');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
   });
 
-  // 13. Descending Escalator Tread & Comb Texture (for crisp lower-left void view behind glass balustrade)
-  const escTreadTex = makeTexture(THREE, 256, 512, (c, w, h) => {
-    c.fillStyle = '#333a44';
+  // 14. Metallic Grooved Escalator Step Tread Texture (for 3D descending escalator steps)
+  const stepTreadTex = makeTexture(THREE, 256, 128, (c, w, h) => {
+    c.fillStyle = '#4c5460';
     c.fillRect(0, 0, w, h);
-    const steps = 22;
-    const sh = h / steps;
-    for (let s = 0; s < steps; s++) {
-      const y0 = s * sh;
-      c.fillStyle = '#47505c';
-      c.fillRect(10, y0 + 2, w - 20, sh * 0.52);
-      c.fillStyle = '#1e242c';
-      c.fillRect(10, y0 + sh * 0.54, w - 20, sh * 0.44);
-      // Subtle metallic tread grooves
-      c.fillStyle = 'rgba(210, 222, 236, 0.28)';
-      for (let gx = 16; gx < w - 16; gx += 12) {
-        c.fillRect(gx, y0 + 3, 2, sh * 0.46);
-      }
-      // Subtle yellow safety demarcation strip along step edges
-      c.fillStyle = 'rgba(234, 179, 8, 0.62)';
-      c.fillRect(10, y0 + 2, 7, sh * 0.52);
-      c.fillRect(w - 17, y0 + 2, 7, sh * 0.52);
+    // Crisp brushed metallic tread ribs running front-to-back
+    for (let x = 14; x < w - 14; x += 8) {
+      c.fillStyle = '#737d8a';
+      c.fillRect(x, 6, 3, h - 12);
+      c.fillStyle = '#252a32';
+      c.fillRect(x + 3, 6, 3, h - 12);
     }
+    // Safety yellow demarcation lines along left, right & leading nose edge
+    c.fillStyle = '#eab308';
+    c.fillRect(0, 0, 11, h);
+    c.fillRect(w - 11, 0, 11, h);
+    c.fillRect(0, 0, w, 9);
   });
 
   // ==========================================================================
@@ -600,30 +705,30 @@ export function build(ctx) {
   const colBlueTopMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: blueTierTopTex,
-    roughness: 0.24,
+    roughness: 0.22,
     metalness: 0.14
   });
   const colBlueMidMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: blueTierMidTex,
-    roughness: 0.22,
+    roughness: 0.20,
     metalness: 0.16
   });
   const colBlueBotMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: blueTierBotTex,
-    roughness: 0.20,
+    roughness: 0.18,
     metalness: 0.18
   });
   const plinthDarkMat = new THREE.MeshStandardMaterial({
-    color: '#181e26',
+    color: '#171d24',
     roughness: 0.28,
     metalness: 0.58
   });
   const revealSilverMat = new THREE.MeshStandardMaterial({
-    color: '#c8d2dc',
-    roughness: 0.22,
-    metalness: 0.85
+    color: '#cfd7e0',
+    roughness: 0.20,
+    metalness: 0.86
   });
   const brushedSteelMat = new THREE.MeshStandardMaterial({
     color: '#e2e8ef',
@@ -632,7 +737,7 @@ export function build(ctx) {
     metalness: 0.86
   });
   const chromeHandrailMat = new THREE.MeshStandardMaterial({
-    color: '#e5ebf2',
+    color: '#e8eef5',
     roughness: 0.16,
     metalness: 0.90
   });
@@ -650,7 +755,7 @@ export function build(ctx) {
     roughness: 0.06,
     metalness: 0.18,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.13,
     depthWrite: false,
     side: THREE.DoubleSide
   });
@@ -659,28 +764,31 @@ export function build(ctx) {
     roughness: 0.16,
     metalness: 0.45,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.62,
     depthWrite: false
   });
   const matteBlackMat = new THREE.MeshStandardMaterial({
-    color: '#15171c',
-    roughness: 0.42,
-    metalness: 0.35
+    color: '#14161b',
+    roughness: 0.40,
+    metalness: 0.36
   });
   const darkLouverFinMat = new THREE.MeshStandardMaterial({
-    color: '#2d323a',
+    color: '#2b3038',
     roughness: 0.36,
     metalness: 0.52
   });
   const darkPlenumMat = new THREE.MeshStandardMaterial({
-    color: '#14171c',
-    roughness: 0.65,
+    color: '#13161b',
+    roughness: 0.66,
     metalness: 0.18
   });
+  // Bright clean architectural white plaster soffit w/ soft bounce fill
   const whiteSoffitMat = new THREE.MeshStandardMaterial({
-    color: '#f3f2ee',
-    roughness: 0.44,
-    metalness: 0.04
+    color: '#f5f4f0',
+    emissive: '#f5f2ea',
+    emissiveIntensity: 0.26,
+    roughness: 0.46,
+    metalness: 0.03
   });
   const linearLedGlowMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
@@ -704,7 +812,7 @@ export function build(ctx) {
     map: prom1FSignTex,
     emissive: '#e0f2fe',
     emissiveMap: prom1FSignTex,
-    emissiveIntensity: 0.58,
+    emissiveIntensity: 0.52,
     roughness: 0.24,
     metalness: 0.08
   });
@@ -712,79 +820,85 @@ export function build(ctx) {
     map: tangooSignTex,
     emissive: '#fffef8',
     emissiveMap: tangooSignTex,
-    emissiveIntensity: 0.92,
-    roughness: 0.20,
+    emissiveIntensity: 0.94,
+    roughness: 0.18,
     metalness: 0.12
   });
   const whiteBrickMat = new THREE.MeshStandardMaterial({
-    color: '#faf7f2',
+    color: '#faf6ef',
     map: whiteBrickTex,
-    emissive: '#fff8eb',
+    emissive: '#fff6e4',
     emissiveMap: whiteBrickTex,
-    emissiveIntensity: 0.24,
-    roughness: 0.56,
+    emissiveIntensity: 0.34,
+    roughness: 0.54,
+    metalness: 0.02
+  });
+  const vitrineBackdropMat = new THREE.MeshStandardMaterial({
+    color: '#fcfaf5',
+    map: vitrineBackdropTex,
+    emissive: '#fff8ea',
+    emissiveMap: vitrineBackdropTex,
+    emissiveIntensity: 0.36,
+    roughness: 0.46,
     metalness: 0.02
   });
   const boutiqueFloorMat = new THREE.MeshStandardMaterial({
-    color: '#f5f0e7',
+    color: '#f2ece1',
+    emissive: '#fff6e5',
+    emissiveIntensity: 0.14,
     roughness: 0.22,
     metalness: 0.04
   });
   const mannequinGlossMat = new THREE.MeshStandardMaterial({
-    color: '#f8f8fa',
-    roughness: 0.22,
+    color: '#f7f5f2',
+    roughness: 0.20,
     metalness: 0.06
   });
   const mannequinIvoryMat = new THREE.MeshStandardMaterial({
-    color: '#efe7dc',
-    roughness: 0.36,
+    color: '#ece2d5',
+    roughness: 0.32,
     metalness: 0.04
   });
   const gownBlackMat = new THREE.MeshStandardMaterial({
-    color: '#121318',
-    roughness: 0.44,
-    metalness: 0.08
+    color: '#14151a',
+    roughness: 0.42,
+    metalness: 0.08,
+    side: THREE.DoubleSide
   });
   const sequinGreyMat = new THREE.MeshStandardMaterial({
-    color: '#76808e',
-    roughness: 0.26,
-    metalness: 0.48
+    color: '#7c8796',
+    roughness: 0.24,
+    metalness: 0.52
   });
   const ivoryDressMat = new THREE.MeshStandardMaterial({
     color: '#ece4d7',
-    roughness: 0.48,
-    metalness: 0.04
-  });
-  const walnutWoodMat = new THREE.MeshStandardMaterial({
-    color: '#5c3c24',
-    roughness: 0.42,
-    metalness: 0.08
-  });
-  const goldNecklaceMat = new THREE.MeshStandardMaterial({
-    color: '#d8b45c',
-    roughness: 0.24,
-    metalness: 0.82
-  });
-  const taupeBagMat = new THREE.MeshStandardMaterial({
-    color: '#bfb4a6',
-    roughness: 0.38,
-    metalness: 0.08
-  });
-  const floralDressMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
-    map: floralDressTex,
-    roughness: 0.58,
+    roughness: 0.46,
     metalness: 0.04,
     side: THREE.DoubleSide
   });
+  const walnutWoodMat = new THREE.MeshStandardMaterial({
+    color: '#5a3a22',
+    roughness: 0.38,
+    metalness: 0.08
+  });
+  const goldNecklaceMat = new THREE.MeshStandardMaterial({
+    color: '#dcb75e',
+    roughness: 0.22,
+    metalness: 0.84
+  });
+  const taupeBagMat = new THREE.MeshStandardMaterial({
+    color: '#bfb4a6',
+    roughness: 0.36,
+    metalness: 0.08
+  });
   const satinPorcelainMat = new THREE.MeshStandardMaterial({
-    color: '#f8f6f2',
+    color: '#ebe6dc',
     map: satinPorcelainTex,
-    roughness: 0.14,
+    roughness: 0.22,
     metalness: 0.08
   });
   const paleTimberMat = new THREE.MeshStandardMaterial({
-    color: '#ebe5da',
+    color: '#e6dfd2',
     map: paleTimberTex,
     roughness: 0.26,
     metalness: 0.04
@@ -792,45 +906,64 @@ export function build(ctx) {
   const aoMat = new THREE.MeshStandardMaterial({
     map: aoTex,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.96,
     depthWrite: false,
     roughness: 1.0,
     metalness: 0.0
   });
-  const acrossVoidMat = new THREE.MeshStandardMaterial({
-    map: acrossVoidCobaltTex,
+  const acrossVoidHeaderMat = new THREE.MeshStandardMaterial({
+    map: acrossVoidHeaderTex,
     emissive: '#ffffff',
-    emissiveMap: acrossVoidCobaltTex,
-    emissiveIntensity: 0.42,
-    roughness: 0.30,
+    emissiveMap: acrossVoidHeaderTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.24,
+    metalness: 0.08
+  });
+  const acrossVoidScreenMat = new THREE.MeshStandardMaterial({
+    map: acrossVoidScreenTex,
+    emissive: '#e0f2fe',
+    emissiveMap: acrossVoidScreenTex,
+    emissiveIntensity: 0.95,
+    roughness: 0.18
+  });
+  const cobaltWallMat = new THREE.MeshStandardMaterial({
+    color: '#12468a',
+    emissive: '#0c2f5e',
+    emissiveIntensity: 0.24,
+    roughness: 0.34,
     metalness: 0.08
   });
   const standeeMat = new THREE.MeshStandardMaterial({
     map: standeeTex,
     emissive: '#fff8f8',
     emissiveMap: standeeTex,
-    emissiveIntensity: 0.48,
-    roughness: 0.26
+    emissiveIntensity: 0.44,
+    roughness: 0.24
   });
-  const escTreadMat = new THREE.MeshStandardMaterial({
-    map: escTreadTex,
-    roughness: 0.45,
-    metalness: 0.42
+  const stepTreadMat = new THREE.MeshStandardMaterial({
+    color: '#d4dce4',
+    map: stepTreadTex,
+    roughness: 0.36,
+    metalness: 0.62
+  });
+  const stepRiserMat = new THREE.MeshStandardMaterial({
+    color: '#22272f',
+    roughness: 0.48,
+    metalness: 0.45
   });
 
   // ==========================================================================
   // LAYER 1: HERO 3D FLUTED WHITE COLUMNS WITH GLOSS 3-TIER SLATE-BLUE OMBRE
-  //          COLLAR, DARK RECESSED PLINTH RING & GROUNDED CONTACT AO!
-  //          Upgrades (-7.5, -4.1) foreground-left, (-21.2, -4.1) midground & (-21.2, +4.1)
+  //          COLLAR, DARK RECESSED PLINTH RING & TWO-LAYER GROUNDED AO!
   // ==========================================================================
   {
     const colSpecs = [
-      { x: -7.5, z: -4.1, ribs: 24, aoR: 1.05 },
-      { x: -21.2, z: -4.1, ribs: 16, aoR: 0.95 },
-      { x: -21.2, z: 4.1, ribs: 0, aoR: 0.90 }
+      { x: -7.5, z: -4.1, ribs: 24, aoR: 1.12 },
+      { x: -21.2, z: -4.1, ribs: 16, aoR: 1.00 },
+      { x: -21.2, z: 4.1, ribs: 0, aoR: 0.92 }
     ];
 
-    const colTopY = y1F + 4.28; // meets our clean 16.28m architectural walkway soffit!
+    const colTopY = y1F + 4.28;
     const whiteH = colTopY - (y1F + 1.48);
     const whiteCy = y1F + 1.48 + whiteH * 0.5;
 
@@ -846,14 +979,12 @@ export function build(ctx) {
     const aoDiscGeo = new THREE.PlaneGeometry(2.0, 2.0);
 
     for (const cs of colSpecs) {
-      // Grounded dark radial contact AO shadow cleanly over porcelain floor (y1F + 0.032)
-      const ao = addM(aoDiscGeo, aoMat, cs.x, y1F + 0.032, cs.z, -Math.PI / 2, 0, 0, root, 4);
+      // Crisp grounded two-layer contact AO shadow over satin porcelain floor (y1F + 0.033)
+      const ao = addM(aoDiscGeo, aoMat, cs.x, y1F + 0.033, cs.z, -Math.PI / 2, 0, 0, root, 4);
       ao.scale.set(cs.aoR, cs.aoR, 1);
 
-      // Recessed dark metallic plinth shadow ring (y = 12.00..12.085)
       addM(plinthRingGeo, plinthDarkMat, cs.x, y1F + 0.042, cs.z);
 
-      // 3-Tier Gloss Slate-Blue Ombre Fluted Collar (bottom deep navy -> mid cerulean -> top pale slate)
       const tiers = [
         { y: y1F + 0.32, geo: blueBotCoreGeo, ribGeo: blueBotRibGeo, mat: colBlueBotMat },
         { y: y1F + 0.785, geo: blueCoreGeo, ribGeo: blueRibGeo, mat: colBlueMidMat },
@@ -867,19 +998,16 @@ export function build(ctx) {
         }
       }
 
-      // Crisp hairline horizontal reveal rings separating the 3 ombre bands & white shaft
       for (const ry of [y1F + 0.556, y1F + 1.015, y1F + 1.478]) {
         addM(revealRingGeo, revealSilverMat, cs.x, ry, cs.z);
       }
 
-      // Crisp fluted upper white architectural shaft + real 3D vertical flutes
       addM(whiteCoreGeo, colWhiteMat, cs.x, whiteCy, cs.z);
       for (let fi = 0; fi < cs.ribs; fi++) {
         const ang = (fi / cs.ribs) * Math.PI * 2;
         addM(whiteRibGeo, colWhiteMat, cs.x + Math.cos(ang) * 0.466, whiteCy, cs.z + Math.sin(ang) * 0.466);
       }
 
-      // Crisp ceiling shadow-reveal capital collar
       addM(capCollarGeo, whiteSoffitMat, cs.x, colTopY - 0.02, cs.z);
       addM(revealRingGeo, plinthDarkMat, cs.x, colTopY - 0.08, cs.z);
     }
@@ -887,35 +1015,24 @@ export function build(ctx) {
 
   // ==========================================================================
   // LAYER 2: FOREGROUND-LEFT FRAMELESS TEMPERED GLASS VOID BALUSTRADE,
-  //          BRUSHED TUBULAR STAINLESS HANDRAIL & LOWER ESCALATOR WELL DEPTH
-  //          Runs cleanly along z = -4.05 from x = -4.15 right into column (-7.05)
+  //          BRUSHED TUBULAR STAINLESS HANDRAIL & 14 REAL 3D METALLIC
+  //          DESCENDING ESCALATOR STEPS IN THE LOWER-LEFT VOID WELL!
   // ==========================================================================
   {
     const balZ = -4.05;
     const xEast = -3.95;
     const xColMeet = -7.02;
-    const balLen = xEast - xColMeet; // 3.07m
+    const balLen = xEast - xColMeet;
     const balCx = (xEast + xColMeet) * 0.5;
 
-    // Grounded linear AO shadow strip along walkway side of balustrade shoe
-    addM(
-      new THREE.PlaneGeometry(balLen + 0.18, 0.42),
-      aoMat,
-      balCx,
-      y1F + 0.032,
-      balZ - 0.14,
-      -Math.PI / 2,
-      0,
-      0,
-      root,
-      4
-    );
+    // Grounded linear AO shadow strip along walkway side of balustrade base channel
+    addM(new THREE.PlaneGeometry(balLen + 0.20, 0.48), aoMat, balCx, y1F + 0.033, balZ - 0.14, -Math.PI / 2, 0, 0, root, 4);
 
-    // Beveled brushed-stainless + dark-anodized base clamp shoe flush along slab rim
+    // Beveled brushed-stainless + dark-anodized base clamp shoe
     addM(new THREE.BoxGeometry(balLen, 0.11, 0.11), plinthDarkMat, balCx, y1F + 0.055, balZ);
     addM(new THREE.BoxGeometry(balLen, 0.025, 0.125), revealSilverMat, balCx, y1F + 0.112, balZ);
 
-    // 3 segmented frameless tempered glass panels with crisp vertical bevel seams (matches photo!)
+    // 3 segmented frameless tempered glass panels with crisp vertical seams
     const paneCount = 3;
     const paneW = (balLen - 0.04) / paneCount;
     const paneGeo = new THREE.BoxGeometry(paneW - 0.012, 0.99, 0.024);
@@ -927,15 +1044,13 @@ export function build(ctx) {
         addM(seamGeo, glassEdgeMat, xColMeet + 0.02 + i * paneW, y1F + 0.615, balZ, 0, 0, 0, root, 2);
       }
     }
-    // Crisp polished top glass edge highlight strip
     addM(new THREE.BoxGeometry(balLen, 0.014, 0.026), glassEdgeMat, balCx, y1F + 1.11, balZ, 0, 0, 0, root, 2);
 
-    // Gleaming brushed tubular stainless-steel handrail (mounted slightly walkway-side via spider standoffs!)
+    // Gleaming brushed tubular stainless-steel handrail + machined spider brackets
     const railY = y1F + 0.98;
     const railZ = balZ - 0.095;
     addM(new THREE.CylinderGeometry(0.031, 0.031, balLen + 0.14, 14), chromeHandrailMat, balCx - 0.04, railY, railZ, 0, 0, Math.PI / 2);
 
-    // Machined brushed-stainless glass standoff spider brackets + cylindrical patch discs
     const bossGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.036, 10);
     const armGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.095, 8);
     const saddleGeo = new THREE.BoxGeometry(0.048, 0.026, 0.042);
@@ -944,50 +1059,66 @@ export function build(ctx) {
       addM(armGeo, chromeHandrailMat, bx, railY - 0.04, balZ - 0.048, Math.PI / 2.35, 0, 0);
       addM(saddleGeo, chromeHandrailMat, bx, railY - 0.01, railZ);
     }
-    // Sleek handrail flange socket anchoring cleanly into the middle blue collar of the foreground column!
     addM(new THREE.CylinderGeometry(0.048, 0.048, 0.04, 12), chromeHandrailMat, xColMeet - 0.02, railY, railZ, 0, 0, Math.PI / 2);
 
-    // Continuation tempered glass balustrade west of the foreground column (x = -7.98..-12.6, z = -3.95..-2.20 angled cleanly to escalator well!)
+    // Continuation tempered glass balustrade west of the foreground column
     const wx0 = -7.98;
     const wz0 = -4.02;
     const wx1 = -12.65;
     const wz1 = -2.18;
     const wLen = Math.hypot(wx1 - wx0, wz1 - wz0);
     const wAng = Math.atan2(wz1 - wz0, wx1 - wx0);
-    const wCx = (wx0 + wx1) * 0.5;
-    const wCz = (wz0 + wz1) * 0.5;
     const wBalG = new THREE.Group();
-    wBalG.position.set(wCx, y1F, wCz);
+    wBalG.position.set((wx0 + wx1) * 0.5, y1F, (wz0 + wz1) * 0.5);
     wBalG.rotation.y = -wAng;
     root.add(wBalG);
     addM(new THREE.BoxGeometry(wLen, 0.11, 0.10), plinthDarkMat, 0, 0.055, 0, 0, 0, 0, wBalG);
     addM(new THREE.BoxGeometry(wLen, 0.98, 0.024), temperedGlassMat, 0, 0.60, 0, 0, 0, 0, wBalG, 2);
     addM(new THREE.CylinderGeometry(0.030, 0.030, wLen, 12), chromeHandrailMat, 0, 0.98, -0.08, 0, 0, Math.PI / 2, wBalG);
 
-    // Recessed Lower Escalator Well View behind the foreground-left glass balustrade (z = -3.92..-2.15, x = -7.2..-4.1)
-    // Strictly >= y1F + 0.025 (zero bleed below 1F slab into GF ceiling!)
-    addM(new THREE.BoxGeometry(3.25, 0.04, 1.82), plinthDarkMat, -5.75, y1F + 0.032, -3.04);
-    // Angled descending brushed-steel step flight visible cleanly through the clear tempered balustrade glass
-    addM(new THREE.PlaneGeometry(1.18, 2.35), escTreadMat, -5.80, y1F + 0.46, -3.05, -Math.PI / 2 + 0.30, 0, Math.PI / 2);
-    // Inner stainless-steel escalator skirting & matte-black moving handrail framing the lower flight
-    addM(new THREE.BoxGeometry(2.55, 0.28, 0.07), brushedSteelMat, -5.80, y1F + 0.52, -3.62, 0, 0, -0.26);
-    addM(new THREE.BoxGeometry(2.55, 0.52, 0.022), temperedGlassMat, -5.80, y1F + 0.84, -3.56, 0, 0, -0.26, root, 2);
-    addM(new THREE.BoxGeometry(2.55, 0.056, 0.072), matteBlackMat, -5.80, y1F + 1.12, -3.56, 0, 0, -0.26);
-    addM(new THREE.BoxGeometry(2.55, 0.034, 0.02), warmTroughGlowMat, -5.80, y1F + 0.42, -3.57, 0, 0, -0.26);
+    // Dark brushed-metal escalator well pit floor cleanly eliminating flat beige slab peek behind left glass!
+    addM(new THREE.BoxGeometry(6.10, 0.035, 1.94), plinthDarkMat, -8.35, y1F + 0.032, -3.02);
+
+    // 14 REAL 3D METALLIC GROOVED ESCALATOR STEPS descending cleanly inside the lower-left void well (sx=0..15%, sy=2..34%!)
+    // Steps descend from x = -10.35 (y = 12.92) down to x = -6.05 (y = 12.08) at z = -3.12 (strictly >= y1F + 0.04!)
+    const stepGeo = new THREE.BoxGeometry(0.32, 0.075, 1.34);
+    const stepMats = [stepRiserMat, stepRiserMat, stepTreadMat, stepRiserMat, stepRiserMat, stepRiserMat];
+    const stepCount = 14;
+    for (let s = 0; s < stepCount; s++) {
+      const t = s / (stepCount - 1);
+      const sx = -10.30 + t * 4.25;
+      const sy = y1F + 0.92 - t * 0.84;
+      const stepMesh = new THREE.Mesh(stepGeo, stepMats);
+      stepMesh.position.set(sx, sy, -3.12);
+      stepMesh.castShadow = false;
+      stepMesh.receiveShadow = false;
+      root.add(stepMesh);
+    }
+    // Brushed-stainless escalator side skirts, warm amber recessed skirt LEDs, inner glass balustrade & glossy black handrail
+    const escSlope = Math.atan2(-0.84, 4.25); // -0.195 rad
+    const escFlightLen = Math.hypot(4.25, 0.84) + 0.25;
+    const escMidX = -8.18;
+    const escMidY = y1F + 0.50;
+    for (const sz of [-3.82, -2.42]) {
+      addM(new THREE.BoxGeometry(escFlightLen, 0.34, 0.075), brushedSteelMat, escMidX, escMidY + 0.14, sz, 0, 0, escSlope);
+      addM(new THREE.BoxGeometry(escFlightLen, 0.028, 0.02), warmTroughGlowMat, escMidX, escMidY + 0.06, sz + (sz < -3.0 ? 0.042 : -0.042), 0, 0, escSlope);
+      addM(new THREE.BoxGeometry(escFlightLen, 0.56, 0.022), temperedGlassMat, escMidX, escMidY + 0.58, sz, 0, 0, escSlope, root, 2);
+      addM(new THREE.BoxGeometry(escFlightLen, 0.056, 0.074), matteBlackMat, escMidX, escMidY + 0.88, sz, 0, 0, escSlope);
+    }
   }
 
   // ==========================================================================
   // LAYER 3: UPPER-LEFT REFLECTIVE BRUSHED-STAINLESS ASCENDING ESCALATOR TRUSS
-  //          CLADDING ON pr-up-2 (z=-1.35) & pr-dn-2 (z=+1.35), 1F -> 2F!
-  //          Mathematically trimmed strictly inside y = [12.04 .. 17.92] (zero 2F bleed!)
+  //          CLADDING ON pr-up-2 (z=-1.35) & pr-dn-2 (z=+1.35), 1F -> 2F, PLUS
+  //          2F MEZZANINE SLAB CAP FOR MID-GROUND ESCALATOR (ow-dn-2, x=-34.5)!
   // ==========================================================================
   {
     const xStart = -16.5;
     const xEnd = -6.5;
-    const dx = xEnd - xStart; // 10.0
+    const dx = xEnd - xStart;
     const dy = 6.0;
-    const len = Math.hypot(dx, dy); // 11.662m
-    const angle = Math.atan2(dy, dx); // 0.5404 rad (30.96 deg)
+    const len = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
     const sinA = Math.sin(angle);
     const cosA = Math.cos(angle);
     const cx = (xStart + xEnd) * 0.5;
@@ -1006,12 +1137,10 @@ export function build(ctx) {
         return addM(geo, mat, H * sinA + xShift, H * cosA, zLocal, 0, 0, 0, inc, ro);
       };
 
-      // Deep reflective brushed stainless-steel outer fascia side cladding (1.16m tall perpendicular to incline!)
-      // Strictly trimmed so bottom >= 12.05m and top <= 17.92m (cleanly flush into 2F well collar!)
       const sideH = 1.16;
-      const sideCenterH = -0.26; // spans H = -0.84 (soffit) up to H = +0.32 (upper deck)!
-      const dLow = (0.86 + 0.14) / sinA; // ~1.95m trim at bottom
-      const dHigh = (0.34 + 0.18) / sinA; // ~1.01m trim at top so never pokes above y = 17.95m!
+      const sideCenterH = -0.26;
+      const dLow = (0.86 + 0.14) / sinA;
+      const dHigh = (0.34 + 0.18) / sinA;
       const cladLen = Math.max(1.0, len - dLow - dHigh);
       const xShift = (dLow - dHigh) * 0.5;
 
@@ -1026,31 +1155,61 @@ export function build(ctx) {
         putInc(bottomTrimGeo, plinthDarkMat, sideCenterH - sideH * 0.5 - 0.015, zFace, xShift);
       }
 
-      // Wide reflective brushed-stainless underside soffit boxing the entire truss belly cleanly
       putInc(new THREE.BoxGeometry(cladLen, 0.038, 1.56), brushedSteelMat, -0.845, 0, xShift);
-      // Crisp recessed warm linear underside LED accent flanking the soffit belly
       putInc(new THREE.BoxGeometry(cladLen - 0.6, 0.022, 0.045), warmTroughGlowMat, -0.862, -0.68, xShift);
+    }
+
+    // Mid-ground ascending escalator (ow-dn-2 at x=-34.5, y=18.0, z=+5.4) 2F Structural Mezzanine Landing Bulkhead Cap!
+    // Eliminates the mid-air chopped escalator top visible at sx=31..36%, sy=59..62%!
+    {
+      const capX = -33.2;
+      const capY = y1F + 5.72; // y = 17.72 (bridges cleanly into 2F slab y=18.0!)
+      const capZ = 5.4;
+      // Crisp white architectural 2F slab landing fascia + structural soffit beam
+      addM(new THREE.BoxGeometry(3.8, 0.56, 3.8), whiteSoffitMat, capX, capY, capZ);
+      addM(new THREE.BoxGeometry(3.84, 0.08, 3.84), revealSilverMat, capX, capY - 0.28, capZ);
+      // Brushed-stainless escalator landing comb hood cleanly receiving the escalator top
+      addM(new THREE.BoxGeometry(1.15, 0.42, 1.85), brushedSteelMat, -34.75, capY - 0.06, capZ);
+      // Clean frameless tempered glass landing balustrade + chrome handrail on 2F landing rim
+      addM(new THREE.BoxGeometry(3.7, 0.92, 0.028), temperedGlassMat, capX, y1F + 6.48, capZ - 1.82, 0, 0, 0, root, 2);
+      addM(new THREE.CylinderGeometry(0.032, 0.032, 3.75, 10), chromeHandrailMat, capX, y1F + 6.95, capZ - 1.82, 0, 0, Math.PI / 2);
     }
   }
 
   // ==========================================================================
-  // LAYER 4: ACROSS-THE-VOID COBALT-BLUE BOUTIQUE WALL & ILLUMINATED 'DRUM'
-  //          SIGNAGE (z = +3.92, x = -18.2..-13.0 — cleanly screens k-baskin &
-  //          matches real photo's iconic cobalt wall + DRUM across escalator well!)
+  // LAYER 4: ACROSS-THE-VOID 3D RECESSED ILLUMINATED 'DRUM' & COBALT-BLUE 'E&F'
+  //          BOUTIQUE ALCOVE (z = +3.92, x = -20.4..-12.6, y = 12.0..16.5)
+  //          Cleanly shines ABOVE foreground handrails (sx = 2..14%, sy = 46..66%)!
   // ==========================================================================
   {
-    const avW = 5.4;
-    const avH = 4.15;
-    const avCx = -15.65;
+    const avW = 7.6;
+    const avCx = -16.4;
     const avCz = 3.92;
-    const avCy = y1F + avH * 0.5;
+    const headY = y1F + 3.72; // y = 15.72 -> crisp DRUM & E&F header right above handrails!
 
-    // Slim architectural bulkhead frame + illuminated cobalt-blue & DRUM storefront face facing North (-Z)
-    addM(new THREE.BoxGeometry(avW, avH, 0.26), matteBlackMat, avCx, avCy, avCz + 0.14);
-    addM(new THREE.PlaneGeometry(avW - 0.08, avH - 0.08), acrossVoidMat, avCx, avCy, avCz, 0, Math.PI, 0);
-    // Crisp top metallic cornice & soft warm under-header light strip
-    addM(new THREE.BoxGeometry(avW + 0.08, 0.09, 0.32), revealSilverMat, avCx, y1F + avH, avCz + 0.12);
-    addM(new THREE.BoxGeometry(avW - 0.24, 0.04, 0.06), warmTroughGlowMat, avCx, y1F + 3.12, avCz - 0.02);
+    // Recessed 3D alcove walls (0.85m deep retail depth!)
+    addM(new THREE.BoxGeometry(avW, 1.15, 0.34), matteBlackMat, avCx, headY, avCz + 0.18);
+    addM(new THREE.PlaneGeometry(avW - 0.06, 1.08), acrossVoidHeaderMat, avCx, headY, avCz, 0, Math.PI, 0);
+    addM(new THREE.BoxGeometry(avW + 0.10, 0.08, 0.40), revealSilverMat, avCx, headY + 0.58, avCz + 0.16);
+    addM(new THREE.BoxGeometry(avW - 0.24, 0.045, 0.07), warmTroughGlowMat, avCx, headY - 0.56, avCz + 0.02);
+
+    // Left DRUM recessed streetwear boutique bay (x = -16.4..-12.8, z = +3.95..+4.85)
+    addM(new THREE.BoxGeometry(3.6, 3.15, 0.08), whiteBrickMat, -14.55, y1F + 1.58, avCz + 0.85);
+    addM(new THREE.BoxGeometry(3.6, 0.06, 0.90), warmTroughGlowMat, -14.55, y1F + 3.10, avCz + 0.44);
+    addM(new THREE.BoxGeometry(0.18, 3.18, 0.92), matteBlackMat, -12.70, y1F + 1.59, avCz + 0.44);
+    addM(new THREE.BoxGeometry(0.24, 3.18, 0.92), matteBlackMat, -16.38, y1F + 1.59, avCz + 0.44);
+    // Streetwear apparel bar inside recessed DRUM alcove
+    addM(new THREE.BoxGeometry(2.6, 0.04, 0.04), matteBlackMat, -14.55, y1F + 1.65, avCz + 0.52);
+    for (let g = 0; g < 6; g++) {
+      addM(new THREE.BoxGeometry(0.26, 0.88, 0.14), g % 2 === 0 ? matteBlackMat : whiteSoffitMat, -15.55 + g * 0.40, y1F + 1.18, avCz + 0.52);
+    }
+
+    // Right vibrant cobalt-blue E&F feature wall + glowing azure LCD screen (x = -20.2..-16.5, exact photo detail!)
+    addM(new THREE.BoxGeometry(3.75, 3.16, 0.34), cobaltWallMat, -18.35, y1F + 1.58, avCz + 0.20);
+    addM(new THREE.BoxGeometry(2.25, 1.24, 0.10), matteBlackMat, -18.25, y1F + 2.02, avCz + 0.02);
+    addM(new THREE.PlaneGeometry(2.12, 1.12), acrossVoidScreenMat, -18.25, y1F + 2.02, avCz - 0.04, 0, Math.PI, 0);
+    // Sleek cream reception counter below LCD screen
+    addM(new THREE.BoxGeometry(3.4, 0.94, 0.42), boutiqueFloorMat, -18.35, y1F + 0.47, avCz - 0.02);
   }
 
   // ==========================================================================
@@ -1059,13 +1218,12 @@ export function build(ctx) {
   // ==========================================================================
   {
     const sx = -14.6;
-    const sy = y1F + 3.45; // 15.45m -> projects dead-center (sx=49.7%, sy=63.1%)!
+    const sy = y1F + 3.45;
     const sz = -6.65;
     const sw = 2.55;
     const sh = 0.58;
     const sd = 0.11;
 
-    // Anodized satin-silver housing + dual backlit slate-blue '1F' Promenade directional faces
     const signBoard = new THREE.Mesh(
       new THREE.BoxGeometry(sw, sh, sd),
       [revealSilverMat, revealSilverMat, revealSilverMat, revealSilverMat, prom1FSignMat, prom1FSignMat]
@@ -1076,16 +1234,14 @@ export function build(ctx) {
     signBoard.receiveShadow = false;
     root.add(signBoard);
 
-    // Continuous glowing backlit top & bottom edge-trim light strips for AAA selective bloom halo
     addM(new THREE.BoxGeometry(sd + 0.02, 0.024, sw + 0.02), signBacklitTrimMat, sx, sy + sh * 0.5 + 0.012, sz);
     addM(new THREE.BoxGeometry(sd + 0.02, 0.024, sw + 0.02), signBacklitTrimMat, sx, sy - sh * 0.5 - 0.012, sz);
 
-    // Twin brushed-chrome cylindrical suspension rods rising cleanly into white ceiling soffit (y = 16.24)
     const rodTop = y1F + 4.24;
     const rodBot = sy + sh * 0.5 + 0.02;
     const rodH = rodTop - rodBot;
-    const rodGeo = new THREE.CylinderGeometry(0.016, 0.016, rodH, 8);
-    const escGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.024, 12);
+    const rodGeo = new THREE.CylinderGeometry(0.016, 0.016, rodH, 8, 1, true);
+    const escGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.024, 10);
     for (const dz of [-0.88, 0.88]) {
       addM(rodGeo, chromeHandrailMat, sx, rodBot + rodH * 0.5, sz + dz);
       addM(escGeo, revealSilverMat, sx, rodTop - 0.01, sz + dz);
@@ -1094,296 +1250,296 @@ export function build(ctx) {
 
   // ==========================================================================
   // LAYER 6: BRIGHTLY LIT GLASS-WALLED 'TANGOO' FASHION BOUTIQUE VITRINE &
-  //          OPEN ENTRANCE WITH 4 SCULPTED DRESSED MANNEQUINS, COLORFUL DRESS
-  //          RACKS, FLORAL DISPLAY, TRACK LIGHTS & GLOWING 'TANGOO' LIGHTBOX!
-  //          Spans F216 open entrance (x=-8.06..-4.30) + F217B glass vitrine (x=-17.6..-8.12)
+  //          OPEN ENTRANCE — ZERO LEGACY MUSTARD MULLIONS, ZERO BLACK PIER,
+  //          4 SCULPTED LATHE MANNEQUINS, SCULPTED 3D DRAPED DRESS RACKS,
+  //          WARM TRACK-LIGHT WASH & SLEEK BACKLIT 'TANGOO' LIGHTBOX!
   // ==========================================================================
   {
-    const eaveH = 3.98; // y = 15.98m (cleanly below our 16.12m louvered ceiling!)
+    const eaveH = 3.98; // y = 15.98m
 
-    // --- 6A. Sleek Glossy Matte-Black Backlit 'TANGOO' Boutique Lightbox Sign ---
-    // Cleanly encases F216's legacy blade sign (-7.98, 15.63, -8.92) -> ZERO Clarks leak + hero glowing TANGOO sign!
+    // --- 6A. Sleek Frameless Glossy Matte-Black Backlit 'TANGOO' Lightbox ---
+    // Encases F216's legacy blade sign (-7.98, 15.63, -8.92) cleanly -> 0 Clarks leak!
     const lbMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.58, 1.04),
+      new THREE.BoxGeometry(0.16, 0.56, 1.02),
       [tangooSignMat, tangooSignMat, matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat]
     );
     lbMesh.position.set(-7.98, y1F + 3.63, -8.92);
     lbMesh.castShadow = false;
     lbMesh.receiveShadow = false;
     root.add(lbMesh);
-    // Satin-silver beveled perimeter frame & mounting arm cleanly into glass header
-    addM(new THREE.BoxGeometry(0.18, 0.028, 1.06), revealSilverMat, -7.98, y1F + 3.93, -8.92);
-    addM(new THREE.BoxGeometry(0.18, 0.028, 1.06), revealSilverMat, -7.98, y1F + 3.33, -8.92);
-    addM(new THREE.BoxGeometry(0.10, 0.14, 0.44), matteBlackMat, -7.98, y1F + 3.63, -9.56);
+    addM(new THREE.BoxGeometry(0.10, 0.12, 0.36), matteBlackMat, -7.98, y1F + 3.63, -9.50);
 
-    // --- 6B. Clean White Cladding Over Legacy Dark F216 Piers & Seamless Bright TANGOO Open Entrance (x=-7.76..-4.40) ---
-    // Bright painted whitewash brick west interior wall facing East (+X) directly at camera!
-    addM(new THREE.BoxGeometry(0.08, eaveH, 3.85), whiteBrickMat, -7.72, y1F + eaveH * 0.5, -11.42);
-    // Bright painted whitewash brick back wall inside F216
-    addM(new THREE.BoxGeometry(3.65, eaveH, 0.08), whiteBrickMat, -5.95, y1F + eaveH * 0.5, -13.25);
-    // Clean warm-white portal pier casing over F216's dark/gold pier (-7.78, -9.45) & F217B's east pier (-8.46, -9.45)
-    addM(new THREE.BoxGeometry(0.46, eaveH, 0.96), whiteSoffitMat, -7.95, y1F + eaveH * 0.5, -9.96);
-    addM(new THREE.BoxGeometry(0.12, eaveH, 0.14), revealSilverMat, -8.08, y1F + eaveH * 0.5, -9.42);
+    // --- 6B. Complete Clean Masking of Legacy Black Pier (x=-7.78) & ALL Gold Mullions (z=-10.00)! ---
+    // Crisp matte-white partition housing encasing F216 W pier (-7.78) & F217B E pier (-8.46) with ZERO black or mustard bleed!
+    addM(new THREE.BoxGeometry(1.26, eaveH, 0.96), whiteSoffitMat, -8.12, y1F + eaveH * 0.5, -9.84);
+    // Razor-slim brushed-silver architectural glass corner jamb separating vitrine & open entrance (sx = 81.5%!)
+    addM(new THREE.BoxGeometry(0.06, eaveH, 0.14), revealSilverMat, -7.50, y1F + eaveH * 0.5, -9.26);
 
-    // Bright satin-cream seamless boutique floor inside open entrance + vitrine (y1F + 0.048)
-    addM(new THREE.BoxGeometry(13.2, 0.06, 3.85), boutiqueFloorMat, -11.10, y1F + 0.032, -11.35);
-    // Bright warm-white boutique interior ceiling + glowing square recessed LED panels
-    addM(new THREE.BoxGeometry(13.2, 0.08, 3.85), whiteSoffitMat, -11.10, y1F + eaveH - 0.04, -11.35);
-    const ceilPanelGeo = new THREE.BoxGeometry(0.55, 0.03, 0.55);
-    for (const lx of [-5.8, -7.1, -9.0, -10.8, -12.4, -14.8, -16.4]) {
-      for (const lz of [-10.15, -11.65]) {
-        addM(ceilPanelGeo, warmTroughGlowMat, lx, y1F + eaveH - 0.09, lz);
-      }
+    // Bright sunlit whitewashed brick west wall facing East (+X) directly at camera (strictly proud of -7.52 pier!)
+    addM(new THREE.PlaneGeometry(0.76, eaveH), whiteBrickMat, -7.47, y1F + eaveH * 0.5, -9.54, 0, Math.PI / 2, 0);
+    // Bright sunlit whitewashed brick rear wall across open TANGOO entrance (z = -9.88 -> strictly IN FRONT of F216's -10.00 gold mullions!)
+    addM(new THREE.BoxGeometry(4.15, eaveH, 0.08), whiteBrickMat, -5.42, y1F + eaveH * 0.5, -9.88);
+    // Warm sunlit boutique floor & bright white ceiling across open entrance + vitrine (z = -9.90..-9.20)
+    addM(new THREE.BoxGeometry(14.3, 0.048, 0.82), boutiqueFloorMat, -10.55, y1F + 0.034, -9.56);
+    addM(new THREE.BoxGeometry(14.3, 0.08, 0.86), whiteSoffitMat, -10.55, y1F + eaveH - 0.04, -9.56);
+
+    // Warm backlit gallery wash ceiling strip inside TANGOO open entrance & vitrine
+    addM(new THREE.BoxGeometry(4.0, 0.036, 0.14), warmTroughGlowMat, -5.55, y1F + eaveH - 0.09, -9.54);
+    addM(new THREE.BoxGeometry(4.4, 0.036, 0.12), warmTroughGlowMat, -10.45, y1F + eaveH - 0.09, -9.50);
+    addM(new THREE.BoxGeometry(4.0, 0.036, 0.12), warmTroughGlowMat, -15.35, y1F + eaveH - 0.09, -9.50);
+
+    // Sleek black ceiling track-light rail + 5 angled warm spotlight cans inside TANGOO open entrance!
+    addM(new THREE.BoxGeometry(3.15, 0.038, 0.042), matteBlackMat, -5.92, y1F + eaveH - 0.14, -9.45);
+    const spotCanGeo = new THREE.CylinderGeometry(0.038, 0.042, 0.14, 8);
+    const spotLensGeo = new THREE.CylinderGeometry(0.033, 0.033, 0.014, 8);
+    for (const [sx, tiltX] of [[-7.18, 0.36], [-6.62, 0.42], [-6.08, 0.40], [-5.52, 0.38], [-4.95, 0.35]]) {
+      addM(spotCanGeo, matteBlackMat, sx, y1F + eaveH - 0.23, -9.45, tiltX, 0, 0.18);
+      addM(spotLensGeo, linearLedGlowMat, sx, y1F + eaveH - 0.29, -9.48, tiltX, 0, 0.18);
     }
 
-    // Black architectural ceiling track-lighting rail & 6 angled cylindrical spotlight heads inside TANGOO open portal!
-    addM(new THREE.BoxGeometry(0.05, 0.04, 2.85), matteBlackMat, -6.95, y1F + eaveH - 0.14, -10.95);
-    addM(new THREE.BoxGeometry(2.45, 0.04, 0.05), matteBlackMat, -6.45, y1F + eaveH - 0.14, -10.10);
-    const spotCanGeo = new THREE.CylinderGeometry(0.042, 0.046, 0.15, 10);
-    const spotLensGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.015, 10);
-    for (const [sx, sz, tiltZ] of [
-      [-7.18, -10.10, 0.48],
-      [-6.65, -10.10, 0.42],
-      [-6.05, -10.10, 0.36],
-      [-6.95, -10.65, 0.52],
-      [-6.95, -11.35, 0.50],
-      [-6.95, -12.05, 0.45]
-    ]) {
-      addM(spotCanGeo, matteBlackMat, sx, y1F + eaveH - 0.24, sz, 0.22, 0, tiltZ);
-      addM(spotLensGeo, linearLedGlowMat, sx - Math.sin(tiltZ) * 0.07, y1F + eaveH - 0.30, sz, 0.22, 0, tiltZ);
-    }
+    // --- 6C. Museum-Grade Sculpted LatheGeometry High-Fashion Mannequin Builder ---
+    // Contoured hourglass couture silhouette (smooth waist-to-flared-hem & graceful oval porcelain head!)
+    const gownLathePts = [
+      new THREE.Vector2(0.24, 0.00),
+      new THREE.Vector2(0.22, 0.24),
+      new THREE.Vector2(0.18, 0.50),
+      new THREE.Vector2(0.155, 0.72),
+      new THREE.Vector2(0.105, 0.90),
+      new THREE.Vector2(0.145, 1.08),
+      new THREE.Vector2(0.132, 1.24),
+      new THREE.Vector2(0.045, 1.28)
+    ];
+    const gownLatheGeo = new THREE.LatheGeometry(gownLathePts, 16);
 
-    // --- 6C. Sculpted Full-Height Dressed Boutique Mannequin Builder (lean AAA geometry!) ---
-    const headGeo = new THREE.SphereGeometry(0.095, 10, 8);
-    const neckGeo = new THREE.CylinderGeometry(0.038, 0.044, 0.12, 8, 1, true);
-    const shoulderGeo = new THREE.SphereGeometry(0.052, 8, 6);
-    const upperArmGeo = new THREE.CylinderGeometry(0.034, 0.028, 0.32, 6, 1, true);
-    const foreArmGeo = new THREE.CylinderGeometry(0.026, 0.022, 0.28, 6, 1, true);
-    const legGeo = new THREE.CylinderGeometry(0.046, 0.030, 0.78, 8, 1, true);
-    const bustGeo = new THREE.CylinderGeometry(0.145, 0.105, 0.36, 12);
-    const waistGeo = new THREE.CylinderGeometry(0.102, 0.148, 0.24, 12, 1, true);
-    const skirtTier1Geo = new THREE.CylinderGeometry(0.195, 0.255, 0.28, 14);
-    const skirtTier2Geo = new THREE.CylinderGeometry(0.165, 0.215, 0.26, 14, 1, true);
-    const skirtTier3Geo = new THREE.CylinderGeometry(0.115, 0.175, 0.24, 14, 1, true);
-    const gownSkirtGeo = new THREE.CylinderGeometry(0.125, 0.225, 0.72, 14);
+    const tieredSkirtPts = [
+      new THREE.Vector2(0.255, 0.00),
+      new THREE.Vector2(0.215, 0.24),
+      new THREE.Vector2(0.230, 0.26),
+      new THREE.Vector2(0.185, 0.50),
+      new THREE.Vector2(0.198, 0.52),
+      new THREE.Vector2(0.145, 0.72),
+      new THREE.Vector2(0.102, 0.80)
+    ];
+    const tieredSkirtGeo = new THREE.LatheGeometry(tieredSkirtPts, 16);
+
+    const bodicePts = [
+      new THREE.Vector2(0.102, 0.00),
+      new THREE.Vector2(0.146, 0.18),
+      new THREE.Vector2(0.136, 0.34),
+      new THREE.Vector2(0.048, 0.39)
+    ];
+    const bodiceGeo = new THREE.LatheGeometry(bodicePts, 14);
+
+    // Graceful elongated sculpted oval head (NOT a round sphere!)
+    const headLathePts = [
+      new THREE.Vector2(0.001, 0.00),
+      new THREE.Vector2(0.046, 0.025),
+      new THREE.Vector2(0.072, 0.075),
+      new THREE.Vector2(0.080, 0.135),
+      new THREE.Vector2(0.074, 0.195),
+      new THREE.Vector2(0.048, 0.235),
+      new THREE.Vector2(0.001, 0.250)
+    ];
+    const headSculptGeo = new THREE.LatheGeometry(headLathePts, 12);
+
+    const neckGeo = new THREE.CylinderGeometry(0.036, 0.046, 0.11, 8, 1, true);
+    const upperArmGeo = new THREE.CylinderGeometry(0.032, 0.026, 0.30, 6, 1, true);
+    const foreArmGeo = new THREE.CylinderGeometry(0.024, 0.020, 0.27, 6, 1, true);
+    const legGeo = new THREE.CylinderGeometry(0.044, 0.028, 0.54, 8, 1, true);
     const manBaseGeo = new THREE.CylinderGeometry(0.18, 0.19, 0.018, 14);
 
-    function buildHeroMannequin({ x, z, rotY, style }) {
+    function buildSculptedMannequin({ x, z, rotY, style }) {
       const mg = new THREE.Group();
-      mg.position.set(x, y1F + 0.048, z);
+      mg.position.set(x, y1F + 0.058, z);
       mg.rotation.set(0, rotY, 0);
       root.add(mg);
 
-      // Grounded soft contact shadow under mannequin
-      addM(new THREE.PlaneGeometry(0.68, 0.68), aoMat, 0, 0.008, 0, -Math.PI / 2, 0, 0, mg, 4);
+      addM(new THREE.PlaneGeometry(0.68, 0.68), aoMat, 0, 0.006, 0, -Math.PI / 2, 0, 0, mg, 4);
 
       const skinMat = style === 'hat-tripod' ? mannequinIvoryMat : mannequinGlossMat;
 
       if (style === 'hat-tripod') {
         // HERO MANNEQUIN 1 (Photo-matched right entrance!):
-        // Sculpted 3-legged dark walnut tripod base + black tiered maxi skirt + silver sequined top + gold statement necklace + black wide-brim hat!
-        addM(new THREE.CylinderGeometry(0.032, 0.036, 0.36, 8), walnutWoodMat, 0, 0.22, 0, 0, 0, 0, mg);
-        const triLegGeo = new THREE.CylinderGeometry(0.020, 0.015, 0.36, 6);
+        // Curved walnut 3-legged tripod stand + sculpted 3-tier ruffled black maxi skirt + metallic sequined bodice + gold statement necklace + black wide-brim felt hat!
+        addM(new THREE.CylinderGeometry(0.028, 0.032, 0.34, 8), walnutWoodMat, 0, 0.20, 0, 0, 0, 0, mg);
+        const triLegGeo = new THREE.CylinderGeometry(0.018, 0.014, 0.36, 6);
         for (let l = 0; l < 3; l++) {
           const la = (l / 3) * Math.PI * 2 + 0.4;
-          addM(
-            triLegGeo,
-            walnutWoodMat,
-            Math.cos(la) * 0.12,
-            0.14,
-            Math.sin(la) * 0.12,
-            Math.sin(la) * 0.62,
-            0,
-            -Math.cos(la) * 0.62,
-            mg
-          );
+          addM(triLegGeo, walnutWoodMat, Math.cos(la) * 0.11, 0.13, Math.sin(la) * 0.11, Math.sin(la) * 0.60, 0, -Math.cos(la) * 0.60, mg);
         }
-        // Sculpted 3-tier ruffled black maxi skirt (y = 0.26..1.02)
-        addM(skirtTier1Geo, gownBlackMat, 0, 0.40, 0, 0, 0, 0, mg);
-        addM(skirtTier2Geo, gownBlackMat, 0, 0.66, 0, 0, 0, 0, mg);
-        addM(skirtTier3Geo, gownBlackMat, 0, 0.90, 0, 0, 0, 0, mg);
-        // Silver-grey sequined sleeveless bodice (y = 1.02..1.38)
-        addM(bustGeo, sequinGreyMat, 0, 1.22, 0, 0, 0, 0, mg);
-        // Bold sculpted gold statement necklace collar
-        addM(new THREE.TorusGeometry(0.088, 0.016, 6, 14), goldNecklaceMat, 0, 1.38, 0.025, Math.PI / 2.4, 0, 0, mg);
-        // Neck & head + iconic wide-brimmed black hat with crisp ivory ribbon band!
+        addM(tieredSkirtGeo, gownBlackMat, 0, 0.24, 0, 0, 0, 0, mg);
+        addM(bodiceGeo, sequinGreyMat, 0, 1.03, 0, 0, 0, 0, mg);
+        addM(new THREE.TorusGeometry(0.082, 0.014, 6, 14), goldNecklaceMat, 0, 1.38, 0.025, Math.PI / 2.35, 0, 0, mg);
         addM(neckGeo, skinMat, 0, 1.45, 0, 0, 0, 0, mg);
-        addM(headGeo, skinMat, 0, 1.59, 0, 0, 0, 0, mg);
+        addM(headSculptGeo, skinMat, 0, 1.49, 0, 0, 0, 0, mg);
+
         const hatG = new THREE.Group();
-        hatG.position.set(0, 1.66, 0.01);
-        hatG.rotation.set(-0.18, 0.2, 0.24);
+        hatG.position.set(0, 1.67, 0.01);
+        hatG.rotation.set(-0.16, 0.22, 0.24);
         mg.add(hatG);
-        addM(new THREE.CylinderGeometry(0.24, 0.25, 0.018, 16), gownBlackMat, 0, 0, 0, 0, 0, 0, hatG);
-        addM(new THREE.CylinderGeometry(0.095, 0.115, 0.11, 12), gownBlackMat, 0, 0.055, 0, 0, 0, 0, hatG);
-        addM(new THREE.CylinderGeometry(0.116, 0.117, 0.024, 12, 1, true), ivoryDressMat, 0, 0.018, 0, 0, 0, 0, hatG);
+        addM(new THREE.CylinderGeometry(0.24, 0.25, 0.015, 16), gownBlackMat, 0, 0, 0, 0, 0, 0, hatG);
+        addM(new THREE.CylinderGeometry(0.092, 0.112, 0.105, 12), gownBlackMat, 0, 0.052, 0, 0, 0, 0, hatG);
+        addM(new THREE.CylinderGeometry(0.113, 0.114, 0.022, 12, 1, true), ivoryDressMat, 0, 0.018, 0, 0, 0, 0, hatG);
       } else {
-        // FULL-BODY GLOSSY WHITE FASHION MANNEQUIN (Mannequins 2, 3, 4)
         const dressMat = style === 'ivory-resort' ? ivoryDressMat : gownBlackMat;
         addM(manBaseGeo, revealSilverMat, 0, 0.009, 0, 0, 0, 0, mg);
-        addM(legGeo, skinMat, -0.068, 0.40, 0.01, 0.04, 0, 0.03, mg);
-        addM(legGeo, skinMat, 0.068, 0.40, -0.02, -0.04, 0, -0.03, mg);
-        addM(gownSkirtGeo, dressMat, 0, 0.56, 0, 0, 0, 0, mg);
-        addM(waistGeo, dressMat, 0, 0.98, 0, 0, 0, 0, mg);
-        addM(bustGeo, dressMat, 0, 1.22, 0, 0, 0, 0, mg);
+        addM(legGeo, skinMat, -0.064, 0.28, 0.01, 0.04, 0, 0.02, mg);
+        addM(legGeo, skinMat, 0.064, 0.28, -0.02, -0.04, 0, -0.02, mg);
+        addM(gownLatheGeo, dressMat, 0, 0.14, 0, 0, 0, 0, mg);
         if (style === 'ivory-resort') {
-          addM(new THREE.CylinderGeometry(0.112, 0.112, 0.036, 12, 1, true), gownBlackMat, 0, 1.05, 0, 0, 0, 0, mg);
+          addM(new THREE.CylinderGeometry(0.110, 0.110, 0.036, 12, 1, true), gownBlackMat, 0, 1.04, 0, 0, 0, 0, mg);
         }
-        addM(shoulderGeo, skinMat, -0.155, 1.35, 0, 0, 0, 0, mg);
-        addM(shoulderGeo, skinMat, 0.155, 1.35, 0, 0, 0, 0, mg);
-        addM(upperArmGeo, skinMat, -0.175, 1.20, 0.01, 0.08, 0, 0.16, mg);
-        addM(foreArmGeo, skinMat, -0.165, 0.96, 0.08, -0.35, 0, -0.12, mg);
-        addM(upperArmGeo, skinMat, 0.175, 1.20, 0.01, 0.05, 0, -0.14, mg);
-        addM(foreArmGeo, skinMat, 0.155, 0.96, 0.06, -0.25, 0, 0.14, mg);
+        // Graceful off-shoulder arms & sculpted oval head
+        addM(upperArmGeo, skinMat, -0.165, 1.22, 0.01, 0.08, 0, 0.15, mg);
+        addM(foreArmGeo, skinMat, -0.155, 0.98, 0.07, -0.34, 0, -0.10, mg);
+        addM(upperArmGeo, skinMat, 0.165, 1.22, 0.01, 0.05, 0, -0.14, mg);
+        addM(foreArmGeo, skinMat, 0.150, 0.98, 0.05, -0.24, 0, 0.12, mg);
         addM(neckGeo, skinMat, 0, 1.44, 0, 0, 0, 0, mg);
-        addM(headGeo, skinMat, 0, 1.58, 0, 0, 0, 0, mg);
+        addM(headSculptGeo, skinMat, 0, 1.48, 0, 0, 0, 0, mg);
 
         if (style === 'glass-handbag') {
-          addM(new THREE.BoxGeometry(0.18, 0.14, 0.075), taupeBagMat, -0.17, 0.86, 0.14, 0, 0.25, 0, mg);
-          addM(new THREE.TorusGeometry(0.055, 0.009, 5, 10, Math.PI), revealSilverMat, -0.17, 0.93, 0.14, 0, 0.25, 0, mg);
+          addM(new THREE.BoxGeometry(0.18, 0.14, 0.075), taupeBagMat, -0.16, 0.87, 0.13, 0, 0.25, 0, mg);
+          addM(new THREE.TorusGeometry(0.052, 0.008, 5, 10, Math.PI), revealSilverMat, -0.16, 0.94, 0.13, 0, 0.25, 0, mg);
         }
       }
     }
 
-    // Place the 2 Hero Open-Entrance Mannequins (right at sx = 86..91%, matching photo pixel-for-pixel!)
-    buildHeroMannequin({ x: -7.22, z: -9.55, rotY: 1.15, style: 'hat-tripod' });
-    buildHeroMannequin({ x: -7.66, z: -9.76, rotY: 1.35, style: 'black-gown' });
-    // Structured taupe tote bag resting neatly beside the entrance mannequins (exact photo detail!)
-    addM(new THREE.BoxGeometry(0.24, 0.22, 0.11), taupeBagMat, -7.42, y1F + 0.16, -9.62, 0, 0.95, 0);
+    // 2 Hero Open-Entrance Mannequins (sx = 87..90%, cleanly framed right at TANGOO portal!)
+    buildSculptedMannequin({ x: -6.82, z: -9.24, rotY: 1.12, style: 'hat-tripod' });
+    buildSculptedMannequin({ x: -7.24, z: -9.44, rotY: 1.32, style: 'black-gown' });
+    // Structured taupe tote bag beside entrance mannequins
+    addM(new THREE.BoxGeometry(0.24, 0.22, 0.11), taupeBagMat, -7.02, y1F + 0.17, -9.32, 0, 0.92, 0);
 
-    // Place the 2 Glass-Vitrine Mannequins behind the frameless glass wall (sx = 70..78%!)
-    buildHeroMannequin({ x: -9.15, z: -9.88, rotY: 0.42, style: 'glass-handbag' });
-    buildHeroMannequin({ x: -10.85, z: -10.05, rotY: 0.28, style: 'ivory-resort' });
+    // 2 Glass-Vitrine Mannequins behind frameless clear glass (sx = 68..75%)
+    buildSculptedMannequin({ x: -9.15, z: -9.56, rotY: 0.42, style: 'glass-handbag' });
+    buildSculptedMannequin({ x: -10.85, z: -9.58, rotY: 0.28, style: 'ivory-resort' });
 
-    // --- 6D. Dense Patterned Resort-Dress Clothing Racks Inside Open Entrance & Vitrine ---
-    const rackPostGeo = new THREE.CylinderGeometry(0.016, 0.016, 1.48, 6, 1, true);
-    const dressSlabGeo = new THREE.BoxGeometry(0.12, 1.02, 0.36);
+    // --- 6D. Sculpted 3D Draped Resort-Dress Clothing Rack (ZERO barcode boxes!) ---
+    // Each hanging garment is a softly draped LatheGeometry tapered dress on a curved wire hanger!
+    const hangDressPts = [
+      new THREE.Vector2(0.155, 0.00),
+      new THREE.Vector2(0.132, 0.34),
+      new THREE.Vector2(0.095, 0.68),
+      new THREE.Vector2(0.105, 0.94),
+      new THREE.Vector2(0.032, 1.02)
+    ];
+    const hangDressGeo = new THREE.LatheGeometry(hangDressPts, 10);
+    const hangerGeo = new THREE.TorusGeometry(0.024, 0.004, 4, 8, Math.PI);
 
-    function buildClothingRack(rx, rz, len, rotY = 0) {
+    {
       const rg = new THREE.Group();
-      rg.position.set(rx, y1F + 0.048, rz);
-      rg.rotation.set(0, rotY, 0);
+      rg.position.set(-6.35, y1F + 0.058, -9.64);
       root.add(rg);
 
-      // Matte-black steel garment rack frame
-      addM(rackPostGeo, matteBlackMat, -len * 0.5, 0.74, 0, 0, 0, 0, rg);
-      addM(rackPostGeo, matteBlackMat, len * 0.5, 0.74, 0, 0, 0, 0, rg);
-      addM(new THREE.CylinderGeometry(0.016, 0.016, len + 0.04, 6, 1, true), matteBlackMat, 0, 1.48, 0, 0, 0, Math.PI / 2, rg);
-      addM(new THREE.BoxGeometry(len, 0.03, 0.42), matteBlackMat, 0, 0.04, 0, 0, 0, 0, rg);
+      const rLen = 1.56;
+      const postGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.52, 6, 1, true);
+      addM(postGeo, matteBlackMat, -rLen * 0.5, 0.76, 0, 0, 0, 0, rg);
+      addM(postGeo, matteBlackMat, rLen * 0.5, 0.76, 0, 0, 0, 0, rg);
+      addM(new THREE.CylinderGeometry(0.015, 0.015, rLen + 0.06, 6, 1, true), matteBlackMat, 0, 1.52, 0, 0, 0, Math.PI / 2, rg);
+      addM(new THREE.BoxGeometry(rLen, 0.028, 0.38), matteBlackMat, 0, 0.035, 0, 0, 0, 0, rg);
 
-      // Dense hung resort & floral dresses (textured folded drapery slabs hung closely side-by-side)
-      const count = Math.max(5, Math.min(9, Math.round(len / 0.18)));
-      for (let i = 0; i < count; i++) {
-        const dx = -len * 0.44 + (i / (count - 1)) * (len * 0.88);
-        addM(dressSlabGeo, floralDressMat, dx, 0.90, (i % 2 === 0 ? 0.015 : -0.015), 0, (i % 3 - 1) * 0.05, 0, rg);
+      // 10 sculpted 3D draped colorful resort dresses hung organically side-by-side!
+      const dCount = 10;
+      for (let i = 0; i < dCount; i++) {
+        const dx = -rLen * 0.45 + (i / (dCount - 1)) * (rLen * 0.90);
+        const dMat = dressFabricMats[i % dressFabricMats.length];
+        const yScale = 0.92 + (i % 3) * 0.07;
+        const dMesh = addM(hangDressGeo, dMat, dx, 1.46 - 1.02 * yScale, (i % 2 === 0 ? 0.02 : -0.02), 0, i * 0.7, (i % 3 - 1) * 0.03, rg);
+        // Flatten gently along X so garments hang shoulder-to-shoulder cleanly along the rail!
+        dMesh.scale.set(0.46, yScale, 1.15);
+        addM(hangerGeo, revealSilverMat, dx, 1.50, 0, 0, Math.PI / 2, 0, rg);
       }
     }
 
-    // Foreground-right racks right in front of bright whitewash brick wall (visible cleanly inside sx = 90..99%!)
-    buildClothingRack(-7.48, -10.32, 1.24, Math.PI / 2);
-    buildClothingRack(-7.05, -10.08, 1.15, Math.PI / 2);
-    // Midground interior racks visible through TANGOO's glass vitrine
-    buildClothingRack(-10.10, -11.55, 2.25, 0);
-    buildClothingRack(-14.95, -11.20, 2.35, 0);
+    // Crisp white boutique portal lintel beam & warm recessed portal wash
+    addM(new THREE.BoxGeometry(3.8, 0.12, 0.24), whiteSoffitMat, -5.65, y1F + eaveH - 0.06, -9.26);
 
-    // Crisp white boutique portal header beam & warm recessed portal wash light over mannequins & racks
-    addM(new THREE.BoxGeometry(3.6, 0.12, 0.24), whiteSoffitMat, -6.15, y1F + eaveH - 0.06, -9.46);
-    addM(new THREE.BoxGeometry(3.4, 0.032, 0.08), warmTroughGlowMat, -6.15, y1F + eaveH - 0.13, -9.52);
-
-    // --- 6E. Boutique Floral Arrangement Vase in Lower-Left Glass Window Corner (Photo-matched!) ---
+    // --- 6E. Boutique Floral Vase Display in Lower-Left Glass Window Corner ---
     {
-      const fx = -11.65;
-      const fz = -9.68;
-      addM(new THREE.BoxGeometry(0.42, 0.34, 0.36), boutiqueFloorMat, fx, y1F + 0.22, fz);
+      const fx = -11.70;
+      const fz = -9.48;
+      addM(new THREE.BoxGeometry(0.38, 0.32, 0.32), boutiqueFloorMat, fx, y1F + 0.21, fz);
       const bloomMats = ['#f472b6', '#fb923c', '#facc15', '#3b7a46'].map(
         (hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.56 })
       );
-      const bloomGeo = new THREE.SphereGeometry(0.075, 6, 5);
+      const bloomGeo = new THREE.SphereGeometry(0.072, 6, 5);
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        const r = 0.07 + (i % 2) * 0.055;
-        addM(bloomGeo, bloomMats[i % bloomMats.length], fx + Math.cos(a) * r, y1F + 0.45 + (i % 3) * 0.06, fz + Math.sin(a) * r * 0.85);
+        const r = 0.065 + (i % 2) * 0.05;
+        addM(bloomGeo, bloomMats[i % bloomMats.length], fx + Math.cos(a) * r, y1F + 0.43 + (i % 3) * 0.055, fz + Math.sin(a) * r * 0.85);
       }
     }
 
-    // --- 6F. Frameless Tempered Glass Showcase Wall + Slim Silver Aluminum Channels (x = -12.85..-8.10) ---
+    // --- 6F. Frameless Tempered Glass Showcase Wall + Bright Illuminated Interior Backdrop (ZERO gold mullions!) ---
     {
-      const gX0 = -12.85;
-      const gX1 = -8.10;
-      const gW = gX1 - gX0;
-      const gCx = (gX0 + gX1) * 0.5;
-      const gZ = -9.42;
+      const gZ = -9.22;
+      // Full-span bright illuminated boutique interior backdrop strictly at z = -9.88 (blocks ALL legacy F217B z=-10.00 gold mullions!)
+      addM(new THREE.BoxGeometry(9.35, eaveH, 0.06), vitrineBackdropMat, -13.15, y1F + eaveH * 0.5, -9.88);
+      // Clean warm-ivory pier casing masking F217B's West gold pier (-17.50)
+      addM(new THREE.BoxGeometry(0.64, eaveH, 0.72), whiteSoffitMat, -17.52, y1F + eaveH * 0.5, -9.62);
 
-      // Slim brushed-silver floor & ceiling glazing track channels
-      addM(new THREE.BoxGeometry(gW, 0.055, 0.06), revealSilverMat, gCx, y1F + 0.045, gZ);
-      addM(new THREE.BoxGeometry(gW, 0.075, 0.075), revealSilverMat, gCx, y1F + eaveH - 0.04, gZ);
-      // Full-height crystal-clear frameless showcase glass
-      addM(new THREE.BoxGeometry(gW - 0.04, eaveH - 0.12, 0.022), vitrineGlassMat, gCx, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
-      // Subtle vertical frameless glass panel joint mullions
+      // TANGOO frameless clear glass vitrine wall (x = -12.85..-8.10)
+      const gW = 4.75;
+      const gCx = -10.475;
+      addM(new THREE.BoxGeometry(gW, 0.052, 0.055), revealSilverMat, gCx, y1F + 0.046, gZ);
+      addM(new THREE.BoxGeometry(gW, 0.072, 0.072), revealSilverMat, gCx, y1F + eaveH - 0.04, gZ);
+      addM(new THREE.BoxGeometry(gW - 0.04, eaveH - 0.12, 0.020), vitrineGlassMat, gCx, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
       for (const jx of [-9.70, -11.30]) {
-        addM(new THREE.BoxGeometry(0.014, eaveH - 0.12, 0.028), glassEdgeMat, jx, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
+        addM(new THREE.BoxGeometry(0.012, eaveH - 0.12, 0.026), glassEdgeMat, jx, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
       }
 
-      // Bright whitewash back wall inside F217B glass vitrine so interior glows cleanly
-      addM(new THREE.BoxGeometry(9.0, eaveH, 0.08), whiteBrickMat, -12.95, y1F + eaveH * 0.5, -13.18);
+      // Clean warm-ivory recessed boutique dividing pier between TANGOO & adjacent shop (x = -13.02)
+      addM(new THREE.BoxGeometry(0.36, eaveH, 0.72), whiteSoffitMat, -13.02, y1F + eaveH * 0.5, -9.56);
 
-      // Clean warm-ivory architectural recessed dividing pier between TANGOO & adjacent boutique (x = -13.15..-12.85, exact photo detail!)
-      addM(new THREE.BoxGeometry(0.36, eaveH, 0.86), whiteSoffitMat, -13.02, y1F + eaveH * 0.5, -9.84);
-
-      // Adjacent receding glass boutique showcase further west (x = -17.45..-13.20)
-      addM(new THREE.BoxGeometry(4.22, eaveH - 0.12, 0.022), vitrineGlassMat, -15.32, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
-      addM(new THREE.BoxGeometry(4.25, 0.055, 0.06), revealSilverMat, -15.32, y1F + 0.045, gZ);
-      addM(new THREE.BoxGeometry(4.25, 0.075, 0.075), revealSilverMat, -15.32, y1F + eaveH - 0.04, gZ);
-      // Subtle glowing cobalt-blue mini projecting boutique sign down the right corridor (matches photo's distant blue sign!)
+      // Adjacent receding glass boutique showcase further west (x = -17.20..-13.20)
+      addM(new THREE.BoxGeometry(4.0, eaveH - 0.12, 0.020), vitrineGlassMat, -15.20, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
+      addM(new THREE.BoxGeometry(4.02, 0.052, 0.055), revealSilverMat, -15.20, y1F + 0.046, gZ);
+      addM(new THREE.BoxGeometry(4.02, 0.072, 0.072), revealSilverMat, -15.20, y1F + eaveH - 0.04, gZ);
       const blueMiniMat = new THREE.MeshStandardMaterial({
         color: '#2563eb',
         emissive: '#3b82f6',
         emissiveIntensity: 1.25,
         roughness: 0.24
       });
-      addM(new THREE.BoxGeometry(0.10, 0.36, 0.56), blueMiniMat, -15.40, y1F + 3.45, -9.12);
+      addM(new THREE.BoxGeometry(0.10, 0.34, 0.52), blueMiniMat, -15.40, y1F + 3.45, -8.98);
     }
   }
 
   // ==========================================================================
   // LAYER 7: TRANSVERSE HORIZONTAL DARK-METAL LOUVERED CEILING SOFFIT BOUNDED
-  //          BY GLOWING CONTINUOUS LINEAR LED CHANNEL + SMOOTH WHITE WALKWAY
+  //          BY GLOWING CONTINUOUS LINEAR LED CHANNEL + BRIGHT WHITE WALKWAY
   //          PLASTER SOFFIT + VOID-EDGE LUMINOUS LIGHT TROUGH!
-  //          Strictly over z = -9.62..-3.55 -> leaves 2F atrium void 100% OPEN!
   // ==========================================================================
   {
     const xMin = -27.2;
-    const xMax = -3.8;
-    const spanX = xMax - xMin; // 23.4m
+    const xMax = -3.4;
+    const spanX = xMax - xMin;
     const midX = (xMin + xMax) * 0.5;
-    const soffitY = y1F + 4.24; // 16.24m (cleanly above 15.98m boutique glass, frames column top cleanly!)
+    const soffitY = y1F + 4.24;
 
-    // 7A. Dark Acoustic Plenum Backing Over Shopfront Bay (z = -9.62..-7.68)
     addM(new THREE.BoxGeometry(spanX, 0.10, 1.98), darkPlenumMat, midX, soffitY + 0.02, -8.65);
 
-    // 7B. Crisp Dense TRANSVERSE Horizontal Dark-Metal Louvered Ceiling Fins (running along Z every 0.24m along X!)
+    // Dense TRANSVERSE dark-metal ceiling fins running along Z every 0.24m along X
     const finGeo = new THREE.BoxGeometry(0.048, 0.11, 1.92);
     for (let fx = xMin + 0.12; fx <= xMax - 0.10; fx += 0.24) {
       addM(finGeo, darkLouverFinMat, fx, soffitY - 0.075, -8.66);
     }
 
-    // 7C. Continuous Glowing Linear Architectural LED Channel Bounding Inner Edge of Dark Louvers (z = -7.65)!
+    // Glowing continuous linear LED channel flush at inner louver edge (z = -7.65)
     addM(new THREE.BoxGeometry(spanX, 0.09, 0.13), matteBlackMat, midX, soffitY - 0.06, -7.65);
     addM(new THREE.BoxGeometry(spanX, 0.036, 0.085), linearLedGlowMat, midX, soffitY - 0.112, -7.65);
 
-    // 7D. Smooth Matte Warm-White Plaster Walkway Soffit Band (z = -7.58..-4.32)
+    // Bright smooth white plaster walkway soffit band (z = -7.58..-4.32)
     addM(new THREE.BoxGeometry(spanX, 0.12, 3.28), whiteSoffitMat, midX, soffitY, -5.95);
-    // Clean vertical plaster fascia drop connecting white walkway soffit up to base 17.34m slab along void rim (z = -3.55)
     addM(new THREE.BoxGeometry(spanX, 1.12, 0.10), whiteSoffitMat, midX, soffitY + 0.58, -3.55);
 
-    // 7E. Wide Recessed Luminous White Linear Ceiling Light Trough Along Left Void Edge (z = -4.32..-3.58)!
-    // Matches the iconic bright white light ribbon running past the fluted column top in the real photo!
+    // Wide recessed luminous white ceiling light trough along left void edge (z = -4.32..-3.58)
     addM(new THREE.BoxGeometry(spanX, 0.05, 0.72), warmTroughGlowMat, midX, soffitY - 0.02, -3.95);
   }
 
   // ==========================================================================
-  // LAYER 8: SATIN-REFLECTIVE PALE ELONGATED PORCELAIN FLOOR + NARROW PALE
-  //          WASHED-TIMBER SHOPFRONT BORDER + PROMO STANDEE & STAINLESS BIN!
-  //          Sits cleanly at y1F + 0.028 / 0.029 (strictly above Reflectors, 0 Z-fighting!)
+  // LAYER 8: SATIN-REFLECTIVE WARM ELONGATED PORCELAIN FLOOR + NARROW PALE
+  //          WASHED-TIMBER SHOPFRONT BORDER + GROUNDED STANDEE & BIN!
   // ==========================================================================
   {
     const xMin = -27.4;
@@ -1391,39 +1547,39 @@ export function build(ctx) {
     const lenX = xMax - xMin;
     const midX = (xMin + xMax) * 0.5;
 
-    // Satin-reflective pale elongated running-bond porcelain walkway (z = -8.12..-4.06)
+    // Satin-reflective warm elongated porcelain floor (y1F + 0.028, roughness: 0.22!)
     addM(new THREE.PlaneGeometry(lenX, 4.08), satinPorcelainMat, midX, y1F + 0.028, -6.09, -Math.PI / 2, 0, 0);
 
-    // Narrow pale washed-timber shopfront border strip cleanly meeting boutique glass (z = -9.42..-8.12)
-    addM(new THREE.PlaneGeometry(lenX, 1.32), paleTimberMat, midX, y1F + 0.029, -8.77, -Math.PI / 2, 0, 0);
+    // Narrow pale washed-timber shopfront border strip cleanly meeting boutique glass (z = -9.24..-8.12)
+    addM(new THREE.PlaneGeometry(lenX, 1.14), paleTimberMat, midX, y1F + 0.029, -8.68, -Math.PI / 2, 0, 0);
 
-    // Subtle brushed-aluminum expansion joint divider between porcelain tiles & pale timber border
+    // Brushed-aluminum expansion divider between porcelain tiles & pale timber border
     addM(new THREE.BoxGeometry(lenX, 0.008, 0.024), revealSilverMat, midX, y1F + 0.030, -8.12);
 
-    // Illuminated 'Spring Deals' standing lightbox display tucked cleanly along column line (x = -12.8, z = -4.32)
+    // Illuminated 'Spring' editorial promotional standee w/ strong grounded dark contact AO shadow
     {
       const stX = -12.8;
       const stZ = -4.32;
-      const stAo = addM(new THREE.PlaneGeometry(0.96, 0.54), aoMat, stX, y1F + 0.032, stZ, -Math.PI / 2, 0, 0, root, 4);
-      stAo.scale.set(1, 1, 1);
-      addM(new THREE.BoxGeometry(0.24, 0.045, 0.78), revealSilverMat, stX, y1F + 0.052, stZ);
+      addM(new THREE.PlaneGeometry(1.18, 0.76), aoMat, stX, y1F + 0.033, stZ, -Math.PI / 2, 0, 0, root, 4);
+      addM(new THREE.BoxGeometry(0.28, 0.055, 0.80), plinthDarkMat, stX, y1F + 0.056, stZ);
+      addM(new THREE.BoxGeometry(0.24, 0.022, 0.76), revealSilverMat, stX, y1F + 0.088, stZ);
       const stBoard = new THREE.Mesh(
         new THREE.BoxGeometry(0.08, 1.48, 0.72),
         [standeeMat, standeeMat, revealSilverMat, revealSilverMat, revealSilverMat, revealSilverMat]
       );
-      stBoard.position.set(stX, y1F + 0.82, stZ);
+      stBoard.position.set(stX, y1F + 0.83, stZ);
       stBoard.castShadow = false;
       stBoard.receiveShadow = false;
       root.add(stBoard);
     }
 
-    // Brushed-stainless cylindrical mall waste bin tucked neatly beside midground column (x = -19.8, z = -4.32)
+    // Brushed-stainless cylindrical mall waste bin beside midground column w/ crisp contact AO
     {
       const bx = -19.8;
       const bz = -4.32;
-      addM(new THREE.PlaneGeometry(0.68, 0.68), aoMat, bx, y1F + 0.032, bz, -Math.PI / 2, 0, 0, root, 4);
+      addM(new THREE.PlaneGeometry(0.76, 0.76), aoMat, bx, y1F + 0.033, bz, -Math.PI / 2, 0, 0, root, 4);
       addM(new THREE.CylinderGeometry(0.21, 0.19, 0.78, 14), chromeHandrailMat, bx, y1F + 0.42, bz);
-      addM(new THREE.TorusGeometry(0.20, 0.024, 8, 14), matteBlackMat, bx, y1F + 0.81, bz, Math.PI / 2, 0, 0);
+      addM(new THREE.TorusGeometry(0.20, 0.024, 6, 14), matteBlackMat, bx, y1F + 0.81, bz, Math.PI / 2, 0, 0);
     }
   }
 

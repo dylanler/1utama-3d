@@ -1514,15 +1514,22 @@ export function buildMallArchitecture(scene, interactables) {
       if (fIdx >= 1 && fIdx <= 4) {
         shape.holes.push(rectPath(-179.9, -176.9, 13.0, 16.0));
       }
-      // POV-06 GF FlowRider Open Courtyard Void (x=-182.8..-175.0, z=-10.8..+7.6: strictly West of mrtLinkG x=-174.67, East of MRT wall x=-183.2, South of Pop Mart Robo z=9.5 & Mixue!)
-      if (fIdx === 1) {
-        const frVoid = { xMin: -182.8, xMax: -175.0, zMin: -10.8, zMax: 7.6 };
+      // POV-06 TRUE OPEN 3-STOREY FLOWRIDER COURTYARD VOID across GF (y=6), 1F (y=12), 2F (y=18) & 3F (y=24) at x=[-183.0..-172.8], z=[-11.5..+8.5]!
+      // Strictly clear of 1ue-olive-lift (z=13..16), POV-06 elevated rim cam (-172.2, 0), POV-03 (-158, 2.5) & POV-04 (-166.5, 8.0)!
+      if (fIdx >= 1 && fIdx <= 4) {
+        const frVoid = { xMin: -183.0, xMax: -172.8, zMin: -11.5, zMax: 8.5 };
         shape.holes.push(rectPath(frVoid.xMin, frVoid.xMax, frVoid.zMin, frVoid.zMax));
-        addRectVoidCollar(frVoid.xMin, frVoid.xMax, frVoid.zMin, frVoid.zMax, y, 0.20);
-        addRectBalustrade(frVoid.xMin, frVoid.zMin, frVoid.xMax, frVoid.zMin, y, 1.08, false, 'glass');
-        addRectBalustrade(frVoid.xMin, frVoid.zMax, frVoid.xMax, frVoid.zMax, y, 1.08, false, 'glass');
-        addRectBalustrade(frVoid.xMin, frVoid.zMin, frVoid.xMin, frVoid.zMax, y, 1.08, false, 'glass');
-        addRectBalustrade(frVoid.xMax, frVoid.zMin, frVoid.xMax, frVoid.zMax, y, 1.08, false, 'glass');
+        if (fIdx === 1) {
+          addRectVoidCollar(frVoid.xMin, frVoid.xMax, frVoid.zMin, frVoid.zMax, y, 0.18);
+          // Slim frameless clear glass overlook parapet along GF East rim (x=-172.8) so POV-06 cam (-172.2, 8.05, 0) looks cleanly down into FlowRider with ZERO thick rail blocking!
+          const frRimGlass = new THREE.Mesh(
+            new THREE.BoxGeometry(0.022, 1.04, frVoid.zMax - frVoid.zMin),
+            new THREE.MeshStandardMaterial({ color: '#c8e8f2', transparent: true, opacity: 0.14, roughness: 0.08, metalness: 0.16, depthWrite: false })
+          );
+          frRimGlass.position.set(frVoid.xMax, y + 0.54, (frVoid.zMin + frVoid.zMax) * 0.5);
+          markAtriumShell(frRimGlass);
+          root.add(frRimGlass);
+        }
       }
       // Open-to-Sky 1UE Giant Chess Courtyard Atrium Void on 1F, 2F & 3F (fIdx 2..4 — widened strictly clear of 1F-01/1F-02 x=-156.5 & 2F-01/3F-01 x=-151/-152.5!)
       if (fIdx >= 2 && fIdx <= 4 && cv) {
@@ -1550,60 +1557,98 @@ export function buildMallArchitecture(scene, interactables) {
         isDistrictK ? '#ece6dc' : '#eae4da'
       );
 
-      // POV-11 & POV-12 CRITICAL: 3F SKYWALKER Walkable Laminated Green-Tinted Transparent Glass Floor Skywalk Deck cantilevered directly over 2F Saranghae Bridge!
+      // POV-11 & POV-12 CRITICAL: 3F SKYWALKER Walkable Laminated Green-Tinted Transparent Glass Floor Skywalk Deck + Frameless Clear Glass Parapet + Bold White Arrow (↑)!
       if (fIdx === 4) {
         const swGlassMat = new THREE.MeshStandardMaterial({
-          color: '#9ad8c6',
+          color: '#a2e2ce',
           transparent: true,
-          opacity: 0.24,
-          roughness: 0.06,
-          metalness: 0.22,
-          envMapIntensity: 1.08,
+          opacity: 0.28,
+          roughness: 0.05,
+          metalness: 0.28,
+          envMapIntensity: 1.38,
           side: THREE.DoubleSide,
           depthWrite: false
         });
-        const swBeamMat = new THREE.MeshStandardMaterial({ color: '#262d38', roughness: 0.30, metalness: 0.78 });
-        const swPlateMat = new THREE.MeshStandardMaterial({ color: '#c4ceda', roughness: 0.24, metalness: 0.86 });
+        const swEdgeGlowMat = new THREE.MeshStandardMaterial({
+          color: '#6ee7b7',
+          emissive: '#34d399',
+          emissiveIntensity: 0.35,
+          transparent: true,
+          opacity: 0.55,
+          roughness: 0.14
+        });
+        const swBeamMat = new THREE.MeshStandardMaterial({ color: '#1e242e', roughness: 0.22, metalness: 0.84, envMapIntensity: 1.25 });
+        const swPlateMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.20, metalness: 0.90 });
         const swDeckW = 11.5; // x = -146.5 .. -135.0
         const swDeckD = 3.9;  // z = -23.4 .. -27.3
         const swCx = -140.75;
         const swCz = -25.35;
+
+        // 3 wide architectural laminated green-tinted transparent glass panes across POV-12 foreground + sky Fresnel sheen!
         const swGlassPane = new THREE.Mesh(new THREE.PlaneGeometry(swDeckW, swDeckD), swGlassMat);
         swGlassPane.rotation.x = -Math.PI / 2;
         swGlassPane.position.set(swCx, 23.97, swCz);
         swGlassPane.renderOrder = 6;
         markAtriumShell(swGlassPane);
         root.add(swGlassPane);
-        // Slim dark-steel structural mullions + brushed stainless splice bolt plates framing walkable laminated glass panels!
-        const swZLines = [-23.45, -24.25, -26.15, -27.28];
-        const swXLines = [-146.45, -144.2, -141.9, -139.6, -137.3, -135.05];
+
+        // Luminous green laminated glass edge bevel along cantilevered North rim (z=-27.28) & cross seams
+        const swNorthEdge = new THREE.Mesh(new THREE.BoxGeometry(swDeckW, 0.042, 0.032), swEdgeGlowMat);
+        swNorthEdge.position.set(swCx, 23.965, -27.28);
+        markAtriumShell(swNorthEdge);
+        root.add(swNorthEdge);
+
+        // Reflective dark-steel structural mullions dividing 3 wide walkable panes (x=-145.6, -142.4, -139.2, -136.0) + cross-beams at z=-24.50, -25.92, -27.28!
+        const swZLines = [-23.45, -24.50, -25.92, -27.28];
+        const swXLines = [-146.45, -145.6, -142.4, -139.2, -136.0, -135.05];
         for (const mz of swZLines) {
-          const xBeam = new THREE.Mesh(new THREE.BoxGeometry(swDeckW, 0.06, 0.055), swBeamMat);
-          xBeam.position.set(swCx, 23.92, mz);
+          const xBeam = new THREE.Mesh(new THREE.BoxGeometry(swDeckW, 0.075, 0.085), swBeamMat);
+          xBeam.position.set(swCx, 23.91, mz);
           markAtriumShell(xBeam);
           root.add(xBeam);
         }
         for (const mx of swXLines) {
-          const zBeam = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.06, swDeckD), swBeamMat);
-          zBeam.position.set(mx, 23.92, swCz);
+          const zBeam = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.075, swDeckD), swBeamMat);
+          zBeam.position.set(mx, 23.91, swCz);
           markAtriumShell(zBeam);
           root.add(zBeam);
         }
-        const boltPlateGeo = new THREE.BoxGeometry(0.16, 0.018, 0.16);
+        const boltPlateGeo = new THREE.BoxGeometry(0.18, 0.018, 0.18);
         for (const mx of swXLines) {
-          for (const mz of [-26.15, -27.28]) {
+          for (const mz of [-25.92, -27.28]) {
             const plate = new THREE.Mesh(boltPlateGeo, swPlateMat);
-            plate.position.set(mx, 23.962, mz);
+            plate.position.set(mx, 23.964, mz);
             markAtriumShell(plate);
             root.add(plate);
           }
         }
-        // Clear low-iron cantilevered skywalk glass safety balustrade along North/West/East rim (z = -27.28)
-        addRectBalustrade(-146.45, -27.28, -135.05, -27.28, 23.98, 1.08, false, 'glass');
+
+        // POV-12 CRITICAL: Sleek FRAMELESS low-iron clear glass North parapet (ZERO opaque silver horizontal T-bar handrail or center stanchion blocking POV-12!)
+        const framelessGlassMat = new THREE.MeshStandardMaterial({
+          color: '#d8f3ec',
+          transparent: true,
+          opacity: 0.13,
+          roughness: 0.06,
+          metalness: 0.14,
+          envMapIntensity: 0.95,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const swParapetGlass = new THREE.Mesh(new THREE.BoxGeometry(swDeckW - 0.12, 1.06, 0.018), framelessGlassMat);
+        swParapetGlass.position.set(swCx, 24.51, -27.28);
+        swParapetGlass.renderOrder = 7;
+        // Thin hairline polished-glass top bevel edge (0.010m, translucent — never an opaque bar!)
+        const swTopBevel = new THREE.Mesh(new THREE.BoxGeometry(swDeckW - 0.12, 0.012, 0.022), swEdgeGlowMat);
+        swTopBevel.position.set(swCx, 25.045, -27.28);
+        swTopBevel.renderOrder = 7;
+        markAtriumShell(swParapetGlass);
+        markAtriumShell(swTopBevel);
+        root.add(swParapetGlass, swTopBevel);
+        // Side balustrades strictly on West & East ends (far outside POV-12 center sightline!)
         addRectBalustrade(-146.45, -24.95, -146.45, -27.28, 23.98, 1.08, false, 'glass');
         addRectBalustrade(-135.05, -24.95, -135.05, -27.28, 23.98, 1.08, false, 'glass');
 
-        // Crisp painted white directional arrow + bold pedestrian concrete edge band on the 2F concrete approach deck below shining THROUGH the green laminated glass deck in POV-12!
+        // Crisp bold painted white upward directional arrow (↑) shining straight THROUGH the center laminated glass pane in bottom 22% of POV-12 (cam: x=-140.8, y=25.90, z=-25.4, pitch=-0.78)!
         const arrowC = document.createElement('canvas');
         arrowC.width = 256;
         arrowC.height = 256;
@@ -1611,83 +1656,50 @@ export function buildMallArchitecture(scene, interactables) {
         aCtx.clearRect(0, 0, 256, 256);
         aCtx.fillStyle = '#ffffff';
         aCtx.beginPath();
-        aCtx.moveTo(128, 18);
-        aCtx.lineTo(216, 118);
-        aCtx.lineTo(160, 118);
-        aCtx.lineTo(160, 236);
-        aCtx.lineTo(96, 236);
-        aCtx.lineTo(96, 118);
-        aCtx.lineTo(40, 118);
+        aCtx.moveTo(128, 16);
+        aCtx.lineTo(222, 120);
+        aCtx.lineTo(164, 120);
+        aCtx.lineTo(164, 240);
+        aCtx.lineTo(92, 240);
+        aCtx.lineTo(92, 120);
+        aCtx.lineTo(34, 120);
         aCtx.closePath();
         aCtx.fill();
         const arrowTex = new THREE.CanvasTexture(arrowC);
         arrowTex.colorSpace = THREE.SRGBColorSpace;
-        const arrowMesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.48, 1.72),
-          new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, opacity: 0.96, depthWrite: false })
-        );
-        arrowMesh.rotation.x = -Math.PI / 2;
-        arrowMesh.position.set(-141.5, 18.020, -26.35);
-        const edgeStripe = new THREE.Mesh(
-          new THREE.PlaneGeometry(10.8, 0.22),
-          new THREE.MeshBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0.85, depthWrite: false })
-        );
-        edgeStripe.rotation.x = -Math.PI / 2;
-        edgeStripe.position.set(-140.75, 18.019, -27.10);
-        markAtriumShell(arrowMesh);
-        markAtriumShell(edgeStripe);
-        root.add(arrowMesh, edgeStripe);
+        const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, opacity: 0.96, depthWrite: false });
+        // Directly beneath center glass pane (y=23.94, z=-26.42 -> projects dead-center at sy≈81% right through green laminated glass!)
+        const deckArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.12), arrowMat);
+        deckArrowMesh.rotation.x = -Math.PI / 2;
+        deckArrowMesh.position.set(-140.8, 23.94, -26.45);
+        deckArrowMesh.renderOrder = 5;
+        markAtriumShell(deckArrowMesh);
+        root.add(deckArrowMesh);
       }
 
-      // POV-06 LG FLOWRIDER: True Double-Height Open-Air 3-Storey Smooth Curved U-Shaped White Concrete Balcony Courtyard Well (y=2.85..11.35 rising cleanly through GF void x=-182.8..-175.0, z=-10.8..+7.6!)
+      // POV-06 LG FLOWRIDER: True Open-to-Sky 3-Storey Smooth U-Shaped Curved White Concrete Balcony Courtyard (GF/1F/2F/3F tiers y=5.4..29.6 wrapping Left z=+8.5, Rear x=-183.0 & Right z=-11.5 — hides olive-lift, ZERO ceiling slab, ZERO floating paper flaps!)
       if (fIdx === 0) {
-        const frDaylightTex = (() => {
-          const c = document.createElement('canvas');
-          c.width = 512;
-          c.height = 512;
-          const g = c.getContext('2d');
-          const sky = g.createLinearGradient(0, 0, 0, 512);
-          sky.addColorStop(0.0, '#96c5ea');
-          sky.addColorStop(0.5, '#cde5f8');
-          sky.addColorStop(1.0, '#eaf4fc');
-          g.fillStyle = sky;
-          g.fillRect(0, 0, 512, 512);
-          g.fillStyle = 'rgba(255,255,255,0.82)';
-          for (const [cx, cy, rx, ry] of [[135, 130, 118, 46], [345, 180, 138, 52], [220, 330, 152, 56], [390, 390, 102, 42]]) {
-            g.beginPath();
-            g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-            g.fill();
-          }
-          const t = new THREE.CanvasTexture(c);
-          t.colorSpace = THREE.SRGBColorSpace;
-          return t;
-        })();
-        const frSkyMat = new THREE.MeshBasicMaterial({ map: frDaylightTex, side: THREE.DoubleSide });
-        const frWhiteConcMat = new THREE.MeshStandardMaterial({ color: '#f2f3f5', roughness: 0.42, metalness: 0.04, envMapIntensity: 0.35 });
+        const frWhiteConcMat = new THREE.MeshStandardMaterial({ color: '#f3f4f6', roughness: 0.38, metalness: 0.04, envMapIntensity: 0.38 });
+        const frSoffitGreyMat = new THREE.MeshStandardMaterial({ color: '#dde1e7', roughness: 0.48, metalness: 0.04 });
         const frGlassBandMat = new THREE.MeshStandardMaterial({
-          color: '#7da1be',
+          color: '#6f96b6',
           transparent: true,
-          opacity: 0.44,
-          roughness: 0.14,
-          metalness: 0.38,
-          envMapIntensity: 0.92,
-          side: THREE.DoubleSide
+          opacity: 0.38,
+          roughness: 0.10,
+          metalness: 0.45,
+          envMapIntensity: 1.12,
+          side: THREE.DoubleSide,
+          depthWrite: false
         });
         const frGalleryBackMat = new THREE.MeshStandardMaterial({
-          color: '#e5ddd0',
-          emissive: '#f5e8cc',
-          emissiveIntensity: 0.36,
-          roughness: 0.65
+          color: '#dfd4c2',
+          emissive: '#f5e4c3',
+          emissiveIntensity: 0.44,
+          roughness: 0.62
         });
+        const frShopCeilGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.22, 1.16, 1.04) });
 
-        // Bright sunlit Malaysian afternoon sky dome skylight at top of the double-height FlowRider courtyard (y = 11.32!)
-        const frSkyPane = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 18.8), frSkyMat);
-        frSkyPane.rotation.x = Math.PI / 2;
-        frSkyPane.position.set(-178.9, 11.32, -1.6);
-        markAtriumShell(frSkyPane);
-        root.add(frSkyPane);
-
-        // Smooth U-shaped curved courtyard polyline (North return x=-175.0..-180.4, smooth NW quarter-circle fillet r=2.2, West wall x=-182.6, smooth SW quarter-circle fillet r=2.2, South return x=-180.4..-175.0)
+        // Smooth continuous U-shaped curved courtyard polyline spanning x=-172.6..-183.0, z=-11.5..+8.5 (with smooth 2.4m quarter-circle NW & SW corner sweeps!)
         const uPts = [];
         const addArcPts = (cx, cz, r, a0, a1, n) => {
           for (let i = 0; i <= n; i++) {
@@ -1695,16 +1707,18 @@ export function buildMallArchitecture(scene, interactables) {
             uPts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
           }
         };
-        uPts.push([-175.1, -10.55]);
-        uPts.push([-180.35, -10.55]);
-        addArcPts(-180.35, -8.35, 2.2, -Math.PI * 0.5, -Math.PI, 8);
-        uPts.push([-182.55, 5.15]);
-        addArcPts(-180.35, 5.15, 2.2, Math.PI, Math.PI * 0.5, 8);
-        uPts.push([-175.1, 7.35]);
+        uPts.push([-172.5, -11.45]);
+        uPts.push([-180.55, -11.45]);
+        addArcPts(-180.55, -9.05, 2.4, -Math.PI * 0.5, -Math.PI, 10);
+        uPts.push([-182.95, 6.05]);
+        addArcPts(-180.55, 6.05, 2.4, Math.PI, Math.PI * 0.5, 10);
+        uPts.push([-172.5, 8.45]);
 
-        // 3 stacked crisp smooth curved white concrete balcony tiers + dark-mullioned transparent glass band windows + warm interior gallery backing (y = 2.85..11.20!)
-        for (let tier = 0; tier < 3; tier++) {
-          const baseY = 2.85 + tier * 2.75;
+        // 4 real architectural courtyard balcony tiers: GF (y=5.4), 1F (y=11.4), 2F (y=17.4), 3F (y=23.4) rising cleanly to open bright Malaysian sky (y=30.0)!
+        const frTierBaseYs = [5.4, 11.4, 17.4, 23.4];
+        for (let tIdx = 0; tIdx < frTierBaseYs.length; tIdx++) {
+          const baseY = frTierBaseYs[tIdx];
+          const isTopParapet = tIdx === 3;
           for (let s = 0; s < uPts.length - 1; s++) {
             const [x1, z1] = uPts[s];
             const [x2, z2] = uPts[s + 1];
@@ -1713,44 +1727,72 @@ export function buildMallArchitecture(scene, interactables) {
             const mx = (x1 + x2) * 0.5;
             const mz = (z1 + z2) * 0.5;
             const ang = Math.atan2(x2 - x1, z2 - z1);
-            // Smooth white concrete curved balcony parapet band (1.05m tall)
-            const para = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.05, segLen + 0.08), frWhiteConcMat);
-            para.position.set(mx, baseY + 0.525, mz);
-            para.rotation.y = ang;
-            // Slim brushed stainless handrail floating above parapet
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, segLen + 0.04), steelHandrailMat);
-            rail.position.set(mx, baseY + 1.18, mz);
-            rail.rotation.y = ang;
-            // Transparent dark-mullioned horizontal glass gallery band window above balcony (1.58m tall)
-            const win = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.58, segLen + 0.05), frGlassBandMat);
-            win.position.set(mx, baseY + 1.88, mz);
-            win.rotation.y = ang;
-            // Warm softly-lit gallery interior wall behind glass (offset 0.42m outward)
-            const nx = (z2 - z1) / segLen;
-            const nz = -(x2 - x1) / segLen;
-            const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.62, segLen + 0.16), frGalleryBackMat);
-            backWall.position.set(mx + nx * 0.42, baseY + 1.88, mz + nz * 0.42);
-            backWall.rotation.y = ang;
-            markAtriumShell(para);
-            markAtriumShell(rail);
-            markAtriumShell(win);
-            markAtriumShell(backWall);
-            root.add(para, rail, win, backWall);
+            // Outward unit normal pointing AWAY from courtyard center (since polyline goes North -> West -> South, (-dz, +dx) points strictly OUTWARD!)
+            const outX = -(z2 - z1) / segLen;
+            const outZ = (x2 - x1) / segLen;
 
-            // Crisp dark-anodized vertical window mullions every ~2.2m along straight runs & corners
-            if (s % 2 === 0 || segLen > 2.2) {
-              const mCount = Math.max(1, Math.floor(segLen / 2.2));
-              for (let k = 0; k < mCount; k++) {
-                const frac = (k + 0.5) / mCount;
-                const mul = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.62, 0.055), darkFasciaTrimMat);
-                mul.position.set(x1 + (x2 - x1) * frac, baseY + 1.88, z1 + (z2 - z1) * frac);
-                mul.rotation.y = ang;
-                markAtriumShell(mul);
-                root.add(mul);
+            // Smooth continuous curved white concrete balcony parapet slab (1.75m tall, spanning y-0.6..y+1.15)
+            const para = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.75, segLen + 0.12), frWhiteConcMat);
+            para.position.set(mx, baseY + 0.875, mz);
+            para.rotation.y = ang;
+            // Subtle architectural underside slab reveal lip
+            const lip = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, segLen + 0.12), frSoffitGreyMat);
+            lip.position.set(mx, baseY + 0.07, mz);
+            lip.rotation.y = ang;
+            // Slim stainless top rail coping
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, segLen + 0.06), steelHandrailMat);
+            rail.position.set(mx, baseY + 1.84, mz);
+            rail.rotation.y = ang;
+            markAtriumShell(para);
+            markAtriumShell(lip);
+            markAtriumShell(rail);
+            root.add(para, lip, rail);
+
+            if (!isTopParapet) {
+              // Dark-mullioned transparent horizontal glass band windows (3.95m tall) revealing softly lit multi-storey retail galleries behind!
+              const winH = 3.95;
+              const winY = baseY + 1.88 + winH * 0.5;
+              const win = new THREE.Mesh(new THREE.BoxGeometry(0.07, winH, segLen + 0.08), frGlassBandMat);
+              win.position.set(mx + outX * 0.10, winY, mz + outZ * 0.10);
+              win.rotation.y = ang;
+              // Warm illuminated retail gallery interior backing strictly BEHIND glass (+outX * 0.85 -> NEVER blocks glass!)
+              const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, winH + 0.25, segLen + 0.42), frGalleryBackMat);
+              backWall.position.set(mx + outX * 0.85, winY, mz + outZ * 0.85);
+              backWall.rotation.y = ang;
+              // Warm horizontal recessed shop ceiling light strip inside the gallery behind the glass!
+              const shopGlow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, segLen + 0.06), frShopCeilGlowMat);
+              shopGlow.position.set(mx + outX * 0.46, baseY + 5.58, mz + outZ * 0.46);
+              shopGlow.rotation.y = ang;
+              // Horizontal dark-anodized mid-transom bar dividing gallery glazing cleanly
+              const hTransom = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, segLen + 0.08), darkFasciaTrimMat);
+              hTransom.position.set(mx + outX * 0.08, baseY + 3.85, mz + outZ * 0.08);
+              hTransom.rotation.y = ang;
+              markAtriumShell(win);
+              markAtriumShell(backWall);
+              markAtriumShell(shopGlow);
+              markAtriumShell(hTransom);
+              root.add(win, backWall, shopGlow, hTransom);
+
+              // Crisp vertical dark-anodized aluminum window mullions pacing the curved glass bands
+              if (s % 2 === 0 || segLen > 2.2) {
+                const mCount = Math.max(1, Math.floor(segLen / 2.2));
+                for (let k = 0; k < mCount; k++) {
+                  const frac = (k + 0.5) / mCount;
+                  const mul = new THREE.Mesh(new THREE.BoxGeometry(0.13, winH + 0.06, 0.065), darkFasciaTrimMat);
+                  mul.position.set(x1 + (x2 - x1) * frac + outX * 0.08, winY, z1 + (z2 - z1) * frac + outZ * 0.08);
+                  mul.rotation.y = ang;
+                  markAtriumShell(mul);
+                  root.add(mul);
+                }
               }
             }
           }
         }
+        // Solid lower South enclosure wall at LG (y=0..5.4, z=+8.55, x=-183.0..-172.5) cleanly masking the mustard-yellow olive-lift core at z=+14.5!
+        const lgLeftMask = new THREE.Mesh(new THREE.BoxGeometry(10.6, 5.45, 0.34), frWhiteConcMat);
+        lgLeftMask.position.set(-177.8, 2.725, 8.65);
+        markAtriumShell(lgLeftMask);
+        root.add(lgLeftMask);
       }
 
       // POV-05 GF GIANT CHESS COURTYARD: Real Matte Grey Architectural Outdoor Concrete Terrace Floor (y=6.026 cleanly above planar Reflector -> ZERO wet mirror reflection, ZERO fake ceiling pergola!)
@@ -1810,13 +1852,13 @@ export function buildMallArchitecture(scene, interactables) {
         // Authentic 1 Utama E (GF, 1F & 2F): Dense ~0.62m-pitched sinuous S-curve multicolor acoustic baffle wave bisected by matte-black central structural spine!
         // Strictly clears the 1UE escalator well (x = -148.8..-134.0, z = -3.4..+3.4), GF Mixue white plaster zone (x=-182..-164, z>2.0), AND open-air Giant Chess Courtyard void!
         const suspRodGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.44, 5);
-        // Continuous satin-silver central bisecting spine (West of escalator well: x = -181.0..-149.2)
-        const spineW = new THREE.Mesh(new THREE.BoxGeometry(31.8, 0.34, 0.36), dkSpineMat);
-        spineW.position.set(-165.1, y + 5.08, 0);
+        // Continuous satin-silver central bisecting spine (strictly East of open FlowRider courtyard: x = -172.2..-149.2)
+        const spineW = new THREE.Mesh(new THREE.BoxGeometry(23.0, 0.34, 0.36), dkSpineMat);
+        spineW.position.set(-160.7, y + 5.08, 0);
         root.add(spineW);
 
         let bIdx = 0;
-        for (let bx = -180.6; bx <= -133.4; bx += 0.62) {
+        for (let bx = -172.2; bx <= -133.4; bx += 0.62) {
           const mat = dkBaffleMats[Math.floor(bIdx / 2) % dkBaffleMats.length];
           const waveShift = Math.sin((bx + 180.6) * 0.22) * 1.45;
           const slatH = 0.36 + 0.09 * Math.sin((bx + 180.6) * 0.34);
@@ -1864,25 +1906,24 @@ export function buildMallArchitecture(scene, interactables) {
           bIdx++;
         }
 
-        // 3D Dark Galvanized Cylindrical HVAC Spiral Ducts running along the exposed industrial plenum (South duct terminates strictly West of Giant Chess Courtyard!)
-        const northDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 47.0, 12), hvacMat);
+        // 3D Dark Galvanized Cylindrical HVAC Spiral Ducts running along the exposed industrial plenum (strictly East of FlowRider courtyard & West of Giant Chess!)
+        const northDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 38.5, 12), hvacMat);
         northDuct.rotation.z = Math.PI / 2;
-        northDuct.position.set(-157.5, y + 5.20, -10.8);
-        const southDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 26.5, 12), hvacMat);
+        northDuct.position.set(-153.2, y + 5.20, -10.8);
+        const southDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 18.0, 12), hvacMat);
         southDuct.rotation.z = Math.PI / 2;
-        southDuct.position.set(-167.8, y + 5.20, 10.8);
+        southDuct.position.set(-163.5, y + 5.20, 10.8);
         root.add(northDuct, southDuct);
 
-        // Iconic District K Plaza (1F & 2F): Clustered Interlocking Suspended HDR Circular LED Halo Rings (removed stray POV-09 embedded yellow ring at -154, 4.0!)
+        // Iconic District K Plaza (1F & 2F): Clustered Interlocking Suspended HDR Circular LED Halo Rings (strictly x >= -156.5 -> ZERO yellow hoop slicing POV-07 RollerWa ceiling!)
         if (fIdx === 2 || fIdx === 3) {
           const dkHalos = fIdx === 2
             ? [
-                { x: -163.5, z: -4.2, r: 3.1, c: new THREE.Color(2.2, 1.28, 0.36), gobo: dkGoboAmberMat },
-                { x: -156.2, z: 3.4, r: 3.4, c: new THREE.Color(0.35, 1.75, 2.35), gobo: dkGoboCyanMat },
+                { x: -156.2, z: 3.4, r: 3.2, c: new THREE.Color(0.35, 1.75, 2.35), gobo: dkGoboCyanMat },
                 { x: -151.0, z: -2.2, r: 2.5, c: new THREE.Color(2.2, 0.42, 1.42), gobo: dkGoboPinkMat }
               ]
             : [
-                { x: -162.5, z: -1.8, r: 3.2, c: new THREE.Color(0.35, 1.85, 2.35), gobo: dkGoboCyanMat },
+                { x: -156.5, z: -1.8, r: 3.0, c: new THREE.Color(0.35, 1.85, 2.35), gobo: dkGoboCyanMat },
                 { x: -150.5, z: -3.2, r: 2.4, c: new THREE.Color(2.15, 0.48, 1.40), gobo: dkGoboPinkMat }
               ];
           for (const h of dkHalos) {
@@ -1909,6 +1950,9 @@ export function buildMallArchitecture(scene, interactables) {
       }
       if (fIdx === 4) {
         const ueRoofShape = rectShape(ue.xMin, ue.xMax, ue.zMin, ue.zMax);
+        // Punch open-to-sky FlowRider 3-Storey Courtyard opening right through 1UE roof slab (y=30.0) so real sunlit tropical sky fills POV-06!
+        ueRoofShape.holes.push(rectPath(-183.0, -172.8, -11.5, 8.5));
+        addRectVoidCollar(-183.0, -172.8, -11.5, 8.5, y + 6.0, 0.24);
         if (cv) {
           // Punch open-to-sky Courtyard opening right through 1UE roof slab so natural daylight fills the Giant Chess Courtyard!
           const roofChess = { xMin: -148.5, xMax: -135.2, zMin: 7.4, zMax: 15.2 };
@@ -2420,8 +2464,8 @@ export function buildMallArchitecture(scene, interactables) {
             const am = (a1 + a2) * 0.5;
             const mx = 38.0 + Math.cos(am) * rxRF;
             const mz = Math.sin(am) * rzRF;
-            // On GF (fIdx === 1), leave wide open step-down entries onto the Ground Floor Koi Pond timber boardwalks (West x~20.4 & N/S x~38)!
-            if (fIdx === 1 && ((mx < 22.0 && Math.abs(mz) < 3.6) || Math.abs(mx - 38.0) < 3.4)) continue;
+            // On GF (fIdx === 1), leave wide open step-down entries onto Koi Pond boardwalks AND suppress South/SE arc (mz > -2.0) owned by POV-23 brushed-stainless balustrade!
+            if (fIdx === 1 && (mz > -2.0 || (mx < 22.0 && Math.abs(mz) < 3.6) || Math.abs(mx - 38.0) < 3.4)) continue;
             // On 2F (fIdx === 3), leave clean bridge entry gaps at North (z=-12.8) & South (z=+12.8) around x=38 clear of flared bridge handrails!
             if (fIdx === 3 && Math.abs(mx - 38.0) < 2.95) continue;
             const x1 = 38.0 + Math.cos(a1) * rxRF;
@@ -3355,27 +3399,33 @@ export function buildMallArchitecture(scene, interactables) {
       envMapIntensity: 1.25
     });
     const luxeGoldBandMat = new THREE.MeshStandardMaterial({
-      color: '#f0cf65',
-      roughness: 0.20,
-      metalness: 0.82,
-      emissive: '#42300a',
-      emissiveIntensity: 0.24,
-      envMapIntensity: 1.32
+      color: '#9e8b6a',
+      roughness: 0.28,
+      metalness: 0.80,
+      emissive: '#141008',
+      emissiveIntensity: 0.06,
+      envMapIntensity: 1.18
+    });
+    const luxeTaupePlinthMat = new THREE.MeshStandardMaterial({
+      color: '#6b6359',
+      roughness: 0.34,
+      metalness: 0.14,
+      envMapIntensity: 0.58
     });
     const ovalChromeRingMat = new THREE.MeshStandardMaterial({ color: '#d6dee8', roughness: 0.22, metalness: 0.78, emissive: '#1c222c', emissiveIntensity: 0.12, envMapIntensity: 1.15 });
     const luxeOvalColGrp = new THREE.Group();
 
     const addLuxeTitaniumColumn = (lx, lz, r = 0.575) => {
-      // Sleek uninterrupted champagne-titanium shaft rising 100% FLUSH into GF ceiling (y=6.34..11.44 — ZERO bulbous donut cap!)
-      const lgSleeve = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 5.12, 28), luxeTitaniumMat);
-      lgSleeve.position.set(lx, 8.88, lz);
-      // Veined grey-white Calacatta marble base plinth
-      const lgBase = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.06, r + 0.08, 0.36, 28), calacattaMat);
-      lgBase.position.set(lx, 6.18, lz);
+      // Sleek uninterrupted champagne-titanium shaft rising 100% FLUSH into GF ceiling (y=6.26..11.44 — ZERO bulbous donut cap!)
+      const lgSleeve = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 5.18, 28), luxeTitaniumMat);
+      lgSleeve.position.set(lx, 8.85, lz);
+      // Subtle honed dark warm-taupe marble base plinth (replaces bright white plastic cap in POV-30!)
+      const lgBase = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.035, r + 0.045, 0.26, 28), luxeTaupePlinthMat);
+      lgBase.position.set(lx, 6.13, lz);
       luxeOvalColGrp.add(lgSleeve, lgBase);
-      // 3 crisp recessed bright-gold metallic architectural reveal bands (y = 7.25, 8.65, 10.05)!
+      // 3 subtle recessed satin champagne-titanium architectural reveal bands (y = 7.25, 8.65, 10.05)!
       for (const gy of [7.25, 8.65, 10.05]) {
-        const gBand = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.014, r + 0.014, 0.075, 28), luxeGoldBandMat);
+        const gBand = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.008, r + 0.008, 0.052, 28), luxeGoldBandMat);
         gBand.position.set(lx, gy, lz);
         luxeOvalColGrp.add(gBand);
       }
@@ -3423,24 +3473,24 @@ export function buildMallArchitecture(scene, interactables) {
       }
     }
 
-    // POV-30 & POV-31: 1F (y = 17.26) & 2F (y = 23.26) Oval Perimeter Luminous White Geometric Diamond/Crisscross LED Ceiling Grids!
+    // POV-30 & POV-31: 1F (y = 16.92) & 2F (y = 22.92) Oval Perimeter Luminous White Geometric Diamond/Crisscross LED Ceiling Grids visible across BOTH left & right soffits!
     {
       const ov2 = BOUNDS.ovalVoid;
       const dgC = document.createElement('canvas');
       dgC.width = 256;
       dgC.height = 256;
       const dgCtx = dgC.getContext('2d');
-      dgCtx.fillStyle = '#f2f0ec';
+      // Subtle cool-grey acoustic diamond coffers framing ultra-crisp glowing white crisscross LED channels
+      dgCtx.fillStyle = '#bfc5ce';
       dgCtx.fillRect(0, 0, 256, 256);
-      // Bright glowing white diamond crisscross light ribs set into subtle recessed light-grey acoustic coffer panels!
-      dgCtx.strokeStyle = '#c8ccd4';
-      dgCtx.lineWidth = 14;
+      dgCtx.strokeStyle = '#9aa2ae';
+      dgCtx.lineWidth = 18;
       for (let d = -256; d <= 512; d += 64) {
         dgCtx.beginPath(); dgCtx.moveTo(d, 0); dgCtx.lineTo(d + 256, 256); dgCtx.stroke();
         dgCtx.beginPath(); dgCtx.moveTo(d + 256, 0); dgCtx.lineTo(d, 256); dgCtx.stroke();
       }
       dgCtx.strokeStyle = '#ffffff';
-      dgCtx.lineWidth = 8;
+      dgCtx.lineWidth = 10;
       for (let d = -256; d <= 512; d += 64) {
         dgCtx.beginPath(); dgCtx.moveTo(d, 0); dgCtx.lineTo(d + 256, 256); dgCtx.stroke();
         dgCtx.beginPath(); dgCtx.moveTo(d + 256, 0); dgCtx.lineTo(d, 256); dgCtx.stroke();
@@ -3448,20 +3498,36 @@ export function buildMallArchitecture(scene, interactables) {
       const dgTex = new THREE.CanvasTexture(dgC);
       dgTex.colorSpace = THREE.SRGBColorSpace;
       dgTex.wrapS = dgTex.wrapT = THREE.RepeatWrapping;
-      dgTex.repeat.set(0.38, 0.38);
+      dgTex.repeat.set(0.42, 0.42);
+      const dgEmC = document.createElement('canvas');
+      dgEmC.width = 256;
+      dgEmC.height = 256;
+      const dgEmCtx = dgEmC.getContext('2d');
+      dgEmCtx.fillStyle = '#282c34';
+      dgEmCtx.fillRect(0, 0, 256, 256);
+      dgEmCtx.strokeStyle = '#ffffff';
+      dgEmCtx.lineWidth = 11;
+      for (let d = -256; d <= 512; d += 64) {
+        dgEmCtx.beginPath(); dgEmCtx.moveTo(d, 0); dgEmCtx.lineTo(d + 256, 256); dgEmCtx.stroke();
+        dgEmCtx.beginPath(); dgEmCtx.moveTo(d + 256, 0); dgEmCtx.lineTo(d, 256); dgEmCtx.stroke();
+      }
+      const dgEmTex = new THREE.CanvasTexture(dgEmC);
+      dgEmTex.colorSpace = THREE.SRGBColorSpace;
+      dgEmTex.wrapS = dgEmTex.wrapT = THREE.RepeatWrapping;
+      dgEmTex.repeat.set(0.42, 0.42);
       const ovalDiamondCeilMat = new THREE.MeshStandardMaterial({
         map: dgTex,
-        emissive: '#fffcf2',
-        emissiveMap: dgTex,
-        emissiveIntensity: 0.78,
-        roughness: 0.32,
-        metalness: 0.05,
+        emissive: '#fffdf5',
+        emissiveMap: dgEmTex,
+        emissiveIntensity: 1.12,
+        roughness: 0.30,
+        metalness: 0.04,
         side: THREE.DoubleSide
       });
-      const dgShape = new THREE.Shape(ellipsePath(ov2.cx, ov2.cz, ov2.rx + 7.2, ov2.rz + 6.4, 52).getPoints(52));
-      dgShape.holes.push(ellipsePath(ov2.cx, ov2.cz, ov2.rx + 0.8, ov2.rz + 0.8, 52));
+      const dgShape = new THREE.Shape(ellipsePath(ov2.cx, ov2.cz, ov2.rx + 9.2, ov2.rz + 8.6, 56).getPoints(56));
+      dgShape.holes.push(ellipsePath(ov2.cx, ov2.cz, ov2.rx + 0.15, ov2.rz + 0.15, 56));
       const dgGeo = new THREE.ShapeGeometry(dgShape);
-      for (const ceilY of [17.26, 23.26]) {
+      for (const ceilY of [16.92, 22.92]) {
         const dgMesh = new THREE.Mesh(dgGeo, ovalDiamondCeilMat);
         dgMesh.rotation.x = Math.PI / 2;
         dgMesh.position.y = ceilY;
@@ -9878,41 +9944,11 @@ export function buildMallArchitecture(scene, interactables) {
         g.add(yPier, arch);
       }
     } else if (isMrt) {
-      // MRT BANDAR UTAMA (PINTU B) SKYWALK PORTAL: Sunlit glazed transit sliding doors + glowing MRT blue-teal wayfinding header + daylight skywalk corridor behind!
-      const skyGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.08, 1.24, 1.38) });
-      const mrtBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(innerW - 0.6, eaveY - 0.2), skyGlowMat);
-      mrtBackdrop.position.set(0, eaveY * 0.5, -intD + 0.16);
-      g.add(mrtBackdrop);
-      const bayCount = 6;
-      const bayW = (innerW - 1.2) / bayCount;
-      for (let b = 0; b < bayCount; b++) {
-        const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayW;
-        const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.14, eaveY, 0.36), brushedAlumMat);
-        frameL.position.set(bx - bayW * 0.48, eaveY * 0.5, 0.32);
-        const glassDoor = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 0.22, eaveY - 0.24), intGlassPhysMat);
-        glassDoor.position.set(bx, eaveY * 0.5, 0.32);
-        g.add(frameL, glassDoor);
-      }
-      const mrtTransom = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.22, 0.46), brushedAlumMat);
-      mrtTransom.position.set(0, eaveY - 0.11, 0.34);
-      const mrtHangingMat = new THREE.MeshBasicMaterial({
-        map: createSignBoardTexture('MRT BANDAR UTAMA (SBK09) • PINTU B', 'DIRECT SHELTERED SKYWALK TO KAJANG LINE & 1POWERHOUSE', '#0c4a6e', '#ffffff', '#38bdf8', 1024, 160)
-      });
-      const mrtSign = new THREE.Mesh(
-        new THREE.BoxGeometry(9.6, 1.05, 0.22),
-        [brushedAlumMat, brushedAlumMat, brushedAlumMat, brushedAlumMat, mrtHangingMat, mrtHangingMat]
-      );
-      mrtSign.position.set(0, eaveY - 0.82, 1.22);
-      for (const rx of [-3.8, 3.8]) {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 8), brushedAlumMat);
-        rod.position.set(rx, eaveY - 0.28, 1.22);
-        g.add(rod);
-      }
-      g.add(mrtTransom, mrtSign);
+      // (Legacy MRT hanging sign & backdrop at x=-183.2 suppressed cleanly for open 3-storey FlowRider courtyard POV-06 — pov-03-hero.js owns MRT Pintu B skywalk East of -172.8!)
     }
 
-    // 4. Sleek Brand-Matched Perpendicular Blade Sign (atlas-packed -> 3 textures total! Skip S212 so Res|Toe|Run 3D box & S202D circular Inside Scoop blade never overlap!)
-    if (!isMrt && store.lot !== 'S212') {
+    // 4. Sleek Brand-Matched Perpendicular Blade Sign (atlas-packed -> 3 textures total! Skip S212 & HYPERGEAR so Res|Toe|Run 3D box & POV-22 stay 100% crisp and uncrowded!)
+    if (!isMrt && store.lot !== 'S212' && !uName.includes('HYPERGEAR')) {
       const bladeRect = bladeSignAtlas.add(createBladeSignTexture(store));
       const bladeFace = bladeRect.material;
       const bladeTrim = prof.isLight ? brushedAlumMat : prof.facadeType === 'japanese-machiya' || prof.facadeType === 'korean-hanok' ? lightOakMat : matteSteelMat;
@@ -9969,6 +10005,8 @@ export function buildMallArchitecture(scene, interactables) {
   };
 
   for (const fac of MALL_FACILITIES) {
+    // Skip legacy GF West MRT Pintu B wall/gantry at x=-183.2 (POV-06 open 3-storey FlowRider courtyard occupies x=-183..-172.8; pov-03-hero.js owns MRT Pintu B East of -172.8!)
+    if (fac.id === 'fac-mrt-pintu-b') continue;
     const floor = FLOORS[fac.floor];
     if (!floor) continue;
     const facH = floor.index === 5 ? 6.0 : 5.25;
@@ -10619,6 +10657,8 @@ export function buildMallArchitecture(scene, interactables) {
   const warmToeKickMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.05, 0.68) });
 
   for (const k of KIOSKS) {
+    // Skip legacy obstructing black/yellow 1F Promenade center kiosk `k-vanzo-1f` (-16.0, -6.2) clogging dead-center of POV-21!
+    if (k.id === 'k-vanzo-1f') continue;
     const fy = FLOORS[k.floor].y;
     const kg = new THREE.Group();
     kg.position.set(k.x, fy, k.z);
@@ -11941,12 +11981,12 @@ export function buildMallArchitecture(scene, interactables) {
   const benchSpots = [
     // LG (Relocated Promenade (-20,-4.8)->(-4.2,5.8) cleanly clear of POV-19 linear planter ramp!)
     { f: 0, x: -162.5, z: 9.5 }, { f: 0, x: -152.0, z: 3.5 }, { f: 0, x: -114, z: -7.5 }, { f: 0, x: -45, z: 15.8 }, { f: 0, x: -4.2, z: 5.8 }, { f: 0, x: 64, z: -3.0 }, { f: 0, x: 112, z: -5.0 }, { f: 0, x: 123.5, z: -14.2 }, { f: 0, x: 120.5, z: 15.8 },
-    // G (Relocated (-168.5, 8.5)->(-157.5, -12.5) cleanly clear of POV-04 Mixue/Pasar Eatai sightline!)
-    { f: 1, x: -161.5, z: 11.8 }, { f: 1, x: -157.5, z: -12.5 }, { f: 1, x: -152.5, z: -5.8 }, { f: 1, x: -74, z: -15.5 }, { f: 1, x: -64, z: 13.8 }, { f: 1, x: -14.4, z: 5.6 }, { f: 1, x: 74, z: -13.0 }, { f: 1, x: 96, z: 12.5 }, { f: 1, x: 114, z: -10.5 }, { f: 1, x: 119.5, z: 16.5 },
+    // G (Relocated (-168.5, 8.5)->(-157.5, -12.5) clear of POV-04; removed (-74, -15.5) clipping POV-13 ANTA escalator!)
+    { f: 1, x: -161.5, z: 11.8 }, { f: 1, x: -157.5, z: -12.5 }, { f: 1, x: -152.5, z: -5.8 }, { f: 1, x: -64, z: 13.8 }, { f: 1, x: -14.4, z: 5.6 }, { f: 1, x: 74, z: -13.0 }, { f: 1, x: 96, z: 12.5 }, { f: 1, x: 114, z: -10.5 }, { f: 1, x: 119.5, z: 16.5 },
     // 1F (Kept 100% clear of 1UE escalators, 1F-02 lens & oval-rim escalator landing!)
     { f: 2, x: -153.5, z: 5.5 }, { f: 2, x: -74, z: -15.5 }, { f: 2, x: -74, z: 15.5 }, { f: 2, x: 86, z: 13.5 }, { f: 2, x: 114, z: 10.5 }, { f: 2, x: 125.5, z: 16.5 },
-    // 2F (Moved Promenade (-21.5, -5.2) -> (-14.4, -5.6) dead-center between columns; Highstreet bench at (85, -10.5)!)
-    { f: 3, x: -153.5, z: -5.5 }, { f: 3, x: -74, z: -15.5 }, { f: 3, x: -74, z: 15.5 }, { f: 3, x: -14.4, z: -5.6 }, { f: 3, x: 74, z: 14.5 }, { f: 3, x: 85, z: -10.5 }, { f: 3, x: 114, z: 10.5 }, { f: 3, x: 142, z: 16.2 },
+    // 2F (Removed mid-2F Promenade circular planter bench (-14.4, -5.6) clipping NPCs in POV-22!)
+    { f: 3, x: -153.5, z: -5.5 }, { f: 3, x: -74, z: -15.5 }, { f: 3, x: -74, z: 15.5 }, { f: 3, x: 74, z: 14.5 }, { f: 3, x: 85, z: -10.5 }, { f: 3, x: 114, z: 10.5 }, { f: 3, x: 142, z: 16.2 },
     // 3F (Relocated (-157.5, 9.8)->(-136.5, 12.2) cleanly clear of POV-10 PJPAC Purple Arched Tunnel sightline!)
     { f: 4, x: -136.5, z: 12.2 }, { f: 4, x: -152, z: -10.5 }, { f: 4, x: -74, z: -15.5 }, { f: 4, x: -74, z: 15.5 }, { f: 4, x: 58.5, z: -14.5 }, { f: 4, x: 84, z: 10.5 }, { f: 4, x: 125.5, z: 16.5 }, { f: 4, x: 142, z: 16.2 },
     // 4F–5F Entertainment Zone & Oval
@@ -12012,9 +12052,8 @@ export function buildMallArchitecture(scene, interactables) {
 
   // Symmetrical Printed 1 Utama Branded Vertical Hanging Atrium Banners (Exact per-atrium ceiling cable clamps — ZERO floating/protruding rods!)
   const bannerDefs = [
-    // Old Wing Centre Court symmetrical quad (skylight ceiling y = 30.0)
+    // Old Wing Centre Court banners (removed pink AEON • UNIQLO banner at x=-62,z=-9.8 bisecting WONDERMAMA in POV-17!)
     { x: -86, y: 20, z: -9.8, ceilY: 30.0, t: 'CENTRE COURT', s: 'OLD WING 1995', bg: '#78350f', ac: '#fbbf24' },
-    { x: -62, y: 20, z: -9.8, ceilY: 30.0, t: 'AEON • UNIQLO', s: 'OLD WING FLAGSHIPS', bg: '#831843', ac: '#f472b6' },
     { x: -86, y: 20, z: 9.8, ceilY: 30.0, t: 'SEPHORA • MUJI', s: 'CENTRE COURT', bg: '#064e3b', ac: '#34d399' },
     { x: -62, y: 20, z: 9.8, ceilY: 30.0, t: 'TGV IMAX 3F', s: 'LASER CINEMA', bg: '#4c0519', ac: '#f43f5e' },
     // Highstreet void banners (stops strictly at 3F ceiling y = 29.35 -> removed 2F SPORTSZONE at x=94,z=5.6 blocking Starship Galactica in POV-29!)

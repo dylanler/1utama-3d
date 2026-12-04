@@ -401,32 +401,7 @@ export function build(ctx) {
   {
     const fy = FLOORS[3].y;
 
-    // 21) 2F Old Wing East — myTukar + UOB Credit Card Kiosk Cluster (x=-56.0 & x=-63.5, z=14.8)
-    const mtG = new THREE.Group();
-    mtG.position.set(-56.0, fy, 14.8);
-    mtG.rotation.y = Math.PI;
-    mtG.add(mesh(new THREE.BoxGeometry(3.4, 0.96, 1.7), M.myTukarOrange, 0, 0.48, 0));
-    mtG.add(mesh(new THREE.BoxGeometry(3.5, 0.06, 1.78), M.glossWhite, 0, 0.99, 0));
-    for (let s = -4; s <= 4; s++) {
-      mtG.add(mesh(new THREE.BoxGeometry(0.10, 2.55, 0.12), M.warmOak, s * 0.38, 1.28, -0.78));
-    }
-    const mtSign = makeSignMat('myTukar', 'RENEW CAR INSURANCE & ROAD TAX', '#ea580c', '#ffffff', '#fef08a');
-    mtG.add(mesh(new THREE.BoxGeometry(3.45, 0.50, 0.18), [M.myTukarOrange, M.myTukarOrange, M.myTukarOrange, M.warmLed, mtSign, mtSign], 0, 2.65, -0.72));
-    group.add(mtG);
-    registerKiosk('2f-mytukar', 'myTukar PAVILION', 'SK108', 'Car Trade-In & Instant Road Tax Booth', 3, -56.0, 14.8);
-
-    const uobG = new THREE.Group();
-    uobG.position.set(-63.5, fy, 14.8);
-    uobG.rotation.y = Math.PI;
-    uobG.add(mesh(new THREE.BoxGeometry(3.4, 0.96, 1.7), M.uobBlue, 0, 0.48, 0));
-    uobG.add(mesh(new THREE.BoxGeometry(3.5, 0.06, 1.78), M.glossWhite, 0, 0.99, 0));
-    for (const ux of [-1.58, 1.58]) {
-      uobG.add(mesh(new THREE.BoxGeometry(0.12, 2.58, 0.12), M.uobBlue, ux, 1.29, -0.72));
-    }
-    const uobSign = makeSignMat('UOB  |||||', 'KIOS KAD KREDIT • SK-103', '#1d4ed8', '#ffffff', '#f97316');
-    uobG.add(mesh(new THREE.BoxGeometry(3.48, 0.52, 0.22), [M.uobBlue, M.uobBlue, M.uobBlue, M.coolLed, uobSign, uobSign], 0, 2.68, -0.72));
-    group.add(uobG);
-    registerKiosk('2f-uob', 'UOB CREDIT CARD KIOSK', 'SK103', 'UOB Cards & Luggage Promo Booth', 3, -63.5, 14.8);
+    // (Purged 21) crude royal-blue UOB & myTukar rectangular box kiosks at x=-63.5/-56.0, z=14.8 cluttering POV-17 right 2F corridor!)
 
     // 22) 2F Old Wing East Wellness Corridor — REST N GO Relaxation Zone + Directory Totem
     const rgG = new THREE.Group();

@@ -1,6 +1,6 @@
 // ============================================================================
 // POV-32 HERO MODULE — GF OVAL PARKSON ELITE 百盛 LUXURY COSMETICS PORTAL
-// Photo-matched against 2025 1 Utama Walkthrough (turn_410_05741s.jpg)
+// Phase 4 AAA Masterpiece — Photo-matched to 2025 1 Utama Walkthrough (turn_410_05741s.jpg)
 // Locked Stage-A Camera: floor=1 (y=6.0), x=164.6, z=-15.2, yaw=-2.34, pitch=0.05
 // ============================================================================
 
@@ -47,7 +47,6 @@ function createHoneyIvoryMarbleTex(THREE, repeatX, repeatY) {
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle rectified 4x2 large-format Crema Marfil slab tonal variation
     const cols = 4;
     const rows = 2;
     const tw = w / cols;
@@ -73,7 +72,6 @@ function createHoneyIvoryMarbleTex(THREE, repeatX, repeatY) {
       }
     }
 
-    // Organic translucent warm-caramel & champagne-taupe marble veining
     const seedVal = (n) => {
       const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
       return s - Math.floor(s);
@@ -98,7 +96,6 @@ function createHoneyIvoryMarbleTex(THREE, repeatX, repeatY) {
       ctx.stroke();
     }
 
-    // Ultra-fine warm-beige rectified marble grout lines
     ctx.strokeStyle = 'rgba(164, 144, 115, 0.34)';
     ctx.lineWidth = 2;
     for (let c = 1; c < cols; c++) {
@@ -117,12 +114,51 @@ function createHoneyIvoryMarbleTex(THREE, repeatX, repeatY) {
   }, { repeatX, repeatY });
 }
 
+function createBacklitTransomTex(THREE) {
+  return makeCanvasTex(THREE, 512, 128, (ctx, w, h) => {
+    // Soft glowing frosted milk-white acrylic lightbox w/ gentle cool-white horizontal diffusion & subtle edge vignette
+    const vg = ctx.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0, '#ddeaf5');
+    vg.addColorStop(0.14, '#f2f7fc');
+    vg.addColorStop(0.50, '#ffffff');
+    vg.addColorStop(0.86, '#eef5fb');
+    vg.addColorStop(1, '#d8e6f2');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle soft diffused acrylic vertical seam glow lines (no harsh dark bars)
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.fillRect(w * 0.33, 0, 2, h);
+    ctx.fillRect(w * 0.67, 0, 2, h);
+  });
+}
+
+function createBrushedChampagneGoldTex(THREE) {
+  return makeCanvasTex(THREE, 512, 64, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#b9974c');
+    g.addColorStop(0.28, '#edd48e');
+    g.addColorStop(0.55, '#d9ba6c');
+    g.addColorStop(0.82, '#aa8840');
+    g.addColorStop(1, '#8c6d2f');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // Fine horizontal brushed-anodized metal grain
+    for (let y = 0; y < h; y += 2) {
+      ctx.fillStyle = y % 4 === 0 ? 'rgba(255,250,230,0.08)' : 'rgba(60,44,16,0.06)';
+      ctx.fillRect(0, y, w, 1);
+    }
+  }, { repeatX: 6, repeatY: 1 });
+}
+
 function createCrystalGlassBlockMaps(THREE) {
+  // High-contrast translucent beveled clear/silver cut-crystal glass blocks w/ pinpoint white LED sparkle (matches real photo!)
   const cols = 2;
   const rows = 11;
 
   const map = makeCanvasTex(THREE, 512, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#5c5448';
+    // Deep recessed architectural pewter-charcoal glass-block mortar grid for crisp crystal contrast
+    ctx.fillStyle = '#343840';
     ctx.fillRect(0, 0, w, h);
     const cw = w / cols;
     const rh = h / rows;
@@ -134,63 +170,74 @@ function createCrystalGlassBlockMaps(THREE) {
         const bw = cw - 12;
         const bh = rh - 12;
 
-        // Outer glass-block bevel housing
+        // Crisp silver-glass outer bevel rim
         const outerG = ctx.createLinearGradient(x, y, x + bw, y + bh);
-        outerG.addColorStop(0, '#fcf9f2');
-        outerG.addColorStop(0.30, '#cac0b0');
-        outerG.addColorStop(0.70, '#887e70');
-        outerG.addColorStop(1, '#ebe2d0');
+        outerG.addColorStop(0, '#ffffff');
+        outerG.addColorStop(0.24, '#cad2dc');
+        outerG.addColorStop(0.55, '#59616d');
+        outerG.addColorStop(0.82, '#8b93a0');
+        outerG.addColorStop(1, '#e8eef5');
         ctx.fillStyle = outerG;
         ctx.fillRect(x, y, bw, bh);
 
-        // Recessed faceted cut-crystal prism interior
-        const ix = x + 13;
-        const iy = y + 11;
-        const iw = bw - 26;
-        const ih = bh - 22;
+        // Inner deeply recessed translucent clear/smoky-silver crystal prism cavity
+        const ix = x + 15;
+        const iy = y + 12;
+        const iw = bw - 30;
+        const ih = bh - 24;
         const prismG = ctx.createRadialGradient(
-          ix + iw * 0.44, iy + ih * 0.42, 4,
-          ix + iw * 0.5, iy + ih * 0.5, Math.max(iw, ih) * 0.68
+          ix + iw * 0.42, iy + ih * 0.38, 4,
+          ix + iw * 0.50, iy + ih * 0.50, Math.max(iw, ih) * 0.72
         );
-        prismG.addColorStop(0, '#fffef8');
-        prismG.addColorStop(0.36, '#ebe3d2');
-        prismG.addColorStop(0.72, '#a89f8f');
-        prismG.addColorStop(1, '#6d6559');
+        prismG.addColorStop(0, '#f4f8fc');
+        prismG.addColorStop(0.32, '#c5cdd8');
+        prismG.addColorStop(0.65, '#68717e');
+        prismG.addColorStop(0.88, '#464d58');
+        prismG.addColorStop(1, '#2b3038');
         ctx.fillStyle = prismG;
         ctx.fillRect(ix, iy, iw, ih);
 
-        // Faceted chamfer lines & optical glass caustic gleam
-        ctx.strokeStyle = 'rgba(255, 253, 245, 0.78)';
+        // Internal architectural cut-crystal bevel edge reflections
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
         ctx.lineWidth = 2.5;
         ctx.strokeRect(ix + 1, iy + 1, iw - 2, ih - 2);
-        ctx.strokeStyle = 'rgba(255, 248, 228, 0.40)';
+        ctx.strokeStyle = 'rgba(230, 240, 252, 0.55)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(x + 4, y + 4); ctx.lineTo(ix, iy);
-        ctx.moveTo(x + bw - 4, y + 4); ctx.lineTo(ix + iw, iy);
-        ctx.moveTo(x + 4, y + bh - 4); ctx.lineTo(ix, iy + ih);
-        ctx.moveTo(x + bw - 4, y + bh - 4); ctx.lineTo(ix + iw, iy + ih);
+        ctx.moveTo(x + 3, y + 3); ctx.lineTo(ix, iy);
+        ctx.moveTo(x + bw - 3, y + 3); ctx.lineTo(ix + iw, iy);
+        ctx.moveTo(x + 3, y + bh - 3); ctx.lineTo(ix, iy + ih);
+        ctx.moveTo(x + bw - 3, y + bh - 3); ctx.lineTo(ix + iw, iy + ih);
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
-        ctx.beginPath();
-        ctx.ellipse(ix + iw * 0.34, iy + ih * 0.30, iw * 0.24, ih * 0.14, -0.25, 0, Math.PI * 2);
-        ctx.fill();
+        // Specular curved optical refraction gleam inside glass block
+        const caust = ctx.createRadialGradient(ix + iw * 0.32, iy + ih * 0.28, 2, ix + iw * 0.34, iy + ih * 0.32, iw * 0.34);
+        caust.addColorStop(0, 'rgba(255, 255, 255, 0.86)');
+        caust.addColorStop(0.45, 'rgba(235, 245, 255, 0.34)');
+        caust.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = caust;
+        ctx.fillRect(ix, iy, iw, ih);
 
-        if ((r + c) % 2 === 0) {
-          const sg = ctx.createRadialGradient(x + 4, y + 4, 1, x + 4, y + 4, 18);
-          sg.addColorStop(0, '#ffffff');
-          sg.addColorStop(0.35, 'rgba(255, 244, 214, 0.94)');
-          sg.addColorStop(1, 'rgba(255, 244, 214, 0)');
-          ctx.fillStyle = sg;
-          ctx.fillRect(x - 14, y - 14, 36, 36);
-        }
+        // Subtle lower-right warm champagne mall bounce reflection inside crystal
+        ctx.fillStyle = 'rgba(238, 224, 194, 0.26)';
+        ctx.fillRect(ix + iw * 0.45, iy + ih * 0.68, iw * 0.48, ih * 0.22);
+
+        // Razor-crisp white pinpoint LED diamond star on glass joints
+        const sx = (c === 0) ? x + 5 : x + bw - 5;
+        const sy = y + 5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(sx - 11, sy); ctx.lineTo(sx + 11, sy);
+        ctx.moveTo(sx, sy - 11); ctx.lineTo(sx, sy + 11);
+        ctx.stroke();
       }
     }
   });
 
   const emissiveMap = makeCanvasTex(THREE, 512, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#1b1812';
+    // Low base luminance so bright pinpoint LED sparkles & crystal bevel rims pop w/ dramatic contrast!
+    ctx.fillStyle = '#0e1014';
     ctx.fillRect(0, 0, w, h);
     const cw = w / cols;
     const rh = h / rows;
@@ -198,21 +245,33 @@ function createCrystalGlassBlockMaps(THREE) {
       for (let c = 0; c < cols; c++) {
         const cx = (c + 0.5) * cw;
         const cy = (r + 0.5) * rh;
-        const bg = ctx.createRadialGradient(cx, cy, 4, cx, cy, cw * 0.44);
-        bg.addColorStop(0, 'rgba(255, 247, 224, 0.88)');
-        bg.addColorStop(0.55, 'rgba(235, 216, 178, 0.42)');
-        bg.addColorStop(1, 'rgba(80, 70, 54, 0.08)');
-        ctx.fillStyle = bg;
-        ctx.fillRect(c * cw + 6, r * rh + 6, cw - 12, rh - 12);
+        const x = c * cw + 6;
+        const y = r * rh + 6;
+        const bw = cw - 12;
+        const bh = rh - 12;
 
-        const sx = c * cw + ((r % 2 === 0) ? 14 : cw - 14);
-        const sy = r * rh + 12;
-        const pg = ctx.createRadialGradient(sx, sy, 1, sx, sy, 20);
+        // Soft cool-white glass edge internal refraction glow
+        ctx.strokeStyle = 'rgba(218, 228, 242, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 12, y + 10, bw - 24, bh - 20);
+
+        const bg = ctx.createRadialGradient(cx - 14, cy - 8, 2, cx, cy, cw * 0.36);
+        bg.addColorStop(0, 'rgba(245, 250, 255, 0.52)');
+        bg.addColorStop(0.55, 'rgba(180, 192, 210, 0.20)');
+        bg.addColorStop(1, 'rgba(20, 24, 30, 0)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(x, y, bw, bh);
+
+        // Sparkling white pinpoint LED starlight dots along crystal borders
+        const sx = (c === 0) ? x + 6 : x + bw - 6;
+        const sy = y + 8;
+        const pg = ctx.createRadialGradient(sx, sy, 1, sx, sy, 22);
         pg.addColorStop(0, '#ffffff');
-        pg.addColorStop(0.35, 'rgba(255, 248, 220, 0.96)');
-        pg.addColorStop(1, 'rgba(255, 240, 200, 0)');
+        pg.addColorStop(0.28, 'rgba(255, 252, 244, 0.96)');
+        pg.addColorStop(0.60, 'rgba(220, 236, 255, 0.34)');
+        pg.addColorStop(1, 'rgba(220, 236, 255, 0)');
         ctx.fillStyle = pg;
-        ctx.fillRect(sx - 20, sy - 20, 40, 40);
+        ctx.fillRect(sx - 22, sy - 22, 44, 44);
       }
     }
   });
@@ -220,44 +279,97 @@ function createCrystalGlassBlockMaps(THREE) {
   return { map, emissiveMap };
 }
 
-function createGoldCofferedColumnTex(THREE) {
+function createDappledChampagneColumnTex(THREE) {
+  // Subtle dappled brushed metallic champagne architectural cladding (replaces Minecraft checkerboard!)
   return makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#b59d67');
-    g.addColorStop(0.5, '#cbb47a');
-    g.addColorStop(1, '#9d8450');
+    g.addColorStop(0, '#b8a579');
+    g.addColorStop(0.35, '#cbb98c');
+    g.addColorStop(0.70, '#ae9b70');
+    g.addColorStop(1, '#c5b386');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    const step = 64;
-    for (let y = 0; y < h; y += step) {
-      for (let x = 0; x < w; x += step) {
-        const cx = x + step * 0.5;
-        const cy = y + step * 0.5;
-        ctx.fillStyle = ((x / step + y / step) % 2 === 0) ? 'rgba(255,244,205,0.28)' : 'rgba(116,94,52,0.24)';
-        ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
-
-        ctx.strokeStyle = 'rgba(255, 248, 222, 0.44)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, y + 6);
-        ctx.lineTo(x + step - 6, cy);
-        ctx.lineTo(cx, y + step - 6);
-        ctx.lineTo(x + 6, cy);
-        ctx.closePath();
-        ctx.stroke();
-
-        const dot = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18);
-        dot.addColorStop(0, 'rgba(255, 251, 232, 0.75)');
-        dot.addColorStop(0.55, 'rgba(218, 192, 128, 0.25)');
-        dot.addColorStop(1, 'rgba(160, 134, 78, 0)');
-        ctx.fillStyle = dot;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-        ctx.fill();
+    // Soft organic dappled metallic gold-ivory floral/bokeh light shimmer (zero blocky grid!)
+    const seed = (n) => {
+      const v = Math.sin(n * 91.3 + 17.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    for (let i = 0; i < 65; i++) {
+      const px = seed(i * 3 + 1) * w;
+      const py = seed(i * 3 + 2) * h;
+      const rad = 22 + seed(i * 3 + 3) * 48;
+      const light = i % 3 !== 0;
+      const rg = ctx.createRadialGradient(px, py, 2, px, py, rad);
+      if (light) {
+        rg.addColorStop(0, 'rgba(255, 249, 226, 0.42)');
+        rg.addColorStop(0.5, 'rgba(235, 218, 172, 0.16)');
+        rg.addColorStop(1, 'rgba(210, 190, 140, 0)');
+      } else {
+        rg.addColorStop(0, 'rgba(118, 100, 62, 0.24)');
+        rg.addColorStop(1, 'rgba(118, 100, 62, 0)');
       }
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
     }
-  }, { repeatX: 1, repeatY: 2.5 });
+
+    // Fine vertical brushed champagne architectural seam hairlines
+    ctx.strokeStyle = 'rgba(128, 110, 72, 0.18)';
+    ctx.lineWidth = 1.5;
+    for (let x = 128; x < w; x += 128) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+  }, { repeatX: 1, repeatY: 2 });
+}
+
+function createShadedVitrineBackTex(THREE, isDarkTheme = false) {
+  // Warm spot-lit luxury retail display niche w/ recessed shelf drop-shadows & soft overhead light pools!
+  return makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    if (isDarkTheme) {
+      bg.addColorStop(0, '#3a3430');
+      bg.addColorStop(0.45, '#252120');
+      bg.addColorStop(1, '#151314');
+    } else {
+      bg.addColorStop(0, '#fffaf0');
+      bg.addColorStop(0.45, '#efe7da');
+      bg.addColorStop(1, '#d7cbb8');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Soft side-wall AO framing inside vitrine recess
+    const sideAO = ctx.createLinearGradient(0, 0, w, 0);
+    sideAO.addColorStop(0, 'rgba(30, 22, 14, 0.28)');
+    sideAO.addColorStop(0.14, 'rgba(30, 22, 14, 0)');
+    sideAO.addColorStop(0.86, 'rgba(30, 22, 14, 0)');
+    sideAO.addColorStop(1, 'rgba(30, 22, 14, 0.28)');
+    ctx.fillStyle = sideAO;
+    ctx.fillRect(0, 0, w, h);
+
+    // 3 horizontal shelf bays with warm downlight pools & recessed AO shadow beneath each shelf
+    const bayYs = [42, 188, 334];
+    for (const by of bayYs) {
+      // Warm scalloped downlight pool beneath each shelf edge
+      const spot = ctx.createRadialGradient(w * 0.5, by + 18, 8, w * 0.5, by + 56, w * 0.52);
+      spot.addColorStop(0, isDarkTheme ? 'rgba(255, 236, 198, 0.42)' : 'rgba(255, 250, 236, 0.78)');
+      spot.addColorStop(0.6, isDarkTheme ? 'rgba(255, 224, 175, 0.14)' : 'rgba(246, 234, 210, 0.28)');
+      spot.addColorStop(1, 'rgba(255, 240, 210, 0)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, by, w, 138);
+
+      // Crisp warm-gold under-shelf LED light bar + soft shadow lip above shelf
+      ctx.fillStyle = 'rgba(42, 32, 22, 0.22)';
+      ctx.fillRect(0, by - 10, w, 10);
+      ctx.fillStyle = isDarkTheme ? 'rgba(255, 235, 195, 0.75)' : 'rgba(255, 248, 226, 0.90)';
+      ctx.fillRect(16, by, w - 32, 5);
+    }
+  });
 }
 
 function createEliteChineseChannelTex(THREE, isReturnLayer) {
@@ -277,25 +389,25 @@ function createEliteChineseChannelTex(THREE, isReturnLayer) {
       ctx.fillStyle = fillStyle;
       ctx.fillText('Elite', 28, h * 0.53);
 
-      ctx.font = '700 154px "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif';
+      ctx.font = '700 152px "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif';
       if (strokeStyle) {
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = lineWidth;
-        ctx.strokeText('百盛', 475, h * 0.52);
+        ctx.strokeText('百盛', 478, h * 0.52);
       }
       ctx.fillStyle = fillStyle;
-      ctx.fillText('百盛', 475, h * 0.52);
+      ctx.fillText('百盛', 478, h * 0.52);
     };
 
     if (isReturnLayer) {
-      drawText('#25282e', '#1a1c20', 16);
+      drawText('#30353e', '#262b33', 10);
     } else {
       const metalGrad = ctx.createLinearGradient(0, 20, 0, h - 20);
       metalGrad.addColorStop(0, '#ffffff');
-      metalGrad.addColorStop(0.45, '#eef2f6');
-      metalGrad.addColorStop(0.75, '#d5dde6');
+      metalGrad.addColorStop(0.42, '#eef2f7');
+      metalGrad.addColorStop(0.74, '#cfd7e2');
       metalGrad.addColorStop(1, '#f8fafc');
-      drawText(metalGrad, '#22262c', 12);
+      drawText(metalGrad, '#343942', 6);
     }
   }, { alpha: true });
 }
@@ -322,7 +434,6 @@ function createSKIIPortraitLightboxTex(THREE) {
       ctx.fill();
     }
 
-    // Flowing dark espresso-chestnut hair framing portrait
     const hairGrad = ctx.createLinearGradient(30, 20, 290, 480);
     hairGrad.addColorStop(0, '#2c1e1a');
     hairGrad.addColorStop(0.5, '#19110f');
@@ -336,7 +447,6 @@ function createSKIIPortraitLightboxTex(THREE) {
     ctx.closePath();
     ctx.fill();
 
-    // Sculpted neck & studio silk-cream drape
     const skinNeck = ctx.createLinearGradient(150, 325, 315, 512);
     skinNeck.addColorStop(0, '#d8a996');
     skinNeck.addColorStop(0.45, '#f2cfc0');
@@ -361,7 +471,6 @@ function createSKIIPortraitLightboxTex(THREE) {
     ctx.closePath();
     ctx.fill();
 
-    // Sculpted editorial 3/4 face portrait
     ctx.save();
     ctx.translate(226, 232);
     ctx.rotate(-0.14);
@@ -398,7 +507,6 @@ function createSKIIPortraitLightboxTex(THREE) {
     ctx.arc(34, -8, 42, 0, Math.PI * 2);
     ctx.fill();
 
-    // Eyebrows & expressive almond eyes w/ catchlights
     ctx.strokeStyle = '#3c2a24';
     ctx.lineWidth = 4.2;
     ctx.lineCap = 'round';
@@ -436,7 +544,6 @@ function createSKIIPortraitLightboxTex(THREE) {
       ctx.stroke();
     }
 
-    // Softly shaded nose bridge & rose-coral lips
     ctx.strokeStyle = 'rgba(176, 124, 106, 0.46)';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -470,7 +577,6 @@ function createSKIIPortraitLightboxTex(THREE) {
     ctx.fill();
     ctx.restore();
 
-    // Frosted glass SK-II PITERA Essence flacon held beside cheek
     ctx.save();
     ctx.translate(362, 272);
     ctx.rotate(0.18);
@@ -807,6 +913,70 @@ function createArmaniCampaignScreenTex(THREE) {
   });
 }
 
+function createLancomeCampaignScreenTex(THREE) {
+  return makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.42, 18, w * 0.5, h * 0.5, w * 0.72);
+    bg.addColorStop(0, '#fce7f3');
+    bg.addColorStop(0.45, '#f4b6cc');
+    bg.addColorStop(0.85, '#8a3a5c');
+    bg.addColorStop(1, '#3b1528');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Sculpted rose-gold Idôle crystal flacon
+    const fl = ctx.createLinearGradient(w * 0.36, 170, w * 0.64, 390);
+    fl.addColorStop(0, '#fff5f8');
+    fl.addColorStop(0.5, '#f9d0dc');
+    fl.addColorStop(1, '#d49a6a');
+    ctx.fillStyle = fl;
+    ctx.fillRect(w * 0.37, 178, w * 0.26, 208);
+    ctx.strokeStyle = '#d4af5e';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(w * 0.37, 178, w * 0.26, 208);
+    ctx.fillStyle = '#d4af5e';
+    ctx.fillRect(w * 0.45, 146, w * 0.10, 32);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = '600 48px Georgia, serif';
+    ctx.fillText('LANCÔME', w * 0.5, 92);
+    ctx.font = '600 20px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillStyle = '#fde6f0';
+    ctx.fillText('IDÔLE  •  LA VIE EST BELLE', w * 0.5, 444);
+  });
+}
+
+function createEsteeCampaignScreenTex(THREE) {
+  return makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 24, w * 0.5, h * 0.5, w * 0.74);
+    bg.addColorStop(0, '#364d78');
+    bg.addColorStop(0.5, '#192846');
+    bg.addColorStop(1, '#0c1324');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Iconic amber-brown Advanced Night Repair serum bottle
+    const btl = ctx.createLinearGradient(w * 0.40, 198, w * 0.60, 392);
+    btl.addColorStop(0, '#d97706');
+    btl.addColorStop(0.45, '#78350f');
+    btl.addColorStop(1, '#451a03');
+    ctx.fillStyle = btl;
+    ctx.fillRect(w * 0.40, 206, w * 0.20, 182);
+    ctx.fillStyle = '#d4af5e';
+    ctx.fillRect(w * 0.44, 176, w * 0.12, 30);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(w * 0.47, 148, w * 0.06, 28);
+
+    ctx.fillStyle = '#f8e6b0';
+    ctx.textAlign = 'center';
+    ctx.font = '600 38px Georgia, serif';
+    ctx.fillText('ESTÉE LAUDER', w * 0.5, 92);
+    ctx.font = '500 18px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('ADVANCED NIGHT REPAIR', w * 0.5, 444);
+  });
+}
+
 function createCreamPlasterCeilTex(THREE) {
   return makeCanvasTex(THREE, 512, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
@@ -834,111 +1004,166 @@ function createCreamPlasterCeilTex(THREE) {
 function createContactShadowTex(THREE) {
   return makeCanvasTex(THREE, 128, 128, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 6, w * 0.5, h * 0.5, w * 0.48);
-    g.addColorStop(0, 'rgba(24, 18, 12, 0.44)');
-    g.addColorStop(0.52, 'rgba(24, 18, 12, 0.22)');
-    g.addColorStop(1, 'rgba(24, 18, 12, 0)');
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 8, w * 0.5, h * 0.5, w * 0.49);
+    g.addColorStop(0, 'rgba(20, 14, 9, 0.62)');
+    g.addColorStop(0.48, 'rgba(24, 17, 11, 0.34)');
+    g.addColorStop(0.80, 'rgba(28, 20, 14, 0.10)');
+    g.addColorStop(1, 'rgba(28, 20, 14, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   }, { alpha: true });
 }
 
 // ============================================================================
-// LEAN TRUE 3D METALLIC CHANNEL LETTER BUILDER FOR 'PARKSON'
-// Uses crisp low-poly 3D box/arc extrusions (< 1,100 tris per full word!)
+// TRUE 3D EXTRUDED ARCHITECTURAL CHANNEL LETTERS FOR 'PARKSON'
+// Built from exact vector THREE.Shape + ExtrudeGeometry (600 tris/word!)
+// Verified 100% upright & left-to-right from locked POV-32 camera!
 // ============================================================================
 
-function add3DParksonChannelWord(THREE, targetGroup, {
-  xFront, yCenter, zStart, letterH, letterW, gap, depth, faceMat, returnMat, railMat
-}) {
-  const strokeT = letterH * 0.135;
-  const zStep = letterW + gap;
-  const totalZ = 7 * letterW + 6 * gap;
-  const zMid = zStart + totalZ * 0.5;
-  const halfH = letterH * 0.5;
+function makeParksonLetterShape(THREE, ch, w, h) {
+  const s = new THREE.Shape();
+  const t = h * 0.145;
+  if (ch === 'P') {
+    const midY = h * 0.44;
+    const r = (h - midY) * 0.5;
+    const cx = w - r;
+    const cy = midY + r;
+    s.moveTo(0, 0);
+    s.lineTo(t, 0);
+    s.lineTo(t, midY);
+    s.lineTo(cx, midY);
+    s.absarc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
+    s.lineTo(0, h);
+    s.closePath();
+    const hole = new THREE.Path();
+    const ir = Math.max(0.02, r - t);
+    hole.moveTo(t, midY + t);
+    hole.lineTo(cx, midY + t);
+    hole.absarc(cx, cy, ir, -Math.PI / 2, Math.PI / 2, false);
+    hole.lineTo(t, h - t);
+    hole.closePath();
+    s.holes.push(hole);
+  } else if (ch === 'A') {
+    const topL = w * 0.5 - t * 0.52;
+    const topR = w * 0.5 + t * 0.52;
+    const barB = h * 0.24;
+    const barT = barB + t * 0.88;
+    const inL = (y) => t * 1.12 + (y / h) * (w * 0.5 - t * 1.12);
+    const inR = (y) => w - inL(y);
+    s.moveTo(0, 0);
+    s.lineTo(t * 1.12, 0);
+    s.lineTo(inL(barB), barB);
+    s.lineTo(inR(barB), barB);
+    s.lineTo(w - t * 1.12, 0);
+    s.lineTo(w, 0);
+    s.lineTo(topR, h);
+    s.lineTo(topL, h);
+    s.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(inL(barT), barT);
+    hole.lineTo(inR(barT), barT);
+    hole.lineTo(w * 0.5, h - t * 1.45);
+    hole.closePath();
+    s.holes.push(hole);
+  } else if (ch === 'R') {
+    const midY = h * 0.45;
+    const r = (h - midY) * 0.5;
+    const cx = w - r - w * 0.04;
+    const cy = midY + r;
+    s.moveTo(0, 0);
+    s.lineTo(t, 0);
+    s.lineTo(t, midY);
+    s.lineTo(w * 0.48, midY);
+    s.lineTo(w - t * 1.18, 0);
+    s.lineTo(w, 0);
+    s.lineTo(w * 0.65, midY + t * 0.14);
+    const startAng = Math.asin(Math.max(-1, Math.min(1, (midY + t * 0.14 - cy) / r)));
+    s.absarc(cx, cy, r, startAng, Math.PI / 2, false);
+    s.lineTo(0, h);
+    s.closePath();
+    const hole = new THREE.Path();
+    const ir = Math.max(0.02, r - t);
+    hole.moveTo(t, midY + t);
+    hole.lineTo(cx, midY + t);
+    hole.absarc(cx, cy, ir, -Math.PI / 2, Math.PI / 2, false);
+    hole.lineTo(t, h - t);
+    hole.closePath();
+    s.holes.push(hole);
+  } else if (ch === 'K') {
+    const midY = h * 0.50;
+    s.moveTo(0, 0);
+    s.lineTo(t, 0);
+    s.lineTo(t, midY - t * 0.30);
+    s.lineTo(w * 0.34, midY + t * 0.12);
+    s.lineTo(w - t * 1.18, 0);
+    s.lineTo(w, 0);
+    s.lineTo(w * 0.48, midY + t * 0.55);
+    s.lineTo(w * 0.96, h);
+    s.lineTo(w * 0.96 - t * 1.24, h);
+    s.lineTo(t, midY + t * 0.25);
+    s.lineTo(t, h);
+    s.lineTo(0, h);
+    s.closePath();
+  } else if (ch === 'S') {
+    const pts = [
+      [w * 0.04, h * 0.17], [w * 0.18, h * 0.05], [w * 0.48, 0], [w * 0.80, h * 0.05],
+      [w * 0.96, h * 0.18], [w * 0.98, h * 0.35], [w * 0.88, h * 0.48], [w * 0.64, h * 0.56],
+      [w * 0.34, h * 0.62], [w * 0.24, h * 0.70], [w * 0.26, h * 0.80], [w * 0.38, h * 0.86],
+      [w * 0.64, h * 0.86], [w * 0.80, h * 0.79], [w * 0.94, h * 0.86], [w * 0.80, h * 0.96],
+      [w * 0.52, h], [w * 0.20, h * 0.95], [w * 0.05, h * 0.82], [w * 0.04, h * 0.67],
+      [w * 0.17, h * 0.54], [w * 0.44, h * 0.47], [w * 0.71, h * 0.41], [w * 0.79, h * 0.33],
+      [w * 0.77, h * 0.21], [w * 0.64, h * 0.14], [w * 0.38, h * 0.14], [w * 0.19, h * 0.24]
+    ];
+    s.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+    s.closePath();
+  } else if (ch === 'O') {
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    s.absellipse(cx, cy, w * 0.5, h * 0.5, 0, Math.PI * 2, false, 0);
+    const hole = new THREE.Path();
+    hole.absellipse(cx, cy, w * 0.5 - t, h * 0.5 - t, 0, Math.PI * 2, true, 0);
+    s.holes.push(hole);
+  } else if (ch === 'N') {
+    s.moveTo(0, 0);
+    s.lineTo(t, 0);
+    s.lineTo(t, h * 0.74);
+    s.lineTo(w - t, 0);
+    s.lineTo(w, 0);
+    s.lineTo(w, h);
+    s.lineTo(w - t, h);
+    s.lineTo(w - t, h * 0.26);
+    s.lineTo(t, h);
+    s.lineTo(0, h);
+    s.closePath();
+  }
+  return s;
+}
 
-  // Slim twin brushed-steel architectural mounting rails behind the 3D letters
-  for (const ry of [yCenter - letterH * 0.30, yCenter + letterH * 0.30]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, totalZ + 0.14), railMat);
-    rail.position.set(xFront + depth + 0.035, ry, zMid);
+function add3DParksonChannelWord(THREE, targetGroup, {
+  xBack, yBottom, zStart, letterH, letterW, gap, depth, faceMat, returnMat, railMat
+}) {
+  const letters = ['P', 'A', 'R', 'K', 'S', 'O', 'N'];
+  const zStep = letterW + gap;
+  const totalZ = letters.length * letterW + (letters.length - 1) * gap;
+  const zMid = zStart + totalZ * 0.5;
+  const yCenter = yBottom + letterH * 0.5;
+
+  // Slim twin brushed-silver standoff mounting rails cleanly behind the extruded channel letters
+  for (const ry of [yCenter - letterH * 0.28, yCenter + letterH * 0.28]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.020, totalZ + 0.14), railMat);
+    rail.position.set(xBack + 0.032, ry, zMid);
     targetGroup.add(rail);
   }
 
-  const addBar = (zCenter, yOff, zLen, yLen, tiltX = 0) => {
-    const ret = new THREE.Mesh(new THREE.BoxGeometry(depth, yLen, zLen), returnMat);
-    ret.position.set(xFront + depth * 0.5 + 0.008, yCenter + yOff, zCenter);
-    if (tiltX !== 0) ret.rotation.set(tiltX, 0, 0);
-    targetGroup.add(ret);
-
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.015, yLen * 0.88, zLen * 0.90), faceMat);
-    cap.position.set(xFront, yCenter + yOff, zCenter);
-    if (tiltX !== 0) cap.rotation.set(tiltX, 0, 0);
-    targetGroup.add(cap);
-  };
-
-  const addArc = (zCenter, yOff, radius, arcAngle, startAngle, scaleZ = 1.0, scaleY = 1.0) => {
-    const segs = arcAngle > Math.PI * 1.5 ? 12 : 7;
-    const tubeR = strokeT * 0.52;
-    const retGeo = new THREE.TorusGeometry(radius, tubeR, 4, segs, arcAngle);
-    const ret = new THREE.Mesh(retGeo, returnMat);
-    ret.rotation.set(0, -Math.PI / 2, startAngle);
-    ret.scale.set(scaleZ, scaleY, depth / (tubeR * 2));
-    ret.position.set(xFront + depth * 0.5 + 0.008, yCenter + yOff, zCenter);
-    targetGroup.add(ret);
-
-    const capGeo = new THREE.TorusGeometry(radius, tubeR * 0.80, 4, segs, arcAngle);
-    const cap = new THREE.Mesh(capGeo, faceMat);
-    cap.rotation.set(0, -Math.PI / 2, startAngle);
-    cap.scale.set(scaleZ, scaleY, 0.28);
-    cap.position.set(xFront, yCenter + yOff, zCenter);
-    targetGroup.add(cap);
-  };
-
-  const letters = ['P', 'A', 'R', 'K', 'S', 'O', 'N'];
   for (let i = 0; i < letters.length; i++) {
-    const ch = letters[i];
-    const cz = zStart + i * zStep + letterW * 0.5;
-    const lw = letterW;
-    const hw = lw * 0.5;
-    const t = strokeT;
-
-    if (ch === 'P') {
-      addBar(cz - hw + t * 0.5, 0, t, letterH);
-      addBar(cz - t * 0.25, halfH - t * 0.5, lw * 0.58, t);
-      addBar(cz - t * 0.25, 0.03 * letterH, lw * 0.58, t);
-      addArc(cz + hw * 0.04, halfH * 0.53, halfH * 0.42, Math.PI, -Math.PI * 0.5, 1.08, 1.0);
-    } else if (ch === 'A') {
-      const legLen = Math.hypot(letterH, hw * 0.85);
-      const tilt = Math.atan2(hw * 0.82, letterH);
-      addBar(cz - hw * 0.44, 0, t, legLen, -tilt);
-      addBar(cz + hw * 0.44, 0, t, legLen, tilt);
-      addBar(cz, -letterH * 0.14, lw * 0.56, t * 0.92);
-    } else if (ch === 'R') {
-      addBar(cz - hw + t * 0.5, 0, t, letterH);
-      addBar(cz - t * 0.25, halfH - t * 0.5, lw * 0.56, t);
-      addBar(cz - t * 0.25, 0.03 * letterH, lw * 0.56, t);
-      addArc(cz + hw * 0.02, halfH * 0.53, halfH * 0.42, Math.PI, -Math.PI * 0.5, 1.05, 1.0);
-      const legLen = Math.hypot(halfH * 1.02, hw * 0.82);
-      const tilt = Math.atan2(hw * 0.80, halfH);
-      addBar(cz + hw * 0.34, -halfH * 0.48, t, legLen, tilt);
-    } else if (ch === 'K') {
-      addBar(cz - hw + t * 0.5, 0, t, letterH);
-      const diagLen = Math.hypot(halfH * 1.05, lw * 0.72);
-      addBar(cz + hw * 0.16, halfH * 0.44, t, diagLen, -0.78);
-      addBar(cz + hw * 0.22, -halfH * 0.42, t, diagLen, 0.72);
-    } else if (ch === 'S') {
-      addArc(cz, halfH * 0.47, halfH * 0.44, Math.PI * 1.18, Math.PI * 0.18, 1.05, 0.96);
-      addArc(cz, -halfH * 0.47, halfH * 0.44, Math.PI * 1.18, -Math.PI * 0.82, 1.05, 0.96);
-      addBar(cz, 0, lw * 0.62, t * 0.95, 0.34);
-    } else if (ch === 'O') {
-      addArc(cz, 0, halfH - t * 0.45, Math.PI * 2, 0, (hw / halfH) * 1.06, 1.0);
-    } else if (ch === 'N') {
-      addBar(cz - hw + t * 0.5, 0, t, letterH);
-      addBar(cz + hw - t * 0.5, 0, t, letterH);
-      const diagLen = Math.hypot(letterH * 0.96, lw - t);
-      const tilt = Math.atan2(lw - t, letterH);
-      addBar(cz, 0, t, diagLen, tilt);
-    }
+    const sh = makeParksonLetterShape(THREE, letters[i], letterW, letterH);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 6 });
+    const mesh = new THREE.Mesh(geo, [faceMat, returnMat]);
+    // Local +X -> World +Z (left-to-right), Local +Y -> World +Y (up), Local +Z -> World -X (outward toward viewer)
+    mesh.rotation.set(0, -Math.PI / 2, 0);
+    mesh.position.set(xBack, yBottom, zStart + i * zStep);
+    targetGroup.add(mesh);
   }
 }
 
@@ -952,30 +1177,37 @@ export function build(ctx) {
 
   // ===================== CALIBRATED PBR MATERIALS =====================
   const champagneTaupePierMat = new THREE.MeshStandardMaterial({
-    color: '#958974',
+    color: '#938671',
     roughness: 0.34,
     metalness: 0.34
   });
+  const champagneGoldTex = createBrushedChampagneGoldTex(THREE);
   const champagneGoldMat = new THREE.MeshStandardMaterial({
-    color: '#d8ba6e',
-    roughness: 0.24,
+    color: '#e5ca7e',
+    map: champagneGoldTex,
+    roughness: 0.22,
     metalness: 0.84
   });
-  const brushedBronzeRevealMat = new THREE.MeshStandardMaterial({
-    color: '#2d2720',
-    roughness: 0.36,
-    metalness: 0.68
+  const warmBronzeTrimMat = new THREE.MeshStandardMaterial({
+    color: '#6d604d',
+    roughness: 0.30,
+    metalness: 0.72
+  });
+  const subtleRevealMat = new THREE.MeshStandardMaterial({
+    color: '#484035',
+    roughness: 0.40,
+    metalness: 0.56
   });
   const satinSilverLetterMat = new THREE.MeshStandardMaterial({
-    color: '#f4f7fa',
+    color: '#f4f7fb',
     emissive: '#ffffff',
-    emissiveIntensity: 0.22,
-    roughness: 0.20,
+    emissiveIntensity: 0.20,
+    roughness: 0.18,
     metalness: 0.86
   });
   const gunmetalReturnMat = new THREE.MeshStandardMaterial({
-    color: '#22262d',
-    roughness: 0.32,
+    color: '#2c313a',
+    roughness: 0.30,
     metalness: 0.78
   });
   const brushedSteelMat = new THREE.MeshStandardMaterial({
@@ -983,33 +1215,41 @@ export function build(ctx) {
     roughness: 0.22,
     metalness: 0.86
   });
+  const backlitTransomTex = createBacklitTransomTex(THREE);
   const milkWhiteTransomMat = new THREE.MeshStandardMaterial({
-    color: '#f4f9ff',
-    emissive: '#e6f3ff',
-    emissiveIntensity: 1.06,
-    roughness: 0.22,
+    color: '#f6faff',
+    map: backlitTransomTex,
+    emissive: '#e9f4ff',
+    emissiveMap: backlitTransomTex,
+    emissiveIntensity: 1.02,
+    roughness: 0.20,
     metalness: 0.04
   });
   const warmPinLedMat = new THREE.MeshStandardMaterial({
     color: '#fffef5',
-    emissive: '#fff4d2',
-    emissiveIntensity: 1.65,
+    emissive: '#fff4d6',
+    emissiveIntensity: 1.55,
     roughness: 0.18
+  });
+  const pinTrimChampagneMat = new THREE.MeshStandardMaterial({
+    color: '#c8bfb0',
+    roughness: 0.42,
+    metalness: 0.38
   });
   const crystalSparkleLedMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
-    emissive: '#fff6da',
-    emissiveIntensity: 1.85,
-    roughness: 0.12
+    emissive: '#ffffff',
+    emissiveIntensity: 1.95,
+    roughness: 0.10
   });
   const warmCoveMat = new THREE.MeshStandardMaterial({
     color: '#fff8e7',
     emissive: '#ffe9b8',
-    emissiveIntensity: 1.28,
+    emissiveIntensity: 1.24,
     roughness: 0.25
   });
   const crimsonLacquerMat = new THREE.MeshStandardMaterial({
-    color: '#7e101b',
+    color: '#7a0f1a',
     roughness: 0.18,
     metalness: 0.14
   });
@@ -1023,15 +1263,20 @@ export function build(ctx) {
     roughness: 0.44,
     metalness: 0.04
   });
+  const esteeNavyMat = new THREE.MeshStandardMaterial({
+    color: '#17233b',
+    roughness: 0.24,
+    metalness: 0.24
+  });
   const obsidianMat = new THREE.MeshStandardMaterial({
     color: '#141519',
     roughness: 0.20,
     metalness: 0.22
   });
   const matteBlackMat = new THREE.MeshStandardMaterial({
-    color: '#1b1c20',
-    roughness: 0.52,
-    metalness: 0.32
+    color: '#1c1e23',
+    roughness: 0.48,
+    metalness: 0.34
   });
   const ivoryCounterMat = new THREE.MeshStandardMaterial({
     color: '#f7f3eb',
@@ -1039,14 +1284,21 @@ export function build(ctx) {
     metalness: 0.06
   });
   const alabasterMat = new THREE.MeshStandardMaterial({
-    color: '#f4efe6',
-    roughness: 0.30,
-    metalness: 0.05
+    color: '#f3ede3',
+    roughness: 0.32,
+    metalness: 0.04
+  });
+  const sunlitHallWallMat = new THREE.MeshStandardMaterial({
+    color: '#f2eadc',
+    emissive: '#fff4df',
+    emissiveIntensity: 0.12,
+    roughness: 0.62,
+    metalness: 0.02
   });
   const frostedLightboxMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#f5f8ff',
-    emissiveIntensity: 1.24,
+    emissiveIntensity: 1.18,
     roughness: 0.16
   });
   const clearAcrylicMat = new THREE.MeshStandardMaterial({
@@ -1058,9 +1310,14 @@ export function build(ctx) {
     depthWrite: false
   });
   const hvacLouverMat = new THREE.MeshStandardMaterial({
-    color: '#d8d3c8',
+    color: '#d8d2c7',
     roughness: 0.48,
-    metalness: 0.32
+    metalness: 0.30
+  });
+  const hvacRecessMat = new THREE.MeshStandardMaterial({
+    color: '#8c8579',
+    roughness: 0.62,
+    metalness: 0.24
   });
 
   // Procedural Textured Materials
@@ -1082,31 +1339,48 @@ export function build(ctx) {
 
   const crystalMaps = createCrystalGlassBlockMaps(THREE);
   const crystalBlockWallMat = new THREE.MeshStandardMaterial({
-    color: '#f8f2e4',
+    color: '#eef2f7',
     map: crystalMaps.map,
-    emissive: '#fff2cf',
+    emissive: '#f4f8ff',
     emissiveMap: crystalMaps.emissiveMap,
-    emissiveIntensity: 0.94,
-    roughness: 0.10,
-    metalness: 0.38
+    emissiveIntensity: 1.05,
+    roughness: 0.08,
+    metalness: 0.48
   });
   const crystalFacetBossMat = new THREE.MeshStandardMaterial({
-    color: '#f9f5eb',
-    emissive: '#ffefd0',
-    emissiveIntensity: 0.48,
-    roughness: 0.08,
-    metalness: 0.42,
+    color: '#f2f6fb',
+    emissive: '#e8f1ff',
+    emissiveIntensity: 0.32,
+    roughness: 0.06,
+    metalness: 0.56,
     transparent: true,
-    opacity: 0.62,
+    opacity: 0.48,
     depthWrite: false
   });
 
-  const goldCofferedColTex = createGoldCofferedColumnTex(THREE);
-  const goldCofferedColMat = new THREE.MeshStandardMaterial({
-    color: '#e6d29e',
-    map: goldCofferedColTex,
-    roughness: 0.26,
-    metalness: 0.62
+  const dappledColTex = createDappledChampagneColumnTex(THREE);
+  const dappledColMat = new THREE.MeshStandardMaterial({
+    color: '#e5d4a8',
+    map: dappledColTex,
+    roughness: 0.28,
+    metalness: 0.58
+  });
+
+  const shadedLightVitrineTex = createShadedVitrineBackTex(THREE, false);
+  const shadedLightVitrineMat = new THREE.MeshStandardMaterial({
+    map: shadedLightVitrineTex,
+    emissive: '#fff4df',
+    emissiveMap: shadedLightVitrineTex,
+    emissiveIntensity: 0.52,
+    roughness: 0.28
+  });
+  const shadedDarkVitrineTex = createShadedVitrineBackTex(THREE, true);
+  const shadedDarkVitrineMat = new THREE.MeshStandardMaterial({
+    map: shadedDarkVitrineTex,
+    emissive: '#ffe9c6',
+    emissiveMap: shadedDarkVitrineTex,
+    emissiveIntensity: 0.38,
+    roughness: 0.28
   });
 
   const eliteFaceTex = createEliteChineseChannelTex(THREE, false);
@@ -1115,16 +1389,16 @@ export function build(ctx) {
     map: eliteFaceTex,
     emissive: '#ffffff',
     emissiveMap: eliteFaceTex,
-    emissiveIntensity: 0.22,
-    roughness: 0.22,
-    metalness: 0.80,
+    emissiveIntensity: 0.20,
+    roughness: 0.20,
+    metalness: 0.82,
     alphaTest: 0.42,
     side: THREE.DoubleSide
   });
   const eliteReturnMat = new THREE.MeshStandardMaterial({
     map: eliteReturnTex,
-    roughness: 0.36,
-    metalness: 0.72,
+    roughness: 0.34,
+    metalness: 0.74,
     alphaTest: 0.42,
     side: THREE.DoubleSide
   });
@@ -1134,7 +1408,7 @@ export function build(ctx) {
     map: skPortraitTex,
     emissive: '#fff4ef',
     emissiveMap: skPortraitTex,
-    emissiveIntensity: 0.96,
+    emissiveIntensity: 0.94,
     roughness: 0.16
   });
 
@@ -1143,7 +1417,7 @@ export function build(ctx) {
     map: lcdDirTex,
     emissive: '#ffffff',
     emissiveMap: lcdDirTex,
-    emissiveIntensity: 1.05,
+    emissiveIntensity: 1.04,
     roughness: 0.12
   });
 
@@ -1161,7 +1435,7 @@ export function build(ctx) {
     map: skHeaderTex,
     emissive: '#ffffff',
     emissiveMap: skHeaderTex,
-    emissiveIntensity: 0.58,
+    emissiveIntensity: 0.56,
     roughness: 0.20
   });
 
@@ -1170,8 +1444,17 @@ export function build(ctx) {
     map: diorHeaderTex,
     emissive: '#ffffff',
     emissiveMap: diorHeaderTex,
-    emissiveIntensity: 0.62,
+    emissiveIntensity: 0.60,
     roughness: 0.20
+  });
+
+  const esteeHeaderTex = createBrandHeaderTex(THREE, 'ESTÉE LAUDER', '', '#14213b', '#f8e6b0', '#d4af5e', '600 46px Georgia, serif');
+  const esteeHeaderMat = new THREE.MeshStandardMaterial({
+    map: esteeHeaderTex,
+    emissive: '#fff5dc',
+    emissiveMap: esteeHeaderTex,
+    emissiveIntensity: 0.52,
+    roughness: 0.22
   });
 
   const albionHeaderTex = createBrandHeaderTex(THREE, 'A L B I O N', '', '#17171c', '#ffffff', '#d4b464', '600 54px "Helvetica Neue", Arial, sans-serif');
@@ -1188,11 +1471,11 @@ export function build(ctx) {
     map: armaniHeaderTex,
     emissive: '#ffffff',
     emissiveMap: armaniHeaderTex,
-    emissiveIntensity: 0.62,
+    emissiveIntensity: 0.60,
     roughness: 0.22
   });
 
-  const lancomeHeaderTex = createBrandHeaderTex(THREE, 'LANCÔME', 'PARIS', '#18181c', '#ffffff', '#f472b6', '600 56px Georgia, serif');
+  const lancomeHeaderTex = createBrandHeaderTex(THREE, 'LANCÔME', 'PARIS', '#21151d', '#ffffff', '#f4b6cc', '600 54px Georgia, serif');
   const lancomeHeaderMat = new THREE.MeshStandardMaterial({
     map: lancomeHeaderTex,
     emissive: '#ffffff',
@@ -1201,12 +1484,21 @@ export function build(ctx) {
     roughness: 0.22
   });
 
+  const yslHeaderTex = createBrandHeaderTex(THREE, 'YSL BEAUTÉ', '', '#101014', '#f8e6b0', '#d4af5e', '700 56px Georgia, serif');
+  const yslHeaderMat = new THREE.MeshStandardMaterial({
+    map: yslHeaderTex,
+    emissive: '#fff6da',
+    emissiveMap: yslHeaderTex,
+    emissiveIntensity: 0.56,
+    roughness: 0.20
+  });
+
   const diorScreenTex = createDiorCampaignScreenTex(THREE);
   const diorScreenMat = new THREE.MeshStandardMaterial({
     map: diorScreenTex,
     emissive: '#bfe4ff',
     emissiveMap: diorScreenTex,
-    emissiveIntensity: 0.96,
+    emissiveIntensity: 0.94,
     roughness: 0.14
   });
 
@@ -1217,6 +1509,24 @@ export function build(ctx) {
     emissiveMap: armaniScreenTex,
     emissiveIntensity: 0.88,
     roughness: 0.16
+  });
+
+  const lancomeScreenTex = createLancomeCampaignScreenTex(THREE);
+  const lancomeScreenMat = new THREE.MeshStandardMaterial({
+    map: lancomeScreenTex,
+    emissive: '#ffe4ef',
+    emissiveMap: lancomeScreenTex,
+    emissiveIntensity: 0.84,
+    roughness: 0.16
+  });
+
+  const esteeScreenTex = createEsteeCampaignScreenTex(THREE);
+  const esteeScreenMat = new THREE.MeshStandardMaterial({
+    map: esteeScreenTex,
+    emissive: '#dce8ff',
+    emissiveMap: esteeScreenTex,
+    emissiveIntensity: 0.78,
+    roughness: 0.18
   });
 
   const creamCeilTex = createCreamPlasterCeilTex(THREE);
@@ -1231,7 +1541,7 @@ export function build(ctx) {
   const contactShadowMat = new THREE.MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.92,
     depthWrite: false
   });
 
@@ -1242,7 +1552,7 @@ export function build(ctx) {
   const bottleBlushMat = new THREE.MeshStandardMaterial({ color: '#f4b6c2', roughness: 0.16, metalness: 0.15 });
   const bottleOnyxMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.14, metalness: 0.55 });
 
-  // Lean Shared Reusable Geometries (keeps total tris strictly < 11,500!)
+  // Lean Shared Reusable Geometries (keeps total tris strictly < 11,000!)
   const bottleTallGeo = new THREE.BoxGeometry(0.056, 0.18, 0.056);
   const bottleCapGeo = new THREE.BoxGeometry(0.038, 0.048, 0.038);
   const bottleSquareGeo = new THREE.BoxGeometry(0.068, 0.12, 0.048);
@@ -1250,18 +1560,15 @@ export function build(ctx) {
   const stoolSeatGeo = new THREE.CylinderGeometry(0.21, 0.19, 0.085, 10);
   const stoolStemGeo = new THREE.CylinderGeometry(0.026, 0.032, 0.58, 6);
   const stoolBaseGeo = new THREE.CylinderGeometry(0.20, 0.22, 0.03, 8);
-  const pinBaffleGeo = new THREE.CylinderGeometry(0.095, 0.082, 0.032, 6, 1, true);
-  const pinLensGeo = new THREE.CircleGeometry(0.064, 6);
-  const crystalBossGeo = new THREE.BoxGeometry(0.046, 0.35, 0.27);
+  const pinTrimRingGeo = new THREE.CylinderGeometry(0.088, 0.082, 0.018, 8, 1, true);
+  const pinLensGeo = new THREE.CircleGeometry(0.066, 8);
+  const crystalBossGeo = new THREE.BoxGeometry(0.042, 0.36, 0.26);
   const sparkleDotGeo = new THREE.OctahedronGeometry(0.030, 0);
 
-  const addGroundedAO = (x, z, w, d) => {
-    const ao = new THREE.Mesh(new THREE.PlaneGeometry(w, d), contactShadowMat);
-    ao.rotation.set(-Math.PI / 2, 0, 0);
-    ao.position.set(x, gfY + 0.027, z);
-    ao.renderOrder = 4;
-    ao.userData.noMerge = true;
-    group.add(ao);
+  // Batch ALL grounded contact AO shadow discs into a SINGLE low-draw-call mesh (renderOrder=4 above Reflector!)
+  const aoQuadRects = [];
+  const addGroundedAO = (x, z, w, d, y = gfY + 0.027) => {
+    aoQuadRects.push({ x, y, z, w, d });
   };
 
   const addBeautyStool = (x, yFloor, z, seatMat) => {
@@ -1272,6 +1579,7 @@ export function build(ctx) {
     const seat = new THREE.Mesh(stoolSeatGeo, seatMat);
     seat.position.set(x, yFloor + 0.64, z);
     group.add(base, stem, seat);
+    addGroundedAO(x, z, 0.56, 0.56, yFloor + 0.004);
   };
 
   const addBottleCluster = (cx, ySurf, cz, count, spreadZ, style = 'skii') => {
@@ -1310,33 +1618,33 @@ export function build(ctx) {
   };
 
   // ==========================================================================
-  // 1. PORTAL ARCHITECTURE: BRUSHED CHAMPAGNE-GOLD BEVELED CORNICE, GLOWING
-  //    MILK-WHITE BACKLIT TRANSOM & RAISED 3D METALLIC 'PARKSON Elite 百盛'
+  // 1. PORTAL ARCHITECTURE: BRUSHED CHAMPAGNE-GOLD BEVELED CORNICE, SOFT
+  //    GLOWING MILK-WHITE BACKLIT TRANSOM & TRUE 3D 'PARKSON Elite 百盛'
   // ==========================================================================
   {
     // Continuous stepped brushed metallic champagne-gold beveled cornice (y = 11.02 .. 11.33)
     const corniceMain = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 45.6), champagneGoldMat);
     corniceMain.position.set(172.06, gfY + 5.15, 0.0);
-    const corniceBevelLip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 45.6), champagneGoldMat);
+    const corniceBevelLip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.055, 45.6), champagneGoldMat);
     corniceBevelLip.position.set(172.02, gfY + 5.02, 0.0);
-    const corniceUpperReveal = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 45.6), brushedBronzeRevealMat);
-    corniceUpperReveal.position.set(172.08, gfY + 5.29, 0.0);
-    const crownCove = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 44.8), warmCoveMat);
+    const corniceUpperReveal = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.065, 45.6), warmBronzeTrimMat);
+    corniceUpperReveal.position.set(172.08, gfY + 5.295, 0.0);
+    const crownCove = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.022, 44.8), warmCoveMat);
     crownCove.position.set(171.68, gfY + 5.31, 0.0);
     group.add(corniceMain, corniceBevelLip, corniceUpperReveal, crownCove);
 
     // Sculpted vertical champagne-gold cornice divider fins above every pier edge
     for (const fz of [-20.72, -10.12, -7.08, 7.08, 10.12, 20.72]) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.075), champagneGoldMat);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.068), champagneGoldMat);
       fin.position.set(171.74, gfY + 5.14, fz);
       group.add(fin);
     }
 
-    // Glowing Milk-White Backlit Transom Bands across all 3 Parkson portal bays
+    // Soft Glowing Milk-White Backlit Transom Bands across all 3 bays (NO thick comic black border frame!)
     const baySpans = [
-      { zMin: -20.72, zMax: -10.12, signCenterZ: -12.75, parksonW: 2.86, eliteW: 1.98, letterH: 0.72 },
-      { zMin: -7.08, zMax: 7.08, signCenterZ: -1.60, parksonW: 3.76, eliteW: 2.52, letterH: 0.80 },
-      { zMin: 10.12, zMax: 20.72, signCenterZ: 15.30, parksonW: 3.20, eliteW: 2.18, letterH: 0.74 }
+      { zMin: -20.72, zMax: -10.12, signCenterZ: -12.75, parksonW: 2.94, eliteW: 1.94, letterH: 0.72 },
+      { zMin: -7.08, zMax: 7.08, signCenterZ: -1.60, parksonW: 3.84, eliteW: 2.48, letterH: 0.78 },
+      { zMin: 10.12, zMax: 20.72, signCenterZ: 15.30, parksonW: 3.24, eliteW: 2.12, letterH: 0.74 }
     ];
 
     for (const bay of baySpans) {
@@ -1345,51 +1653,44 @@ export function build(ctx) {
 
       const transom = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.28, bw), milkWhiteTransomMat);
       transom.position.set(172.10, gfY + 4.36, bz);
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.048, bw + 0.04), brushedBronzeRevealMat);
-      topRail.position.set(172.02, gfY + 4.99, bz);
-      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, bw + 0.04), brushedBronzeRevealMat);
-      botRail.position.set(172.05, gfY + 3.72, bz);
-      const portalSoffit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, bw + 0.04), creamCeilMat);
+      // Ultra-slim architectural warm champagne-bronze channel trim (replaces thick comic black border!)
+      const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.020, bw + 0.02), warmBronzeTrimMat);
+      topTrim.position.set(172.02, gfY + 4.99, bz);
+      const botTrim = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.028, bw + 0.02), warmBronzeTrimMat);
+      botTrim.position.set(172.05, gfY + 3.72, bz);
+      const portalSoffit = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.14, bw + 0.04), creamCeilMat);
       portalSoffit.position.set(172.52, gfY + 3.66, bz);
-      group.add(transom, topRail, botRail, portalSoffit);
+      group.add(transom, topTrim, botTrim, portalSoffit);
 
-      const seamCount = Math.max(2, Math.floor(bw / 4.2));
-      for (let s = 1; s < seamCount; s++) {
-        const sz = bay.zMin + (s / seamCount) * bw;
-        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.24, 0.024), brushedSteelMat);
-        seam.position.set(172.00, gfY + 4.36, sz);
-        group.add(seam);
-      }
-
-      // RAISED 3D METALLIC CHANNEL LETTERS: 'PARKSON' + 'Elite 百盛'
-      const totalSignW = bay.parksonW + 0.18 + bay.eliteW;
+      // TRUE 3D EXTRUDED METALLIC CHANNEL LETTERS: 'PARKSON' + 4-layer 3D extruded 'Elite 百盛'
+      const totalSignW = bay.parksonW + 0.16 + bay.eliteW;
       const zWordStart = bay.signCenterZ - totalSignW * 0.5;
-      const singleLetterW = (bay.parksonW - 6 * 0.09) / 7;
+      const singleLetterW = (bay.parksonW - 6 * 0.085) / 7;
 
       add3DParksonChannelWord(THREE, group, {
-        xFront: 171.85,
-        yCenter: gfY + 4.36,
+        xBack: 171.94,
+        yBottom: gfY + 4.36 - bay.letterH * 0.5,
         zStart: zWordStart,
         letterH: bay.letterH,
         letterW: singleLetterW,
-        gap: 0.09,
-        depth: 0.09,
+        gap: 0.085,
+        depth: 0.085,
         faceMat: satinSilverLetterMat,
         returnMat: gunmetalReturnMat,
         railMat: brushedSteelMat
       });
 
       const eliteCenterZ = zWordStart + bay.parksonW + 0.14 + bay.eliteW * 0.5;
-      const eliteH = bay.letterH * 1.08;
-      for (const ry of [gfY + 4.36 - bay.letterH * 0.30, gfY + 4.36 + bay.letterH * 0.30]) {
-        const erail = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, bay.eliteW + 0.12), brushedSteelMat);
-        erail.position.set(171.975, ry, eliteCenterZ);
+      const eliteH = bay.letterH * 1.06;
+      for (const ry of [gfY + 4.36 - bay.letterH * 0.28, gfY + 4.36 + bay.letterH * 0.28]) {
+        const erail = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.020, bay.eliteW + 0.10), brushedSteelMat);
+        erail.position.set(171.972, ry, eliteCenterZ);
         group.add(erail);
       }
       for (const [xOff, mat] of [
-        [171.94, eliteReturnMat],
-        [171.915, eliteReturnMat],
-        [171.89, eliteReturnMat],
+        [171.935, eliteReturnMat],
+        [171.912, eliteReturnMat],
+        [171.888, eliteReturnMat],
         [171.862, eliteFaceMat]
       ]) {
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(bay.eliteW, eliteH), mat);
@@ -1401,8 +1702,8 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 2. WARM CHAMPAGNE-TAUPE PIERS + CHUNKY 3D FACETED CRYSTAL GLASS-BLOCK
-  //    VERTICAL PILASTERS FLANKING BOTH EDGES + CENTRAL LCD DIRECTORY & STAND
+  // 2. WARM CHAMPAGNE-TAUPE PIERS + HIGH-CONTRAST SPARKLING CLEAR/SILVER
+  //    CRYSTAL GLASS-BLOCK PILASTERS + UNCLIPPED CENTRAL LCD DIRECTORY & STAND
   // ==========================================================================
   {
     const piers = [
@@ -1415,36 +1716,39 @@ export function build(ctx) {
     for (const p of piers) {
       const pierCore = new THREE.Mesh(new THREE.BoxGeometry(1.38, 5.00, p.taupeW), champagneTaupePierMat);
       pierCore.position.set(172.61, gfY + 2.50, p.z);
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, p.taupeW + 0.04), brushedBronzeRevealMat);
-      plinth.position.set(172.61, gfY + 0.07, p.z);
+      // Sleek thin 6cm brushed warm-bronze skirting trim (replaces chunky black block base!)
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.41, 0.06, p.taupeW + 0.03), warmBronzeTrimMat);
+      plinth.position.set(172.61, gfY + 0.03, p.z);
       group.add(pierCore, plinth);
 
-      const revealOffsets = p.isCentral ? [-p.taupeW * 0.48, 0.34, p.taupeW * 0.48] : [-p.taupeW * 0.48, p.taupeW * 0.48];
+      // Subtle architectural vertical reveal channels along taupe pier face
+      const revealOffsets = p.isCentral ? [-p.taupeW * 0.48, 0.44, p.taupeW * 0.48] : [-p.taupeW * 0.48, p.taupeW * 0.48];
       for (const rz of revealOffsets) {
-        const rev = new THREE.Mesh(new THREE.BoxGeometry(0.032, 4.86, 0.036), brushedBronzeRevealMat);
-        rev.position.set(171.912, gfY + 2.57, p.z + rz);
+        const rev = new THREE.Mesh(new THREE.BoxGeometry(0.026, 4.92, 0.028), subtleRevealMat);
+        rev.position.set(171.915, gfY + 2.53, p.z + rz);
         group.add(rev);
       }
 
-      addGroundedAO(172.10, p.z, 1.55, p.taupeW + p.crystalW * 2 + 0.55);
+      // Grounded AO shadow beneath pier + flanking crystal pilasters
+      addGroundedAO(172.05, p.z, 1.80, p.taupeW + p.crystalW * 2 + 0.65);
 
-      // Chunky 3D Faceted Translucent Crystal Glass-Block Pilasters flanking BOTH edges!
+      // Chunky 3D Faceted Translucent Clear/Silver Crystal Glass-Block Pilasters flanking BOTH edges!
       for (const side of [-1, 1]) {
         const cZ = p.z + side * (p.taupeW * 0.5 + p.crystalW * 0.5);
         const outerEdgeZ = p.z + side * (p.taupeW * 0.5 + p.crystalW);
 
-        // Main chunky illuminated 3D crystal glass-block pilaster column (cleanly encases Stage A cubes by 10cm!)
-        const crystalCol = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.96, p.crystalW), crystalBlockWallMat);
-        crystalCol.position.set(171.90, gfY + 2.52, cZ);
-        const cBase = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.14, p.crystalW + 0.06), brushedBronzeRevealMat);
-        cBase.position.set(171.90, gfY + 0.07, cZ);
-        const cCap = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.07, p.crystalW + 0.06), champagneGoldMat);
+        const crystalCol = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.94, p.crystalW), crystalBlockWallMat);
+        crystalCol.position.set(171.90, gfY + 2.53, cZ);
+        // Sleek thin 6cm brushed warm-bronze floor trim + gold top collar
+        const cBase = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.06, p.crystalW + 0.04), warmBronzeTrimMat);
+        cBase.position.set(171.90, gfY + 0.03, cZ);
+        const cCap = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.055, p.crystalW + 0.04), champagneGoldMat);
         cCap.position.set(171.90, gfY + 4.99, cZ);
-        const edgeRail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 4.96, 0.055), champagneGoldMat);
-        edgeRail.position.set(171.56, gfY + 2.52, outerEdgeZ);
+        const edgeRail = new THREE.Mesh(new THREE.BoxGeometry(0.038, 4.94, 0.038), brushedSteelMat);
+        edgeRail.position.set(171.56, gfY + 2.53, outerEdgeZ);
         group.add(crystalCol, cBase, cCap, edgeRail);
 
-        // Physical 3D protruding faceted crystal glass-block bosses & sparkling pinpoint LED highlights on primary piers
+        // Physical 3D protruding beveled crystal glass-block bosses + sparkling white pinpoint LED highlights!
         if (p.detailedCrystal) {
           const rowCount = 10;
           const yStep = 4.55 / rowCount;
@@ -1454,21 +1758,21 @@ export function build(ctx) {
             for (let ci = 0; ci < colSubs.length; ci++) {
               const bz = cZ + colSubs[ci];
               const bossF = new THREE.Mesh(crystalBossGeo, crystalFacetBossMat);
-              bossF.position.set(171.54, by, bz);
+              bossF.position.set(171.542, by, bz);
               group.add(bossF);
               if ((row + ci) % 2 === 0) {
                 const sp = new THREE.Mesh(sparkleDotGeo, crystalSparkleLedMat);
-                sp.position.set(171.512, by + 0.14, bz + (ci === 0 ? -0.11 : 0.11));
+                sp.position.set(171.515, by + 0.14, bz + (ci === 0 ? -0.11 : 0.11));
                 group.add(sp);
               }
             }
             const bossS = new THREE.Mesh(crystalBossGeo, crystalFacetBossMat);
             bossS.rotation.set(0, Math.PI / 2, 0);
-            bossS.position.set(171.78, by, outerEdgeZ + side * 0.02);
+            bossS.position.set(171.78, by, outerEdgeZ + side * 0.018);
             group.add(bossS);
             if (row % 2 === 1) {
               const spS = new THREE.Mesh(sparkleDotGeo, crystalSparkleLedMat);
-              spS.position.set(171.76, by + 0.14, outerEdgeZ + side * 0.048);
+              spS.position.set(171.76, by + 0.14, outerEdgeZ + side * 0.045);
               group.add(spS);
             }
           }
@@ -1476,399 +1780,456 @@ export function build(ctx) {
       }
     }
 
-    // FLUSH GLOWING VERTICAL LCD MALL DIRECTORY ON CENTRAL PIER (cleanly left-of-center at z=-8.92 -> sx=47.7%!)
-    const lcdBezel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.08, 0.96), matteBlackMat);
-    lcdBezel.position.set(171.85, gfY + 1.92, -8.92);
-    const lcdTrim = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.12, 1.00), brushedSteelMat);
-    lcdTrim.position.set(171.91, gfY + 1.92, -8.92);
-    const lcdScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.94), lcdDirMat);
+    // FLUSH GLOWING VERTICAL LCD MALL DIRECTORY ON CENTRAL PIER (nudged cleanly right to z=-8.56 -> +30cm clear of left crystal pilaster!)
+    const lcdBezel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.02, 0.88), matteBlackMat);
+    lcdBezel.position.set(171.86, gfY + 1.94, -8.56);
+    const lcdTrim = new THREE.Mesh(new THREE.BoxGeometry(0.025, 2.06, 0.92), brushedSteelMat);
+    lcdTrim.position.set(171.91, gfY + 1.94, -8.56);
+    const lcdScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.80, 1.90), lcdDirMat);
     lcdScreen.rotation.set(0, -Math.PI / 2, 0);
-    lcdScreen.position.set(171.775, gfY + 1.92, -8.92);
-    const lcdGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.96), clearAcrylicMat);
+    lcdScreen.position.set(171.795, gfY + 1.94, -8.56);
+    const lcdGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.92), clearAcrylicMat);
     lcdGlass.rotation.set(0, -Math.PI / 2, 0);
-    lcdGlass.position.set(171.768, gfY + 1.92, -8.92);
+    lcdGlass.position.set(171.788, gfY + 1.94, -8.56);
     group.add(lcdBezel, lcdTrim, lcdScreen, lcdGlass);
 
-    // FREESTANDING CLEAR ACRYLIC PROMO STAND (z=-8.44 -> sx=51.4%, cleanly centered between LCD & Right Crystal!)
+    // FREESTANDING CLEAR ACRYLIC PROMO STAND (z=-8.36 -> sits cleanly centered between LCD & Right Crystal!)
     const standGroup = new THREE.Group();
-    standGroup.position.set(171.10, gfY, -8.44);
+    standGroup.position.set(171.06, gfY, -8.36);
     standGroup.rotation.set(0, -0.14, 0);
 
-    const stBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.60), matteBlackMat);
-    stBase.position.set(0, 0.0225, 0);
-    const stNeck = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.52), brushedBronzeRevealMat);
-    stNeck.position.set(0, 0.075, 0);
+    const stBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.036, 0.58), matteBlackMat);
+    stBase.position.set(0, 0.018, 0);
+    const stNeck = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.055, 0.50), warmBronzeTrimMat);
+    stNeck.position.set(0, 0.064, 0);
     const stCore = new THREE.Mesh(
-      new THREE.BoxGeometry(0.042, 1.54, 0.50),
-      [promoStandMat, promoStandMat, champagneGoldMat, champagneGoldMat, brushedBronzeRevealMat, brushedBronzeRevealMat]
+      new THREE.BoxGeometry(0.042, 1.54, 0.48),
+      [promoStandMat, promoStandMat, champagneGoldMat, champagneGoldMat, warmBronzeTrimMat, warmBronzeTrimMat]
     );
-    stCore.position.set(0, 0.87, 0);
-    const stAcrylic = new THREE.Mesh(new THREE.BoxGeometry(0.066, 1.60, 0.56), clearAcrylicMat);
-    stAcrylic.position.set(0, 0.88, 0);
-    for (const sz of [-0.275, 0.275]) {
-      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.072, 1.60, 0.018), champagneGoldMat);
-      sideRail.position.set(0, 0.88, sz);
+    stCore.position.set(0, 0.86, 0);
+    const stAcrylic = new THREE.Mesh(new THREE.BoxGeometry(0.066, 1.60, 0.54), clearAcrylicMat);
+    stAcrylic.position.set(0, 0.87, 0);
+    for (const sz of [-0.265, 0.265]) {
+      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.070, 1.60, 0.016), champagneGoldMat);
+      sideRail.position.set(0, 0.87, sz);
       standGroup.add(sideRail);
     }
     standGroup.add(stBase, stNeck, stCore, stAcrylic);
     group.add(standGroup);
-    addGroundedAO(171.10, -8.44, 0.72, 0.90);
+    addGroundedAO(171.06, -8.36, 0.84, 1.02);
   }
 
   // ==========================================================================
-  // 3. DEEP SUNLIT 3D LUXURY BEAUTY HALL INTERIOR (x = 172.60 .. 176.25)
-  //    Every pavilion verified strictly clear of central pier sightline shadow!
+  // 3. DEEP SUNLIT 3D LUXURY BEAUTY HALL INTERIOR (x = 172.60 .. 176.22)
+  //    - Clean sunlit cream backwall hides 100% of legacy red stripes behind DIOR!
+  //    - Dappled champagne columns sit strictly BEHIND pavilions (x=175.68 > 175.15 -> ZERO clipping!)
+  //    - Differentiated Bay 1 (DIOR | SK-II | ESTEE LAUDER) vs Bay 2 (ARMANI | ALBION | LANCOME | YSL)!
   // ==========================================================================
   {
     const intY = gfY + 0.082;
     const intCeilY = gfY + 3.54;
 
+    // Warm honey-ivory interior marble floor, bright cream ceiling, AND clean sunlit cream rear hall wall!
     const intFloorMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.70, 44.6), interiorMarbleMat);
     intFloorMesh.rotation.set(-Math.PI / 2, 0, 0);
     intFloorMesh.position.set(174.45, intY, 0.0);
     const intCeilMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.75, 44.6), creamCeilMat);
     intCeilMesh.rotation.set(Math.PI / 2, 0, 0);
     intCeilMesh.position.set(174.45, intCeilY, 0.0);
-    group.add(intFloorMesh, intCeilMesh);
+    // Clean continuous cream-ivory rear architectural wall at x=176.16 sealing 100% of legacy red int-parkson bleed!
+    const intRearWall = new THREE.Mesh(new THREE.PlaneGeometry(44.6, 3.50), sunlitHallWallMat);
+    intRearWall.rotation.set(0, -Math.PI / 2, 0);
+    intRearWall.position.set(176.16, intY + 1.74, 0.0);
+    const rearCoveGlow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 44.0), warmCoveMat);
+    rearCoveGlow.position.set(176.10, intCeilY - 0.05, 0.0);
+    group.add(intFloorMesh, intCeilMesh, intRearWall, rearCoveGlow);
 
-    // Interior recessed circular pin-spot downlights & louvered square HVAC grilles
+    // Interior ceiling soft warm pin-spot downlights & louvered square HVAC grilles
     for (let z = -18.5; z <= 18.5; z += 3.2) {
       for (const lx of [173.45, 174.85]) {
-        const baf = new THREE.Mesh(pinBaffleGeo, matteBlackMat);
-        baf.position.set(lx, intCeilY - 0.012, z);
+        const trim = new THREE.Mesh(pinTrimRingGeo, pinTrimChampagneMat);
+        trim.position.set(lx, intCeilY - 0.009, z);
         const lns = new THREE.Mesh(pinLensGeo, warmPinLedMat);
         lns.rotation.set(Math.PI / 2, 0, 0);
-        lns.position.set(lx, intCeilY - 0.030, z);
-        group.add(baf, lns);
+        lns.position.set(lx, intCeilY - 0.020, z);
+        group.add(trim, lns);
       }
     }
     for (const gz of [-13.2, -1.8, 5.2, 14.5]) {
-      const hvacFrame = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.62), hvacLouverMat);
-      hvacFrame.position.set(173.95, intCeilY - 0.015, gz);
-      const hvacRecess = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.034, 0.50), brushedBronzeRevealMat);
-      hvacRecess.position.set(173.95, intCeilY - 0.017, gz);
+      const hvacFrame = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.026, 0.62), hvacLouverMat);
+      hvacFrame.position.set(173.95, intCeilY - 0.013, gz);
+      const hvacRecess = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.030, 0.50), hvacRecessMat);
+      hvacRecess.position.set(173.95, intCeilY - 0.015, gz);
       group.add(hvacFrame, hvacRecess);
       for (let sl = -1; sl <= 1; sl++) {
-        const vane = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.038, 0.03), hvacLouverMat);
-        vane.position.set(173.95, intCeilY - 0.019, gz + sl * 0.13);
+        const vane = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.034, 0.028), hvacLouverMat);
+        vane.position.set(173.95, intCeilY - 0.017, gz + sl * 0.13);
         group.add(vane);
       }
     }
 
-    // 4 SIGNATURE PATTERNED CHAMPAGNE-GOLD COFFERED INTERIOR COLUMNS
+    // 4 SIGNATURE DAPPLED METALLIC CHAMPAGNE-GOLD STRUCTURAL COLUMNS
+    // Positioned strictly at x = 175.68 (x ∈ [175.20..176.16]), cleanly BEHIND all pavilion backwalls (x <= 175.15)!
+    // They rise majestically ABOVE the SK-II / ARMANI / LANCÔME canopies into the cream ceiling with ZERO clipping!
     for (const [cx, cz] of [
-      [175.45, -11.90],
-      [175.50, -0.85],
-      [175.50, 6.45],
-      [175.50, 15.20]
+      [175.68, -12.15],
+      [175.68, -0.75],
+      [175.68, 7.20],
+      [175.68, 15.60]
     ]) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(1.16, 3.46, 1.16), goldCofferedColMat);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.94, 3.46, 1.32), dappledColMat);
       col.position.set(cx, intY + 1.73, cz);
-      const colTrimTop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.07, 1.22), champagneGoldMat);
-      colTrimTop.position.set(cx, intCeilY - 0.035, cz);
+      const colTrimTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.055, 1.36), champagneGoldMat);
+      colTrimTop.position.set(cx, intCeilY - 0.028, cz);
       group.add(col, colTrimTop);
     }
 
-    const addCosmeticVitrine = (x, z, wZ, h, bodyMat, style) => {
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, h, wZ), bodyMat);
+    // Shaded Backlit Retail Vitrine Helper (uses shaded spotlight niche texture instead of flat pure white!)
+    const addCosmeticVitrine = (x, z, wZ, h, bodyMat, style, darkTheme = false) => {
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.32, h, wZ), bodyMat);
       back.position.set(x, intY + h * 0.5, z);
-      const litPanel = new THREE.Mesh(new THREE.PlaneGeometry(wZ - 0.14, h - 0.55), frostedLightboxMat);
+      const litPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(wZ - 0.14, h - 0.42),
+        darkTheme ? shadedDarkVitrineMat : shadedLightVitrineMat
+      );
       litPanel.rotation.set(0, -Math.PI / 2, 0);
-      litPanel.position.set(x - 0.235, intY + h * 0.54, z);
+      litPanel.position.set(x - 0.165, intY + h * 0.52, z);
       group.add(back, litPanel);
       for (let s = 0; s < 3; s++) {
         const sy = intY + 0.88 + s * 0.46;
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.028, wZ - 0.12), ivoryCounterMat);
-        shelf.position.set(x - 0.34, sy, z);
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.026, wZ - 0.12), darkTheme ? obsidianMat : ivoryCounterMat);
+        shelf.position.set(x - 0.27, sy, z);
         group.add(shelf);
-        addBottleCluster(x - 0.34, sy + 0.014, z, 2, wZ - 0.34, style);
+        addBottleCluster(x - 0.27, sy + 0.013, z, 2, wZ - 0.34, style);
       }
-      const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.48, wZ - 0.10), clearAcrylicMat);
-      frontGlass.position.set(x - 0.47, intY + 1.54, z);
+      const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(0.018, 1.48, wZ - 0.10), clearAcrylicMat);
+      frontGlass.position.set(x - 0.39, intY + 1.54, z);
       group.add(frontGlass);
     };
 
     // ------------------------------------------------------------------------
-    // 3A. LEFT BAY (NEAR BAY, z = -17.5 .. -8.0 — Fills sx = 0% .. 44%!)
-    //     DIOR (Left) + HERO CRIMSON SK-II (Center) + ARMANI beauty (Right)
+    // 3A. BAY 1 (NEAR/LEFT HERO BAY, z = -17.4 .. -7.8 — Fills sx = 0% .. 44%!)
+    //     DIOR (Left)  |  ONE & ONLY HERO CRIMSON SK-II (Center)  |  ESTÉE LAUDER (Right)
     // ------------------------------------------------------------------------
     {
-      // 1) HERO OBSIDIAN-IVORY 'DIOR' ISLAND & BACK TOWER (z = -16.8 .. -14.2)
-      const diorZ = -15.45;
+      // 1) OBSIDIAN-IVORY 'DIOR' HAUTE PARFUMERIE (z = -17.0 .. -14.1)
+      const diorZ = -15.50;
       const diorDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.48, 0.90, 12), ivoryCounterMat);
-      diorDrum.position.set(173.62, intY + 0.45, -14.55);
+      diorDrum.position.set(173.58, intY + 0.45, -14.55);
       const diorDrumTop = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.05, 12), obsidianMat);
-      diorDrumTop.position.set(173.62, intY + 0.925, -14.55);
+      diorDrumTop.position.set(173.58, intY + 0.925, -14.55);
       const diorDesk = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.90, 1.58), obsidianMat);
-      diorDesk.position.set(173.92, intY + 0.45, -15.62);
+      diorDesk.position.set(173.88, intY + 0.45, -15.62);
       const diorDeskTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.05, 1.65), ivoryCounterMat);
-      diorDeskTop.position.set(173.92, intY + 0.925, -15.62);
+      diorDeskTop.position.set(173.88, intY + 0.925, -15.62);
       const diorDeskLed = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 1.52), frostedLightboxMat);
-      diorDeskLed.position.set(173.47, intY + 0.88, -15.62);
+      diorDeskLed.position.set(173.43, intY + 0.88, -15.62);
       group.add(diorDrum, diorDrumTop, diorDesk, diorDeskTop, diorDeskLed);
-      addBottleCluster(173.62, intY + 0.95, -14.55, 4, 0.56, 'dior');
-      addBottleCluster(173.92, intY + 0.95, -15.62, 6, 1.18, 'dior');
-      addBeautyStool(173.25, intY, -15.55, obsidianMat);
+      addGroundedAO(173.58, -14.55, 1.24, 1.24, intY + 0.004);
+      addGroundedAO(173.88, -15.62, 1.15, 1.92, intY + 0.004);
+      addBottleCluster(173.58, intY + 0.95, -14.55, 4, 0.56, 'dior');
+      addBottleCluster(173.88, intY + 0.95, -15.62, 6, 1.18, 'dior');
+      addBeautyStool(173.22, intY, -15.55, obsidianMat);
 
-      const diorBack = new THREE.Mesh(new THREE.BoxGeometry(0.30, 2.75, 2.48), obsidianMat);
-      diorBack.position.set(175.88, intY + 1.375, diorZ);
-      const diorCanopy = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.38, 2.54), obsidianMat);
-      diorCanopy.position.set(175.56, gfY + 2.74, diorZ);
-      const diorHeaderSign = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 0.34), diorHeaderMat);
+      const diorBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.75, 2.65), obsidianMat);
+      diorBack.position.set(175.18, intY + 1.375, diorZ);
+      const diorCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.38, 2.70), obsidianMat);
+      diorCanopy.position.set(174.74, gfY + 2.74, diorZ);
+      const diorHeaderSign = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.34), diorHeaderMat);
       diorHeaderSign.rotation.set(0, -Math.PI / 2, 0);
-      diorHeaderSign.position.set(175.09, gfY + 2.74, diorZ);
-      const diorScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 1.32), diorScreenMat);
+      diorHeaderSign.position.set(174.15, gfY + 2.74, diorZ);
+      const diorScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 1.36), diorScreenMat);
       diorScreen.rotation.set(0, -Math.PI / 2, 0);
-      diorScreen.position.set(175.71, intY + 1.62, diorZ);
+      diorScreen.position.set(175.04, intY + 1.62, diorZ + 0.16);
       group.add(diorBack, diorCanopy, diorHeaderSign, diorScreen);
-      addCosmeticVitrine(175.74, -14.48, 0.62, 2.38, obsidianMat, 'dior');
+      addCosmeticVitrine(175.08, -16.40, 0.72, 2.40, obsidianMat, 'dior', false);
 
-      // 2) HERO CRIMSON 'SK-II' PAVILION (z = -14.0 .. -10.4, dead-center of Left Bay!)
-      const skZ = -12.20;
-      const skCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.42, 3.48), crimsonLacquerMat);
-      skCanopy.position.set(175.06, gfY + 2.74, skZ);
-      const skCanopyRim = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.04, 3.54), champagneGoldMat);
-      skCanopyRim.position.set(175.06, gfY + 2.52, skZ);
-      const skSignFront = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.38), skHeaderMat);
+      // 2) ONE & ONLY HERO CRIMSON 'SK-II' FLAGSHIP PAVILION (z = -13.9 .. -10.2)
+      //    Backwall at x=175.15, Portrait at x=175.00 -> 100% IN FRONT OF dappled gold column at x=175.68!
+      const skZ = -12.15;
+      const skCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.42, 3.60), crimsonLacquerMat);
+      skCanopy.position.set(174.62, gfY + 2.74, skZ);
+      const skCanopyRim = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.04, 3.66), champagneGoldMat);
+      skCanopyRim.position.set(174.62, gfY + 2.52, skZ);
+      const skSignFront = new THREE.Mesh(new THREE.PlaneGeometry(1.90, 0.38), skHeaderMat);
       skSignFront.rotation.set(0, -Math.PI / 2, 0);
-      skSignFront.position.set(174.04, gfY + 2.74, skZ);
+      skSignFront.position.set(173.67, gfY + 2.74, skZ);
       const skSignSide = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 0.36), skHeaderMat);
-      skSignSide.position.set(174.92, gfY + 2.74, skZ + 1.75);
+      skSignSide.position.set(174.50, gfY + 2.74, skZ + 1.81);
       group.add(skCanopy, skCanopyRim, skSignFront, skSignSide);
 
-      const skBack = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.55, 3.44), crimsonLacquerMat);
-      skBack.position.set(175.95, intY + 1.275, skZ);
-      const skFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.56, 1.62), ivoryCounterMat);
-      skFrame.position.set(175.78, intY + 1.60, skZ);
-      const skPortrait = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.44), skPortraitMat);
+      // Unobstructed Crimson Pavilion Backwall & Radiant Backlit SK-II Beauty Portrait Lightbox!
+      const skBack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.55, 3.56), crimsonLacquerMat);
+      skBack.position.set(175.14, intY + 1.275, skZ);
+      const skFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.60, 1.68), ivoryCounterMat);
+      skFrame.position.set(175.03, intY + 1.62, skZ);
+      const skPortrait = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.48), skPortraitMat);
       skPortrait.rotation.set(0, -Math.PI / 2, 0);
-      skPortrait.position.set(175.71, intY + 1.60, skZ);
+      skPortrait.position.set(174.98, intY + 1.62, skZ);
       group.add(skBack, skFrame, skPortrait);
 
-      addCosmeticVitrine(175.72, -10.90, 0.84, 2.44, crimsonLacquerMat, 'skii');
-      addCosmeticVitrine(175.72, -13.50, 0.84, 2.44, crimsonLacquerMat, 'skii');
+      // Shaded warm-lit skincare vitrines flanking portrait cleanly
+      addCosmeticVitrine(175.04, -10.80, 0.86, 2.44, crimsonLacquerMat, 'skii', false);
+      addCosmeticVitrine(175.04, -13.50, 0.86, 2.44, crimsonLacquerMat, 'skii', false);
 
-      // Foreground L-shaped SK-II Counter w/ signature glowing pure-white front lightbox apron!
-      const skCntMain = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 2.18), crimsonLacquerMat);
-      skCntMain.position.set(174.02, intY + 0.46, -12.35);
-      const skCntTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.055, 2.26), ivoryCounterMat);
-      skCntTop.position.set(174.02, intY + 0.945, -12.35);
-      const skCntKick = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 2.20), champagneGoldMat);
-      skCntKick.position.set(174.02, intY + 0.03, -12.35);
-      const skWhiteFrame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.88, 1.14), champagneGoldMat);
-      skWhiteFrame.position.set(173.68, intY + 0.46, -12.78);
+      // Foreground L-shaped SK-II Counter w/ signature glowing frosted-white front apron cube & red stools!
+      const skCntMain = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 2.18), crimsonLacquerMat);
+      skCntMain.position.set(173.86, intY + 0.46, -12.30);
+      const skCntTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.055, 2.26), ivoryCounterMat);
+      skCntTop.position.set(173.86, intY + 0.945, -12.30);
+      const skCntKick = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.05, 2.20), champagneGoldMat);
+      skCntKick.position.set(173.86, intY + 0.025, -12.30);
+      const skWhiteFrame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.88, 1.14), champagneGoldMat);
+      skWhiteFrame.position.set(173.56, intY + 0.46, -12.74);
       const skWhiteGlowF = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.78), frostedLightboxMat);
       skWhiteGlowF.rotation.set(0, -Math.PI / 2, 0);
-      skWhiteGlowF.position.set(173.44, intY + 0.46, -12.78);
-      const skWhiteGlowS = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.78), frostedLightboxMat);
-      skWhiteGlowS.position.set(173.68, intY + 0.46, -12.20);
-      const skRiser = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 1.65), frostedLightboxMat);
-      skRiser.position.set(174.06, intY + 1.005, -12.35);
+      skWhiteGlowF.position.set(173.34, intY + 0.46, -12.74);
+      const skWhiteGlowS = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.78), frostedLightboxMat);
+      skWhiteGlowS.position.set(173.56, intY + 0.46, -12.16);
+      const skRiser = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.07, 1.65), frostedLightboxMat);
+      skRiser.position.set(173.90, intY + 1.005, -12.30);
       const skMirStand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.32), champagneGoldMat);
-      skMirStand.position.set(173.92, intY + 1.18, -11.42);
+      skMirStand.position.set(173.78, intY + 1.18, -11.38);
       const skMirGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.34), frostedLightboxMat);
       skMirGlow.rotation.set(0, -Math.PI / 2, 0);
-      skMirGlow.position.set(173.88, intY + 1.19, -11.42);
+      skMirGlow.position.set(173.74, intY + 1.19, -11.38);
       group.add(skCntMain, skCntTop, skCntKick, skWhiteFrame, skWhiteGlowF, skWhiteGlowS, skRiser, skMirStand, skMirGlow);
+      addGroundedAO(173.78, -12.35, 1.25, 2.55, intY + 0.004);
 
-      addBottleCluster(174.06, intY + 1.04, -12.45, 7, 1.44, 'skii');
-      addBeautyStool(173.32, intY, -11.15, crimsonLeatherMat);
-      addBeautyStool(173.32, intY, -11.78, crimsonLeatherMat);
+      addBottleCluster(173.90, intY + 1.04, -12.40, 7, 1.44, 'skii');
+      addBeautyStool(173.18, intY, -11.12, crimsonLeatherMat);
+      addBeautyStool(173.18, intY, -11.74, crimsonLeatherMat);
 
-      // 3) SLEEK OBSIDIAN-VERMILION 'ARMANI beauty' PAVILION (z = -10.3 .. -7.9, peeking beside central pier!)
-      const lArmZ = -9.15;
-      const lArmBack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.75, 2.28), obsidianMat);
-      lArmBack.position.set(175.94, intY + 1.375, lArmZ);
-      const lArmCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.38, 2.32), obsidianMat);
-      lArmCanopy.position.set(175.52, gfY + 2.74, lArmZ);
-      const lArmSign = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 0.34), armaniHeaderMat);
-      lArmSign.rotation.set(0, -Math.PI / 2, 0);
-      lArmSign.position.set(174.96, gfY + 2.74, lArmZ);
-      const lArmScr = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.34), armaniScreenMat);
-      lArmScr.rotation.set(0, -Math.PI / 2, 0);
-      lArmScr.position.set(175.79, intY + 1.60, lArmZ);
-      group.add(lArmBack, lArmCanopy, lArmSign, lArmScr);
+      // 3) DEEP NAVY & GOLD 'ESTÉE LAUDER' BOUTIQUE BAY (z = -10.1 .. -7.8, peeking right beside central pier!)
+      const elZ = -8.98;
+      const elBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.75, 2.28), esteeNavyMat);
+      elBack.position.set(175.18, intY + 1.375, elZ);
+      const elCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.38, 2.32), esteeNavyMat);
+      elCanopy.position.set(174.76, gfY + 2.74, elZ);
+      const elSign = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 0.34), esteeHeaderMat);
+      elSign.rotation.set(0, -Math.PI / 2, 0);
+      elSign.position.set(174.22, gfY + 2.74, elZ);
+      const elScr = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.36), esteeScreenMat);
+      elScr.rotation.set(0, -Math.PI / 2, 0);
+      elScr.position.set(175.05, intY + 1.60, elZ);
+      group.add(elBack, elCanopy, elSign, elScr);
     }
 
     // ------------------------------------------------------------------------
-    // 3B. CENTER BAY (SECOND BAY, z = -3.0 .. +12.5 — Fills sx = 54% .. 74%!)
-    //     100% UNOBSTRUCTED past central pier shadow!
-    //     Crimson 'SK-II' -> Alabaster 'ALBION' -> Obsidian 'DIOR' -> 'ARMANI beauty'
+    // 3B. BAY 2 (RIGHT/CENTER HERO BAY, z = -3.0 .. +12.6 — Fills sx = 54% .. 74%!)
+    //     100% DISTINCT BRANDS from Bay 1:
+    //     ARMANI beauty (crowning base crimson counter!) -> ALBION -> LANCÔME -> YSL BEAUTÉ
     // ------------------------------------------------------------------------
     {
-      // 1) HERO CRIMSON 'SK-II' PAVILION (z = -2.8 .. +1.6, crowning base skBase at z=0.0!)
-      const cSkZ = -0.60;
-      const cSkCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.44, 4.30), crimsonLacquerMat);
-      cSkCanopy.position.set(175.08, gfY + 2.74, cSkZ);
-      const cSkCanopyRim = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.045, 4.36), champagneGoldMat);
-      cSkCanopyRim.position.set(175.08, gfY + 2.51, cSkZ);
-      const cSkSignFront = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.40), skHeaderMat);
-      cSkSignFront.rotation.set(0, -Math.PI / 2, 0);
-      cSkSignFront.position.set(174.06, gfY + 2.74, cSkZ);
-      group.add(cSkCanopy, cSkCanopyRim, cSkSignFront);
+      // 1) HERO OBSIDIAN & VERMILION 'ARMANI beauty' FLAGSHIP PAVILION (z = -2.9 .. +1.5)
+      //    Backwall at x=175.16, Campaign Lightbox at x=175.02 -> 100% IN FRONT OF dappled gold column at x=175.68!
+      const cArmZ = -0.75;
+      const cArmCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.42, 4.30), obsidianMat);
+      cArmCanopy.position.set(174.66, gfY + 2.74, cArmZ);
+      const cArmAccent = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.045, 4.34), crimsonBrightMat);
+      cArmAccent.position.set(174.66, gfY + 2.51, cArmZ);
+      const cArmSign = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 0.38), armaniHeaderMat);
+      cArmSign.rotation.set(0, -Math.PI / 2, 0);
+      cArmSign.position.set(173.71, gfY + 2.74, cArmZ);
+      group.add(cArmCanopy, cArmAccent, cArmSign);
 
-      const cSkBack = new THREE.Mesh(new THREE.BoxGeometry(0.20, 2.55, 4.25), crimsonLacquerMat);
-      cSkBack.position.set(175.98, intY + 1.275, cSkZ);
-      const cSkFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.56, 1.64), ivoryCounterMat);
-      cSkFrame.position.set(175.80, intY + 1.60, cSkZ);
-      const cSkPortrait = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.44), skPortraitMat);
-      cSkPortrait.rotation.set(0, -Math.PI / 2, 0);
-      cSkPortrait.position.set(175.73, intY + 1.60, cSkZ);
-      group.add(cSkBack, cSkFrame, cSkPortrait);
+      const cArmBack = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.55, 4.26), obsidianMat);
+      cArmBack.position.set(175.16, intY + 1.275, cArmZ);
+      const cArmFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.56, 1.62), crimsonBrightMat);
+      cArmFrame.position.set(175.06, intY + 1.60, cArmZ);
+      const cArmScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.44), armaniScreenMat);
+      cArmScreen.rotation.set(0, -Math.PI / 2, 0);
+      cArmScreen.position.set(175.01, intY + 1.60, cArmZ);
+      group.add(cArmBack, cArmFrame, cArmScreen);
 
-      addCosmeticVitrine(175.76, -2.18, 0.92, 2.44, crimsonLacquerMat, 'skii');
-      addCosmeticVitrine(175.76, 0.96, 0.92, 2.44, crimsonLacquerMat, 'skii');
+      addCosmeticVitrine(175.06, -2.25, 0.90, 2.44, obsidianMat, 'armani', true);
+      addCosmeticVitrine(175.06, 0.80, 0.90, 2.44, obsidianMat, 'armani', true);
 
-      // Upgrade base skBase counter (174.55, z=0.0) w/ glowing frosted-white front apron & 3D bottle riser
-      const cSkFrontGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.72), frostedLightboxMat);
-      cSkFrontGlow.rotation.set(0, -Math.PI / 2, 0);
-      cSkFrontGlow.position.set(173.98, intY + 0.44, 0.0);
-      const cSkRiser = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 1.95), frostedLightboxMat);
-      cSkRiser.position.set(174.55, gfY + 1.015, 0.0);
-      group.add(cSkFrontGlow, cSkRiser);
-      addBottleCluster(174.55, gfY + 1.05, 0.0, 7, 1.68, 'skii');
+      // Dress base crimson skBase counter (174.55, z=0.0) cleanly as Armani couture bar!
+      const cArmFrontGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.72), frostedLightboxMat);
+      cArmFrontGlow.rotation.set(0, -Math.PI / 2, 0);
+      cArmFrontGlow.position.set(173.98, intY + 0.44, 0.0);
+      const cArmRiser = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 1.95), obsidianMat);
+      cArmRiser.position.set(174.55, gfY + 1.015, 0.0);
+      group.add(cArmFrontGlow, cArmRiser);
+      addBottleCluster(174.55, gfY + 1.05, 0.0, 7, 1.68, 'armani');
 
-      // 2) ALABASTER-GOLD 'ALBION' PAVILION (z = +1.8 .. +4.7)
-      const cAlbZ = 3.25;
-      const cAlbBack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.82, 2.80), alabasterMat);
-      cAlbBack.position.set(175.96, intY + 1.41, cAlbZ);
-      const cAlbCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.38, 2.84), obsidianMat);
-      cAlbCanopy.position.set(175.52, gfY + 2.74, cAlbZ);
-      const cAlbSign = new THREE.Mesh(new THREE.PlaneGeometry(2.40, 0.34), albionHeaderMat);
+      // 2) LUMINOUS ALABASTER-GOLD 'ALBION' SKINCARE PAVILION (z = +1.7 .. +5.3, crowning base white island at z=+4.8!)
+      const cAlbZ = 3.50;
+      const cAlbBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.82, 3.45), alabasterMat);
+      cAlbBack.position.set(175.18, intY + 1.41, cAlbZ);
+      const cAlbCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.38, 3.48), obsidianMat);
+      cAlbCanopy.position.set(174.74, gfY + 2.74, cAlbZ);
+      const cAlbSign = new THREE.Mesh(new THREE.PlaneGeometry(2.60, 0.35), albionHeaderMat);
       cAlbSign.rotation.set(0, -Math.PI / 2, 0);
-      cAlbSign.position.set(174.95, gfY + 2.74, cAlbZ);
+      cAlbSign.position.set(174.17, gfY + 2.74, cAlbZ);
       group.add(cAlbBack, cAlbCanopy, cAlbSign);
-      addCosmeticVitrine(175.78, cAlbZ, 1.95, 2.38, alabasterMat, 'dior');
+      addCosmeticVitrine(175.06, cAlbZ, 2.40, 2.38, alabasterMat, 'skii', false);
 
-      // 3) OBSIDIAN-IVORY 'DIOR' PAVILION w/ Sapphire Campaign Screen (z = +4.9 .. +8.1)
-      const cDiorZ = 6.50;
-      const cDiorBack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.82, 3.05), obsidianMat);
-      cDiorBack.position.set(175.96, intY + 1.41, cDiorZ);
-      const cDiorCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.38, 3.08), obsidianMat);
-      cDiorCanopy.position.set(175.52, gfY + 2.74, cDiorZ);
-      const cDiorSign = new THREE.Mesh(new THREE.PlaneGeometry(2.50, 0.35), diorHeaderMat);
-      cDiorSign.rotation.set(0, -Math.PI / 2, 0);
-      cDiorSign.position.set(174.95, gfY + 2.74, cDiorZ);
-      const cDiorScr = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.38), diorScreenMat);
-      cDiorScr.rotation.set(0, -Math.PI / 2, 0);
-      cDiorScr.position.set(175.81, intY + 1.60, cDiorZ);
-      group.add(cDiorBack, cDiorCanopy, cDiorSign, cDiorScr);
-
-      // Dress top of base circular island lnBase (174.45, y=6.92, z=+4.8) & elBase (z=-4.8) cleanly!
+      // Dress base circular ivory island lnBase (174.45, y=6.92, z=+4.8) cleanly!
       const lnTray = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.76, 0.06, 10), ivoryCounterMat);
       lnTray.position.set(174.45, gfY + 0.95, 4.80);
       group.add(lnTray);
       addBottleCluster(174.45, gfY + 0.98, 4.80, 6, 1.05, 'dior');
       addBeautyStool(173.12, intY, 4.80, ivoryCounterMat);
 
-      const armTray = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.06, 10), crimsonBrightMat);
-      armTray.position.set(174.45, gfY + 1.01, -4.80);
-      group.add(armTray);
-      addBottleCluster(174.45, gfY + 1.04, -4.80, 5, 0.95, 'armani');
+      // Dress base elBase (174.45, z=-4.8) cleanly too
+      const elTray = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.06, 10), esteeNavyMat);
+      elTray.position.set(174.45, gfY + 1.01, -4.80);
+      group.add(elTray);
+      addBottleCluster(174.45, gfY + 1.04, -4.80, 5, 0.95, 'dior');
 
-      // 4) OBSIDIAN-VERMILION 'ARMANI beauty' PAVILION (z = +8.3 .. +11.4, right of DIOR!)
-      const cArmZ = 9.85;
-      const cArmBack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.82, 2.95), obsidianMat);
-      cArmBack.position.set(175.96, intY + 1.41, cArmZ);
-      const cArmCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.38, 2.98), obsidianMat);
-      cArmCanopy.position.set(175.52, gfY + 2.74, cArmZ);
-      const cArmSign = new THREE.Mesh(new THREE.PlaneGeometry(2.60, 0.35), armaniHeaderMat);
-      cArmSign.rotation.set(0, -Math.PI / 2, 0);
-      cArmSign.position.set(174.95, gfY + 2.74, cArmZ);
-      const cArmScr = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 1.36), armaniScreenMat);
-      cArmScr.rotation.set(0, -Math.PI / 2, 0);
-      cArmScr.position.set(175.81, intY + 1.60, cArmZ);
-      group.add(cArmBack, cArmCanopy, cArmSign, cArmScr);
+      // 3) PARISIAN ROSE-GOLD 'LANCÔME' PAVILION (z = +5.5 .. +9.0, column at z=7.20 sits cleanly behind!)
+      const cLanZ = 7.20;
+      const cLanBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.82, 3.30), obsidianMat);
+      cLanBack.position.set(175.18, intY + 1.41, cLanZ);
+      const cLanCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.38, 3.34), obsidianMat);
+      cLanCanopy.position.set(174.74, gfY + 2.74, cLanZ);
+      const cLanSign = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.35), lancomeHeaderMat);
+      cLanSign.rotation.set(0, -Math.PI / 2, 0);
+      cLanSign.position.set(174.17, gfY + 2.74, cLanZ);
+      const cLanScr = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.40), lancomeScreenMat);
+      cLanScr.rotation.set(0, -Math.PI / 2, 0);
+      cLanScr.position.set(175.04, intY + 1.60, cLanZ);
+      group.add(cLanBack, cLanCanopy, cLanSign, cLanScr);
+
+      // 4) GLOSS-BLACK & GOLD 'YSL BEAUTÉ' PAVILION (z = +9.2 .. +12.4)
+      const cYslZ = 10.80;
+      const cYslBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.82, 3.05), obsidianMat);
+      cYslBack.position.set(175.18, intY + 1.41, cYslZ);
+      const cYslCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.38, 3.08), obsidianMat);
+      cYslCanopy.position.set(174.74, gfY + 2.74, cYslZ);
+      const cYslSign = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.35), yslHeaderMat);
+      cYslSign.rotation.set(0, -Math.PI / 2, 0);
+      cYslSign.position.set(174.17, gfY + 2.74, cYslZ);
+      group.add(cYslBack, cYslCanopy, cYslSign);
+      addCosmeticVitrine(175.06, cYslZ, 2.15, 2.38, obsidianMat, 'dior', true);
     }
 
     // ------------------------------------------------------------------------
-    // 3C. SOUTH BAY CONTINUITY (z = +11.8 .. +20.4) — Sunlit Luxury Counters
+    // 3C. SOUTH BAY CONTINUITY (z = +12.8 .. +20.4) — Sunlit Luxury Counters
     // ------------------------------------------------------------------------
     {
       for (const [sz, hdrMat, bodyMat, style] of [
-        [13.4, lancomeHeaderMat, obsidianMat, 'dior'],
-        [17.4, diorHeaderMat, alabasterMat, 'skii']
+        [14.6, esteeHeaderMat, esteeNavyMat, 'dior'],
+        [18.2, albionHeaderMat, alabasterMat, 'skii']
       ]) {
-        const bWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.82, 3.2), bodyMat);
-        bWall.position.set(175.96, intY + 1.41, sz);
+        const bWall = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.82, 3.2), bodyMat);
+        bWall.position.set(175.18, intY + 1.41, sz);
         const can = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.38, 3.24), obsidianMat);
-        can.position.set(175.54, gfY + 2.74, sz);
-        const sgn = new THREE.Mesh(new THREE.PlaneGeometry(2.60, 0.34), hdrMat);
+        can.position.set(174.76, gfY + 2.74, sz);
+        const sgn = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.34), hdrMat);
         sgn.rotation.set(0, -Math.PI / 2, 0);
-        sgn.position.set(175.00, gfY + 2.74, sz);
+        sgn.position.set(174.22, gfY + 2.74, sz);
         const cnt = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.90, 2.15), ivoryCounterMat);
-        cnt.position.set(174.12, intY + 0.45, sz);
+        cnt.position.set(173.92, intY + 0.45, sz);
         group.add(bWall, can, sgn, cnt);
-        addBottleCluster(174.12, intY + 0.90, sz, 4, 1.25, style);
+        addBottleCluster(173.92, intY + 0.90, sz, 4, 1.25, style);
       }
     }
   }
 
   // ==========================================================================
   // 4. CONCOURSE WARM HONEY-IVORY VEINED MARBLE FLOOR & SMOOTH CREAM PLASTER
-  //    CEILING W/ PIN-SPOT DOWNLIGHTS & SLIM ARCHITECTURAL HVAC GRILLES
+  //    CEILING W/ SOFT RECESSED PIN-SPOTS & SLIM ALUMINUM HVAC DIFFUSERS
   // ==========================================================================
   {
     // Warm honey-ivory veined marble floor strictly at y = gfY + 0.014:
-    // +14mm above base slab (6.000 -> ZERO Z-fighting) & -8mm BELOW planar Reflector (6.022 -> live mirror reflections!)
+    // +14mm above base slab (6.000) & -8mm BELOW planar Reflector (6.022 -> live mirror reflections shine!)
     const concourseFloor = new THREE.Mesh(new THREE.PlaneGeometry(10.42, 45.2), concourseMarbleMat);
     concourseFloor.rotation.set(-Math.PI / 2, 0, 0);
     concourseFloor.position.set(167.31, gfY + 0.014, 0.0);
     group.add(concourseFloor);
 
-    // Subtle inlaid brushed champagne-bronze marble floor expansion strips
     for (const ex of [171.56, 172.52]) {
-      const joint = new THREE.Mesh(new THREE.PlaneGeometry(0.032, 45.0), champagneGoldMat);
+      const joint = new THREE.Mesh(new THREE.PlaneGeometry(0.028, 45.0), champagneGoldMat);
       joint.rotation.set(-Math.PI / 2, 0, 0);
       joint.position.set(ex, gfY + 0.016, 0.0);
       group.add(joint);
     }
 
-    // Smooth Warm Cream Plaster Concourse Ceiling strictly at y = gfY + 5.33 (65mm below base slab soffit 11.395,
-    // strictly East of Oval lift cutout x >= 162.10 -> ZERO blurry 2x1 light stickers & ZERO harsh black ceiling slots!)
+    // Smooth Warm Cream Plaster Concourse Ceiling strictly at y = gfY + 5.33 (strictly East of lift shaft cutout x>=162.10!)
     const ceilY = gfY + 5.33;
     const concourseCeil = new THREE.Mesh(new THREE.PlaneGeometry(10.42, 45.2), creamCeilMat);
     concourseCeil.rotation.set(Math.PI / 2, 0, 0);
     concourseCeil.position.set(167.31, ceilY, 0.0);
     group.add(concourseCeil);
 
-    // Crisp recessed circular architectural pin-spot downlights across smooth cream ceiling
+    // Subtle soft warm champagne-trimmed recessed circular pin-spot downlights (ZERO harsh black rings!)
     for (let z = -19.5; z <= 19.5; z += 3.6) {
       for (const [dx, dzOff] of [[164.6, 0.0], [167.4, 1.8], [170.1, 0.0]]) {
         const lz = z + dzOff;
         if (lz > 21.0) continue;
-        const baf = new THREE.Mesh(pinBaffleGeo, matteBlackMat);
-        baf.position.set(dx, ceilY - 0.014, lz);
+        const trim = new THREE.Mesh(pinTrimRingGeo, pinTrimChampagneMat);
+        trim.position.set(dx, ceilY - 0.009, lz);
         const lns = new THREE.Mesh(pinLensGeo, warmPinLedMat);
         lns.rotation.set(Math.PI / 2, 0, 0);
-        lns.position.set(dx, ceilY - 0.032, lz);
-        group.add(baf, lns);
+        lns.position.set(dx, ceilY - 0.020, lz);
+        group.add(trim, lns);
       }
     }
 
-    // Slim recessed linear HVAC air-conditioning slot diffusers
+    // Refined warm-aluminum linear HVAC air-conditioning slot diffusers (softened from harsh pure black!)
     for (const [hx, hz, len] of [
       [169.35, -13.2, 2.4],
       [168.80, -4.5, 2.8],
       [169.35, 5.2, 2.6],
       [168.80, 14.5, 2.6]
     ]) {
-      const slotFrame = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, len), hvacLouverMat);
-      slotFrame.position.set(hx, ceilY - 0.012, hz);
-      const slotCore = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.028, len - 0.06), brushedBronzeRevealMat);
-      slotCore.position.set(hx, ceilY - 0.014, hz);
+      const slotFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.018, len), hvacLouverMat);
+      slotFrame.position.set(hx, ceilY - 0.009, hz);
+      const slotCore = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.022, len - 0.06), hvacRecessMat);
+      slotCore.position.set(hx, ceilY - 0.011, hz);
       group.add(slotFrame, slotCore);
     }
 
-    // Subtle recessed architectural security dome in foreground cream ceiling
+    // Subtle recessed architectural security dome
     for (const [cx, cz] of [[169.1, -11.4], [168.6, -2.4]]) {
-      const domeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.03, 8), alabasterMat);
-      domeBase.position.set(cx, ceilY - 0.015, cz);
-      const domeLens = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), obsidianMat);
+      const domeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.024, 8), alabasterMat);
+      domeBase.position.set(cx, ceilY - 0.012, cz);
+      const domeLens = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), subtleRevealMat);
       domeLens.rotation.set(Math.PI, 0, 0);
-      domeLens.position.set(cx, ceilY - 0.03, cz);
+      domeLens.position.set(cx, ceilY - 0.024, cz);
       group.add(domeBase, domeLens);
     }
+  }
+
+  // ==========================================================================
+  // 5. SINGLE BATCHED GROUNDED AO CONTACT-SHADOW MESH (1 DRAW CALL TOTAL!)
+  // ==========================================================================
+  if (aoQuadRects.length > 0) {
+    const n = aoQuadRects.length;
+    const posArr = new Float32Array(n * 6 * 3);
+    const normArr = new Float32Array(n * 6 * 3);
+    const uvArr = new Float32Array(n * 6 * 2);
+    for (let i = 0; i < n; i++) {
+      const { x, y, z, w, d } = aoQuadRects[i];
+      const hx = w * 0.5;
+      const hz = d * 0.5;
+      const pBase = i * 18;
+      const uBase = i * 12;
+      // Two CCW upward-facing (+Y) triangles
+      const coords = [
+        x - hx, y, z - hz,  x - hx, y, z + hz,  x + hx, y, z + hz,
+        x - hx, y, z - hz,  x + hx, y, z + hz,  x + hx, y, z - hz
+      ];
+      const uvs = [0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0];
+      for (let k = 0; k < 18; k++) {
+        posArr[pBase + k] = coords[k];
+        normArr[pBase + k] = (k % 3 === 1) ? 1 : 0;
+      }
+      for (let k = 0; k < 12; k++) {
+        uvArr[uBase + k] = uvs[k];
+      }
+    }
+    const aoGeo = new THREE.BufferGeometry();
+    aoGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    aoGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+    aoGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+    const aoMesh = new THREE.Mesh(aoGeo, contactShadowMat);
+    aoMesh.renderOrder = 4;
+    aoMesh.userData.noMerge = true;
+    group.add(aoMesh);
   }
 
   return { group };

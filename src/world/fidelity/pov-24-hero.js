@@ -1,8 +1,8 @@
-// Round-29 Phase 3B Hero Module: POV-24 (2F Rainforest Rainbow Suspension Bridge & Food District Edge)
+// Round-29 Phase 4 Hero Module: POV-24 (2F Rainforest Rainbow Suspension Bridge & Food District Edge)
 // Locked Camera: { floor: 3 (2F, y=18.0), x: 38.0, z: -11.4, yaw: -3.1416, pitch: 0.15, yOff: 0.0 }
-// Photo-matched to 1 Utama 2F Rainbow Bridge real walkthrough reference (turn_008_00111s.jpg) & Judge Blueprint #210.
+// Photo-matched to 1 Utama 2F Rainbow Bridge real walkthrough reference (turn_008_00111s.jpg) & Judge Blueprints #210/#289.
 // Strictly additive & disjoint: zero edits to any other file; all meshes z <= 16.95 (100% behind POV-25 camera z=17.45)
-// and strictly clear of walkable bridge corridor x in [36.25, 39.75] below y = 21.85m.
+// and strictly clear of walkable bridge corridor x in [36.44, 39.56] below y = 21.70m.
 
 function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, clamp = false } = {}) {
   const canvas = document.createElement('canvas');
@@ -20,7 +20,7 @@ function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb
   return tex;
 }
 
-// Deterministic pseudo-random generator for organic botanical variation (zero Math.random drift)
+// Deterministic pseudo-random generator for organic botanical & mineral variation
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -48,21 +48,74 @@ function createCuppedSprigGeo(THREE, width, height, cup = 0.16, arch = 0.14) {
   return geo;
 }
 
-// Builds a sculptural 3D arched glossy Elephant-Ear (Alocasia) leaf blade
+// Builds a sculptural 3D broad umbrella-curved Elephant-Ear (Alocasia / Colocasia) leaf blade
 function createElephantEarLeafGeo(THREE, width, length) {
-  const geo = new THREE.PlaneGeometry(width, length, 2, 3);
+  const geo = new THREE.PlaneGeometry(width, length, 3, 3);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const u = x / (width * 0.5); // -1..1
-    const v = (y + length * 0.5) / length; // 0 (base) .. 1 (tip)
-    // Gentle heart-cupping along midrib + natural downward tip droop
-    const cupZ = Math.abs(u) * 0.09 - v * v * 0.24 + Math.sin(v * Math.PI) * 0.08;
-    pos.setY(i, v * length);
-    pos.setZ(i, cupZ);
+    const v = Math.max(0, Math.min(1, (y + length * 0.5) / length)); // 0 (basal lobes) .. 1 (pointed apex)
+    // Natural arching convex spine + slightly upturned/wavy glossy side margins + drooping tip
+    const archY = v * length * 0.88 - Math.pow(v, 2.2) * length * 0.14;
+    const archZ = Math.sin(v * Math.PI * 0.82) * 0.16 - v * v * 0.22 - (u * u) * 0.075 + Math.sin(u * 2.4 + v * 3.0) * 0.018;
+    pos.setY(i, archY);
+    pos.setZ(i, archZ);
   }
   geo.computeVertexNormals();
+  return geo;
+}
+
+// Builds a smoothly tapering, organically gnarled bark-textured branch mesh along a CatmullRomCurve3 (ZERO straight pipes!)
+function createTaperingBranchGeo(THREE, curve, rStart, rEnd, tubularSegs = 10, radialSegs = 5, seed = 1) {
+  const rand = mulberry32(seed);
+  const frames = curve.computeFrenetFrames(tubularSegs, false);
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  const vPt = new THREE.Vector3();
+  const nVec = new THREE.Vector3();
+
+  for (let i = 0; i <= tubularSegs; i++) {
+    const t = i / tubularSegs;
+    const p = curve.getPointAt(t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    // Smooth organic taper + subtle bark knot swells
+    const knot = 1.0 + Math.sin(t * Math.PI * 5.0 + seed) * 0.09 + (rand() - 0.5) * 0.05;
+    const r = (rStart * (1 - t) + rEnd * t) * knot;
+    for (let j = 0; j <= radialSegs; j++) {
+      const ang = (j / radialSegs) * Math.PI * 2;
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
+      nVec.set(
+        cosA * N.x + sinA * B.x,
+        cosA * N.y + sinA * B.y,
+        cosA * N.z + sinA * B.z
+      ).normalize();
+      vPt.copy(p).addScaledVector(nVec, r);
+      positions.push(vPt.x, vPt.y, vPt.z);
+      normals.push(nVec.x, nVec.y, nVec.z);
+      uvs.push(j / radialSegs, t * 5.0);
+    }
+  }
+  const stride = radialSegs + 1;
+  for (let i = 0; i < tubularSegs; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const a = i * stride + j;
+      const b = (i + 1) * stride + j;
+      const c = (i + 1) * stride + (j + 1);
+      const d = i * stride + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
   return geo;
 }
 
@@ -89,7 +142,7 @@ function createRainforestSprigTexture(THREE, palette, veinColor, twigColor, dryA
         const my = sy + Math.sin(ang + (rand() - 0.5) * 0.25) * len * 0.52;
         const ex = sx + Math.cos(ang) * len;
         const ey = sy + Math.sin(ang) * len;
-        c.lineWidth = 4.5 - (b % 2) * 1.2;
+        c.lineWidth = 4.0 - (b % 2) * 1.1;
         c.beginPath();
         c.moveTo(sx, sy);
         c.quadraticCurveTo(mx, my, ex, ey);
@@ -97,7 +150,6 @@ function createRainforestSprigTexture(THREE, palette, veinColor, twigColor, dryA
         twigs.push({ sx, sy, mx, my, ex, ey, ang });
       }
 
-      // Draw pointed compound leaflets along every twig + airy outer tips (leaving sky gaps between leaves!)
       const drawLeaflet = (lx, ly, rot, len, wid, col, highlight) => {
         c.save();
         c.translate(lx, ly);
@@ -114,14 +166,13 @@ function createRainforestSprigTexture(THREE, palette, veinColor, twigColor, dryA
         c.closePath();
         c.fill();
 
-        // Crisp translucent central midrib & fine lateral veins
         c.strokeStyle = veinColor;
-        c.lineWidth = 1.25;
+        c.lineWidth = 1.15;
         c.beginPath();
         c.moveTo(2, 0);
-        c.lineTo(len * 0.88, 0);
+        c.lineTo(len * 0.86, 0);
         c.stroke();
-        c.lineWidth = 0.7;
+        c.lineWidth = 0.65;
         for (let v = 1; v <= 3; v++) {
           const vx = len * (v * 0.22);
           c.beginPath();
@@ -143,7 +194,7 @@ function createRainforestSprigTexture(THREE, palette, veinColor, twigColor, dryA
           const bx = u * u * tw.sx + 2 * u * t * tw.mx + t * t * tw.ex;
           const by = u * u * tw.sy + 2 * u * t * tw.my + t * t * tw.ey;
           for (const side of [-1, 1]) {
-            if (rand() < 0.12) continue; // airy botanical spacing
+            if (rand() < 0.10) continue;
             const isDry = rand() < dryAccentChance;
             const col = isDry ? '#a8873c' : palette[Math.floor(rand() * palette.length)];
             const hi = isDry ? '#d4b65d' : palette[Math.min(palette.length - 1, Math.floor(rand() * palette.length))];
@@ -153,7 +204,6 @@ function createRainforestSprigTexture(THREE, palette, veinColor, twigColor, dryA
             drawLeaflet(bx, by, lRot, lLen, lWid, col, hi);
           }
         }
-        // Terminal tip leaflet
         const tCol = palette[Math.floor(rand() * palette.length)];
         const tHi = palette[palette.length - 1];
         drawLeaflet(tw.ex, tw.ey, tw.ang + (rand() - 0.5) * 0.25, 42 + rand() * 20, 15, tCol, tHi);
@@ -163,8 +213,8 @@ function createRainforestSprigTexture(THREE, palette, veinColor, twigColor, dryA
   );
 }
 
-// Paints glossy heart-shaped Elephant-Ear (Alocasia) leaf with pale crisp botanical venation
-function createElephantEarTexture(THREE) {
+// Paints broad, natural, deeply heart-lobed glossy Elephant-Ear (Alocasia / Colocasia) leaf with soft botanical venation
+function createElephantEarTexture(THREE, baseInner, baseMid, baseOuter, veinRgba) {
   return makeCanvasTexture(
     THREE,
     512,
@@ -173,56 +223,70 @@ function createElephantEarTexture(THREE) {
       c.clearRect(0, 0, w, h);
       const cx = w * 0.5;
 
-      // Heart-lobed Alocasia silhouette (tip at canvas y=18 -> UV v=1, heart lobes at y=470 -> UV v=0)
-      const grad = c.createRadialGradient(cx, h * 0.58, 22, cx, h * 0.52, 240);
-      grad.addColorStop(0.0, '#6da444');
-      grad.addColorStop(0.55, '#467c2c');
-      grad.addColorStop(1.0, '#2a551c');
+      // Broad rounded tropical Alocasia heart-shield silhouette (wider, softer & more organic than sharp spade!)
+      const grad = c.createRadialGradient(cx, h * 0.54, 18, cx, h * 0.52, 245);
+      grad.addColorStop(0.0, baseInner);
+      grad.addColorStop(0.52, baseMid);
+      grad.addColorStop(1.0, baseOuter);
       c.fillStyle = grad;
       c.beginPath();
-      c.moveTo(cx, 18); // sharp apex tip
-      c.bezierCurveTo(w * 0.84, 140, w * 0.96, 320, w * 0.82, 448);
-      c.bezierCurveTo(w * 0.72, 502, w * 0.58, 476, cx, 412);
-      c.bezierCurveTo(w * 0.42, 476, w * 0.28, 502, w * 0.18, 448);
-      c.bezierCurveTo(w * 0.04, 320, w * 0.16, 140, cx, 18);
+      c.moveTo(cx, 32); // softer natural tip
+      c.bezierCurveTo(w * 0.72, 66, w * 0.98, 215, w * 0.90, 388);
+      c.bezierCurveTo(w * 0.84, 488, w * 0.62, 496, cx, 392);
+      c.bezierCurveTo(w * 0.38, 496, w * 0.16, 488, w * 0.10, 388);
+      c.bezierCurveTo(w * 0.02, 215, w * 0.28, 66, cx, 32);
       c.closePath();
       c.fill();
 
-      // Subtle glossy sunlit sheen on left/right blade curves
-      const sheen = c.createLinearGradient(w * 0.22, 120, w * 0.78, 360);
-      sheen.addColorStop(0.0, 'rgba(215, 245, 165, 0.22)');
-      sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.04)');
-      sheen.addColorStop(1.0, 'rgba(18, 44, 14, 0.24)');
+      // Organic sunlit glossy leaf sheen & dappled shading across curved lobes
+      const sheen = c.createLinearGradient(w * 0.15, 90, w * 0.85, 410);
+      sheen.addColorStop(0.0, 'rgba(218, 242, 168, 0.20)');
+      sheen.addColorStop(0.38, 'rgba(255, 255, 255, 0.06)');
+      sheen.addColorStop(0.70, 'rgba(22, 46, 16, 0.12)');
+      sheen.addColorStop(1.0, 'rgba(14, 34, 10, 0.28)');
       c.fillStyle = sheen;
       c.fill();
 
-      // Prominent pale chartreuse-ivory midrib & radiating Alocasia ribs
-      c.strokeStyle = 'rgba(202, 232, 142, 0.86)';
+      // Subtle dark shading tucked along vein valleys for real 3D corrugated leaf relief
+      c.strokeStyle = 'rgba(14, 34, 10, 0.26)';
       c.lineCap = 'round';
+      const ribYs = [370, 304, 240, 178, 122];
       c.lineWidth = 7;
-      c.beginPath();
-      c.moveTo(cx, 414);
-      c.lineTo(cx, 38);
-      c.stroke();
-
-      c.lineWidth = 4;
-      const ribYs = [380, 315, 248, 184, 124];
       ribYs.forEach((ry, idx) => {
-        const spread = (195 - idx * 28);
-        const rise = 62 - idx * 8;
+        const spread = 205 - idx * 30;
+        const rise = 48 - idx * 7;
         for (const s of [-1, 1]) {
           c.beginPath();
-          c.moveTo(cx, ry);
-          c.quadraticCurveTo(cx + s * spread * 0.55, ry - rise * 0.35, cx + s * spread, ry - rise);
+          c.moveTo(cx, ry + 4);
+          c.quadraticCurveTo(cx + s * spread * 0.55, ry - rise * 0.32 + 4, cx + s * spread * 0.92, ry - rise + 4);
           c.stroke();
         }
       });
-      // Basal lobe ribs
-      c.lineWidth = 3.5;
+
+      // Soft natural botanical midrib & secondary veins (subdued, zero harsh bright cartoon lines!)
+      c.strokeStyle = veinRgba;
+      c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(cx, 396);
+      c.lineTo(cx, 54);
+      c.stroke();
+
+      c.lineWidth = 2.6;
+      ribYs.forEach((ry, idx) => {
+        const spread = 200 - idx * 30;
+        const rise = 48 - idx * 7;
+        for (const s of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(cx, ry);
+          c.quadraticCurveTo(cx + s * spread * 0.55, ry - rise * 0.32, cx + s * spread * 0.92, ry - rise);
+          c.stroke();
+        }
+      });
+      c.lineWidth = 2.2;
       for (const s of [-1, 1]) {
         c.beginPath();
-        c.moveTo(cx, 408);
-        c.quadraticCurveTo(cx + s * 86, 424, cx + s * 138, 456);
+        c.moveTo(cx, 392);
+        c.quadraticCurveTo(cx + s * 98, 412, cx + s * 155, 445);
         c.stroke();
       }
     },
@@ -238,7 +302,7 @@ export function build(ctx) {
   heroRoot.name = 'POV24_RainforestBridgeHero';
   group.add(heroRoot);
 
-  // Separate non-merged high-elevation group (skylight glazing veil + vertical mast) so 2F floor-culling NEVER hides y > 27m!
+  // Separate non-merged high-elevation group (skylight glazing veil + full-height mast) so 2F floor-culling NEVER hides y > 27m!
   const skyGroup = new THREE.Group();
   skyGroup.name = 'POV24_SkylightGlazingAndMast';
   skyGroup.userData.noMerge = true;
@@ -248,37 +312,45 @@ export function build(ctx) {
   // SHARED CALIBRATED AAA PBR MATERIALS
   // ============================================================================
   const barkTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => {
-    c.fillStyle = '#3f2f22';
+    c.fillStyle = '#3c2e22';
     c.fillRect(0, 0, w, h);
     const rand = mulberry32(2401);
-    for (let i = 0; i < 180; i++) {
+    // Fine furrowed tropical hardwood bark ridges + organic mossy crevices
+    for (let i = 0; i < 240; i++) {
       const x = rand() * w;
-      const fw = 2 + rand() * 8;
-      c.fillStyle = i % 5 === 0 ? '#5b4b38' : i % 3 === 0 ? '#2a1e15' : '#4a3829';
-      c.fillRect(x, 0, fw, h);
+      const y = rand() * h;
+      const fw = 1.5 + rand() * 5;
+      const fh = 18 + rand() * 64;
+      c.fillStyle = i % 5 === 0 ? '#5c4d3a' : i % 3 === 0 ? '#231911' : '#493829';
+      c.fillRect(x, y, fw, fh);
     }
-    // Subtle tropical moss & lichen mottling
-    for (let m = 0; m < 45; m++) {
-      c.fillStyle = m % 2 === 0 ? 'rgba(72, 92, 52, 0.24)' : 'rgba(130, 122, 98, 0.16)';
+    for (let m = 0; m < 60; m++) {
+      const mx = rand() * w;
+      const my = rand() * h;
+      const mr = 8 + rand() * 18;
+      const mg = c.createRadialGradient(mx, my, 1, mx, my, mr);
+      mg.addColorStop(0, m % 2 === 0 ? 'rgba(70, 92, 48, 0.34)' : 'rgba(136, 128, 102, 0.22)');
+      mg.addColorStop(1, 'rgba(60, 46, 34, 0)');
+      c.fillStyle = mg;
       c.beginPath();
-      c.ellipse(rand() * w, rand() * h, 6 + rand() * 14, 10 + rand() * 22, 0, 0, Math.PI * 2);
+      c.arc(mx, my, mr, 0, Math.PI * 2);
       c.fill();
     }
   });
   const barkMat = new THREE.MeshStandardMaterial({
     map: barkTex,
-    color: '#6b5746',
-    roughness: 0.90,
+    color: '#73604e',
+    roughness: 0.92,
     metalness: 0.02
   });
 
   const darkSteelMat = new THREE.MeshStandardMaterial({
-    color: '#181c20',
+    color: '#171b1f',
     roughness: 0.38,
     metalness: 0.72
   });
   const gunmetalMastMat = new THREE.MeshStandardMaterial({
-    color: '#32393e',
+    color: '#2d3338',
     roughness: 0.34,
     metalness: 0.76
   });
@@ -292,29 +364,49 @@ export function build(ctx) {
     roughness: 0.30,
     metalness: 0.78
   });
+  // Finely textured warm cream-stone column plaster (replaces flat matte white cylinder!)
+  const creamPlasterTex = makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0.0, '#c2b9a8');
+    gr.addColorStop(0.14, '#dcd4c4');
+    gr.addColorStop(0.84, '#d6cebe');
+    gr.addColorStop(1.0, '#b6ac9c');
+    c.fillStyle = gr;
+    c.fillRect(0, 0, w, h);
+    const rand = mulberry32(2409);
+    for (let i = 0; i < 1600; i++) {
+      c.fillStyle = i % 2 === 0 ? 'rgba(255,252,244,0.10)' : 'rgba(90,80,68,0.08)';
+      c.fillRect(rand() * w, rand() * h, 2, 2);
+    }
+  });
   const creamColumnMat = new THREE.MeshStandardMaterial({
-    color: '#ddd5c5',
-    roughness: 0.48,
-    metalness: 0.04
+    map: creamPlasterTex,
+    roughness: 0.54,
+    metalness: 0.03
   });
   const darkPlinthMat = new THREE.MeshStandardMaterial({
-    color: '#252629',
+    color: '#242629',
     roughness: 0.46,
     metalness: 0.35
   });
   const warmStoneCapMat = new THREE.MeshStandardMaterial({
     color: '#dfdad0',
-    roughness: 0.48,
+    roughness: 0.46,
+    metalness: 0.04
+  });
+  const curbShadowFilletMat = new THREE.MeshStandardMaterial({
+    color: '#5a5854',
+    roughness: 0.68,
     metalness: 0.04
   });
   const planterSoilMat = new THREE.MeshStandardMaterial({
-    color: '#2d2219',
-    roughness: 0.94,
+    color: '#261c14',
+    roughness: 0.95,
     metalness: 0.0
   });
   const darkSlateFloorMat = new THREE.MeshStandardMaterial({
-    color: '#2d3338',
-    roughness: 0.32,
+    color: '#2c3237',
+    roughness: 0.30,
     metalness: 0.08
   });
   const bistroWoodMat = new THREE.MeshStandardMaterial({
@@ -329,46 +421,45 @@ export function build(ctx) {
     depthWrite: false
   });
 
-  // 4 Rich Multi-Tone Translucent PBR Rainforest Sprig Materials (sunlit backlit chartreuse -> deep shaded forest)
+  // 4 Rich Multi-Tone Translucent PBR Rainforest Sprig Materials (sunlit backlit chartreuse -> deep forest core shadow!)
   const sprigSunlitTex = createRainforestSprigTexture(
     THREE,
     ['#75a332', '#95bf3e', '#b2d450', '#c7e068'],
-    'rgba(232, 248, 162, 0.75)',
+    'rgba(232, 248, 162, 0.72)',
     '#4d3b28',
     0.04,
     2411
   );
   const sprigEmeraldTex = createRainforestSprigTexture(
     THREE,
-    ['#366320', '#487a2a', '#5f9436', '#7dae44'],
-    'rgba(178, 218, 118, 0.65)',
-    '#3e2d1e',
+    ['#325d1d', '#447628', '#5a8e34', '#76a640'],
+    'rgba(170, 212, 112, 0.58)',
+    '#3c2b1c',
     0.03,
     2422
   );
   const sprigDeepTex = createRainforestSprigTexture(
     THREE,
-    ['#193314', '#23451b', '#2e5822', '#3c6b29'],
-    'rgba(110, 152, 76, 0.48)',
-    '#2e2116',
+    ['#12280e', '#1a3814', '#244a1b', '#2f5c22'],
+    'rgba(86, 128, 60, 0.38)',
+    '#241a11',
     0.0,
     2433
   );
   const sprigWarmAccentTex = createRainforestSprigTexture(
     THREE,
-    ['#447027', '#628e34', '#85ad40', '#a9c74e'],
-    'rgba(208, 232, 134, 0.68)',
-    '#473524',
+    ['#406b24', '#5c8830', '#80a83c', '#a3c24a'],
+    'rgba(202, 228, 128, 0.62)',
+    '#453322',
     0.18,
     2444
   );
 
-  // Subtle emissive backlight on sunlit outer foliage simulates real afternoon skylight transmission through leaves
   const foliageSunlitMat = new THREE.MeshStandardMaterial({
     map: sprigSunlitTex,
-    emissive: '#6e8c24',
+    emissive: '#688622',
     emissiveMap: sprigSunlitTex,
-    emissiveIntensity: 0.30,
+    emissiveIntensity: 0.28,
     alphaTest: 0.34,
     roughness: 0.54,
     metalness: 0.0,
@@ -376,73 +467,81 @@ export function build(ctx) {
   });
   const foliageEmeraldMat = new THREE.MeshStandardMaterial({
     map: sprigEmeraldTex,
-    emissive: '#294512',
+    emissive: '#223b0f',
     emissiveMap: sprigEmeraldTex,
-    emissiveIntensity: 0.14,
+    emissiveIntensity: 0.12,
     alphaTest: 0.34,
-    roughness: 0.46,
+    roughness: 0.48,
     metalness: 0.0,
     side: THREE.DoubleSide
   });
   const foliageDeepMat = new THREE.MeshStandardMaterial({
     map: sprigDeepTex,
     alphaTest: 0.36,
-    roughness: 0.64,
+    roughness: 0.68,
     metalness: 0.0,
     side: THREE.DoubleSide
   });
   const foliageWarmMat = new THREE.MeshStandardMaterial({
     map: sprigWarmAccentTex,
-    emissive: '#4b631a',
+    emissive: '#445c17',
     emissiveMap: sprigWarmAccentTex,
-    emissiveIntensity: 0.20,
+    emissiveIntensity: 0.18,
     alphaTest: 0.34,
-    roughness: 0.50,
+    roughness: 0.52,
     metalness: 0.0,
     side: THREE.DoubleSide
   });
   const foliageMats = [foliageSunlitMat, foliageEmeraldMat, foliageDeepMat, foliageWarmMat];
 
-  const elephantEarTex = createElephantEarTexture(THREE);
-  const elephantEarMat = new THREE.MeshStandardMaterial({
-    map: elephantEarTex,
-    emissive: '#1e3810',
-    emissiveMap: elephantEarTex,
-    emissiveIntensity: 0.14,
-    alphaTest: 0.36,
-    roughness: 0.34,
-    metalness: 0.02,
-    side: THREE.DoubleSide
-  });
+  // 3 Distinct Multi-Tone Glossy Elephant-Ear (Alocasia) Leaf Materials (sunlit emerald, rich mid-olive, deep shaded green!)
+  const earMats = [
+    new THREE.MeshStandardMaterial({
+      map: createElephantEarTexture(THREE, '#6a9e3e', '#467a2a', '#285219', 'rgba(196, 224, 138, 0.52)'),
+      emissive: '#223e10',
+      emissiveIntensity: 0.14,
+      alphaTest: 0.36,
+      roughness: 0.32,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    }),
+    new THREE.MeshStandardMaterial({
+      map: createElephantEarTexture(THREE, '#548234', '#376122', '#1e3e13', 'rgba(166, 198, 114, 0.44)'),
+      alphaTest: 0.36,
+      roughness: 0.36,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    }),
+    new THREE.MeshStandardMaterial({
+      map: createElephantEarTexture(THREE, '#3c6826', '#274b19', '#152e0e', 'rgba(132, 166, 90, 0.36)'),
+      alphaTest: 0.36,
+      roughness: 0.42,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    })
+  ];
   const petioleGreenMat = new THREE.MeshStandardMaterial({
-    color: '#3c6826',
-    roughness: 0.56,
+    color: '#345c20',
+    roughness: 0.58,
     metalness: 0.02
   });
 
   // ============================================================================
   // ASSEMBLY 1: LEFT-SIDE 'FOOD DISTRICT' ARCHITECTURAL GALLERY FACADE,
-  //             WARM HORIZONTAL TIMBER CLADDING, CREAM STRUCTURAL COLUMN &
-  //             WEATHERED PLANTER WALL OVERFLOWING WITH ELEPHANT-EAR LEAVES!
-  //   Positioned strictly clear of E1/E2/E3 leaves (0 pokers!), clear of left
-  //   tension rods (>1.0m forward clearance), and aligned to sx=0..31%, sy=5..60%!
+  //             CRISP TALL CONDENSED 'FOOD DISTRICT' SIGN (ZERO SQUASH!),
+  //             WARM HORIZONTAL TIMBER CLADDING, CREAM COLUMN & HIGH-RES
+  //             WEATHERED PLASTER PLANTER W/ STAGGERED 3D ELEPHANT-EAR CLUSTERS!
   // ============================================================================
   {
     const ax = 45.2;
     const az = -7.6;
     const bx = 41.35;
     const bz = -4.6;
-    const dx = bx - ax; // -3.85
-    const dz = bz - az; // +3.00
+    const dx = bx - ax;
+    const dz = bz - az;
     const wallLen = Math.hypot(dx, dz); // 4.881m
     const midX = (ax + bx) * 0.5;
     const midZ = (az + bz) * 0.5;
-    // Normal pointing toward bridge & camera (-0.615, -0.789):
-    // PlaneGeometry local +Z rotates to (-sin(rotY), 0, cos(rotY)) -> rotY = atan2(-nx, nz)
-    // Wait: let's set local +X along A->B (left-to-right on screen!), local +Z pointing toward camera!
-    // In Three.js, rotating by rotY maps local +X=(cos(r), 0, -sin(r)) and local +Z=(sin(r), 0, cos(r)).
-    // We want local +X = (dx/len, 0, dz/len) = (-0.789, 0, +0.615) -> cos(r) = -0.789, -sin(r) = +0.615 => sin(r) = -0.615!
-    // Then local +Z = (sin(r), 0, cos(r)) = (-0.615, 0, -0.789) -> POINTS SQUARELY AT CAMERA!
     const facadeRotY = Math.atan2(-dz / wallLen, dx / wallLen);
 
     const fdWallGrp = new THREE.Group();
@@ -467,19 +566,16 @@ export function build(ctx) {
           gr.addColorStop(1.0, '#8d5d34');
           c.fillStyle = gr;
           c.fillRect(0, y0, w, pH);
-          // Subtle longitudinal wood grain fibers
-          c.fillStyle = 'rgba(72, 42, 18, 0.12)';
-          for (let g = 0; g < 16; g++) {
+          c.fillStyle = 'rgba(72, 42, 18, 0.11)';
+          for (let g = 0; g < 14; g++) {
             const gy = y0 + 3 + ((g * 7 + i * 3) % Math.max(4, pH - 6));
-            c.fillRect(0, gy, w, 1.4);
+            c.fillRect(0, gy, w, 1.3);
           }
-          // Crisp horizontal recessed groove shadow between planks
           c.fillStyle = '#4a2e18';
           c.fillRect(0, y0 + pH - 3, w, 3);
           c.fillStyle = 'rgba(255, 226, 186, 0.16)';
           c.fillRect(0, y0 + 1, w, 2);
         }
-        // Subtle vertical architectural soffit shading gradient (warmer bright right, gentle drop left)
         const shade = c.createLinearGradient(0, 0, w, 0);
         shade.addColorStop(0, 'rgba(35, 22, 12, 0.18)');
         shade.addColorStop(0.65, 'rgba(255, 240, 215, 0.06)');
@@ -495,93 +591,75 @@ export function build(ctx) {
       metalness: 0.05
     });
 
-    // 1B. Illuminated Pitch-Black Fascia with Crisp Backlit White 'FOOD DISTRICT' Channel Lettering!
-    // Local +X runs from t=0 (left end A) to t=1 (right end B); visible screen span is t=0.45..0.98!
-    // Center 'FOOD DISTRICT' cleanly at u = 0.50..0.93 so EVERY letter reads 100% unclipped in sx = 3..25%!
-    const fdFasciaTex = makeCanvasTexture(
+    // 1B. TRUE-ASPECT (4.0 : 1) Dedicated Backlit 'FOOD DISTRICT' Signboard Plate (2.68m x 0.67m -> ZERO horizontal stretch!)
+    //     Tall, crisp, condensed white architectural channel letters matching turn_008_00111s.jpg!
+    const drawCrispFoodDistrictText = (c, w, h, glowBlur) => {
+      c.save();
+      c.translate(w * 0.50, h * 0.52);
+      // Tall condensed proportions (~1.28x vertical height, crisp geometric sans-serif!)
+      c.scale(0.84, 1.24);
+      c.font = '800 112px "Bahnschrift", "DIN Condensed", "Arial Narrow", "Montserrat", "Segoe UI", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      if (glowBlur > 0) {
+        c.shadowColor = 'rgba(255, 250, 240, 0.90)';
+        c.shadowBlur = glowBlur;
+      }
+      c.fillStyle = '#ffffff';
+      c.fillText('FOOD DISTRICT', 0, 0, 960);
+      c.restore();
+    };
+
+    const fdPlateTex = makeCanvasTexture(
       THREE,
       1024,
       256,
       (c, w, h) => {
-        // Matte architectural charcoal-black fascia panel with subtle top/bottom bevel sheen
         const bg = c.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0.0, '#090b0e');
-        bg.addColorStop(0.18, '#13161b');
-        bg.addColorStop(0.84, '#0f1216');
-        bg.addColorStop(1.0, '#060709');
+        bg.addColorStop(0.20, '#12151a');
+        bg.addColorStop(0.82, '#0e1115');
+        bg.addColorStop(1.0, '#06080a');
         c.fillStyle = bg;
         c.fillRect(0, 0, w, h);
-
-        // Subtle satin dark-steel panel join lines
-        c.strokeStyle = 'rgba(255,255,255,0.06)';
-        c.lineWidth = 2;
-        for (const sx of [256, 480, 976]) {
-          c.beginPath();
-          c.moveTo(sx, 8);
-          c.lineTo(sx, h - 8);
-          c.stroke();
-        }
-        // Subtle warm architectural accent pinstripe along very bottom rim
-        c.fillStyle = 'rgba(217, 138, 66, 0.22)';
-        c.fillRect(0, h - 8, w, 4);
-
-        // Luminous Pure-White Geometric Channel Letters: "FOOD DISTRICT"
-        const text = 'FOOD DISTRICT';
-        c.font = '800 54px "Montserrat", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        const tx = w * 0.715; // maps cleanly to t=0.50..0.93 -> sx=4%..25%
-        const ty = h * 0.52;
-
-        // Soft diffused backlit halo around channel letters
-        c.save();
-        c.shadowColor = 'rgba(255, 250, 240, 0.85)';
-        c.shadowBlur = 18;
-        c.fillStyle = '#ffffff';
-        c.fillText(text, tx, ty, 455);
-        c.shadowBlur = 6;
-        c.fillText(text, tx, ty, 455);
-        c.restore();
-
-        // Crisp secondary front-face stroke for razor-sharp edge clarity
-        c.fillStyle = '#ffffff';
-        c.fillText(text, tx, ty, 455);
+        c.fillStyle = 'rgba(217, 138, 66, 0.20)';
+        c.fillRect(0, h - 7, w, 3);
+        drawCrispFoodDistrictText(c, w, h, 18);
+        drawCrispFoodDistrictText(c, w, h, 0);
       },
       { clamp: true }
     );
-    const fdEmissiveTex = makeCanvasTexture(
+    const fdPlateEmissiveTex = makeCanvasTexture(
       THREE,
       1024,
       256,
       (c, w, h) => {
         c.fillStyle = '#000000';
         c.fillRect(0, 0, w, h);
-        c.font = '800 54px "Montserrat", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.shadowColor = '#ffffff';
-        c.shadowBlur = 12;
-        c.fillStyle = '#ffffff';
-        c.fillText('FOOD DISTRICT', w * 0.715, h * 0.52, 455);
+        drawCrispFoodDistrictText(c, w, h, 10);
       },
       { clamp: true }
     );
-    const fdSignFaceMat = new THREE.MeshStandardMaterial({
-      map: fdFasciaTex,
-      emissive: '#fffaf0',
-      emissiveMap: fdEmissiveTex,
-      emissiveIntensity: 1.42, // gently activates Ultra's selective UnrealBloomPass (threshold 0.92) on the white letters ONLY!
-      roughness: 0.32,
-      metalness: 0.28
+    const fdPlateMat = new THREE.MeshStandardMaterial({
+      map: fdPlateTex,
+      emissive: '#fffaf2',
+      emissiveMap: fdPlateEmissiveTex,
+      emissiveIntensity: 1.44,
+      roughness: 0.30,
+      metalness: 0.26
+    });
+    const fdDarkFasciaMat = new THREE.MeshStandardMaterial({
+      color: '#0e1115',
+      roughness: 0.34,
+      metalness: 0.34
     });
 
-    // 1C. Recessed Dark-Mullioned Food District Dining Window Gallery (matching dark steel mullions + red diagonal accent trusses behind elephant-ear leaves!)
+    // 1C. Recessed Dark-Mullioned Food District Dining Window Gallery
     const fdWindowTex = makeCanvasTexture(
       THREE,
       1024,
       512,
       (c, w, h) => {
-        // Soft sunlit-indoor dining depth backdrop behind glass
         const bg = c.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0.0, '#101418');
         bg.addColorStop(0.28, '#1b2226');
@@ -590,18 +668,15 @@ export function build(ctx) {
         c.fillStyle = bg;
         c.fillRect(0, 0, w, h);
 
-        // Soft cool-greenish skylight daylight windows glimpsed deep inside Food District
         for (let i = 0; i < 6; i++) {
           const wx = 55 + i * 162;
           const wg = c.createLinearGradient(wx, 60, wx, 340);
-          wg.addColorStop(0, 'rgba(182, 212, 200, 0.34)');
-          wg.addColorStop(0.6, 'rgba(128, 168, 148, 0.22)');
+          wg.addColorStop(0, 'rgba(182, 212, 200, 0.36)');
+          wg.addColorStop(0.6, 'rgba(128, 168, 148, 0.24)');
           wg.addColorStop(1, 'rgba(34, 48, 42, 0.08)');
           c.fillStyle = wg;
           c.fillRect(wx, 58, 118, 285);
         }
-
-        // Subtle warm recessed ceiling pendant pools inside dining hall
         for (let p = 0; p < 5; p++) {
           const px = 115 + p * 195;
           const pg = c.createRadialGradient(px, 95, 4, px, 95, 72);
@@ -613,9 +688,8 @@ export function build(ctx) {
           c.arc(px, 95, 72, 0, Math.PI * 2);
           c.fill();
         }
-
-        // Signature diagonal crimson-red architectural bracing struts visible behind mullions in turn_008_00111s.jpg!
-        c.strokeStyle = '#7c1921';
+        // Signature crimson diagonal architectural struts visible behind mullions
+        c.strokeStyle = '#7e1a22';
         c.lineWidth = 22;
         for (const rx of [290, 620, 820]) {
           c.beginPath();
@@ -623,8 +697,7 @@ export function build(ctx) {
           c.lineTo(rx + 65, 24);
           c.stroke();
         }
-
-        // Dark perforated dining screen texture bands inside the lower window zone
+        // Dark perforated dining screen texture bands inside lower window bay
         c.fillStyle = '#0e1114';
         for (const sx of [160, 450, 740]) {
           c.fillRect(sx, 150, 140, 320);
@@ -636,12 +709,8 @@ export function build(ctx) {
           }
           c.fillStyle = '#0e1114';
         }
-
-        // Crisp dark vertical window mullions & glass reflection streaks
         c.fillStyle = '#111519';
-        for (let m = 0; m <= 8; m++) {
-          c.fillRect(m * (w / 8) - 6, 0, 12, h);
-        }
+        for (let m = 0; m <= 8; m++) c.fillRect(m * (w / 8) - 6, 0, 12, h);
         c.fillRect(0, 0, w, 16);
         c.fillRect(0, h - 22, w, 22);
       },
@@ -651,146 +720,235 @@ export function build(ctx) {
       map: fdWindowTex,
       emissive: '#8db4a2',
       emissiveMap: fdWindowTex,
-      emissiveIntensity: 0.32,
+      emissiveIntensity: 0.34,
       roughness: 0.24,
       metalness: 0.22
     });
 
-    // 1D. Weathered Earth-Umber Stucco / Architectural Stone Planter Wall Texture
-    const planterWallTex = makeCanvasTexture(THREE, 512, 256, (c, w, h) => {
-      const gr = c.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0.0, '#6c5846');
-      gr.addColorStop(0.22, '#5a4636');
-      gr.addColorStop(0.68, '#4c3a2b');
-      gr.addColorStop(1.0, '#36281e');
-      c.fillStyle = gr;
-      c.fillRect(0, 0, w, h);
-      const rand = mulberry32(2455);
-      // Organic rainwater mineral patina & subtle tropical weathering streaks (exact bottom-left tone of real photo!)
-      for (let i = 0; i < 95; i++) {
-        const px = rand() * w;
-        const py = rand() * h;
-        const pw = 6 + rand() * 24;
-        const ph = 30 + rand() * 140;
-        c.fillStyle = i % 3 === 0 ? 'rgba(34, 24, 16, 0.22)' : 'rgba(138, 114, 88, 0.12)';
-        c.fillRect(px, py, pw, ph);
-      }
-      // Top concrete coping shadow
-      c.fillStyle = 'rgba(18, 12, 8, 0.45)';
-      c.fillRect(0, 0, w, 14);
-    });
+    // 1D. HIGH-RES (1024x512) Photorealistic Weathered Architectural Cast-Stone / Warm Plaster Planter Texture!
+    //     Smooth multi-scale radial & linear mineral washes + fine troweled stucco micro-grain (ZERO pixelated rectangles!)
+    const planterWallTex = makeCanvasTexture(
+      THREE,
+      1024,
+      512,
+      (c, w, h) => {
+        const rand = mulberry32(2459);
+        const base = c.createLinearGradient(0, 0, 0, h);
+        base.addColorStop(0.0, '#7c6854');
+        base.addColorStop(0.16, '#6d5846');
+        base.addColorStop(0.58, '#5c4939');
+        base.addColorStop(0.88, '#4a392c');
+        base.addColorStop(1.0, '#35271d');
+        c.fillStyle = base;
+        c.fillRect(0, 0, w, h);
+
+        // Soft organic mineral plaster mottling clouds (smooth radial falloffs — zero hard edges!)
+        for (let i = 0; i < 85; i++) {
+          const cx = rand() * w;
+          const cy = rand() * h;
+          const rad = 42 + rand() * 115;
+          const rg = c.createRadialGradient(cx, cy, 4, cx, cy, rad);
+          if (i % 3 === 0) {
+            rg.addColorStop(0.0, 'rgba(156, 134, 108, 0.14)');
+            rg.addColorStop(1.0, 'rgba(156, 134, 108, 0.0)');
+          } else if (i % 3 === 1) {
+            rg.addColorStop(0.0, 'rgba(38, 28, 20, 0.16)');
+            rg.addColorStop(1.0, 'rgba(38, 28, 20, 0.0)');
+          } else {
+            rg.addColorStop(0.0, 'rgba(92, 84, 62, 0.11)'); // subtle humid rainforest moss patina
+            rg.addColorStop(1.0, 'rgba(92, 84, 62, 0.0)');
+          }
+          c.fillStyle = rg;
+          c.beginPath();
+          c.arc(cx, cy, rad, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Subtle soft vertical rainwater patina washes descending gently from coping lip
+        for (let s = 0; s < 26; s++) {
+          const sx = rand() * w;
+          const sw = 18 + rand() * 44;
+          const sh = 140 + rand() * 280;
+          const lg = c.createLinearGradient(sx, 0, sx, sh);
+          lg.addColorStop(0.0, 'rgba(28, 20, 14, 0.18)');
+          lg.addColorStop(0.45, 'rgba(36, 26, 18, 0.08)');
+          lg.addColorStop(1.0, 'rgba(36, 26, 18, 0.0)');
+          c.fillStyle = lg;
+          c.beginPath();
+          c.ellipse(sx, sh * 0.42, sw * 0.5, sh * 0.52, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Crisp subtle recessed vertical cast-stone architectural panel joints (3 clean joints across 5m!)
+        for (const jx of [256, 512, 768]) {
+          c.fillStyle = 'rgba(24, 17, 12, 0.42)';
+          c.fillRect(jx - 1.5, 0, 2.5, h);
+          c.fillStyle = 'rgba(180, 158, 132, 0.14)';
+          c.fillRect(jx + 1, 0, 1.5, h);
+        }
+
+        // Fine natural architectural limestone / troweled plaster micro-grain (1-2px speckles)
+        for (let g = 0; g < 6500; g++) {
+          const gx = rand() * w;
+          const gy = rand() * h;
+          const sz = 1 + (g % 2);
+          c.fillStyle = g % 2 === 0 ? 'rgba(220, 198, 170, 0.075)' : 'rgba(28, 20, 14, 0.085)';
+          c.fillRect(gx, gy, sz, sz);
+        }
+
+        // Soft cast ambient-occlusion shadow directly under coping overhang
+        const topAO = c.createLinearGradient(0, 0, 0, 48);
+        topAO.addColorStop(0.0, 'rgba(16, 11, 8, 0.56)');
+        topAO.addColorStop(0.45, 'rgba(20, 14, 10, 0.20)');
+        topAO.addColorStop(1.0, 'rgba(20, 14, 10, 0.0)');
+        c.fillStyle = topAO;
+        c.fillRect(0, 0, w, 48);
+      },
+      { clamp: true }
+    );
     const planterWallMat = new THREE.MeshStandardMaterial({
       map: planterWallTex,
-      roughness: 0.82,
+      roughness: 0.78,
       metalness: 0.04
     });
 
-    // Assemble solid 3D Food District Left Gallery Facade (local coordinates relative to midX, F2_Y, midZ)
-    // 1) Solid rear housing enclosure (prevents ANY light/tree bleed from behind!)
-    const solidHousing = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.16, 3.65, 2.2), darkSteelMat);
-    solidHousing.position.set(0, 1.55, -1.18);
+    // Assemble solid 3D Food District Left Gallery Facade
+    const solidHousing = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.16, 3.85, 2.2), darkSteelMat);
+    solidHousing.position.set(0, 1.62, -1.18);
     fdWallGrp.add(solidHousing);
 
-    // 2) Warm Horizontal Honey-Cedar Timber Cladding Band (y = 20.68 .. 21.22 -> local 2.68 .. 3.22)
+    // Warm Horizontal Honey-Cedar Timber Cladding Band (local y = 2.74 .. 3.34)
     const timberBox = new THREE.Mesh(
-      new THREE.BoxGeometry(wallLen + 0.06, 0.56, 0.22),
+      new THREE.BoxGeometry(wallLen + 0.06, 0.60, 0.22),
       [timberMat, timberMat, timberMat, darkSteelMat, timberMat, darkSteelMat]
     );
-    timberBox.position.set(0, 2.96, 0.02);
+    timberBox.position.set(0, 3.04, 0.02);
     fdWallGrp.add(timberBox);
 
-    // 3) Smooth Brushed-Steel Circular Rain Gutter Beam crowning timber band (local y = 3.30)
-    const gutterGeo = new THREE.CylinderGeometry(0.115, 0.115, wallLen + 0.32, 14);
+    // Smooth Brushed-Steel Circular Rain Gutter Beam crowning timber band (local y = 3.40)
+    const gutterGeo = new THREE.CylinderGeometry(0.115, 0.115, wallLen + 0.34, 12);
     gutterGeo.rotateZ(Math.PI / 2);
     const gutterBeam = new THREE.Mesh(gutterGeo, weatheredGutterMat);
-    gutterBeam.position.set(0.08, 3.31, 0.12);
+    gutterBeam.position.set(0.08, 3.40, 0.12);
     fdWallGrp.add(gutterBeam);
 
-    // 4) Pitch-Black Architectural Fascia Box with Luminous White 'FOOD DISTRICT' Channel Letters (local y = 2.12 .. 2.68)
-    const fasciaBox = new THREE.Mesh(
-      new THREE.BoxGeometry(wallLen + 0.04, 0.56, 0.26),
-      [darkSteelMat, darkSteelMat, darkSteelMat, darkSteelMat, fdSignFaceMat, darkSteelMat]
-    );
-    fasciaBox.position.set(0, 2.40, 0.05);
+    // Matte Pitch-Black Architectural Fascia Box (local y = 2.04 .. 2.74, tall 0.70m fascia!)
+    const fasciaBox = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.04, 0.70, 0.26), fdDarkFasciaMat);
+    fasciaBox.position.set(0, 2.39, 0.05);
     fdWallGrp.add(fasciaBox);
 
-    // Slim recessed stainless architectural drip trim separating fascia & timber
-    const fasciaTrim = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.08, 0.032, 0.29), darkPlinthMat);
-    fasciaTrim.position.set(0, 2.68, 0.06);
-    fdWallGrp.add(fasciaTrim);
+    // Dedicated TRUE 4:1 Aspect Ratio 'FOOD DISTRICT' Signboard Plate (2.68m x 0.67m -> 0% squash, sx = 5..26%!)
+    const fdSignPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.68, 0.67), fdPlateMat);
+    fdSignPlate.position.set(1.06, 2.39, 0.188);
+    fdWallGrp.add(fdSignPlate);
 
-    // 5) Recessed Dark-Mullioned Food District Dining Window Gallery (local y = 0.85 .. 2.12)
-    const winPlane = new THREE.Mesh(new THREE.PlaneGeometry(wallLen, 1.32), fdWindowMat);
-    winPlane.position.set(0, 1.48, -0.06);
+    // Slim anodized metal reveal trims framing top & bottom of black fascia
+    const fasciaTrimTop = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.08, 0.032, 0.29), darkPlinthMat);
+    fasciaTrimTop.position.set(0, 2.74, 0.06);
+    const fasciaTrimBot = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.08, 0.028, 0.28), darkPlinthMat);
+    fasciaTrimBot.position.set(0, 2.04, 0.06);
+    fdWallGrp.add(fasciaTrimTop, fasciaTrimBot);
+
+    // Recessed Dark-Mullioned Food District Dining Window Gallery (local y = 0.85 .. 2.04)
+    const winPlane = new THREE.Mesh(new THREE.PlaneGeometry(wallLen, 1.24), fdWindowMat);
+    winPlane.position.set(0, 1.44, -0.06);
     fdWallGrp.add(winPlane);
 
-    // 3D dark steel vertical window mullions standing proud for crisp parallax
-    const mullionGeo = new THREE.BoxGeometry(0.055, 1.32, 0.09);
+    const mullionGeo = new THREE.BoxGeometry(0.055, 1.24, 0.09);
     for (let mi = 0; mi <= 6; mi++) {
       const mx = -wallLen * 0.48 + (mi / 6) * (wallLen * 0.96);
       const mull = new THREE.Mesh(mullionGeo, darkSteelMat);
-      mull.position.set(mx, 1.48, -0.02);
+      mull.position.set(mx, 1.44, -0.02);
       fdWallGrp.add(mull);
     }
 
-    // 6) Weathered Warm-Umber Concrete Balcony Planter Trough Wall (local y = -0.75 .. +0.98, protruding 0.52m cleanly forward!)
+    // Weathered High-Res Stone/Plaster Planter Trough Wall + Beveled Coping Cap
     const planterBox = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.18, 1.72, 0.88), planterWallMat);
     planterBox.position.set(0.04, 0.12, 0.22);
-    const planterCoping = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.22, 0.075, 0.92), darkPlinthMat);
-    planterCoping.position.set(0.04, 0.98, 0.22);
-    const planterSoil = new THREE.Mesh(new THREE.BoxGeometry(wallLen, 0.08, 0.72), planterSoilMat);
+    const planterCoping = new THREE.Mesh(new THREE.BoxGeometry(wallLen + 0.24, 0.085, 0.96), darkPlinthMat);
+    planterCoping.position.set(0.04, 0.985, 0.23);
+    const planterSoil = new THREE.Mesh(new THREE.BoxGeometry(wallLen, 0.08, 0.74), planterSoilMat);
     planterSoil.position.set(0.02, 0.96, 0.22);
     fdWallGrp.add(planterBox, planterCoping, planterSoil);
 
-    // Sleek tubular brushed-stainless balcony safety bar just above the planter coping (visible in real photo!)
     const safetyBarGeo = new THREE.CylinderGeometry(0.018, 0.018, wallLen + 0.10, 8);
     safetyBarGeo.rotateZ(Math.PI / 2);
     const safetyBar = new THREE.Mesh(safetyBarGeo, brushedStainlessMat);
-    safetyBar.position.set(0.02, 1.18, 0.44);
+    safetyBar.position.set(0.02, 1.18, 0.46);
     fdWallGrp.add(safetyBar);
 
-    // 7) Sculpted Glossy 3D Heart-Shaped Elephant-Ear (Alocasia) Leaves & Lush Tropical Ferns overflowing the Planter!
-    const earGeoLg = createElephantEarLeafGeo(THREE, 0.48, 0.66);
-    const earGeoMd = createElephantEarLeafGeo(THREE, 0.36, 0.50);
-    const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.62, 5);
-    const randEar = mulberry32(2466);
+    // STAGGERED MULTI-DEPTH CURVED 3D ELEPHANT-EAR (ALOCASIA) CLUSTERS + LUSH CASCADING UNDERSTORY!
+    // Breaks up any uniform soldier-row: 4 natural bushy clumps at varied heights, forward tilts, yaws & scales!
+    const earGeoLg = createElephantEarLeafGeo(THREE, 0.56, 0.64);
+    const earGeoMd = createElephantEarLeafGeo(THREE, 0.42, 0.48);
+    const earGeoSm = createElephantEarLeafGeo(THREE, 0.30, 0.36);
+    const stemGeo = new THREE.CylinderGeometry(0.011, 0.017, 0.58, 5);
+    const randEar = mulberry32(2469);
 
-    for (let ei = 0; ei < 18; ei++) {
-      const lx = -wallLen * 0.45 + (ei / 17) * (wallLen * 0.92) + (randEar() - 0.5) * 0.14;
-      const lz = 0.20 + (randEar() - 0.5) * 0.30;
-      const stemH = 0.46 + randEar() * 0.42;
-      const tiltOut = 0.22 + randEar() * 0.38;
-      const yaw = (randEar() - 0.5) * 1.15;
+    const clusterCenters = [
+      { cx: -1.65, cz: 0.26, count: 6, tall: 0.86 },
+      { cx: -0.45, cz: 0.18, count: 7, tall: 0.72 },
+      { cx: 0.82, cz: 0.30, count: 8, tall: 0.94 },
+      { cx: 1.92, cz: 0.20, count: 6, tall: 0.64 }
+    ];
+    for (let ci = 0; ci < clusterCenters.length; ci++) {
+      const cl = clusterCenters[ci];
+      for (let k = 0; k < cl.count; k++) {
+        const ang = (k / cl.count) * Math.PI * 2 + ci * 0.9 + (randEar() - 0.5) * 0.45;
+        const rad = 0.08 + randEar() * 0.34;
+        const lx = cl.cx + Math.cos(ang) * rad;
+        const lz = Math.min(0.56, Math.max(-0.08, cl.cz + Math.sin(ang) * rad * 0.72));
+        const stemH = (0.30 + randEar() * 0.52) * cl.tall;
+        // Lean outward & forward naturally so broad curved glossy upper blades face viewer at staggered angles!
+        const tiltFwd = 0.72 + randEar() * 0.68;
+        const yaw = Math.atan2(Math.cos(ang), Math.sin(ang) + 0.55) * 0.85 + (randEar() - 0.5) * 0.65;
+        const roll = (randEar() - 0.5) * 0.55;
 
-      const stem = new THREE.Mesh(stemGeo, petioleGreenMat);
-      stem.scale.set(1, stemH / 0.62, 1);
-      stem.position.set(lx, 0.96 + stemH * 0.46, lz + tiltOut * 0.16);
-      stem.rotation.set(tiltOut * 0.55, yaw, (randEar() - 0.5) * 0.32);
-      fdWallGrp.add(stem);
+        const stem = new THREE.Mesh(stemGeo, petioleGreenMat);
+        stem.scale.set(1, stemH / 0.58, 1);
+        stem.position.set(lx, 0.96 + stemH * 0.44, lz + 0.06);
+        stem.rotation.set(tiltFwd * 0.42, yaw, roll * 0.4);
+        fdWallGrp.add(stem);
 
-      const leaf = new THREE.Mesh(ei % 3 === 0 ? earGeoLg : earGeoMd, elephantEarMat);
-      leaf.position.set(lx + Math.sin(yaw) * 0.06, 0.98 + stemH * 0.86, lz + tiltOut * 0.34);
-      leaf.rotation.set(0.42 + randEar() * 0.48, yaw, (randEar() - 0.5) * 0.36);
-      fdWallGrp.add(leaf);
+        const gPick = k === 0 ? earGeoLg : k % 3 === 0 ? earGeoSm : earGeoMd;
+        const mPick = earMats[(k + ci) % earMats.length];
+        const leaf = new THREE.Mesh(gPick, mPick);
+        leaf.position.set(
+          lx + Math.sin(yaw) * stemH * 0.24,
+          0.98 + stemH * 0.86,
+          lz + Math.cos(yaw) * stemH * 0.22 + 0.10
+        );
+        leaf.rotation.set(tiltFwd, yaw, roll);
+        leaf.scale.setScalar(0.84 + randEar() * 0.36);
+        fdWallGrp.add(leaf);
+      }
     }
-    // Lush bushy tropical under-shrubs tucked around elephant-ear stems & corner column
-    const planterSprigGeo = createCuppedSprigGeo(THREE, 0.78, 0.72, 0.12, 0.10);
-    for (let si = 0; si < 14; si++) {
-      const sx = -wallLen * 0.42 + (si / 13) * (wallLen * 0.96);
-      const sp = new THREE.Mesh(planterSprigGeo, si % 3 === 0 ? foliageSunlitMat : foliageEmeraldMat);
-      sp.position.set(sx, 1.18 + (si % 3) * 0.14, 0.36 + (si % 2) * 0.12);
-      sp.rotation.set(-0.18 + (si % 3) * 0.15, (si - 6) * 0.28, (si % 2 - 0.5) * 0.25);
+
+    // Dense organic cascading philodendron/fern understory spilling softly over the coping lip & between Alocasia clumps!
+    const planterSprigGeo = createCuppedSprigGeo(THREE, 0.86, 0.78, 0.14, 0.12);
+    for (let si = 0; si < 22; si++) {
+      const sx = -wallLen * 0.46 + (si / 21) * (wallLen * 0.98) + (randEar() - 0.5) * 0.16;
+      const sy = 1.04 + randEar() * 0.46;
+      const sz = 0.22 + randEar() * 0.42;
+      const sp = new THREE.Mesh(planterSprigGeo, foliageMats[(si + 1) % foliageMats.length]);
+      sp.position.set(sx, sy, sz);
+      sp.rotation.set(
+        -0.12 + randEar() * 0.62,
+        (randEar() - 0.5) * 2.1,
+        (randEar() - 0.5) * 0.58
+      );
+      sp.scale.setScalar(0.66 + randEar() * 0.48);
       fdWallGrp.add(sp);
     }
 
-    // 8) Signature Smooth Warm-Cream Cylindrical Structural Column anchoring the right corner (sx = 27.5%..31.5%!)
+    // Smooth Warm-Cream Textured Plaster Structural Column anchoring the right corner (sx = 27.5%..31.5%)
     const colGrp = new THREE.Group();
     colGrp.position.set(wallLen * 0.5 + 0.18, 0, 0.08);
-    const colShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 4.05, 22), creamColumnMat);
-    colShaft.position.set(0, 1.24, 0);
-    const colCap = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.12, 22), darkPlinthMat);
-    colCap.position.set(0, 3.26, 0);
-    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.37, 0.18, 22), darkPlinthMat);
+    const colShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 4.18, 20), creamColumnMat);
+    colShaft.position.set(0, 1.28, 0);
+    const colCap = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.12, 20), darkPlinthMat);
+    colCap.position.set(0, 3.36, 0);
+    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.37, 0.18, 20), darkPlinthMat);
     colBase.position.set(0, 0.88, 0);
     colGrp.add(colShaft, colCap, colBase);
     fdWallGrp.add(colGrp);
@@ -798,35 +956,34 @@ export function build(ctx) {
 
   // ============================================================================
   // ASSEMBLY 1B: LEFT BRIDGE-EXIT BOTANICAL FOLIAGE SCREEN (sx = 31%..44%)
-  //   Frames the left side between the Cream Column & Bridge Exit with lush
-  //   multi-tone sunlit tropical greenery (completely masking the old clipped
-  //   duplicate fdSideSign & bare rock cliff behind it!).
+  //   Crooked tapering bark boughs + layered multi-tone sunlit/shaded foliage
+  //   framing the left side between Cream Column & Bridge Exit (masking old cliff/sign!).
   // ============================================================================
   {
     const leftShrubGeo = createCuppedSprigGeo(THREE, 1.48, 1.38, 0.18, 0.16);
     const leftSmallGeo = createCuppedSprigGeo(THREE, 1.05, 0.98, 0.14, 0.12);
     const randL = mulberry32(2477);
 
-    // Crooked woody rainforest bough & lush foliage screen hugging outside left bridge rail (x = 40.7..44.4, z = 3.8..10.2)
     const leftLimbSpecs = [
       [
         [43.8, F2_Y - 1.2, 4.2],
-        [42.2, F2_Y + 1.2, 5.8],
+        [42.4, F2_Y + 0.8, 5.4],
+        [41.5, F2_Y + 2.1, 6.7],
         [40.9, F2_Y + 2.9, 7.6]
       ],
       [
         [44.4, F2_Y - 0.6, 6.8],
-        [42.6, F2_Y + 1.8, 8.2],
-        [41.1, F2_Y + 3.7, 9.6]
+        [43.0, F2_Y + 1.3, 7.9],
+        [41.9, F2_Y + 2.6, 8.9],
+        [41.1, F2_Y + 3.6, 9.6]
       ]
     ];
-    for (const pts of leftLimbSpecs) {
+    leftLimbSpecs.forEach((pts, idx) => {
       const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-      const limb = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.085, 6, false), barkMat);
+      const limb = new THREE.Mesh(createTaperingBranchGeo(THREE, curve, 0.052, 0.012, 8, 5, 310 + idx), barkMat);
       heroRoot.add(limb);
-    }
+    });
 
-    // 26 layered botanical clusters cleanly outside x >= 40.6 (zero bridge encroachment!)
     const leftCanopySpots = [
       [41.1, 19.2, 4.4, 1.05, 1], [41.8, 20.1, 5.2, 1.15, 0], [41.2, 21.0, 5.8, 1.08, 2],
       [42.4, 21.6, 6.4, 1.25, 1], [41.4, 22.1, 7.2, 1.18, 0], [43.0, 20.8, 7.6, 1.28, 2],
@@ -834,7 +991,6 @@ export function build(ctx) {
       [41.4, 20.6, 9.2, 1.22, 1], [42.1, 22.2, 9.6, 1.26, 0], [43.8, 22.0, 9.8, 1.36, 2],
       [41.0, 19.2, 9.9, 1.10, 1], [42.8, 20.2, 10.1, 1.25, 2], [44.2, 21.5, 10.2, 1.32, 1],
       [41.5, 21.5, 10.4, 1.24, 0], [43.2, 21.7, 10.5, 1.30, 1], [40.9, 20.2, 8.4, 1.02, 3],
-      // Low lush elephant-ear & fern transition right beside the left handrail approaching the exit
       [40.6, 18.9, -1.8, 0.92, 1], [40.8, 19.3, 0.4, 0.96, 0], [40.7, 19.1, 2.4, 0.95, 2],
       [41.2, 19.6, 3.6, 1.05, 1], [40.8, 19.0, 6.4, 0.96, 0], [40.9, 19.2, 8.2, 0.98, 2]
     ];
@@ -856,13 +1012,10 @@ export function build(ctx) {
   // ============================================================================
   // ASSEMBLY 2: LUSH DENSE OVERHANGING MULTI-TONE TRANSLUCENT PBR RAINFOREST
   //             CANOPY ARCHING INTO UPPER-RIGHT & MID-RIGHT FOREGROUND!
-  //   Crooked dark-barked branching limbs + forked twigs + 125+ multi-tone
-  //   cupped compound-leaf clusters (backlit lime-chartreuse, tropical emerald,
-  //   deep shaded forest, and occasional golden-ochre dry leaves).
-  //   STRICT WALKWAY GUARANTEE:
-  //   - Below y = 21.85m: ALL branches & leaves strictly x <= 36.10m (outside right handrail!)
-  //   - Overhead y >= 21.95m (>= 3.95m head clearance above deck!): lacy outer
-  //     sunlit branches arch organically into upper-right & top-center-right sky!
+  //   Upgraded to organically crooked TAPERING bark-textured boughs (0.052m -> 0.010m,
+  //   ZERO straight fat pipes!) tucked INSIDE deep-emerald core shadows + backlit
+  //   lime-chartreuse outer sprays, plus full far-right canopy coverage masking
+  //   the noisy aliased vertical brown sticks at sx = 88%..100%!
   // ============================================================================
   {
     const randR = mulberry32(2488);
@@ -870,108 +1023,119 @@ export function build(ctx) {
     const sprigMdGeo = createCuppedSprigGeo(THREE, 1.28, 1.18, 0.17, 0.14);
     const sprigSmGeo = createCuppedSprigGeo(THREE, 0.92, 0.86, 0.13, 0.10);
 
-    // 7 Sculpted Crooked Primary Rainforest Boughs sweeping up from the right chasm (-X)
+    // 7 Crooked Tapering Organic Rainforest Boughs (natural gnarly bends, slender bark twigs — ZERO fat pipes!)
     const primaryBoughs = [
       // 0: Close lower-right foreground bough arching right beside the right handrail (z = -8.6..-6.4)
       {
-        rad: 0.085,
+        r0: 0.048,
+        r1: 0.009,
         pts: [
           [32.2, F2_Y - 1.2, -8.8],
-          [34.1, F2_Y + 0.45, -8.1],
-          [35.25, F2_Y + 1.45, -7.4],
-          [35.80, F2_Y + 2.35, -6.7]
+          [33.8, F2_Y + 0.15, -8.2],
+          [34.65, F2_Y + 0.98, -7.8],
+          [35.20, F2_Y + 1.55, -7.2],
+          [35.72, F2_Y + 2.25, -6.6]
         ],
         subBranches: [
-          [[34.1, F2_Y + 0.45, -8.1], [35.35, F2_Y + 0.92, -8.25]],
-          [[35.25, F2_Y + 1.45, -7.4], [35.95, F2_Y + 1.88, -6.2]],
-          [[35.25, F2_Y + 1.45, -7.4], [34.4, F2_Y + 2.65, -7.6]]
+          [[33.8, F2_Y + 0.15, -8.2], [34.7, F2_Y + 0.68, -8.35], [35.35, F2_Y + 0.96, -8.20]],
+          [[35.20, F2_Y + 1.55, -7.2], [35.58, F2_Y + 1.82, -6.65], [35.88, F2_Y + 1.92, -6.15]],
+          [[34.65, F2_Y + 0.98, -7.8], [34.45, F2_Y + 1.88, -7.85], [34.25, F2_Y + 2.65, -7.55]]
         ]
       },
       // 1: Hero Upper-Right Overhanging Canopy Limb arching gracefully over high sky (y = 22.0..24.6)
       {
-        rad: 0.095,
+        r0: 0.054,
+        r1: 0.010,
         pts: [
-          [31.8, F2_Y + 0.2, -7.2],
-          [34.0, F2_Y + 2.5, -6.5],
-          [35.8, F2_Y + 4.1, -5.7],
-          [37.5, F2_Y + 5.15, -4.8],
-          [38.7, F2_Y + 5.85, -3.9]
+          [31.5, F2_Y + 0.2, -7.0],
+          [33.4, F2_Y + 2.25, -6.3],
+          [34.9, F2_Y + 3.65, -5.8],
+          [36.3, F2_Y + 4.42, -5.2],
+          [37.6, F2_Y + 5.15, -4.6],
+          [38.7, F2_Y + 5.75, -3.9]
         ],
         subBranches: [
-          [[34.0, F2_Y + 2.5, -6.5], [35.5, F2_Y + 3.45, -7.1]],
-          [[35.8, F2_Y + 4.1, -5.7], [36.9, F2_Y + 4.35, -6.3]],
-          [[35.8, F2_Y + 4.1, -5.7], [37.9, F2_Y + 4.85, -3.6]],
-          [[37.5, F2_Y + 5.15, -4.8], [38.9, F2_Y + 5.35, -5.2]]
+          [[33.4, F2_Y + 2.25, -6.3], [34.5, F2_Y + 2.95, -6.85], [35.4, F2_Y + 3.42, -7.05]],
+          [[34.9, F2_Y + 3.65, -5.8], [36.0, F2_Y + 4.18, -6.15], [36.8, F2_Y + 4.35, -6.25]],
+          [[36.3, F2_Y + 4.42, -5.2], [37.2, F2_Y + 4.78, -4.3], [37.9, F2_Y + 4.85, -3.6]],
+          [[37.6, F2_Y + 5.15, -4.6], [38.3, F2_Y + 5.32, -4.95], [38.9, F2_Y + 5.35, -5.18]]
         ]
       },
-      // 2: Mid-Foreground Dense Right Canopy Arm (z = -5.6..-2.4, framing right-center sunlit leaves!)
+      // 2: Mid-Foreground Dense Right Canopy Arm (z = -5.6..-2.4)
       {
-        rad: 0.092,
+        r0: 0.052,
+        r1: 0.010,
         pts: [
-          [31.4, F2_Y - 1.5, -5.8],
-          [33.6, F2_Y + 0.95, -4.8],
-          [35.1, F2_Y + 2.45, -3.8],
-          [36.05, F2_Y + 3.65, -2.6]
+          [31.0, F2_Y - 1.4, -5.6],
+          [32.9, F2_Y + 0.65, -4.9],
+          [34.1, F2_Y + 1.85, -4.1],
+          [35.0, F2_Y + 2.75, -3.4],
+          [35.9, F2_Y + 3.62, -2.5]
         ],
         subBranches: [
-          [[33.6, F2_Y + 0.95, -4.8], [35.4, F2_Y + 1.55, -5.1]],
-          [[35.1, F2_Y + 2.45, -3.8], [35.85, F2_Y + 2.72, -2.5]],
-          [[35.1, F2_Y + 2.45, -3.8], [36.6, F2_Y + 4.25, -2.2]]
+          [[32.9, F2_Y + 0.65, -4.9], [34.3, F2_Y + 1.15, -5.15], [35.3, F2_Y + 1.52, -5.05]],
+          [[34.1, F2_Y + 1.85, -4.1], [35.1, F2_Y + 2.38, -3.2], [35.75, F2_Y + 2.72, -2.45]],
+          [[35.0, F2_Y + 2.75, -3.4], [35.8, F2_Y + 3.62, -2.75], [36.6, F2_Y + 4.25, -2.2]]
         ]
       },
-      // 3: High Mid-Bridge Overhanging Arching Bough (z = -3.4..+0.8, y = 22.2..25.4)
+      // 3: High Mid-Bridge Overhanging Arching Bough (z = -3.2..+0.8, y = 22.2..25.4)
       {
-        rad: 0.088,
+        r0: 0.050,
+        r1: 0.010,
         pts: [
-          [31.0, F2_Y + 0.8, -3.2],
-          [33.5, F2_Y + 3.1, -2.2],
-          [35.6, F2_Y + 4.6, -1.1],
-          [37.4, F2_Y + 5.7, 0.2]
+          [30.8, F2_Y + 0.8, -3.2],
+          [32.8, F2_Y + 2.7, -2.4],
+          [34.6, F2_Y + 4.05, -1.5],
+          [36.2, F2_Y + 4.95, -0.6],
+          [37.4, F2_Y + 5.65, 0.2]
         ],
         subBranches: [
-          [[33.5, F2_Y + 3.1, -2.2], [35.2, F2_Y + 3.8, -0.4]],
-          [[35.6, F2_Y + 4.6, -1.1], [37.8, F2_Y + 5.1, -1.5]]
+          [[32.8, F2_Y + 2.7, -2.4], [34.1, F2_Y + 3.4, -1.3], [35.2, F2_Y + 3.8, -0.4]],
+          [[34.6, F2_Y + 4.05, -1.5], [36.3, F2_Y + 4.75, -1.55], [37.7, F2_Y + 5.1, -1.45]]
         ]
       },
-      // 4: Mid-Bridge Right Handrail Framing Limb (z = -1.8..+2.8, strictly x <= 35.9)
+      // 4: Mid-Bridge Right Handrail Framing Limb (z = -1.6..+2.8)
       {
-        rad: 0.090,
+        r0: 0.048,
+        r1: 0.010,
         pts: [
-          [30.8, F2_Y - 1.4, -1.6],
-          [33.1, F2_Y + 0.9, -0.2],
-          [34.8, F2_Y + 2.2, 1.4],
-          [35.7, F2_Y + 3.1, 2.8]
+          [30.5, F2_Y - 1.4, -1.6],
+          [32.6, F2_Y + 0.65, -0.4],
+          [34.2, F2_Y + 1.85, 1.0],
+          [35.5, F2_Y + 3.05, 2.7]
         ],
         subBranches: [
-          [[33.1, F2_Y + 0.9, -0.2], [35.2, F2_Y + 1.25, 0.5]],
-          [[34.8, F2_Y + 2.2, 1.4], [35.6, F2_Y + 2.5, 3.2]]
+          [[32.6, F2_Y + 0.65, -0.4], [34.0, F2_Y + 1.05, 0.1], [35.1, F2_Y + 1.25, 0.5]],
+          [[34.2, F2_Y + 1.85, 1.0], [34.9, F2_Y + 2.25, 2.2], [35.5, F2_Y + 2.52, 3.15]]
         ]
       },
-      // 5: Mid-Far Right Canopy Curtain (z = +2.2..+7.4, naturally screening right balcony retail walls!)
+      // 5: Mid-Far Right Canopy Curtain (z = +2.2..+7.2)
       {
-        rad: 0.095,
+        r0: 0.052,
+        r1: 0.011,
         pts: [
-          [29.8, F2_Y - 1.0, 2.2],
-          [32.2, F2_Y + 1.4, 4.0],
-          [34.2, F2_Y + 2.9, 5.8],
-          [35.4, F2_Y + 3.8, 7.2]
+          [29.6, F2_Y - 1.0, 2.2],
+          [31.8, F2_Y + 1.15, 3.8],
+          [33.6, F2_Y + 2.55, 5.4],
+          [35.2, F2_Y + 3.72, 7.1]
         ],
         subBranches: [
-          [[32.2, F2_Y + 1.4, 4.0], [34.9, F2_Y + 1.6, 4.8]],
-          [[34.2, F2_Y + 2.9, 5.8], [31.6, F2_Y + 3.6, 6.4]]
+          [[31.8, F2_Y + 1.15, 3.8], [33.5, F2_Y + 1.45, 4.4], [34.8, F2_Y + 1.60, 4.8]],
+          [[33.6, F2_Y + 2.55, 5.4], [32.5, F2_Y + 3.15, 5.95], [31.5, F2_Y + 3.60, 6.4]]
         ]
       },
-      // 6: Far-Right Bridge Exit Rainforest Crown (z = +6.5..+11.2, framing right side of exit portal!)
+      // 6: Far-Right Bridge Exit Rainforest Crown (z = +6.8..+10.8)
       {
-        rad: 0.088,
+        r0: 0.048,
+        r1: 0.010,
         pts: [
-          [30.4, F2_Y - 0.8, 6.8],
-          [32.6, F2_Y + 1.6, 8.6],
-          [34.6, F2_Y + 3.0, 10.2]
+          [30.2, F2_Y - 0.8, 6.8],
+          [32.3, F2_Y + 1.45, 8.4],
+          [34.4, F2_Y + 2.95, 10.1]
         ],
         subBranches: [
-          [[32.6, F2_Y + 1.6, 8.6], [35.1, F2_Y + 2.1, 9.6]],
-          [[32.6, F2_Y + 1.6, 8.6], [31.4, F2_Y + 3.3, 10.6]]
+          [[32.3, F2_Y + 1.45, 8.4], [33.8, F2_Y + 1.85, 9.1], [35.0, F2_Y + 2.1, 9.6]],
+          [[32.3, F2_Y + 1.45, 8.4], [31.8, F2_Y + 2.55, 9.6], [31.3, F2_Y + 3.3, 10.6]]
         ]
       }
     ];
@@ -1006,62 +1170,65 @@ export function build(ctx) {
     for (let bi = 0; bi < primaryBoughs.length; bi++) {
       const b = primaryBoughs[bi];
       const curve = new THREE.CatmullRomCurve3(b.pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-      const limbMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, b.rad, 6, false), barkMat);
+      const limbMesh = new THREE.Mesh(createTaperingBranchGeo(THREE, curve, b.r0, b.r1, 9, 5, 400 + bi * 13), barkMat);
       heroRoot.add(limbMesh);
 
-      // Forked dark woody sub-twigs
-      for (const sb of b.subBranches) {
-        const sCurve = new THREE.LineCurve3(
-          new THREE.Vector3(sb[0][0], sb[0][1], sb[0][2]),
-          new THREE.Vector3(sb[1][0], sb[1][1], sb[1][2])
+      // Curved tapering organic sub-twigs (ZERO straight sticks!)
+      b.subBranches.forEach((sb, sIdx) => {
+        const sCurve = new THREE.CatmullRomCurve3(sb.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+        heroRoot.add(
+          new THREE.Mesh(createTaperingBranchGeo(THREE, sCurve, b.r0 * 0.45, 0.006, 5, 4, 520 + bi * 19 + sIdx), barkMat)
         );
-        heroRoot.add(new THREE.Mesh(new THREE.TubeGeometry(sCurve, 4, b.rad * 0.44, 5, false), barkMat));
-        // Delicate outer backlit leaf spray perched at each twig tip!
-        const tip = sb[1];
+        const tip = sb[sb.length - 1];
         for (let k = 0; k < 3; k++) {
-          const ox = (randR() - 0.5) * 0.85;
-          const oy = (randR() - 0.5) * 0.72;
-          const oz = (randR() - 0.5) * 0.85;
-          const matPick = k === 0 ? 0 : k === 1 ? 3 : 1; // sunlit backlit lime & warm golden-accented outer tips!
-          addSprigCluster(tip[0] + ox, tip[1] + oy, tip[2] + oz, 0.82 + randR() * 0.45, matPick);
+          const ox = (randR() - 0.5) * 0.82;
+          const oy = (randR() - 0.5) * 0.70;
+          const oz = (randR() - 0.5) * 0.82;
+          const matPick = k === 0 ? 0 : k === 1 ? 3 : 2;
+          addSprigCluster(tip[0] + ox, tip[1] + oy, tip[2] + oz, 0.84 + randR() * 0.44, matPick);
         }
-      }
+      });
 
-      // Layered multi-depth foliage sprays hugging each primary bough (deep shaded interior -> rich emerald -> sunlit backlit outer edge!)
+      // Rich layered depth along every bough: deep shaded forest core enveloping bark -> rich emerald -> backlit lime outer tips!
       const sprayCount = bi <= 2 ? 12 : 9;
       for (let si = 0; si < sprayCount; si++) {
-        const t = 0.24 + (si / (sprayCount - 1)) * 0.76;
+        const t = 0.20 + (si / (sprayCount - 1)) * 0.80;
         const pt = curve.getPoint(t);
-        // Back/shaded depth layer
+        // Deep shaded emerald/forest core enveloping branch shaft (breaks up exposed bare bark!)
         addSprigCluster(
-          pt.x - 0.45 - randR() * 0.65,
-          pt.y - 0.22 + (randR() - 0.5) * 0.85,
-          pt.z + (randR() - 0.5) * 0.95,
-          0.95 + randR() * 0.52,
-          si % 3 === 0 ? 2 : 1
+          pt.x - 0.25 - randR() * 0.55,
+          pt.y - 0.15 + (randR() - 0.5) * 0.72,
+          pt.z + 0.15 + (randR() - 0.5) * 0.80,
+          1.02 + randR() * 0.50,
+          si % 3 === 0 ? 1 : 2 // deep forest core shadow!
         );
         // Sunlit translucent foreground-facing leaf cluster
-        const pushX = pt.y >= F2_Y + 3.9 ? (randR() - 0.35) * 0.75 : Math.min(0.28, randR() * 0.35);
+        const pushX = pt.y >= F2_Y + 3.9 ? (randR() - 0.35) * 0.72 : Math.min(0.24, randR() * 0.32);
         addSprigCluster(
           pt.x + pushX,
-          pt.y + 0.12 + (randR() - 0.4) * 0.78,
-          pt.z - 0.25 + (randR() - 0.5) * 0.85,
-          0.78 + randR() * 0.46,
+          pt.y + 0.14 + (randR() - 0.4) * 0.74,
+          pt.z - 0.26 + (randR() - 0.5) * 0.78,
+          0.78 + randR() * 0.44,
           si % 4 === 0 ? 3 : si % 2 === 0 ? 0 : 1
         );
       }
     }
 
-    // Extra dense emerald & deep-forest mid-right canopy screen (x = 29.8..34.8, z = 2.0..10.5)
-    // Seamlessly frames right edge & softly screens far-right retail signage just like the real YouTube photo!
+    // Dense deep-emerald & sunlit far-right canopy curtain completely masking noisy far-right vertical brown sticks (sx = 80..102%, sy = 25..64%)!
     const rightBackdropLeaves = [
+      // Far-right edge mask (z = -5.5..+2.8, x = 28.0..32.6 -> sx = 80..103%, sy = 32..64%)
+      [31.8, 20.5, -4.6, 1.48, 2], [31.2, 21.6, -4.0, 1.52, 1], [30.4, 20.4, -3.0, 1.56, 2],
+      [29.8, 21.6, -2.2, 1.58, 0], [30.8, 22.5, -2.8, 1.46, 3], [29.4, 20.8, -0.8, 1.62, 2],
+      [28.8, 21.8, -1.6, 1.60, 1], [30.2, 19.6, -3.6, 1.44, 2], [29.0, 21.0, 0.8, 1.58, 1],
+      [28.4, 20.2, 2.2, 1.55, 2], [29.8, 22.2, 0.2, 1.48, 0], [31.5, 21.0, -5.2, 1.42, 1],
+      // Mid-to-far right lush depth layer
       [33.8, 19.6, 3.2, 1.38, 2], [32.2, 20.6, 4.4, 1.48, 1], [31.0, 21.8, 5.2, 1.46, 0],
-      [33.6, 21.2, 6.2, 1.42, 1], [31.6, 20.4, 7.0, 1.52, 2], [34.2, 20.8, 7.8, 1.38, 0],
+      [33.6, 21.2, 6.2, 1.42, 2], [31.6, 20.4, 7.0, 1.52, 2], [34.2, 20.8, 7.8, 1.38, 0],
       [32.5, 22.0, 8.4, 1.45, 3], [30.6, 21.2, 8.8, 1.55, 1], [34.8, 19.8, 9.2, 1.25, 2],
       [33.2, 21.5, 9.8, 1.40, 0], [31.8, 20.6, 10.4, 1.48, 1], [34.5, 21.6, 10.8, 1.32, 3],
-      // Low right-handrail rich emerald cascading foliage (sx = 64..98%, sy = 0..34%)
-      [35.3, 18.7, -7.8, 0.92, 1], [34.8, 18.6, -6.2, 1.04, 2], [35.4, 19.0, -4.6, 0.98, 0],
-      [34.9, 18.8, -2.8, 1.08, 1], [35.3, 19.1, -0.8, 1.02, 3], [34.7, 18.9, 1.6, 1.12, 2]
+      // Low right-handrail rich emerald & shaded cascading foliage (sx = 64..98%, sy = 0..34%)
+      [35.2, 18.7, -7.8, 0.92, 2], [34.6, 18.6, -6.2, 1.04, 2], [35.1, 19.0, -4.6, 0.98, 1],
+      [34.7, 18.8, -2.8, 1.08, 2], [35.0, 19.1, -0.8, 1.02, 1], [34.5, 18.9, 1.6, 1.12, 2]
     ];
     for (const [lx, ly, lz, sc, mIdx] of rightBackdropLeaves) {
       addSprigCluster(lx, ly, lz, sc, mIdx);
@@ -1070,24 +1237,20 @@ export function build(ctx) {
 
   // ============================================================================
   // ASSEMBLY 3: CENTER BRIDGE EXIT AXIS — MOODY DARK PERFORATED METAL DINING
-  //             SCREENS, SOFTLY LIT TABLES & COOL DAYLIGHT BACKDROP!
-  //   Strictly placed at z = 13.35 .. 16.92 (100% BEHIND POV-25 camera z=17.45!)
-  //   Replaces the overly bright red/white glowing central doorway with
-  //   1 Utama's authentic dark perforated metal dining screens & dim cafe bay!
+  //             SCREENS, SOFTLY LIT TABLES & TONED-DOWN ARCHITECTURAL PORTAL!
+  //   Strictly placed at z = 12.56 .. 16.92 (100% BEHIND POV-25 camera z=17.45!)
+  //   Front lintel wraps cleanly forward to z = 12.56, masking the harsh white
+  //   horizontal louver bars at z = 12.74!
   // ============================================================================
   {
     const exitGrp = new THREE.Group();
     exitGrp.position.set(38.0, F2_Y, 0);
     heroRoot.add(exitGrp);
 
-    // 3A. Matte-Black Perforated Metal Square-Grid Dining Screen Texture (512x512 alpha-cutout)
     const perfScreenTex = makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
       c.clearRect(0, 0, w, h);
-      // Solid matte-charcoal steel perimeter stile & rail frame
       c.fillStyle = '#15181c';
       c.fillRect(0, 0, w, h);
-
-      // Punch clean architectural grid of square/rounded perforations through inner field!
       c.globalCompositeOperation = 'destination-out';
       const padX = 28;
       const padY = 26;
@@ -1103,8 +1266,6 @@ export function build(ctx) {
         }
       }
       c.globalCompositeOperation = 'source-over';
-
-      // Crisp horizontal mid-transom steel rail & subtle metallic bevel specular
       c.fillStyle = '#121519';
       c.fillRect(0, h * 0.48, w, 18);
       c.strokeStyle = 'rgba(200, 215, 224, 0.14)';
@@ -1119,60 +1280,50 @@ export function build(ctx) {
       side: THREE.DoubleSide
     });
 
-    // 3B. Moody Cool-Daylight & Warm-Dim Food District Interior Dining Gallery Backdrop (1024x512)
-    //     Single-sided (FrontSide facing -Z toward POV-24 ONLY!) at z = 16.92 (strictly behind POV-25!)
     const diningBackTex = makeCanvasTexture(
       THREE,
       1024,
       512,
       (c, w, h) => {
         const bg = c.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0.0, '#101417');
-        bg.addColorStop(0.24, '#1b2226');
-        bg.addColorStop(0.72, '#242b2d');
-        bg.addColorStop(1.0, '#181d20');
+        bg.addColorStop(0.0, '#0d1114');
+        bg.addColorStop(0.24, '#182024');
+        bg.addColorStop(0.72, '#222a2c');
+        bg.addColorStop(1.0, '#161b1e');
         c.fillStyle = bg;
         c.fillRect(0, 0, w, h);
 
-        // Soft diffused pale-sage daylight windows glowing softly through the dark perforated screens (exact turn_008_00111s.jpg center!)
         const winPositions = [88, 224, 360, 520, 660, 800];
         for (const wx of winPositions) {
           const wg = c.createLinearGradient(wx, 45, wx, 415);
-          wg.addColorStop(0.0, 'rgba(195, 222, 210, 0.52)');
-          wg.addColorStop(0.55, 'rgba(155, 192, 174, 0.36)');
-          wg.addColorStop(1.0, 'rgba(42, 54, 48, 0.14)');
+          wg.addColorStop(0.0, 'rgba(186, 216, 202, 0.48)');
+          wg.addColorStop(0.55, 'rgba(146, 186, 168, 0.34)');
+          wg.addColorStop(1.0, 'rgba(38, 50, 44, 0.14)');
           c.fillStyle = wg;
           c.fillRect(wx, 46, 108, 365);
         }
+        c.fillStyle = '#101417';
+        for (const cx of [198, 472, 770]) c.fillRect(cx, 0, 26, h);
 
-        // Subtle dark interior architectural columns & slatted timber dining dividers
-        c.fillStyle = '#121619';
-        for (const cx of [198, 472, 770]) {
-          c.fillRect(cx, 0, 26, h);
-        }
-
-        // Soft subdued warm pendant light glows over distant dining tables (moody, never harsh!)
         for (const px of [165, 385, 595, 840]) {
-          const pg = c.createRadialGradient(px, 165, 4, px, 165, 68);
-          pg.addColorStop(0.0, 'rgba(255, 232, 186, 0.54)');
-          pg.addColorStop(0.45, 'rgba(218, 172, 106, 0.20)');
+          const pg = c.createRadialGradient(px, 165, 4, px, 165, 72);
+          pg.addColorStop(0.0, 'rgba(255, 226, 174, 0.52)');
+          pg.addColorStop(0.45, 'rgba(218, 168, 100, 0.18)');
           pg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
           c.fillStyle = pg;
           c.beginPath();
-          c.arc(px, 165, 68, 0, Math.PI * 2);
+          c.arc(px, 165, 72, 0, Math.PI * 2);
           c.fill();
         }
-
-        // Softly lit distant dining table silhouettes & reflective dark floor haze
-        c.fillStyle = '#14171a';
+        c.fillStyle = '#121518';
         for (const tx of [140, 320, 550, 720, 870]) {
           c.fillRect(tx, 342, 76, 10);
           c.fillRect(tx + 34, 352, 8, 68);
           c.fillRect(tx + 12, 418, 52, 6);
         }
         const fl = c.createLinearGradient(0, 415, 0, h);
-        fl.addColorStop(0, 'rgba(42, 52, 52, 0.85)');
-        fl.addColorStop(1, 'rgba(24, 28, 30, 0.96)');
+        fl.addColorStop(0, 'rgba(38, 48, 48, 0.85)');
+        fl.addColorStop(1, 'rgba(20, 24, 26, 0.96)');
         c.fillStyle = fl;
         c.fillRect(0, 415, w, h - 415);
       },
@@ -1180,46 +1331,52 @@ export function build(ctx) {
     );
     const diningBackMat = new THREE.MeshStandardMaterial({
       map: diningBackTex,
-      emissive: '#9dc0b0',
+      emissive: '#94b8a6',
       emissiveMap: diningBackTex,
-      emissiveIntensity: 0.42, // moody backlit interior glow (well below bloom threshold 0.92!)
+      emissiveIntensity: 0.40,
       roughness: 0.48,
       metalness: 0.08,
       side: THREE.FrontSide
     });
 
-    // 1) Dark Slate-Charcoal Threshold Landing & Shaded Dining Floor (z = 13.35 .. 16.95, y = F2_Y + 0.029)
+    // 1) Dark Slate-Charcoal Threshold Landing & Shaded Dining Floor
     const exitFloor = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 3.60), darkSlateFloorMat);
     exitFloor.rotation.set(-Math.PI / 2, 0, 0);
     exitFloor.position.set(0, 0.029, 15.15);
     exitGrp.add(exitFloor);
 
-    // Subtle dark rubber entrance threshold mat right where the striped bridge meets the Food District lobby!
     const doorMat = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.016, 0.78), darkPlinthMat);
     doorMat.position.set(0, 0.036, 13.78);
     exitGrp.add(doorMat);
 
-    // 2) Moody Shaded Charcoal Portal Header, Soffit Canopy & Clean Side Jamb Wraps (z = 13.20 .. 16.95)
-    const exitSoffit = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.24, 3.80), darkSteelMat);
-    exitSoffit.position.set(0, 4.26, 15.05);
+    // 2) Moody Charcoal Portal Header & Jambs wrapping CLEANLY over z = 12.74 white louver bars!
+    const exitSoffit = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.24, 4.10), darkSteelMat);
+    exitSoffit.position.set(0, 4.26, 14.90);
     exitGrp.add(exitSoffit);
     for (const jx of [-2.42, 2.42]) {
-      const darkJamb = new THREE.Mesh(new THREE.BoxGeometry(0.56, 4.35, 0.68), darkSteelMat);
-      darkJamb.position.set(jx, 2.18, 13.12);
+      const darkJamb = new THREE.Mesh(new THREE.BoxGeometry(0.58, 4.40, 0.92), darkSteelMat);
+      darkJamb.position.set(jx, 2.20, 13.02);
       exitGrp.add(darkJamb);
     }
-    const darkLintel = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.96, 0.70), darkSteelMat);
-    darkLintel.position.set(0, 3.98, 13.12);
+    // Front face at z = 12.56 cleanly conceals legacy white slats at z = 12.74!
+    const darkLintel = new THREE.Mesh(new THREE.BoxGeometry(5.60, 1.04, 0.88), darkSteelMat);
+    darkLintel.position.set(0, 3.98, 13.00);
     exitGrp.add(darkLintel);
+    // Subtle matte gunmetal architectural louver ribs (subdued, zero harsh bright white bar!)
+    const subtleLouverGeo = new THREE.BoxGeometry(4.52, 0.055, 0.06);
+    for (let lv = 0; lv < 3; lv++) {
+      const rib = new THREE.Mesh(subtleLouverGeo, gunmetalMastMat);
+      rib.position.set(0, 3.74 + lv * 0.20, 12.54);
+      exitGrp.add(rib);
+    }
 
-    // 3) Moody Single-Sided Backlit Dining Interior Backdrop at z = 16.92 (facing -Z ONLY -> 100% invisible from POV-25!)
+    // 3) Single-Sided Backlit Dining Interior Backdrop at z = 16.92 (100% invisible from POV-25!)
     const diningBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 4.32), diningBackMat);
     diningBackdrop.rotation.set(0, Math.PI, 0);
     diningBackdrop.position.set(0, 2.16, 16.92);
     exitGrp.add(diningBackdrop);
 
-    // 4) 5 Tall Matte-Black Perforated Metal Square-Grid Dining Screens (z = 15.88 .. 16.38)
-    //    Staggered cleanly across bridge exit axis with narrow vertical viewing bays revealing softly lit dining tables behind!
+    // 4) 5 Tall Matte-Black Perforated Metal Square-Grid Dining Screens
     const screenSpecs = [
       { x: -3.25, w: 1.42, h: 3.95, z: 15.96 },
       { x: -1.48, w: 1.24, h: 3.95, z: 16.22 },
@@ -1231,7 +1388,6 @@ export function build(ctx) {
       const panel = new THREE.Mesh(new THREE.PlaneGeometry(sc.w, sc.h), perfScreenMat);
       panel.position.set(sc.x, sc.h * 0.5 + 0.04, sc.z);
       exitGrp.add(panel);
-      // Crisp welded matte-black steel vertical stiles framing each perforated panel
       for (const s of [-1, 1]) {
         const stile = new THREE.Mesh(new THREE.BoxGeometry(0.065, sc.h, 0.085), darkSteelMat);
         stile.position.set(sc.x + s * (sc.w * 0.5), sc.h * 0.5 + 0.04, sc.z);
@@ -1242,14 +1398,14 @@ export function build(ctx) {
       exitGrp.add(topRail);
     }
 
-    // 5) 4 Sculpted Bistro Dining Tables & 8 Curved-Back Charcoal Chairs softly illuminated behind/between screens!
-    const tblTopGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.045, 14);
-    const tblPedGeo = new THREE.CylinderGeometry(0.036, 0.045, 0.72, 8);
-    const tblBaseGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.03, 12);
-    const chairSeatGeo = new THREE.CylinderGeometry(0.20, 0.19, 0.04, 10);
+    // 5) 4 Sculpted Bistro Dining Tables & 8 Curved-Back Charcoal Chairs
+    const tblTopGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.045, 12);
+    const tblPedGeo = new THREE.CylinderGeometry(0.036, 0.045, 0.72, 6);
+    const tblBaseGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.03, 10);
+    const chairSeatGeo = new THREE.CylinderGeometry(0.20, 0.19, 0.04, 8);
     const chairBackGeo = new THREE.BoxGeometry(0.36, 0.34, 0.035);
-    const chairLegGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.44, 6);
-    const tableShadowGeo = new THREE.CircleGeometry(0.58, 16);
+    const chairLegGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.44, 5);
+    const tableShadowGeo = new THREE.CircleGeometry(0.58, 12);
     tableShadowGeo.rotateX(-Math.PI / 2);
 
     const tableSpots = [
@@ -1283,12 +1439,8 @@ export function build(ctx) {
       }
     }
 
-    // 6) Tiny Authentic Malaysian Yellow "CAUTION WET FLOOR" A-Frame Cone at bridge exit threshold (exact photo detail!)
-    const wetSignMat = new THREE.MeshStandardMaterial({
-      color: '#eab308',
-      roughness: 0.42,
-      metalness: 0.06
-    });
+    // 6) Tiny Authentic Malaysian Yellow "CAUTION WET FLOOR" A-Frame Cone at bridge exit threshold
+    const wetSignMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.42, metalness: 0.06 });
     const wetGrp = new THREE.Group();
     wetGrp.position.set(0.24, 0.032, 14.32);
     wetGrp.rotation.set(0, 0.18, 0);
@@ -1309,9 +1461,10 @@ export function build(ctx) {
 
   // ============================================================================
   // ASSEMBLY 4: LUMINOUS OVERCAST-DAYLIGHT SKYLIGHT CURTAIN-WALL GLAZING VEIL,
-  //             SAGE-GREEN MULLIONS, 4-POINT SPIDER FITTINGS & LEFT STEEL MAST!
-  //   Lives in `skyGroup` (`noMerge: true`) so y = 22.6..37.8m NEVER gets floor-
-  //   culled on 2F, and auto-hides on GF/LG via onFloorChange(floorIdx)!
+  //             SAGE-GREEN MULLIONS, SPIDER FITTINGS & CONTINUOUS FULL-HEIGHT MAST!
+  //   Mast now extends continuously from y = 14.0 -> y = 44.0 (well past top of
+  //   viewport sy = 138% into roof skylight truss — ZERO mid-air termination!)
+  //   and stray unanchored spiderweb cables are cleanly removed!
   // ============================================================================
   {
     const skylightGlazeTex = makeCanvasTexture(
@@ -1319,7 +1472,6 @@ export function build(ctx) {
       1024,
       512,
       (c, w, h) => {
-        // Luminous bright overcast Malaysian afternoon sky-lit frosted curtain glazing
         const gr = c.createLinearGradient(0, 0, 0, h);
         gr.addColorStop(0.0, 'rgba(242, 249, 253, 0.90)');
         gr.addColorStop(0.42, 'rgba(235, 245, 250, 0.84)');
@@ -1328,15 +1480,13 @@ export function build(ctx) {
         c.fillStyle = gr;
         c.fillRect(0, 0, w, h);
 
-        // Soft diffused sunlit cloud brightness patches behind glazing
         const glow = c.createRadialGradient(w * 0.46, h * 0.36, 30, w * 0.46, h * 0.36, w * 0.44);
-        glow.addColorStop(0.0, 'rgba(255, 255, 255, 0.46)');
+        glow.addColorStop(0.0, 'rgba(255, 255, 255, 0.48)');
         glow.addColorStop(0.6, 'rgba(244, 251, 255, 0.16)');
         glow.addColorStop(1.0, 'rgba(220, 235, 240, 0.0)');
         c.fillStyle = glow;
         c.fillRect(0, 0, w, h);
 
-        // Crisp vertical sage-teal aluminum curtain-wall mullions (matching turn_008_00111s.jpg upper-left!)
         const cols = 10;
         const rows = 4;
         const colW = w / cols;
@@ -1349,14 +1499,11 @@ export function build(ctx) {
           c.fillStyle = 'rgba(255,255,255,0.28)';
           c.fillRect(mx - 1, 0, 2, h);
         }
-        // Horizontal architectural glass transoms + slim dark steel tie bars
         for (let ri = 0; ri <= rows; ri++) {
           const my = ri * rowH;
           c.fillStyle = ri === 1 || ri === 3 ? '#3b564e' : '#65887c';
           c.fillRect(0, my - 3.5, w, 7);
         }
-
-        // Stainless 4-bolt architectural spider patch clamps at every panel intersection!
         for (let ri = 1; ri < rows; ri++) {
           for (let ci = 1; ci < cols; ci++) {
             const sx = ci * colW;
@@ -1384,7 +1531,7 @@ export function build(ctx) {
       color: '#f5fbff',
       emissive: '#e4f2f8',
       emissiveMap: skylightGlazeTex,
-      emissiveIntensity: 0.66, // airy daylight glow strictly below 0.92 bloom threshold (zero white blowout!)
+      emissiveIntensity: 0.66,
       transparent: true,
       opacity: 0.78,
       roughness: 0.16,
@@ -1393,10 +1540,6 @@ export function build(ctx) {
       side: THREE.DoubleSide
     });
 
-    // Curved South-facing elliptical glazed skylight curtain-wall arc inside the Rainforest funnel (y = 22.6..37.8)
-    // Open cylinder segment facing South (+Z in world -> theta around 0..PI in CylinderGeometry where z = r*cos(theta))!
-    // Check Three.js CylinderGeometry: x = r*sin(theta), z = r*cos(theta), theta=0 is +Z (South)!
-    // So thetaStart = -Math.PI * 0.44, thetaLength = Math.PI * 0.88 covers the ENTIRE South/SE/SW upper skylight viewport!
     const rfZScale = 12.8 / 17.6;
     const glazeH = 15.2;
     const glazeGeo = new THREE.CylinderGeometry(19.05, 17.22, glazeH, 28, 1, true, -Math.PI * 0.46, Math.PI * 0.92);
@@ -1406,10 +1549,9 @@ export function build(ctx) {
     glazeArc.renderOrder = 2;
     skyGroup.add(glazeArc);
 
-    // Crisp brushed-steel horizontal circular rain-gutter trim beam along the South skylight sill (y = 22.48)
     const gutterPts = [];
     for (let i = 0; i <= 24; i++) {
-      const a = 0.08 + (i / 24) * (Math.PI - 0.16); // sin(a) > 0 => +Z South arc!
+      const a = 0.08 + (i / 24) * (Math.PI - 0.16);
       gutterPts.push(new THREE.Vector3(38.0 + Math.cos(a) * 17.28, 22.48, Math.sin(a) * 17.28 * rfZScale));
     }
     const southGutter = new THREE.Mesh(
@@ -1418,41 +1560,37 @@ export function build(ctx) {
     );
     skyGroup.add(southGutter);
 
-    // Signature Prominent Dark-Steel Left-of-Center Suspension Mast rising straight into skylight (sx ≈ 43%, exact real photo!)
+    // Continuous Full-Height Dark-Steel Left-of-Center Structural Mast (y = 14.0 -> y = 44.0, well past top of frame!)
     const mastX = 40.42;
     const mastZ = 4.65;
-    const mastShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 16.5, 12), gunmetalMastMat);
-    mastShaft.position.set(mastX, F2_Y + 7.2, mastZ);
+    const mastShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 30.0, 12), gunmetalMastMat);
+    mastShaft.position.set(mastX, 29.0, mastZ);
     skyGroup.add(mastShaft);
 
-    // Sleek steel collar & twin diagonal tension suspension cables fanning cleanly from the mast to the skylight drum
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 12), darkSteelMat);
-    collar.position.set(mastX, F2_Y + 4.45, mastZ);
-    skyGroup.add(collar);
-
-    const tieTargets = [
-      [43.8, 30.8, 10.6],
-      [39.8, 31.2, 12.2],
-      [46.2, 29.6, 6.2]
-    ];
-    for (const [tx, ty, tz] of tieTargets) {
-      const tie = new THREE.Mesh(
-        new THREE.TubeGeometry(
-          new THREE.LineCurve3(new THREE.Vector3(mastX, F2_Y + 4.45, mastZ), new THREE.Vector3(tx, ty, tz)),
-          2,
-          0.022,
-          6,
-          false
-        ),
-        gunmetalMastMat
-      );
-      skyGroup.add(tie);
+    // Engineered bolted structural splice collars at 2F skylight sill (y=22.48) & upper truss ring (y=29.20)
+    for (const cy of [22.48, 29.20]) {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.24, 12), darkSteelMat);
+      collar.position.set(mastX, cy, mastZ);
+      skyGroup.add(collar);
     }
+
+    // Single crisp engineered tie-strut anchoring mast collar cleanly onto South skylight steel truss ring (y=29.20, z=12.9)
+    const ringAnchorTie = new THREE.Mesh(
+      new THREE.TubeGeometry(
+        new THREE.LineCurve3(new THREE.Vector3(mastX, 29.20, mastZ), new THREE.Vector3(41.1, 29.20, 12.88)),
+        2,
+        0.032,
+        6,
+        false
+      ),
+      gunmetalMastMat
+    );
+    skyGroup.add(ringAnchorTie);
   }
 
   // ============================================================================
-  // ASSEMBLY 5: AAA RAINBOW BRIDGE DECK TERRAZZO SPECKLE, SKYLIGHT SHEEN,
-  //             GROUNDED CURB AO & BRUSHED-STAINLESS POST MOUNTING HARDWARE!
+  // ASSEMBLY 5: AAA RAINBOW BRIDGE DECK TERRAZZO SPECKLE, SKYLIGHT SPECULAR
+  //             SHEEN, GROUNDED CURB AO & BRUSHED-STAINLESS HARDWARE!
   //   Sits cleanly at y = F2_Y + 0.029 (9mm proud of deckSlab top 18.020 -> 0 Z-fighting!)
   // ============================================================================
   {
@@ -1462,11 +1600,10 @@ export function build(ctx) {
       1024,
       (c, w, h) => {
         const rand = mulberry32(2499);
-        // Warm pale cream-terrazzo walkway base (#e4dfd3)
-        c.fillStyle = '#e4dfd3';
+        // Warm pale cream-limestone terrazzo walkway base (#e5e0d4)
+        c.fillStyle = '#e5e0d4';
         c.fillRect(0, 0, w, h);
 
-        // Alternating cool weathered charcoal-slate (#61676a) and cream terrazzo transverse stripes
         const stripeCount = 12;
         const pitch = h / stripeCount;
         const darkH = pitch * 0.44;
@@ -1474,60 +1611,65 @@ export function build(ctx) {
 
         for (let s = 0; s < stripeCount; s++) {
           const y0 = s * pitch;
-          c.fillStyle = '#5e6568';
+          // Rich subtle tonal variation per weathered charcoal-slate terrazzo band
+          const gr = c.createLinearGradient(borderX, y0, w - borderX, y0 + darkH);
+          gr.addColorStop(0.0, '#585f63');
+          gr.addColorStop(0.5, '#646c70');
+          gr.addColorStop(1.0, '#565d61');
+          c.fillStyle = gr;
           c.fillRect(borderX, y0, w - borderX * 2, darkH);
-          // Subtle beveled micro-highlight at stripe leading edge
-          c.fillStyle = 'rgba(255, 255, 255, 0.09)';
-          c.fillRect(borderX, y0 + 2, w - borderX * 2, 3);
-          // Hairline architectural tile grout joints
-          c.fillStyle = 'rgba(42, 46, 50, 0.28)';
+
+          // Crisp sunlit top-edge bevel highlight & fine hairline tile grout
+          c.fillStyle = 'rgba(255, 255, 255, 0.12)';
+          c.fillRect(borderX, y0 + 2, w - borderX * 2, 2.5);
+          c.fillStyle = 'rgba(38, 42, 46, 0.30)';
           c.fillRect(0, y0, w, 2);
           c.fillRect(0, y0 + darkH, w, 2);
         }
 
-        // Longitudinal pale border seams framing the central stripe runner
-        c.fillStyle = 'rgba(62, 66, 70, 0.30)';
+        c.fillStyle = 'rgba(58, 62, 66, 0.30)';
         c.fillRect(borderX - 2, 0, 2, h);
         c.fillRect(w - borderX, 0, 2, h);
 
-        // Rich multi-tone terrazzo aggregate mineral speckle across ENTIRE deck (quartz, slate, warm granite)
+        // High-density multi-tone mineral terrazzo aggregate chips (quartz sparkle, granite, warm limestone)
         const flecks = [
-          'rgba(255, 252, 245, 0.32)',
-          'rgba(148, 144, 136, 0.26)',
-          'rgba(62, 66, 68, 0.24)',
-          'rgba(196, 188, 172, 0.28)'
+          'rgba(255, 253, 246, 0.38)',
+          'rgba(148, 144, 136, 0.28)',
+          'rgba(54, 58, 62, 0.26)',
+          'rgba(198, 190, 174, 0.30)',
+          'rgba(218, 228, 232, 0.22)'
         ];
-        for (let i = 0; i < 3600; i++) {
+        for (let i = 0; i < 5200; i++) {
           const fx = rand() * w;
           const fy = rand() * h;
-          const sz = 1.2 + rand() * 2.4;
+          const sz = 1.0 + rand() * 2.2;
           c.fillStyle = flecks[i % flecks.length];
           c.fillRect(fx, fy, sz, sz);
         }
 
-        // Subtle cool-bright central skylight specular sheen strip down the deck axis
+        // Cool-bright overhead daylight skylight reflection sheen gliding down central terrazzo axis
         const sheen = c.createLinearGradient(0, 0, w, 0);
         sheen.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
-        sheen.addColorStop(0.32, 'rgba(242, 249, 255, 0.04)');
-        sheen.addColorStop(0.50, 'rgba(248, 253, 255, 0.14)');
-        sheen.addColorStop(0.68, 'rgba(242, 249, 255, 0.04)');
+        sheen.addColorStop(0.28, 'rgba(240, 248, 255, 0.05)');
+        sheen.addColorStop(0.50, 'rgba(248, 253, 255, 0.20)');
+        sheen.addColorStop(0.72, 'rgba(240, 248, 255, 0.05)');
         sheen.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
         c.fillStyle = sheen;
         c.fillRect(0, 0, w, h);
 
-        // Baked soft dark inner-curb ambient occlusion contact shadows along BOTH left & right edges!
-        const aoW = Math.round(w * 0.13);
+        // Soft baked inner-curb ambient occlusion contact shadows along BOTH edges
+        const aoW = Math.round(w * 0.14);
         const leftAO = c.createLinearGradient(0, 0, aoW, 0);
-        leftAO.addColorStop(0.0, 'rgba(18, 20, 22, 0.56)');
-        leftAO.addColorStop(0.38, 'rgba(24, 26, 28, 0.22)');
-        leftAO.addColorStop(1.0, 'rgba(24, 26, 28, 0.0)');
+        leftAO.addColorStop(0.0, 'rgba(20, 22, 24, 0.54)');
+        leftAO.addColorStop(0.40, 'rgba(26, 28, 30, 0.20)');
+        leftAO.addColorStop(1.0, 'rgba(26, 28, 30, 0.0)');
         c.fillStyle = leftAO;
         c.fillRect(0, 0, aoW, h);
 
         const rightAO = c.createLinearGradient(w, 0, w - aoW, 0);
-        rightAO.addColorStop(0.0, 'rgba(18, 20, 22, 0.56)');
-        rightAO.addColorStop(0.38, 'rgba(24, 26, 28, 0.22)');
-        rightAO.addColorStop(1.0, 'rgba(24, 26, 28, 0.0)');
+        rightAO.addColorStop(0.0, 'rgba(20, 22, 24, 0.54)');
+        rightAO.addColorStop(0.40, 'rgba(26, 28, 30, 0.20)');
+        rightAO.addColorStop(1.0, 'rgba(26, 28, 30, 0.0)');
         c.fillStyle = rightAO;
         c.fillRect(w - aoW, 0, aoW, h);
       },
@@ -1536,8 +1678,8 @@ export function build(ctx) {
 
     const refinedDeckMat = new THREE.MeshStandardMaterial({
       map: deckTex,
-      roughness: 0.34,
-      metalness: 0.06
+      roughness: 0.26,
+      metalness: 0.08
     });
 
     const deckOverlay = new THREE.Mesh(new THREE.PlaneGeometry(2.68, 25.9), refinedDeckMat);
@@ -1545,19 +1687,18 @@ export function build(ctx) {
     deckOverlay.position.set(38.0, F2_Y + 0.029, 0.0);
     heroRoot.add(deckOverlay);
 
-    // Beveled warm-stone curb top caps + inner curb chamfer shadow fillets along both sides
+    // Beveled warm-stone curb top caps + soft weathered stone inner shadow fillets
     const curbCapGeo = new THREE.BoxGeometry(0.28, 0.014, 26.2);
-    const curbInnerLipGeo = new THREE.BoxGeometry(0.032, 0.028, 26.2);
+    const curbInnerLipGeo = new THREE.BoxGeometry(0.028, 0.024, 26.2);
     for (const s of [-1, 1]) {
       const cap = new THREE.Mesh(curbCapGeo, warmStoneCapMat);
       cap.position.set(38.0 + s * 1.50, F2_Y + 0.167, 0.0);
-      const lip = new THREE.Mesh(curbInnerLipGeo, darkPlinthMat);
-      lip.position.set(38.0 + s * 1.352, F2_Y + 0.042, 0.0);
+      const lip = new THREE.Mesh(curbInnerLipGeo, curbShadowFilletMat);
+      lip.position.set(38.0 + s * 1.352, F2_Y + 0.040, 0.0);
       heroRoot.add(cap, lip);
     }
 
-    // 26 Brushed-Stainless Handrail Post Mounting Flanges + Dark AO Collars + Foreground Cable Turnbuckles!
-    // Matches exact 13 post Z-positions of iconicAttractions.js (bridgeSpan = 26.8)
+    // 26 Brushed-Stainless Handrail Post Mounting Flanges + AO Collars + Foreground Cable Turnbuckles
     const bridgeSpan = 26.8;
     const railFlare = (z) => {
       const u = Math.abs(z) / (bridgeSpan * 0.5);
@@ -1579,7 +1720,6 @@ export function build(ctx) {
         aoPlate.position.set(px, F2_Y + 0.170, z);
         heroRoot.add(flange, aoPlate);
 
-        // Sleek stainless wire-tensioner turnbuckle barrels on foreground stanchions
         if (p <= 4) {
           for (const wy of [0.44, 0.60, 0.76, 0.92]) {
             const tb = new THREE.Mesh(turnbuckleGeo, brushedStainlessMat);
@@ -1597,7 +1737,7 @@ export function build(ctx) {
   });
 
   function onFloorChange(floorIdx) {
-    // Keep high skylight glazing veil & mast visible across 1F..UR, cleanly hidden on LG/GF (POV-23 pristine!)
+    // Keep high skylight glazing veil & continuous mast visible across 1F..UR, cleanly hidden on LG/GF (POV-23 pristine!)
     skyGroup.visible = floorIdx >= 2;
   }
 

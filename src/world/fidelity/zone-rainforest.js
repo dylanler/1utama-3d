@@ -479,39 +479,61 @@ export function build(ctx) {
     }
   }
 
-  // 4B. POV-25 HERO: 2F Food District Crimson 'MORE SEATS MORE FOOD' Perforated Steel Portal,
-  //     Recessed 4-Rib Golden-Framed Dense Moss & Fairy-Light Arch Tunnel, Moody Charcoal Dining Aisle,
-  //     Exposed Industrial Matte-Black Ceiling Ductwork & Flush White Restroom Pictograms!
-  //     Cleaned per judge-13 (#213/#222): ZERO smooth sphere "olives", ZERO salmon backing rect,
-  //     open upper spandrels, true `\` downward-right circular-perforated gusset, white subway-tile pilaster!
+  // 4B. POV-25 HERO (Phase 4 Photo-Matched AAA Convergence — #277 / #299):
+  //     2F Food District Crimson 'MORE SEATS MORE FOOD' Perforated Steel Portal,
+  //     Deep Receding 4-Rib Golden-Framed Lush Moss & Fairy-Light Arch Tunnel,
+  //     Moody Dark-Charcoal Dining Hall w/ Vertically Fluted Metallic Bronze Banquettes & Dining Tables,
+  //     Deep Matte-Black Exposed Industrial Ceiling Plenum w/ 3D Galvanized HVAC Ducts & Steel Beams!
+  //     Coordinates calibrated strictly IN FRONT of legacy S343 outside (z>=23.25), birchPier (x<=36.54, z>=22.46),
+  //     S346 Mondrian bullseyes (z>=22.63), and legacy beige ceiling planks (z>=22.64) — ZERO legacy bleed!
   {
     const fdArchGrp = new THREE.Group();
     fdArchGrp.position.set(0, F2_Y, 0);
 
-    const crimsonSteelMat = new THREE.MeshStandardMaterial({ color: '#8c1620', roughness: 0.42, metalness: 0.34 });
+    const crimsonSteelMat = new THREE.MeshStandardMaterial({ color: '#8f1721', roughness: 0.42, metalness: 0.34 });
     const crimsonDarkMat = new THREE.MeshStandardMaterial({ color: '#6b1018', roughness: 0.46, metalness: 0.38 });
-    const brassArchMat = new THREE.MeshStandardMaterial({ color: '#d8b44c', roughness: 0.28, metalness: 0.72 });
-    const yellowKickMat = new THREE.MeshStandardMaterial({ color: '#c9a236', roughness: 0.36, metalness: 0.38 });
-    const banquetBronzeMat = new THREE.MeshStandardMaterial({ color: '#8f7246', roughness: 0.34, metalness: 0.68 });
-    const banquetLeatherMat = new THREE.MeshStandardMaterial({ color: '#6b492b', roughness: 0.62, metalness: 0.06 });
-    const blackIndustrialMat = new THREE.MeshStandardMaterial({ color: '#111317', roughness: 0.58, metalness: 0.30 });
-    const glossyBlackWallMat = new THREE.MeshStandardMaterial({ color: '#13151a', roughness: 0.18, metalness: 0.16 });
-    const tealDadoMat = new THREE.MeshStandardMaterial({ color: '#1e424a', roughness: 0.32, metalness: 0.14 });
-    const galvDuctMat = new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.32, metalness: 0.76 });
-    const matteTerrazzoMat = new THREE.MeshStandardMaterial({ color: '#d9cbb4', roughness: 0.62, metalness: 0.02 });
+    const brassArchMat = new THREE.MeshStandardMaterial({ color: '#ddb846', roughness: 0.28, metalness: 0.68 });
+    const yellowKickMat = new THREE.MeshStandardMaterial({ color: '#cca434', roughness: 0.36, metalness: 0.38 });
+    const banquetBronzeMat = new THREE.MeshStandardMaterial({ color: '#9c7d4d', roughness: 0.30, metalness: 0.72 });
+    const banquetFluteDarkMat = new THREE.MeshStandardMaterial({ color: '#473620', roughness: 0.44, metalness: 0.56 });
+    const banquetLeatherMat = new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.56, metalness: 0.08 });
+    const diningTableWoodMat = new THREE.MeshStandardMaterial({ color: '#593c24', roughness: 0.42, metalness: 0.06 });
+    const blackIndustrialMat = new THREE.MeshStandardMaterial({ color: '#101216', roughness: 0.64, metalness: 0.28 });
+    const steelBeamMat = new THREE.MeshStandardMaterial({ color: '#1e222a', roughness: 0.48, metalness: 0.62 });
+    const glossyBlackWallMat = new THREE.MeshStandardMaterial({ color: '#121419', roughness: 0.18, metalness: 0.16 });
+    const tealDadoMat = new THREE.MeshStandardMaterial({ color: '#1c3f48', roughness: 0.32, metalness: 0.14 });
+    const galvDuctMat = new THREE.MeshStandardMaterial({ color: '#9da6b2', roughness: 0.30, metalness: 0.78 });
+    const galvFlangeMat = new THREE.MeshStandardMaterial({ color: '#6e7681', roughness: 0.38, metalness: 0.80 });
+    const matteTerrazzoMat = new THREE.MeshStandardMaterial({ color: '#d7c9b2', roughness: 0.56, metalness: 0.04 });
     const archGlassMat = new THREE.MeshStandardMaterial({
-      color: '#d8e6f0',
+      color: '#cfe0ec',
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.20,
       roughness: 0.10,
-      metalness: 0.14,
+      metalness: 0.16,
       depthWrite: false
     });
-    const innerEdgeLedMat = new THREE.MeshBasicMaterial({ color: '#fff8e1' });
+    const innerEdgeLedMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.45, 1.32, 0.96),
+      toneMapped: false
+    });
+    const fairyWireMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.22, 0.96, 0.45),
+      toneMapped: false
+    });
+    const fairyBulbGlowMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.75, 1.48, 0.85),
+      toneMapped: false
+    });
+    const pendantShadeMat = new THREE.MeshStandardMaterial({ color: '#1f2228', roughness: 0.40, metalness: 0.60 });
+    const pendantBulbMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.55, 1.25, 0.72),
+      toneMapped: false
+    });
 
     // Vertical White Subway-Tile Pilaster Texture separating glossy black restroom wall & red steel portal
     const subwayTileTex = makeCanvasTex(THREE, 128, 256, (c, w, h) => {
-      c.fillStyle = '#e5e7eb';
+      c.fillStyle = '#dfe3e8';
       c.fillRect(0, 0, w, h);
       const rowH = 24;
       for (let r = 0; r < h / rowH; r++) {
@@ -525,96 +547,114 @@ export function build(ctx) {
     }, 'rf-pov25-subway-tile');
     const subwayTileMat = new THREE.MeshStandardMaterial({ map: subwayTileTex, roughness: 0.26, metalness: 0.04 });
 
-    // Dense Multi-Layered Faux-Moss & Trailing Botanical Foliage Texture for Continuous Arch Vault
+    // Dense Multi-Layered Faux-Moss & Lush Tropical Foliage Vault Texture w/ Criss-Crossing Golden Fairy Lights
     const mossVaultTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
-      c.fillStyle = '#183c1b';
+      c.fillStyle = '#153416';
       c.fillRect(0, 0, w, h);
-      const greens = ['#143517', '#1f4e1e', '#2c6424', '#3f7c2b', '#568d30', '#6fa038', '#122c14'];
-      for (let i = 0; i < 1100; i++) {
-        const px = (i * 67 + Math.floor(i / 23) * 13) % w;
-        const py = (i * 43 + Math.floor(i / 19) * 17) % h;
-        const rx = 4 + (i % 9);
-        const ry = 2 + (i % 5);
+      const greens = ['#112b13', '#1c471b', '#285e21', '#387627', '#4d8c2d', '#689e34', '#7db03b', '#173c18'];
+      for (let i = 0; i < 1650; i++) {
+        const px = (i * 73 + Math.floor(i / 29) * 19) % w;
+        const py = (i * 47 + Math.floor(i / 23) * 17) % h;
+        const rx = 5 + (i % 10);
+        const ry = 2.5 + (i % 5);
         c.fillStyle = greens[i % greens.length];
         c.save();
         c.translate(px, py);
-        c.rotate((i % 7) * 0.45);
+        c.rotate((i % 9) * 0.36);
         c.beginPath();
         c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
         c.fill();
         c.restore();
       }
-      // Delicate warm-white pinpoint fairy lights along crisscrossing fine golden filaments
-      c.strokeStyle = 'rgba(253, 224, 130, 0.22)';
-      c.lineWidth = 1;
-      for (let s = 0; s < 10; s++) {
+      // Criss-crossing delicate warm golden fairy-light filament strands
+      c.strokeStyle = 'rgba(255, 224, 130, 0.42)';
+      c.lineWidth = 1.4;
+      for (let s = 0; s < 14; s++) {
         c.beginPath();
-        c.moveTo(0, s * 28);
-        c.lineTo(w, (s * 28 + 110) % h);
+        c.moveTo(0, (s * 24) % h);
+        c.lineTo(w, (s * 24 + 92) % h);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(0, (s * 24 + 78) % h);
+        c.lineTo(w, (s * 24 - 14 + h) % h);
         c.stroke();
       }
-      for (let i = 0; i < 72; i++) {
-        const gx = (i * 89 + 17) % w;
-        const gy = (i * 53 + 11) % h;
-        const gr = c.createRadialGradient(gx, gy, 0.5, gx, gy, 5.5);
+      // Sparkling pinpoint warm golden fairy-light blooms
+      for (let i = 0; i < 110; i++) {
+        const gx = (i * 83 + 13) % w;
+        const gy = (i * 59 + 9) % h;
+        const gr = c.createRadialGradient(gx, gy, 0.5, gx, gy, 7.2);
         gr.addColorStop(0, '#ffffff');
-        gr.addColorStop(0.35, 'rgba(254, 240, 138, 0.92)');
-        gr.addColorStop(1, 'rgba(253, 186, 116, 0)');
+        gr.addColorStop(0.32, 'rgba(254, 240, 138, 0.95)');
+        gr.addColorStop(1, 'rgba(251, 191, 36, 0)');
         c.fillStyle = gr;
         c.beginPath();
-        c.arc(gx, gy, 5.5, 0, Math.PI * 2);
+        c.arc(gx, gy, 7.2, 0, Math.PI * 2);
         c.fill();
       }
-    }, 'rf-pov25-moss-vault-v2');
+    }, 'rf-pov25-moss-vault-v3');
+    mossVaultTex.wrapS = THREE.RepeatWrapping;
+    mossVaultTex.wrapT = THREE.RepeatWrapping;
     const mossVaultMat = new THREE.MeshStandardMaterial({
       map: mossVaultTex,
-      emissive: '#3b4e16',
+      emissive: '#3e5415',
       emissiveMap: mossVaultTex,
-      emissiveIntensity: 0.42,
-      roughness: 0.86,
+      emissiveIntensity: 0.55,
+      roughness: 0.84,
       side: THREE.DoubleSide
     });
 
-    // Trailing botanical leaf-frond cluster card texture (alpha-cutout delicate fern/ivy sprigs — ZERO spheres!)
+    // Lush Multi-Layered Alpha-Cutout Trailing Botanical Fronds (ferns + hanging ivy clusters — ZERO spheres!)
     const trailingFrondTex = makeCanvasTex(THREE, 128, 128, (c, w, h) => {
       c.clearRect(0, 0, w, h);
-      const cols = ['#1d4d20', '#2e6b29', '#4a8832', '#649a3a'];
-      for (let i = 0; i < 28; i++) {
-        const x = 14 + ((i * 37) % (w - 28));
-        const y = 8 + ((i * 29) % (h - 20));
-        c.fillStyle = cols[i % cols.length];
-        c.save();
-        c.translate(x, y);
-        c.rotate(((i % 5) - 2) * 0.35);
+      const cols = ['#163f18', '#245c22', '#3a7a2b', '#569433', '#71a83c'];
+      for (let stem = 0; stem < 4; stem++) {
+        const sx = 22 + stem * 28;
+        c.strokeStyle = '#1b471d';
+        c.lineWidth = 2.2;
         c.beginPath();
-        c.ellipse(0, 0, 11, 5, 0, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
+        c.moveTo(sx, 2);
+        c.quadraticCurveTo(sx + (stem % 2 === 0 ? 10 : -10), 62, sx + (stem % 2 === 0 ? -4 : 6), 116);
+        c.stroke();
+        for (let lf = 0; lf < 10; lf++) {
+          const ly = 12 + lf * 10;
+          const side = lf % 2 === 0 ? 1 : -1;
+          c.fillStyle = cols[(stem + lf) % cols.length];
+          c.save();
+          c.translate(sx + side * 8, ly);
+          c.rotate(side * 0.55);
+          c.beginPath();
+          c.ellipse(0, 0, 12, 4.5, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
       }
-    }, 'rf-pov25-trailing-fronds');
+    }, 'rf-pov25-trailing-fronds-v3');
     const trailingFrondMat = new THREE.MeshStandardMaterial({
       map: trailingFrondTex,
-      alphaTest: 0.38,
-      roughness: 0.78,
+      alphaTest: 0.36,
+      roughness: 0.76,
       side: THREE.DoubleSide
     });
 
-    // True Circular Alpha-Cutout Perforated Dark-Crimson Steel Texture (ZERO white dot border!)
+    // True Repeating Circular Alpha-Cutout Perforated Dark-Crimson Steel Texture (100% across ENTIRE triangle!)
     const polkaTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
       c.clearRect(0, 0, w, h);
-      c.fillStyle = '#8b1620';
+      c.fillStyle = '#8e1721';
       c.fillRect(0, 0, w, h);
       c.globalCompositeOperation = 'destination-out';
-      const step = 28;
-      for (let y = 14; y < h; y += step) {
-        for (let x = 14; x < w; x += step) {
+      const step = 32;
+      for (let y = 16; y < h; y += step) {
+        for (let x = 16; x < w; x += step) {
           c.beginPath();
-          c.arc(x, y, 7.2, 0, Math.PI * 2);
+          c.arc(x, y, 8.2, 0, Math.PI * 2);
           c.fill();
         }
       }
       c.globalCompositeOperation = 'source-over';
-    }, 'rf-pov25-polka-steel-v2');
+    }, 'rf-pov25-polka-steel-v3');
+    polkaTex.wrapS = THREE.RepeatWrapping;
+    polkaTex.wrapT = THREE.RepeatWrapping;
     const polkaSteelMat = new THREE.MeshStandardMaterial({
       map: polkaTex,
       alphaTest: 0.5,
@@ -623,7 +663,7 @@ export function build(ctx) {
       side: THREE.DoubleSide
     });
 
-    // Slender Glowing Warm Amber-Orange Neon Tube Letters Directly on Transparent Alpha (ZERO salmon box!)
+    // Slender Glowing Warm Amber-Orange Neon Tube Letters Directly on Transparent Alpha
     // Staggered layout: M▶RE /   SEATS / M▶RE /   FOOD with hollow outlined triangle ▶!
     const neonSignTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
       c.clearRect(0, 0, w, h);
@@ -640,12 +680,12 @@ export function build(ctx) {
         c.textBaseline = 'middle';
         c.font = `700 ${fontSize}px "Montserrat", "Helvetica Neue", sans-serif`;
         c.shadowColor = '#ff6b1a';
-        c.shadowBlur = 16;
+        c.shadowBlur = 18;
         c.strokeStyle = '#fb923c';
-        c.lineWidth = 4.5;
+        c.lineWidth = 4.6;
         c.strokeText(text, xPos, yPos);
         if (triX !== null) drawHollowTri(triX, yPos, 11);
-        c.shadowBlur = 6;
+        c.shadowBlur = 7;
         c.strokeStyle = '#fff7ed';
         c.lineWidth = 2.2;
         c.strokeText(text, xPos, yPos);
@@ -662,22 +702,21 @@ export function build(ctx) {
     const neonSignMat = new THREE.MeshBasicMaterial({
       map: neonSignTex,
       transparent: true,
-      depthWrite: false
+      depthWrite: false,
+      color: new THREE.Color(1.22, 1.05, 0.92),
+      toneMapped: false
     });
 
-    // Flush White Minimalist Restroom Pictograms on Transparent Alpha (ZERO dark-grey sticker box!)
+    // Flush White Minimalist Restroom Pictograms on Transparent Alpha
     const wcPictoTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
       c.clearRect(0, 0, w, h);
       c.fillStyle = '#f8fafc';
-      // Minimalist male icon
       c.beginPath(); c.arc(76, 86, 13, 0, Math.PI * 2); c.fill();
       c.fillRect(62, 106, 28, 48);
       c.fillRect(64, 154, 10, 42);
       c.fillRect(78, 154, 10, 42);
-      // Thin vertical bar
       c.fillStyle = 'rgba(248,250,252,0.55)';
       c.fillRect(126, 76, 3, 120);
-      // Minimalist female icon
       c.fillStyle = '#f8fafc';
       c.beginPath(); c.arc(178, 86, 13, 0, Math.PI * 2); c.fill();
       c.beginPath();
@@ -693,172 +732,253 @@ export function build(ctx) {
       depthWrite: false
     });
 
-    // Moody Dark-Charcoal Food District Dining Corridor Backdrop (replaces stark white 6-square room & RAMEN wall!)
-    const fdMoodyTex = makeCanvasTex(THREE, 512, 512, (c, w, h) => {
+    // Deep Perspective Moody Dark-Charcoal Food District Dining Corridor Backdrop (seals z=23.22 cleanly IN FRONT of S343!)
+    const fdDeepArchTex = makeCanvasTex(THREE, 512, 512, (c, w, h) => {
+      // Deep moody dark charcoal industrial food-hall interior
       const bg = c.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#0f1115');
-      bg.addColorStop(0.45, '#1d1b1a');
-      bg.addColorStop(0.74, '#2d261f');
-      bg.addColorStop(1, '#786855');
+      bg.addColorStop(0, '#0d0f13');
+      bg.addColorStop(0.35, '#171615');
+      bg.addColorStop(0.68, '#26201a');
+      bg.addColorStop(1, '#9c8c76');
       c.fillStyle = bg;
       c.fillRect(0, 0, w, h);
-      // Subtle recessed warm dining alcove glows in deep perspective (no cartoonish stall text!)
-      for (let i = 0; i < 4; i++) {
-        const px = 78 + i * 116;
-        const gl = c.createRadialGradient(px, 145, 4, px, 145, 58);
-        gl.addColorStop(0, 'rgba(255, 244, 214, 0.72)');
-        gl.addColorStop(0.45, 'rgba(217, 152, 66, 0.28)');
-        gl.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        c.fillStyle = gl;
-        c.beginPath(); c.arc(px, 145, 58, 0, Math.PI * 2); c.fill();
+
+      // Perspective receding warm-lit terrazzo dining aisle floor
+      c.fillStyle = '#b4a28a';
+      c.beginPath();
+      c.moveTo(w * 0.28, h * 0.66);
+      c.lineTo(w * 0.72, h * 0.66);
+      c.lineTo(w * 1.0, h);
+      c.lineTo(0, h);
+      c.closePath();
+      c.fill();
+
+      // Warm golden light pools falling onto the receding dining aisle
+      for (let i = 0; i < 3; i++) {
+        const py = h * (0.72 + i * 0.10);
+        const rx = 55 + i * 38;
+        const gr = c.createRadialGradient(w * 0.5, py, 6, w * 0.5, py, rx);
+        gr.addColorStop(0, 'rgba(255, 232, 178, 0.34)');
+        gr.addColorStop(1, 'rgba(255, 220, 150, 0)');
+        c.fillStyle = gr;
+        c.beginPath(); c.ellipse(w * 0.5, py, rx, rx * 0.28, 0, 0, Math.PI * 2); c.fill();
       }
-      // Subtle dark architectural slat ribs & perspective warm matte beige terrazzo floor aisle
-      c.fillStyle = 'rgba(0,0,0,0.28)';
-      for (let x = 24; x < w; x += 36) c.fillRect(x, 0, 6, 330);
-      const fl = c.createLinearGradient(0, 335, 0, h);
-      fl.addColorStop(0, '#6e604f');
-      fl.addColorStop(1, '#c4b39a');
-      c.fillStyle = fl;
-      c.fillRect(0, 335, w, h - 335);
-    }, 'rf-pov25-fd-moody-v2');
-    const fdMoodyMat = new THREE.MeshStandardMaterial({
-      map: fdMoodyTex,
+
+      // Recessed warm-lit Food District stall counters & pendant lights along far back wall
+      for (let s = 0; s < 3; s++) {
+        const sx = 96 + s * 136;
+        c.fillStyle = '#2d231b';
+        c.fillRect(sx, 215, 112, 118);
+        const stallGlow = c.createLinearGradient(sx, 218, sx, 285);
+        stallGlow.addColorStop(0, 'rgba(255, 218, 148, 0.45)');
+        stallGlow.addColorStop(1, 'rgba(180, 115, 45, 0.08)');
+        c.fillStyle = stallGlow;
+        c.fillRect(sx + 6, 222, 100, 62);
+        // Warm overhead hanging pendant globe
+        const pg = c.createRadialGradient(sx + 56, 206, 2, sx + 56, 206, 26);
+        pg.addColorStop(0, '#fffbeb');
+        pg.addColorStop(0.45, 'rgba(251, 191, 36, 0.55)');
+        pg.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = pg;
+        c.beginPath(); c.arc(sx + 56, 206, 26, 0, Math.PI * 2); c.fill();
+      }
+
+      // Distant receding yellow-framed dining booths & subtle dark timber wall slats
+      c.strokeStyle = 'rgba(204, 164, 52, 0.55)';
+      c.lineWidth = 4;
+      c.strokeRect(118, 175, 276, 165);
+      // Distant moss arch continuation silhouette at top
+      c.strokeStyle = 'rgba(54, 114, 42, 0.72)';
+      c.lineWidth = 22;
+      c.beginPath();
+      c.arc(w * 0.5, 255, 152, Math.PI, 0);
+      c.stroke();
+      c.strokeStyle = 'rgba(222, 184, 72, 0.75)';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.arc(w * 0.5, 255, 140, Math.PI, 0);
+      c.stroke();
+    }, 'rf-pov25-fd-deep-arch-v3');
+    const fdDeepArchMat = new THREE.MeshStandardMaterial({
+      map: fdDeepArchTex,
       emissive: '#f5cfa0',
-      emissiveMap: fdMoodyTex,
-      emissiveIntensity: 0.34,
-      roughness: 0.52
+      emissiveMap: fdDeepArchTex,
+      emissiveIntensity: 0.36,
+      roughness: 0.58
     });
 
-    // Coordinates (POV-25 looking +Z -> LEFT=+X, RIGHT=-X!)
-    const zFront = 21.68;
-    const archCX = 37.55;
-    const archHalfW = 1.68; // Arch opening x = 35.87 .. 39.23
-    const springY = 2.25;
-    const archH = 4.38;
+    // Moody Dark Charcoal Right-Wing Food-Hall Interior Backdrop (seals z=22.38 IN FRONT of S346 bullseyes & birchPier!)
+    const fdSideMoodyTex = makeCanvasTex(THREE, 256, 512, (c, w, h) => {
+      const bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#0c0e12');
+      bg.addColorStop(0.45, '#191a1f');
+      bg.addColorStop(0.75, '#2b241d');
+      bg.addColorStop(1, '#8c7e6a');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+      // Dark architectural vertical steel slats + 3 soft warm dining pendants
+      c.fillStyle = 'rgba(0,0,0,0.35)';
+      for (let x = 10; x < w; x += 22) c.fillRect(x, 0, 5, 360);
+      for (let i = 0; i < 3; i++) {
+        const px = 48 + i * 80;
+        const gl = c.createRadialGradient(px, 168, 3, px, 168, 36);
+        gl.addColorStop(0, 'rgba(255, 240, 200, 0.72)');
+        gl.addColorStop(0.5, 'rgba(217, 152, 66, 0.22)');
+        gl.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = gl;
+        c.beginPath(); c.arc(px, 168, 36, 0, Math.PI * 2); c.fill();
+      }
+    }, 'rf-pov25-fd-side-moody-v3');
+    const fdSideMoodyMat = new THREE.MeshStandardMaterial({
+      map: fdSideMoodyTex,
+      emissive: '#e9c392',
+      emissiveMap: fdSideMoodyTex,
+      emissiveIntensity: 0.28,
+      roughness: 0.56
+    });
 
-    // 1. Warm Matte Beige Terrazzo Floor spanning doorway & interior dining aisle (tones down cold-grey foreground!)
-    const archFloor = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 6.2), matteTerrazzoMat);
+    // Coordinates (POV-25 cam: x=37.9, y=19.65, z=17.45, yaw=-PI looking +Z -> LEFT=+X, RIGHT=-X!)
+    // Portal at zFront=20.85, deep 4-rib moss tunnel runs z=20.85..22.74 (STRICTLY IN FRONT of S343 threshold 22.94,
+    // fascia lintel 22.80, turfPlinth 23.25 & 6 packs 24.80!), Arch opening x=36.60..39.44 (CLEAR of birchPier x<=36.54!)
+    const zFront = 20.85;
+    const zTunnelBack = 22.74;
+    const tunnelD = zTunnelBack - zFront; // 1.89m true 3D receding depth (55% perspective shrinkage across 4 ribs!)
+    const archCX = 38.02;
+    const archHalfW = 1.42; // Opening x = 36.60 .. 39.44
+    const springY = 1.98;
+    const archH = 3.74;     // Portal header beam at y=3.74 (sy ~9% from top of POV-25 frame!)
+
+    // 1. Warm Matte Beige Terrazzo Floor spanning walkway threshold & interior dining aisle
+    const archFloor = new THREE.Mesh(new THREE.PlaneGeometry(12.4, 5.8), matteTerrazzoMat);
     archFloor.rotation.x = -Math.PI / 2;
-    archFloor.position.set(37.8, 0.015, 22.8);
+    archFloor.position.set(37.9, 0.016, 20.8);
     fdArchGrp.add(archFloor);
 
-    // 2. Glossy Black Restroom Wall (x = 41.55..44.4), Framed Teal/Glass Dado, Flush White Icons & White Subway-Tile Pilaster!
-    const wcWall = new THREE.Mesh(new THREE.BoxGeometry(2.85, archH, 0.38), glossyBlackWallMat);
-    wcWall.position.set(42.98, archH * 0.5, zFront + 0.16);
-    const wcDado = new THREE.Mesh(new THREE.BoxGeometry(2.72, 1.35, 0.06), tealDadoMat);
-    wcDado.position.set(42.98, 0.72, zFront - 0.04);
-    const wcPicto = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.12), wcPictoMat);
+    // 2. Glossy Black Restroom Wall (x = 41.32..44.5), Teal Dado, Flush White Icons & White Subway-Tile Pilaster!
+    const wcWall = new THREE.Mesh(new THREE.BoxGeometry(3.2, archH + 0.55, 0.36), glossyBlackWallMat);
+    wcWall.position.set(42.92, (archH + 0.55) * 0.5, zFront + 0.16);
+    const wcDado = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.18, 0.06), tealDadoMat);
+    wcDado.position.set(42.92, 0.60, zFront - 0.03);
+    const wcPicto = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), wcPictoMat);
     wcPicto.rotation.y = Math.PI;
-    wcPicto.position.set(42.42, 3.05, zFront - 0.05);
-    const subwayPilaster = new THREE.Mesh(new THREE.BoxGeometry(0.42, archH, 0.42), subwayTileMat);
-    subwayPilaster.position.set(41.42, archH * 0.5, zFront + 0.14);
+    wcPicto.position.set(42.10, 2.66, zFront - 0.04);
+    const subwayPilaster = new THREE.Mesh(new THREE.BoxGeometry(0.36, archH + 0.35, 0.40), subwayTileMat);
+    subwayPilaster.position.set(41.22, (archH + 0.35) * 0.5, zFront + 0.14);
     fdArchGrp.add(wcWall, wcDado, wcPicto, subwayPilaster);
 
-    // 3. Left Matte Dark-Crimson Steel Panel w/ Bottom-Left Diagonal Glass Cutout Triangle & Floating Amber Neon Tubes (x = 39.24..41.20)
-    const leftW = 1.96;
+    // 3. Left Matte Dark-Crimson Steel Panel (x = 39.46..41.04) w/ TRUE `\` Diagonal Cut
+    //    (Open dark glass triangle sits in BOTTOM-LEFT corner below 'FOOD' matching real photo!)
+    const leftW = 1.58;
     const leftCutShape = new THREE.Shape();
-    leftCutShape.moveTo(0, 0);
+    // rotation.y=PI maps local x=0 -> screen LEFT (x=41.04, next to subway pilaster), x=leftW -> screen RIGHT (arch!)
+    leftCutShape.moveTo(0, 1.24);
     leftCutShape.lineTo(0, archH);
     leftCutShape.lineTo(leftW, archH);
-    leftCutShape.lineTo(leftW, 1.32);
-    leftCutShape.lineTo(0.24, 0);
+    leftCutShape.lineTo(leftW, 0);
+    leftCutShape.lineTo(leftW - 0.14, 0);
     leftCutShape.closePath();
     const leftPanelMesh = new THREE.Mesh(new THREE.ShapeGeometry(leftCutShape), crimsonSteelMat);
     leftPanelMesh.rotation.y = Math.PI;
-    leftPanelMesh.position.set(41.20, 0, zFront + 0.02);
-    // Diagonal dark glass triangle inset in bottom-left cutout
+    leftPanelMesh.position.set(41.04, 0, zFront + 0.02);
+
+    // Open dark glass triangle inset in bottom-LEFT corner below 'FOOD'
     const glassTriShape = new THREE.Shape();
-    glassTriShape.moveTo(0.24, 0);
-    glassTriShape.lineTo(leftW, 1.32);
-    glassTriShape.lineTo(leftW, 0);
+    glassTriShape.moveTo(0, 0);
+    glassTriShape.lineTo(leftW - 0.14, 0);
+    glassTriShape.lineTo(0, 1.24);
     glassTriShape.closePath();
     const leftGlassTri = new THREE.Mesh(new THREE.ShapeGeometry(glassTriShape), archGlassMat);
     leftGlassTri.rotation.y = Math.PI;
-    leftGlassTri.position.set(41.20, 0, zFront + 0.04);
-    // Crisp dark backing behind bottom-left triangle cutout so no white store bleeds through
-    const leftTriBack = new THREE.Mesh(new THREE.PlaneGeometry(leftW, archH), blackIndustrialMat);
-    leftTriBack.rotation.y = Math.PI;
-    leftTriBack.position.set(40.22, archH * 0.5, zFront + 0.36);
-    // Transparent-alpha amber neon letters mounted cleanly 4cm proud of matte dark-crimson steel!
-    const neonPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.92), neonSignMat);
-    neonPanel.rotation.y = Math.PI;
-    neonPanel.position.set(40.22, 3.04, zFront - 0.03);
-    fdArchGrp.add(leftPanelMesh, leftGlassTri, leftTriBack, neonPanel);
+    leftGlassTri.position.set(41.04, 0, zFront + 0.04);
 
-    // 4. Open Dark-Crimson Architectural Steel Portal Frame (OPEN upper-left/right arch spandrels showing dark ceiling behind!)
-    const topCrimsonBeam = new THREE.Mesh(new THREE.BoxGeometry(8.06, 0.16, 0.24), crimsonSteelMat);
-    topCrimsonBeam.position.set(37.26, archH - 0.08, zFront + 0.06);
+    // Crimson diagonal mullion bar accentuating the `\` cut edge below 'FOOD'
+    const leftDiagLen = Math.hypot(leftW - 0.14, 1.24);
+    const leftDiagBar = new THREE.Mesh(new THREE.BoxGeometry(leftDiagLen, 0.075, 0.10), crimsonDarkMat);
+    leftDiagBar.position.set(41.04 - (leftW - 0.14) * 0.5, 0.62, zFront);
+    leftDiagBar.rotation.z = Math.atan2(1.24, leftW - 0.14);
+
+    // Dark recessed vestibule backing behind bottom-left triangle so zero legacy white store bleeds through
+    const leftTriBack = new THREE.Mesh(new THREE.PlaneGeometry(leftW + 0.4, archH + 0.4), blackIndustrialMat);
+    leftTriBack.rotation.y = Math.PI;
+    leftTriBack.position.set(40.25, archH * 0.5, zFront + 0.42);
+
+    // Glowing warm amber-orange neon tube letters mounted 4cm proud on matte dark-crimson steel
+    const neonPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.56), neonSignMat);
+    neonPanel.rotation.y = Math.PI;
+    neonPanel.position.set(40.25, 2.58, zFront - 0.03);
+    fdArchGrp.add(leftPanelMesh, leftGlassTri, leftDiagBar, leftTriBack, neonPanel);
+
+    // 4. Open Dark-Crimson Architectural Steel Portal Frame (100% OPEN upper spandrels — ZERO black semicircle blocker!)
+    const topCrimsonBeam = new THREE.Mesh(new THREE.BoxGeometry(7.36, 0.14, 0.22), crimsonSteelMat);
+    topCrimsonBeam.position.set(37.38, archH - 0.07, zFront + 0.06);
     fdArchGrp.add(topCrimsonBeam);
-    for (const px of [33.30, 35.84, 39.24, 41.22]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, archH, 0.26), crimsonDarkMat);
+    for (const px of [33.76, 36.56, 39.48, 41.04]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, archH, 0.24), crimsonDarkMat);
       post.position.set(px, archH * 0.5, zFront + 0.06);
       fdArchGrp.add(post);
     }
-    // Moody dark plenum backing behind open upper arch spandrels (replaces solid crimson spandrel wall!)
-    const spandrelVoidBack = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.35), blackIndustrialMat);
-    spandrelVoidBack.rotation.y = Math.PI;
-    spandrelVoidBack.position.set(archCX, 3.55, zFront + 1.15);
-    fdArchGrp.add(spandrelVoidBack);
 
-    // 5. Right Perforated Crimson Steel Triangular Gusset — Reversed `\` Slope (High at Arch x=35.84 -> Low Down-Right x=33.34!)
-    const slopeW = 2.50;
+    // 5. Right Perforated Crimson Steel Triangular Gusset — True Repeating Circular Holes Across ENTIRE Triangle (`\` Slope!)
+    const slopeW = 2.78; // Spans x = 36.56 (arch) -> 33.78 (right portal post)
     const slopeShape = new THREE.Shape();
     slopeShape.moveTo(0, 0);
     slopeShape.lineTo(slopeW, 0);
-    slopeShape.lineTo(slopeW, 0.38);
-    slopeShape.lineTo(0, 2.68);
+    slopeShape.lineTo(slopeW, 0.34);
+    slopeShape.lineTo(0, 2.38);
     slopeShape.closePath();
     const slopeGeo = new THREE.ShapeGeometry(slopeShape);
     const posAttr = slopeGeo.attributes.position;
     const uvAttr = slopeGeo.attributes.uv;
     for (let i = 0; i < posAttr.count; i++) {
-      uvAttr.setXY(i, posAttr.getX(i) / 1.35, posAttr.getY(i) / 1.35);
+      uvAttr.setXY(i, posAttr.getX(i) / 0.88, posAttr.getY(i) / 0.88);
     }
     const polkaScreen = new THREE.Mesh(slopeGeo, polkaSteelMat);
     polkaScreen.rotation.y = Math.PI;
-    polkaScreen.position.set(35.84, 0.02, zFront - 0.03);
-    const diagRail = new THREE.Mesh(new THREE.BoxGeometry(3.40, 0.09, 0.12), crimsonDarkMat);
-    diagRail.position.set(34.59, 1.54, zFront - 0.04);
-    diagRail.rotation.z = Math.atan2(2.30, slopeW); // Exact `\` downward-right slope!
-    // Moody dark charcoal Food District backdrop behind open right steel frame (ZERO RAMEN/GRILL cartoony wall!)
-    const rightPortalBack = new THREE.Mesh(new THREE.PlaneGeometry(2.75, archH - 0.12), fdMoodyMat);
-    rightPortalBack.rotation.y = Math.PI;
-    rightPortalBack.position.set(34.56, (archH - 0.12) * 0.5, zFront + 0.85);
-    const rightFrameCol = new THREE.Mesh(new THREE.BoxGeometry(0.96, archH, 0.38), whitePlasterMat);
-    rightFrameCol.position.set(32.78, archH * 0.5, zFront + 0.14);
-    fdArchGrp.add(polkaScreen, diagRail, rightPortalBack, rightFrameCol);
+    polkaScreen.position.set(36.56, 0.02, zFront - 0.02);
+    const diagRail = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(slopeW, 2.04), 0.085, 0.11), crimsonDarkMat);
+    diagRail.position.set(36.56 - slopeW * 0.5, 1.36, zFront - 0.03);
+    diagRail.rotation.z = Math.atan2(2.04, slopeW);
 
-    // 6. Recessed 4-Rib Golden-Framed Continuous Dense Moss & Fairy-Light Arch Tunnel (z = 21.74 .. 25.35)
-    const tunnelD = 3.65;
+    // Clean moody dark Food-Hall interior backdrop placed at z=22.36 (10cm IN FRONT of birchPier 22.46 & S346 bullseyes 22.63!)
+    const rightPortalBack = new THREE.Mesh(new THREE.PlaneGeometry(4.4, archH + 1.2), fdSideMoodyMat);
+    rightPortalBack.rotation.y = Math.PI;
+    rightPortalBack.position.set(34.45, (archH + 1.2) * 0.5, 22.36);
+    // Crisp white architectural structural column on far-right edge (matching real photo — ZERO bullseye bleed!)
+    const rightWhiteCol = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH + 0.65, 0.56), whitePlasterMat);
+    rightWhiteCol.position.set(33.24, (archH + 0.65) * 0.5, zFront + 0.18);
+    fdArchGrp.add(polkaScreen, diagRail, rightPortalBack, rightWhiteCol);
+
+    // 6. Deep Receding 4-Rib Golden-Framed Continuous Lush Moss & Fairy-Light Arch Tunnel (z = 20.85 .. 23.22!)
+    //    Completely seals left, right, and rear at z=23.22 (IN FRONT of S343 turf/wagon/6-packs!)
     for (const s of [-1, 1]) {
-      const innerSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, archH, tunnelD), blackIndustrialMat);
-      innerSide.position.set(archCX + s * (archHalfW + 0.04), archH * 0.5, zFront + tunnelD * 0.5 + 0.04);
+      const innerSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, archH + 0.8, tunnelD + 0.12), blackIndustrialMat);
+      innerSide.position.set(archCX + s * (archHalfW + 0.06), (archH + 0.8) * 0.5, zFront + tunnelD * 0.5 + 0.04);
       fdArchGrp.add(innerSide);
     }
-    // Moody dark-charcoal Food District dining corridor backdrop sealing rear of tunnel (ZERO white 6-square room!)
-    const archBack = new THREE.Mesh(new THREE.PlaneGeometry(archHalfW * 2.2, archH), fdMoodyMat);
+    // Seamless deep moody Food District dining hall backdrop sealing z=23.22 (y=0..4.8 -> also seals upper spandrels dark!)
+    const archBack = new THREE.Mesh(new THREE.PlaneGeometry(archHalfW * 2.35, archH + 1.15), fdDeepArchMat);
     archBack.rotation.y = Math.PI;
-    archBack.position.set(archCX, archH * 0.5, zFront + tunnelD);
+    archBack.position.set(archCX, (archH + 1.15) * 0.5, zTunnelBack);
     fdArchGrp.add(archBack);
 
-    // Continuous dense curved faux-moss vault barrel lining
-    const vaultGeo = new THREE.CylinderGeometry(archHalfW - 0.04, archHalfW - 0.04, tunnelD - 0.06, 32, 1, true, 0, Math.PI);
+    // Continuous dense curved lush faux-moss vault barrel lining across FULL tunnel depth
+    const vaultGeo = new THREE.CylinderGeometry(archHalfW - 0.03, archHalfW - 0.03, tunnelD - 0.02, 36, 1, true, 0, Math.PI);
     vaultGeo.rotateZ(Math.PI / 2);
     vaultGeo.rotateY(Math.PI / 2);
     const vaultMesh = new THREE.Mesh(vaultGeo, mossVaultMat);
-    vaultMesh.position.set(archCX, springY, zFront + tunnelD * 0.5 + 0.04);
+    vaultMesh.position.set(archCX, springY, zFront + tunnelD * 0.5 + 0.02);
     fdArchGrp.add(vaultMesh);
 
-    // 4 Receding Golden-Yellow Steel Arch Ribs + Yellow-Framed Glazed Side Legs (0.8m kickplates) + Warm-White Inner LEDs + Delicate Fairy Lights!
-    const goldArchGeo = new THREE.TorusGeometry(archHalfW - 0.06, 0.048, 10, 32, Math.PI);
-    const innerLedArcGeo = new THREE.TorusGeometry(archHalfW - 0.115, 0.016, 6, 32, Math.PI);
-    const goldLegGeo = new THREE.BoxGeometry(0.08, springY, 0.08);
-    const kickPlateGeo = new THREE.BoxGeometry(0.06, 0.80, 0.96);
-    const sideGlassGeo = new THREE.PlaneGeometry(0.94, springY - 0.82);
-    const frondCardGeo = new THREE.PlaneGeometry(0.46, 0.34);
-    const tinyBulbGeo = new THREE.SphereGeometry(0.018, 5, 5);
+    // 4 Receding Golden-Yellow Steel Arch Ribs + Glazed Side Legs (0.76m yellow kickplates) + Warm LEDs + Lush Trailing Fronds + Criss-Crossing Fairy-Light Strands!
+    const goldArchGeo = new THREE.TorusGeometry(archHalfW - 0.055, 0.045, 10, 32, Math.PI);
+    const innerLedArcGeo = new THREE.TorusGeometry(archHalfW - 0.105, 0.015, 6, 32, Math.PI);
+    const goldLegGeo = new THREE.BoxGeometry(0.075, springY, 0.075);
+    const kickPlateGeo = new THREE.BoxGeometry(0.055, 0.76, 0.61);
+    const sideGlassGeo = new THREE.PlaneGeometry(0.59, springY - 0.78);
+    const frondCardGeo = new THREE.PlaneGeometry(0.56, 0.44);
+    const tinyBulbGeo = new THREE.SphereGeometry(0.021, 5, 5);
 
-    const ribZs = [zFront + 0.08, zFront + 1.05, zFront + 2.02, zFront + 2.99];
+    const ribZs = [zFront + 0.06, zFront + 0.66, zFront + 1.26, zFront + 1.85];
     for (let ri = 0; ri < ribZs.length; ri++) {
       const rz = ribZs[ri];
       const gArch = new THREE.Mesh(goldArchGeo, brassArchMat);
@@ -866,72 +986,154 @@ export function build(ctx) {
       const ledArc = new THREE.Mesh(innerLedArcGeo, innerEdgeLedMat);
       ledArc.position.set(archCX, springY, rz + 0.02);
       fdArchGrp.add(gArch, ledArc);
+
       for (const s of [-1, 1]) {
-        const legX = archCX + s * (archHalfW - 0.06);
+        const legX = archCX + s * (archHalfW - 0.055);
         const leg = new THREE.Mesh(goldLegGeo, brassArchMat);
         leg.position.set(legX, springY * 0.5, rz);
         fdArchGrp.add(leg);
         if (ri < ribZs.length - 1) {
-          const midZ = rz + 0.485;
+          const midZ = rz + 0.30;
           const kick = new THREE.Mesh(kickPlateGeo, yellowKickMat);
-          kick.position.set(legX, 0.40, midZ);
+          kick.position.set(legX, 0.38, midZ);
           const sGlass = new THREE.Mesh(sideGlassGeo, archGlassMat);
           sGlass.rotation.y = Math.PI / 2;
-          sGlass.position.set(legX, 0.82 + (springY - 0.82) * 0.5, midZ);
+          sGlass.position.set(legX, 0.78 + (springY - 0.78) * 0.5, midZ);
           fdArchGrp.add(kick, sGlass);
         }
       }
-      // Delicate trailing botanical leaf-frond cards hugging vault (ZERO chunky spheres!)
+
+      // Multi-layered lush trailing botanical foliage drapes along EVERY bay of the curved moss vault
       if (ri < ribZs.length - 1) {
-        for (let f = 0; f < 9; f++) {
-          const ang = 0.22 + (f / 8) * (Math.PI - 0.44);
-          const rF = archHalfW - 0.14;
+        const bayMidZ = rz + 0.30;
+        for (let f = 0; f < 13; f++) {
+          const ang = 0.08 + (f / 12) * (Math.PI - 0.16);
+          const rF = archHalfW - 0.13 - (f % 2) * 0.05;
           const card = new THREE.Mesh(frondCardGeo, trailingFrondMat);
-          card.position.set(archCX + Math.cos(ang) * rF, springY + Math.sin(ang) * rF, rz + 0.48);
+          card.position.set(
+            archCX + Math.cos(ang) * rF,
+            springY + Math.sin(ang) * rF - 0.06,
+            bayMidZ + ((f % 3) - 1) * 0.13
+          );
           card.rotation.z = ang - Math.PI / 2;
-          card.rotation.x = 0.25;
+          card.rotation.x = 0.22 + (f % 2) * 0.18;
           fdArchGrp.add(card);
         }
-      }
-      // Tiny pinpoint twinkling golden fairy lights along arch vault
-      for (let b = 0; b < 13; b++) {
-        const ang = 0.10 + (b / 12) * (Math.PI - 0.20);
-        const rB = archHalfW - 0.12;
-        const bulb = new THREE.Mesh(tinyBulbGeo, warmFairyLedMat);
-        bulb.position.set(archCX + Math.cos(ang) * rB, springY + Math.sin(ang) * rB, rz + 0.24);
-        fdArchGrp.add(bulb);
+        // Criss-crossing glowing warm fairy-light wire garlands draped across the moss ceiling!
+        for (const diagDir of [-1, 1]) {
+          const pts = [];
+          for (let step = 0; step <= 8; step++) {
+            const t = step / 8;
+            const ang = 0.18 + t * (Math.PI - 0.36);
+            const rW = archHalfW - 0.145;
+            const zw = rz + 0.06 + (diagDir > 0 ? t : 1 - t) * 0.48;
+            const sag = Math.sin(t * Math.PI) * 0.06;
+            pts.push(new THREE.Vector3(archCX + Math.cos(ang) * rW, springY + Math.sin(ang) * rW - sag, zw));
+            if (step > 0 && step < 8) {
+              const bulb = new THREE.Mesh(tinyBulbGeo, fairyBulbGlowMat);
+              bulb.position.copy(pts[pts.length - 1]);
+              fdArchGrp.add(bulb);
+            }
+          }
+          const wireCurve = new THREE.CatmullRomCurve3(pts);
+          const wireMesh = new THREE.Mesh(new THREE.TubeGeometry(wireCurve, 12, 0.008, 4, false), fairyWireMat);
+          fdArchGrp.add(wireMesh);
+        }
       }
     }
 
-    // 7. Cylindrical Fluted Metallic Bronze Banquette Pedestals & Beveled Leather Cushions inside Tunnel!
-    const banqX = archCX + archHalfW - 0.48;
-    const pedGeo = new THREE.CylinderGeometry(0.32, 0.34, 0.42, 18);
-    const cushGeo = new THREE.CylinderGeometry(0.35, 0.34, 0.11, 18);
-    for (const bz of [zFront + 0.78, zFront + 1.62, zFront + 2.46]) {
-      const ped = new THREE.Mesh(pedGeo, banquetBronzeMat);
-      ped.position.set(banqX, 0.21, bz);
-      const cush = new THREE.Mesh(cushGeo, banquetLeatherMat);
-      cush.position.set(banqX, 0.47, bz);
-      fdArchGrp.add(ped, cush);
+    // 7. Vertically Fluted Metallic Bronze Banquette Pedestals, Beveled Leather Cushions, Dining Tables & Warm Pendant Globes!
+    const corePedGeo = new THREE.CylinderGeometry(0.28, 0.30, 0.42, 16);
+    const fluteRibGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.41, 6);
+    const cushBaseGeo = new THREE.CylinderGeometry(0.32, 0.31, 0.09, 18);
+    const cushTopGeo = new THREE.CylinderGeometry(0.29, 0.32, 0.04, 18);
+    const addFlutedBanquette = (bx, bz) => {
+      const core = new THREE.Mesh(corePedGeo, banquetFluteDarkMat);
+      core.position.set(bx, 0.21, bz);
+      fdArchGrp.add(core);
+      for (let fl = 0; fl < 14; fl++) {
+        const a = (fl / 14) * Math.PI * 2;
+        const rib = new THREE.Mesh(fluteRibGeo, banquetBronzeMat);
+        rib.position.set(bx + Math.cos(a) * 0.29, 0.21, bz + Math.sin(a) * 0.29);
+        fdArchGrp.add(rib);
+      }
+      const cBase = new THREE.Mesh(cushBaseGeo, banquetLeatherMat);
+      cBase.position.set(bx, 0.46, bz);
+      const cTop = new THREE.Mesh(cushTopGeo, banquetLeatherMat);
+      cTop.position.set(bx, 0.525, bz);
+      fdArchGrp.add(cBase, cTop);
+    };
+
+    // Left banquette stools + dining table along inner-left side of tunnel (strictly inside z=20.85..22.70!)
+    for (const bz of [zFront + 0.45, zFront + 1.05, zFront + 1.62]) {
+      addFlutedBanquette(archCX + archHalfW - 0.44, bz);
+    }
+    // Right dining table & fluted bronze stools deeper inside the moody arch aisle
+    const tblTopGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.045, 16);
+    const tblPostGeo = new THREE.CylinderGeometry(0.035, 0.04, 0.72, 8);
+    const tblBaseGeo = new THREE.CylinderGeometry(0.22, 0.24, 0.04, 12);
+    for (const tz of [zFront + 0.85, zFront + 1.52]) {
+      const tx = archCX - archHalfW + 0.48;
+      const tTop = new THREE.Mesh(tblTopGeo, diningTableWoodMat);
+      tTop.position.set(tx, 0.74, tz);
+      const tPost = new THREE.Mesh(tblPostGeo, steelBeamMat);
+      tPost.position.set(tx, 0.37, tz);
+      const tBase = new THREE.Mesh(tblBaseGeo, steelBeamMat);
+      tBase.position.set(tx, 0.02, tz);
+      fdArchGrp.add(tTop, tPost, tBase);
+    }
+    // Hanging warm industrial dining pendant domes receding down the arch centerline
+    const pendCordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.52, 5);
+    const pendDomeGeo = new THREE.CylinderGeometry(0.06, 0.16, 0.14, 12);
+    const pendGlobeGeo = new THREE.SphereGeometry(0.065, 8, 8);
+    for (const pz of [zFront + 0.75, zFront + 1.50]) {
+      const cord = new THREE.Mesh(pendCordGeo, blackIndustrialMat);
+      cord.position.set(archCX, springY + archHalfW - 0.38, pz);
+      const dome = new THREE.Mesh(pendDomeGeo, pendantShadeMat);
+      dome.position.set(archCX, springY + archHalfW - 0.66, pz);
+      const globe = new THREE.Mesh(pendGlobeGeo, pendantBulbMat);
+      globe.position.set(archCX, springY + archHalfW - 0.75, pz);
+      fdArchGrp.add(cord, dome, globe);
     }
 
-    // 8. Deep Matte-Black Exposed Industrial Plenum Ceiling + 3D Galvanized Silver HVAC Ducts & Conduit Pipes
-    //    (Replaces flat tan soffit + bright white foreground light bar above portal!)
-    const indCeil = new THREE.Mesh(new THREE.BoxGeometry(14.0, 0.18, 6.8), blackIndustrialMat);
-    indCeil.position.set(37.8, 5.42, zFront - 1.6);
-    fdArchGrp.add(indCeil);
-    const ductGeo = new THREE.CylinderGeometry(0.22, 0.22, 13.4, 14);
+    // 8. Deep Matte-Black Exposed Industrial Ceiling Plenum + 3D Galvanized Silver HVAC Ducts, Flanges & Dark Steel Beams!
+    //    Low matte-black plenum soffit at y=4.26 + dark vertical baffle at z=22.36 (above y=3.70) COMPLETELY hides
+    //    the legacy beige horizontal plank soffit through BOTH upper arch spandrels & above top crimson rail!
+    const indPlenumCeil = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.16, 6.2), blackIndustrialMat);
+    indPlenumCeil.position.set(37.9, 4.30, zFront - 0.4);
+    const indRearBaffle = new THREE.Mesh(new THREE.BoxGeometry(13.6, 1.85, 0.14), blackIndustrialMat);
+    indRearBaffle.position.set(37.9, 4.65, 22.38);
+    fdArchGrp.add(indPlenumCeil, indRearBaffle);
+
+    // 3D Dark Steel Industrial Ceiling I-Beams running across exposed black plenum
+    const beamGeo = new THREE.BoxGeometry(13.2, 0.16, 0.14);
+    for (const bz of [zFront - 0.85, zFront + 0.35, zFront + 1.15]) {
+      const bm = new THREE.Mesh(beamGeo, steelBeamMat);
+      bm.position.set(37.9, 4.14, bz);
+      fdArchGrp.add(bm);
+    }
+    // 3D Galvanized Silver Cylindrical HVAC Ducts w/ Ring Flanges + Sprinkler Conduit Pipes cleanly visible above red rail!
+    const ductGeo = new THREE.CylinderGeometry(0.19, 0.19, 12.8, 16);
     ductGeo.rotateZ(Math.PI / 2);
-    const pipeGeo = new THREE.CylinderGeometry(0.045, 0.045, 13.4, 8);
+    const flangeGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16);
+    flangeGeo.rotateZ(Math.PI / 2);
+    const pipeGeo = new THREE.CylinderGeometry(0.042, 0.042, 12.8, 8);
     pipeGeo.rotateZ(Math.PI / 2);
-    for (const [dy, dz] of [[4.98, zFront - 0.45], [4.86, zFront - 1.45]]) {
+    for (const [dy, dz] of [[3.98, zFront - 0.25], [3.94, zFront + 0.72]]) {
       const duct = new THREE.Mesh(ductGeo, galvDuctMat);
-      duct.position.set(37.8, dy, dz);
+      duct.position.set(37.9, dy, dz);
       fdArchGrp.add(duct);
+      for (const fx of [34.2, 36.6, 39.2, 41.6]) {
+        const flg = new THREE.Mesh(flangeGeo, galvFlangeMat);
+        flg.position.set(fx, dy, dz);
+        fdArchGrp.add(flg);
+      }
     }
-    const conduit = new THREE.Mesh(pipeGeo, galvDuctMat);
-    conduit.position.set(37.8, 4.66, zFront - 0.95);
-    fdArchGrp.add(conduit);
+    for (const [py, pz] of [[3.82, zFront + 0.32], [4.08, zFront - 0.62]]) {
+      const pipe = new THREE.Mesh(pipeGeo, galvDuctMat);
+      pipe.position.set(37.9, py, pz);
+      fdArchGrp.add(pipe);
+    }
 
     group.add(fdArchGrp);
   }

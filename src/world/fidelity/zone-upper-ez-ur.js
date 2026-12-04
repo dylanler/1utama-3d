@@ -212,83 +212,8 @@ export function build(ctx) {
     group.add(csGroup);
   }
 
-  // 1D. Centered Circular White Overhead Oval Dome Maintenance Hoist / Gondola Drum (POV-31!)
-  //     Phase 3A: Purged 4x tiled CELLINI & duplicated XZQT arc-bay overlays + off-center clipped hoistGrp /
-  //     stray dark trackRing so upper Oval perimeter is spotless for pov-31-hero.js.
-  //     Placed cleanly at true Oval skylight apex (138.0, 34.2, 0.0) with noMerge=true so it stays visible
-  //     from 2F (floorIdx=3), 3F (4), 4F (5), and UR (6)!
-  {
-    const ov = ctx.BOUNDS?.ovalVoid || { cx: 138, cz: 0, rx: 19.5, rz: 12.8 };
-    const hoistGrp = new THREE.Group();
-    hoistGrp.name = 'OvalApexMaintenanceHoist';
-    hoistGrp.position.set(ov.cx, 34.2, ov.cz);
-    hoistGrp.userData.noMerge = true;
-
-    const hoistWhiteMat = new THREE.MeshStandardMaterial({
-      color: '#f3f5f8',
-      roughness: 0.34,
-      metalness: 0.12,
-      side: THREE.DoubleSide
-    });
-    const hoistRimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.26, metalness: 0.68 });
-    const hoistCableMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.28, metalness: 0.85 });
-    const hoistAccentMat = new THREE.MeshStandardMaterial({ color: '#e5a00d', roughness: 0.38, metalness: 0.25 });
-
-    // Sculpted circular white cylindrical maintenance drum centered beneath the 6-storey Oval skylight dome
-    const drumOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.18, 1.38, 36, 1, true), hoistWhiteMat);
-    const drumBottom = new THREE.Mesh(new THREE.CylinderGeometry(2.18, 2.10, 0.16, 36), hoistWhiteMat);
-    drumBottom.position.y = -0.69;
-    const drumHub = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.64, 0.24, 24), hoistRimMat);
-    drumHub.position.y = -0.82;
-    const drumTopRing = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.068, 10, 36), hoistRimMat);
-    drumTopRing.rotation.x = Math.PI / 2;
-    drumTopRing.position.y = 0.69;
-    const drumMidBand = new THREE.Mesh(new THREE.TorusGeometry(2.26, 0.032, 8, 36), charcoalMat);
-    drumMidBand.rotation.x = Math.PI / 2;
-    drumMidBand.position.y = 0.04;
-    const drumBotRing = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.058, 10, 36), hoistRimMat);
-    drumBotRing.rotation.x = Math.PI / 2;
-    drumBotRing.position.y = -0.74;
-
-    // Open brushed-steel upper safety guardrail ring + 8 slim stanchions + compact central winch pulley hub
-    const guardRing = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.028, 8, 36), hoistRimMat);
-    guardRing.rotation.x = Math.PI / 2;
-    guardRing.position.y = 1.36;
-    const winchBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.34, 16), hoistAccentMat);
-    winchBody.position.y = 0.24;
-    const yokeRing = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.042, 8, 28), hoistRimMat);
-    yokeRing.rotation.x = Math.PI / 2;
-    yokeRing.position.y = 2.18;
-    hoistGrp.add(drumOuter, drumBottom, drumHub, drumTopRing, drumMidBand, drumBotRing, guardRing, winchBody, yokeRing);
-
-    const stGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.68, 6);
-    const workLightGeo = new THREE.CircleGeometry(0.095, 10);
-    const cableGeo = new THREE.CylinderGeometry(0.018, 0.018, 3.8, 6);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const st = new THREE.Mesh(stGeo, hoistRimMat);
-      st.position.set(Math.cos(a) * 2.16, 1.02, Math.sin(a) * 2.16);
-      hoistGrp.add(st);
-
-      // Subtle warm recessed inspection lenses on underside of drum
-      if (i % 2 === 0 || i % 2 === 1) {
-        const wl = new THREE.Mesh(workLightGeo, warmFairyMat);
-        wl.rotation.x = Math.PI / 2;
-        wl.position.set(Math.cos(a) * 1.48, -0.79, Math.sin(a) * 1.48);
-        hoistGrp.add(wl);
-      }
-
-      // Clean radial steel tension suspension cables rising smoothly up to dome skylight trusses (no stray bracket!)
-      const cable = new THREE.Mesh(cableGeo, hoistCableMat);
-      cable.position.set(Math.cos(a) * 1.55, 2.55, Math.sin(a) * 1.55);
-      cable.rotation.z = Math.cos(a) * 0.22;
-      cable.rotation.x = -Math.sin(a) * 0.22;
-      hoistGrp.add(cable);
-    }
-
-    group.add(hoistGrp);
-    animatedObjects.push(hoistGrp);
-  }
+  // (1D PURGED Phase 4: Removed Stage-A OvalApexMaintenanceHoist drum & upper collar/yoke rings at (138.0, 34.2, 0.0)
+  //  that collided into the top of pov-31-hero.js's dedicated AAA dome maintenance hoist — #285 / #299!)
 
   // ==========================================================================
   // 2. 4F–5F ENTERTAINMENT ZONE (y = 30.0)

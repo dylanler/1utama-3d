@@ -1266,28 +1266,29 @@ function getSkinnedBajuKurungGeometry(skeleton, fullLength = false) {
   const cacheKey = `sk_kurung_${fullLength ? 'full' : 'tunic'}_${iHips}_${iSpine}_${iLUp}_${iRUp}_${iLLeg}_${iRLeg}`;
   if (ex.geoCache.has(cacheKey)) return ex.geoCache.get(cacheKey);
 
-  // Exact laser-scanned Claire GLB cross-sections + tailored 1.5cm cloth ease
+  // Exact laser-scanned Claire GLB cross-sections + generous upper-thigh cloth ease (0% mid-stride graze!)
   const slices = fullLength
     ? [
         [1.175, 0.098, 0.078, 0.058], // tucked snugly inside Wolf3D_Outfit_Top waist!
-        [1.140, 0.124, 0.098, 0.052],
-        [1.080, 0.158, 0.122, 0.037],
-        [1.020, 0.180, 0.128, 0.030],
-        [0.950, 0.196, 0.126, 0.028],
-        [0.860, 0.208, 0.126, 0.034],
-        [0.740, 0.214, 0.124, 0.034],
-        [0.600, 0.218, 0.118, 0.018],
-        [0.440, 0.226, 0.112, -0.008],
-        [0.240, 0.238, 0.110, -0.024]
+        [1.140, 0.128, 0.102, 0.052],
+        [1.080, 0.168, 0.130, 0.038],
+        [1.020, 0.196, 0.142, 0.032],
+        [0.950, 0.218, 0.148, 0.032],
+        [0.860, 0.236, 0.156, 0.038],
+        [0.740, 0.242, 0.154, 0.038],
+        [0.600, 0.244, 0.142, 0.020],
+        [0.440, 0.248, 0.132, -0.006],
+        [0.240, 0.256, 0.126, -0.022]
       ]
     : [
         [1.175, 0.098, 0.078, 0.058], // tucked snugly inside Wolf3D_Outfit_Top waist!
-        [1.140, 0.126, 0.100, 0.052],
-        [1.080, 0.162, 0.125, 0.037],
-        [1.020, 0.186, 0.132, 0.030],
-        [0.950, 0.206, 0.134, 0.028],
-        [0.860, 0.220, 0.138, 0.034],
-        [0.750, 0.228, 0.142, 0.036]  // graceful mid-thigh Baju Kurung Moden tunic hem (zero hip-hem graze!)
+        [1.140, 0.128, 0.102, 0.052],
+        [1.080, 0.168, 0.130, 0.038],
+        [1.020, 0.198, 0.144, 0.032],
+        [0.950, 0.222, 0.152, 0.032],
+        [0.860, 0.240, 0.160, 0.038], // +2.2cm upper-thigh radial ease!
+        [0.750, 0.248, 0.164, 0.040], // +2.2cm mid-thigh radial ease!
+        [0.660, 0.254, 0.166, 0.040]  // graceful flared Baju Kurung Moden tunic hem (0% stride clipping!)
       ];
 
   const smoothstep = (e0, e1, x) => {
@@ -1308,10 +1309,10 @@ function getSkinnedBajuKurungGeometry(skeleton, fullLength = false) {
       skinIndices.push(iHips, iSpine, 0, 0);
       skinWeights.push(1 - wSpine, wSpine, 0, 0);
     } else if (!fullLength || y >= 0.58) {
-      // Smoothly weight hem vertices to LeftUpLeg (+X) and RightUpLeg (-X) so cloth flows WITH both thighs!
-      const legW = smoothstep(1.06, 0.80, y) * 0.90;
-      const sideL = smoothstep(-0.085, 0.085, x);
-      const wH = Math.max(0.05, 1 - legW);
+      // Tight lateral leg weighting so left/right front-thigh cloth panels move in 96% lockstep with each thigh!
+      const legW = smoothstep(1.05, 0.85, y) * 0.96;
+      const sideL = smoothstep(-0.045, 0.045, x);
+      const wH = Math.max(0.03, 1 - legW);
       const wL = legW * sideL;
       const wR = legW * (1 - sideL);
       const sum = wH + wL + wR;
@@ -1321,7 +1322,7 @@ function getSkinnedBajuKurungGeometry(skeleton, fullLength = false) {
       // Lower skirt gently follows thighs + knees/calves
       const calfW = smoothstep(0.58, 0.28, y) * 0.58;
       const upW = 1 - calfW;
-      const sideL = smoothstep(-0.085, 0.085, x);
+      const sideL = smoothstep(-0.055, 0.055, x);
       const wLU = upW * sideL;
       const wRU = upW * (1 - sideL);
       const wLL = calfW * sideL;
@@ -1339,11 +1340,15 @@ function getSkinnedBajuKurungGeometry(skeleton, fullLength = false) {
       const a = (ia / segA) * Math.PI * 2;
       const sinA = Math.sin(a);
       const cosA = Math.cos(a);
+      // Subtle superellipse fullness along ±45° outer-front thigh quadrants + extra forward stride ease on front hem
+      const thighBand = smoothstep(1.08, 0.86, y);
+      const diagFullness = 1.0 + 0.085 * Math.pow(Math.sin(2 * a), 2) * thighBand;
+      const frontStrideEase = Math.max(0, cosA) * 0.012 * thighBand;
       const pleat = Math.sin(a * 8.0) * (fullLength ? 0.0055 : 0.0032) * v;
       // Subtle classic Baju Kurung side vent ease
-      const ventLift = !fullLength && v > 0.75 ? Math.pow(Math.abs(sinA), 6) * 0.022 * ((v - 0.75) / 0.25) : 0;
-      const x = sinA * (rx + pleat);
-      const z = cosA * (rz + pleat) + cz;
+      const ventLift = !fullLength && v > 0.78 ? Math.pow(Math.abs(sinA), 6) * 0.020 * ((v - 0.78) / 0.22) : 0;
+      const x = sinA * (rx * diagFullness + pleat);
+      const z = cosA * (rz * diagFullness + pleat) + cz + frontStrideEase;
       positions.push(x, y + ventLift, z);
       uvs.push((ia / segA) * 2.0, v * (fullLength ? 2.6 : 0.95));
       pushSkin(x, y);

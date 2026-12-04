@@ -1,4 +1,4 @@
-// Round-29 Phase 3B Hero Module — POV-14 (G Old Wing Sephora Striped Portal & Gloss Marble Corridor)
+// Round-29 Phase 4 AAA Hero Module — POV-14 (G Old Wing Sephora Striped Portal & Gloss Marble Corridor)
 // Locked camera: { floor: 1, x: -86.0, z: 17.6, yaw: 1.62, pitch: 0.01 } (facing -X, eyeY = 7.68)
 // Photo-matched 1:1 to 2025 1 Utama Walkthrough (turn_456_06381s.jpg)
 
@@ -47,7 +47,7 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
 // ============================================================================
 function buildLetterShape(THREE, ch) {
   const s = new THREE.Shape();
-  const T = 0.145; // clean medium-bold geometric stroke width
+  const T = 0.145;
 
   if (ch === 'E') {
     const W = 0.56;
@@ -204,18 +204,16 @@ function buildLetterShape(THREE, ch) {
     return { shape: s, width: W };
   }
 
-  // 'S': smooth ribbon offset along clean geometric S centerline (zero self-intersections)
+  // 'S': smooth ribbon offset along clean geometric S centerline
   const W = 0.58;
   const halfT = T * 0.49;
   const spine = [];
-  // Upper arc from right-top curving around top-left to center waist
   const n1 = 10;
   for (let i = 0; i <= n1; i++) {
     const t = i / n1;
     const a = 0.30 + t * (Math.PI * 1.25 - 0.30);
     spine.push([W * 0.50 + Math.cos(a) * (W * 0.41), 0.74 + Math.sin(a) * 0.20]);
   }
-  // Lower arc from center waist curving around bottom-right to bottom-left
   const n2 = 10;
   for (let i = 1; i <= n2; i++) {
     const t = i / n2;
@@ -246,446 +244,810 @@ function buildLetterShape(THREE, ch) {
 }
 
 // ============================================================================
-// HIGH-RES EDITORIAL CANVAS2D PAINTERS
+// HIGH-RES AAA PROCEDURAL TEXTURE PAINTERS
 // ============================================================================
 
+function createWarmChampagneMarbleTexture(THREE) {
+  // Warm golden-beige champagne polished travertine-marble tiles (sits cleanly at y=6.015:
+  // above legacy red line y=6.008..6.010 and strictly below real-time Reflector y=6.022!)
+  return makeCanvasTex(
+    THREE,
+    512,
+    512,
+    (g, W, H) => {
+      g.fillStyle = '#e5d4b7';
+      g.fillRect(0, 0, W, H);
+
+      const grid = 4;
+      const cell = W / grid;
+      const tones = ['#ead9bc', '#e2cfa9', '#e7d5b5', '#dfcba8', '#ebd9be', '#e4d1b1'];
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const x = c * cell;
+          const y = r * cell;
+          const t1 = tones[(r * 5 + c * 3) % tones.length];
+          const t2 = tones[(r * 3 + c * 7 + 2) % tones.length];
+          const tg = g.createLinearGradient(x, y, x + cell, y + cell);
+          tg.addColorStop(0, t1);
+          tg.addColorStop(1, t2);
+          g.fillStyle = tg;
+          g.fillRect(x, y, cell, cell);
+
+          // Delicate warm travertine-gold natural mineral veining per tile
+          g.save();
+          g.beginPath();
+          g.rect(x, y, cell, cell);
+          g.clip();
+          const seed = (r * 13 + c * 29) % 11;
+          for (let v = 0; v < 3; v++) {
+            g.strokeStyle = v === 0 ? 'rgba(186, 156, 114, 0.24)' : 'rgba(255, 248, 234, 0.26)';
+            g.lineWidth = v === 0 ? 2.4 : 1.4;
+            g.beginPath();
+            const vy = y + ((seed * 19 + v * 37) % Math.floor(cell));
+            g.moveTo(x - 6, vy);
+            g.bezierCurveTo(
+              x + cell * 0.32,
+              vy + (v % 2 === 0 ? 12 : -10),
+              x + cell * 0.68,
+              vy + (v % 2 === 0 ? -9 : 14),
+              x + cell + 6,
+              vy + 4
+            );
+            g.stroke();
+          }
+          g.restore();
+        }
+      }
+
+      // Ultra-crisp warm hairline tile grout joints
+      g.strokeStyle = 'rgba(176, 154, 122, 0.42)';
+      g.lineWidth = 1.5;
+      for (let i = 0; i <= grid; i++) {
+        const p = i * cell;
+        g.beginPath();
+        g.moveTo(p, 0);
+        g.lineTo(p, H);
+        g.moveTo(0, p);
+        g.lineTo(W, p);
+        g.stroke();
+      }
+    },
+    { repeatX: 7.5, repeatY: 2.0 }
+  );
+}
+
+// Helper: Painterly Luxury Studio Editorial Eye (soft orbital shadow, sclera, espresso iris, catchlight, feathered lash)
+function drawEditorialEye(g, cx, cy, rx, ry, isMale) {
+  g.save();
+  // Soft upper orbital socket shadow
+  const sock = g.createRadialGradient(cx, cy - ry * 1.1, rx * 0.2, cx, cy - ry * 0.6, rx * 1.8);
+  sock.addColorStop(0, 'rgba(130, 86, 68, 0.26)');
+  sock.addColorStop(1, 'rgba(130, 86, 68, 0)');
+  g.fillStyle = sock;
+  g.beginPath();
+  g.ellipse(cx, cy - ry * 0.5, rx * 1.75, ry * 1.8, 0, 0, Math.PI * 2);
+  g.fill();
+
+  // Almond sclera
+  g.fillStyle = '#f3efeb';
+  g.beginPath();
+  g.moveTo(cx - rx, cy + ry * 0.1);
+  g.quadraticCurveTo(cx, cy - ry * 1.15, cx + rx, cy + ry * 0.05);
+  g.quadraticCurveTo(cx, cy + ry * 0.95, cx - rx, cy + ry * 0.1);
+  g.closePath();
+  g.fill();
+
+  // Clip iris inside almond sclera
+  g.save();
+  g.clip();
+  const irisR = ry * 0.98;
+  const irisGrad = g.createRadialGradient(cx - irisR * 0.2, cy - irisR * 0.15, irisR * 0.1, cx, cy, irisR);
+  irisGrad.addColorStop(0, '#5a3a2d');
+  irisGrad.addColorStop(0.55, '#2b1b16');
+  irisGrad.addColorStop(1, '#160d0b');
+  g.fillStyle = irisGrad;
+  g.beginPath();
+  g.arc(cx, cy, irisR, 0, Math.PI * 2);
+  g.fill();
+
+  // Pupil + crisp studio white catchlight
+  g.fillStyle = '#0c0807';
+  g.beginPath();
+  g.arc(cx, cy, irisR * 0.44, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  g.beginPath();
+  g.arc(cx - irisR * 0.34, cy - irisR * 0.30, Math.max(1.2, irisR * 0.24), 0, Math.PI * 2);
+  g.fill();
+
+  // Upper eyelid soft cast shadow across top of sclera/iris
+  g.fillStyle = 'rgba(42, 24, 18, 0.28)';
+  g.fillRect(cx - rx, cy - ry * 1.2, rx * 2, ry * 0.62);
+  g.restore();
+
+  // Soft natural upper lash line & delicate eyelid crease
+  g.strokeStyle = isMale ? 'rgba(34, 22, 18, 0.85)' : 'rgba(28, 18, 18, 0.92)';
+  g.lineWidth = isMale ? 2.1 : 2.5;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(cx - rx * 1.02, cy + ry * 0.12);
+  g.quadraticCurveTo(cx, cy - ry * 1.18, cx + rx * 1.08, cy + ry * 0.04);
+  g.stroke();
+
+  g.strokeStyle = 'rgba(128, 84, 68, 0.42)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(cx - rx * 0.85, cy - ry * 0.85);
+  g.quadraticCurveTo(cx, cy - ry * 1.75, cx + rx * 0.90, cy - ry * 0.72);
+  g.stroke();
+
+  // Subtle lower lid soft shadow
+  g.strokeStyle = 'rgba(148, 102, 86, 0.32)';
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(cx - rx * 0.75, cy + ry * 0.62);
+  g.quadraticCurveTo(cx, cy + ry * 1.05, cx + rx * 0.78, cy + ry * 0.56);
+  g.stroke();
+  g.restore();
+}
+
 function createBridalHoardingTexture(THREE) {
-  // 1024x512 luxury bridal jewellery hoarding:
-  // u in [0.00..0.585] (left/far): glossy pastel blush-pink panel w/ Love & Co. script + diamond gift terrarium
-  // u in [0.585..1.00] (right/near): bright pearl-white studio backdrop w/ refined Asian bridal couple editorial portrait
-  return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
-    const splitX = Math.round(W * 0.585); // 599px
+  // Ultra-crisp 1536x768 luxury fashion-editorial wedding jewelry hoarding ("LOVE & CO."):
+  // u in [0.00..0.585]: glossy pastel blush-pink luxury panel w/ Love & Co. serif + sparkling crystal glass ring box
+  // u in [0.585..1.00]: luminous pearl-white studio photography backdrop w/ painterly shaded Asian bridal couple
+  return makeCanvasTex(THREE, 1536, 768, (g, W, H) => {
+    const splitX = Math.round(W * 0.585); // 898px
 
     // --- LEFT HALF: Glossy Pastel Blush-Pink Luxury Bridal Panel ---
     const pinkGrad = g.createLinearGradient(0, 0, splitX, H);
-    pinkGrad.addColorStop(0.0, '#d8a5b8');
+    pinkGrad.addColorStop(0.0, '#d8a5b9');
     pinkGrad.addColorStop(0.45, '#e8bed0');
-    pinkGrad.addColorStop(0.82, '#f1cedc');
-    pinkGrad.addColorStop(1.0, '#e2b2c5');
+    pinkGrad.addColorStop(0.82, '#f2d0de');
+    pinkGrad.addColorStop(1.0, '#e3b3c6');
     g.fillStyle = pinkGrad;
     g.fillRect(0, 0, splitX, H);
 
-    // Soft studio sheen sweep across blush panel
-    const sheen = g.createRadialGradient(splitX * 0.52, H * 0.34, 24, splitX * 0.52, H * 0.34, 340);
-    sheen.addColorStop(0, 'rgba(255, 246, 250, 0.42)');
+    // Soft ambient studio light bloom across blush panel
+    const sheen = g.createRadialGradient(splitX * 0.52, H * 0.34, 30, splitX * 0.52, H * 0.34, 520);
+    sheen.addColorStop(0, 'rgba(255, 246, 250, 0.44)');
     sheen.addColorStop(1, 'rgba(255, 246, 250, 0)');
     g.fillStyle = sheen;
     g.fillRect(0, 0, splitX, H);
 
-    // Subtle vertical white reflection haze at far left (matching glossy corridor glare in real photo)
-    const glare = g.createLinearGradient(0, 0, 120, 0);
-    glare.addColorStop(0, 'rgba(255, 252, 254, 0.36)');
+    // Soft glossy glass-haze corridor bounce at far-left edge (matches turn_456_06381s.jpg)
+    const glare = g.createLinearGradient(0, 0, 185, 0);
+    glare.addColorStop(0, 'rgba(255, 252, 254, 0.42)');
     glare.addColorStop(1, 'rgba(255, 252, 254, 0)');
     g.fillStyle = glare;
-    g.fillRect(0, 0, 120, H);
+    g.fillRect(0, 0, 185, H);
 
     // Refined editorial script header "Love & Co."
     g.save();
-    g.fillStyle = '#9e536d';
+    g.fillStyle = '#9a4f69';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = 'italic 600 44px Georgia, "Times New Roman", serif';
-    g.fillText('Love & Co.', splitX * 0.54, 152);
-    g.fillStyle = 'rgba(136, 68, 92, 0.72)';
-    g.font = '600 13px "Inter", Arial, sans-serif';
-    g.fillText('BESPOKE BRIDAL  •  DIAMOND SOLITAIRES', splitX * 0.54, 194);
-    g.fillStyle = 'rgba(158, 83, 109, 0.32)';
-    g.fillRect(splitX * 0.54 - 88, 214, 176, 1.5);
+    g.font = 'italic 600 66px Georgia, "Times New Roman", serif';
+    g.fillText('Love & Co.', splitX * 0.54, 228);
+    g.fillStyle = 'rgba(132, 64, 88, 0.74)';
+    g.font = '600 19px "Inter", Arial, sans-serif';
+    g.fillText('BESPOKE BRIDAL  •  DIAMOND SOLITAIRES', splitX * 0.54, 290);
+    g.fillStyle = 'rgba(156, 80, 106, 0.34)';
+    g.fillRect(splitX * 0.54 - 130, 320, 260, 2);
     g.restore();
 
-    // Minimalist Rose-Gold Geometric Glass Ring Terrarium & Bridal Gift Box Vignette
+    // Sparkling Rose-Gold Geometric Glass Ring Terrarium & Bridal Gift Box
     g.save();
     const gx = splitX * 0.55;
-    const gy = 342;
-    // Soft shadow ellipse
-    const shGrad = g.createRadialGradient(gx, gy + 58, 8, gx, gy + 58, 92);
-    shGrad.addColorStop(0, 'rgba(128, 68, 90, 0.28)');
-    shGrad.addColorStop(1, 'rgba(128, 68, 90, 0)');
+    const gy = 512;
+    const shGrad = g.createRadialGradient(gx, gy + 88, 12, gx, gy + 88, 145);
+    shGrad.addColorStop(0, 'rgba(124, 64, 86, 0.30)');
+    shGrad.addColorStop(1, 'rgba(124, 64, 86, 0)');
     g.fillStyle = shGrad;
     g.beginPath();
-    g.ellipse(gx, gy + 58, 92, 22, 0, 0, Math.PI * 2);
+    g.ellipse(gx, gy + 88, 145, 32, 0, 0, Math.PI * 2);
     g.fill();
 
-    // Inner blush-gold velvet gift box
-    const boxGrad = g.createLinearGradient(gx - 54, gy - 12, gx + 54, gy + 52);
-    boxGrad.addColorStop(0, '#f5e1d8');
-    boxGrad.addColorStop(0.5, '#e8c4b4');
-    boxGrad.addColorStop(1, '#c99782');
+    const boxGrad = g.createLinearGradient(gx - 84, gy - 18, gx + 84, gy + 78);
+    boxGrad.addColorStop(0, '#f8e6de');
+    boxGrad.addColorStop(0.5, '#eac7b7');
+    boxGrad.addColorStop(1, '#c8947e');
     g.fillStyle = boxGrad;
     g.beginPath();
-    g.moveTo(gx - 58, gy + 44);
-    g.lineTo(gx - 68, gy + 6);
-    g.lineTo(gx, gy - 42);
-    g.lineTo(gx + 68, gy + 6);
-    g.lineTo(gx + 58, gy + 44);
+    g.moveTo(gx - 88, gy + 66);
+    g.lineTo(gx - 104, gy + 10);
+    g.lineTo(gx, gy - 64);
+    g.lineTo(gx + 104, gy + 10);
+    g.lineTo(gx + 88, gy + 66);
     g.closePath();
     g.fill();
 
-    // Faceted translucent glass highlights
-    g.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    g.fillStyle = 'rgba(255, 255, 255, 0.45)';
     g.beginPath();
-    g.moveTo(gx, gy - 42);
-    g.lineTo(gx + 68, gy + 6);
-    g.lineTo(gx + 14, gy + 24);
+    g.moveTo(gx, gy - 64);
+    g.lineTo(gx + 104, gy + 10);
+    g.lineTo(gx + 22, gy + 36);
     g.closePath();
     g.fill();
 
-    // Rose-gold geometric wireframe facets
-    g.strokeStyle = '#c59472';
-    g.lineWidth = 2.6;
+    g.strokeStyle = '#c4916e';
+    g.lineWidth = 3.8;
     g.beginPath();
-    g.moveTo(gx, gy - 42);
-    g.lineTo(gx - 68, gy + 6);
-    g.lineTo(gx - 58, gy + 44);
-    g.lineTo(gx + 58, gy + 44);
-    g.lineTo(gx + 68, gy + 6);
+    g.moveTo(gx, gy - 64);
+    g.lineTo(gx - 104, gy + 10);
+    g.lineTo(gx - 88, gy + 66);
+    g.lineTo(gx + 88, gy + 66);
+    g.lineTo(gx + 104, gy + 10);
     g.closePath();
-    g.moveTo(gx, gy - 42);
-    g.lineTo(gx - 18, gy + 12);
-    g.lineTo(gx - 58, gy + 44);
-    g.moveTo(gx, gy - 42);
-    g.lineTo(gx + 18, gy + 12);
-    g.lineTo(gx + 58, gy + 44);
-    g.moveTo(gx - 18, gy + 12);
-    g.lineTo(gx + 18, gy + 12);
+    g.moveTo(gx, gy - 64);
+    g.lineTo(gx - 28, gy + 18);
+    g.lineTo(gx - 88, gy + 66);
+    g.moveTo(gx, gy - 64);
+    g.lineTo(gx + 28, gy + 18);
+    g.lineTo(gx + 88, gy + 66);
+    g.moveTo(gx - 28, gy + 18);
+    g.lineTo(gx + 28, gy + 18);
     g.stroke();
 
     // Sparkling solitaire ring inside terrarium
-    g.strokeStyle = '#fff5e6';
-    g.lineWidth = 3.2;
+    g.strokeStyle = '#fff7ec';
+    g.lineWidth = 4.6;
     g.beginPath();
-    g.arc(gx, gy + 14, 15, 0, Math.PI * 2);
+    g.arc(gx, gy + 22, 22, 0, Math.PI * 2);
     g.stroke();
     g.fillStyle = '#ffffff';
     g.beginPath();
-    g.moveTo(gx, gy - 8);
-    g.lineTo(gx + 7, gy - 1);
-    g.lineTo(gx, gy + 5);
-    g.lineTo(gx - 7, gy - 1);
+    g.moveTo(gx, gy - 12);
+    g.lineTo(gx + 11, gy - 1);
+    g.lineTo(gx, gy + 8);
+    g.lineTo(gx - 11, gy - 1);
     g.closePath();
     g.fill();
     g.restore();
 
-    // Subtle editorial footer lines on blush panel
-    g.fillStyle = 'rgba(130, 62, 86, 0.48)';
-    g.font = '500 11px "Inter", Arial, sans-serif';
+    g.fillStyle = 'rgba(128, 60, 84, 0.50)';
+    g.font = '500 16px "Inter", Arial, sans-serif';
     g.textAlign = 'center';
-    g.fillText('LOT G • OLD WING • COMING SOON', splitX * 0.55, 430);
+    g.fillText('LOT G • OLD WING • BRIDAL GALLERY', splitX * 0.55, 646);
 
-    // --- RIGHT HALF: Pearl-White Studio Editorial Bridal Couple Portrait ---
+    // --- RIGHT HALF: Pearl-White High-Fashion Studio Photography Backdrop ---
     const studioGrad = g.createLinearGradient(splitX, 0, W, H);
-    studioGrad.addColorStop(0.0, '#f3f0f4');
-    studioGrad.addColorStop(0.5, '#eae7ee');
-    studioGrad.addColorStop(1.0, '#ded9e4');
+    studioGrad.addColorStop(0.0, '#f4f1f5');
+    studioGrad.addColorStop(0.45, '#ebe8ef');
+    studioGrad.addColorStop(1.0, '#ddd8e4');
     g.fillStyle = studioGrad;
     g.fillRect(splitX, 0, W - splitX, H);
 
-    // Clean vertical seam between blush panel and portrait panel
-    g.fillStyle = 'rgba(140, 118, 128, 0.25)';
-    g.fillRect(splitX - 1, 0, 2, H);
+    // Soft overhead studio softbox radial illumination
+    const softbox = g.createRadialGradient(splitX + 260, 170, 40, splitX + 260, 260, 460);
+    softbox.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
+    softbox.addColorStop(1, 'rgba(218, 212, 226, 0.0)');
+    g.fillStyle = softbox;
+    g.fillRect(splitX, 0, W - splitX, H);
 
-    // Subtle top-left editorial campaign typography ("LOVE ALL OVER AGAIN")
+    // Crisp hairline panel seam
+    g.fillStyle = 'rgba(148, 128, 138, 0.26)';
+    g.fillRect(splitX - 1.5, 0, 3, H);
+
+    // Editorial campaign badge ("LOVE ALL OVER AGAIN")
     g.save();
     g.textAlign = 'left';
-    g.fillStyle = '#1f7a7c';
-    g.font = '800 18px "Inter", Arial, sans-serif';
-    g.fillText('LOVE', splitX + 34, 62);
-    g.fillStyle = '#c24d6a';
-    g.font = '700 13px "Inter", Arial, sans-serif';
-    g.fillText('ALL OVER AGAIN', splitX + 92, 62);
+    g.fillStyle = '#1b7678';
+    g.font = '800 26px "Inter", Arial, sans-serif';
+    g.fillText('LOVE', splitX + 46, 88);
+    g.fillStyle = '#bd4a67';
+    g.font = '700 19px "Inter", Arial, sans-serif';
+    g.fillText('ALL OVER AGAIN', splitX + 130, 88);
     g.restore();
 
-    // -------- BRIDE (left side of studio portrait, gracefully behind groom) --------
-    const bx = splitX + 126;
-    const by = 186;
+    // ========================================================================
+    // BRIDE (Left side of studio portrait — painterly shaded luxury photography!)
+    // ========================================================================
+    const bx = splitX + 186;
+    const by = 278;
 
-    // Soft ambient shadow behind bride
-    const bHalo = g.createRadialGradient(bx + 12, by + 95, 20, bx + 12, by + 95, 145);
-    bHalo.addColorStop(0, 'rgba(162, 148, 165, 0.22)');
-    bHalo.addColorStop(1, 'rgba(162, 148, 165, 0)');
-    g.fillStyle = bHalo;
-    g.fillRect(splitX, 110, 250, 400);
+    // Soft studio depth shadow behind bride
+    const bBackSh = g.createRadialGradient(bx + 24, by + 135, 30, bx + 24, by + 135, 220);
+    bBackSh.addColorStop(0, 'rgba(150, 136, 158, 0.22)');
+    bBackSh.addColorStop(1, 'rgba(150, 136, 158, 0)');
+    g.fillStyle = bBackSh;
+    g.fillRect(splitX, 140, 360, 620);
 
-    // Bride sleek dark bridal updo hair (back silhouette)
-    const hairDark = g.createLinearGradient(bx - 36, by - 52, bx + 36, by + 35);
-    hairDark.addColorStop(0, '#2a2024');
-    hairDark.addColorStop(0.5, '#191316');
-    hairDark.addColorStop(1, '#2f2428');
-    g.fillStyle = hairDark;
+    // Bride sleek dark editorial updo (back bun + crown volume)
+    const bHairGrad = g.createLinearGradient(bx - 52, by - 78, bx + 52, by + 48);
+    bHairGrad.addColorStop(0.0, '#362729');
+    bHairGrad.addColorStop(0.45, '#191214');
+    bHairGrad.addColorStop(0.85, '#2b1e20');
+    bHairGrad.addColorStop(1.0, '#140f11');
+    g.fillStyle = bHairGrad;
     g.beginPath();
-    g.ellipse(bx, by - 12, 34, 44, -0.05, 0, Math.PI * 2);
+    g.ellipse(bx, by - 22, 46, 58, -0.05, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(bx - 12, by + 12, 34, 24, 0.15, 0, Math.PI * 2);
     g.fill();
 
-    // Bride neck & collarbone with smooth warm-ivory studio skin shading
-    const bSkin = g.createLinearGradient(bx - 35, by + 20, bx + 48, by + 110);
-    bSkin.addColorStop(0, '#f3d4c2');
-    bSkin.addColorStop(0.55, '#e8bfa9');
-    bSkin.addColorStop(1, '#d3a28b');
-    g.fillStyle = bSkin;
+    // Bride slender neck, collarbone & sculpted shoulders (multi-stop chiaroscuro skin modeling!)
+    const bNeckGrad = g.createLinearGradient(bx - 24, by + 30, bx + 26, by + 108);
+    bNeckGrad.addColorStop(0.0, '#f3d4c3');
+    bNeckGrad.addColorStop(0.55, '#dfb39e');
+    bNeckGrad.addColorStop(1.0, '#be8c76');
+    g.fillStyle = bNeckGrad;
     g.beginPath();
-    g.moveTo(bx - 12, by + 20);
-    g.lineTo(bx + 14, by + 20);
-    g.lineTo(bx + 20, by + 64);
-    g.lineTo(bx - 18, by + 64);
+    g.moveTo(bx - 16, by + 28);
+    g.lineTo(bx + 18, by + 28);
+    g.quadraticCurveTo(bx + 22, by + 72, bx + 32, by + 98);
+    g.lineTo(bx - 30, by + 98);
+    g.quadraticCurveTo(bx - 20, by + 72, bx - 16, by + 28);
     g.closePath();
     g.fill();
 
-    // Bride shoulders & arms
+    // Cast shadow under bride's chin onto upper neck
+    const bChinSh = g.createRadialGradient(bx + 2, by + 38, 4, bx + 2, by + 46, 30);
+    bChinSh.addColorStop(0, 'rgba(132, 84, 68, 0.44)');
+    bChinSh.addColorStop(1, 'rgba(132, 84, 68, 0)');
+    g.fillStyle = bChinSh;
+    g.fillRect(bx - 24, by + 28, 52, 44);
+
+    // Sculpted shoulders & upper arms
+    const bShoulGrad = g.createLinearGradient(bx - 76, by + 94, bx + 84, by + 185);
+    bShoulGrad.addColorStop(0.0, '#f7ddd0');
+    bShoulGrad.addColorStop(0.45, '#e8c1ad');
+    bShoulGrad.addColorStop(0.85, '#ce9d87');
+    bShoulGrad.addColorStop(1.0, '#b5826d');
+    g.fillStyle = bShoulGrad;
     g.beginPath();
-    g.moveTo(bx - 52, by + 96);
-    g.quadraticCurveTo(bx - 42, by + 62, bx - 16, by + 58);
-    g.lineTo(bx + 24, by + 58);
-    g.quadraticCurveTo(bx + 54, by + 66, bx + 62, by + 115);
-    g.lineTo(bx + 46, by + 175);
-    g.lineTo(bx - 58, by + 175);
+    g.moveTo(bx - 74, by + 168);
+    g.quadraticCurveTo(bx - 64, by + 100, bx - 26, by + 90);
+    g.lineTo(bx + 34, by + 90);
+    g.quadraticCurveTo(bx + 76, by + 102, bx + 88, by + 178);
+    g.lineTo(bx + 68, by + 260);
+    g.lineTo(bx - 82, by + 260);
     g.closePath();
     g.fill();
 
-    // Bride flowing strapless pearl-white satin bridal gown (extends smoothly to bottom edge H)
-    const gownGrad = g.createLinearGradient(bx - 64, by + 115, bx + 66, H);
-    gownGrad.addColorStop(0.0, '#fbf9fc');
-    gownGrad.addColorStop(0.35, '#ebe5ef');
-    gownGrad.addColorStop(0.75, '#d6cedd');
-    gownGrad.addColorStop(1.0, '#c7becf');
+    // Subtle collarbone shadow + ivory highlight
+    g.strokeStyle = 'rgba(166, 114, 94, 0.34)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(bx - 38, by + 114);
+    g.quadraticCurveTo(bx - 12, by + 122, bx - 4, by + 118);
+    g.moveTo(bx + 6, by + 118);
+    g.quadraticCurveTo(bx + 20, by + 122, bx + 44, by + 114);
+    g.stroke();
+
+    // Bride luminous strapless pearl-ivory satin couture bridal gown
+    const gownGrad = g.createLinearGradient(bx - 92, by + 170, bx + 98, H);
+    gownGrad.addColorStop(0.0, '#ffffff');
+    gownGrad.addColorStop(0.28, '#f3eef6');
+    gownGrad.addColorStop(0.68, '#dfd8e7');
+    gownGrad.addColorStop(1.0, '#cbc2d6');
     g.fillStyle = gownGrad;
     g.beginPath();
-    g.moveTo(bx - 48, by + 114);
-    g.quadraticCurveTo(bx, by + 124, bx + 46, by + 112);
-    g.quadraticCurveTo(bx + 76, by + 230, bx + 84, H);
-    g.lineTo(bx - 82, H);
-    g.quadraticCurveTo(bx - 74, by + 218, bx - 48, by + 114);
+    g.moveTo(bx - 68, by + 168);
+    g.quadraticCurveTo(bx - 24, by + 158, bx, by + 174);
+    g.quadraticCurveTo(bx + 26, by + 158, bx + 66, by + 166);
+    g.quadraticCurveTo(bx + 112, by + 338, bx + 124, H);
+    g.lineTo(bx - 118, H);
+    g.quadraticCurveTo(bx - 108, by + 324, bx - 68, by + 168);
     g.closePath();
     g.fill();
 
-    // Soft satin drapery shadow folds on bridal gown
-    g.strokeStyle = 'rgba(175, 165, 184, 0.45)';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(bx - 18, by + 135);
-    g.quadraticCurveTo(bx - 24, by + 230, bx - 38, H);
-    g.moveTo(bx + 18, by + 135);
-    g.quadraticCurveTo(bx + 28, by + 230, bx + 36, H);
-    g.stroke();
+    // Soft satin silk drapery folds & highlights
+    const foldDefs = [
+      [bx - 38, by + 195, bx - 46, by + 350, bx - 66, H, 'rgba(176, 164, 188, 0.36)', 10],
+      [bx - 8, by + 205, bx - 12, by + 365, bx - 18, H, 'rgba(255, 255, 255, 0.65)', 12],
+      [bx + 26, by + 195, bx + 42, by + 355, bx + 54, H, 'rgba(164, 152, 178, 0.38)', 11],
+      [bx + 54, by + 210, bx + 78, by + 365, bx + 92, H, 'rgba(255, 255, 255, 0.45)', 8]
+    ];
+    for (const [x0, y0, cx1, cy1, x1, y1, col, lw] of foldDefs) {
+      g.strokeStyle = col;
+      g.lineWidth = lw;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(cx1, cy1, x1, y1);
+      g.stroke();
+    }
 
-    // Bride sculpted face with soft multi-stop studio illumination
-    const bFaceGrad = g.createRadialGradient(bx - 6, by - 4, 4, bx, by + 2, 34);
-    bFaceGrad.addColorStop(0.0, '#f9dfd0');
-    bFaceGrad.addColorStop(0.62, '#ebc4ae');
-    bFaceGrad.addColorStop(1.0, '#cfa089');
+    // Bride anatomically contoured face (delicate oval-tapered jaw, shaded cheekbones, NO cartoon outline!)
+    const bFaceGrad = g.createRadialGradient(bx - 10, by - 8, 6, bx + 2, by + 4, 52);
+    bFaceGrad.addColorStop(0.0, '#fce6da');
+    bFaceGrad.addColorStop(0.52, '#f0cbb7');
+    bFaceGrad.addColorStop(0.84, '#d9aa93');
+    bFaceGrad.addColorStop(1.0, '#c08c75');
     g.fillStyle = bFaceGrad;
     g.beginPath();
-    g.moveTo(bx - 24, by - 16);
-    g.quadraticCurveTo(bx - 26, by + 14, bx - 10, by + 30);
-    g.quadraticCurveTo(bx, by + 37, bx + 11, by + 30);
-    g.quadraticCurveTo(bx + 26, by + 14, bx + 24, by - 16);
-    g.quadraticCurveTo(bx, by - 36, bx - 24, by - 16);
+    g.moveTo(bx - 31, by - 26);
+    g.bezierCurveTo(bx - 34, by + 4, bx - 28, by + 28, bx - 13, by + 43);
+    g.quadraticCurveTo(bx, by + 51, bx + 14, by + 42);
+    g.bezierCurveTo(bx + 29, by + 27, bx + 33, by + 2, bx + 31, by - 26);
+    g.quadraticCurveTo(bx, by - 52, bx - 31, by - 26);
     g.closePath();
     g.fill();
 
-    // Bride soft cheek blush
-    g.fillStyle = 'rgba(219, 134, 146, 0.22)';
+    // Right-temple directional modeling shadow & rose-peach cheek radiance
+    const bSideSh = g.createLinearGradient(bx + 8, by, bx + 34, by + 18);
+    bSideSh.addColorStop(0, 'rgba(154, 100, 82, 0)');
+    bSideSh.addColorStop(1, 'rgba(154, 100, 82, 0.30)');
+    g.fillStyle = bSideSh;
     g.beginPath();
-    g.ellipse(bx - 12, by + 8, 7, 5, 0, 0, Math.PI * 2);
-    g.ellipse(bx + 12, by + 8, 7, 5, 0, 0, Math.PI * 2);
+    g.ellipse(bx + 20, by + 8, 14, 34, 0.1, 0, Math.PI * 2);
     g.fill();
 
-    // Bride parted sweeping hair framing temples
-    g.fillStyle = hairDark;
-    g.beginPath();
-    g.moveTo(bx - 30, by - 14);
-    g.quadraticCurveTo(bx - 18, by - 42, bx + 2, by - 38);
-    g.quadraticCurveTo(bx + 24, by - 40, bx + 30, by - 10);
-    g.quadraticCurveTo(bx + 22, by - 24, bx + 4, by - 26);
-    g.quadraticCurveTo(bx - 18, by - 24, bx - 25, by - 6);
-    g.closePath();
-    g.fill();
+    const bBlushL = g.createRadialGradient(bx - 17, by + 12, 2, bx - 17, by + 12, 13);
+    bBlushL.addColorStop(0, 'rgba(222, 128, 138, 0.24)');
+    bBlushL.addColorStop(1, 'rgba(222, 128, 138, 0)');
+    g.fillStyle = bBlushL;
+    g.fillRect(bx - 32, by - 2, 30, 28);
 
-    // Bride refined eyes, brows, nose shadow & soft rose lips
-    g.strokeStyle = '#3c2a2a';
-    g.lineWidth = 2.0;
+    // Bride sculpted almond editorial eyes + tapered feathered brows
+    drawEditorialEye(g, bx - 14, by - 4, 8.2, 4.1, false);
+    drawEditorialEye(g, bx + 14, by - 4, 8.2, 4.1, false);
+
+    g.strokeStyle = 'rgba(54, 36, 32, 0.78)';
+    g.lineWidth = 2.6;
+    g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(bx - 15, by - 8);
-    g.quadraticCurveTo(bx - 10, by - 11, bx - 4, by - 8);
-    g.moveTo(bx + 4, by - 8);
-    g.quadraticCurveTo(bx + 10, by - 11, bx + 15, by - 8);
+    g.moveTo(bx - 24, by - 14);
+    g.quadraticCurveTo(bx - 15, by - 19, bx - 5, by - 14);
+    g.moveTo(bx + 5, by - 14);
+    g.quadraticCurveTo(bx + 15, by - 19, bx + 24, by - 14);
     g.stroke();
-    g.fillStyle = '#251a1b';
-    g.beginPath();
-    g.ellipse(bx - 10, by - 2, 3.2, 2.2, 0, 0, Math.PI * 2);
-    g.ellipse(bx + 10, by - 2, 3.2, 2.2, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = 'rgba(182, 128, 108, 0.45)';
-    g.beginPath();
-    g.ellipse(bx, by + 9, 2.4, 1.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#c97682';
-    g.beginPath();
-    g.ellipse(bx, by + 19, 6.2, 2.6, 0, 0, Math.PI * 2);
-    g.fill();
 
-    // Bride gracefully raised right hand displaying diamond ring near chin/shoulder (signature pose in real photo!)
-    g.fillStyle = '#efd0bd';
+    // Bride painterly nose (bright specular bridge + soft warm lateral shadow + delicate nostrils)
+    const bNoseSh = g.createLinearGradient(bx, by - 6, bx + 8, by + 14);
+    bNoseSh.addColorStop(0, 'rgba(158, 106, 86, 0.05)');
+    bNoseSh.addColorStop(1, 'rgba(158, 106, 86, 0.34)');
+    g.fillStyle = bNoseSh;
     g.beginPath();
-    g.moveTo(bx + 18, by + 114);
-    g.quadraticCurveTo(bx + 40, by + 76, bx + 30, by + 44);
-    g.quadraticCurveTo(bx + 24, by + 26, bx + 14, by + 30);
-    g.quadraticCurveTo(bx + 6, by + 36, bx + 14, by + 56);
-    g.quadraticCurveTo(bx + 20, by + 84, bx + 6, by + 114);
+    g.moveTo(bx + 1, by - 5);
+    g.lineTo(bx + 6, by + 14);
+    g.lineTo(bx - 2, by + 16);
     g.closePath();
     g.fill();
-    // Sparkling diamond ring on bride's raised finger
+    g.strokeStyle = 'rgba(255, 246, 240, 0.62)';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(bx - 1, by - 4);
+    g.lineTo(bx - 1, by + 12);
+    g.stroke();
+    g.fillStyle = 'rgba(128, 78, 64, 0.42)';
+    g.beginPath();
+    g.ellipse(bx - 3.5, by + 15, 2.2, 1.2, 0.2, 0, Math.PI * 2);
+    g.ellipse(bx + 3.5, by + 15, 2.2, 1.2, -0.2, 0, Math.PI * 2);
+    g.fill();
+
+    // Bride sculpted satin rose lips (cupid's bow upper lip + glossy highlight lower lip)
+    g.fillStyle = '#bd6872';
+    g.beginPath();
+    g.moveTo(bx - 11, by + 27);
+    g.quadraticCurveTo(bx - 4, by + 22, bx, by + 25);
+    g.quadraticCurveTo(bx + 4, by + 22, bx + 11, by + 27);
+    g.quadraticCurveTo(bx, by + 29, bx - 11, by + 27);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#d47f89';
+    g.beginPath();
+    g.moveTo(bx - 10, by + 27);
+    g.quadraticCurveTo(bx, by + 35, bx + 10, by + 27);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(255, 238, 242, 0.56)';
+    g.beginPath();
+    g.ellipse(bx, by + 30.2, 4.5, 1.3, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Bride parted sweeping dark hair strands framing temples w/ glossy crown highlight
+    g.fillStyle = bHairGrad;
+    g.beginPath();
+    g.moveTo(bx - 42, by - 16);
+    g.quadraticCurveTo(bx - 28, by - 64, bx + 2, by - 58);
+    g.quadraticCurveTo(bx + 36, by - 62, bx + 42, by - 14);
+    g.quadraticCurveTo(bx + 30, by - 38, bx + 4, by - 38);
+    g.quadraticCurveTo(bx - 24, by - 36, bx - 33, by - 8);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(218, 204, 212, 0.24)';
+    g.lineWidth = 3.5;
+    g.beginPath();
+    g.arc(bx, by - 26, 36, -Math.PI * 0.80, -Math.PI * 0.24);
+    g.stroke();
+
+    // Bride gracefully raised slender hand & diamond solitaire ring near cheek/shoulder
+    const bHandGrad = g.createLinearGradient(bx + 12, by + 56, bx + 54, by + 168);
+    bHandGrad.addColorStop(0, '#f7ddd0');
+    bHandGrad.addColorStop(0.6, '#e7bfaa');
+    bHandGrad.addColorStop(1, '#cf9e88');
+    g.fillStyle = bHandGrad;
+    g.beginPath();
+    g.moveTo(bx + 28, by + 174);
+    g.quadraticCurveTo(bx + 58, by + 114, bx + 44, by + 64);
+    g.quadraticCurveTo(bx + 38, by + 42, bx + 28, by + 44);
+    g.quadraticCurveTo(bx + 16, by + 48, bx + 24, by + 84);
+    g.quadraticCurveTo(bx + 32, by + 126, bx + 10, by + 174);
+    g.closePath();
+    g.fill();
+    // Sparkling diamond solitaire ring + subtle 4-point starlight flare
     g.fillStyle = '#ffffff';
     g.beginPath();
-    g.arc(bx + 18, by + 46, 3.5, 0, Math.PI * 2);
+    g.arc(bx + 31, by + 68, 4.5, 0, Math.PI * 2);
     g.fill();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(bx + 31, by + 58);
+    g.lineTo(bx + 31, by + 78);
+    g.moveTo(bx + 21, by + 68);
+    g.lineTo(bx + 41, by + 68);
+    g.stroke();
 
-    // -------- GROOM (right foreground, tailored black tuxedo & warm smile) --------
-    const gx2 = splitX + 278;
-    const gy2 = 152;
+    // ========================================================================
+    // GROOM (Right foreground — handsome studio-lit portrait in tailored tuxedo!)
+    // ========================================================================
+    const gx2 = splitX + 416;
+    const gy2 = 228;
 
-    // Groom broad tailored pitch-black tuxedo jacket + shoulders (fills right-bottom dramatically like photo!)
-    const tuxGrad = g.createLinearGradient(gx2 - 96, gy2 + 88, gx2 + 118, H);
-    tuxGrad.addColorStop(0.0, '#1e2026');
-    tuxGrad.addColorStop(0.42, '#111216');
-    tuxGrad.addColorStop(0.85, '#191b20');
-    tuxGrad.addColorStop(1.0, '#0d0e11');
+    // Groom broad tailored obsidian-wool tuxedo jacket w/ subtle studio shoulder rim light
+    const tuxGrad = g.createLinearGradient(gx2 - 148, gy2 + 128, gx2 + 175, H);
+    tuxGrad.addColorStop(0.0, '#272a32');
+    tuxGrad.addColorStop(0.35, '#13151a');
+    tuxGrad.addColorStop(0.75, '#1b1d24');
+    tuxGrad.addColorStop(1.0, '#0d0e12');
     g.fillStyle = tuxGrad;
     g.beginPath();
-    g.moveTo(gx2 - 96, H);
-    g.quadraticCurveTo(gx2 - 102, gy2 + 130, gx2 - 78, gy2 + 94);
-    g.quadraticCurveTo(gx2 - 48, gy2 + 76, gx2 - 22, gy2 + 72);
-    g.lineTo(gx2 + 30, gy2 + 72);
-    g.quadraticCurveTo(gx2 + 82, gy2 + 82, gx2 + 104, gy2 + 118);
-    g.quadraticCurveTo(gx2 + 126, gy2 + 230, gx2 + 126, H);
+    g.moveTo(gx2 - 142, H);
+    g.quadraticCurveTo(gx2 - 152, gy2 + 196, gx2 - 116, gy2 + 142);
+    g.quadraticCurveTo(gx2 - 72, gy2 + 114, gx2 - 34, gy2 + 106);
+    g.lineTo(gx2 + 44, gy2 + 106);
+    g.quadraticCurveTo(gx2 + 124, gy2 + 122, gx2 + 156, gy2 + 176);
+    g.quadraticCurveTo(gx2 + 188, gy2 + 340, gx2 + 192, H);
     g.closePath();
     g.fill();
 
-    // Crisp pure-white dress shirt V-front & starched collar
-    const shirtGrad = g.createLinearGradient(gx2 - 26, gy2 + 74, gx2 + 22, gy2 + 215);
+    // Subtle studio rim highlight along left tuxedo shoulder & arm fold
+    g.strokeStyle = 'rgba(214, 220, 234, 0.24)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(gx2 - 114, gy2 + 145);
+    g.quadraticCurveTo(gx2 - 74, gy2 + 118, gx2 - 36, gy2 + 109);
+    g.stroke();
+
+    // Crisp pure-white pleated dress shirt V-front
+    const shirtGrad = g.createLinearGradient(gx2 - 40, gy2 + 108, gx2 + 36, gy2 + 320);
     shirtGrad.addColorStop(0, '#ffffff');
-    shirtGrad.addColorStop(1, '#e4e7ee');
+    shirtGrad.addColorStop(0.65, '#f1f3f8');
+    shirtGrad.addColorStop(1, '#dce0ea');
     g.fillStyle = shirtGrad;
     g.beginPath();
-    g.moveTo(gx2 - 28, gy2 + 72);
-    g.lineTo(gx2 + 26, gy2 + 72);
-    g.lineTo(gx2 - 2, gy2 + 218);
+    g.moveTo(gx2 - 42, gy2 + 106);
+    g.lineTo(gx2 + 40, gy2 + 106);
+    g.lineTo(gx2 - 2, gy2 + 332);
     g.closePath();
     g.fill();
+    // Fine vertical tuxedo shirt pleats & onyx shirt studs
+    g.strokeStyle = 'rgba(176, 184, 200, 0.45)';
+    g.lineWidth = 1.5;
+    for (const pxOff of [-16, -8, 6, 14]) {
+      g.beginPath();
+      g.moveTo(gx2 + pxOff, gy2 + 156);
+      g.lineTo(gx2 + pxOff * 0.35, gy2 + 286);
+      g.stroke();
+    }
+    g.fillStyle = '#181a20';
+    for (const sy of [198, 240, 282]) {
+      g.beginPath();
+      g.arc(gx2 - 2, gy2 + sy, 3.2, 0, Math.PI * 2);
+      g.fill();
+    }
 
-    // Satin tuxedo peak lapels catching crisp studio rim light
-    g.fillStyle = '#262932';
+    // Glossy satin tuxedo peak lapels w/ specular bevel sheen
+    const lapelGrad = g.createLinearGradient(gx2 - 72, gy2 + 108, gx2 + 72, gy2 + 240);
+    lapelGrad.addColorStop(0, '#2e3340');
+    lapelGrad.addColorStop(0.5, '#1d2028');
+    lapelGrad.addColorStop(1, '#2c303c');
+    g.fillStyle = lapelGrad;
     g.beginPath();
-    g.moveTo(gx2 - 28, gy2 + 72);
-    g.lineTo(gx2 - 50, gy2 + 108);
-    g.lineTo(gx2 - 34, gy2 + 122);
-    g.lineTo(gx2 - 2, gy2 + 218);
+    g.moveTo(gx2 - 42, gy2 + 106);
+    g.lineTo(gx2 - 78, gy2 + 162);
+    g.lineTo(gx2 - 52, gy2 + 184);
+    g.lineTo(gx2 - 2, gy2 + 332);
     g.closePath();
     g.fill();
     g.beginPath();
-    g.moveTo(gx2 + 26, gy2 + 72);
-    g.lineTo(gx2 + 48, gy2 + 108);
-    g.lineTo(gx2 + 32, gy2 + 122);
-    g.lineTo(gx2 - 2, gy2 + 218);
+    g.moveTo(gx2 + 40, gy2 + 106);
+    g.lineTo(gx2 + 74, gy2 + 162);
+    g.lineTo(gx2 + 48, gy2 + 184);
+    g.lineTo(gx2 - 2, gy2 + 332);
     g.closePath();
     g.fill();
+    // Crisp satin lapel edge highlight
+    g.strokeStyle = 'rgba(162, 170, 190, 0.32)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(gx2 - 78, gy2 + 162);
+    g.lineTo(gx2 - 52, gy2 + 184);
+    g.lineTo(gx2 - 2, gy2 + 332);
+    g.stroke();
 
-    // Classic satin black bow tie
-    g.fillStyle = '#0c0d10';
+    // Sculpted dimensional silk black bow tie
+    const bowGrad = g.createLinearGradient(gx2 - 38, gy2 + 126, gx2 + 34, gy2 + 158);
+    bowGrad.addColorStop(0, '#22252e');
+    bowGrad.addColorStop(0.5, '#0b0c10');
+    bowGrad.addColorStop(1, '#262934');
+    g.fillStyle = bowGrad;
     g.beginPath();
-    g.moveTo(gx2 - 2, gy2 + 94);
-    g.lineTo(gx2 - 24, gy2 + 84);
-    g.lineTo(gx2 - 24, gy2 + 104);
-    g.closePath();
-    g.moveTo(gx2 - 2, gy2 + 94);
-    g.lineTo(gx2 + 20, gy2 + 84);
-    g.lineTo(gx2 + 20, gy2 + 104);
-    g.closePath();
+    g.moveTo(gx2 - 2, gy2 + 142);
+    g.quadraticCurveTo(gx2 - 24, gy2 + 124, gx2 - 38, gy2 + 128);
+    g.quadraticCurveTo(gx2 - 42, gy2 + 142, gx2 - 38, gy2 + 158);
+    g.quadraticCurveTo(gx2 - 22, gy2 + 158, gx2 - 2, gy2 + 142);
+    g.moveTo(gx2 - 2, gy2 + 142);
+    g.quadraticCurveTo(gx2 + 20, gy2 + 124, gx2 + 34, gy2 + 128);
+    g.quadraticCurveTo(gx2 + 38, gy2 + 142, gx2 + 34, gy2 + 158);
+    g.quadraticCurveTo(gx2 + 18, gy2 + 158, gx2 - 2, gy2 + 142);
     g.fill();
-    g.fillStyle = '#22242c';
-    g.fillRect(gx2 - 6, gy2 + 89, 8, 10);
+    g.fillStyle = '#252832';
+    g.fillRect(gx2 - 9, gy2 + 134, 14, 16);
 
-    // Crisp white shirt cuff & groom's hand resting calmly near cuff (matches right-bottom corner of portrait!)
+    // Crisp white cuff + shaded hand at bottom right
     g.fillStyle = '#f8f9fc';
-    g.fillRect(gx2 + 18, H - 72, 34, 24);
-    g.fillStyle = '#e2b59c';
+    g.fillRect(gx2 + 26, H - 108, 52, 34);
+    const gHandGrad = g.createLinearGradient(gx2 + 24, H - 72, gx2 + 80, H);
+    gHandGrad.addColorStop(0, '#ecc2aa');
+    gHandGrad.addColorStop(1, '#c59075');
+    g.fillStyle = gHandGrad;
     g.beginPath();
-    g.ellipse(gx2 + 34, H - 30, 18, 24, 0.1, 0, Math.PI * 2);
+    g.ellipse(gx2 + 52, H - 44, 26, 36, 0.1, 0, Math.PI * 2);
     g.fill();
 
-    // Groom neck
-    const gNeck = g.createLinearGradient(gx2 - 18, gy2 + 32, gx2 + 18, gy2 + 86);
-    gNeck.addColorStop(0, '#e6b89e');
-    gNeck.addColorStop(1, '#c89379');
-    g.fillStyle = gNeck;
+    // Groom neck w/ sternocleidomastoid chiaroscuro shadow
+    const gNeckGrad = g.createLinearGradient(gx2 - 26, gy2 + 52, gx2 + 28, gy2 + 122);
+    gNeckGrad.addColorStop(0, '#eac0a8');
+    gNeckGrad.addColorStop(0.55, '#d4a087');
+    gNeckGrad.addColorStop(1, '#b07b63');
+    g.fillStyle = gNeckGrad;
     g.beginPath();
-    g.moveTo(gx2 - 17, gy2 + 36);
-    g.lineTo(gx2 + 18, gy2 + 36);
-    g.lineTo(gx2 + 24, gy2 + 80);
-    g.lineTo(gx2 - 24, gy2 + 80);
+    g.moveTo(gx2 - 25, gy2 + 54);
+    g.lineTo(gx2 + 26, gy2 + 54);
+    g.lineTo(gx2 + 36, gy2 + 116);
+    g.lineTo(gx2 - 36, gy2 + 116);
     g.closePath();
     g.fill();
 
-    // Groom sculpted face (3/4 studio-lit handsome portrait)
-    const gFaceGrad = g.createRadialGradient(gx2 - 10, gy2 - 4, 6, gx2, gy2 + 4, 46);
-    gFaceGrad.addColorStop(0.0, '#f4cfb8');
-    gFaceGrad.addColorStop(0.58, '#e3b297');
-    gFaceGrad.addColorStop(1.0, '#be8b70');
+    const gChinSh = g.createRadialGradient(gx2 + 4, gy2 + 64, 6, gx2 + 4, gy2 + 76, 40);
+    gChinSh.addColorStop(0, 'rgba(116, 72, 54, 0.50)');
+    gChinSh.addColorStop(1, 'rgba(116, 72, 54, 0)');
+    g.fillStyle = gChinSh;
+    g.fillRect(gx2 - 34, gy2 + 52, 72, 56);
+
+    // Groom natural ears tucked cleanly at sides of head
+    g.fillStyle = '#d4a188';
+    g.beginPath();
+    g.ellipse(gx2 - 44, gy2 + 4, 8, 17, -0.08, 0, Math.PI * 2);
+    g.ellipse(gx2 + 44, gy2 + 4, 8, 17, 0.08, 0, Math.PI * 2);
+    g.fill();
+
+    // Groom anatomically sculpted face (3/4 studio-lit luxury portraiture!)
+    const gFaceGrad = g.createRadialGradient(gx2 - 14, gy2 - 12, 8, gx2 + 4, gy2 + 6, 68);
+    gFaceGrad.addColorStop(0.0, '#f6d6c2');
+    gFaceGrad.addColorStop(0.48, '#e6b89e');
+    gFaceGrad.addColorStop(0.82, '#c8947b');
+    gFaceGrad.addColorStop(1.0, '#a8745c');
     g.fillStyle = gFaceGrad;
     g.beginPath();
-    g.moveTo(gx2 - 30, gy2 - 22);
-    g.quadraticCurveTo(gx2 - 32, gy2 + 18, gx2 - 14, gy2 + 40);
-    g.quadraticCurveTo(gx2 - 2, gy2 + 48, gx2 + 12, gy2 + 40);
-    g.quadraticCurveTo(gx2 + 30, gy2 + 22, gx2 + 30, gy2 - 18);
-    g.quadraticCurveTo(gx2 + 2, gy2 - 44, gx2 - 30, gy2 - 22);
+    g.moveTo(gx2 - 42, gy2 - 34);
+    g.bezierCurveTo(gx2 - 44, gy2 + 8, gx2 - 38, gy2 + 36, gx2 - 20, gy2 + 58);
+    g.quadraticCurveTo(gx2 - 2, gy2 + 68, gx2 + 18, gy2 + 58);
+    g.bezierCurveTo(gx2 + 38, gy2 + 38, gx2 + 44, gy2 + 8, gx2 + 42, gy2 - 32);
+    g.quadraticCurveTo(gx2 + 2, gy2 - 64, gx2 - 42, gy2 - 34);
     g.closePath();
     g.fill();
 
-    // Groom styled dark swept hair with soft studio highlight
-    const gHair = g.createLinearGradient(gx2 - 38, gy2 - 66, gx2 + 36, gy2 + 6);
-    gHair.addColorStop(0, '#2e292b');
-    gHair.addColorStop(0.45, '#171416');
-    gHair.addColorStop(1, '#241f22');
-    g.fillStyle = gHair;
+    // Right-cheek studio chiaroscuro modeling shadow
+    const gCheekSh = g.createLinearGradient(gx2 + 10, gy2 - 10, gx2 + 44, gy2 + 28);
+    gCheekSh.addColorStop(0, 'rgba(132, 82, 64, 0)');
+    gCheekSh.addColorStop(1, 'rgba(132, 82, 64, 0.34)');
+    g.fillStyle = gCheekSh;
     g.beginPath();
-    g.moveTo(gx2 - 34, gy2 - 6);
-    g.quadraticCurveTo(gx2 - 42, gy2 - 50, gx2 - 6, gy2 - 62);
-    g.quadraticCurveTo(gx2 + 30, gy2 - 66, gx2 + 38, gy2 - 28);
-    g.quadraticCurveTo(gx2 + 40, gy2 + 4, gx2 + 28, gy2 + 8);
-    g.quadraticCurveTo(gx2 + 28, gy2 - 24, gx2 + 12, gy2 - 34);
-    g.quadraticCurveTo(gx2 - 16, gy2 - 36, gx2 - 26, gy2 - 18);
+    g.ellipse(gx2 + 26, gy2 + 14, 18, 44, 0.12, 0, Math.PI * 2);
+    g.fill();
+
+    // Groom expressive almond studio-lit eyes + sculpted natural brows
+    drawEditorialEye(g, gx2 - 18, gy2 - 4, 10.2, 4.8, true);
+    drawEditorialEye(g, gx2 + 18, gy2 - 4, 10.2, 4.8, true);
+
+    g.strokeStyle = 'rgba(34, 24, 20, 0.88)';
+    g.lineWidth = 4.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(gx2 - 31, gy2 - 16);
+    g.quadraticCurveTo(gx2 - 19, gy2 - 23, gx2 - 6, gy2 - 15);
+    g.moveTo(gx2 + 6, gy2 - 15);
+    g.quadraticCurveTo(gx2 + 19, gy2 - 23, gx2 + 31, gy2 - 16);
+    g.stroke();
+
+    // Groom painterly nose (luminous bridge + sculpted right shadow + natural nostrils)
+    const gNoseSh = g.createLinearGradient(gx2, gy2 - 6, gx2 + 12, gy2 + 22);
+    gNoseSh.addColorStop(0, 'rgba(138, 88, 68, 0.08)');
+    gNoseSh.addColorStop(1, 'rgba(138, 88, 68, 0.38)');
+    g.fillStyle = gNoseSh;
+    g.beginPath();
+    g.moveTo(gx2 + 1, gy2 - 6);
+    g.lineTo(gx2 + 10, gy2 + 21);
+    g.lineTo(gx2 - 4, gy2 + 24);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(255, 244, 236, 0.56)';
+    g.lineWidth = 3.2;
+    g.beginPath();
+    g.moveTo(gx2 - 2, gy2 - 4);
+    g.lineTo(gx2 - 2, gy2 + 18);
+    g.stroke();
+    g.fillStyle = 'rgba(116, 68, 52, 0.48)';
+    g.beginPath();
+    g.ellipse(gx2 - 5.5, gy2 + 22, 3.2, 1.8, 0.18, 0, Math.PI * 2);
+    g.ellipse(gx2 + 5.0, gy2 + 22, 3.2, 1.8, -0.18, 0, Math.PI * 2);
+    g.fill();
+
+    // Groom warm confident editorial smile (natural lips + softly shaded teeth + smile crease)
+    g.fillStyle = '#b46a68';
+    g.beginPath();
+    g.moveTo(gx2 - 17, gy2 + 37);
+    g.quadraticCurveTo(gx2 - 2, gy2 + 31, gx2 + 15, gy2 + 37);
+    g.quadraticCurveTo(gx2 - 2, gy2 + 48, gx2 - 17, gy2 + 37);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#faf5f0';
+    g.beginPath();
+    g.moveTo(gx2 - 12, gy2 + 37.5);
+    g.quadraticCurveTo(gx2 - 2, gy2 + 35.5, gx2 + 10, gy2 + 37.5);
+    g.quadraticCurveTo(gx2 - 2, gy2 + 42.5, gx2 - 12, gy2 + 37.5);
+    g.closePath();
+    g.fill();
+    // Subtle smile-crease shadows at mouth corners
+    g.strokeStyle = 'rgba(138, 86, 68, 0.34)';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(gx2 - 22, gy2 + 32);
+    g.quadraticCurveTo(gx2 - 20, gy2 + 39, gx2 - 17, gy2 + 42);
+    g.moveTo(gx2 + 20, gy2 + 32);
+    g.quadraticCurveTo(gx2 + 18, gy2 + 39, gx2 + 15, gy2 + 42);
+    g.stroke();
+
+    // Groom styled dark swept hair w/ multi-strand painterly volume & glossy studio crown sheen!
+    const gHairGrad = g.createLinearGradient(gx2 - 56, gy2 - 96, gx2 + 54, gy2 + 10);
+    gHairGrad.addColorStop(0.0, '#363033');
+    gHairGrad.addColorStop(0.42, '#161315');
+    gHairGrad.addColorStop(0.82, '#241f22');
+    gHairGrad.addColorStop(1.0, '#120f11');
+    g.fillStyle = gHairGrad;
+    g.beginPath();
+    g.moveTo(gx2 - 48, gy2 - 8);
+    g.quadraticCurveTo(gx2 - 60, gy2 - 74, gx2 - 8, gy2 - 90);
+    g.quadraticCurveTo(gx2 + 44, gy2 - 96, gx2 + 56, gy2 - 40);
+    g.quadraticCurveTo(gx2 + 58, gy2 + 6, gx2 + 42, gy2 + 12);
+    g.quadraticCurveTo(gx2 + 40, gy2 - 36, gx2 + 16, gy2 - 50);
+    g.quadraticCurveTo(gx2 - 24, gy2 - 52, gx2 - 38, gy2 - 24);
     g.closePath();
     g.fill();
 
-    // Groom expressive brows, eyes, nose bridge & confident warm smile
-    g.strokeStyle = '#2a1e1c';
-    g.lineWidth = 2.8;
-    g.beginPath();
-    g.moveTo(gx2 - 20, gy2 - 10);
-    g.quadraticCurveTo(gx2 - 13, gy2 - 14, gx2 - 5, gy2 - 10);
-    g.moveTo(gx2 + 5, gy2 - 10);
-    g.quadraticCurveTo(gx2 + 13, gy2 - 14, gx2 + 20, gy2 - 10);
-    g.stroke();
-    g.fillStyle = '#1e1616';
-    g.beginPath();
-    g.ellipse(gx2 - 12, gy2 - 2, 3.6, 2.3, 0, 0, Math.PI * 2);
-    g.ellipse(gx2 + 12, gy2 - 2, 3.6, 2.3, 0, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = 'rgba(164, 112, 88, 0.55)';
-    g.lineWidth = 2.0;
-    g.beginPath();
-    g.moveTo(gx2 - 1, gy2 - 2);
-    g.lineTo(gx2 - 3, gy2 + 13);
-    g.lineTo(gx2 + 4, gy2 + 14);
-    g.stroke();
-    // Warm smile
-    g.fillStyle = '#c47976';
-    g.beginPath();
-    g.ellipse(gx2 - 1, gy2 + 25, 10, 4.0, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#fff9f5';
-    g.beginPath();
-    g.ellipse(gx2 - 1, gy2 + 24.5, 7.5, 2.0, 0, 0, Math.PI * 2);
-    g.fill();
+    // Fine swept hair highlight ribbons (glossy studio rim sheen)
+    g.strokeStyle = 'rgba(204, 198, 212, 0.24)';
+    g.lineWidth = 3.2;
+    for (let h = 0; h < 6; h++) {
+      g.beginPath();
+      g.moveTo(gx2 - 36 + h * 11, gy2 - 54 - (h % 2) * 8);
+      g.quadraticCurveTo(gx2 + h * 8, gy2 - 82, gx2 + 36 + (h % 3) * 6, gy2 - 46 + h * 5);
+      g.stroke();
+    }
+
+    // Subtle luxury glossy acrylic vertical reflection sweep over the entire hoarding!
+    const glossySweep = g.createLinearGradient(splitX + 80, 0, splitX + 340, H);
+    glossySweep.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
+    glossySweep.addColorStop(0.48, 'rgba(255, 255, 255, 0.08)');
+    glossySweep.addColorStop(0.54, 'rgba(255, 255, 255, 0.0)');
+    glossySweep.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    g.fillStyle = glossySweep;
+    g.fillRect(0, 0, W, H);
   });
 }
 
@@ -698,17 +1060,16 @@ function createBurgundyHoardingTexture(THREE) {
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
-    // Subtle luxury satin vertical sheen
     const sheen = g.createLinearGradient(0, 0, W, 0);
-    sheen.addColorStop(0.0, 'rgba(255, 210, 224, 0.14)');
+    sheen.addColorStop(0.0, 'rgba(255, 210, 224, 0.16)');
     sheen.addColorStop(0.28, 'rgba(255, 210, 224, 0.02)');
     sheen.addColorStop(0.65, 'rgba(30, 6, 14, 0.10)');
     sheen.addColorStop(1.0, 'rgba(255, 210, 224, 0.08)');
     g.fillStyle = sheen;
     g.fillRect(0, 0, W, H);
 
-    // Soft cast shadow behind draped gold jewellery chains
-    g.strokeStyle = 'rgba(42, 6, 18, 0.34)';
+    // Cast shadow behind 3D draped gold chains
+    g.strokeStyle = 'rgba(42, 6, 18, 0.36)';
     g.lineWidth = 10;
     g.beginPath();
     g.moveTo(64, 0);
@@ -716,8 +1077,7 @@ function createBurgundyHoardingTexture(THREE) {
     g.bezierCurveTo(370, 375, 438, 240, 456, 0);
     g.stroke();
 
-    // Subtle secondary fine gold necklace chain motif printed on burgundy lacquer
-    g.strokeStyle = 'rgba(232, 194, 102, 0.52)';
+    g.strokeStyle = 'rgba(232, 194, 102, 0.56)';
     g.lineWidth = 3.2;
     g.setLineDash([7, 5]);
     g.beginPath();
@@ -739,7 +1099,6 @@ function createAmberMarbleFriezeTexture(THREE) {
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
-    // Luminous organic swirling honey-gold & ivory backlit onyx veins (signature Sephora upper frieze!)
     const waves = [
       { y: 58, amp: 32, freq: 0.011, ph: 0.4, w: 38, col: 'rgba(255, 251, 238, 0.58)' },
       { y: 126, amp: 44, freq: 0.0085, ph: 1.8, w: 46, col: 'rgba(236, 154, 52, 0.40)' },
@@ -760,9 +1119,8 @@ function createAmberMarbleFriezeTexture(THREE) {
       g.stroke();
     }
 
-    // Soft backlit bloom center glow
     const glow = g.createRadialGradient(W * 0.48, H * 0.5, 20, W * 0.48, H * 0.5, W * 0.52);
-    glow.addColorStop(0, 'rgba(255, 252, 236, 0.45)');
+    glow.addColorStop(0, 'rgba(255, 252, 236, 0.48)');
     glow.addColorStop(1, 'rgba(255, 210, 120, 0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, W, H);
@@ -773,23 +1131,18 @@ function createDrJartHeaderTexture(THREE) {
   return makeCanvasTex(THREE, 1024, 192, (g, W, H) => {
     g.fillStyle = '#0c0d10';
     g.fillRect(0, 0, W, H);
-
-    // Subtle crisp vertical divider separating Dr.Jart+ (left/near) & Sephora Skincare (right/far)
     g.fillStyle = '#252830';
     g.fillRect(W * 0.50, 14, 3, H - 28);
 
-    // Left Bay: Iconic Crisp Backlit White "Dr.Jart+" Logo
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '800 72px "Inter", "Helvetica Neue", Arial, sans-serif';
     g.fillText('Dr.Jart+', W * 0.25, H * 0.52);
 
-    // Subtle bright yellow clinical accent bar below Dr.Jart+
     g.fillStyle = '#fde047';
     g.fillRect(W * 0.14, H - 18, W * 0.22, 6);
 
-    // Right Bay: Clean Skincare / Clinical Beauty Header
     g.fillStyle = '#f8fafc';
     g.font = '700 44px "Inter", "Helvetica Neue", Arial, sans-serif';
     g.fillText('SKINCARE', W * 0.75, H * 0.46);
@@ -801,28 +1154,24 @@ function createDrJartHeaderTexture(THREE) {
 
 function createDrJartBacklitWallTexture(THREE) {
   return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
-    // Left half (Dr.Jart+ clinical aqua/mint/yellow backlit bay)
     const leftBg = g.createLinearGradient(0, 0, 0, H);
     leftBg.addColorStop(0.0, '#10141c');
-    leftBg.addColorStop(0.24, '#e0f7ff');
-    leftBg.addColorStop(0.56, '#c8f5e8');
-    leftBg.addColorStop(0.82, '#e6f6ff');
-    leftBg.addColorStop(1.0, '#c2eef8');
+    leftBg.addColorStop(0.24, '#daf7ff');
+    leftBg.addColorStop(0.56, '#bdf5e6');
+    leftBg.addColorStop(0.82, '#e2f7ff');
+    leftBg.addColorStop(1.0, '#b8eef8');
     g.fillStyle = leftBg;
     g.fillRect(0, 0, 512, H);
 
-    // Right half (Rose/Pink/Lavender backlit skincare bay)
     const rightBg = g.createLinearGradient(0, 0, 0, H);
     rightBg.addColorStop(0.0, '#18141a');
-    rightBg.addColorStop(0.24, '#ffe4ee');
-    rightBg.addColorStop(0.58, '#ffd4e6');
-    rightBg.addColorStop(0.84, '#e8f4ff');
-    rightBg.addColorStop(1.0, '#ffdbe9');
+    rightBg.addColorStop(0.24, '#ffe0ec');
+    rightBg.addColorStop(0.58, '#ffcce2');
+    rightBg.addColorStop(0.84, '#e2f2ff');
+    rightBg.addColorStop(1.0, '#ffd4e6');
     g.fillStyle = rightBg;
     g.fillRect(512, 0, 512, H);
 
-    // Upper graphic campaign lightbox row (y = 8..126)
-    // Card 1: Vibrant Yellow Ceramidin / Cicapair hero graphic
     const c1 = g.createLinearGradient(16, 12, 240, 122);
     c1.addColorStop(0, '#facc15');
     c1.addColorStop(0.55, '#86efac');
@@ -836,7 +1185,6 @@ function createDrJartBacklitWallTexture(THREE) {
     g.font = '700 15px "Inter", Arial, sans-serif';
     g.fillText('SOOTHING DERMA CARE', 30, 82);
 
-    // Card 2: Vital Hydra Cyan/White clinical card
     const c2 = g.createLinearGradient(264, 12, 496, 122);
     c2.addColorStop(0, '#bae6fd');
     c2.addColorStop(1, '#38bdf8');
@@ -848,7 +1196,6 @@ function createDrJartBacklitWallTexture(THREE) {
     g.font = '700 15px "Inter", Arial, sans-serif';
     g.fillText('SOLUTION™ MASK', 278, 82);
 
-    // Card 3: Rose-pink beauty editorial card
     const c3 = g.createLinearGradient(528, 12, 760, 122);
     c3.addColorStop(0, '#f472b6');
     c3.addColorStop(1, '#fda4af');
@@ -860,7 +1207,6 @@ function createDrJartBacklitWallTexture(THREE) {
     g.font = '600 14px "Inter", Arial, sans-serif';
     g.fillText('WATERMELON DEW DROPS', 544, 86);
 
-    // Card 4: Cool Sky/Lavender editorial card
     const c4 = g.createLinearGradient(776, 12, 1008, 122);
     c4.addColorStop(0, '#93c5fd');
     c4.addColorStop(1, '#c4b5fd');
@@ -872,14 +1218,12 @@ function createDrJartBacklitWallTexture(THREE) {
     g.font = '600 14px "Inter", Arial, sans-serif';
     g.fillText('WATER BANK BLUE', 794, 86);
 
-    // Luminous under-shelf LED strip bands for 4 shelf tiers
     const shelfYs = [146, 238, 330, 422];
     for (let i = 0; i < shelfYs.length; i++) {
       const sy = shelfYs[i];
-      // Bright luminous LED wash right under each shelf header
       const lgL = g.createLinearGradient(0, sy, 0, sy + 72);
       lgL.addColorStop(0, '#ffffff');
-      lgL.addColorStop(0.28, i % 2 === 0 ? '#a7f3d0' : '#bae6fd');
+      lgL.addColorStop(0.28, i % 2 === 0 ? '#99f6e4' : '#bae6fd');
       lgL.addColorStop(1, i % 2 === 0 ? '#67e8f9' : '#fef08a');
       g.fillStyle = lgL;
       g.fillRect(14, sy, 484, 76);
@@ -891,59 +1235,73 @@ function createDrJartBacklitWallTexture(THREE) {
       g.fillStyle = lgR;
       g.fillRect(526, sy, 484, 76);
 
-      // Subtle dark crisp shelf shadow slot
       g.fillStyle = '#1f2937';
       g.fillRect(0, sy - 6, W, 6);
     }
 
-    // Center pitch-black stanchion divider
     g.fillStyle = '#111216';
     g.fillRect(506, 0, 12, H);
   });
 }
 
 function createSephoraCurvedFloorTexture(THREE) {
-  // Mirror-gloss black granite interior floor with sweeping pure-white curved inlay
-  // and subtle vertical inverted reflection of the glowing cyan/mint/pink Dr.Jart+ shelving!
+  // Widened sweeping glossy pure-white curved Sephora inlay + mirror-gloss obsidian granite
+  // clearly reflecting the glowing cyan/mint/yellow/rose Dr.Jart+ shelves!
+  // Note: PlaneGeometry rotated -PI/2 around X puts u=0 at -X (far), u=1 at +X (near), v=1 at -Z (threshold), v=0 at +Z (back wall).
   return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
-    // Deep mirror-gloss obsidian granite base
+    // Deep mirror-gloss black granite base
     g.fillStyle = '#090b0f';
     g.fillRect(0, 0, W, H);
 
-    // Subtle inverted luminous reflection of Dr.Jart+ cyan/mint & rose shelves in the glossy black granite zone
-    const reflGrad = g.createLinearGradient(0, H * 0.08, 0, H * 0.92);
-    reflGrad.addColorStop(0.0, 'rgba(130, 232, 248, 0.36)');
-    reflGrad.addColorStop(0.28, 'rgba(125, 240, 200, 0.24)');
-    reflGrad.addColorStop(0.55, 'rgba(248, 170, 208, 0.18)');
-    reflGrad.addColorStop(1.0, 'rgba(20, 28, 40, 0.04)');
-    g.fillStyle = reflGrad;
-    g.fillRect(W * 0.06, H * 0.06, W * 0.88, H * 0.86);
-
-    // Subtle blurred vertical shelf-band streaks in black marble reflection
+    // Rich vertical inverted reflection of glowing cyan/mint/pink Dr.Jart+ shelves across black marble zone!
     const bandCols = [
-      'rgba(103, 232, 249, 0.22)',
-      'rgba(167, 243, 208, 0.24)',
-      'rgba(254, 240, 138, 0.18)',
-      'rgba(249, 168, 212, 0.22)'
+      'rgba(103, 232, 249, 0.42)',
+      'rgba(134, 239, 172, 0.36)',
+      'rgba(254, 240, 138, 0.30)',
+      'rgba(249, 168, 212, 0.36)',
+      'rgba(147, 197, 253, 0.34)'
     ];
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = bandCols[i % bandCols.length];
-      g.fillRect(W * (0.10 + i * 0.10), H * 0.08, W * 0.075, H * 0.56);
+    for (let i = 0; i < 10; i++) {
+      const bx = W * (0.04 + i * 0.09);
+      const rg = g.createLinearGradient(bx, H * 0.05, bx, H * 0.94);
+      rg.addColorStop(0.0, 'rgba(18, 22, 30, 0.08)');
+      rg.addColorStop(0.35, bandCols[i % bandCols.length]);
+      rg.addColorStop(0.85, bandCols[(i + 1) % bandCols.length]);
+      rg.addColorStop(1.0, 'rgba(255, 255, 255, 0.42)');
+      g.fillStyle = rg;
+      g.fillRect(bx, H * 0.05, W * 0.072, H * 0.90);
     }
 
-    // Sweeping glossy pure-white curved Sephora signature floor island inlay (occupying center-front of opening!)
-    const whiteGrad = g.createRadialGradient(W * 0.42, H * 0.55, 20, W * 0.42, H * 0.55, W * 0.46);
+    // Crisp horizontal blurred dark shelf-bar reflection lines
+    g.fillStyle = 'rgba(8, 10, 14, 0.48)';
+    for (let r = 0; r < 4; r++) {
+      g.fillRect(0, H * (0.20 + r * 0.19), W, 10);
+    }
+
+    // BOLD, WIDE Sweeping Glossy Pure-White Curved Sephora Floor Apron (sweeping across foreground-left of portal just like turn_456_06381s.jpg!)
+    const whiteGrad = g.createRadialGradient(W * 0.62, H * 0.52, 28, W * 0.62, H * 0.52, W * 0.48);
     whiteGrad.addColorStop(0.0, '#ffffff');
-    whiteGrad.addColorStop(0.78, '#f1f5f9');
-    whiteGrad.addColorStop(1.0, '#e2e8f0');
+    whiteGrad.addColorStop(0.82, '#f4f6f9');
+    whiteGrad.addColorStop(1.0, '#e5eaf0');
     g.fillStyle = whiteGrad;
     g.beginPath();
-    g.ellipse(W * 0.40, H * 0.58, W * 0.34, H * 0.31, -0.06, 0, Math.PI * 2);
+    g.moveTo(W * 0.24, H);
+    g.bezierCurveTo(W * 0.28, H * 0.36, W * 0.58, H * 0.14, W * 0.98, H * 0.18);
+    g.lineTo(W, H);
+    g.closePath();
     g.fill();
 
-    // Subtle crisp metallic-grey marble seam joint lines
-    g.strokeStyle = 'rgba(180, 188, 198, 0.22)';
-    g.lineWidth = 2;
+    // Subtle dark architectural granite accent dot/curve border inside white inlay
+    g.strokeStyle = 'rgba(20, 24, 32, 0.22)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(W * 0.24, H);
+    g.bezierCurveTo(W * 0.28, H * 0.36, W * 0.58, H * 0.14, W * 0.98, H * 0.18);
+    g.stroke();
+
+    // Fine polished granite tile joint grid
+    g.strokeStyle = 'rgba(182, 190, 200, 0.18)';
+    g.lineWidth = 1.5;
     for (let x = 128; x < W; x += 128) {
       g.beginPath();
       g.moveTo(x, 0);
@@ -965,27 +1323,25 @@ function createEggCrateGrilleTexture(THREE) {
     512,
     256,
     (g, W, H) => {
-      // Softly cool-lit recessed plenum background behind aluminum egg-crate cells
+      // Crisp luminous cool daylight-blue/white recessed cove plenum behind white aluminum grid!
       const plenum = g.createLinearGradient(0, 0, 0, H);
-      plenum.addColorStop(0.0, '#9eb0cc');
-      plenum.addColorStop(0.5, '#b6c5dc');
-      plenum.addColorStop(1.0, '#96a8c4');
+      plenum.addColorStop(0.0, '#c8dcfa');
+      plenum.addColorStop(0.5, '#dceaff');
+      plenum.addColorStop(1.0, '#b5ccf0');
       g.fillStyle = plenum;
       g.fillRect(0, 0, W, H);
 
-      // Subtle inner cell depth shadows
       const cell = 16;
       for (let y = 0; y < H; y += cell) {
         for (let x = 0; x < W; x += cell) {
-          g.fillStyle = 'rgba(72, 84, 108, 0.38)';
+          g.fillStyle = 'rgba(84, 104, 138, 0.34)';
           g.fillRect(x + 3, y + 3, cell - 5, cell - 5);
-          g.fillStyle = 'rgba(218, 228, 244, 0.45)';
-          g.fillRect(x + 6, y + 6, cell - 9, cell - 9);
+          g.fillStyle = 'rgba(232, 242, 255, 0.62)';
+          g.fillRect(x + 5, y + 5, cell - 8, cell - 8);
         }
       }
 
-      // Crisp bright-white anodized aluminum egg-crate louver bars
-      g.fillStyle = '#f6f7f9';
+      g.fillStyle = '#f8f9fb';
       for (let x = 0; x <= W; x += cell) {
         g.fillRect(x, 0, 3.5, H);
       }
@@ -993,8 +1349,7 @@ function createEggCrateGrilleTexture(THREE) {
         g.fillRect(0, y, W, 3.5);
       }
 
-      // Crisp panel module cross-mullion
-      g.fillStyle = '#e5e7eb';
+      g.fillStyle = '#edf0f5';
       g.fillRect(W * 0.5 - 3, 0, 6, H);
       g.fillRect(0, 0, W, 6);
       g.fillRect(0, H - 6, W, 6);
@@ -1011,7 +1366,6 @@ function createFireHoseReelPlaqueTexture(THREE) {
     g.lineWidth = 8;
     g.strokeRect(4, 4, W - 8, H - 8);
 
-    // Iconic red coiled Malaysian fire hose reel spiral symbol
     const cx = W * 0.50;
     const cy = H * 0.46;
     g.strokeStyle = '#c81e1e';
@@ -1022,7 +1376,6 @@ function createFireHoseReelPlaqueTexture(THREE) {
       g.arc(cx, cy, r, -Math.PI * 0.3, Math.PI * 1.65);
       g.stroke();
     }
-    // Hose nozzle spout tail
     g.beginPath();
     g.moveTo(cx + 50, cy + 48);
     g.lineTo(cx + 76, cy + 78);
@@ -1033,9 +1386,7 @@ function createFireHoseReelPlaqueTexture(THREE) {
 }
 
 function createLevelGMaroonSignTexture(THREE) {
-  // Slim dark-maroon Old Wing hanging sign with compact "Level G" badge on the RIGHT end!
   return makeCanvasTex(THREE, 1024, 192, (g, W, H) => {
-    // Rich Old Wing dark terracotta-maroon body
     const bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0.0, '#7a1f28');
     bg.addColorStop(0.5, '#681821');
@@ -1043,16 +1394,15 @@ function createLevelGMaroonSignTexture(THREE) {
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
-    // Subtle satin bevel lines top & bottom
     g.fillStyle = 'rgba(255, 226, 214, 0.22)';
     g.fillRect(0, 4, W, 3);
     g.fillStyle = 'rgba(30, 6, 10, 0.45)';
     g.fillRect(0, H - 7, W, 7);
 
-    // Compact "Level G" badge on RIGHT END (x = 858..1004)
+    // Compact "Level G" badge cleanly on RIGHT end
     g.fillStyle = '#4e1017';
     g.fillRect(856, 18, 150, H - 36);
-    g.strokeStyle = 'rgba(255, 236, 224, 0.55)';
+    g.strokeStyle = 'rgba(255, 236, 224, 0.58)';
     g.lineWidth = 3;
     g.strokeRect(856, 18, 150, H - 36);
 
@@ -1065,13 +1415,11 @@ function createLevelGMaroonSignTexture(THREE) {
     g.font = '800 84px "Inter", Arial, sans-serif';
     g.fillText('G', 931, 124);
 
-    // Directional icons & crisp white wayfinding rows to the LEFT of the G badge
     g.fillStyle = '#ffffff';
     g.textAlign = 'left';
     g.font = '800 44px "Inter", Arial, sans-serif';
     g.fillText('←', 36, 94);
 
-    // Minimalist crisp mall pictogram tiles (Restrooms, Lift, Escalator, Centre Court)
     const iconXs = [108, 180, 252, 476, 548, 620];
     for (let i = 0; i < iconXs.length; i++) {
       const ix = iconXs[i];
@@ -1091,7 +1439,6 @@ function createLevelGMaroonSignTexture(THREE) {
     g.font = '700 24px "Inter", Arial, sans-serif';
     g.fillText('SEPHORA  •  RESTROOMS', 108, 142);
 
-    // Center divider & right arrow group
     g.fillStyle = 'rgba(255, 255, 255, 0.35)';
     g.fillRect(422, 34, 2, H - 68);
 
@@ -1108,22 +1455,18 @@ function createLoveAndCoBladeTexture(THREE) {
   return makeCanvasTex(THREE, 512, 256, (g, W, H) => {
     g.fillStyle = '#111216';
     g.fillRect(0, 0, W, H);
-    // Subtle dark metallic border
     g.strokeStyle = '#2d313b';
     g.lineWidth = 6;
     g.strokeRect(3, 3, W - 6, H - 6);
-    // Delicate rose-crimson hairline bottom accent
     g.fillStyle = '#b93152';
     g.fillRect(10, H - 16, W - 20, 7);
 
-    // Crisp luminous white "LOVE & CO." wordmark
     g.fillStyle = '#ffffff';
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     g.font = '700 54px "Montserrat", "Inter", Arial, sans-serif';
     g.fillText('LOVE & CO.', 32, H * 0.48);
 
-    // Iconic compact 4-square white/ice-blue geometric brand badge on right
     const bx = W - 102;
     const by = H * 0.48 - 34;
     g.fillStyle = '#e0f2fe';
@@ -1137,89 +1480,123 @@ function createLoveAndCoBladeTexture(THREE) {
 
 function createUrbanRevivoFasciaTexture(THREE) {
   return makeCanvasTex(THREE, 1024, 192, (g, W, H) => {
-    g.fillStyle = '#0e0f13';
+    g.fillStyle = '#090a0e';
     g.fillRect(0, 0, W, H);
-    // Subtle horizontal satin sheen
     const sh = g.createLinearGradient(0, 0, 0, H);
     sh.addColorStop(0, 'rgba(255,255,255,0.06)');
     sh.addColorStop(0.5, 'rgba(255,255,255,0)');
-    sh.addColorStop(1, 'rgba(0,0,0,0.22)');
+    sh.addColorStop(1, 'rgba(0,0,0,0.28)');
     g.fillStyle = sh;
     g.fillRect(0, 0, W, H);
 
-    // Bold, super-crisp pure-white glowing "URBAN REVIVO" channel lettering centered on fascia
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '800 80px "Montserrat", "Inter", Arial, sans-serif';
+    g.font = '800 82px "Montserrat", "Inter", Arial, sans-serif';
     g.fillText('URBAN REVIVO', W * 0.50, H * 0.53);
   });
 }
 
 function createUrbanRevivoGreenWallTexture(THREE) {
   return makeCanvasTex(THREE, 512, 512, (g, W, H) => {
-    // Luminous backlit botanical lime-green editorial wall (signature POV-14 reflection!)
-    const bg = g.createRadialGradient(W * 0.50, H * 0.45, 24, W * 0.50, H * 0.48, W * 0.68);
-    bg.addColorStop(0.0, '#c6f655');
-    bg.addColorStop(0.45, '#8fd42c');
-    bg.addColorStop(0.85, '#64a81d');
-    bg.addColorStop(1.0, '#498214');
+    // Rich sunlit emerald-to-chartreuse backlit editorial backdrop with sculptural fluted architectural depth!
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0.0, '#5ea81e');
+    bg.addColorStop(0.35, '#8ad22c');
+    bg.addColorStop(0.75, '#6cb822');
+    bg.addColorStop(1.0, '#447c14');
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
-    // Sculptural sunlit botanical arch & warm ivory editorial glow highlights
-    g.fillStyle = 'rgba(248, 255, 210, 0.34)';
-    g.beginPath();
-    g.ellipse(W * 0.50, H * 0.42, W * 0.30, H * 0.34, 0, 0, Math.PI * 2);
-    g.fill();
-
-    // Soft leaf silhouette overlays for AAA editorial boutique texture
-    g.fillStyle = 'rgba(56, 108, 18, 0.24)';
-    for (let i = 0; i < 6; i++) {
-      const lx = W * (0.20 + i * 0.12);
-      const ly = H * (0.25 + (i % 3) * 0.20);
-      g.beginPath();
-      g.ellipse(lx, ly, 42, 16, (i % 2 ? 0.5 : -0.5), 0, Math.PI * 2);
-      g.fill();
+    // Subtle vertical backlit glass flutes & soft golden-lime overhead gallery spotlight cone
+    for (let x = 0; x < W; x += 32) {
+      g.fillStyle = x % 64 === 0 ? 'rgba(255, 255, 220, 0.10)' : 'rgba(32, 64, 10, 0.12)';
+      g.fillRect(x, 0, 14, H);
     }
+
+    const spot = g.createRadialGradient(W * 0.50, H * 0.30, 16, W * 0.50, H * 0.45, W * 0.56);
+    spot.addColorStop(0.0, 'rgba(235, 255, 168, 0.55)');
+    spot.addColorStop(0.55, 'rgba(164, 232, 68, 0.22)');
+    spot.addColorStop(1.0, 'rgba(42, 82, 12, 0.32)');
+    g.fillStyle = spot;
+    g.fillRect(0, 0, W, H);
+
+    // Crisp recessed botanical showroom archway outline
+    g.strokeStyle = 'rgba(238, 255, 192, 0.34)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(W * 0.5, H * 0.42, W * 0.34, Math.PI, 0);
+    g.lineTo(W * 0.84, H);
+    g.moveTo(W * 0.16, H * 0.42);
+    g.lineTo(W * 0.16, H);
+    g.stroke();
   });
 }
 
-function createLeafTexture(THREE) {
-  return makeCanvasTex(THREE, 256, 256, (g, W, H) => {
+function createFicusLeafTexture(THREE) {
+  // High-res 512x512 glossy Ficus Elastica (Burgundy/Emerald Rubber Plant) botanical leaf texture!
+  return makeCanvasTex(THREE, 512, 512, (g, W, H) => {
     g.clearRect(0, 0, W, H);
-    const grad = g.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0.0, '#2a5a38');
-    grad.addColorStop(0.45, '#1d472b');
-    grad.addColorStop(0.85, '#163520');
-    grad.addColorStop(1.0, '#24462c');
+
+    // Organic oval-pointed rubber-plant leaf silhouette
+    const traceLeaf = () => {
+      g.beginPath();
+      g.moveTo(W * 0.50, H * 0.03);
+      g.bezierCurveTo(W * 0.88, H * 0.18, W * 0.94, H * 0.72, W * 0.50, H * 0.97);
+      g.bezierCurveTo(W * 0.06, H * 0.72, W * 0.12, H * 0.18, W * 0.50, H * 0.03);
+      g.closePath();
+    };
+
+    g.save();
+    traceLeaf();
+    const grad = g.createLinearGradient(W * 0.15, H * 0.10, W * 0.85, H * 0.90);
+    grad.addColorStop(0.0, '#2c5f3a');
+    grad.addColorStop(0.35, '#1e4a2c');
+    grad.addColorStop(0.72, '#173822');
+    grad.addColorStop(1.0, '#2d3b26');
     g.fillStyle = grad;
-    g.beginPath();
-    g.moveTo(W * 0.5, H * 0.04);
-    g.bezierCurveTo(W * 0.92, H * 0.22, W * 0.94, H * 0.72, W * 0.5, H * 0.96);
-    g.bezierCurveTo(W * 0.06, H * 0.72, W * 0.08, H * 0.22, W * 0.5, H * 0.04);
-    g.closePath();
     g.fill();
 
-    // Glossy light vein highlight + central botanical midrib (Ficus elastica!)
-    g.strokeStyle = 'rgba(136, 186, 118, 0.55)';
-    g.lineWidth = 4;
+    // Clip interior glossy specular & subtle burgundy-emerald margin tint (matches turn_456_06381s.jpg!)
+    g.clip();
+    const edgeTint = g.createRadialGradient(W * 0.5, H * 0.5, W * 0.24, W * 0.5, H * 0.5, W * 0.48);
+    edgeTint.addColorStop(0, 'rgba(92, 42, 48, 0.0)');
+    edgeTint.addColorStop(1, 'rgba(110, 42, 54, 0.34)');
+    g.fillStyle = edgeTint;
+    g.fillRect(0, 0, W, H);
+
+    // Soft glossy left-blade light reflection
+    const spec = g.createLinearGradient(W * 0.16, H * 0.24, W * 0.52, H * 0.55);
+    spec.addColorStop(0, 'rgba(182, 224, 168, 0.28)');
+    spec.addColorStop(1, 'rgba(182, 224, 168, 0.0)');
+    g.fillStyle = spec;
+    g.fillRect(0, 0, W * 0.52, H);
+
+    // Pale-rose/cream botanical central midrib & delicate parallel lateral veins
+    const ribGrad = g.createLinearGradient(0, H * 0.06, 0, H * 0.95);
+    ribGrad.addColorStop(0, 'rgba(168, 198, 146, 0.42)');
+    ribGrad.addColorStop(0.65, 'rgba(186, 152, 136, 0.58)');
+    ribGrad.addColorStop(1, 'rgba(176, 118, 108, 0.72)');
+    g.strokeStyle = ribGrad;
+    g.lineWidth = 6.5;
+    g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(W * 0.5, H * 0.08);
-    g.lineTo(W * 0.5, H * 0.94);
+    g.moveTo(W * 0.50, H * 0.08);
+    g.lineTo(W * 0.50, H * 0.95);
     g.stroke();
 
-    g.strokeStyle = 'rgba(122, 174, 106, 0.28)';
-    g.lineWidth = 2;
-    for (let i = 1; i <= 5; i++) {
-      const vy = H * (0.16 + i * 0.13);
+    g.strokeStyle = 'rgba(148, 196, 134, 0.22)';
+    g.lineWidth = 2.4;
+    for (let i = 1; i <= 9; i++) {
+      const vy = H * (0.12 + i * 0.082);
       g.beginPath();
-      g.moveTo(W * 0.5, vy);
-      g.quadraticCurveTo(W * 0.68, vy - 12, W * 0.80, vy - 24);
-      g.moveTo(W * 0.5, vy);
-      g.quadraticCurveTo(W * 0.32, vy - 12, W * 0.20, vy - 24);
+      g.moveTo(W * 0.50, vy);
+      g.quadraticCurveTo(W * 0.70, vy - 12, W * 0.86, vy - 22);
+      g.moveTo(W * 0.50, vy);
+      g.quadraticCurveTo(W * 0.30, vy - 12, W * 0.14, vy - 22);
       g.stroke();
     }
+    g.restore();
   });
 }
 
@@ -1269,18 +1646,19 @@ export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const fy = FLOORS && FLOORS[1] ? FLOORS[1].y : 6.0;
 
-  // Locked POV-14 corridor spatial constants (mathematically verified against cam (-86, 7.68, 17.6, yaw 1.62))
-  const zL = 21.05; // Left wall front face (Sephora + left boutiques) — strictly covers legacy piers at z>=21.34
-  const zR = 14.30; // Right wall front face (bridal hoarding + LOVE & CO. + jewellery vitrines)
-  const zMid = (zL + zR) * 0.5; // 17.675
-  const ceilY = fy + 4.80; // 10.80m — cleanly replaces legacy 11.16 grey bar & 11.395 ceiling
-  const xStart = -83.5; // Behind camera (-86.0) so left/right/ceiling edges are 100% sealed
-  const xEnd = -108.5; // Center-far URBAN REVIVO corridor terminus (d = 22.5m)
+  // Locked POV-14 corridor spatial constants (cam (-86, 7.68, 17.6, yaw 1.62)):
+  // zL = 20.38 sits 6cm in front of legacy South tenant blade signs (z = 20.44..21.40) -> 0 protruding corners/specks!
+  const zL = 20.38;
+  const zR = 14.30;
+  const zMid = (zL + zR) * 0.5; // 17.34
+  const ceilY = fy + 4.80; // 10.80m
+  const xStart = -83.5;
+  const xEnd = -108.5;
 
-  // Sephora portal exact X spans (ray-verified: zero protrusion from legacy east pier at x=-90.71/-90.09)
-  const xNearInner = -90.15;
-  const xFarOpen = -94.65; // 4.50m clear portal width
-  const xFarEnd = -97.65;  // 3.00m bold striped far pilaster
+  // Sephora portal exact X spans (ray-verified strictly clear of legacy piers at -90.09 / -90.71)
+  const xNearInner = -89.30;
+  const xFarOpen = -93.65; // 4.35m clear portal width
+  const xFarEnd = -96.65;  // 3.00m bold striped far pilaster
   const eaveY = fy + 3.58; // 9.58m portal eave height
   const fasciaH = ceilY - eaveY; // 1.22m
   const fasciaCy = eaveY + fasciaH * 0.5;
@@ -1294,7 +1672,7 @@ export function build(ctx) {
     metalness: 0.16
   });
   const sephoraFasciaMat = new THREE.MeshStandardMaterial({
-    color: '#14151a',
+    color: '#131419',
     roughness: 0.34,
     metalness: 0.22
   });
@@ -1312,7 +1690,7 @@ export function build(ctx) {
   });
   const warmCreamBackMat = new THREE.MeshStandardMaterial({
     color: '#ece5d8',
-    roughness: 0.54,
+    roughness: 0.52,
     metalness: 0.04
   });
   const darkMetalMat = new THREE.MeshStandardMaterial({
@@ -1325,9 +1703,14 @@ export function build(ctx) {
     roughness: 0.18,
     metalness: 0.88
   });
+  const softBezelMat = new THREE.MeshStandardMaterial({
+    color: '#e5e2dc',
+    roughness: 0.34,
+    metalness: 0.24
+  });
   const goldChainMat = new THREE.MeshStandardMaterial({
     color: '#e5be5c',
-    roughness: 0.22,
+    roughness: 0.20,
     metalness: 0.90
   });
   const fireRedMat = new THREE.MeshStandardMaterial({
@@ -1338,51 +1721,57 @@ export function build(ctx) {
   const glowWhiteChannelMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#f4f8ff',
-    emissiveIntensity: 1.55,
+    emissiveIntensity: 1.58,
     roughness: 0.16,
     metalness: 0.05
+  });
+  const coolCoveGlowMat = new THREE.MeshStandardMaterial({
+    color: '#eef6ff',
+    emissive: '#c4dcff',
+    emissiveIntensity: 1.48,
+    roughness: 0.18
   });
   const trofferGlowMat = new THREE.MeshStandardMaterial({
     color: '#fffdf7',
     emissive: '#fff9eb',
-    emissiveIntensity: 1.28,
+    emissiveIntensity: 1.32,
     roughness: 0.20,
     metalness: 0.02
   });
   const downlightGlowMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#fff8e8',
-    emissiveIntensity: 1.45,
+    emissiveIntensity: 1.55,
     roughness: 0.15
   });
   const shelfCyanGlowMat = new THREE.MeshStandardMaterial({
     color: '#ecfeff',
     emissive: '#a5f3fc',
-    emissiveIntensity: 1.12,
-    roughness: 0.22
+    emissiveIntensity: 1.28,
+    roughness: 0.20
   });
   const shelfPinkGlowMat = new THREE.MeshStandardMaterial({
     color: '#fff1f7',
     emissive: '#fbcfe8',
-    emissiveIntensity: 1.08,
-    roughness: 0.22
+    emissiveIntensity: 1.24,
+    roughness: 0.20
   });
   const sephoraCeilWhiteMat = new THREE.MeshStandardMaterial({
     color: '#f8fafc',
     emissive: '#eef4ff',
-    emissiveIntensity: 0.56,
+    emissiveIntensity: 0.58,
     roughness: 0.42
   });
   const warmVitrineBackMat = new THREE.MeshStandardMaterial({
     color: '#f7e5c6',
     emissive: '#ffdca4',
-    emissiveIntensity: 0.72,
+    emissiveIntensity: 0.76,
     roughness: 0.48
   });
   const warmVitrineLedMat = new THREE.MeshStandardMaterial({
     color: '#fffbeb',
     emissive: '#fde68a',
-    emissiveIntensity: 1.40,
+    emissiveIntensity: 1.45,
     roughness: 0.20
   });
   const clearGlassMat = new THREE.MeshStandardMaterial({
@@ -1399,7 +1788,6 @@ export function build(ctx) {
     metalness: 0.28
   });
 
-  // Shared helper for crisp boxes
   function addBox(w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
@@ -1409,74 +1797,93 @@ export function build(ctx) {
   }
 
   // ==========================================================================
+  // 0. WARM GOLDEN-BEIGE CHAMPAGNE MARBLE CORRIDOR FLOOR OVERLAY (y = fy + 0.015)
+  //    Strictly ABOVE legacy red floor stripe (y=6.008..6.010 -> 100% erased!)
+  //    Strictly BELOW real-time planar Reflector (y=6.022 -> 100% crisp mirror reflections preserved!)
+  // ==========================================================================
+  {
+    const marbleTex = createWarmChampagneMarbleTexture(THREE);
+    const warmMarbleMat = new THREE.MeshStandardMaterial({
+      map: marbleTex,
+      roughness: 0.16,
+      metalness: 0.04,
+      envMapIntensity: 0.92
+    });
+    const floorOverlay = new THREE.Mesh(
+      new THREE.PlaneGeometry(xStart - xEnd + 0.6, zL - zR + 0.16),
+      warmMarbleMat
+    );
+    floorOverlay.rotation.set(-Math.PI * 0.5, 0, 0);
+    floorOverlay.position.set((xStart + xEnd) * 0.5, fy + 0.015, zMid);
+    group.add(floorOverlay);
+  }
+
+  // ==========================================================================
   // 1. LEFT WALL: SEPHORA STRIPED PORTAL, 3D CHANNEL LETTERS & DEEP DR.JART+ INTERIOR
   // ==========================================================================
   {
-    const stripeCount = 12; // 12 bold alternating horizontal stripes across 4.80m => 0.40m each!
+    const stripeCount = 12;
     const bandH = (ceilY - fy) / stripeCount;
 
-    // 1A. Near-Left Wide Horizontal Black-and-White Striped Pilaster (x in [-90.15, -83.5], floor-to-ceiling)
-    const nearW = xStart - xNearInner; // 6.65m
+    // 1A. Near-Left Wide Horizontal Black-and-White Striped Pilaster (x in [-89.30, -83.5], z >= 20.38 -> swallows legacy G139C blade at z=20.44!)
+    const nearW = xStart - xNearInner; // 5.80m
     const nearCx = (xStart + xNearInner) * 0.5;
     for (let i = 0; i < stripeCount; i++) {
-      const isBlack = i % 2 === 0;
-      const mat = isBlack ? sephoraBlackMat : sephoraWhiteMat;
+      const mat = i % 2 === 0 ? sephoraBlackMat : sephoraWhiteMat;
       const by = fy + (i + 0.5) * bandH;
-      // Front protruding clad slab (z = 21.05..21.62)
-      addBox(nearW, bandH - 0.006, 0.58, mat, nearCx, by, zL + 0.29);
+      addBox(nearW, bandH - 0.006, 1.12, mat, nearCx, by, zL + 0.56);
     }
-    // Hidden rear step behind z=21.62..22.40 extending to x=-90.78 to swallow legacy piers cleanly
-    addBox(xStart - -90.78, ceilY - fy, 0.78, sephoraBlackMat, (xStart - 90.78) * 0.5, (fy + ceilY) * 0.5, zL + 0.96);
-    // Crisp black inner vertical door jamb return along x = -90.15 & stainless skirting plinth
-    addBox(0.14, eaveY - fy, 0.66, sephoraBlackMat, xNearInner + 0.05, (fy + eaveY) * 0.5, zL + 0.30);
+    // Hidden rear enclosure behind z=21.50..22.40 extending to x=-90.78 to swallow legacy piers cleanly
+    addBox(xStart - -90.78, ceilY - fy, 0.92, sephoraBlackMat, (xStart - 90.78) * 0.5, (fy + ceilY) * 0.5, zL + 1.56);
+    // Crisp black inner vertical door jamb & stainless skirting plinth
+    addBox(0.14, eaveY - fy, 1.16, sephoraBlackMat, xNearInner + 0.05, (fy + eaveY) * 0.5, zL + 0.56);
     addBox(nearW, 0.075, 0.04, chromeMat, nearCx, fy + 0.038, zL - 0.015);
 
-    // Mounted Authentic Malaysian Life-Safety Props on Near-Left Striped Pilaster:
-    // (1) Red Fire Alarm Bell (x=-89.98, y=8.34, z=20.99)
+    // Authentic Malaysian Life-Safety Props on Near-Left Pilaster:
+    // (1) Red Fire Alarm Bell
     const bellPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.03, 16), darkMetalMat);
     bellPlate.rotation.set(Math.PI * 0.5, 0, 0);
-    bellPlate.position.set(-89.98, fy + 2.34, zL - 0.015);
+    bellPlate.position.set(-89.14, fy + 2.32, zL - 0.015);
     const bellDome = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
       fireRedMat
     );
     bellDome.rotation.set(-Math.PI * 0.5, 0, 0);
-    bellDome.position.set(-89.98, fy + 2.34, zL - 0.028);
+    bellDome.position.set(-89.14, fy + 2.32, zL - 0.028);
     const bellNut = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.025, 10), chromeMat);
     bellNut.rotation.set(Math.PI * 0.5, 0, 0);
-    bellNut.position.set(-89.98, fy + 2.34, zL - 0.135);
+    bellNut.position.set(-89.14, fy + 2.32, zL - 0.135);
     group.add(bellPlate, bellDome, bellNut);
 
-    // (2) White Square Fire Hose Reel Signage Plaque (x=-89.20, y=7.66, z=21.02)
+    // (2) White Square Fire Hose Reel Signage Plaque
     const fhrPlaqueTex = createFireHoseReelPlaqueTexture(THREE);
     const fhrPlaqueMat = new THREE.MeshStandardMaterial({ map: fhrPlaqueTex, roughness: 0.25, metalness: 0.05 });
     const fhrPlaque = new THREE.Mesh(
       new THREE.BoxGeometry(0.30, 0.34, 0.022),
       [sephoraWhiteMat, sephoraWhiteMat, sephoraWhiteMat, sephoraWhiteMat, sephoraWhiteMat, fhrPlaqueMat]
     );
-    fhrPlaque.position.set(-89.20, fy + 1.66, zL - 0.012);
+    fhrPlaque.position.set(-88.48, fy + 1.66, zL - 0.012);
     group.add(fhrPlaque);
 
-    // (3) Red Break-Glass Fire Alarm Call Point (x=-89.90, y=7.52, z=21.01)
-    addBox(0.11, 0.13, 0.045, fireRedMat, -89.90, fy + 1.52, zL - 0.022);
-    addBox(0.055, 0.055, 0.01, sephoraWhiteMat, -89.90, fy + 1.52, zL - 0.046);
+    // (3) Red Break-Glass Fire Alarm Call Point
+    addBox(0.11, 0.13, 0.045, fireRedMat, -89.08, fy + 1.52, zL - 0.022);
+    addBox(0.055, 0.055, 0.01, sephoraWhiteMat, -89.08, fy + 1.52, zL - 0.046);
 
-    // 1B. Far-Left Bold Horizontal Black-and-White Striped Pilaster (x in [-97.65, -94.65], y in [fy, eaveY])
+    // 1B. Far-Left Bold Horizontal B&W Striped Pilaster (x in [-96.65, -93.65], y in [fy, eaveY])
     const farW = xFarOpen - xFarEnd; // 3.00m
     const farCx = (xFarOpen + xFarEnd) * 0.5;
-    const farStripes = 9; // matches 0.40m pitch cleanly up to eaveY = fy + 3.58
+    const farStripes = 9;
     for (let i = 0; i < farStripes; i++) {
-      const isBlack = i % 2 === 0;
-      const mat = isBlack ? sephoraBlackMat : sephoraWhiteMat;
+      const mat = i % 2 === 0 ? sephoraBlackMat : sephoraWhiteMat;
       const by = fy + (i + 0.5) * bandH;
       const h = i === farStripes - 1 ? Math.max(0.12, eaveY - (fy + i * bandH)) : bandH - 0.006;
       const cy = i === farStripes - 1 ? fy + i * bandH + h * 0.5 : by;
-      addBox(farW, h, 0.64, mat, farCx, cy, zL + 0.32);
+      addBox(farW, h, 1.12, mat, farCx, cy, zL + 0.56);
     }
-    addBox(0.14, eaveY - fy, 0.68, sephoraBlackMat, xFarOpen - 0.05, (fy + eaveY) * 0.5, zL + 0.32);
-    addBox(0.08, ceilY - fy, 0.70, chromeMat, xFarEnd + 0.02, (fy + ceilY) * 0.5, zL + 0.30);
+    addBox(0.14, eaveY - fy, 1.16, sephoraBlackMat, xFarOpen - 0.05, (fy + eaveY) * 0.5, zL + 0.56);
+    addBox(0.08, ceilY - fy, 1.18, chromeMat, xFarEnd + 0.02, (fy + ceilY) * 0.5, zL + 0.56);
 
-    // Small vertical pink/white Sephora promo standee tucked neatly inside far doorway edge
+    // Sleek vertical pink/white Sephora promo standee tucked neatly at far doorway edge
     const promoTex = createPromoStandeeTexture(THREE);
     const promoMat = new THREE.MeshStandardMaterial({
       map: promoTex,
@@ -1489,21 +1896,19 @@ export function build(ctx) {
       new THREE.BoxGeometry(0.04, 1.32, 0.44),
       [promoMat, promoMat, darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat]
     );
-    standee.position.set(xFarOpen + 0.08, fy + 0.72, zL + 0.52);
+    standee.position.set(xFarOpen + 0.08, fy + 0.72, zL + 0.62);
     group.add(standee);
 
     // 1C. Sleek Monolithic Matte-Black Sephora Overhead Fascia (ZERO gold trim!)
-    const fasciaW = xNearInner - xFarEnd + 0.06; // spans portal + far pilaster (-97.68..-90.12)
+    const fasciaW = xNearInner - xFarEnd + 0.06;
     const fasciaCx = (xNearInner + xFarEnd) * 0.5;
-    addBox(fasciaW, fasciaH, 1.80, sephoraFasciaMat, fasciaCx, fasciaCy, zL + 0.90);
-    // Crisp dark architectural recessed shadow reveal right along underside of fascia
+    addBox(fasciaW, fasciaH, 2.38, sephoraFasciaMat, fasciaCx, fasciaCy, zL + 1.19);
     addBox(fasciaW, 0.045, 0.14, sephoraBlackMat, fasciaCx, eaveY - 0.02, zL + 0.08);
 
     // 1D. TRUE 3D EXTRUDED PROJECTING GLOWING WHITE "SEPHORA" CHANNEL LETTERS
-    // Facing -Z into corridor -> rotation.y = Math.PI maps local +X to world -X (screen left -> right!)
-    const letterHeight = 0.64;
+    const letterHeight = 0.62;
     const letterDepth = 0.135;
-    const tracking = 0.14;
+    const tracking = 0.13;
     const word = 'SEPHORA';
     const letterDefs = word.split('').map((ch) => buildLetterShape(THREE, ch));
     const totalWordW =
@@ -1511,8 +1916,7 @@ export function build(ctx) {
       tracking * (letterDefs.length - 1);
 
     const lettersGroup = new THREE.Group();
-    // Centered cleanly across x = -91.35 .. -95.20 -> center at x = -93.25
-    lettersGroup.position.set(-93.25, eaveY + (fasciaH - letterHeight) * 0.50, zL - 0.01);
+    lettersGroup.position.set(-92.65, eaveY + (fasciaH - letterHeight) * 0.48, zL - 0.01);
     lettersGroup.rotation.set(0, Math.PI, 0);
 
     let cursorX = -totalWordW * 0.5;
@@ -1527,7 +1931,6 @@ export function build(ctx) {
         curveSegments: 6
       });
       geo.scale(letterHeight, letterHeight, 1);
-      // ExtrudeGeometry uses material index 0 for front/back caps, 1 for extruded side walls
       const mesh = new THREE.Mesh(geo, [glowWhiteChannelMat, sephoraBlackMat]);
       mesh.position.set(cursorX, 0, 0);
       lettersGroup.add(mesh);
@@ -1535,46 +1938,50 @@ export function build(ctx) {
     }
     group.add(lettersGroup);
 
-    // 1E. DEEP RECESSED 3D BACKLIT SEPHORA INTERIOR (z in [21.05, 22.86], strictly in FRONT of legacy z=22.98 BEAUTY PASS slab!)
-    const intXMin = -99.35;
-    const intXMax = -90.20;
-    const intW = intXMax - intXMin; // 9.15m
+    // 1E. DEEP RECESSED 3D BACKLIT SEPHORA INTERIOR (z in [20.38, 22.68], strictly in FRONT of legacy BEAUTY PASS slab at z=22.98!)
+    const intXMin = -99.85;
+    const intXMax = -89.35;
+    const intW = intXMax - intXMin; // 10.50m
     const intCx = (intXMin + intXMax) * 0.5;
-    const zBack = 22.74; // Real 1.69m physical room depth cleanly masking BEAUTY PASS at z=22.98!
+    const zBack = 22.66; // 2.28m real physical room depth!
 
-    // Glossy Black & Sweeping Pure-White Curved Sephora Interior Floor (y = 6.085, cleanly above legacy intFloor 6.05 & ovalInlay 6.075)
+    // Widened Glossy Black & Sweeping Pure-White Curved Sephora Interior Floor
+    // Front threshold apron (z=20.38..21.78 at y=6.028 flush w/ corridor, seamless rise to y=6.088 over legacy intFloor at z>=21.81)
     const sephFloorTex = createSephoraCurvedFloorTexture(THREE);
     const sephFloorMat = new THREE.MeshStandardMaterial({
       map: sephFloorTex,
-      roughness: 0.07,
+      roughness: 0.06,
       metalness: 0.16,
-      envMapIntensity: 1.35
+      envMapIntensity: 1.40
     });
-    const sephFloor = new THREE.Mesh(new THREE.PlaneGeometry(intW, zBack - zL + 0.12), sephFloorMat);
+    const sephFloor = new THREE.Mesh(new THREE.PlaneGeometry(intW, zBack - zL + 0.10), sephFloorMat);
     sephFloor.rotation.set(-Math.PI * 0.5, 0, 0);
-    sephFloor.position.set(intCx, fy + 0.085, (zL + zBack) * 0.5);
+    sephFloor.position.set(intCx, fy + 0.088, (zL + zBack) * 0.5);
     group.add(sephFloor);
-    // Slim brushed-aluminum threshold transition strip at doorway edge (y = 6.028 > Reflector 6.022)
-    addBox(xNearInner - xFarOpen, 0.014, 0.08, chromeMat, (xNearInner + xFarOpen) * 0.5, fy + 0.028, zL + 0.02);
+    // Clean sleek dark-granite threshold bevel strip along doorway line (hides 6cm edge cleanly)
+    const threshRamp = new THREE.Mesh(new THREE.BoxGeometry(xNearInner - xFarOpen, 0.072, 0.12), sephoraBlackMat);
+    threshRamp.position.set((xNearInner + xFarOpen) * 0.5, fy + 0.052, zL + 0.04);
+    threshRamp.rotation.set(0.32, 0, 0);
+    group.add(threshRamp);
 
-    // Bright White Recessed Interior Ceiling w/ Twin Dark Recessed Linear Light Slots (matching real photo!)
+    // Bright White Recessed Interior Ceiling w/ Twin Dark Recessed Linear Light Slots
     addBox(intW, 0.08, zBack - zL + 0.20, sephoraCeilWhiteMat, intCx, eaveY - 0.04, (zL + zBack) * 0.5);
-    for (const slotZ of [zL + 0.55, zL + 1.18]) {
+    for (const slotZ of [zL + 0.65, zL + 1.38]) {
       addBox(intW - 0.8, 0.025, 0.11, sephoraBlackMat, intCx, eaveY - 0.085, slotZ);
       addBox(intW - 1.0, 0.015, 0.04, downlightGlowMat, intCx, eaveY - 0.082, slotZ);
     }
 
-    // Solid pitch-black rear & side enclosure walls sealing out any legacy interior geometry 100%
-    addBox(intW + 0.4, eaveY - fy, 0.14, sephoraBlackMat, intCx, (fy + eaveY) * 0.5, zBack + 0.09);
+    // Solid rear & far enclosure walls sealing out all legacy geometry
+    addBox(intW + 0.4, eaveY - fy, 0.16, sephoraBlackMat, intCx, (fy + eaveY) * 0.5, zBack + 0.10);
     addBox(0.18, eaveY - fy, zBack - zL + 0.25, sephoraBlackMat, intXMin, (fy + eaveY) * 0.5, (zL + zBack) * 0.5);
 
-    // Warm Golden-Amber Backlit Marble Upper Frieze spanning above Dr.Jart+ (y = fy + 2.48 .. fy + 3.48)
+    // Warm Golden-Amber Backlit Marble Upper Frieze (y = fy + 2.48..3.48)
     const amberFriezeTex = createAmberMarbleFriezeTexture(THREE);
     const amberFriezeMat = new THREE.MeshStandardMaterial({
       map: amberFriezeTex,
       emissive: '#ffdf9e',
       emissiveMap: amberFriezeTex,
-      emissiveIntensity: 1.05,
+      emissiveIntensity: 1.12,
       roughness: 0.22,
       metalness: 0.04
     });
@@ -1583,25 +1990,23 @@ export function build(ctx) {
     amberFrieze.position.set(intCx, fy + 3.00, zBack - 0.02);
     group.add(amberFrieze);
 
-    // Deep Backlit 3D "Dr.Jart+" + Pastel Rose Skincare Shelving Fixture (x in [-99.1, -92.1], centered in portal sightline!)
-    const shelfXMin = -99.05;
-    const shelfXMax = -92.05;
-    const shelfW = shelfXMax - shelfXMin; // 7.0m (Dr.Jart+ left half: -95.55..-92.05, Rose skincare right half: -99.05..-95.55)
+    // Deep Backlit 3D "Dr.Jart+" + Pastel Rose Skincare Shelving Fixture (x in [-99.4, -91.8], dead-center in portal sightline!)
+    const shelfXMin = -99.40;
+    const shelfXMax = -91.80;
+    const shelfW = shelfXMax - shelfXMin; // 7.60m
     const shelfCx = (shelfXMin + shelfXMax) * 0.5;
-    const shelfDepth = 0.44;
+    const shelfDepth = 0.48;
     const shelfFrontZ = zBack - shelfDepth;
 
-    // Glossy black lower base cabinet plinth (y = 6.085..6.68)
-    addBox(shelfW, 0.60, shelfDepth + 0.06, sephoraBlackMat, shelfCx, fy + 0.385, zBack - shelfDepth * 0.5);
-    addBox(shelfW, 0.025, 0.03, chromeMat, shelfCx, fy + 0.685, shelfFrontZ - 0.03);
+    addBox(shelfW, 0.60, shelfDepth + 0.06, sephoraBlackMat, shelfCx, fy + 0.388, zBack - shelfDepth * 0.5);
+    addBox(shelfW, 0.025, 0.03, chromeMat, shelfCx, fy + 0.688, shelfFrontZ - 0.03);
 
-    // Pitch-black "Dr.Jart+" brand header fascia (y = 8.12..8.48)
     const drJartHeaderTex = createDrJartHeaderTexture(THREE);
     const drJartHeaderMat = new THREE.MeshStandardMaterial({
       map: drJartHeaderTex,
       emissive: '#ffffff',
       emissiveMap: drJartHeaderTex,
-      emissiveIntensity: 1.25,
+      emissiveIntensity: 1.32,
       roughness: 0.24
     });
     const drJartHeader = new THREE.Mesh(
@@ -1611,13 +2016,12 @@ export function build(ctx) {
     drJartHeader.position.set(shelfCx, fy + 2.31, zBack - shelfDepth * 0.5);
     group.add(drJartHeader);
 
-    // Backlit glowing skincare wall panel behind the 3D shelves (y = 6.68..8.12)
     const drWallTex = createDrJartBacklitWallTexture(THREE);
     const drWallMat = new THREE.MeshStandardMaterial({
       map: drWallTex,
       emissive: '#ffffff',
       emissiveMap: drWallTex,
-      emissiveIntensity: 1.08,
+      emissiveIntensity: 1.18,
       roughness: 0.24
     });
     const drWall = new THREE.Mesh(new THREE.PlaneGeometry(shelfW, 1.44), drWallMat);
@@ -1625,43 +2029,39 @@ export function build(ctx) {
     drWall.position.set(shelfCx, fy + 1.40, zBack - 0.03);
     group.add(drWall);
 
-    // Vertical black structural bay dividers framing the 2 skincare bays
     for (const vx of [shelfXMin + 0.04, shelfCx, shelfXMax - 0.04]) {
       addBox(0.08, 1.82, shelfDepth + 0.02, sephoraBlackMat, vx, fy + 1.58, zBack - shelfDepth * 0.5);
     }
 
-    // 4 Tiers of Translucent Backlit 3D Shelves + ~96 3D Skincare Bottles, Jars & Boxes (shared lean geos!)
-    const prodBottleGeo = new THREE.CylinderGeometry(0.032, 0.036, 0.145, 8);
-    const prodJarGeo = new THREE.CylinderGeometry(0.045, 0.042, 0.075, 8);
-    const prodBoxGeo = new THREE.BoxGeometry(0.075, 0.135, 0.055);
+    const prodBottleGeo = new THREE.CylinderGeometry(0.034, 0.038, 0.15, 8);
+    const prodJarGeo = new THREE.CylinderGeometry(0.046, 0.044, 0.078, 8);
+    const prodBoxGeo = new THREE.BoxGeometry(0.078, 0.14, 0.058);
     const prodPalette = [
-      new THREE.MeshStandardMaterial({ color: '#34d399', roughness: 0.22, metalness: 0.08 }), // Cicapair green
-      new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.24, metalness: 0.08 }), // Ceramidin yellow
-      new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.20, metalness: 0.12 }), // Vital Hydra cyan
-      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.18, metalness: 0.08 }), // Clinical white
-      new THREE.MeshStandardMaterial({ color: '#f472b6', roughness: 0.22, metalness: 0.10 }), // Rose serum pink
-      new THREE.MeshStandardMaterial({ color: '#fda4af', roughness: 0.24, metalness: 0.08 }), // Coral peach
-      new THREE.MeshStandardMaterial({ color: '#c4b5fd', roughness: 0.22, metalness: 0.10 })  // Lavender mask
+      new THREE.MeshStandardMaterial({ color: '#34d399', roughness: 0.22, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.24, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.20, metalness: 0.12 }),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.18, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: '#f472b6', roughness: 0.22, metalness: 0.10 }),
+      new THREE.MeshStandardMaterial({ color: '#fda4af', roughness: 0.24, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: '#c4b5fd', roughness: 0.22, metalness: 0.10 })
     ];
 
     const shelfTierYs = [fy + 0.78, fy + 1.04, fy + 1.30, fy + 1.56];
     const halfBayW = shelfW * 0.5 - 0.10;
     for (let t = 0; t < shelfTierYs.length; t++) {
       const sy = shelfTierYs[t];
-      // Translucent backlit shelf decks (left bay cool aqua-white, right bay soft rose-white)
       addBox(halfBayW, 0.028, shelfDepth - 0.04, shelfCyanGlowMat, shelfCx + shelfW * 0.25, sy, zBack - shelfDepth * 0.48);
       addBox(halfBayW, 0.028, shelfDepth - 0.04, shelfPinkGlowMat, shelfCx - shelfW * 0.25, sy, zBack - shelfDepth * 0.48);
 
-      // Populate 12 neat 3D products per bay per tier (96 products total!)
       for (let bay = 0; bay < 2; bay++) {
         const bayStart = bay === 0 ? shelfCx + 0.14 : shelfXMin + 0.14;
         for (let pIdx = 0; pIdx < 12; pIdx++) {
           const px = bayStart + (pIdx + 0.5) * ((halfBayW - 0.18) / 12);
-          const pz = zBack - 0.22 - (pIdx % 2) * 0.08;
+          const pz = zBack - 0.24 - (pIdx % 2) * 0.08;
           const kind = (t + pIdx) % 3;
           const matIdx = bay === 0 ? (t + Math.floor(pIdx / 3)) % 4 : 3 + ((t + Math.floor(pIdx / 3)) % 4);
           const geo = kind === 0 ? prodBottleGeo : kind === 1 ? prodBoxGeo : prodJarGeo;
-          const hOff = kind === 0 ? 0.086 : kind === 1 ? 0.081 : 0.052;
+          const hOff = kind === 0 ? 0.088 : kind === 1 ? 0.083 : 0.054;
           const item = new THREE.Mesh(geo, prodPalette[matIdx]);
           item.position.set(px, sy + hOff, pz);
           group.add(item);
@@ -1669,60 +2069,59 @@ export function build(ctx) {
       }
     }
 
-    // 1F. Left Corridor Boutiques Beyond Sephora (x in [-108.5, -97.65], cleanly sealing left wall down to Urban Revivo)
-    const leftFarW = xFarEnd - xEnd; // 10.85m
+    // 1F. Left Corridor Boutiques Beyond Sephora (x in [-108.5, -96.65], z=20.38 -> swallows orange Guardian blade cleanly!)
+    const leftFarW = xFarEnd - xEnd; // 11.85m
     const leftFarCx = (xFarEnd + xEnd) * 0.5;
-    // Matte-charcoal upper fascia & recessed dark steel pilasters
-    addBox(leftFarW, ceilY - eaveY, 0.60, sephoraFasciaMat, leftFarCx, fasciaCy, zL + 0.30);
-    // Warm backlit luxury boutique recessed backing wall
-    addBox(leftFarW, eaveY - fy, 0.14, warmVitrineBackMat, leftFarCx, (fy + eaveY) * 0.5, zL + 0.56);
-    // Glossy frameless glazing & vertical dark charcoal mullions every ~2.7m
+    addBox(leftFarW, ceilY - eaveY, 1.16, sephoraFasciaMat, leftFarCx, fasciaCy, zL + 0.58);
+    addBox(leftFarW, eaveY - fy, 0.16, warmVitrineBackMat, leftFarCx, (fy + eaveY) * 0.5, zL + 1.08);
     const leftGlass = new THREE.Mesh(new THREE.PlaneGeometry(leftFarW - 0.2, eaveY - fy - 0.12), clearGlassMat);
     leftGlass.rotation.set(0, Math.PI, 0);
     leftGlass.position.set(leftFarCx, (fy + eaveY) * 0.5, zL + 0.05);
     group.add(leftGlass);
-    for (let lx = xFarEnd - 2.7; lx > xEnd + 0.5; lx -= 2.7) {
-      addBox(0.28, eaveY - fy, 0.58, darkMetalMat, lx, (fy + eaveY) * 0.5, zL + 0.29);
+    for (let lx = xFarEnd - 2.9; lx > xEnd + 0.5; lx -= 2.9) {
+      addBox(0.30, eaveY - fy, 1.12, darkMetalMat, lx, (fy + eaveY) * 0.5, zL + 0.56);
     }
-    addBox(leftFarW, 0.10, 0.62, darkMetalMat, leftFarCx, fy + 0.05, zL + 0.30);
+    addBox(leftFarW, 0.10, 1.14, darkMetalMat, leftFarCx, fy + 0.05, zL + 0.56);
   }
 
   // ==========================================================================
-  // 2. CORRIDOR CEILING, WHITE EGG-CRATE SOFFIT GRILLE, TROFFERS & LEVEL G SIGN
+  // 2. CORRIDOR CEILING, COOL-LIT EGG-CRATE SOFFIT GRILLE, TROFFERS & RAISED LEVEL G SIGN
   // ==========================================================================
   {
     const corrLen = xStart - xEnd; // 25.0m
-    const corrCx = (xStart + xEnd) * 0.5; // -96.0
-    const grilleW = 0.86; // z = 20.19..21.05 continuous white aluminum egg-crate soffit along Sephora edge
-    const zGrilleEdge = zL - grilleW; // 20.19
-    const mainCeilW = zGrilleEdge - zR; // 5.89m smooth matte white gallery plaster ceiling
+    const corrCx = (xStart + xEnd) * 0.5;
+    const grilleW = 0.86; // z = 19.52..20.38
+    const zGrilleEdge = zL - grilleW; // 19.52
+    const mainCeilW = zGrilleEdge - zR; // 5.22m
     const mainCeilCz = (zGrilleEdge + zR) * 0.5;
 
-    // 2A. Main Smooth White Plaster Corridor Ceiling Slab (y = 10.80, 100% covers legacy grey bars & seams!)
+    // 2A. Smooth Matte-White Gallery Plaster Corridor Ceiling Slab
     const mainCeil = new THREE.Mesh(new THREE.PlaneGeometry(corrLen + 0.8, mainCeilW + 0.2), whitePlasterMat);
     mainCeil.rotation.set(Math.PI * 0.5, 0, 0);
     mainCeil.position.set(corrCx, ceilY, mainCeilCz);
     group.add(mainCeil);
 
-    // Crisp recessed plaster step bulkhead dividing smooth ceiling from Sephora's egg-crate soffit grille
+    // Crisp white stepped bulkhead dividing smooth ceiling from cool-lit egg-crate soffit trough
     addBox(corrLen + 0.4, 0.10, 0.08, whitePlasterMat, corrCx, ceilY + 0.04, zGrilleEdge);
 
-    // 2B. Continuous Recessed White Aluminum Egg-Crate Ventilation Grille along Sephora Upper Edge!
+    // 2B. Continuous Recessed White Aluminum Egg-Crate Ventilation Grille w/ Cool-White Cove Glow!
     const eggTex = createEggCrateGrilleTexture(THREE);
     const eggMat = new THREE.MeshStandardMaterial({
       map: eggTex,
-      emissive: '#dce8ff',
+      emissive: '#cce2ff',
       emissiveMap: eggTex,
-      emissiveIntensity: 0.36,
-      roughness: 0.36,
+      emissiveIntensity: 0.58,
+      roughness: 0.34,
       metalness: 0.28
     });
     const eggPlane = new THREE.Mesh(new THREE.PlaneGeometry(corrLen, grilleW), eggMat);
     eggPlane.rotation.set(Math.PI * 0.5, 0, 0);
-    eggPlane.position.set(corrCx, ceilY + 0.055, zL - grilleW * 0.5);
+    eggPlane.position.set(corrCx, ceilY + 0.06, zL - grilleW * 0.5);
     group.add(eggPlane);
 
-    // Physical 3D white aluminum transverse ribs & longitudinal runners giving authentic architectural depth
+    // Luminous Cool-White/Ice-Blue Linear Cove Strip tucked cleanly inside the egg-crate bulkhead lip (warm/cool AAA contrast!)
+    addBox(corrLen, 0.032, 0.045, coolCoveGlowMat, corrCx, ceilY + 0.036, zGrilleEdge + 0.05);
+
     const ribGeo = new THREE.BoxGeometry(0.032, 0.045, grilleW);
     for (let rx = xStart - 1.0; rx >= xEnd + 0.5; rx -= 1.25) {
       const rib = new THREE.Mesh(ribGeo, sephoraWhiteMat);
@@ -1732,7 +2131,7 @@ export function build(ctx) {
     addBox(corrLen, 0.045, 0.036, sephoraWhiteMat, corrCx, ceilY + 0.02, zL - grilleW * 0.5);
     addBox(corrLen, 0.045, 0.045, sephoraWhiteMat, corrCx, ceilY + 0.02, zGrilleEdge + 0.04);
 
-    // Narrow white slatted ceiling AC vent strip hugging the top edge of the RIGHT bridal hoarding wall (matches top-right of photo!)
+    // Narrow white ceiling vent grille hugging the top edge of the RIGHT bridal hoarding wall
     const rightVent = new THREE.Mesh(new THREE.PlaneGeometry(corrLen, 0.26), eggMat);
     rightVent.rotation.set(Math.PI * 0.5, 0, 0);
     rightVent.position.set(corrCx, ceilY - 0.005, zR + 0.14);
@@ -1740,61 +2139,57 @@ export function build(ctx) {
 
     // 2C. 4 Transverse Recessed Frosted Rectangular Ceiling Light Troffers + Twin Dark Linear AC Slots
     const trofferXs = [-91.4, -96.4, -101.4, -105.8];
-    const trofferZ = zMid - 0.15; // 17.525
-    const trofferW = 2.65; // transverse across corridor
-    const trofferL = 0.72; // along corridor
+    const trofferZ = zMid - 0.05; // 17.29
+    const trofferW = 2.45;
+    const trofferL = 0.70;
     for (const tx of trofferXs) {
-      // Crisp white beveled plaster recess frame
       addBox(trofferL + 0.14, 0.04, 0.07, sephoraWhiteMat, tx, ceilY - 0.015, trofferZ - trofferW * 0.5 - 0.03);
       addBox(trofferL + 0.14, 0.04, 0.07, sephoraWhiteMat, tx, ceilY - 0.015, trofferZ + trofferW * 0.5 + 0.03);
       addBox(0.07, 0.04, trofferW + 0.12, sephoraWhiteMat, tx - trofferL * 0.5 - 0.03, ceilY - 0.015, trofferZ);
       addBox(0.07, 0.04, trofferW + 0.12, sephoraWhiteMat, tx + trofferL * 0.5 + 0.03, ceilY - 0.015, trofferZ);
-      // Glowing frosted warm-white opal diffuser lens
       const lens = new THREE.Mesh(new THREE.PlaneGeometry(trofferL, trofferW), trofferGlowMat);
       lens.rotation.set(Math.PI * 0.5, 0, 0);
       lens.position.set(tx, ceilY - 0.006, trofferZ);
       group.add(lens);
     }
 
-    // Slim dark linear air-conditioning slot diffusers between troffers
     const acSlotXs = [-93.9, -98.9, -103.6];
     for (const ax of acSlotXs) {
-      addBox(0.048, 0.014, 1.75, darkMetalMat, ax - 0.14, ceilY - 0.006, trofferZ);
-      addBox(0.048, 0.014, 1.75, darkMetalMat, ax + 0.14, ceilY - 0.006, trofferZ);
+      addBox(0.045, 0.014, 1.65, darkMetalMat, ax - 0.14, ceilY - 0.006, trofferZ);
+      addBox(0.045, 0.014, 1.65, darkMetalMat, ax + 0.14, ceilY - 0.006, trofferZ);
     }
 
-    // Twin neat rows of circular recessed LED pin-spot downlights down corridor ceiling margins
-    const bezelGeo = new THREE.RingGeometry(0.085, 0.125, 16);
-    const lensGeo = new THREE.CircleGeometry(0.086, 16);
+    // Softly recessed satin-white circular LED pin-spot downlights (NO harsh dark cartoon outlines!)
+    const bezelGeo = new THREE.RingGeometry(0.082, 0.118, 16);
+    const lensGeo = new THREE.CircleGeometry(0.083, 16);
     for (let dx = -89.2; dx >= -107.2; dx -= 2.55) {
-      for (const dz of [zR + 1.05, zGrilleEdge - 0.85]) {
-        const bz = new THREE.Mesh(bezelGeo, chromeMat);
+      for (const dz of [zR + 1.00, zGrilleEdge - 0.72]) {
+        const bz = new THREE.Mesh(bezelGeo, softBezelMat);
         bz.rotation.set(Math.PI * 0.5, 0, 0);
-        bz.position.set(dx, ceilY - 0.008, dz);
+        bz.position.set(dx, ceilY - 0.007, dz);
         const ln = new THREE.Mesh(lensGeo, downlightGlowMat);
         ln.rotation.set(Math.PI * 0.5, 0, 0);
-        ln.position.set(dx, ceilY - 0.010, dz);
+        ln.position.set(dx, ceilY - 0.009, dz);
         group.add(bz, ln);
       }
     }
 
-    // 2D. Slim Centered Dark-Maroon Old Wing "Level G" Hanging Wayfinding Sign (Compact 'G' Badge on RIGHT End!)
-    const signX = -99.5;
-    const signY = fy + 3.72; // 9.72m
-    const signZ = zMid - 0.15; // 17.525
-    const signW = 2.90;
-    const signH = 0.48;
+    // 2D. RAISED Slim Centered Dark-Maroon Old Wing "Level G" Hanging Sign (CLEAR above URBAN REVIVO fascia!)
+    // Raised +0.34m to fy + 4.06 (bottom sy=63.4% vs URBAN REVIVO fascia top sy=60.1% -> 3.3% clean white gap!)
+    const signX = -98.2;
+    const signY = fy + 4.06; // 10.06m
+    const signZ = zMid;      // 17.34
+    const signW = 2.80;
+    const signH = 0.44;
     const levelGTex = createLevelGMaroonSignTexture(THREE);
     const levelGMat = new THREE.MeshStandardMaterial({
       map: levelGTex,
       emissive: '#ffffff',
       emissiveMap: levelGTex,
-      emissiveIntensity: 0.42,
+      emissiveIntensity: 0.44,
       roughness: 0.34,
       metalness: 0.08
     });
-    // Board faces +X (toward camera at -86) -> BoxGeometry face +X is index 0, -X is index 1
-    // Note: BoxGeometry +X face maps U=0 to +Z (screen-LEFT!) and U=1 to -Z (screen-RIGHT -> 'Level G' badge on RIGHT end!)
     const levelGBoard = new THREE.Mesh(
       new THREE.BoxGeometry(0.075, signH, signW),
       [levelGMat, levelGMat, maroonTrimMat, maroonTrimMat, maroonTrimMat, maroonTrimMat]
@@ -1802,16 +2197,15 @@ export function build(ctx) {
     levelGBoard.position.set(signX, signY, signZ);
     group.add(levelGBoard);
 
-    // Twin slim vertical brushed-chrome suspension rods up to corridor ceiling
     const rodH = ceilY - (signY + signH * 0.5);
-    const rodGeo = new THREE.CylinderGeometry(0.014, 0.014, rodH, 8);
+    const rodGeo = new THREE.CylinderGeometry(0.013, 0.013, rodH, 8);
     for (const rzOff of [-signW * 0.36, signW * 0.36]) {
       const rod = new THREE.Mesh(rodGeo, chromeMat);
       rod.position.set(signX, signY + signH * 0.5 + rodH * 0.5, signZ + rzOff);
       group.add(rod);
     }
 
-    // Twin subtle compact dark hanging aisle/tenant blades further down corridor (matching real photo depth!)
+    // Twin subtle compact dark hanging aisle blades raised cleanly above URBAN REVIVO fascia
     const miniBladeTex = makeCanvasTex(THREE, 256, 96, (g, W, H) => {
       g.fillStyle = '#181a24';
       g.fillRect(0, 0, W, H);
@@ -1830,48 +2224,48 @@ export function build(ctx) {
       emissiveIntensity: 0.45,
       roughness: 0.35
     });
-    const miniRodGeo = new THREE.CylinderGeometry(0.011, 0.011, ceilY - (fy + 3.68), 6);
-    for (const mz of [zMid + 1.85, zMid - 1.75]) {
+    const miniY = fy + 4.30;
+    const miniRodH = ceilY - (miniY + 0.11);
+    const miniRodGeo = new THREE.CylinderGeometry(0.010, 0.010, miniRodH, 6);
+    for (const mz of [zMid + 1.92, zMid - 1.88]) {
       const mb = new THREE.Mesh(
-        new THREE.BoxGeometry(0.05, 0.24, 0.66),
+        new THREE.BoxGeometry(0.048, 0.22, 0.62),
         [miniBladeMat, miniBladeMat, darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat]
       );
-      mb.position.set(-103.6, fy + 3.56, mz);
+      mb.position.set(-102.8, miniY, mz);
       const mr = new THREE.Mesh(miniRodGeo, chromeMat);
-      mr.position.set(-103.6, fy + 3.68 + (ceilY - (fy + 3.68)) * 0.5, mz);
+      mr.position.set(-102.8, miniY + 0.11 + miniRodH * 0.5, mz);
       group.add(mb, mr);
     }
   }
 
   // ==========================================================================
-  // 3. RIGHT WALL: BRIDAL JEWELRY HOARDING, POTTED PLANT, LOVE & CO. BLADE & VITRINES
+  // 3. RIGHT WALL: PHOTOREALISTIC BRIDAL HOARDING, LUSH SOFT FICUS, LOVE & CO. BLADE & VITRINES
   // ==========================================================================
   {
-    const wallH = ceilY - fy; // 4.80m
+    const wallH = ceilY - fy;
     const wallCy = fy + wallH * 0.5;
-    const xBurgSplit = -89.65; // Burgundy chain panel (-83.5..-89.65) | Bridal hoarding (-89.65..-97.60)
-    const xHoardEnd = -97.60;  // Luxury jewellery vitrines (-97.60..-108.5)
+    const xBurgSplit = -89.65;
+    const xHoardEnd = -97.60;
 
-    // Finished satin cream architectural back wall facing -Z (toward Centre Court) so there is zero raw backside
+    // Clean satin cream architectural backing wall facing -Z (Centre Court side)
     addBox(xStart - xEnd, wallH, 0.16, warmCreamBackMat, (xStart + xEnd) * 0.5, wallCy, zR - 0.14);
 
-    // 3A. Foreground Right Glossy Burgundy Panel + Real 3D Draped Metallic Gold Jewellery Chains
-    const burgW = xStart - xBurgSplit; // 6.15m
+    // 3A. Foreground Right Glossy Burgundy Panel + 3D Draped Metallic Gold Jewellery Chains
+    const burgW = xStart - xBurgSplit;
     const burgCx = (xStart + xBurgSplit) * 0.5;
     const burgTex = createBurgundyHoardingTexture(THREE);
     const burgMat = new THREE.MeshStandardMaterial({
       map: burgTex,
-      roughness: 0.22,
+      roughness: 0.18,
       metalness: 0.06,
-      envMapIntensity: 0.85
+      envMapIntensity: 0.95
     });
     const burgFace = new THREE.Mesh(new THREE.PlaneGeometry(burgW, wallH), burgMat);
     burgFace.position.set(burgCx, wallCy, zR);
     group.add(burgFace);
 
-    // Real 3D sculpted catenary metallic gold jewellery chains draped cleanly across the burgundy foreground panel!
     const chainCurves = [
-      // Primary sweeping long gold chain loop visible right behind the potted plant (matching photo!)
       [
         new THREE.Vector3(-89.38, ceilY - 0.08, zR + 0.03),
         new THREE.Vector3(-89.25, fy + 2.75, zR + 0.045),
@@ -1880,7 +2274,6 @@ export function build(ctx) {
         new THREE.Vector3(-87.45, fy + 3.10, zR + 0.035),
         new THREE.Vector3(-87.32, ceilY - 0.08, zR + 0.03)
       ],
-      // Secondary higher draped gold chain loop
       [
         new THREE.Vector3(-89.02, ceilY - 0.08, zR + 0.03),
         new THREE.Vector3(-88.82, fy + 3.22, zR + 0.042),
@@ -1902,30 +2295,28 @@ export function build(ctx) {
       }
     }
 
-    // 3B. Main Glossy Pastel Blush-Pink & Pearl-White Bridal Couple Editorial Hoarding (-97.60..-89.65)
-    // PlaneGeometry facing +Z has U=0 at -X (far blush-pink) & U=1 at +X (near bridal couple!) — 100% photo-accurate!
-    const hoardW = xBurgSplit - xHoardEnd; // 7.95m
+    // 3B. Main Glossy Pastel Blush-Pink & Pearl-White Luxury Bridal Editorial Hoarding (1536x768)
+    const hoardW = xBurgSplit - xHoardEnd;
     const hoardCx = (xBurgSplit + xHoardEnd) * 0.5;
     const bridalTex = createBridalHoardingTexture(THREE);
     const bridalMat = new THREE.MeshStandardMaterial({
       map: bridalTex,
-      roughness: 0.22,
-      metalness: 0.04,
-      envMapIntensity: 0.80
+      roughness: 0.16,
+      metalness: 0.06,
+      envMapIntensity: 1.05
     });
     const bridalFace = new THREE.Mesh(new THREE.PlaneGeometry(hoardW, wallH), bridalMat);
     bridalFace.position.set(hoardCx, wallCy, zR);
     group.add(bridalFace);
 
-    // Flush dark-charcoal skirting plinth, slim vertical silver hoarding seam trim & crisp top chrome trim
     addBox(xStart - xHoardEnd, 0.085, 0.03, darkMetalMat, (xStart + xHoardEnd) * 0.5, fy + 0.042, zR + 0.014);
     addBox(xStart - xHoardEnd, 0.055, 0.04, chromeMat, (xStart + xHoardEnd) * 0.5, ceilY - 0.025, zR + 0.018);
     addBox(0.03, wallH, 0.025, chromeMat, xBurgSplit, wallCy, zR + 0.012);
     addBox(0.06, wallH, 0.06, darkMetalMat, xHoardEnd, wallCy, zR + 0.025);
 
-    // 3C. Compact Projecting Matte-Black "LOVE & CO." Blade Sign (cleanly cantilevered off right wall!)
+    // 3C. Compact Projecting Matte-Black "LOVE & CO." Blade Sign
     const bladeX = -97.85;
-    const bladeY = fy + 3.80; // 9.80m
+    const bladeY = fy + 3.84;
     const bladeDepth = 0.78;
     const bladeH = 0.36;
     const loveTex = createLoveAndCoBladeTexture(THREE);
@@ -1933,26 +2324,23 @@ export function build(ctx) {
       map: loveTex,
       emissive: '#ffffff',
       emissiveMap: loveTex,
-      emissiveIntensity: 1.28,
-      roughness: 0.26,
+      emissiveIntensity: 1.30,
+      roughness: 0.24,
       metalness: 0.12
     });
-    // BoxGeometry +X face (index 0) faces camera cleanly!
     const loveBlade = new THREE.Mesh(
       new THREE.BoxGeometry(0.095, bladeH, bladeDepth),
       [loveFaceMat, loveFaceMat, darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat]
     );
     loveBlade.position.set(bladeX, bladeY, zR + bladeDepth * 0.5 + 0.04);
     group.add(loveBlade);
-    // Twin slim steel mounting brackets anchoring blade to right wall
     for (const dy of [-0.11, 0.11]) {
       addBox(0.04, 0.032, 0.08, chromeMat, bladeX, bladeY + dy, zR + 0.03);
     }
 
-    // 3D. Foreground Right Lush Broad-Leafed Potted Floor Plant in Dark Matte Square Planter!
+    // 3D. Foreground Right Lush Broad-Leafed Ficus Elastica Floor Plant (Smooth High-Curvature Botanical Leaves!)
     const plantX = -89.22;
-    const plantZ = zR + 0.58; // 14.88 (d = 3.1m from camera — frames bottom-right cleanly, zero lens clip!)
-    // Grounded soft dark AO contact shadow disc (y = fy + 0.027, renderOrder = 4)
+    const plantZ = zR + 0.58;
     const aoDiscTex = createSoftAoDiscTexture(THREE);
     const aoDiscMat = new THREE.MeshBasicMaterial({
       map: aoDiscTex,
@@ -1965,36 +2353,37 @@ export function build(ctx) {
     aoDisc.renderOrder = 4;
     group.add(aoDisc);
 
-    // Matte charcoal architectural square planter (sits strictly at fy + 0.028 > Reflector 6.022)
-    addBox(0.54, 0.52, 0.54, sephoraBlackMat, plantX, fy + 0.028 + 0.26, plantZ);
-    addBox(0.58, 0.045, 0.58, darkMetalMat, plantX, fy + 0.555, plantZ);
+    // Matte charcoal architectural square planter w/ beveled rim & slim satin-bronze base reveal
+    addBox(0.54, 0.50, 0.54, sephoraBlackMat, plantX, fy + 0.028 + 0.26, plantZ);
+    addBox(0.56, 0.03, 0.56, goldChainMat, plantX, fy + 0.045, plantZ);
+    addBox(0.59, 0.042, 0.59, darkMetalMat, plantX, fy + 0.548, plantZ);
     const soilMat = new THREE.MeshStandardMaterial({ color: '#2b211a', roughness: 0.92 });
-    addBox(0.46, 0.04, 0.46, soilMat, plantX, fy + 0.545, plantZ);
+    addBox(0.46, 0.04, 0.46, soilMat, plantX, fy + 0.538, plantZ);
 
-    // Multi-stemmed woody indoor Ficus Elastica branches + 26 glossy sculpted arched broad tropical leaves!
-    const stemMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.82 });
-    const leafTex = createLeafTexture(THREE);
+    const stemMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.80 });
+    const leafTex = createFicusLeafTexture(THREE);
     const leafMat = new THREE.MeshStandardMaterial({
       map: leafTex,
       transparent: true,
-      alphaTest: 0.35,
-      roughness: 0.28,
-      metalness: 0.04,
+      alphaTest: 0.32,
+      roughness: 0.24,
+      metalness: 0.05,
       side: THREE.DoubleSide
     });
 
-    // Gently arched organic broad leaf geometry (2x2 subdivided curved plane — lush 3D botanical silhouette!)
-    const leafGeo = new THREE.PlaneGeometry(0.28, 0.38, 2, 3);
+    // Smooth organic 4x6 subdivided arched Ficus Elastica leaf blade w/ graceful natural tip droop & cup curvature!
+    const leafGeo = new THREE.PlaneGeometry(0.30, 0.42, 4, 6);
     const lPos = leafGeo.attributes.position;
     for (let vi = 0; vi < lPos.count; vi++) {
       const lx = lPos.getX(vi);
       const ly = lPos.getY(vi);
-      const t = (ly + 0.19) / 0.38; // 0 at base -> 1 at tip
-      const archZ = Math.sin(t * Math.PI) * 0.045 - (lx * lx) * 0.65;
+      const t = (ly + 0.21) / 0.42; // 0 base -> 1 tip
+      // Natural botanical arch: rises smoothly then droops gracefully toward leaf apex, gently cupped across midrib
+      const archZ = Math.sin(t * Math.PI * 0.85) * 0.068 - Math.pow(t, 2.4) * 0.055 - (lx * lx) * 0.72;
       lPos.setZ(vi, archZ);
     }
     leafGeo.computeVertexNormals();
-    leafGeo.translate(0, 0.18, 0); // pivot at stem base!
+    leafGeo.translate(0, 0.19, 0);
 
     const stemConfigs = [
       { dx: 0.0, dz: 0.0, h: 0.68, rx: 0.06, rz: -0.05 },
@@ -2007,38 +2396,32 @@ export function build(ctx) {
       const st = stemConfigs[si];
       const stem = new THREE.Mesh(stemGeo, stemMat);
       stem.scale.set(1, st.h, 1);
-      stem.position.set(plantX + st.dx, fy + 0.54 + st.h * 0.5, plantZ + st.dz);
+      stem.position.set(plantX + st.dx, fy + 0.53 + st.h * 0.5, plantZ + st.dz);
       stem.rotation.set(st.rx, 0, st.rz);
       group.add(stem);
     }
 
-    // Arrange 26 broad glossy leaves arching gracefully outward toward the corridor & camera
-    for (let li = 0; li < 26; li++) {
-      const tier = li / 26; // 0 (lower) .. 1 (crown)
-      const angle = li * 2.39996 + 0.35; // golden-angle phyllotaxis!
-      const rad = 0.05 + (1 - tier * 0.55) * 0.18;
+    for (let li = 0; li < 24; li++) {
+      const tier = li / 24;
+      const angle = li * 2.39996 + 0.42;
+      const rad = 0.05 + (1 - tier * 0.55) * 0.19;
       const lx = plantX + Math.cos(angle) * rad;
       const lz = plantZ + Math.sin(angle) * rad + 0.06;
-      const ly = fy + 0.62 + tier * 0.58;
+      const ly = fy + 0.60 + tier * 0.58;
       const leaf = new THREE.Mesh(leafGeo, leafMat);
-      const sc = 0.85 + (1 - Math.abs(tier - 0.55)) * 0.42;
+      const sc = 0.84 + (1 - Math.abs(tier - 0.52)) * 0.44;
       leaf.scale.set(sc, sc, sc);
       leaf.position.set(lx, ly, lz);
-      // Pitch outward naturally so broad glossy leaf blades read cleanly toward POV-14!
-      leaf.rotation.set(0.55 + (1 - tier) * 0.68, angle, 0.12 * Math.sin(li * 1.7));
+      leaf.rotation.set(0.50 + (1 - tier) * 0.72, angle, 0.14 * Math.sin(li * 1.9));
       group.add(leaf);
     }
 
-    // 3E. Mid-Far Right Wall Luxury Jewellery Vitrines Beyond Hoarding (x in [-108.5, -97.60])
-    const vitSpan = xHoardEnd - xEnd; // 10.90m
+    // 3E. Mid-Far Right Wall Warm-Lit Luxury Jewellery Vitrines Beyond Hoarding
+    const vitSpan = xHoardEnd - xEnd;
     const vitCx = (xHoardEnd + xEnd) * 0.5;
-    // Matte-charcoal luxury boutique fascia overhead (y = eaveY..ceilY)
     addBox(vitSpan, ceilY - eaveY, 0.56, sephoraFasciaMat, vitCx, fasciaCy, zR - 0.24);
-    // Warm cream-gold illuminated showcase backdrop recessed cleanly 0.44m behind zR
     addBox(vitSpan, eaveY - fy, 0.12, warmVitrineBackMat, vitCx, (fy + eaveY) * 0.5, zR - 0.46);
-    // Glowing golden linear showcase LED cornice strip inside vitrines (casts warm amber floor bounce!)
     addBox(vitSpan - 0.4, 0.06, 0.08, warmVitrineLedMat, vitCx, eaveY - 0.14, zR - 0.28);
-    // Lower satin-stone jewellery showcase counter plinth + velvet display pedestals
     addBox(vitSpan, 0.96, 0.48, warmCreamBackMat, vitCx, fy + 0.48, zR - 0.24);
     addBox(vitSpan, 0.05, 0.50, goldChainMat, vitCx, fy + 0.97, zR - 0.24);
     const bustGeo = new THREE.ConeGeometry(0.08, 0.26, 8);
@@ -2047,7 +2430,6 @@ export function build(ctx) {
       bust.position.set(bx, fy + 1.13, zR - 0.24);
       group.add(bust);
     }
-    // Framed dark-bronze pilasters & clear vitrine glass along zR
     const vitGlass = new THREE.Mesh(new THREE.PlaneGeometry(vitSpan - 0.2, eaveY - fy - 1.05), clearGlassMat);
     vitGlass.position.set(vitCx, fy + 0.98 + (eaveY - fy - 1.02) * 0.5, zR - 0.02);
     group.add(vitGlass);
@@ -2058,27 +2440,25 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 4. CENTER-FAR CORRIDOR TERMINUS: BRIGHT MATTE-BLACK "URBAN REVIVO" STOREFRONT
-  //    w/ LUMINOUS BOTANICAL-GREEN BACKLIT BACKDROP REFLECTING UPSIDE-DOWN ON MARBLE!
+  // 4. CENTER-FAR CORRIDOR TERMINUS: MATTE-BLACK "URBAN REVIVO" STOREFRONT
+  //    w/ DEEP RUNWAY SHOWROOM, LIT DRESSED MANNEQUINS & BOTANICAL-GREEN GLOW!
   // ==========================================================================
   {
-    const termW = zL - zR; // 6.75m full corridor width
-    const termH = ceilY - fy; // 4.80m
-    const urEaveY = fy + 3.68; // 9.68m
-    const urFasciaH = ceilY - urEaveY; // 1.12m
-    const urDepth = 2.65;
+    const termW = zL - zR; // 6.08m full corridor width
+    const urEaveY = fy + 3.68;
+    const urFasciaH = ceilY - urEaveY;
+    const urDepth = 3.15;
 
-    // 4A. Sleek Matte-Black Overhead Fascia Spanning Entire Corridor Terminus w/ Glowing White "URBAN REVIVO"
+    // 4A. High-Contrast Pitch-Black Fascia w/ Blazing White "URBAN REVIVO" Channel Letters
     const urFasciaTex = createUrbanRevivoFasciaTexture(THREE);
     const urFasciaMat = new THREE.MeshStandardMaterial({
       map: urFasciaTex,
       emissive: '#ffffff',
       emissiveMap: urFasciaTex,
-      emissiveIntensity: 1.75, // High brightness for crisp bloom + crystal-clear upside-down marble reflection!
-      roughness: 0.24,
+      emissiveIntensity: 1.85,
+      roughness: 0.22,
       metalness: 0.14
     });
-    // BoxGeometry +X face (index 0) faces straight down corridor toward camera (-86)!
     const urFascia = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, urFasciaH, termW + 0.30),
       [urFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat]
@@ -2086,83 +2466,122 @@ export function build(ctx) {
     urFascia.position.set(xEnd - 0.15, urEaveY + urFasciaH * 0.5, zMid);
     group.add(urFascia);
 
-    // Flanking slim dark-charcoal terminus portal piers
-    addBox(0.45, urEaveY - fy, 0.42, sephoraBlackMat, xEnd - 0.18, (fy + urEaveY) * 0.5, zL - 0.20);
-    addBox(0.45, urEaveY - fy, 0.95, sephoraBlackMat, xEnd - 0.18, (fy + urEaveY) * 0.5, zR + 0.45);
+    // Flanking sleek obsidian portal piers
+    addBox(0.45, urEaveY - fy, 0.38, sephoraBlackMat, xEnd - 0.18, (fy + urEaveY) * 0.5, zL - 0.18);
+    addBox(0.45, urEaveY - fy, 0.88, sephoraBlackMat, xEnd - 0.18, (fy + urEaveY) * 0.5, zR + 0.42);
 
-    // 4B. Deep Recessed URBAN REVIVO Boutique Interior (x in [-111.15, -108.5])
-    // Bright white interior ceiling & warm travertine floor pad (fy + 0.028 > Reflector 6.022)
+    // 4B. Deep Recessed URBAN REVIVO Runway Showroom Interior (x in [-111.65, -108.5])
     addBox(urDepth + 0.4, 0.08, termW + 0.2, sephoraCeilWhiteMat, xEnd - urDepth * 0.5, urEaveY - 0.04, zMid);
     addBox(urDepth, 0.012, termW, warmCreamBackMat, xEnd - urDepth * 0.5, fy + 0.028, zMid);
-    // Solid enclosed side walls inside Urban Revivo
     addBox(urDepth, urEaveY - fy, 0.16, warmVitrineBackMat, xEnd - urDepth * 0.5, (fy + urEaveY) * 0.5, zL - 0.08);
     addBox(urDepth, urEaveY - fy, 0.16, sephoraFasciaMat, xEnd - urDepth * 0.5, (fy + urEaveY) * 0.5, zR + 0.08);
 
-    // Left Third of Urban Revivo Interior (z = 18.2..20.8): Bright Sunlit Cream Boutique Portal & Glowing Lightbox
+    // Recessed architectural black ceiling spotlight tracks inside Urban Revivo
+    for (const tz of [15.8, 17.3, 18.9]) {
+      addBox(urDepth - 0.6, 0.04, 0.06, sephoraBlackMat, xEnd - urDepth * 0.5, urEaveY - 0.10, tz);
+    }
+
+    // Left Boutique Bay (z = 18.0..20.2): Sunlit Cream Runway Alcove + Illuminated Lightbox + Sleek Hanging Apparel Rail
     const urWarmPortalMat = new THREE.MeshStandardMaterial({
       color: '#fdf3dc',
       emissive: '#ffe9be',
-      emissiveIntensity: 0.92,
+      emissiveIntensity: 0.94,
       roughness: 0.36
     });
-    const urLeftBack = new THREE.Mesh(new THREE.PlaneGeometry(2.65, urEaveY - fy), urWarmPortalMat);
+    const urLeftBack = new THREE.Mesh(new THREE.PlaneGeometry(2.35, urEaveY - fy), urWarmPortalMat);
     urLeftBack.rotation.set(0, Math.PI * 0.5, 0);
-    urLeftBack.position.set(xEnd - urDepth + 0.08, (fy + urEaveY) * 0.5, 19.50);
+    urLeftBack.position.set(xEnd - urDepth + 0.08, (fy + urEaveY) * 0.5, 19.15);
     group.add(urLeftBack);
-    // Glowing recessed vertical cream/cool display panel inside left boutique bay
-    const urLeftGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.15), trofferGlowMat);
+    const urLeftGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.25), trofferGlowMat);
     urLeftGlow.rotation.set(0, Math.PI * 0.5, 0);
-    urLeftGlow.position.set(xEnd - urDepth + 0.14, fy + 1.85, 19.35);
+    urLeftGlow.position.set(xEnd - urDepth + 0.14, fy + 1.85, 19.05);
     group.add(urLeftGlow);
+    // Brass apparel rail w/ draped boutique garments in left bay
+    addBox(0.04, 1.68, 0.04, darkMetalMat, xEnd - 1.55, fy + 0.85, 18.35);
+    addBox(0.04, 1.68, 0.04, darkMetalMat, xEnd - 1.55, fy + 0.85, 19.65);
+    addBox(0.035, 0.035, 1.34, goldChainMat, xEnd - 1.55, fy + 1.66, 19.00);
+    const garmentColors = ['#1f2937', '#d6c6b2', '#7c2d12', '#f3f4f6', '#334155'];
+    for (let gi = 0; gi < 5; gi++) {
+      const gMat = new THREE.MeshStandardMaterial({ color: garmentColors[gi], roughness: 0.65 });
+      addBox(0.18, 0.78, 0.16, gMat, xEnd - 1.55, fy + 1.24, 18.56 + gi * 0.22);
+    }
 
-    // Center-Right Hero Feature (z = 15.25..18.25): LUMINOUS BOTANICAL-GREEN BACKLIT BACKDROP WALL!
+    // Center-Right Hero Showcase (z = 15.20..18.00): Illuminated Botanical-Green Fluted Backdrop + Dark Framing + 3 Dressed Runway Mannequins!
     const urGreenTex = createUrbanRevivoGreenWallTexture(THREE);
     const urGreenMat = new THREE.MeshStandardMaterial({
       map: urGreenTex,
-      emissive: '#b4f244',
+      emissive: '#a8eb38',
       emissiveMap: urGreenTex,
-      emissiveIntensity: 1.48, // Vivid backlit glow reflecting brightly upside-down on corridor marble!
+      emissiveIntensity: 1.46,
       roughness: 0.24,
       metalness: 0.04
     });
-    const urGreenWall = new THREE.Mesh(new THREE.PlaneGeometry(3.05, urEaveY - fy), urGreenMat);
+    const urGreenWall = new THREE.Mesh(new THREE.PlaneGeometry(2.80, urEaveY - fy), urGreenMat);
     urGreenWall.rotation.set(0, Math.PI * 0.5, 0);
-    urGreenWall.position.set(xEnd - urDepth + 0.06, (fy + urEaveY) * 0.5, 16.75);
+    urGreenWall.position.set(xEnd - urDepth + 0.06, (fy + urEaveY) * 0.5, 16.60);
     group.add(urGreenWall);
 
-    // Sculptural minimalist cream runway display pedestals & apparel rack silhouettes in front of the green glow!
-    const pedGeo = new THREE.CylinderGeometry(0.24, 0.28, 0.95, 12);
-    const torsoGeo = new THREE.CylinderGeometry(0.14, 0.11, 0.72, 10);
-    const headGeo = new THREE.SphereGeometry(0.095, 10, 8);
-    const runwayWhiteMat = new THREE.MeshStandardMaterial({ color: '#f5f2ec', roughness: 0.32 });
-    for (const [pz, hScale] of [[17.35, 1.0], [16.35, 0.88]]) {
-      const ped = new THREE.Mesh(pedGeo, runwayWhiteMat);
-      ped.position.set(xEnd - 1.35, fy + 0.48, pz);
-      const torso = new THREE.Mesh(torsoGeo, sephoraWhiteMat);
-      torso.scale.set(1, hScale, 0.75);
-      torso.position.set(xEnd - 1.35, fy + 1.32, pz);
-      const hd = new THREE.Mesh(headGeo, runwayWhiteMat);
-      hd.position.set(xEnd - 1.35, fy + 1.82, pz);
-      group.add(ped, torso, hd);
+    // Dark recessed architectural divider framing the botanical-green runway showcase cleanly
+    addBox(0.42, urEaveY - fy, 0.14, sephoraBlackMat, xEnd - urDepth + 0.26, (fy + urEaveY) * 0.5, 18.02);
+    addBox(0.42, urEaveY - fy, 0.14, sephoraBlackMat, xEnd - urDepth + 0.26, (fy + urEaveY) * 0.5, 15.18);
+    // Warm sunlit runway stage platform plinth in front of green backdrop
+    addBox(1.45, 0.22, 2.58, warmCreamBackMat, xEnd - 1.75, fy + 0.13, 16.60);
+    addBox(1.48, 0.03, 2.60, trofferGlowMat, xEnd - 1.75, fy + 0.04, 16.60);
+
+    // 3 Sculpted Dressed Runway Mannequins (tailored blazers/dresses, distinct shoulders, waist, legs & bases!)
+    const coatCharcoalMat = new THREE.MeshStandardMaterial({ color: '#1b1e26', roughness: 0.55 });
+    const coatIvoryMat = new THREE.MeshStandardMaterial({ color: '#f2ece2', roughness: 0.45 });
+    const coatOliveMat = new THREE.MeshStandardMaterial({ color: '#3b4a2b', roughness: 0.55 });
+    const mannequinSkinMat = new THREE.MeshStandardMaterial({ color: '#e6dfd5', roughness: 0.35 });
+    const manConfigs = [
+      { x: xEnd - 1.55, z: 17.45, h: 1.00, coatMat: coatCharcoalMat, skirt: false },
+      { x: xEnd - 1.92, z: 16.62, h: 1.06, coatMat: coatIvoryMat, skirt: true },
+      { x: xEnd - 1.58, z: 15.82, h: 0.96, coatMat: coatOliveMat, skirt: false }
+    ];
+    const mBaseGeo = new THREE.CylinderGeometry(0.18, 0.20, 0.05, 10);
+    const mLegGeo = new THREE.CylinderGeometry(0.045, 0.036, 0.78, 8);
+    const mTorsoGeo = new THREE.CylinderGeometry(0.17, 0.12, 0.56, 10);
+    const mSkirtGeo = new THREE.CylinderGeometry(0.13, 0.24, 0.64, 10);
+    const mHeadGeo = new THREE.SphereGeometry(0.092, 10, 8);
+    for (const mc of manConfigs) {
+      const baseY = fy + 0.24;
+      const base = new THREE.Mesh(mBaseGeo, darkMetalMat);
+      base.position.set(mc.x, baseY + 0.025, mc.z);
+      group.add(base);
+      for (const lz of [-0.07, 0.07]) {
+        const leg = new THREE.Mesh(mLegGeo, mc.skirt ? mannequinSkinMat : coatCharcoalMat);
+        leg.position.set(mc.x, baseY + 0.42 * mc.h, mc.z + lz);
+        group.add(leg);
+      }
+      if (mc.skirt) {
+        const sk = new THREE.Mesh(mSkirtGeo, mc.coatMat);
+        sk.position.set(mc.x, baseY + 0.72 * mc.h, mc.z);
+        group.add(sk);
+      }
+      const torso = new THREE.Mesh(mTorsoGeo, mc.coatMat);
+      torso.scale.set(0.76, mc.h, 1.05);
+      torso.position.set(mc.x, baseY + 1.08 * mc.h, mc.z);
+      const head = new THREE.Mesh(mHeadGeo, mannequinSkinMat);
+      head.position.set(mc.x, baseY + 1.48 * mc.h, mc.z);
+      group.add(torso, head);
     }
 
-    // Crisp dark espresso-charcoal right-end return backing inside Urban Revivo (z = 14.3..15.25)
-    addBox(0.25, urEaveY - fy, 1.15, sephoraFasciaMat, xEnd - urDepth + 0.12, (fy + urEaveY) * 0.5, 14.85);
-
-    // Overhead luminous LED light bar just inside Urban Revivo portal header (amplifies crisp floor sheen!)
-    addBox(0.18, 0.06, termW - 1.2, trofferGlowMat, xEnd - 0.55, urEaveY - 0.08, zMid);
+    // Crisp dark right-end return inside Urban Revivo
+    addBox(0.25, urEaveY - fy, 1.05, sephoraFasciaMat, xEnd - urDepth + 0.12, (fy + urEaveY) * 0.5, 14.78);
+    // Overhead luminous LED cornice bar just inside Urban Revivo portal header
+    addBox(0.18, 0.06, termW - 1.0, trofferGlowMat, xEnd - 0.55, urEaveY - 0.08, zMid);
   }
 
   // ==========================================================================
   // 5. CALIBRATED WARM/COOL RETAIL BOUNCE ACCENT LIGHTING (2 lightweight non-shadow PointLights)
   // ==========================================================================
   {
-    const sephoraBounce = new THREE.PointLight('#fff4e4', 2.6, 11, 2);
-    sephoraBounce.position.set(-92.6, fy + 2.55, zL + 0.45);
+    const sephoraBounce = new THREE.PointLight('#fff4e4', 2.8, 12, 2);
+    sephoraBounce.position.set(-92.0, fy + 2.65, zL + 0.35);
     sephoraBounce.castShadow = false;
     group.add(sephoraBounce);
 
-    const corridorWarmGlow = new THREE.PointLight('#ffe8c4', 3.0, 15, 2);
+    const corridorWarmGlow = new THREE.PointLight('#ffe4b8', 3.4, 16, 2);
     corridorWarmGlow.position.set(-103.5, fy + 2.85, zMid);
     corridorWarmGlow.castShadow = false;
     group.add(corridorWarmGlow);

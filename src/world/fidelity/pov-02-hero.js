@@ -1,43 +1,44 @@
 // ============================================================================
-// TRIPLE-A HERO SCENE MODULE: POV-02
+// TRIPLE-A HERO SCENE MODULE: POV-02 (Round-29 Phase 4 Final Polish)
 // Exterior / Drop-off — Old Wing Main Drop-off & Golden-Ochre Anchor Tower
 // Locked Camera: { floor: 1 (GF, y=6), x: -118.5, z: 48.0, yaw: -0.08, pitch: 0.2 }
 //
-// Craft Highlights:
-// - Seamless world-ray cloudy Malaysian afternoon sky vista mask (+Z exterior only)
-// - Smooth beveled golden-ochre stucco corner tower w/ angled left cheek, crisp
-//   bright-yellow horizontal crown band, 3D gold-yellow disc w/ extruded red '1',
-//   and freestanding red cursive 'Utama' channel letters below
-// - Protruding 3D brushed light-grey steel ladder frame w/ standoff brackets & cast
-//   drop shadow holding all 4 exact anchor tenant lightboxes:
-//     (1) Deep plum-magenta 'ÆON' (clean iconic wordmark, zero subtitle)
-//     (2) Single-line bold serif 'Harvey Norman' w/ crimson-red brush swoosh
-//     (3) 'UNIQLO' twin red squares (LEFT 'ユニ/クロ' vector-drawn, RIGHT 'UNI/QLO')
-//     (4) Chunky rounded multi-color 'TOYS "Я" US' w/ solid blue 5-point star behind Я
-// - Multi-storey carpark facade: exposed corrugated steel roof, corner catwalk w/
-//   3 angled floodlights, open dark carpark slot w/ ceiling tubes, stepped ochre/yellow
-//   parapet, vertical cream/ochre pilasters & dense organic dark-green cascading ivy
-// - Fine-leaf tropical tree silhouettes (backlit feathery alpha-cutout sprays) against sky
-// - Full-width foreground white PVC bazaar canopies (left aluminum truss frame, taut
-//   diagonal guy wires, front stall gables, tall right marquee w/ dark shaded interior)
-// - Tight bottom-right maroon 'ONECARD PREFERRED PARKING' totem w/ NAVY BLUE 'P' square
-// - Thicker tapered foreground-left galvanized twin-arm light pole w/ angled struts & LEDs
+// Phase 4 AAA Upgrades:
+// - Sculpted volumetric-look bright Malaysian afternoon clouds & azure sky breaks
+//   (+Z FrontSide vista mask at z=31.42 right / z=29.0 left cleanly eliminating
+//    top-right roof beam & mid-right barrel-canopy tie-rod stick!)
+// - Smooth beveled golden-ochre stucco corner tower + angled left cheek + bright
+//   yellow crown band + 3D gold disc w/ extruded red '1' + freestanding red
+//   cursive 'Utama' channel letters
+// - Protruding 3D brushed light-grey steel ladder frame w/ deep offset cast shadows,
+//   recessed inner metallic trim, dark vent soffit box below & all 4 exact lightboxes:
+//     (1) Deep plum 'ÆON'  (2) Single-line serif 'Harvey Norman' w/ red swoosh
+//     (3) 'UNIQLO' (LEFT vector ユニ/クロ, RIGHT UNI/QLO)  (4) 100% EXPOSED 'TOYS "Я" US'
+// - Upper-left carpark corrugated steel roof, glowing strip tubes & cantilevered
+//   steel catwalk w/ 3 silhouetted stadium floodlights; vertical cream/ochre pilasters
+//   clearly exposed below dense organic alpha-cutout cascading ivy (ZERO egg blobs!)
+// - Airy wispy backlit Casuarina / rain-tree silhouettes (55%+ open sky gaps)
+// - Lowered draped tensioned white vinyl bazaar canopies (catenary sag, slender
+//   aluminum truss posts, low rounded foreground pop-up peaks w/ royal-blue inner
+//   panels, smooth matte dark-charcoal shaded interior behind totem — ZERO clipping!)
+// - 100% unobstructed bottom-right maroon ONECARD PREFERRED PARKING totem w/ navy 'P'
+// - Mechanically joined (Quaternion-aligned) foreground-left galvanized twin-arm
+//   light pole extending unbroken to bottom viewport edge (sy 100%) in front of tent!
 // ============================================================================
 
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const gfY = Array.isArray(FLOORS) && FLOORS[1] ? FLOORS[1].y : 6.0;
-  const dropY = gfY - 0.15; // 5.85m exterior drop-off deck grade
+  const dropY = gfY - 0.15; // 5.85m exterior drop-off grade
 
-  // Keep exterior POV-02 hero strictly immune to F3/F4 indoor floor-culling
-  // (index.js preserves noMerge subtrees in animatedGroups visible on GF!)
+  // Keep POV-02 exterior hero strictly immune to F3/F4 indoor floor culling
   const heroRoot = new THREE.Group();
   heroRoot.name = 'POV02_OldWingDropoffHero';
   heroRoot.userData.noMerge = true;
   group.add(heroRoot);
 
   // ==========================================================================
-  // HELPER: High-Res Procedural Canvas2D Texture (always willReadFrequently!)
+  // HELPERS (always { willReadFrequently: true }, explicit .position/.rotation!)
   // ==========================================================================
   function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false } = {}) {
     const canvas = document.createElement('canvas');
@@ -69,18 +70,34 @@ export function build(ctx) {
     return m;
   }
 
-  // Deterministic pseudo-random helper for organic botanical placement
-  let _seed = 199502;
+  // Exact Quaternion-aligned structural tube connecting point pA to point pB (ZERO disconnected rods!)
+  const _yUp = new THREE.Vector3(0, 1, 0);
+  function addJoinedTube(pA, pB, rTop, rBot, mat, parent = heroRoot, radialSegs = 10) {
+    const dir = pB.clone().sub(pA);
+    const len = dir.length();
+    if (len < 1e-4) return null;
+    const mid = pA.clone().add(pB).multiplyScalar(0.5);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, radialSegs), mat);
+    mesh.position.copy(mid);
+    mesh.quaternion.setFromUnitVectors(_yUp, dir.normalize());
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // Deterministic PRNG for natural botanical variation
+  let _seed = 202602;
   function rand() {
     _seed = (_seed * 1664525 + 1013904223) >>> 0;
     return _seed / 4294967296;
   }
 
   // ==========================================================================
-  // 1. SEAMLESS WORLD-RAY CLOUDY MALAYSIAN AFTERNOON SKY VISTA MASK (z = 27.15)
-  //    Strictly FrontSide (+Z exterior facing ONLY — invisible from mall interior!)
-  //    Samples view direction normalize(vWorldPos - cameraPosition) to blend
-  //    seamlessly with skyDome & open ~45% upper-right + upper-left sky!
+  // 1. SCULPTED BRIGHT MALAYSIAN AFTERNOON SKY & CUMULUS CLOUD VISTA MASK
+  //    (+Z FrontSide ONLY — invisible from interior! Positioned at z=31.42 right
+  //     and z=29.0 left to cleanly mask internal Old Wing slabs, top-right roof
+  //     beam cornice, and mid-right barrel-vault canopy tie-rod!)
   // ==========================================================================
   const skyVistaMat = new THREE.ShaderMaterial({
     side: THREE.FrontSide,
@@ -89,8 +106,8 @@ export function build(ctx) {
     toneMapped: true,
     uniforms: {
       uTime: { value: 0 },
-      uZenithColor: { value: new THREE.Color('#8dbbe6') },
-      uHorizonColor: { value: new THREE.Color('#ddebf8') }
+      uZenithColor: { value: new THREE.Color('#7eb4e8') },
+      uHorizonColor: { value: new THREE.Color('#cfe4f8') }
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -127,9 +144,9 @@ export function build(ctx) {
         float v = 0.0;
         float a = 0.5;
         mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
           v += a * noise2D(p);
-          p = rot * p * 2.04 + vec2(17.1, 31.7);
+          p = rot * p * 2.03 + vec2(17.1, 31.7);
           a *= 0.5;
         }
         return v;
@@ -139,28 +156,35 @@ export function build(ctx) {
         vec3 dir = normalize(vWorldPos - cameraPosition);
         float elev = clamp(dir.y, 0.0, 1.0);
 
-        // Bright pale-azure Malaysian afternoon sky gradient
-        vec3 skyCol = mix(uHorizonColor, uZenithColor, pow(elev, 0.62));
+        // Crisp pale-cerulean Malaysian afternoon sky breaks
+        vec3 skyCol = mix(uHorizonColor, uZenithColor, pow(elev, 0.58));
 
-        // Layered billowing sunlit cumulus clouds matching Petaling Jaya afternoon
-        vec2 cloudUV = dir.xz / (elev + 0.24) * 1.12 + vec2(uTime * 0.004, -uTime * 0.002);
-        float c1 = fbm(cloudUV * 1.18 + vec2(2.4, -1.3));
-        float c2 = fbm(cloudUV * 2.55 - vec2(4.2, 2.8));
-        float bank = fbm(cloudUV * 0.62 + vec2(0.9, 3.1));
-        float density = c1 * 0.52 + c2 * 0.26 + bank * 0.22;
+        // Dramatic billowing afternoon cumulus cloud bank sweeping across upper-right sky
+        vec2 cloudUV = dir.xz / (elev + 0.28) * 1.15 + vec2(uTime * 0.0035, -uTime * 0.0018);
+        float baseFbm = fbm(cloudUV * 1.12 + vec2(1.8, -0.9));
+        float puffs = fbm(cloudUV * 2.45 - vec2(3.4, 2.2));
+        float wispy = fbm(cloudUV * 4.80 + vec2(5.1, -4.3));
 
-        // Emphasize dramatic white cloud mass drifting across upper-right sky
-        float rightBillow = smoothstep(-0.12, 0.52, dir.x) * smoothstep(0.04, 0.36, elev) * 0.14;
-        float cloudMask = smoothstep(0.36, 0.72, density + rightBillow) * smoothstep(0.005, 0.14, elev);
+        // Compose sculpted cumulus billows w/ clear blue sky break near upper-center-right (matching photo!)
+        float bankShape = baseFbm * 0.56 + puffs * 0.30 + wispy * 0.14;
+        float rightBank = smoothstep(0.05, 0.55, dir.x) * smoothstep(0.02, 0.42, elev) * 0.22;
+        float upperBreak = smoothstep(0.28, 0.46, elev) * smoothstep(0.32, 0.02, dir.x) * 0.18;
+        float density = bankShape + rightBank - upperBreak;
 
-        vec3 cloudShadow = vec3(0.66, 0.71, 0.77);
-        vec3 cloudLit = vec3(0.86, 0.88, 0.90);
-        float litFactor = clamp(0.46 + (c1 - 0.44) * 0.72 + elev * 0.24, 0.0, 1.0);
-        vec3 cloudCol = mix(cloudShadow, cloudLit, litFactor);
+        float cloudMask = smoothstep(0.42, 0.68, density) * smoothstep(0.0, 0.10, elev);
 
-        vec3 col = mix(skyCol, cloudCol, cloudMask * 0.90);
-        // Keep strictly below selective bloom threshold (0.92)
-        col = min(col, vec3(0.88));
+        // Volumetric top-lit sunlit bright white cloud crests vs soft cool silver-blue undersides
+        float topSample = fbm((cloudUV + vec2(-0.14, 0.12)) * 1.35 + vec2(1.8, -0.9));
+        float selfShadow = clamp(0.52 + (baseFbm - topSample) * 1.55 + (puffs - 0.48) * 0.65 + elev * 0.22, 0.0, 1.0);
+        vec3 cloudBelly = vec3(0.60, 0.67, 0.75);
+        vec3 cloudMid = vec3(0.79, 0.83, 0.87);
+        vec3 cloudCrest = vec3(0.90, 0.905, 0.91);
+        vec3 cloudCol = mix(cloudBelly, cloudMid, smoothstep(0.15, 0.60, selfShadow));
+        cloudCol = mix(cloudCol, cloudCrest, smoothstep(0.50, 0.92, selfShadow));
+
+        vec3 col = mix(skyCol, cloudCol, cloudMask * 0.94);
+        // Strictly capped below selective UnrealBloom threshold (0.92)
+        col = min(col, vec3(0.895));
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -169,49 +193,42 @@ export function build(ctx) {
     `
   });
 
-  // Right sky vista behind corner tower & tropical trees (z = 28.30 clears ArchAtriumShell slabs at z<=28.0!)
-  addMesh(new THREE.PlaneGeometry(42.0, 27.0), skyVistaMat, -95.0, 21.5, 28.30);
-  // Upper-left sky vista above carpark steel roof (z = 28.30 clears all 1UE/Old Wing interior slabs!)
-  addMesh(new THREE.PlaneGeometry(34.0, 16.5), skyVistaMat, -137.0, 26.45, 28.30);
+  // Right sky vista at z=31.42 (strictly behind tower front z=31.50 & trees z>=32.0,
+  // strictly in front of Old Wing roof cornice z<=29.5 & barrel canopy tie-rods z<=31.2!)
+  addMesh(new THREE.PlaneGeometry(48.0, 34.0), skyVistaMat, -92.0, 24.0, 31.42);
+  // Upper-left sky vista above carpark steel roof at z=29.0 (clears all 1UE/Old Wing interior slabs!)
+  addMesh(new THREE.PlaneGeometry(36.0, 21.0), skyVistaMat, -138.0, 29.0, 29.0);
 
   // ==========================================================================
   // 2. SHARED CALIBRATED EXTERIOR PBR MATERIALS & STUCCO TEXTURES
-  //    (Tuned for South-facing +Z walls under ACES Filmic 0.96 & sun at -Z!)
   // ==========================================================================
   const ochreStuccoTex = makeCanvasTex(512, 512, (g, w, h) => {
-    const grad = g.createLinearGradient(0, 0, w * 0.4, h);
-    grad.addColorStop(0, '#c2904e');
-    grad.addColorStop(0.55, '#b68344');
-    grad.addColorStop(1, '#a47338');
+    // Smooth warm golden-ochre Malaysian painted stucco w/ gentle sunlit top-right gradient
+    const grad = g.createLinearGradient(0, h, w * 0.65, 0);
+    grad.addColorStop(0, '#9f7139');
+    grad.addColorStop(0.55, '#b68446');
+    grad.addColorStop(1, '#c59454');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
 
-    // Subtle smooth architectural stucco plaster grain
-    for (let i = 0; i < 4200; i++) {
+    // Subtle organic plaster micro-speckle (zero harsh plank seams!)
+    for (let i = 0; i < 4600; i++) {
       const px = (i * 173 + (i % 19) * 31) % w;
       const py = (i * 257 + (i % 23) * 17) % h;
-      g.fillStyle = i % 2 === 0 ? 'rgba(255,244,218,0.038)' : 'rgba(65,38,14,0.042)';
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,244,216,0.036)' : 'rgba(58,34,12,0.038)';
       g.fillRect(px, py, 2 + (i % 3), 2 + ((i >> 2) % 3));
     }
 
-    // Ultra-fine smooth architectural precast score seams (NOT chunky wooden planks!)
-    g.strokeStyle = 'rgba(72, 46, 18, 0.14)';
-    g.lineWidth = 1.5;
-    for (let y = 64; y < h; y += 64) {
-      g.beginPath();
-      g.moveTo(0, y);
-      g.lineTo(w, y);
-      g.stroke();
-    }
-    g.strokeStyle = 'rgba(255, 238, 198, 0.08)';
+    // Ultra-delicate hairline architectural panel expansion joints
+    g.strokeStyle = 'rgba(72, 46, 18, 0.08)';
     g.lineWidth = 1;
-    for (let y = 66; y < h; y += 64) {
+    for (let y = 128; y < h; y += 128) {
       g.beginPath();
       g.moveTo(0, y);
       g.lineTo(w, y);
       g.stroke();
     }
-  }, { repeatX: 2, repeatY: 4 });
+  }, { repeatX: 2, repeatY: 3 });
 
   const ochreFrontMat = new THREE.MeshStandardMaterial({
     map: ochreStuccoTex,
@@ -221,105 +238,99 @@ export function build(ctx) {
     emissiveIntensity: 0.30
   });
 
-  // Slightly deeper sunlit-shade ochre for the receding angled left tower cheek
   const ochreCheekMat = new THREE.MeshStandardMaterial({
     map: ochreStuccoTex,
-    color: '#d9ccb8',
+    color: '#d4c4ae',
     roughness: 0.78,
     metalness: 0.03,
-    emissive: '#281c0c',
+    emissive: '#261a0b',
     emissiveIntensity: 0.22
   });
 
-  // Crisp bright-yellow horizontal crown & fascia accent band
   const brightYellowBandMat = new THREE.MeshStandardMaterial({
-    color: '#ebd048',
+    color: '#ecd046',
     roughness: 0.56,
     metalness: 0.05,
-    emissive: '#59460e',
+    emissive: '#58450d',
     emissiveIntensity: 0.34
   });
 
-  // Warm cream architectural trim / pilaster stone
   const creamPilasterMat = new THREE.MeshStandardMaterial({
     color: '#efe0b4',
     roughness: 0.66,
     metalness: 0.03,
-    emissive: '#473c24',
+    emissive: '#483d25',
     emissiveIntensity: 0.28
   });
 
-  // Subtle architectural reveal / coping shadow trim
   const ochreTrimDarkMat = new THREE.MeshStandardMaterial({
-    color: '#6e4c23',
+    color: '#6b4921',
     roughness: 0.80,
     metalness: 0.05,
-    emissive: '#1e1408',
+    emissive: '#1d1307',
     emissiveIntensity: 0.16
   });
 
-  // Brushed light-grey structural steel for the 3D ladder sign frame
   const brushedLightSteelMat = new THREE.MeshStandardMaterial({
-    color: '#dde3e9',
-    roughness: 0.34,
-    metalness: 0.66,
-    emissive: '#444c56',
+    color: '#dfe5eb',
+    roughness: 0.32,
+    metalness: 0.68,
+    emissive: '#424a54',
     emissiveIntensity: 0.28
   });
 
-  // Deeper steel shadow flange / bracket steel
   const ladderSteelDarkMat = new THREE.MeshStandardMaterial({
-    color: '#8f98a2',
+    color: '#88929d',
     roughness: 0.42,
     metalness: 0.72,
-    emissive: '#1d2228',
+    emissive: '#1b2026',
     emissiveIntensity: 0.18
   });
 
   const darkCharcoalSteelMat = new THREE.MeshStandardMaterial({
     color: '#232830',
-    roughness: 0.54,
-    metalness: 0.52,
+    roughness: 0.52,
+    metalness: 0.54,
     emissive: '#0c0f14',
-    emissiveIntensity: 0.10
+    emissiveIntensity: 0.12
   });
 
   const carparkVoidMat = new THREE.MeshStandardMaterial({
-    color: '#15181e',
+    color: '#14171d',
     roughness: 0.92,
     metalness: 0.05
   });
 
-  // Selective-bloom-ready fluorescent strip inside recessed dark carpark slots
   const carparkTubeMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     emissive: '#fff6e0',
-    emissiveIntensity: 1.35,
-    roughness: 0.20
+    emissiveIntensity: 1.38,
+    roughness: 0.18
   });
 
-  // Soft dark architectural drop-shadow material (grounded AO behind ladder frame, emblem & ivy)
+  // Soft dark architectural drop-shadow textures (grounded AO behind ladder frame, emblem & ivy)
   const softShadowTex = makeCanvasTex(256, 256, (g, w, h) => {
-    const gr = g.createRadialGradient(w * 0.5, h * 0.5, 14, w * 0.5, h * 0.5, w * 0.5);
-    gr.addColorStop(0, 'rgba(20, 14, 8, 0.58)');
-    gr.addColorStop(0.65, 'rgba(20, 14, 8, 0.28)');
-    gr.addColorStop(1, 'rgba(20, 14, 8, 0.0)');
+    const gr = g.createRadialGradient(w * 0.5, h * 0.5, 16, w * 0.5, h * 0.5, w * 0.5);
+    gr.addColorStop(0, 'rgba(18, 12, 6, 0.62)');
+    gr.addColorStop(0.65, 'rgba(18, 12, 6, 0.28)');
+    gr.addColorStop(1, 'rgba(18, 12, 6, 0.0)');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
   }, { alpha: true });
 
-  const rectShadowTex = makeCanvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = 'rgba(22, 14, 6, 0.44)';
-    g.fillRect(18, 18, w - 36, h - 36);
-    const fadeTop = g.createLinearGradient(0, 0, 0, 26);
-    fadeTop.addColorStop(0, 'rgba(22,14,6,0)');
-    fadeTop.addColorStop(1, 'rgba(22,14,6,0.44)');
-    g.fillStyle = fadeTop;
-    g.fillRect(18, 0, w - 36, 26);
+  const ladderShadowTex = makeCanvasTex(256, 512, (g, w, h) => {
+    g.fillStyle = 'rgba(20, 12, 4, 0.56)';
+    g.fillRect(14, 14, w - 28, h - 28);
+    // Crisp soft outer penumbra along left, right, top & bottom
+    const leftF = g.createLinearGradient(0, 0, 22, 0);
+    leftF.addColorStop(0, 'rgba(20,12,4,0)');
+    leftF.addColorStop(1, 'rgba(20,12,4,0.56)');
+    g.fillStyle = leftF;
+    g.fillRect(0, 14, 22, h - 28);
   }, { alpha: true });
 
-  const castShadowMat = new THREE.MeshBasicMaterial({
-    map: rectShadowTex,
+  const ladderShadowMat = new THREE.MeshBasicMaterial({
+    map: ladderShadowTex,
     transparent: true,
     depthWrite: false
   });
@@ -333,58 +344,61 @@ export function build(ctx) {
   // ==========================================================================
   // 3. SMOOTH BEVELED GOLDEN-OCHRE OLD WING CORNER TOWER
   //    + BRIGHT-YELLOW CROWN BAND + 3D GOLD DISC '1' + CURSIVE RED 'Utama'
-  //    Target NDC: Tower X=26..54%, Y=0..76%; Disc Y=1.5..8.5%; Utama Y=9..12%
+  //    Raised +0.55m baseline so 100% of Toys"R"Us + dark vent soffit sit clear!
   // ==========================================================================
   {
     const towerFrontZ = 31.5;
     const towerCenterX = -118.8;
     const towerW = 6.6; // x: -122.1 .. -115.5
-    const towerH = 18.6; // y: 5.85 .. 24.45
+    const towerH = 19.3; // y: 5.85 .. 25.15
     const towerMidY = dropY + towerH * 0.5;
 
-    // Main front tower mass (smooth beveled stucco!)
-    addMesh(new THREE.BoxGeometry(towerW, towerH, 4.2), ochreFrontMat, towerCenterX, towerMidY, towerFrontZ - 2.1);
+    // Main smooth golden-ochre front tower mass
+    addMesh(new THREE.BoxGeometry(towerW, towerH, 4.1), ochreFrontMat, towerCenterX, towerMidY, towerFrontZ - 2.05);
 
-    // Subtle 45-degree beveled vertical architectural corner chamfers (left & right front edges)
-    const chamferGeo = new THREE.BoxGeometry(0.28, towerH + 0.04, 0.28);
+    // Subtle 45-degree beveled vertical architectural corner chamfers
+    const chamferGeo = new THREE.BoxGeometry(0.26, towerH + 0.04, 0.26);
     addMesh(chamferGeo, ochreCheekMat, -122.08, towerMidY, towerFrontZ - 0.08, 0, Math.PI * 0.25, 0);
     addMesh(chamferGeo, ochreFrontMat, -115.52, towerMidY, towerFrontZ - 0.08, 0, Math.PI * 0.25, 0);
 
-    // Subtle crown coping cap lip at very top edge
-    addMesh(new THREE.BoxGeometry(towerW + 0.24, 0.26, 4.42), ochreTrimDarkMat, towerCenterX, dropY + towerH + 0.08, towerFrontZ - 2.1);
+    // Crown coping cap at top of tower
+    addMesh(new THREE.BoxGeometry(towerW + 0.24, 0.26, 4.35), ochreTrimDarkMat, towerCenterX, dropY + towerH + 0.08, towerFrontZ - 2.05);
 
-    // Receding angled West/Left tower cheek (X: 26..38.5%, giving authentic 3D corner volume!)
-    const cheekLen = 5.3;
-    const cheekYaw = 0.42; // angles cleanly back-left from (-122.1, 31.5) to (-126.9, 29.3)
+    // Receding angled West/Left tower cheek (cleanly stops at x=-126.2 leaving carpark catwalk & floodlights exposed!)
+    const cheekLen = 4.6;
+    const cheekYaw = 0.42;
     const cheekG = new THREE.Group();
     cheekG.position.set(-122.1, 0, towerFrontZ);
     cheekG.rotation.y = cheekYaw;
     heroRoot.add(cheekG);
 
-    addMesh(new THREE.BoxGeometry(cheekLen, towerH - 0.15, 2.8), ochreCheekMat, -cheekLen * 0.5, towerMidY - 0.08, -1.42, 0, 0, 0, 1, 1, 1, cheekG);
-    // Crisp bright-yellow horizontal crown band wrapping cleanly onto the angled cheek!
-    addMesh(new THREE.BoxGeometry(cheekLen + 0.08, 0.88, 0.14), brightYellowBandMat, -cheekLen * 0.5, 19.18, 0.02, 0, 0, 0, 1, 1, 1, cheekG);
-    addMesh(new THREE.BoxGeometry(cheekLen + 0.08, 0.06, 0.16), ochreTrimDarkMat, -cheekLen * 0.5, 19.65, 0.03, 0, 0, 0, 1, 1, 1, cheekG);
-    addMesh(new THREE.BoxGeometry(cheekLen + 0.08, 0.06, 0.16), ochreTrimDarkMat, -cheekLen * 0.5, 18.71, 0.03, 0, 0, 0, 1, 1, 1, cheekG);
+    addMesh(new THREE.BoxGeometry(cheekLen, towerH - 0.15, 2.5), ochreCheekMat, -cheekLen * 0.5, towerMidY - 0.08, -1.28, 0, 0, 0, 1, 1, 1, cheekG);
+    // Crisp bright-yellow horizontal crown band wrapping continuously onto angled left cheek
+    addMesh(new THREE.BoxGeometry(cheekLen + 0.08, 0.86, 0.14), brightYellowBandMat, -cheekLen * 0.5, 19.50, 0.02, 0, 0, 0, 1, 1, 1, cheekG);
+    addMesh(new THREE.BoxGeometry(cheekLen + 0.08, 0.06, 0.16), ochreTrimDarkMat, -cheekLen * 0.5, 19.96, 0.03, 0, 0, 0, 1, 1, 1, cheekG);
+    addMesh(new THREE.BoxGeometry(cheekLen + 0.08, 0.06, 0.16), ochreTrimDarkMat, -cheekLen * 0.5, 19.04, 0.03, 0, 0, 0, 1, 1, 1, cheekG);
 
-    // Crisp bright-yellow horizontal crown band across the main front face (y = 18.74..19.62 -> Y = 12.8..16.2%)
-    addMesh(new THREE.BoxGeometry(towerW + 0.14, 0.88, 0.14), brightYellowBandMat, towerCenterX, 19.18, towerFrontZ + 0.03);
-    addMesh(new THREE.BoxGeometry(towerW + 0.16, 0.06, 0.16), ochreTrimDarkMat, towerCenterX, 19.65, towerFrontZ + 0.04);
-    addMesh(new THREE.BoxGeometry(towerW + 0.16, 0.06, 0.16), ochreTrimDarkMat, towerCenterX, 18.71, towerFrontZ + 0.04);
+    // Crisp bright-yellow horizontal crown band across the main front face (y = 19.07..19.93)
+    addMesh(new THREE.BoxGeometry(towerW + 0.14, 0.86, 0.14), brightYellowBandMat, towerCenterX, 19.50, towerFrontZ + 0.03);
+    addMesh(new THREE.BoxGeometry(towerW + 0.16, 0.06, 0.16), ochreTrimDarkMat, towerCenterX, 19.96, towerFrontZ + 0.04);
+    addMesh(new THREE.BoxGeometry(towerW + 0.16, 0.06, 0.16), ochreTrimDarkMat, towerCenterX, 19.04, towerFrontZ + 0.04);
 
-    // Lower stepped ochre transition shoulder connecting the tower left cheek into the carpark
-    addMesh(new THREE.BoxGeometry(4.8, 10.2, 3.3), ochreCheekMat, -124.2, dropY + 5.1, 29.35);
-    addMesh(new THREE.BoxGeometry(4.9, 0.68, 3.44), brightYellowBandMat, -124.2, 15.15, 29.4);
-    addMesh(new THREE.BoxGeometry(4.9, 0.24, 3.48), ochreTrimDarkMat, -124.2, 15.65, 29.42);
-    // Small recessed dark architectural window/vent slot right under the shoulder eaves
-    addMesh(new THREE.BoxGeometry(2.6, 0.95, 0.45), carparkVoidMat, -124.9, 13.7, 30.82);
+    // Stepped ochre lower shoulder connecting tower cheek smoothly to carpark facade
+    addMesh(new THREE.BoxGeometry(4.8, 10.6, 3.1), ochreCheekMat, -124.4, dropY + 5.3, 29.45);
+    addMesh(new THREE.BoxGeometry(4.9, 0.66, 3.24), brightYellowBandMat, -124.4, 15.60, 29.50);
+    addMesh(new THREE.BoxGeometry(4.9, 0.24, 3.28), ochreTrimDarkMat, -124.4, 16.08, 29.52);
+    // Recessed dark mechanical vent slot tucked under shoulder eaves
+    addMesh(new THREE.BoxGeometry(2.6, 0.92, 0.45), carparkVoidMat, -125.1, 14.15, 30.85);
+    // Dark recessed square architectural vent/soffit opening directly beneath the bottom-left of the ladder (matching photo!)
+    addMesh(new THREE.BoxGeometry(0.92, 0.82, 0.14), carparkVoidMat, -121.15, 6.66, towerFrontZ + 0.03);
+    addMesh(new THREE.BoxGeometry(1.04, 0.92, 0.08), darkCharcoalSteelMat, -121.15, 6.66, towerFrontZ + 0.01);
 
     // ------------------------------------------------------------------------
     // TOP EMBLEM: 3D Gold-Yellow Circular Disc w/ Bold Red '1'
     //             + Freestanding Red Cursive 'Utama' Channel Letters Below
     // ------------------------------------------------------------------------
-    const discY = 21.65;
-    const discR = 1.00;
+    const discY = 21.95;
+    const discR = 0.96;
     const goldDiscRimMat = new THREE.MeshStandardMaterial({
       color: '#dfc040',
       roughness: 0.30,
@@ -394,7 +408,6 @@ export function build(ctx) {
     });
 
     const goldFaceTex = makeCanvasTex(512, 512, (g, w, h) => {
-      // Rich luminous satin yellow-gold circular disc (NOT crimson!)
       const rg = g.createRadialGradient(w * 0.42, h * 0.36, 18, w * 0.5, h * 0.5, w * 0.5);
       rg.addColorStop(0, '#f8e06c');
       rg.addColorStop(0.68, '#e8c43c');
@@ -404,14 +417,12 @@ export function build(ctx) {
       g.arc(w * 0.5, h * 0.5, w * 0.49, 0, Math.PI * 2);
       g.fill();
 
-      // Subtle beveled gold rim highlight
       g.strokeStyle = 'rgba(130, 88, 12, 0.55)';
       g.lineWidth = 10;
       g.beginPath();
       g.arc(w * 0.5, h * 0.5, w * 0.46, 0, Math.PI * 2);
       g.stroke();
 
-      // Bold iconic crimson-red '1' centered inside the gold disc
       g.save();
       g.fillStyle = 'rgba(80, 12, 14, 0.34)';
       g.textAlign = 'center';
@@ -447,32 +458,29 @@ export function build(ctx) {
       emissiveIntensity: 0.32
     });
 
-    // Subtle cast drop shadow behind the gold disc on the ochre wall
-    addMesh(new THREE.PlaneGeometry(discR * 2.55, discR * 2.55), radialAoMat, towerCenterX - 0.10, discY - 0.12, towerFrontZ + 0.02);
+    // Soft dark drop-shadow behind the gold disc on the ochre wall
+    addMesh(new THREE.PlaneGeometry(discR * 2.55, discR * 2.55), radialAoMat, towerCenterX - 0.12, discY - 0.14, towerFrontZ + 0.02);
     // 3D cylindrical extruded gold-yellow disc
     addMesh(new THREE.CylinderGeometry(discR, discR * 1.03, 0.24, 32), goldDiscRimMat, towerCenterX, discY, towerFrontZ + 0.12, Math.PI * 0.5, 0, 0);
-    // Crisp high-res gold disc face with red '1'
+    // Crisp high-res gold face with red '1'
     addMesh(new THREE.PlaneGeometry(discR * 2.0, discR * 2.0), goldFaceMat, towerCenterX, discY, towerFrontZ + 0.255);
-    // Subtle extruded 3D red '1' relief stem standing proud of the disc face
-    addMesh(new THREE.BoxGeometry(0.32, 1.32, 0.07), redChannelMat, towerCenterX + 0.02, discY - 0.02, towerFrontZ + 0.285);
-    addMesh(new THREE.BoxGeometry(0.74, 0.17, 0.07), redChannelMat, towerCenterX + 0.02, discY - 0.60, towerFrontZ + 0.285);
+    // Subtle extruded 3D red '1' relief stem standing proud
+    addMesh(new THREE.BoxGeometry(0.30, 1.26, 0.07), redChannelMat, towerCenterX + 0.02, discY - 0.02, towerFrontZ + 0.285);
+    addMesh(new THREE.BoxGeometry(0.70, 0.16, 0.07), redChannelMat, towerCenterX + 0.02, discY - 0.58, towerFrontZ + 0.285);
 
-    // Freestanding Red Cursive 'Utama' Channel Letters mounted directly below the gold disc!
+    // Freestanding Red Cursive 'Utama' Channel Letters mounted directly below gold disc
     const utamaTex = makeCanvasTex(512, 192, (g, w, h) => {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      // Soft dark wall drop shadow
-      g.fillStyle = 'rgba(46, 20, 8, 0.48)';
+      g.fillStyle = 'rgba(42, 18, 6, 0.54)';
       g.font = 'italic 700 124px "Brush Script MT", "Segoe Script", Georgia, serif';
-      g.fillText('Utama', w * 0.5 + 8, h * 0.54 + 10);
+      g.fillText('Utama', w * 0.5 + 9, h * 0.54 + 11);
 
-      // Deep 3D bevel extrusion stroke
       g.lineWidth = 10;
       g.lineJoin = 'round';
       g.strokeStyle = '#6f0f15';
       g.strokeText('Utama', w * 0.5 + 3, h * 0.54 + 4);
 
-      // Vibrant crimson-red channel letter face
       const rg = g.createLinearGradient(0, 36, 0, 152);
       rg.addColorStop(0, '#d9272e');
       rg.addColorStop(0.6, '#b51a22');
@@ -480,7 +488,6 @@ export function build(ctx) {
       g.fillStyle = rg;
       g.fillText('Utama', w * 0.5, h * 0.54);
 
-      // Subtle glossy upper edge highlight
       g.lineWidth = 2.5;
       g.strokeStyle = 'rgba(255, 195, 195, 0.42)';
       g.strokeText('Utama', w * 0.5 - 1, h * 0.54 - 2);
@@ -496,61 +503,61 @@ export function build(ctx) {
       roughness: 0.34,
       metalness: 0.12
     });
-    addMesh(new THREE.PlaneGeometry(2.85, 1.06), utamaMat, towerCenterX, 20.16, towerFrontZ + 0.24);
+    addMesh(new THREE.PlaneGeometry(2.80, 1.04), utamaMat, towerCenterX, 20.52, towerFrontZ + 0.24);
   }
 
   // ==========================================================================
   // 4. PROTRUDING 3D BRUSHED LIGHT-GREY STEEL LADDER FRAME + 4 EXACT LIGHTBOXES
-  //    (1) Deep plum 'ÆON'  (2) Single-line serif 'Harvey Norman' w/ red swoosh
-  //    (3) 'UNIQLO' (LEFT ユニ/クロ, RIGHT UNI/QLO)  (4) Chunky 'TOYS "Я" US'
-  //    Target NDC: X = 38..54.5%, Y = 17.5..73.5%
+  //    Deepened cast shadow onto ochre tower + recessed 3D cabinet depth!
+  //    Raised bottom bar to y=7.15 so 100% of TOYS "Я" US is cleanly visible!
   // ==========================================================================
   {
     const ladderX = -118.7;
     const towerFrontZ = 31.5;
-    const frameZ = 32.06; // Protrudes cleanly ~0.56m proud of tower wall!
-    const frameW = 6.16;  // x: -121.78 .. -115.62
-    const botY = 6.26;
-    const topY = 18.22;
-    const frameH = topY - botY; // 11.96m
+    const frameZ = 32.08; // Stands proud 0.58m off the golden-ochre stucco wall!
+    const frameW = 6.18;  // x: -121.79 .. -115.61
+    const botY = 7.12;
+    const topY = 18.56;
+    const frameH = topY - botY; // 11.44m
     const midY = (botY + topY) * 0.5;
     const railW = 0.34;
-    const railD = 0.42;
+    const railD = 0.44;
 
-    // Dark soft drop-shadow cast by the protruding ladder frame directly onto the ochre tower
-    addMesh(new THREE.PlaneGeometry(frameW + 0.45, frameH + 0.45), castShadowMat, ladderX - 0.16, midY - 0.16, towerFrontZ + 0.03);
+    // Deep realistic cast drop-shadow projected by the protruding steel ladder onto the ochre wall
+    addMesh(new THREE.PlaneGeometry(frameW + 0.68, frameH + 0.64), ladderShadowMat, ladderX - 0.26, midY - 0.24, towerFrontZ + 0.03);
+    // Crisp dark narrow vertical side-shadow strip right along the left vertical rail
+    addMesh(new THREE.BoxGeometry(0.18, frameH + 0.14, 0.04), carparkVoidMat, ladderX - frameW * 0.5 - 0.12, midY - 0.08, towerFrontZ + 0.02);
 
-    // Vertical left & right brushed light-grey structural steel ladder rails
+    // Vertical left & right thick brushed light-grey structural steel ladder rails
     for (const sx of [-1, 1]) {
       const rx = ladderX + sx * (frameW * 0.5 - railW * 0.5);
       addMesh(new THREE.BoxGeometry(railW, frameH + 0.16, railD), brushedLightSteelMat, rx, midY, frameZ);
-      // Subtle stepped steel flange rib on outer vertical edges
+      // Outer stepped structural flange lip & inner shadow recess channel
       addMesh(new THREE.BoxGeometry(0.08, frameH + 0.20, railD + 0.06), ladderSteelDarkMat, rx + sx * (railW * 0.5 + 0.02), midY, frameZ - 0.02);
-      // Standoff steel mounting brackets anchoring the ladder frame solidly into the ochre masonry
-      for (const by of [7.2, 10.2, 13.2, 16.0, 17.85]) {
-        addMesh(new THREE.BoxGeometry(0.24, 0.20, 0.62), ladderSteelDarkMat, rx, by, towerFrontZ + 0.28);
+      addMesh(new THREE.BoxGeometry(0.06, frameH - 0.24, 0.22), darkCharcoalSteelMat, rx - sx * (railW * 0.5 + 0.02), midY, frameZ + 0.08);
+      // Horizontal masonry standoff mounting brackets anchoring the ladder frame to the tower
+      for (const by of [7.8, 10.6, 13.4, 16.0, 18.25]) {
+        addMesh(new THREE.BoxGeometry(0.24, 0.20, 0.66), ladderSteelDarkMat, rx, by, towerFrontZ + 0.30);
       }
     }
 
-    // 5 Horizontal brushed light-grey steel crossbars separating the 4 tiers
-    const barYs = [18.08, 14.42, 11.96, 9.26, 6.40];
-    const barGeo = new THREE.BoxGeometry(frameW - railW * 0.4, 0.26, 0.36);
-    const barShadowGeo = new THREE.BoxGeometry(frameW - railW * 1.8, 0.08, 0.32);
+    // 5 Horizontal brushed light-grey steel crossbars separating the 4 anchor tiers
+    const barYs = [18.42, 14.84, 12.50, 10.00, 7.26];
+    const barGeo = new THREE.BoxGeometry(frameW - railW * 0.4, 0.25, 0.38);
+    const barShadowGeo = new THREE.BoxGeometry(frameW - railW * 1.8, 0.09, 0.34);
     for (const by of barYs) {
       addMesh(barGeo, brushedLightSteelMat, ladderX, by, frameZ);
-      addMesh(barShadowGeo, darkCharcoalSteelMat, ladderX, by - 0.15, frameZ + 0.02);
+      addMesh(barShadowGeo, darkCharcoalSteelMat, ladderX, by - 0.15, frameZ + 0.03);
     }
 
-    // Recessed lightbox backing cabinets inside the ladder frame
-    const boxInnerW = frameW - railW * 2.0 - 0.12; // 5.36m
-    const lightboxFrontZ = frameZ + 0.15;
+    const boxInnerW = frameW - railW * 2.0 - 0.12; // 5.38m
+    const lightboxFrontZ = frameZ + 0.13; // Recessed slightly inside the proud steel frame!
 
-    function addLightbox(yBot, yTop, tex, emissiveBoost = 0.38) {
+    function addLightbox(yBot, yTop, tex, emissiveBoost = 0.36) {
       const bh = yTop - yBot;
       const cy = (yBot + yTop) * 0.5;
-      // Dark aluminum perimeter housing cabinet
-      addMesh(new THREE.BoxGeometry(boxInnerW + 0.08, bh + 0.06, 0.30), darkCharcoalSteelMat, ladderX, cy, frameZ - 0.02);
-      // Crisp satin backlit acrylic face
+      // Recessed dark aluminum cabinet perimeter housing
+      addMesh(new THREE.BoxGeometry(boxInnerW + 0.08, bh + 0.06, 0.30), darkCharcoalSteelMat, ladderX, cy, frameZ - 0.04);
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         emissive: '#ffffff',
@@ -562,11 +569,8 @@ export function build(ctx) {
       addMesh(new THREE.PlaneGeometry(boxInnerW, bh), mat, ladderX, cy, lightboxFrontZ);
     }
 
-    // ------------------------------------------------------------------------
-    // TIER 1: Deep Plum-Magenta 'ÆON' (Clean iconic wordmark ONLY!)
-    // ------------------------------------------------------------------------
+    // TIER 1: Deep Plum-Magenta 'ÆON' (Clean iconic geometric wordmark ONLY!)
     const aeonTex = makeCanvasTex(1024, 640, (g, w, h) => {
-      // Authentic deep plum-magenta gradient (matching real 1 Utama AEON sign!)
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#96265c');
       bg.addColorStop(0.5, '#891f52');
@@ -574,8 +578,7 @@ export function build(ctx) {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
-      // Subtle realistic panel seam + inner shadow bezel
-      g.strokeStyle = 'rgba(42, 8, 26, 0.36)';
+      g.strokeStyle = 'rgba(42, 8, 26, 0.38)';
       g.lineWidth = 18;
       g.strokeRect(9, 9, w - 18, h - 18);
       g.strokeStyle = 'rgba(255, 220, 238, 0.10)';
@@ -585,39 +588,29 @@ export function build(ctx) {
       g.lineTo(w - 20, h * 0.72);
       g.stroke();
 
-      // Custom crisp geometric vector 'ÆON' wordmark (authentic AEON slanted A-E ligature!)
       g.save();
       g.translate(w * 0.5, h * 0.44);
-      g.strokeStyle = '#ffffff';
-      g.fillStyle = '#ffffff';
       g.lineCap = 'butt';
       g.lineJoin = 'miter';
-
       const sw = 24;
       const top = -92;
       const bot = 92;
 
-      // Subtle soft depth shadow behind white channel lettering
       for (const pass of [0, 1]) {
         g.save();
         if (pass === 0) {
           g.translate(5, 6);
           g.strokeStyle = 'rgba(46, 6, 28, 0.42)';
-          g.fillStyle = 'rgba(46, 6, 28, 0.42)';
         } else {
           g.strokeStyle = '#ffffff';
-          g.fillStyle = '#ffffff';
         }
         g.lineWidth = sw;
-
-        // Stylized AEON 'Æ': sleek diagonal '/' joining horizontal top bar into curved 'E'
         g.beginPath();
         g.moveTo(-290, bot);
         g.lineTo(-170, top);
         g.lineTo(-42, top);
         g.stroke();
 
-        // Rounded lower-left bowl & mid bar of 'E'
         g.beginPath();
         g.moveTo(-188, 10);
         g.lineTo(-56, 10);
@@ -629,28 +622,23 @@ export function build(ctx) {
         g.lineTo(-42, bot - 6);
         g.stroke();
 
-        // Crisp geometric circular 'O'
         g.beginPath();
         g.ellipse(86, 0, 86, 90, 0, 0, Math.PI * 2);
         g.stroke();
 
-        // Crisp geometric wide 'N'
         g.beginPath();
         g.moveTo(208, bot);
         g.lineTo(208, top + 8);
         g.lineTo(318, bot - 8);
         g.lineTo(318, top);
         g.stroke();
-
         g.restore();
       }
       g.restore();
     });
-    addLightbox(14.56, 17.94, aeonTex, 0.36);
+    addLightbox(14.98, 18.28, aeonTex, 0.36);
 
-    // ------------------------------------------------------------------------
-    // TIER 2: Single-Line Bold Serif 'Harvey Norman' w/ Crimson-Red Swoosh
-    // ------------------------------------------------------------------------
+    // TIER 2: Single-Line Bold Serif 'Harvey Norman' w/ Crimson-Red Brush Swoosh
     const harveyTex = makeCanvasTex(1024, 400, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#f5f7f9');
@@ -658,17 +646,14 @@ export function build(ctx) {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
-      // Subtle inner cabinet bezel shadow
       g.strokeStyle = 'rgba(30, 38, 48, 0.24)';
       g.lineWidth = 14;
       g.strokeRect(7, 7, w - 14, h - 14);
 
-      // Single-line bold condensed classic serif 'Harvey Norman'
       g.save();
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '900 124px Georgia, "Times New Roman", serif';
-      // Slight horizontal compression for authentic tall condensed Harvey Norman serif proportions
       g.translate(w * 0.5, h * 0.45);
       g.scale(0.94, 1.06);
       g.fillStyle = 'rgba(15, 23, 42, 0.14)';
@@ -677,7 +662,6 @@ export function build(ctx) {
       g.fillText('Harvey Norman', 0, 0);
       g.restore();
 
-      // Iconic tapering crimson-red brush swoosh sweeping beneath the full single line
       g.save();
       const swooshGrad = g.createLinearGradient(68, 0, w - 68, 0);
       swooshGrad.addColorStop(0, '#b91c22');
@@ -692,11 +676,9 @@ export function build(ctx) {
       g.fill();
       g.restore();
     });
-    addLightbox(12.10, 14.28, harveyTex, 0.34);
+    addLightbox(12.64, 14.70, harveyTex, 0.34);
 
-    // ------------------------------------------------------------------------
     // TIER 3: UNIQLO — LEFT Square = 'ユニ/クロ' (vector), RIGHT Square = 'UNI/QLO'
-    // ------------------------------------------------------------------------
     const uniqloTex = makeCanvasTex(1024, 450, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#f7f8fa');
@@ -714,12 +696,10 @@ export function build(ctx) {
       const leftX = w * 0.5 - gap * 0.5 - sq;
       const rightX = w * 0.5 + gap * 0.5;
 
-      // Subtle soft contact shadow under both red squares
       g.fillStyle = 'rgba(20, 24, 30, 0.16)';
       g.fillRect(leftX + 5, sqY + 6, sq, sq);
       g.fillRect(rightX + 5, sqY + 6, sq, sq);
 
-      // Authentic UNIQLO crimson-red squares
       const redGrad = g.createLinearGradient(0, sqY, 0, sqY + sq);
       redGrad.addColorStop(0, '#d21f26');
       redGrad.addColorStop(1, '#b81920');
@@ -727,17 +707,15 @@ export function build(ctx) {
       g.fillRect(leftX, sqY, sq, sq);
       g.fillRect(rightX, sqY, sq, sq);
 
-      // LEFT SQUARE: Font-independent crisp geometric UNIQLO Katakana ユニ (top) / クロ (bottom)!
+      // LEFT SQUARE: Font-independent crisp geometric Katakana ユニ / クロ
       g.save();
       g.translate(leftX, sqY);
       g.strokeStyle = '#ffffff';
-      g.fillStyle = '#ffffff';
       g.lineCap = 'butt';
       g.lineJoin = 'miter';
-      const kW = 19;
-      g.lineWidth = kW;
+      g.lineWidth = 19;
 
-      // Top-left: ユ (Yu)
+      // ユ
       g.beginPath();
       g.moveTo(42, 54);
       g.lineTo(132, 54);
@@ -747,8 +725,7 @@ export function build(ctx) {
       g.moveTo(28, 134);
       g.lineTo(148, 134);
       g.stroke();
-
-      // Top-right: ニ (Ni)
+      // ニ
       g.beginPath();
       g.moveTo(196, 62);
       g.lineTo(294, 62);
@@ -757,8 +734,7 @@ export function build(ctx) {
       g.moveTo(182, 134);
       g.lineTo(308, 134);
       g.stroke();
-
-      // Bottom-left: ク (Ku)
+      // ク
       g.beginPath();
       g.moveTo(74, 186);
       g.lineTo(38, 250);
@@ -769,16 +745,14 @@ export function build(ctx) {
       g.lineTo(94, 294);
       g.lineTo(44, 294);
       g.stroke();
-
-      // Bottom-right: ロ (Ro)
+      // ロ
       g.strokeRect(194, 198, 102, 92);
       g.restore();
 
-      // RIGHT SQUARE: Geometric crisp white UNI (top) / QLO (bottom)!
+      // RIGHT SQUARE: Crisp white UNI / QLO
       g.save();
       g.translate(rightX, sqY);
       g.fillStyle = '#ffffff';
-      g.strokeStyle = '#ffffff';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '900 108px "Montserrat", "Inter", Arial, sans-serif';
@@ -786,11 +760,9 @@ export function build(ctx) {
       g.fillText('QLO', sq * 0.5, 236);
       g.restore();
     });
-    addLightbox(9.40, 11.82, uniqloTex, 0.36);
+    addLightbox(10.14, 12.36, uniqloTex, 0.36);
 
-    // ------------------------------------------------------------------------
-    // TIER 4: Bold Chunky Rounded 'TOYS "Я" US' w/ Solid Blue Star Behind Я
-    // ------------------------------------------------------------------------
+    // TIER 4: Bold Chunky Rounded 'TOYS "Я" US' w/ Solid Blue Star Behind Я (100% UNOBSTRUCTED!)
     const toysTex = makeCanvasTex(1024, 480, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#f5f7f9');
@@ -816,17 +788,14 @@ export function build(ctx) {
       }
 
       const cy = h * 0.52;
-
-      // Chunky solid royal/sky-BLUE 5-point STAR badge centered behind reversed Я!
       const starX = 594;
       const starY = cy - 6;
+
       g.save();
-      // Drop shadow under star
       g.fillStyle = 'rgba(15, 45, 90, 0.28)';
       drawStar(starX + 8, starY + 10, 160, 74, 5, -Math.PI * 0.5 + 0.14);
       g.fill();
 
-      // Solid vibrant blue 5-point star with subtle radial highlight
       const starGrad = g.createRadialGradient(starX - 24, starY - 28, 12, starX, starY, 162);
       starGrad.addColorStop(0, '#36a2eb');
       starGrad.addColorStop(0.55, '#1979c8');
@@ -839,7 +808,6 @@ export function build(ctx) {
       g.stroke();
       g.restore();
 
-      // Helper to paint chunky rounded playful 3D molded Toys"R"Us letters
       function drawChunkyLetter(ch, x, y, col, tilt = 0, flipX = false, size = 186, strokeCol = '#ffffff') {
         g.save();
         g.translate(x, y);
@@ -850,192 +818,184 @@ export function build(ctx) {
         g.textBaseline = 'middle';
         g.lineJoin = 'round';
 
-        // Soft 3D offset drop shadow
         g.fillStyle = 'rgba(20, 32, 46, 0.28)';
         g.fillText(ch, flipX ? -8 : 8, 10);
 
-        // Thick crisp outline
         g.lineWidth = 18;
         g.strokeStyle = strokeCol;
         g.strokeText(ch, 0, 0);
 
-        // Rich saturated rounded letter body
         g.fillStyle = col;
         g.fillText(ch, 0, 0);
 
-        // Top glossy highlight glint
         g.lineWidth = 4;
         g.strokeStyle = 'rgba(255,255,255,0.34)';
         g.strokeText(ch, 0, -4);
         g.restore();
       }
 
-      // T O Y S
       drawChunkyLetter('T', 124, cy - 8, '#dc3528', -0.09, false, 184);
       drawChunkyLetter('O', 238, cy + 12, '#ec8a1c', 0.06, false, 174);
       drawChunkyLetter('Y', 348, cy - 10, '#3ca240', -0.07, false, 184);
       drawChunkyLetter('S', 454, cy + 10, '#dc3528', 0.08, false, 176);
-
-      // Reversed 'Я' boldly centered over the solid blue star (drawn by flipping 'R'!)
       drawChunkyLetter('R', starX + 2, starY + 6, '#156ec0', -0.05, true, 212, '#ffffff');
-      // Authentic mini white 5-point star nestled inside the counter bowl of the reversed Я!
+
       g.save();
       g.fillStyle = '#ffffff';
       drawStar(starX + 12, starY - 26, 26, 11, 5, -Math.PI * 0.5);
       g.fill();
       g.restore();
 
-      // U S
       drawChunkyLetter('U', 758, cy + 10, '#3ca240', -0.06, false, 178);
       drawChunkyLetter('S', 878, cy - 6, '#dc3528', 0.09, false, 180);
     });
-    addLightbox(6.54, 9.12, toysTex, 0.36);
+    addLightbox(7.40, 9.86, toysTex, 0.36);
   }
 
   // ==========================================================================
   // 5. MULTI-STOREY CARPARK FACADE (LEFT OF TOWER):
-  //    Exposed Corrugated Steel Roof, Corner Floodlights, Open Dark Carpark Slot,
-  //    Stepped Ochre/Yellow Parapet, Vertical Cream/Ochre Pilasters & Dense
-  //    Organic Overhanging Dark-Green Cascading Ivy Clusters!
-  //    Target NDC: X = 0..38%, Y = 17..76%
+  //    Exposed Corrugated Steel Roof, Silhouetted Corner Catwalk w/ 3 Floodlights,
+  //    Open Dark Carpark Slot, Stepped Ochre/Yellow Parapet, CLEARLY VISIBLE
+  //    Vertical Cream/Ochre Pilasters & Organic Cascading Ivy (ZERO EGG BLOBS!)
   // ==========================================================================
   {
-    const cpLeft = -145.0;
+    const cpLeft = -146.0;
     const cpRight = -124.2;
-    const cpW = cpRight - cpLeft; // 20.8m
+    const cpW = cpRight - cpLeft; // 21.8m
     const cpMidX = (cpLeft + cpRight) * 0.5;
     const cpFrontZ = 30.65;
 
-    // 5A. Upper Open Carpark Deck + Exposed Corrugated Steel Roof (y = 15.6..18.6 -> Y = 17..31%)
-    // Recessed dark interior upper carpark volume
-    addMesh(new THREE.BoxGeometry(cpW, 2.75, 2.2), carparkVoidMat, cpMidX, 16.95, cpFrontZ - 1.6);
-    // Glowing recessed fluorescent ceiling strips peeking inside the dark upper carpark deck!
-    for (const tx of [-139.2, -133.4, -128.2]) {
-      addMesh(new THREE.BoxGeometry(1.85, 0.09, 0.16), carparkTubeMat, tx, 17.85, cpFrontZ - 0.85);
+    // 5A. Upper Open Carpark Deck + Exposed Corrugated Galvanized Steel Roof (y = 16.0..19.0)
+    addMesh(new THREE.BoxGeometry(cpW, 2.75, 2.4), carparkVoidMat, cpMidX, 17.35, cpFrontZ - 1.45);
+    // Glowing recessed fluorescent ceiling strips peeking inside dark upper carpark bay
+    for (const tx of [-140.5, -135.2, -130.0]) {
+      addMesh(new THREE.BoxGeometry(1.85, 0.10, 0.18), carparkTubeMat, tx, 18.25, cpFrontZ - 0.55);
     }
-    // Exposed steel roof fascia + corrugated galvanized dark steel roof slab overhanging to z=30.9
-    addMesh(new THREE.BoxGeometry(cpW + 0.6, 0.34, 3.6), darkCharcoalSteelMat, cpMidX, 18.42, cpFrontZ - 0.9, 0.06, 0, 0);
-    addMesh(new THREE.BoxGeometry(cpW + 0.7, 0.16, 0.22), brushedLightSteelMat, cpMidX, 18.55, cpFrontZ + 0.65);
-    // Slender vertical dark steel roof support columns along upper carpark lip
-    for (let cx = -142.5; cx <= -126.5; cx += 4.0) {
-      addMesh(new THREE.BoxGeometry(0.18, 2.8, 0.18), darkCharcoalSteelMat, cx, 17.0, cpFrontZ - 0.15);
+    // Exposed corrugated galvanized steel roof canopy overhanging cleanly with crisp silver fascia
+    addMesh(new THREE.BoxGeometry(cpW + 0.8, 0.30, 3.8), darkCharcoalSteelMat, cpMidX, 18.78, cpFrontZ - 0.65, 0.07, 0, 0);
+    addMesh(new THREE.BoxGeometry(cpW + 0.9, 0.18, 0.24), brushedLightSteelMat, cpMidX, 18.92, cpFrontZ + 0.92);
+    // Visible corrugated roof purlin ribs along under-eave
+    for (let rx = -144.0; rx <= -126.0; rx += 2.2) {
+      addMesh(new THREE.BoxGeometry(0.10, 0.14, 1.4), ladderSteelDarkMat, rx, 18.68, cpFrontZ + 0.35);
     }
-
-    // Corner Steel Maintenance Catwalk & 3 Angled Floodlights beside tower (X = 22..32%, Y = 20..28%)
-    const flX = -125.6;
-    const flY = 17.15;
-    const flZ = 30.85;
-    addMesh(new THREE.BoxGeometry(3.4, 0.14, 1.4), darkCharcoalSteelMat, flX, flY, flZ);
-    // Diagonal steel under-struts supporting catwalk
-    for (const sx of [-1.25, 1.25]) {
-      addMesh(new THREE.BoxGeometry(0.10, 1.4, 0.10), ladderSteelDarkMat, flX + sx, flY - 0.55, flZ - 0.25, 0.65, 0, 0);
-    }
-    // Slim catwalk guardrail + vertical posts
-    addMesh(new THREE.BoxGeometry(3.4, 0.05, 0.05), ladderSteelDarkMat, flX, flY + 0.72, flZ + 0.62);
-    for (const sx of [-1.6, -0.5, 0.5, 1.6]) {
-      addMesh(new THREE.BoxGeometry(0.05, 0.74, 0.05), ladderSteelDarkMat, flX + sx, flY + 0.37, flZ + 0.62);
-    }
-    // 3 Sculpted angled dark stadium floodlight fixtures mounted above catwalk
-    for (const [fxOff, fyOff, tiltX] of [[-0.95, 0.88, 0.32], [-0.15, 0.96, 0.25], [0.68, 0.85, 0.35]]) {
-      addMesh(new THREE.BoxGeometry(0.56, 0.36, 0.28), darkCharcoalSteelMat, flX + fxOff, flY + fyOff, flZ + 0.55, tiltX, 0.12, 0);
-      addMesh(new THREE.PlaneGeometry(0.46, 0.26), brushedLightSteelMat, flX + fxOff, flY + fyOff - 0.02, flZ + 0.70, tiltX, 0.12, 0);
+    // Slender vertical dark steel roof posts along upper open carpark deck
+    for (let cx = -143.5; cx <= -127.5; cx += 3.8) {
+      addMesh(new THREE.BoxGeometry(0.18, 2.8, 0.18), darkCharcoalSteelMat, cx, 17.4, cpFrontZ + 0.05);
     }
 
-    // 5B. Stepped Golden-Ochre Parapet Band w/ Bright-Yellow Horizontal Accent Stripe (y = 13.0..15.7)
-    addMesh(new THREE.BoxGeometry(cpW, 2.72, 2.4), ochreFrontMat, cpMidX, 14.36, cpFrontZ - 1.15);
-    // Crisp pale-cream top coping band
-    addMesh(new THREE.BoxGeometry(cpW + 0.2, 0.52, 2.58), creamPilasterMat, cpMidX, 15.46, cpFrontZ - 1.12);
-    // Crisp bright-yellow horizontal stripe running into tower cheek
-    addMesh(new THREE.BoxGeometry(cpW + 0.16, 0.56, 0.14), brightYellowBandMat, cpMidX, 13.48, cpFrontZ + 0.06);
-    addMesh(new THREE.BoxGeometry(cpW + 0.2, 0.08, 0.18), ochreTrimDarkMat, cpMidX, 13.18, cpFrontZ + 0.07);
-
-    // 5C. Open Dark Carpark Slot behind planter lip (y = 11.2..13.15 -> Y = 43..51%)
-    addMesh(new THREE.BoxGeometry(cpW, 2.0, 2.2), carparkVoidMat, cpMidX, 12.2, cpFrontZ - 1.3);
-    // Subtle ceiling fluorescent light tubes glowing inside the open dark carpark bay
-    for (const tx of [-138.0, -132.2, -127.6]) {
-      addMesh(new THREE.BoxGeometry(1.55, 0.08, 0.14), carparkTubeMat, tx, 12.92, cpFrontZ - 0.65);
+    // Corner Steel Maintenance Catwalk & 3 Angled Stadium Floodlights (strictly OUTSIDE tower cheek at x=-129.6..-126.2!)
+    const flX = -127.8;
+    const flY = 17.85;
+    const flZ = 31.35;
+    addMesh(new THREE.BoxGeometry(3.5, 0.16, 1.5), darkCharcoalSteelMat, flX, flY, flZ);
+    // Angled steel diagonal brackets under catwalk
+    for (const sx of [-1.25, 0.0, 1.25]) {
+      addJoinedTube(
+        new THREE.Vector3(flX + sx, flY - 0.85, cpFrontZ + 0.05),
+        new THREE.Vector3(flX + sx, flY - 0.05, flZ + 0.55),
+        0.05,
+        0.05,
+        ladderSteelDarkMat
+      );
     }
-    // Recessed dark structural columns inside carpark slot
-    for (const cx of [-139.5, -134.8, -130.0]) {
-      addMesh(new THREE.BoxGeometry(0.62, 2.0, 0.62), darkCharcoalSteelMat, cx, 12.2, cpFrontZ - 0.75);
+    // Catwalk steel safety guardrail + posts
+    addMesh(new THREE.BoxGeometry(3.5, 0.055, 0.055), brushedLightSteelMat, flX, flY + 0.72, flZ + 0.68);
+    addMesh(new THREE.BoxGeometry(3.5, 0.04, 0.04), ladderSteelDarkMat, flX, flY + 0.38, flZ + 0.68);
+    for (const sx of [-1.65, -0.55, 0.55, 1.65]) {
+      addMesh(new THREE.BoxGeometry(0.055, 0.76, 0.055), brushedLightSteelMat, flX + sx, flY + 0.38, flZ + 0.68);
+    }
+    // 3 Sculpted angled stadium floodlight housings silhouetted crisply against upper-left sky!
+    for (const [fxOff, fyOff, tiltX] of [[-1.05, 0.96, 0.30], [-0.10, 1.04, 0.24], [0.85, 0.94, 0.32]]) {
+      addMesh(new THREE.BoxGeometry(0.62, 0.40, 0.30), darkCharcoalSteelMat, flX + fxOff, flY + fyOff, flZ + 0.58, tiltX, 0.10, 0);
+      addMesh(new THREE.PlaneGeometry(0.50, 0.28), brushedLightSteelMat, flX + fxOff, flY + fyOff - 0.02, flZ + 0.74, tiltX, 0.10, 0);
+      addMesh(new THREE.BoxGeometry(0.06, 0.32, 0.06), ladderSteelDarkMat, flX + fxOff, flY + fyOff - 0.28, flZ + 0.58);
     }
 
-    // 5D. Lower Carpark Wall with Alternating Vertical Cream & Ochre Pilasters (y = 5.85..11.6 -> Y = 52..76%)
-    const lowerH = 5.85;
+    // 5B. Stepped Golden-Ochre Parapet Band w/ Bright-Yellow Horizontal Accent Stripe (y = 13.5..16.1)
+    addMesh(new THREE.BoxGeometry(cpW, 2.65, 2.4), ochreFrontMat, cpMidX, 14.80, cpFrontZ - 1.15);
+    addMesh(new THREE.BoxGeometry(cpW + 0.2, 0.52, 2.58), creamPilasterMat, cpMidX, 15.88, cpFrontZ - 1.12);
+    addMesh(new THREE.BoxGeometry(cpW + 0.16, 0.56, 0.14), brightYellowBandMat, cpMidX, 13.92, cpFrontZ + 0.06);
+    addMesh(new THREE.BoxGeometry(cpW + 0.2, 0.08, 0.18), ochreTrimDarkMat, cpMidX, 13.62, cpFrontZ + 0.07);
+
+    // 5C. Open Dark Carpark Slot behind ivy planter lip (y = 11.8..13.6)
+    addMesh(new THREE.BoxGeometry(cpW, 1.9, 2.2), carparkVoidMat, cpMidX, 12.70, cpFrontZ - 1.3);
+    for (const tx of [-139.0, -133.2, -128.4]) {
+      addMesh(new THREE.BoxGeometry(1.55, 0.08, 0.14), carparkTubeMat, tx, 13.36, cpFrontZ - 0.55);
+    }
+    for (const cx of [-140.5, -135.4, -130.4]) {
+      addMesh(new THREE.BoxGeometry(0.62, 1.9, 0.62), darkCharcoalSteelMat, cx, 12.70, cpFrontZ - 0.75);
+    }
+
+    // 5D. Lower Carpark Wall with Alternating Vertical Cream & Golden-Ochre Pilasters (y = 5.85..12.1)
+    //     Clearly exposed below the scalloped cascading ivy & above the lowered white bazaar roof!
+    const lowerH = 6.25;
     addMesh(new THREE.BoxGeometry(cpW, lowerH, 2.4), ochreFrontMat, cpMidX, dropY + lowerH * 0.5, cpFrontZ - 1.15);
-    // Continuous crisp horizontal cream/yellow fascia header band right along pilaster tops
-    addMesh(new THREE.BoxGeometry(cpW + 0.16, 0.42, 0.18), creamPilasterMat, cpMidX, 11.46, cpFrontZ + 0.06);
-    addMesh(new THREE.BoxGeometry(cpW + 0.16, 0.22, 0.16), brightYellowBandMat, cpMidX, 11.16, cpFrontZ + 0.05);
+    // Horizontal cream + yellow band right under the ivy lip
+    addMesh(new THREE.BoxGeometry(cpW + 0.16, 0.42, 0.18), creamPilasterMat, cpMidX, 11.96, cpFrontZ + 0.06);
+    addMesh(new THREE.BoxGeometry(cpW + 0.16, 0.22, 0.16), brightYellowBandMat, cpMidX, 11.66, cpFrontZ + 0.05);
 
-    // Repeating vertical protruding pale-cream architectural pilasters alternating with golden-ochre bays
-    const pilasterGeo = new THREE.BoxGeometry(0.92, lowerH - 0.42, 0.24);
+    const pilasterGeo = new THREE.BoxGeometry(0.94, lowerH - 0.42, 0.24);
     const pilasterRevealGeo = new THREE.BoxGeometry(0.08, lowerH - 0.42, 0.20);
-    for (let px = -143.2; px <= -125.0; px += 3.0) {
+    for (let px = -144.0; px <= -125.0; px += 2.95) {
       addMesh(pilasterGeo, creamPilasterMat, px, dropY + (lowerH - 0.42) * 0.5, cpFrontZ + 0.09);
-      // Soft architectural vertical shadow reveal along right edge of each pilaster
-      addMesh(pilasterRevealGeo, ochreTrimDarkMat, px + 0.48, dropY + (lowerH - 0.42) * 0.5, cpFrontZ + 0.06);
+      addMesh(pilasterRevealGeo, ochreTrimDarkMat, px + 0.49, dropY + (lowerH - 0.42) * 0.5, cpFrontZ + 0.06);
     }
 
-    // Soft dark contact AO shadow cast onto the pilasters directly beneath the overhanging ivy!
+    // Soft dark contact AO shadow cast onto the pilasters directly beneath the cascading ivy
     const ivyAoTex = makeCanvasTex(512, 128, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, 'rgba(12, 18, 8, 0.72)');
-      gr.addColorStop(0.55, 'rgba(12, 18, 8, 0.34)');
-      gr.addColorStop(1, 'rgba(12, 18, 8, 0.0)');
+      gr.addColorStop(0, 'rgba(10, 16, 6, 0.76)');
+      gr.addColorStop(0.50, 'rgba(10, 16, 6, 0.36)');
+      gr.addColorStop(1, 'rgba(10, 16, 6, 0.0)');
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
     }, { alpha: true });
     const ivyAoMat = new THREE.MeshBasicMaterial({ map: ivyAoTex, transparent: true, depthWrite: false });
-    addMesh(new THREE.PlaneGeometry(17.8, 2.8), ivyAoMat, -135.2, 10.1, cpFrontZ + 0.23);
+    addMesh(new THREE.PlaneGeometry(18.6, 2.6), ivyAoMat, -135.8, 10.35, cpFrontZ + 0.23);
 
-    // 5E. DENSE ORGANIC OVERHANGING DARK-GREEN CASCADING IVY CLUSTERS!
-    //     High-res 512x512 alpha-cutout trailing heart-leaf foliage texture +
-    //     sculpted dark-foliage inner core + 96 instanced criss-crossing draped spray cards!
+    // 5E. DENSE ORGANIC OVERHANGING DARK-GREEN CASCADING IVY CLUSTERS
+    //     100% PURGED all smooth dark-olive egg blobs! Uses strictly flat recessed
+    //     dark-foliage planter backing + 144 layered curved alpha-cutout ivy foliage cards!
     const ivyClusterTex = makeCanvasTex(512, 512, (g, w, h) => {
-      // Draw natural cascading dark-green vine tendrils & layered overlapping ivy leaves
-      const vineCols = ['#112812', '#19371a', '#234a21', '#2e5c27', '#3f6e2d', '#548036'];
+      const vineCols = ['#102611', '#183619', '#224920', '#2d5c26', '#3e6e2c', '#568338'];
 
-      // Hanging woody-green dark stems
-      g.strokeStyle = '#182b14';
-      g.lineWidth = 4;
-      for (let s = 0; s < 9; s++) {
-        const sx = 56 + s * 50 + Math.sin(s * 2.1) * 14;
-        const len = 320 + ((s * 73) % 165);
+      // Delicate dark hanging woody vine stems
+      g.strokeStyle = '#152712';
+      g.lineWidth = 3.5;
+      for (let s = 0; s < 10; s++) {
+        const sx = 46 + s * 46 + Math.sin(s * 2.3) * 14;
+        const len = 300 + ((s * 73) % 180);
         g.beginPath();
-        g.moveTo(sx, 14);
-        g.bezierCurveTo(sx - 24, len * 0.35, sx + 26, len * 0.72, sx + Math.sin(s) * 18, len);
+        g.moveTo(sx, 12);
+        g.bezierCurveTo(sx - 22, len * 0.35, sx + 24, len * 0.70, sx + Math.sin(s) * 18, len);
         g.stroke();
       }
 
-      // 290 layered lobed ivy leaves — dense canopy crown at top, organic tapered trailing drapes at bottom!
-      for (let i = 0; i < 290; i++) {
+      // 320 layered heart/3-lobed tropical ivy leaves with natural trailing scalloped silhouette
+      for (let i = 0; i < 320; i++) {
         const u = ((i * 197 + 31) % 1000) / 1000;
         const vRaw = ((i * 353 + 17) % 1000) / 1000;
-        // Scalloped hanging silhouette envelope (full across top, organically scalloped tendrils below)
-        const maxDrop = 0.54 + 0.42 * Math.pow(Math.sin(u * Math.PI * 3.1 + 0.4) * 0.5 + 0.5, 0.75);
-        const v = Math.pow(vRaw, 0.85) * maxDrop;
-        const cx = 30 + u * (w - 60);
-        const cy = 22 + v * (h - 46);
-        const leafR = (13 + (i % 13)) * (1.08 - v * 0.32);
-        const ang = (u - 0.5) * 0.9 + Math.sin(i * 1.7) * 0.75;
+        const maxDrop = 0.50 + 0.45 * Math.pow(Math.sin(u * Math.PI * 3.4 + 0.5) * 0.5 + 0.5, 0.75);
+        const v = Math.pow(vRaw, 0.84) * maxDrop;
+        const cx = 28 + u * (w - 56);
+        const cy = 20 + v * (h - 44);
+        const leafR = (12 + (i % 12)) * (1.06 - v * 0.34);
+        const ang = (u - 0.5) * 0.95 + Math.sin(i * 1.7) * 0.78;
 
-        // Shade deeper in lower/interior crevices, brighter olive-green near sunlit top/outer tips
         const lightIdx = Math.min(
           vineCols.length - 1,
-          Math.max(0, Math.floor((1.0 - v * 0.65) * 4.4 + ((i % 7) - 3) * 0.38))
+          Math.max(0, Math.floor((1.0 - v * 0.65) * 4.5 + ((i % 7) - 3) * 0.38))
         );
 
         g.save();
         g.translate(cx, cy);
         g.rotate(ang);
 
-        // Soft dark leaf shadow backing
-        g.fillStyle = 'rgba(6, 16, 6, 0.45)';
+        g.fillStyle = 'rgba(5, 14, 5, 0.45)';
         g.beginPath();
-        g.ellipse(2, 3, leafR * 0.96, leafR * 1.15, 0, 0, Math.PI * 2);
+        g.ellipse(2, 3, leafR * 0.94, leafR * 1.12, 0, 0, Math.PI * 2);
         g.fill();
 
-        // 3-lobed tropical ivy leaf shape
         g.fillStyle = vineCols[lightIdx];
         g.beginPath();
         g.moveTo(0, -leafR * 0.88);
@@ -1046,13 +1006,12 @@ export function build(ctx) {
         g.closePath();
         g.fill();
 
-        // Delicate leaf midrib highlight on sunlit upper leaves
         if (lightIdx >= 3) {
-          g.strokeStyle = 'rgba(154, 198, 96, 0.32)';
-          g.lineWidth = 1.6;
+          g.strokeStyle = 'rgba(156, 200, 98, 0.34)';
+          g.lineWidth = 1.5;
           g.beginPath();
-          g.moveTo(0, -leafR * 0.5);
-          g.lineTo(0, leafR * 0.85);
+          g.moveTo(0, -leafR * 0.48);
+          g.lineTo(0, leafR * 0.84);
           g.stroke();
         }
         g.restore();
@@ -1069,46 +1028,26 @@ export function build(ctx) {
       emissiveIntensity: 0.24
     });
 
-    // Dark sculpted volumetric inner hedge core tucked along the planter lip (prevents bald holes!)
-    const ivyCoreMat = new THREE.MeshStandardMaterial({
-      color: '#173618',
-      roughness: 0.92,
-      metalness: 0.02,
-      emissive: '#081408',
-      emissiveIntensity: 0.18
+    // Recessed flat dark planter shadow strip strictly BEHIND all leaf cards (zero egg blobs!)
+    const ivyBackMat = new THREE.MeshStandardMaterial({
+      color: '#132a13',
+      roughness: 0.95,
+      metalness: 0.02
     });
-    const coreGeo = new THREE.IcosahedronGeometry(1.0, 1);
-    for (let k = 0; k < 15; k++) {
-      const kx = -143.6 + k * 1.22;
-      const wave = Math.sin(k * 0.92) * 0.35 + Math.cos(k * 1.7) * 0.22;
-      addMesh(
-        coreGeo,
-        ivyCoreMat,
-        kx,
-        11.25 + wave * 0.45,
-        cpFrontZ + 0.36,
-        0.2,
-        k * 0.7,
-        0,
-        1.15 + (k % 3) * 0.14,
-        1.15 + Math.abs(wave) * 0.55,
-        0.65
-      );
-    }
+    addMesh(new THREE.BoxGeometry(18.0, 1.35, 0.22), ivyBackMat, -135.8, 11.75, cpFrontZ + 0.12);
 
-    // 96 Instanced overhanging curved/angled organic ivy foliage spray cards (ONLY 1 draw call!)
-    const ivyPlaneGeo = new THREE.PlaneGeometry(1.95, 2.35, 2, 2);
-    // Subtle outward-draping organic bend on the shared ivy card geometry
+    // 144 Instanced curved/angled cascading ivy foliage spray cards (ONLY 1 draw call!)
+    const ivyPlaneGeo = new THREE.PlaneGeometry(1.85, 2.15, 2, 2);
     const iPos = ivyPlaneGeo.attributes.position;
     for (let vi = 0; vi < iPos.count; vi++) {
       const vy = iPos.getY(vi);
       const vx = iPos.getX(vi);
-      const zCurve = Math.cos((vx / 1.95) * Math.PI) * 0.22 + (vy < 0 ? -0.18 * Math.abs(vy) : 0.12);
+      const zCurve = Math.cos((vx / 1.85) * Math.PI) * 0.20 + (vy < 0 ? -0.15 * Math.abs(vy) : 0.10);
       iPos.setZ(vi, zCurve);
     }
     ivyPlaneGeo.computeVertexNormals();
 
-    const IVY_COUNT = 96;
+    const IVY_COUNT = 144;
     const ivyInst = new THREE.InstancedMesh(ivyPlaneGeo, ivyCardMat, IVY_COUNT);
     ivyInst.castShadow = false;
     ivyInst.receiveShadow = false;
@@ -1117,29 +1056,28 @@ export function build(ctx) {
 
     for (let i = 0; i < IVY_COUNT; i++) {
       const t = i / (IVY_COUNT - 1);
-      const ix = -144.2 + t * 18.2 + (rand() - 0.5) * 0.55;
-      // Organic scalloped cascading drapes matching real photo (deepest near left, mid-left, right edge)
+      const ix = -145.0 + t * 18.8 + (rand() - 0.5) * 0.55;
+      // Organic scalloped drapes dipping naturally while keeping cream/ochre pilasters exposed below!
       const scallop =
-        0.55 * Math.sin(t * Math.PI * 4.2 + 0.5) +
-        0.38 * Math.cos(t * Math.PI * 8.6) +
-        (rand() - 0.5) * 0.45;
-      const tier = i % 3; // 0 = upper overhanging lip, 1 = mid lush cascade, 2 = lower trailing tendril
-      const iy = tier === 0 ? 11.75 + rand() * 0.48 : tier === 1 ? 10.85 + scallop * 0.52 : 9.95 + scallop * 0.62;
-      const iz = cpFrontZ + 0.54 + (tier === 0 ? 0.34 : tier === 1 ? 0.28 : 0.18) + (rand() - 0.5) * 0.28;
+        0.48 * Math.sin(t * Math.PI * 4.4 + 0.5) +
+        0.34 * Math.cos(t * Math.PI * 9.0) +
+        (rand() - 0.5) * 0.35;
+      const tier = i % 3;
+      const iy = tier === 0 ? 12.15 + rand() * 0.38 : tier === 1 ? 11.35 + scallop * 0.44 : 10.52 + scallop * 0.52;
+      const iz = cpFrontZ + 0.26 + (tier === 0 ? 0.36 : tier === 1 ? 0.28 : 0.18) + (rand() - 0.5) * 0.24;
 
       dummy.position.set(ix, iy, iz);
       dummy.rotation.set(
-        -0.14 + (rand() - 0.5) * 0.34,
+        -0.12 + (rand() - 0.5) * 0.32,
         (rand() - 0.5) * 0.72,
         (rand() - 0.5) * 0.24
       );
-      const scX = (0.85 + rand() * 0.48) * (tier === 2 ? 0.82 : 1.05);
-      const scY = (0.82 + rand() * 0.58) * (tier === 2 ? 1.12 : 0.96);
+      const scX = (0.78 + rand() * 0.44) * (tier === 2 ? 0.80 : 1.02);
+      const scY = (0.76 + rand() * 0.46) * (tier === 2 ? 1.02 : 0.90);
       dummy.scale.set(scX, scY, 1.0);
       dummy.updateMatrix();
       ivyInst.setMatrixAt(i, dummy.matrix);
 
-      // Subtle per-cluster sunlit crown vs shaded drape color tint
       const shade = tier === 0 ? 0.96 + rand() * 0.18 : tier === 1 ? 0.80 + rand() * 0.16 : 0.66 + rand() * 0.16;
       tmpCol.setRGB(shade * 0.92, shade * 1.02, shade * 0.84);
       ivyInst.setColorAt(i, tmpCol);
@@ -1150,63 +1088,62 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 6. FINE-LEAF TROPICAL TREE SILHOUETTES AGAINST OPEN TOP-RIGHT SKY
-  //    (Replaces Play-Doh mushroom spheres w/ feathery Malaysian rain-tree foliage!)
-  //    Target NDC: X = 54..78%, Y = 50..76%
+  // 6. WISPY BACKLIT FINE-LEAF TROPICAL TREE SILHOUETTES AGAINST OPEN SKY
+  //    (Airy Casuarina / Angsana branching twigs w/ 55%+ open sky gaps — ZERO solid blocks!)
   // ==========================================================================
   {
-    const fineLeafTex = makeCanvasTex(512, 512, (g, w, h) => {
-      // Feathery bipinnate Malaysian Angsana / Casuarina branching silhouette w/ open sky gaps!
+    const wispyTreeTex = makeCanvasTex(512, 512, (g, w, h) => {
       const cx = w * 0.5;
-      const cy = h * 0.88;
+      const cy = h * 0.94;
 
-      // Delicate dark branching twig skeleton fanning upward
-      const branchAngles = [-1.05, -0.78, -0.52, -0.26, -0.04, 0.20, 0.46, 0.74, 1.02];
-      for (let b = 0; b < branchAngles.length; b++) {
-        const a = -Math.PI * 0.5 + branchAngles[b];
-        const len = 220 + ((b * 47) % 130);
+      // Delicate dark upward-reaching wispy branches radiating cleanly into open sky
+      const mainBranches = [-0.95, -0.68, -0.40, -0.14, 0.12, 0.38, 0.66, 0.94];
+      for (let b = 0; b < mainBranches.length; b++) {
+        const a = -Math.PI * 0.5 + mainBranches[b];
+        const len = 240 + ((b * 53) % 165);
         const ex = cx + Math.cos(a) * len;
         const ey = cy + Math.sin(a) * len;
 
-        g.strokeStyle = '#1f2b1c';
-        g.lineWidth = 4.5;
+        // Slender backlit dark olive-charcoal main branch
+        g.strokeStyle = '#2d392b';
+        g.lineWidth = 3.2;
         g.beginPath();
         g.moveTo(cx, cy);
-        g.quadraticCurveTo(cx + Math.cos(a) * len * 0.5, cy + Math.sin(a) * len * 0.55 - 16, ex, ey);
+        g.quadraticCurveTo(cx + Math.cos(a) * len * 0.5 + Math.sin(b * 1.9) * 18, cy + Math.sin(a) * len * 0.55 - 14, ex, ey);
         g.stroke();
 
-        // Secondary radiating fine twigs & feathery leaflet sprays
-        for (let s = 2; s <= 11; s++) {
-          const frac = s / 11;
+        // Airy secondary forked twigs & wispy needle/bipinnate leaflet tufts with generous sky gaps!
+        for (let s = 3; s <= 10; s++) {
+          const frac = s / 10;
           const bx = cx + Math.cos(a) * len * frac;
-          const by = cy + Math.sin(a) * len * frac - Math.sin(frac * Math.PI) * 12;
+          const by = cy + Math.sin(a) * len * frac;
 
           for (const side of [-1, 1]) {
-            const sa = a + side * (0.48 + ((s * 17) % 10) * 0.04);
-            const slen = (32 + ((b * 13 + s * 19) % 44)) * (1.15 - frac * 0.35);
+            if ((s + b + (side > 0 ? 1 : 0)) % 3 === 0) continue; // Deliberate lacy open sky gaps!
+            const sa = a + side * (0.42 + ((s * 13 + b * 7) % 9) * 0.045);
+            const slen = (34 + ((b * 19 + s * 23) % 52)) * (1.15 - frac * 0.38);
             const tx = bx + Math.cos(sa) * slen;
             const ty = by + Math.sin(sa) * slen;
 
-            g.strokeStyle = '#243420';
-            g.lineWidth = 2.0;
+            g.strokeStyle = '#334231';
+            g.lineWidth = 1.5;
             g.beginPath();
             g.moveTo(bx, by);
             g.lineTo(tx, ty);
             g.stroke();
 
-            // Tiny feathery pinnate leaflets clustered delicately along each twig (sky peeks through!)
-            const leafSteps = 7;
-            for (let lf = 1; lf <= leafSteps; lf++) {
-              const lfT = lf / leafSteps;
+            // Ultra-fine wispy feathery leaflets (slender needles/pinnae letting bright sky shine through!)
+            for (let lf = 1; lf <= 6; lf++) {
+              const lfT = lf / 6;
               const lx = bx + (tx - bx) * lfT;
               const ly = by + (ty - by) * lfT;
-              const lr = 4.5 + ((lf + s + b) % 4) * 1.4;
-              g.fillStyle = (lf + b) % 3 === 0 ? '#1d2f1a' : (lf + s) % 2 === 0 ? '#2b4225' : '#3a5530';
+              const lr = 2.8 + ((lf + s + b) % 3) * 1.1;
+              g.fillStyle = (lf + b) % 3 === 0 ? '#2b3928' : (lf + s) % 2 === 0 ? '#3c4d38' : '#4d5f47';
               g.beginPath();
-              g.ellipse(lx + Math.cos(sa + 1.2) * 3, ly + Math.sin(sa + 1.2) * 3, lr * 1.4, lr * 0.62, sa + 0.9, 0, Math.PI * 2);
+              g.ellipse(lx + Math.cos(sa + 1.15) * 3.5, ly + Math.sin(sa + 1.15) * 3.5, lr * 1.85, lr * 0.42, sa + 0.85, 0, Math.PI * 2);
               g.fill();
               g.beginPath();
-              g.ellipse(lx - Math.cos(sa + 1.2) * 3, ly - Math.sin(sa + 1.2) * 3, lr * 1.3, lr * 0.58, sa - 0.9, 0, Math.PI * 2);
+              g.ellipse(lx - Math.cos(sa + 1.15) * 3.5, ly - Math.sin(sa + 1.15) * 3.5, lr * 1.75, lr * 0.40, sa - 0.85, 0, Math.PI * 2);
               g.fill();
             }
           }
@@ -1215,56 +1152,55 @@ export function build(ctx) {
     }, { alpha: true });
 
     const treeLeafMat = new THREE.MeshStandardMaterial({
-      map: fineLeafTex,
-      alphaTest: 0.34,
+      map: wispyTreeTex,
+      alphaTest: 0.30,
       side: THREE.DoubleSide,
       roughness: 0.88,
       metalness: 0.02,
-      emissive: '#121d10',
-      emissiveIntensity: 0.22
+      emissive: '#1e281c',
+      emissiveIntensity: 0.28
     });
 
     const barkMat = new THREE.MeshStandardMaterial({
-      color: '#3c342c',
+      color: '#3f3831',
       roughness: 0.92,
       metalness: 0.02,
-      emissive: '#12100d',
-      emissiveIntensity: 0.14
+      emissive: '#161412',
+      emissiveIntensity: 0.16
     });
 
-    // 3 Organic multi-stemmed tropical trees silhouetted cleanly between ladder right edge & right marquee
-    // Tuned so feathery crown tops kiss Y = 49..54% (matching real photo & leaving upper-right ~44% open sky!)
+    // 3 Wispy overlapping tropical crowns rising strictly IN FRONT of skyVistaMat (z=31.42) at z=32.2..33.6
     const treeSpecs = [
-      { x: -114.0, z: 32.2, topY: 9.85, spread: 2.0 },
-      { x: -111.0, z: 32.8, topY: 10.65, spread: 2.4 },
-      { x: -107.8, z: 33.4, topY: 10.20, spread: 2.2 }
+      { x: -113.8, z: 32.3, topY: 10.65, spread: 1.9 },
+      { x: -110.8, z: 32.9, topY: 11.45, spread: 2.3 },
+      { x: -107.6, z: 33.4, topY: 10.95, spread: 2.0 }
     ];
 
-    const limbGeo = new THREE.CylinderGeometry(0.06, 0.14, 1.0, 6);
+    const limbGeo = new THREE.CylinderGeometry(0.045, 0.11, 1.0, 6);
     for (const ts of treeSpecs) {
-      const trunkH = Math.max(1.8, ts.topY - dropY - 1.6);
-      addMesh(limbGeo, barkMat, ts.x, dropY + trunkH * 0.5, ts.z, 0, 0, 0.04, 1.3, trunkH, 1.3);
+      const trunkH = Math.max(1.8, ts.topY - dropY - 1.8);
+      addMesh(limbGeo, barkMat, ts.x, dropY + trunkH * 0.5, ts.z, 0, 0, 0.04, 1.1, trunkH, 1.1);
       for (let f = 0; f < 3; f++) {
-        const ang = (f - 1) * 0.52;
+        const ang = (f - 1) * 0.48;
         addMesh(
           limbGeo,
           barkMat,
-          ts.x + Math.sin(ang) * 0.72,
-          dropY + trunkH + 0.75,
-          ts.z + (f - 1) * 0.30,
-          (f - 1) * 0.14,
+          ts.x + Math.sin(ang) * 0.65,
+          dropY + trunkH + 0.8,
+          ts.z + (f - 1) * 0.25,
+          (f - 1) * 0.12,
           0,
-          -ang * 0.85,
-          0.62,
-          2.1,
-          0.62
+          -ang * 0.80,
+          0.55,
+          2.2,
+          0.55
         );
       }
     }
 
-    // 54 Instanced feathery fine-leaf foliage spray planes (ONLY 1 draw call!)
-    const treeCardGeo = new THREE.PlaneGeometry(2.75, 2.75);
-    const TREE_CARDS = 54;
+    // 38 Airy wispy backlit foliage spray planes (ONLY 1 draw call!)
+    const treeCardGeo = new THREE.PlaneGeometry(2.9, 3.0);
+    const TREE_CARDS = 38;
     const treeInst = new THREE.InstancedMesh(treeCardGeo, treeLeafMat, TREE_CARDS);
     treeInst.castShadow = false;
     treeInst.receiveShadow = false;
@@ -1274,26 +1210,26 @@ export function build(ctx) {
     for (let i = 0; i < TREE_CARDS; i++) {
       const ts = treeSpecs[i % treeSpecs.length];
       const localIdx = Math.floor(i / treeSpecs.length);
-      const ringA = (localIdx / (TREE_CARDS / treeSpecs.length)) * Math.PI * 2 + rand() * 0.45;
-      const rad = (0.22 + rand() * 0.78) * ts.spread;
+      const ringA = (localIdx / (TREE_CARDS / treeSpecs.length)) * Math.PI * 2 + rand() * 0.5;
+      const rad = (0.18 + rand() * 0.80) * ts.spread;
       const tx = ts.x + Math.cos(ringA) * rad;
-      const tz = ts.z + Math.sin(ringA) * rad * 0.62;
-      const ty = ts.topY - 1.45 + (1.0 - rad / (ts.spread * 1.15)) * 1.05 + (rand() - 0.5) * 0.85;
+      const tz = Math.max(31.85, ts.z + Math.sin(ringA) * rad * 0.55);
+      const ty = ts.topY - 1.45 + (1.0 - rad / (ts.spread * 1.15)) * 1.20 + (rand() - 0.5) * 0.85;
 
       dummy.position.set(tx, ty, tz);
       dummy.rotation.set(
-        (rand() - 0.5) * 0.36,
-        (rand() - 0.5) * 1.45,
-        (rand() - 0.5) * 0.42
+        (rand() - 0.5) * 0.26,
+        (rand() - 0.5) * 1.25,
+        (rand() - 0.5) * 0.34
       );
-      const sc = 0.72 + rand() * 0.56;
-      dummy.scale.set(sc, sc * (0.9 + rand() * 0.25), 1.0);
+      const sc = 0.72 + rand() * 0.50;
+      dummy.scale.set(sc, sc * (0.94 + rand() * 0.22), 1.0);
       dummy.updateMatrix();
       treeInst.setMatrixAt(i, dummy.matrix);
 
-      // Backlit overcast Malaysian tropical silhouette tones (crisp dark olive-forest)
-      const lum = 0.78 + rand() * 0.34;
-      tmpCol.setRGB(lum * 0.88, lum * 0.96, lum * 0.84);
+      // Soft atmospheric backlit olive-grey-green tones matching overcast Malaysian sky!
+      const lum = 0.84 + rand() * 0.32;
+      tmpCol.setRGB(lum * 0.90, lum * 0.96, lum * 0.88);
       treeInst.setColorAt(i, tmpCol);
     }
     treeInst.instanceMatrix.needsUpdate = true;
@@ -1302,30 +1238,34 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 7. FULL-WIDTH FOREGROUND WHITE PVC BAZAAR CANOPIES
-  //    Left/Center sweeping marquee w/ aluminum truss frame, taut diagonal guy
-  //    wires & foreground stall gables + Tall Right white marquee w/ dark shaded
-  //    curtain wall filling bottom 100% width (ZERO exposed tiling brick plaza!)
+  // 7. LOWERED DRAPED TENSIONED WHITE VINYL BAZAAR CANOPIES
+  //    - Left/center white marquee dropped cleanly to y<=6.82 so 100% of TOYS"R"US
+  //      + dark vent recess + vertical cream/ochre pilasters are EXPOSED!
+  //    - Smooth catenary-draped tensioned PVC vinyl w/ slender aluminum truss posts
+  //    - Low rounded foreground pop-up peaks w/ royal-blue inner stall canopies
+  //      strictly LEFT of OneCard totem (zero clipping on "Subsequent Hour"!)
+  //    - Clean tall right white vinyl marquee + smooth matte dark-charcoal draped
+  //      interior strictly BEHIND the OneCard totem (ZERO corrugated box clip!)
   // ==========================================================================
   {
     const pvcCanvasTex = makeCanvasTex(512, 512, (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, '#f3f6f9');
-      grad.addColorStop(0.5, '#e6ecf1');
-      grad.addColorStop(1, '#dce3ea');
+      grad.addColorStop(0, '#f4f7fa');
+      grad.addColorStop(0.5, '#e8edf2');
+      grad.addColorStop(1, '#dde4eb');
       g.fillStyle = grad;
       g.fillRect(0, 0, w, h);
 
-      // Subtle welded PVC tent fabric panel seams & gentle taut tension folds
-      g.strokeStyle = 'rgba(130, 144, 160, 0.24)';
-      g.lineWidth = 3;
+      // Subtle heat-welded PVC marquee panel seams & natural tension catenary shading
+      g.strokeStyle = 'rgba(128, 142, 158, 0.22)';
+      g.lineWidth = 2.5;
       for (let x = 64; x < w; x += 128) {
         g.beginPath();
         g.moveTo(x, 0);
         g.lineTo(x, h);
         g.stroke();
       }
-      g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      g.strokeStyle = 'rgba(255, 255, 255, 0.50)';
       g.lineWidth = 2;
       for (let x = 67; x < w; x += 128) {
         g.beginPath();
@@ -1333,221 +1273,239 @@ export function build(ctx) {
         g.lineTo(x, h);
         g.stroke();
       }
-      // Subtle diagonal wind-crease shading
+      // Soft fabric tension ripple bands
       for (let i = 0; i < 6; i++) {
-        const y0 = i * 92;
-        const cg = g.createLinearGradient(0, y0, 0, y0 + 38);
-        cg.addColorStop(0, 'rgba(110, 126, 145, 0.0)');
-        cg.addColorStop(0.5, 'rgba(110, 126, 145, 0.09)');
-        cg.addColorStop(1, 'rgba(110, 126, 145, 0.0)');
+        const y0 = i * 90;
+        const cg = g.createLinearGradient(0, y0, 0, y0 + 42);
+        cg.addColorStop(0, 'rgba(115, 130, 148, 0.0)');
+        cg.addColorStop(0.5, 'rgba(115, 130, 148, 0.08)');
+        cg.addColorStop(1, 'rgba(115, 130, 148, 0.0)');
         g.fillStyle = cg;
-        g.fillRect(0, y0, w, 38);
+        g.fillRect(0, y0, w, 42);
       }
     }, { repeatX: 2, repeatY: 2 });
 
     const whiteCanopyMat = new THREE.MeshStandardMaterial({
       map: pvcCanvasTex,
-      roughness: 0.62,
-      metalness: 0.03,
-      emissive: '#4d5560',
+      roughness: 0.60,
+      metalness: 0.02,
+      emissive: '#505863',
       emissiveIntensity: 0.34,
       side: THREE.DoubleSide
     });
 
-    // Shaded inner/underside PVC roof material (cool-warm diffused booth shade)
-    const canopyUndersideMat = new THREE.MeshStandardMaterial({
-      color: '#a8a69e',
-      roughness: 0.84,
+    const canopyShadeMat = new THREE.MeshStandardMaterial({
+      color: '#b4b1a8',
+      roughness: 0.82,
       metalness: 0.02,
-      emissive: '#222220',
-      emissiveIntensity: 0.18,
+      emissive: '#262522',
+      emissiveIntensity: 0.20,
       side: THREE.DoubleSide
     });
 
-    // Dark charcoal-grey tarpaulin side curtain w/ vertical fabric drape folds (right marquee!)
-    const darkCurtainTex = makeCanvasTex(512, 512, (g, w, h) => {
-      const grad = g.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#44484d');
-      grad.addColorStop(0.35, '#3b3e43');
-      grad.addColorStop(1, '#2b2e33');
+    // Smooth soft-draped matte dark charcoal-grey bazaar canvas curtain (NO harsh metal corrugations!)
+    const darkCanvasTex = makeCanvasTex(512, 512, (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, w * 0.4, h);
+      grad.addColorStop(0, '#4a4d52');
+      grad.addColorStop(0.45, '#3e4146');
+      grad.addColorStop(1, '#313438');
       g.fillStyle = grad;
       g.fillRect(0, 0, w, h);
 
-      // Soft vertical tarpaulin curtain folds & tension creases
-      for (let x = 0; x < w; x += 28) {
-        const fg = g.createLinearGradient(x, 0, x + 28, 0);
-        fg.addColorStop(0, 'rgba(255,255,255,0.03)');
-        fg.addColorStop(0.45, 'rgba(0,0,0,0.16)');
-        fg.addColorStop(1, 'rgba(255,255,255,0.04)');
+      // Gentle diagonal tensioned tarp folds matching the real photo's right tent shade wall!
+      for (let i = 0; i < 5; i++) {
+        const y0 = 60 + i * 95;
+        const fg = g.createLinearGradient(0, y0, 0, y0 + 54);
+        fg.addColorStop(0, 'rgba(255,255,255,0.0)');
+        fg.addColorStop(0.42, 'rgba(255,255,255,0.045)');
+        fg.addColorStop(0.70, 'rgba(0,0,0,0.10)');
+        fg.addColorStop(1, 'rgba(0,0,0,0.0)');
         g.fillStyle = fg;
-        g.fillRect(x, 0, 28, h);
+        g.fillRect(0, y0, w, 54);
       }
-      // Diagonal soft tie-back crease matching the real photo's right tent curtain!
-      g.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      g.lineWidth = 6;
+      // Subtle swept fabric tension crease
+      g.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      g.lineWidth = 10;
       g.beginPath();
-      g.moveTo(w * 0.15, h * 0.18);
-      g.quadraticCurveTo(w * 0.52, h * 0.48, w * 0.88, h * 0.34);
+      g.moveTo(w * 0.08, h * 0.28);
+      g.quadraticCurveTo(w * 0.52, h * 0.54, w * 0.94, h * 0.36);
       g.stroke();
     });
 
     const darkCurtainMat = new THREE.MeshStandardMaterial({
-      map: darkCurtainTex,
+      map: darkCanvasTex,
       roughness: 0.86,
-      metalness: 0.04,
-      emissive: '#141618',
+      metalness: 0.03,
+      emissive: '#17191c',
       emissiveIntensity: 0.18,
       side: THREE.DoubleSide
     });
 
-    const navyStallBannerMat = new THREE.MeshStandardMaterial({
-      color: '#213a78',
-      roughness: 0.72,
+    const shadedDeckMat = new THREE.MeshStandardMaterial({
+      color: '#2d3136',
+      roughness: 0.90,
       metalness: 0.04,
-      emissive: '#0c1630',
-      emissiveIntensity: 0.22,
+      emissive: '#0c0d10',
+      emissiveIntensity: 0.10
+    });
+
+    const navyPopUpMat = new THREE.MeshStandardMaterial({
+      color: '#223d82',
+      roughness: 0.68,
+      metalness: 0.04,
+      emissive: '#0c1836',
+      emissiveIntensity: 0.24,
       side: THREE.DoubleSide
     });
 
     const trussAlumMat = new THREE.MeshStandardMaterial({
       color: '#cfd6de',
-      roughness: 0.36,
-      metalness: 0.74,
+      roughness: 0.34,
+      metalness: 0.72,
       emissive: '#2c323a',
-      emissiveIntensity: 0.20
+      emissiveIntensity: 0.22
     });
 
-    // 7A. LEFT & CENTER SWEEPING WHITE BAZAAR MARQUEE (X = 0..61%, Y = 71..96%)
-    // Sweeps continuously from left edge (-128) right across to the right pavilion (-116.1)
-    const leftRoofW = 12.6;
-    const leftRoofD = 5.4;
-    // Gently pitched white PVC marquee canopy roof (front eave at z=42.2, y=7.30 -> Y=71.2%)
-    addMesh(new THREE.PlaneGeometry(leftRoofW, leftRoofD), whiteCanopyMat, -122.2, 7.62, 39.8, -Math.PI * 0.5 + 0.14, 0, -0.025);
-    // Crisp hanging front PVC valance skirt along the eave edge
-    addMesh(new THREE.BoxGeometry(leftRoofW, 0.24, 0.06), whiteCanopyMat, -122.2, 7.20, 42.45, 0, 0, -0.025);
-    // Continuous dark shaded interior enclosure behind the foreground stalls (blocks any grey plaza tiles!)
-    addMesh(new THREE.BoxGeometry(leftRoofW + 2.0, 2.2, 4.6), darkCurtainMat, -122.4, 6.20, 39.6);
+    // Subtle shaded exterior ground cover right on dropY+0.028 under the foreground tents
+    // (eliminates any jarring bright grey plaza brick peeking through tiny gaps at screen bottom!)
+    addMesh(new THREE.PlaneGeometry(34.0, 12.0), shadedDeckMat, -118.0, dropY + 0.028, 42.5, -Math.PI * 0.5);
 
-    // Exposed galvanized aluminum eave truss beam & dark shaded interior at FAR-LEFT foreground (X = 0..14%, Y = 76..100%)
+    // 7A. LEFT & CENTER DRAPED WHITE VINYL BAZAAR MARQUEE (X = 0..61%, Y = 72..86%)
+    //     Strictly <= y = 6.82 so 100% of TOYS"R"US + dark vent recess + carpark pilasters stay EXPOSED!
+    const leftRoofW = 13.6;
+    const leftRoofD = 5.0;
+    const drapedGeo = new THREE.PlaneGeometry(leftRoofW, leftRoofD, 14, 6);
+    drapedGeo.rotateX(-Math.PI * 0.5);
+    const dPos = drapedGeo.attributes.position;
+    for (let vi = 0; vi < dPos.count; vi++) {
+      const vx = dPos.getX(vi);
+      const vz = dPos.getZ(vi);
+      // Gentle downward pitch toward front-right + realistic natural vinyl catenary sag between 4 roof bays!
+      const bayPhase = ((vx + leftRoofW * 0.5) / (leftRoofW / 4)) * Math.PI;
+      const catenarySag = -Math.abs(Math.sin(bayPhase)) * 0.07;
+      const pitchY = -(vz / leftRoofD) * 0.26 - (vx / leftRoofW) * 0.18;
+      dPos.setY(vi, pitchY + catenarySag);
+    }
+    drapedGeo.computeVertexNormals();
+    addMesh(drapedGeo, whiteCanopyMat, -122.4, 6.72, 39.85);
+
+    // Clean hanging tensioned front PVC valance skirt (y = 6.38..6.62 at z = 42.32)
+    addMesh(new THREE.BoxGeometry(leftRoofW, 0.22, 0.05), whiteCanopyMat, -122.4, 6.50, 42.32, 0, 0, -0.015);
+    // Slender galvanized steel support posts spaced cleanly beneath the canopy eave
+    for (const px of [-126.2, -122.8, -119.4, -116.4]) {
+      addMesh(new THREE.CylinderGeometry(0.036, 0.036, 1.15, 8), trussAlumMat, px, 6.08, 42.26);
+    }
+    // Deep dark shaded bazaar interior wall tucked strictly behind the left canopy eave
+    addMesh(new THREE.BoxGeometry(leftRoofW + 1.0, 1.35, 3.8), darkCurtainMat, -122.6, 5.95, 39.9);
+
+    // Far-Left Foreground Galvanized Aluminum Truss Eave Corner (X = 0..13%, Y = 75..100%)
     const leftEaveG = new THREE.Group();
-    leftEaveG.position.set(-122.9, 6.95, 43.3);
+    leftEaveG.position.set(-122.9, 6.55, 43.35);
     leftEaveG.rotation.y = 0.34;
     heroRoot.add(leftEaveG);
-    // Sloped foreground-left tent roof skirt corner angling toward camera-left
-    addMesh(new THREE.PlaneGeometry(4.2, 2.4), whiteCanopyMat, -1.2, 0.42, -0.8, -Math.PI * 0.5 + 0.26, 0, 0.16, 1, 1, 1, leftEaveG);
-    // Aluminum square eave fascia rail + truss chords
-    addMesh(new THREE.BoxGeometry(3.8, 0.08, 0.09), trussAlumMat, -1.1, 0.02, 0.25, 0, 0, 0.16, 1, 1, 1, leftEaveG);
-    addMesh(new THREE.BoxGeometry(3.8, 0.06, 0.06), trussAlumMat, -1.1, -0.22, 0.22, 0, 0, 0.16, 1, 1, 1, leftEaveG);
-    // Diagonal aluminum truss web struts
+    addMesh(new THREE.PlaneGeometry(4.2, 2.2), whiteCanopyMat, -1.2, 0.30, -0.75, -Math.PI * 0.5 + 0.22, 0, 0.14, 1, 1, 1, leftEaveG);
+    addMesh(new THREE.BoxGeometry(3.8, 0.06, 0.07), trussAlumMat, -1.1, 0.02, 0.22, 0, 0, 0.14, 1, 1, 1, leftEaveG);
+    addMesh(new THREE.BoxGeometry(3.8, 0.05, 0.05), trussAlumMat, -1.1, -0.18, 0.20, 0, 0, 0.14, 1, 1, 1, leftEaveG);
     for (let ti = 0; ti < 5; ti++) {
-      addMesh(new THREE.BoxGeometry(0.04, 0.30, 0.04), trussAlumMat, -2.5 + ti * 0.65, -0.10 + ti * 0.10, 0.23, 0, 0, (ti % 2 ? 0.55 : -0.55), 1, 1, 1, leftEaveG);
+      addJoinedTube(
+        new THREE.Vector3(-2.6 + ti * 0.65, -0.18 + ti * 0.09, 0.20),
+        new THREE.Vector3(-2.3 + ti * 0.65, 0.02 + ti * 0.09, 0.21),
+        0.018,
+        0.018,
+        trussAlumMat,
+        leftEaveG,
+        6
+      );
     }
-    // Vertical steel corner tent post
-    addMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 8), trussAlumMat, 0.35, -0.85, 0.20, 0, 0, 0, 1, 1, 1, leftEaveG);
-    // Shaded inner tent back under left eave
-    addMesh(new THREE.PlaneGeometry(4.2, 1.8), darkCurtainMat, -1.1, -0.75, -0.2, 0, 0, 0, 1, 1, 1, leftEaveG);
+    addMesh(new THREE.CylinderGeometry(0.036, 0.036, 1.5, 8), trussAlumMat, 0.32, -0.68, 0.18, 0, 0, 0, 1, 1, 1, leftEaveG);
+    addMesh(new THREE.PlaneGeometry(4.2, 1.4), darkCurtainMat, -1.1, -0.65, -0.18, 0, 0, 0, 1, 1, 1, leftEaveG);
 
-    // 3 Foreground Secondary Peaked Bazaar Stall Gables along bottom edge (Y = 85..100%)
-    function addFrontStallGable(cx, cy, cz, w, h, d, hasBlueBanner = false) {
+    // 3 Low Softly-Draped Foreground Pop-Up Bazaar Tent Peaks along bottom edge (Y = 88..100%)
+    // Strictly kept LOW & LEFT of OneCard totem so "Subsequent Hour RM 2.00" is 100% UNOBSTRUCTED!
+    function addSoftPopUpCanopy(cx, cy, cz, w, h, d, hasBlueInner = false) {
       const g = new THREE.Group();
       g.position.set(cx, cy, cz);
       heroRoot.add(g);
+
+      // Softly curved vinyl tent gable (subdivided gently curved roof slopes — NOT sharp origami!)
       const slopeLen = Math.hypot(w * 0.5, h);
       const slopeAng = Math.atan2(h, w * 0.5);
-      // Left & right pitched white gable panels
-      addMesh(new THREE.BoxGeometry(slopeLen, 0.05, d), whiteCanopyMat, -w * 0.25, h * 0.5, 0, 0, 0, slopeAng, 1, 1, 1, g);
-      addMesh(new THREE.BoxGeometry(slopeLen, 0.05, d), whiteCanopyMat, w * 0.25, h * 0.5, 0, 0, 0, -slopeAng, 1, 1, 1, g);
-      // Recessed warm-shaded inner triangular gable face
+      for (const side of [-1, 1]) {
+        const sGeo = new THREE.PlaneGeometry(slopeLen, d, 4, 2);
+        const sp = sGeo.attributes.position;
+        for (let vi = 0; vi < sp.count; vi++) {
+          const u = sp.getX(vi) / slopeLen; // -0.5..0.5
+          // Subtle inward fabric tension drape curve
+          sp.setZ(vi, -Math.cos(u * Math.PI) * 0.045);
+        }
+        sGeo.computeVertexNormals();
+        addMesh(sGeo, whiteCanopyMat, side * w * 0.25, h * 0.5, 0, -Math.PI * 0.5, 0, -side * slopeAng, 1, 1, 1, g);
+      }
+      // Rounded ridge cap seam along the tent peak
+      addMesh(new THREE.CylinderGeometry(0.035, 0.035, d + 0.04, 8), whiteCanopyMat, 0, h - 0.01, 0, Math.PI * 0.5, 0, 0, 1, 1, 1, g);
+      // Warm shaded inner gable alcove
       const triShape = new THREE.Shape();
       triShape.moveTo(-w * 0.48, 0);
       triShape.lineTo(w * 0.48, 0);
-      triShape.lineTo(0, h * 0.94);
+      triShape.lineTo(0, h * 0.92);
       triShape.closePath();
-      addMesh(new THREE.ShapeGeometry(triShape), canopyUndersideMat, 0, 0, d * 0.42, 0, 0, 0, 1, 1, 1, g);
-      if (hasBlueBanner) {
-        addMesh(new THREE.PlaneGeometry(w * 0.56, 0.52), navyStallBannerMat, 0, -0.14, d * 0.44, 0, 0, 0, 1, 1, 1, g);
+      addMesh(new THREE.ShapeGeometry(triShape), canopyShadeMat, 0, 0, d * 0.44, 0, 0, 0, 1, 1, 1, g);
+      if (hasBlueInner) {
+        addMesh(new THREE.PlaneGeometry(w * 0.62, 0.48), navyPopUpMat, 0, -0.06, d * 0.46, 0, 0, 0, 1, 1, 1, g);
       }
-      // Dark interior stall backing below eave
-      addMesh(new THREE.BoxGeometry(w * 0.98, 1.4, d * 0.8), darkCurtainMat, 0, -0.68, -0.1, 0, 0, 0, 1, 1, 1, g);
+      addMesh(new THREE.BoxGeometry(w * 0.96, 1.1, d * 0.78), darkCurtainMat, 0, -0.54, -0.08, 0, 0, 0, 1, 1, 1, g);
     }
 
-    // Left foreground peaked stall gable w/ blue banner accent (X = 3..21%, Y = 87..100%)
-    addFrontStallGable(-121.65, 6.26, 44.1, 1.55, 0.62, 1.45, true);
-    // Mid-left smaller stall peak right beside the light pole shaft (X = 25..36%, Y = 89..100%)
-    addFrontStallGable(-120.25, 6.18, 44.3, 1.10, 0.56, 1.30, true);
-    // Center-right crisp white peaked bazaar gable between light pole & parking totem (X = 40..62%, Y = 86..100%)
-    addFrontStallGable(-118.18, 6.22, 43.8, 2.68, 0.76, 1.95, false);
+    // Left foreground pop-up stall w/ royal-blue inner banner (X = 4..18%, Y = 89..100%)
+    addSoftPopUpCanopy(-121.65, 5.96, 44.05, 1.45, 0.50, 1.25, true);
+    // Mid-left pop-up stall w/ royal-blue accent strictly BEHIND the light pole shaft (z=42.65 vs pole z=43.35!)
+    addSoftPopUpCanopy(-120.55, 5.94, 42.65, 1.15, 0.46, 1.15, true);
+    // Center-right crisp white pop-up peak strictly LEFT of totem & RIGHT of pole (X = 42..57%, Y = 88..100%)
+    addSoftPopUpCanopy(-118.42, 5.94, 43.75, 1.70, 0.56, 1.50, false);
 
-    // Taut Diagonal Steel Tension Guy Wire stretching across lower-center canopies (authentic photo detail!)
-    const gwStart = new THREE.Vector3(-116.35, 7.20, 41.55);
-    const gwEnd = new THREE.Vector3(-120.55, 6.08, 44.35);
-    const gwMid = gwStart.clone().add(gwEnd).multiplyScalar(0.5);
-    const gwLen = gwStart.distanceTo(gwEnd);
-    const gwQuat = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      gwEnd.clone().sub(gwStart).normalize()
-    );
-    const guyWireMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.008, 0.008, gwLen, 6),
-      darkCharcoalSteelMat
-    );
-    guyWireMesh.position.copy(gwMid);
-    guyWireMesh.quaternion.copy(gwQuat);
-    heroRoot.add(guyWireMesh);
-
-    // 7B. RIGHT TALL WHITE BAZAAR MARQUEE PAVILION (X = 60..100%, Y = 50..100%)
-    //     Crisp high-peaked white PVC roof sloping up-right + continuous gable wedge + deep dark shaded curtain!
+    // 7B. RIGHT TALL WHITE VINYL BAZAAR MARQUEE PAVILION (X = 60..100%, Y = 49..100%)
+    //     Single clean seamless draped white vinyl roof sloping cleanly up-right + smooth matte
+    //     dark-charcoal shaded interior wall strictly BEHIND the maroon OneCard totem (z <= 42.3)!
     const rightPavG = new THREE.Group();
-    rightPavG.position.set(-116.5, 7.24, 41.75);
-    rightPavG.rotation.y = 0.08; // Gentle angle keeps curtain solid all the way to bottom-right screen edge!
+    rightPavG.position.set(-116.55, 7.20, 41.35);
+    rightPavG.rotation.y = 0.05; // Gentle angle keeps curtain cleanly behind totem (z <= 42.35)!
     heroRoot.add(rightPavG);
 
-    // Main tall sloping white PVC marquee roof rising sharply up-right from left eave (0, 0) to high ridge (+7.6, +2.65)
-    const rightSlopeW = 11.4;
-    const rightSlopeD = 7.4;
-    const rightRoofSlope = Math.atan2(2.65, 7.2); // ~20.2 deg crisp marquee pitch!
-    addMesh(
-      new THREE.BoxGeometry(rightSlopeW, 0.08, rightSlopeD),
-      whiteCanopyMat,
-      5.1,
-      1.86,
-      -2.2,
-      0.10,
-      0,
-      rightRoofSlope,
-      1,
-      1,
-      1,
-      rightPavG
-    );
-    // Solid white PVC front triangular pitched awning face closing the full marquee slope cleanly down to the valance!
-    const rightFrontRoofShape = new THREE.Shape();
-    rightFrontRoofShape.moveTo(0.0, 0.0);
-    rightFrontRoofShape.lineTo(10.8, 0.52);
-    rightFrontRoofShape.lineTo(10.8, 3.65);
-    rightFrontRoofShape.lineTo(7.4, 2.75);
-    rightFrontRoofShape.closePath();
-    addMesh(new THREE.ShapeGeometry(rightFrontRoofShape), whiteCanopyMat, 0.0, 0.06, 0.92, 0.14, 0, 0, 1, 1, 1, rightPavG);
+    // Clean continuous draped white vinyl pitched roof (clamped u,v in [0,1] -> ZERO Float32 NaN!)
+    const rightRoofW = 11.8;
+    const rightRoofD = 7.8;
+    const rightRoofGeo = new THREE.PlaneGeometry(rightRoofW, rightRoofD, 10, 6);
+    rightRoofGeo.rotateX(-Math.PI * 0.5);
+    const rp = rightRoofGeo.attributes.position;
+    for (let vi = 0; vi < rp.count; vi++) {
+      const vx = rp.getX(vi);
+      const vz = rp.getZ(vi);
+      const u = Math.max(0, Math.min(1, (vx + rightRoofW * 0.5) / rightRoofW));
+      const v = Math.max(0, Math.min(1, (vz + rightRoofD * 0.5) / rightRoofD));
+      const ridgeH = Math.pow(u, 0.92) * 3.10;
+      const frontDrop = v * (0.20 + u * 2.15);
+      const sag = -Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.09;
+      rp.setY(vi, 0.14 + ridgeH - frontDrop + sag);
+    }
+    rightRoofGeo.computeVertexNormals();
+    addMesh(rightRoofGeo, whiteCanopyMat, rightRoofW * 0.5, 0.0, -rightRoofD * 0.5 + 0.95, 0, 0, 0, 1, 1, 1, rightPavG);
 
-    // Crisp white overhanging PVC valance flap right above the dark charcoal curtain
-    addMesh(new THREE.BoxGeometry(11.4, 0.34, 0.14), whiteCanopyMat, 5.4, 0.12, 1.04, 0, 0, 0.045, 1, 1, 1, rightPavG);
-    // Left vertical corner structural tent pole
-    addMesh(new THREE.CylinderGeometry(0.055, 0.055, 3.0, 8), trussAlumMat, 0.06, -1.25, 0.98, 0, 0, 0, 1, 1, 1, rightPavG);
-    // Deep dark charcoal-grey shaded side curtain & interior wall filling 100% of lower-right behind totem (ZERO leaks!)
-    addMesh(new THREE.BoxGeometry(11.6, 3.8, 0.22), darkCurtainMat, 5.4, -1.25, 0.96, 0, 0, 0.045, 1, 1, 1, rightPavG);
-    addMesh(new THREE.BoxGeometry(0.24, 3.8, 5.0), darkCurtainMat, 0.04, -1.25, -1.35, 0, 0, 0, 1, 1, 1, rightPavG);
-    // Dark shaded lower bazaar drape skirt strictly right of totem (x>-115.2) sealing bottom-right floor sliver cleanly
-    addMesh(new THREE.BoxGeometry(10.0, 1.4, 2.2), darkCurtainMat, -110.2, 5.95, 43.55);
+    // Crisp overhanging smooth white vinyl valance edge strip directly along front eave (z_local = 0.96 -> world z ≈ 42.2)
+    addMesh(new THREE.BoxGeometry(rightRoofW, 0.28, 0.08), whiteCanopyMat, rightRoofW * 0.5, 0.24, 0.96, 0, 0, 0.065, 1, 1, 1, rightPavG);
+    // Slender white/aluminum left corner marquee upright post
+    addMesh(new THREE.CylinderGeometry(0.042, 0.042, 2.4, 8), trussAlumMat, 0.05, -0.95, 0.92, 0, 0, 0, 1, 1, 1, rightPavG);
+    // Smooth matte dark-charcoal draped shaded interior curtain strictly BEHIND totem (world z <= 42.25!)
+    addMesh(new THREE.BoxGeometry(rightRoofW, 3.2, 0.14), darkCurtainMat, rightRoofW * 0.5, -1.10, 0.88, 0, 0, 0.065, 1, 1, 1, rightPavG);
+    addMesh(new THREE.BoxGeometry(0.14, 3.2, 5.2), darkCurtainMat, 0.02, -1.10, -1.65, 0, 0, 0, 1, 1, 1, rightPavG);
   }
 
   // ==========================================================================
-  // 8. TIGHT BOTTOM-RIGHT MAROON 'ONECARD PREFERRED PARKING' TOTEM
-  //    with NAVY BLUE 'P' Square (NO chunky grey shoebox plinth!)
-  //    Target NDC: X = 61.5..79.0%, Y = 72.5..100%
+  // 8. 100% UNOBSTRUCTED BOTTOM-RIGHT MAROON 'ONECARD PREFERRED PARKING' TOTEM
+  //    with NAVY BLUE 'P' Square (ZERO clipping on 'G', '.00', or 'Subsequent Hour'!)
+  //    Target NDC: X = 62..79%, Y = 71..100%
   // ==========================================================================
   {
     const totemTex = makeCanvasTex(1024, 1024, (g, w, h) => {
-      // Rich deep Malaysian burgundy-maroon aluminum enamel background
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#961b29');
       bg.addColorStop(0.55, '#861623');
@@ -1555,7 +1513,6 @@ export function build(ctx) {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
-      // Helper for crisp rounded rectangles
       function roundRectPath(x, y, rw, rh, r) {
         g.beginPath();
         g.moveTo(x + r, y);
@@ -1570,11 +1527,11 @@ export function build(ctx) {
         g.closePath();
       }
 
-      // TOP-LEFT: Authentic NAVY BLUE 'P' square w/ crisp white rounded border!
-      const px = 86;
-      const py = 62;
+      // TOP-LEFT: Authentic NAVY BLUE 'P' square w/ crisp white rounded border
+      const px = 76;
+      const py = 58;
       const pw = 304;
-      const ph = 328;
+      const ph = 326;
       roundRectPath(px, py, pw, ph, 26);
       const navyGrad = g.createLinearGradient(px, py, px, py + ph);
       navyGrad.addColorStop(0, '#1a3b70');
@@ -1585,7 +1542,6 @@ export function build(ctx) {
       g.strokeStyle = '#f8fafc';
       g.stroke();
 
-      // Bold clean white 'P' inside navy blue square
       g.fillStyle = '#ffffff';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -1593,10 +1549,10 @@ export function build(ctx) {
       g.fillText('P', px + pw * 0.5, py + ph * 0.53);
 
       // TOP-RIGHT: White rounded-border maroon box containing ONECARD / PREFERRED / PARKING
-      const rx = 446;
-      const ry = 62;
-      const rw = 492;
-      const rh = 328;
+      const rx = 434;
+      const ry = 58;
+      const rw = 514;
+      const rh = 326;
       roundRectPath(rx, ry, rw, rh, 26);
       g.fillStyle = 'rgba(116, 16, 28, 0.45)';
       g.fill();
@@ -1607,36 +1563,36 @@ export function build(ctx) {
       g.fillStyle = '#ffffff';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '700 80px "Inter", "Segoe UI", Arial, sans-serif';
+      g.font = '700 78px "Inter", "Segoe UI", Arial, sans-serif';
       g.fillText('ONECARD', rx + rw * 0.5, ry + 78);
-      g.font = '700 72px "Inter", "Segoe UI", Arial, sans-serif';
+      g.font = '700 70px "Inter", "Segoe UI", Arial, sans-serif';
       g.fillText('PREFERRED', rx + rw * 0.5, ry + 166);
-      g.font = '800 94px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('PARKING', rx + rw * 0.5, ry + 260);
+      g.font = '800 92px "Inter", "Segoe UI", Arial, sans-serif';
+      g.fillText('PARKING', rx + rw * 0.5, ry + 258);
 
-      // Subtle clean white horizontal divider rule
-      g.fillStyle = 'rgba(255, 255, 255, 0.78)';
-      g.fillRect(86, 444, w - 172, 5);
+      // Horizontal white divider line
+      g.fillStyle = 'rgba(255, 255, 255, 0.80)';
+      g.fillRect(76, 434, w - 152, 5);
 
-      // Crisp Rate Table matching real 1 Utama ONECARD Preferred Parking sign
+      // Crisp Rate Table positioned comfortably inside the visible lower-right viewport!
       const rows = [
-        ['First 4 Hours', 'RM 4.00', 548],
-        ['Subsequent Hour', 'RM 2.00', 654],
-        ['Maximum Per Entry', 'RM 10.00', 762]
+        ['First 4 Hours', 'RM 4.00', 518],
+        ['Subsequent Hour', 'RM 2.00', 612],
+        ['Maximum Per Entry', 'RM 10.00', 718]
       ];
       for (const [label, price, ryPos] of rows) {
         g.textAlign = 'left';
-        g.font = '600 58px "Inter", "Segoe UI", Arial, sans-serif';
+        g.font = '600 56px "Inter", "Segoe UI", Arial, sans-serif';
         g.fillStyle = '#ffffff';
-        g.fillText(label, 86, ryPos);
+        g.fillText(label, 76, ryPos);
 
         g.textAlign = 'right';
-        g.font = '700 62px "Inter", "Segoe UI", Arial, sans-serif';
+        g.font = '700 60px "Inter", "Segoe UI", Arial, sans-serif';
         g.fillStyle = '#ffffff';
-        g.fillText(price, w - 86, ryPos);
+        g.fillText(price, w - 76, ryPos);
       }
 
-      // Subtle top edge specular bevel line
+      // Subtle top metallic bevel sheen
       g.fillStyle = 'rgba(255, 255, 255, 0.24)';
       g.fillRect(0, 0, w, 10);
     });
@@ -1666,29 +1622,29 @@ export function build(ctx) {
       emissiveIntensity: 0.22
     });
 
+    // Stands strictly IN FRONT of the right marquee dark curtain (z=43.25 vs curtain z<=42.25)
+    // and strictly RIGHT of the center pop-up stall (x=-116.77 vs stall right edge x=-117.56)!
     const totemG = new THREE.Group();
-    // Tight bottom-right foreground: top at y=7.30 (Y=72.5%), extends cleanly below Y=100%!
-    totemG.position.set(-115.80, 6.18, 43.0);
-    totemG.rotation.y = -0.05; // Shows subtle bright silver-white left aluminum edge extrusion!
+    totemG.position.set(-115.85, 6.26, 43.25);
+    totemG.rotation.y = -0.045;
     heroRoot.add(totemG);
 
-    const tw = 1.90;
-    const th = 2.24; // top = 6.18 + 1.12 = 7.30m; bottom = 5.06m (strictly past bottom of frame!)
+    const tw = 1.84;
+    const th = 2.18; // top = 7.35m (Y=71..72%), bottom = 5.17m (strictly below Y=100% — zero plinth!)
     const td = 0.20;
-    // Sleek burgundy-maroon aluminum sign cabinet (zero bulky concrete plinth!)
     addMesh(new THREE.BoxGeometry(tw, th, td), totemBodyMat, 0, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
-    // Crisp brushed silver-white aluminum outer side & top trim framing (authentic photo detail!)
     addMesh(new THREE.BoxGeometry(0.045, th + 0.02, td + 0.02), totemTrimMat, -tw * 0.5 - 0.015, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
     addMesh(new THREE.BoxGeometry(0.045, th + 0.02, td + 0.02), totemTrimMat, tw * 0.5 + 0.015, 0, 0, 0, 0, 0, 1, 1, 1, totemG);
     addMesh(new THREE.BoxGeometry(tw + 0.07, 0.04, td + 0.02), totemTrimMat, 0, th * 0.5 + 0.01, 0, 0, 0, 0, 1, 1, 1, totemG);
-    // Ultra-crisp ONECARD PREFERRED PARKING front sign face
     addMesh(new THREE.PlaneGeometry(tw - 0.02, th - 0.02), totemFaceMat, 0, 0, td * 0.5 + 0.008, 0, 0, 0, 1, 1, 1, totemG);
   }
 
   // ==========================================================================
-  // 9. THICKER TAPERED FOREGROUND-LEFT GALVANIZED TWIN-ARM LIGHT POLE
-  //    w/ Cast Collar, Angled Lower Bracing Struts & Detailed LED Luminaires
-  //    Target NDC: Shaft X = 32..34%, Head Y = 45..53%, Arms X = 24.5..43.5%
+  // 9. MECHANICALLY JOINED FOREGROUND-LEFT GALVANIZED TWIN-ARM LIGHT POLE
+  //    - Stands IN FRONT of main bazaar roof (z=43.35) so tapered steel shaft runs
+  //      100% UNBROKEN all the way down to bottom viewport edge (sy = 100%)!
+  //    - Quaternion-joined twin upward-sweeping arms & angled lower bracing struts
+  //      connecting directly into the sculpted cobra-head LED luminaire spigots!
   // ==========================================================================
   {
     const galvTex = makeCanvasTex(256, 512, (g, w, h) => {
@@ -1701,7 +1657,6 @@ export function build(ctx) {
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
 
-      // Subtle weathered galvanized steel spangle texture
       for (let i = 0; i < 650; i++) {
         const px = (i * 89) % w;
         const py = (i * 197) % h;
@@ -1729,85 +1684,77 @@ export function build(ctx) {
     const luminaireLensMat = new THREE.MeshStandardMaterial({
       color: '#f1f5f9',
       emissive: '#e2eef8',
-      emissiveIntensity: 0.48,
+      emissiveIntensity: 0.46,
       roughness: 0.22
     });
 
     const poleG = new THREE.Group();
-    poleG.position.set(-120.25, 0, 41.6);
+    // Placed cleanly IN FRONT of the white canopy front eave (z=42.32) at z=43.35!
+    poleG.position.set(-120.15, 0, 43.35);
     heroRoot.add(poleG);
 
-    // Thicker tapered foreground-left galvanized steel shaft (y = 5.30..8.95)
-    const shaftBot = 5.30;
-    const shaftTop = 8.95;
+    // Thicker tapered galvanized steel shaft extending cleanly from y=4.60 (past sy=100%!) up to y=8.48!
+    const shaftBot = 4.60;
+    const shaftTop = 8.48;
     const shaftH = shaftTop - shaftBot;
-    addMesh(new THREE.CylinderGeometry(0.066, 0.118, shaftH, 14), galvPoleMat, 0, shaftBot + shaftH * 0.5, 0, 0, 0, 0, 1, 1, 1, poleG);
+    addMesh(new THREE.CylinderGeometry(0.056, 0.098, shaftH, 14), galvPoleMat, 0, shaftBot + shaftH * 0.5, 0, 0, 0, 0, 1, 1, 1, poleG);
 
-    // Subtle grounded AO shadow disc at deck level (for free-roaming walkers on drop-off deck)
-    addMesh(new THREE.PlaneGeometry(0.85, 0.85), radialAoMat, 0, dropY + 0.027, 0, -Math.PI * 0.5, 0, 0, 1, 1, 1, poleG);
+    // Grounded contact AO shadow disc at deck grade
+    addMesh(new THREE.PlaneGeometry(0.75, 0.75), radialAoMat, 0, dropY + 0.032, 0, -Math.PI * 0.5, 0, 0, 1, 1, 1, poleG);
 
-    // Cast-aluminum top mounting collar sleeve & bolted clamping rings
-    addMesh(new THREE.CylinderGeometry(0.092, 0.096, 0.26, 12), luminaireBodyMat, 0, shaftTop - 0.05, 0, 0, 0, 0, 1, 1, 1, poleG);
-    addMesh(new THREE.CylinderGeometry(0.112, 0.112, 0.045, 12), darkCharcoalSteelMat, 0, shaftTop + 0.06, 0, 0, 0, 0, 1, 1, 1, poleG);
-    addMesh(new THREE.CylinderGeometry(0.088, 0.092, 0.08, 12), luminaireBodyMat, 0, shaftTop + 0.10, 0, 0, 0, 0, 1, 1, 1, poleG);
+    // Cast-aluminum top mounting collar sleeve & clamped cap rings
+    addMesh(new THREE.CylinderGeometry(0.076, 0.080, 0.26, 12), luminaireBodyMat, 0, shaftTop - 0.08, 0, 0, 0, 0, 1, 1, 1, poleG);
+    addMesh(new THREE.CylinderGeometry(0.094, 0.094, 0.042, 12), darkCharcoalSteelMat, 0, shaftTop + 0.04, 0, 0, 0, 0, 1, 1, 1, poleG);
+    addMesh(new THREE.CylinderGeometry(0.072, 0.076, 0.06, 12), luminaireBodyMat, 0, shaftTop + 0.08, 0, 0, 0, 0, 1, 1, 1, poleG);
 
-    // Twin upward-sweeping bracket arms + diagonal bracing struts + sculpted LED cobra-head luminaires
+    // Quaternion-connected twin bracket arms + lower angled bracing struts + solidly joined LED cobra-head luminaires!
     const headG = new THREE.Group();
     headG.position.set(0, shaftTop - 0.04, 0);
-    headG.rotation.y = -0.14; // Authentic slight 3D foreshortening matching real photo!
     poleG.add(headG);
 
-    for (const side of [-1, 1]) {
-      const armTilt = side === -1 ? 0.34 : 0.26; // Subtle natural perspective spread
-      const armLen = 1.05;
-      const armMidX = side * (Math.cos(armTilt) * armLen * 0.5 + 0.06);
-      const armMidY = Math.sin(armTilt) * armLen * 0.5 + 0.02;
+    const armSpecs = [
+      {
+        side: -1,
+        root: new THREE.Vector3(-0.04, 0.0, 0.0),
+        tip: new THREE.Vector3(-0.84, 0.28, 0.12),
+        braceRoot: new THREE.Vector3(-0.04, -0.18, 0.0),
+        braceMid: new THREE.Vector3(-0.46, 0.14, 0.065)
+      },
+      {
+        side: 1,
+        root: new THREE.Vector3(0.04, 0.0, 0.0),
+        tip: new THREE.Vector3(0.80, 0.22, -0.10),
+        braceRoot: new THREE.Vector3(0.04, -0.18, 0.0),
+        braceMid: new THREE.Vector3(0.44, 0.11, -0.055)
+      }
+    ];
 
-      // Primary tubular galvanized bracket arm
-      addMesh(
-        new THREE.CylinderGeometry(0.032, 0.040, armLen, 10),
-        galvPoleMat,
-        armMidX,
-        armMidY,
-        0,
-        0,
-        0,
-        side * (Math.PI * 0.5 - armTilt),
-        1,
-        1,
-        1,
-        headG
-      );
+    for (const arm of armSpecs) {
+      // Primary upward-sweeping galvanized arm tube (exact root -> tip join!)
+      addJoinedTube(arm.root, arm.tip, 0.026, 0.034, galvPoleMat, headG, 10);
+      // Lower diagonal bracing strut joining cleanly from collar into underside of primary arm!
+      addJoinedTube(arm.braceRoot, arm.braceMid, 0.015, 0.018, galvPoleMat, headG, 8);
 
-      // Diagonal tubular lower bracing strut (authentic twin-arm highway/carpark fixture detail!)
-      addMesh(
-        new THREE.CylinderGeometry(0.018, 0.022, 0.72, 8),
-        galvPoleMat,
-        side * 0.34,
-        -0.02,
-        0,
-        0,
-        0,
-        side * 0.96,
-        1,
-        1,
-        1,
-        headG
-      );
-
-      // Sculpted aerodynamic die-cast aluminum LED street luminaire head at arm tip
+      // Sculpted aerodynamic cobra-head LED luminaire anchored directly onto arm.tip!
+      const armDir = arm.tip.clone().sub(arm.root).normalize();
       const lumG = new THREE.Group();
-      lumG.position.set(side * (Math.cos(armTilt) * armLen + 0.22), Math.sin(armTilt) * armLen + 0.08, 0);
-      lumG.rotation.z = side * (armTilt * 0.72);
+      lumG.position.copy(arm.tip);
+      // Orient local +X axis along armDir (pointing outward from pole collar along arm!)
+      const yaw = Math.atan2(-armDir.z, armDir.x);
+      const pitch = Math.asin(THREE.MathUtils.clamp(armDir.y, -0.9, 0.9));
+      lumG.rotation.order = 'YXZ';
+      lumG.rotation.y = yaw;
+      lumG.rotation.z = pitch * 0.72;
       headG.add(lumG);
 
-      // Main flat cobra-head aluminum body + tapered rear mounting neck
-      addMesh(new THREE.BoxGeometry(0.58, 0.085, 0.25), luminaireBodyMat, 0, 0.02, 0, 0, 0, 0, 1, 1, 1, lumG);
-      addMesh(new THREE.BoxGeometry(0.24, 0.075, 0.14), darkCharcoalSteelMat, -side * 0.32, -0.01, 0, 0, 0, 0, 1, 1, 1, lumG);
-      // Recessed upper heatsink fin plate
-      addMesh(new THREE.BoxGeometry(0.46, 0.035, 0.21), darkCharcoalSteelMat, side * 0.02, 0.065, 0, 0, 0, 0, 1, 1, 1, lumG);
-      // Bright frosted LED optical diffuser lens underneath
-      addMesh(new THREE.BoxGeometry(0.48, 0.028, 0.19), luminaireLensMat, side * 0.03, -0.025, 0, 0, 0, 0, 1, 1, 1, lumG);
+      // Mounting spigot collar clamping cleanly over the arm tip (centered at local x=0!)
+      addMesh(new THREE.BoxGeometry(0.20, 0.068, 0.12), darkCharcoalSteelMat, 0.02, 0.0, 0.0, 0, 0, 0, 1, 1, 1, lumG);
+      // Aerodynamic die-cast silver-grey cobra-head LED body extending outward from spigot
+      addMesh(new THREE.BoxGeometry(0.46, 0.074, 0.22), luminaireBodyMat, 0.28, 0.012, 0.0, 0, 0, 0, 1, 1, 1, lumG);
+      // Upper dark cooling fin shroud
+      addMesh(new THREE.BoxGeometry(0.36, 0.028, 0.18), darkCharcoalSteelMat, 0.30, 0.052, 0.0, 0, 0, 0, 1, 1, 1, lumG);
+      // Bright frosted underside LED optical diffuser lens
+      addMesh(new THREE.BoxGeometry(0.38, 0.024, 0.17), luminaireLensMat, 0.30, -0.022, 0.0, 0, 0, 0, 1, 1, 1, lumG);
     }
   }
 

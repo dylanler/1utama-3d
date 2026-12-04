@@ -288,8 +288,8 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     color: '#ffffff',
     map: ovalWhiteSlatSoffitTex,
     emissive: '#fff8eb',
-    emissiveIntensity: 0.72,
-    roughness: 0.30,
+    emissiveIntensity: 0.96,
+    roughness: 0.26,
     metalness: 0.06
   });
   const ovalWhiteCladMat = new THREE.MeshStandardMaterial({
@@ -466,34 +466,24 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     setInclinedPos(truss, -0.48, 0, dLTruss * 0.5);
     incline.add(truss);
 
-    // Oval illuminated warm-white slatted soffit panel + smooth curved white outer side cladding on G->1F (POV-30, POV-31)
+    // Oval illuminated warm-white slatted soffit panel + smooth curved sculptural white outer side cladding on G->1F & 1F->2F (POV-30, POV-31)
     if (isOvalBank) {
       const soffitGlow = new THREE.Mesh(
-        new THREE.BoxGeometry(length - dLTruss - 0.18, 0.045, bank.width * 0.84),
+        new THREE.BoxGeometry(length - dLTruss - 0.18, 0.055, bank.width * 0.86),
         ovalSoffitGlowMat
       );
       setInclinedPos(soffitGlow, -0.69, 0, dLTruss * 0.5);
       incline.add(soffitGlow);
-      if (bank.lowerFloor === 1) {
+      if (bank.lowerFloor === 1 || bank.lowerFloor === 2) {
         for (const zSign of [-1, 1]) {
           const whiteSideClad = new THREE.Mesh(
-            new THREE.BoxGeometry(length - dLTruss - 0.08, 0.44, 0.045),
+            new THREE.BoxGeometry(length - dLTruss - 0.08, 0.48, 0.048),
             ovalWhiteCladMat
           );
-          setInclinedPos(whiteSideClad, -0.46, zSign * (bank.width * 0.465), dLTruss * 0.5);
+          setInclinedPos(whiteSideClad, -0.45, zSign * (bank.width * 0.465), dLTruss * 0.5);
           incline.add(whiteSideClad);
         }
       }
-    }
-
-    // Oval North Concourse green / WINDLAB branded outer side cladding wrap facing South into Oval atrium (POV-30, POV-31)
-    if (bank.wing === 'oval-rim' && bank.lowerFloor === 2 && bank.direction === 1) {
-      const wrapPanel = new THREE.Mesh(
-        new THREE.BoxGeometry(length - dLTruss - 0.12, 0.68, 0.036),
-        windlabEscWrapMat
-      );
-      setInclinedPos(wrapPanel, -0.26, bank.width * 0.48, dLTruss * 0.5);
-      incline.add(wrapPanel);
     }
 
     // Horizontal floor-mounted lower truss foot resting cleanly on solid floor y0 (x = xStart..xStart+1.70, strictly >= y0)!

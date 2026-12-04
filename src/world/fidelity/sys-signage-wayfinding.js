@@ -234,8 +234,9 @@ export function build(ctx) {
   // 1C. Promenade Slate-Blue, Rainforest Green, Highstreet Rose & Oval Olive Pill Signs
   //     (Single clean sign per intersection; GF LUXE G owned exclusively by zone-newwing-lg-g.js!)
   const wingPillConfigs = [
-    // Promenade (LG, G, 1F, 2F) — ONE clean centered sign per floor, strictly clear of columns at x=-21.2, z=±4.1!
-    ...[0, 1, 2, 3].flatMap((f) => {
+    // Promenade (LG, G only — 1F/2F Promenade hanging signs are owned exclusively by pov-21-hero.js & pov-22-hero.js,
+    //  preventing duplicate blue hanging signs in POV-21 sx 28..36% & POV-22 sx 49..52%!)
+    ...[0, 1].flatMap((f) => {
       const code = FLOORS[f].code;
       const tex = createPillWayfindingTexture({
         wingName: 'PROMENADE',
@@ -522,8 +523,8 @@ export function build(ctx) {
   // 5. PHOTO-MATCHED VERTICAL HANGING ATRIUM BANNERS
   // ==========================================================================
   const fidelityBanners = [
-    // Old Wing Centre Court banners (south 'secret-garden' shifted west to x=-88 cleanly behind locked POV-17 cam (-79.5, 11.5)!)
-    { x: -74, y: 20.4, z: -9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'treetop-adventure' }, // Exact Photo 3!
+    // Old Wing Centre Court banners (shifted west to x=-88 cleanly behind locked POV-17 cam (-79.5, 11.5)!)
+    { x: -88, y: 20.4, z: -9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'treetop-adventure' }, // Exact Photo 3!
     { x: -88, y: 20.4, z: 9.8, ceilY: 30.0, w: 1.95, h: 6.9, variant: 'secret-garden' },
     // Highstreet void west pair (shifted from x=85 -> x=68.5 cleanly out of POV-29 Starship Galactica sightline!)
     { x: 68.5, y: 21.0, z: -5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'windlab-1ue' },
