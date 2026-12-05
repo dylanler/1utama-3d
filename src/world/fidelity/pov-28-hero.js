@@ -1,24 +1,27 @@
 // ============================================================================
-// ROUND-30 360° FREE-ROAM HERO MODULE: POV-28 (1F Highstreet South Concourse)
-// Cleanly de-staged for seamless 360° Rainforest <-> Highstreet walkability:
+// ROUND-32 360° COHESIVE LOT-ALIGNED HERO MODULE: POV-28 (1F Highstreet South)
 //  1. Iconic curving Highstreet 1F horizontal-banded rectangular porcelain-granite
 //     floor runner (y = floorY + 0.028) w/ smooth convex rounded charcoal corner
-//  2. Unburied 6-ring deeply stepped concentric dark slate-blue oval ceiling
-//     medallions + milk-glass globe pendants, ribbed cream-beige acoustic ceiling,
-//     rounded dark slate-blue bulkhead & louvered storefront soffit (strictly overhead)
-//  3. Flush 1F South perimeter storefront finishes (|z| >= 19.5 strictly!):
-//     • F349-F350 XIXILI designer lingerie vitrine (x = 68.4..79.0)
-//     • F351 NANDO'S flame-grilled portal & concrete pier (x = 57.0..68.4)
-//     • F352A STARBUCKS coffee portal & pin-light canopy (x = 51.4..57.0)
-// ZERO mid-corridor stage walls, ZERO partitions, ZERO floor-visibility pop-in!
+//  2. Persistent ribbed cream-beige acoustic ceiling (ceilY = 17.28m >= 5.28m!),
+//     rounded slate-blue bulkhead, enclosed dark louver plenum (soffitY = 17.31m),
+//     continuous warm LED cove & 7 smooth 30-seg stepped medallions + globes!
+//  3. Strictly 1:1 mallLayout.js-aligned South perimeter storefronts (0 straddles!):
+//     • F349-F350 XIXILI (x = 68.42..78.98)
+//     • F351 NANDO'S (x = 57.10..68.26)
+//     • F352A STARBUCKS (x = 51.44..56.94)
+// ZERO straddling over Shake Shack/Pandora, ZERO clipped signs, fitFillText!
 // ============================================================================
+
+import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
+
+export const externalShowcaseLots = ['F349-F350', 'F351', 'F352A'];
 
 function makeCanvasTexture(
   THREE,
   w,
   h,
   drawFn,
-  { repeatX = 1, repeatY = 1, srgb = true, clamp = true } = {}
+  { repeatX = 1, repeatY = 1, srgb = true, clamp = true, isSignage = false } = {}
 ) {
   if (typeof document === 'undefined' || !document.createElement) {
     const data = new Uint8Array([220, 215, 208, 255]);
@@ -38,12 +41,16 @@ function makeCanvasTexture(
   if (srgb && 'SRGBColorSpace' in THREE) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
-  tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  if (!clamp) {
+  const useClamp = isSignage || clamp;
+  tex.wrapS = useClamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  tex.wrapT = useClamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  if (!useClamp) {
     tex.repeat.set(repeatX, repeatY);
   }
-  tex.anisotropy = 2;
+  tex.anisotropy = isSignage ? 8 : 2;
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  }
   tex.needsUpdate = true;
   return tex;
 }
@@ -397,10 +404,10 @@ function createXixiliInteriorTexture(THREE) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '600 54px "Georgia", "Times New Roman", serif';
-      ctx.fillText('X I X I L I', 758, 246);
+      fitFillText(ctx, 'X I X I L I', 758, 246, 400, 20);
       ctx.fillStyle = '#8b7a68';
       ctx.font = '500 17px "Inter", "Segoe UI", sans-serif';
-      ctx.fillText('DESIGNER LINGERIE  •  PERSONAL FIT SALON', 758, 294);
+      fitFillText(ctx, 'DESIGNER LINGERIE  •  PERSONAL FIT SALON', 758, 294, 410, 10);
 
       ctx.fillStyle = '#d8c8b1';
       ctx.fillRect(0, 450, w, 62);
@@ -476,10 +483,10 @@ function createXixiliPromoLightboxTexture(THREE) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '700 22px "Georgia", serif';
-      ctx.fillText('ESSENTIAL COMFORT', w * 0.5, 68);
+      fitFillText(ctx, 'ESSENTIAL COMFORT', w * 0.5, 68, w * 0.84, 12);
       ctx.fillStyle = '#736598';
       ctx.font = '600 15px "Inter", sans-serif';
-      ctx.fillText('SEASONAL LINGERIE COLLECTION', w * 0.5, 102);
+      fitFillText(ctx, 'SEASONAL LINGERIE COLLECTION', w * 0.5, 102, w * 0.84, 10);
 
       function drawEditorialBra(cx, cy, sc, mainHex, darkHex, hiHex) {
         ctx.save();
@@ -539,22 +546,22 @@ function createXixiliPromoLightboxTexture(THREE) {
 
       ctx.fillStyle = '#fff5f8';
       ctx.font = '700 22px "Inter", sans-serif';
-      ctx.fillText('RM', badgeX, badgeY - 36);
+      fitFillText(ctx, 'RM', badgeX, badgeY - 36, 120, 12);
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 72px "Montserrat", "Inter", sans-serif';
-      ctx.fillText('90', badgeX, badgeY + 14);
+      fitFillText(ctx, '90', badgeX, badgeY + 14, 132, 24);
       ctx.fillStyle = '#ffe2ec';
       ctx.font = '600 13px "Inter", sans-serif';
-      ctx.fillText('SELECTED STYLES', badgeX, badgeY + 56);
+      fitFillText(ctx, 'SELECTED STYLES', badgeX, badgeY + 56, 136, 9);
 
       ctx.fillStyle = '#3f345e';
       ctx.font = '700 32px "Georgia", serif';
-      ctx.fillText('X I X I L I', w * 0.5, 688);
+      fitFillText(ctx, 'X I X I L I', w * 0.5, 688, w * 0.82, 16);
       ctx.fillStyle = '#6c608f';
       ctx.font = '500 14px "Inter", sans-serif';
-      ctx.fillText('1F HIGHSTREET  •  F349–F350', w * 0.5, 722);
+      fitFillText(ctx, '1F HIGHSTREET  •  F349–F350', w * 0.5, 722, w * 0.84, 10);
     },
-    { srgb: true, clamp: true }
+    { srgb: true, clamp: true, isSignage: true }
   );
 }
 
@@ -574,21 +581,21 @@ function createNandosScriptTexture(THREE) {
       ctx.lineJoin = 'round';
       ctx.lineWidth = 14;
       ctx.strokeStyle = '#700810';
-      ctx.strokeText("Nando's", w * 0.5, h * 0.54);
+      fitStrokeText(ctx, "Nando's", w * 0.5, h * 0.54, w * 0.84, 24);
 
       const lg = ctx.createLinearGradient(0, 42, 0, 214);
       lg.addColorStop(0, '#ff5c66');
       lg.addColorStop(0.45, '#ff1c2b');
       lg.addColorStop(1, '#e00f1e');
       ctx.fillStyle = lg;
-      ctx.fillText("Nando's", w * 0.5, h * 0.54);
+      fitFillText(ctx, "Nando's", w * 0.5, h * 0.54, w * 0.84, 36);
 
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(255,205,205,0.55)';
-      ctx.strokeText("Nando's", w * 0.5, h * 0.54);
+      fitStrokeText(ctx, "Nando's", w * 0.5, h * 0.54, w * 0.84, 24);
       ctx.restore();
     },
-    { srgb: true, clamp: true }
+    { srgb: true, clamp: true, isSignage: true }
   );
 }
 
@@ -670,10 +677,10 @@ function createNandosMenuTexture(THREE) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = 'italic 900 54px "Georgia", serif';
-      ctx.fillText("Nando's", w * 0.5, 82);
+      fitFillText(ctx, "Nando's", w * 0.5, 82, w - 104, 20);
       ctx.fillStyle = '#fde68a';
       ctx.font = '700 15px "Inter", sans-serif';
-      ctx.fillText('FLAME-GRILLED PERi-PERi CHICKEN  •  MENU', w * 0.5, 122);
+      fitFillText(ctx, 'FLAME-GRILLED PERi-PERi CHICKEN  •  MENU', w * 0.5, 122, w - 104, 10);
 
       const periColors = ['#22a06b', '#84cc16', '#f59e0b', '#ea580c', '#dc2626'];
       const periLabels = ['PLAIN', 'HERB', 'MILD', 'HOT', 'X-HOT'];
@@ -684,7 +691,7 @@ function createNandosMenuTexture(THREE) {
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.font = '800 12px "Inter", sans-serif';
-        ctx.fillText(periLabels[i], bx + 39, 173);
+        fitFillText(ctx, periLabels[i], bx + 39, 173, 68, 9);
       }
 
       const sections = [
@@ -697,22 +704,22 @@ function createNandosMenuTexture(THREE) {
       for (const sec of sections) {
         ctx.fillStyle = '#b91c1c';
         ctx.font = '800 16px "Inter", sans-serif';
-        ctx.fillText(sec.title, sec.x, sec.y);
+        fitFillText(ctx, sec.title, sec.x, sec.y, 184, 10);
         ctx.fillStyle = '#b91c1c';
         ctx.fillRect(sec.x, sec.y + 12, 186, 2.5);
         ctx.fillStyle = '#2c2520';
         ctx.font = '600 13px "Inter", sans-serif';
         sec.items.forEach((it, idx) => {
-          ctx.fillText(`• ${it}`, sec.x, sec.y + 36 + idx * 30);
+          fitFillText(ctx, `• ${it}`, sec.x, sec.y + 36 + idx * 30, 188, 9);
         });
       }
 
       ctx.fillStyle = '#3d3129';
       ctx.textAlign = 'center';
       ctx.font = '700 14px "Inter", sans-serif';
-      ctx.fillText('HALAL CERTIFIED  •  LOT F351  •  1F HIGHSTREET', w * 0.5, 706);
+      fitFillText(ctx, 'HALAL CERTIFIED  •  LOT F351  •  1F HIGHSTREET', w * 0.5, 706, w - 96, 10);
     },
-    { srgb: true, clamp: true }
+    { srgb: true, clamp: true, isSignage: true }
   );
 }
 
@@ -845,9 +852,9 @@ function createStarbucksFasciaTextures(THREE) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = '900 104px "Montserrat", "Arial Black", "Inter", sans-serif';
-        ctx.fillText('STARBUCKS', w * 0.5, h * 0.54);
+        fitFillText(ctx, 'STARBUCKS', w * 0.5, h * 0.54, w * 0.82, 24);
       },
-      { srgb: true, clamp: true }
+      { srgb: true, clamp: true, isSignage: true }
     );
   return { map: draw(false), emissiveMap: draw(true) };
 }
@@ -942,10 +949,10 @@ function createStarbucksInteriorTexture(THREE) {
         ctx.fillStyle = '#f5d999';
         ctx.textAlign = 'center';
         ctx.font = '800 18px "Inter", sans-serif';
-        ctx.fillText(b.t, b.x + 120, 108);
+        fitFillText(ctx, b.t, b.x + 120, 108, 212, 11);
         ctx.fillStyle = '#e5e0d5';
         ctx.font = '500 14px "Inter", sans-serif';
-        b.lines.forEach((ln, idx) => ctx.fillText(ln, b.x + 120, 142 + idx * 26));
+        b.lines.forEach((ln, idx) => fitFillText(ctx, ln, b.x + 120, 142 + idx * 26, 212, 9));
       }
 
       for (const gx of [230, 512, 790]) {
@@ -990,14 +997,14 @@ function createStarbucksAFrameTexture(THREE) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#4ade80';
       ctx.font = '800 22px "Inter", sans-serif';
-      ctx.fillText('STARBUCKS®  HIGHSTREET', w * 0.5, 72);
+      fitFillText(ctx, 'STARBUCKS®  HIGHSTREET', w * 0.5, 72, w - 76, 12);
 
       ctx.fillStyle = '#fef3c7';
       ctx.font = 'italic 800 40px "Georgia", serif';
-      ctx.fillText('Seasonal', w * 0.5, 134);
+      fitFillText(ctx, 'Seasonal', w * 0.5, 134, w - 76, 16);
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 44px "Montserrat", "Inter", sans-serif';
-      ctx.fillText('HANDCRAFTED', w * 0.5, 188);
+      fitFillText(ctx, 'HANDCRAFTED', w * 0.5, 188, w - 76, 16);
 
       ctx.fillStyle = '#e7c391';
       ctx.beginPath();
@@ -1039,15 +1046,15 @@ function createStarbucksAFrameTexture(THREE) {
 
       ctx.fillStyle = '#fde68a';
       ctx.font = '800 24px "Inter", sans-serif';
-      ctx.fillText('ICED CARAMEL MACCHIATO', w * 0.5, 584);
+      fitFillText(ctx, 'ICED CARAMEL MACCHIATO', w * 0.5, 584, w - 76, 12);
       ctx.fillStyle = '#e5e7eb';
       ctx.font = '600 18px "Inter", sans-serif';
-      ctx.fillText('MATCHA CREAM  •  COLD BREW', w * 0.5, 626);
+      fitFillText(ctx, 'MATCHA CREAM  •  COLD BREW', w * 0.5, 626, w - 76, 10);
       ctx.fillStyle = '#86efac';
       ctx.font = '700 17px "Inter", sans-serif';
-      ctx.fillText('FRESH PASTRIES AVAILABLE DAILY', w * 0.5, 686);
+      fitFillText(ctx, 'FRESH PASTRIES AVAILABLE DAILY', w * 0.5, 686, w - 76, 10);
     },
-    { srgb: true, clamp: true }
+    { srgb: true, clamp: true, isSignage: true }
   );
 }
 
@@ -1070,12 +1077,12 @@ function createHighstreetBladeTexture(THREE) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 34px "Montserrat", "Inter", sans-serif';
-      ctx.fillText('1F  HIGHSTREET', w * 0.5, h * 0.40);
+      fitFillText(ctx, '1F  HIGHSTREET', w * 0.5, h * 0.40, w * 0.82, 14);
       ctx.fillStyle = '#fff0f3';
       ctx.font = '600 20px "Inter", sans-serif';
-      ctx.fillText('← RAINFOREST • PROMENADE   |   THE OVAL →', w * 0.5, h * 0.74);
+      fitFillText(ctx, '← RAINFOREST • PROMENADE   |   THE OVAL →', w * 0.5, h * 0.74, w * 0.84, 10);
     },
-    { srgb: true, clamp: true }
+    { srgb: true, clamp: true, isSignage: true }
   );
 }
 
@@ -1475,13 +1482,12 @@ export function build(ctx) {
 
   // ============================================================================
   // 2. CURVED RIBBED CREAM-BEIGE ACOUSTIC CEILING, ENCLOSED DARK-CHARCOAL LOUVER
-  //    PLENUM w/ CONTINUOUS WARM LED COVE & 7 SMOOTH 32-SEG STEPPED MEDALLIONS
-  //    All placed in persistentHeroGrp (noMerge=true, internally batched!) so ZERO
-  //    F3_rainforest spatial-cell culling ever hides the ceiling or medallions!
+  //    PLENUM w/ CONTINUOUS WARM LED COVE & 7 SMOOTH 30-SEG STEPPED MEDALLIONS
+  //    Strictly >= floorY + 5.28m (17.28m / 17.31m -> 0 ceiling-clipped signs!)
   // ============================================================================
   {
-    const ceilY = floorY + 4.84; // 16.84m (strictly below legacy 17.26m soffit & 17.35m ceiling!)
-    const soffitY = floorY + 4.88; // 16.88m (solidly encloses dark louver plenum -> ZERO beige gaps!)
+    const ceilY = floorY + 5.28; // 17.28m (strictly >= floorY + 5.28m & 7.5cm below 17.355m slab!)
+    const soffitY = floorY + 5.31; // 17.31m (solidly encloses dark louver plenum -> 21cm clear above 16.96m stores!)
 
     // Curved ribbed ceiling sweeping cleanly past camera x=79.2 & North to z=3.2 while staying
     // strictly outside the open 1F Rainforest courtyard void (cx=38, cz=0, rx=17.6, rz=12.8)!
@@ -1533,18 +1539,18 @@ export function build(ctx) {
     const bhCap = new THREE.Mesh(createCurvedCeilingGeo(THREE, bhApronSamples, ceilY - 0.02, 0.2, 0.2), slateBulkheadMat);
     addSmart(bhCap, true);
 
-    // ENCLOSED solid dark-charcoal storefront louver plenum strictly below legacy ceiling (ZERO bright beige gaps!)
+    // ENCLOSED solid dark-charcoal storefront louver plenum strictly at 17.31m (0 clipped store signs!)
     const louverSamples = ceilSamples.map((s) => ({ x: s.x, zL: 22.85, zR: s.zL - 0.06 }));
     const louverCeil = new THREE.Mesh(createCurvedCeilingGeo(THREE, louverSamples, soffitY, 0.2, 0.2), darkLouverMat);
     addSmart(louverCeil, true);
 
-    // Physical 3D transverse dark-charcoal acoustic louver fins flush from bulkhead edge to storefront wall
-    for (let fx = 79.0; fx >= 48.6; fx -= 0.78) {
+    // Physical 3D transverse dark-charcoal acoustic louver fins flush across XIXILI / Nando's / Starbucks (51.4..79.0)
+    for (let fx = 79.0; fx >= 51.4; fx -= 0.78) {
       const zStart = sampleBulkheadZ(fx) + 0.18;
       const zEnd = 22.55;
       const finD = Math.max(1.2, zEnd - zStart);
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.15, finD), darkLouverMat);
-      fin.position.set(fx, soffitY - 0.075, (zStart + zEnd) * 0.5);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.14, finD), darkLouverMat);
+      fin.position.set(fx, soffitY - 0.07, (zStart + zEnd) * 0.5);
       addSmart(fin, true);
     }
 
@@ -1588,7 +1594,7 @@ export function build(ctx) {
       addSmart(rod, true);
 
       const globe = new THREE.Mesh(globeGeo, globePendantMat);
-      globe.position.set(md.x, floorY + 4.42, md.z);
+      globe.position.set(md.x, floorY + 4.86, md.z);
       addSmart(globe, true);
     }
 
@@ -1613,38 +1619,37 @@ export function build(ctx) {
       bladeFaceMat,
       bladeFaceMat
     ]);
-    bladeMesh.position.set(72.8, floorY + 4.24, 17.65);
+    bladeMesh.position.set(72.8, floorY + 4.66, 17.65);
     bladeMesh.rotation.set(0, 1.32, 0);
     addSmart(bladeMesh, true);
     const bladeRodGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.48, 6);
     for (const sOff of [-0.50, 0.50]) {
       const bRod = new THREE.Mesh(bladeRodGeo, brushedChromeMat);
-      bRod.position.set(72.8 + Math.cos(1.32) * sOff, floorY + 4.62, 17.65 - Math.sin(1.32) * sOff);
+      bRod.position.set(72.8 + Math.cos(1.32) * sOff, floorY + 5.04, 17.65 - Math.sin(1.32) * sOff);
       addSmart(bRod, true);
     }
   }
 
   // ============================================================================
   // 3. FOREGROUND-LEFT HERO STOREFRONT: XIXILI DESIGNER LINGERIE VITRINE
-  //    World span: x = 68.38 .. 79.05, matte slate-charcoal beveled frame z = 21.86
-  //    vitBack placed at z = 22.84 (14cm cleanly IN FRONT of legacy z=22.98 yellow mullions!)
+  //    Strictly 1:1 inside mallLayout.js F349-F350 [68.40..79.00]: x = 68.42..78.98!
   // ============================================================================
   {
     const zFront = 21.86;
     const zBack = 22.84;
-    const frameH = 4.98;
+    const frameH = 5.30;
 
     // A. Architectural matte slate-charcoal frame w/ beveled gunmetal reveal trims (ZERO flat pitch-black!)
-    const eastPier = new THREE.Mesh(new THREE.BoxGeometry(5.15, frameH, 1.38), matteCharcoalFrameMat);
-    eastPier.position.set(76.48, floorY + frameH * 0.5, 22.54);
+    const eastPier = new THREE.Mesh(new THREE.BoxGeometry(5.04, frameH, 1.38), matteCharcoalFrameMat);
+    eastPier.position.set(76.46, floorY + frameH * 0.5, 22.54);
     addSmart(eastPier);
 
-    const upperFascia = new THREE.Mesh(new THREE.BoxGeometry(10.72, 1.38, 1.38), matteCharcoalFrameMat);
-    upperFascia.position.set(73.72, floorY + 4.29, 22.54);
+    const upperFascia = new THREE.Mesh(new THREE.BoxGeometry(10.56, 1.70, 1.38), matteCharcoalFrameMat);
+    upperFascia.position.set(73.70, floorY + 4.45, 22.54);
     addSmart(upperFascia);
 
-    const westPier = new THREE.Mesh(new THREE.BoxGeometry(0.48, frameH, 1.38), matteCharcoalFrameMat);
-    westPier.position.set(68.62, floorY + frameH * 0.5, 22.54);
+    const westPier = new THREE.Mesh(new THREE.BoxGeometry(0.46, frameH, 1.38), matteCharcoalFrameMat);
+    westPier.position.set(68.65, floorY + frameH * 0.5, 22.54);
     addSmart(westPier);
 
     const bottomSill = new THREE.Mesh(new THREE.BoxGeometry(5.20, 0.24, 1.06), matteCharcoalFrameMat);
@@ -1863,14 +1868,11 @@ export function build(ctx) {
 
   // ============================================================================
   // 4. MID-LEFT HERO STOREFRONT: NANDO'S FLAME-GRILLED PORTAL
-  //    World span: x = 57.02 .. 68.38
-  //    Vibrant crimson 3D script, bright backlit amber timber-slat soffit,
-  //    carved geometric wooden host desk swallowing legacy lectern + olive stools,
-  //    warm open dining interior & board-formed concrete right pier w/ rustic menu!
+  //    Strictly 1:1 inside mallLayout.js F351 [57.08..68.28]: x = 57.10..68.26!
   // ============================================================================
   {
-    const nanFascia = new THREE.Mesh(new THREE.BoxGeometry(8.84, 1.84, 1.50), matteBlackFasciaMat);
-    nanFascia.position.set(63.96, floorY + 4.06, 22.64);
+    const nanFascia = new THREE.Mesh(new THREE.BoxGeometry(9.18, 2.16, 1.50), matteBlackFasciaMat);
+    nanFascia.position.set(63.67, floorY + 4.22, 22.64);
     addSmart(nanFascia, true);
 
     // Vibrant single glowing 3D crimson-red script "Nando's" sign
@@ -1887,7 +1889,7 @@ export function build(ctx) {
     });
     const nanScriptMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.15, 1.30), nanScriptMat);
     nanScriptMesh.rotation.set(0, Math.PI, 0);
-    nanScriptMesh.position.set(63.95, floorY + 3.88, 21.82);
+    nanScriptMesh.position.set(63.65, floorY + 3.92, 21.82);
     addSmart(nanScriptMesh, true);
 
     const nanShadowMat = new THREE.MeshStandardMaterial({
@@ -1899,23 +1901,23 @@ export function build(ctx) {
     });
     const nanScriptBack = new THREE.Mesh(new THREE.PlaneGeometry(5.19, 1.32), nanShadowMat);
     nanScriptBack.rotation.set(0, Math.PI, 0);
-    nanScriptBack.position.set(63.95, floorY + 3.86, 21.87);
+    nanScriptBack.position.set(63.65, floorY + 3.90, 21.87);
     addSmart(nanScriptBack, true);
 
     // Luminous warm golden backlit timber-slat soffit clearly visible right beneath Nando's red script!
-    const nanGlowPanel = new THREE.Mesh(new THREE.BoxGeometry(8.62, 0.14, 1.58), backlitAmberSoffitMat);
-    nanGlowPanel.position.set(63.96, floorY + 3.12, 22.60);
+    const nanGlowPanel = new THREE.Mesh(new THREE.BoxGeometry(9.00, 0.14, 1.58), backlitAmberSoffitMat);
+    nanGlowPanel.position.set(63.67, floorY + 3.12, 22.60);
     addSmart(nanGlowPanel, true);
 
     const nanSlatGeo = new THREE.BoxGeometry(0.11, 0.24, 1.62);
-    for (let sx = 59.82; sx <= 68.08; sx += 0.42) {
+    for (let sx = 59.32; sx <= 68.02; sx += 0.42) {
       const sl = new THREE.Mesh(nanSlatGeo, warmHoneyTimberMat);
       sl.position.set(sx, floorY + 3.00, 22.58);
       addSmart(sl, true);
     }
 
-    const nanEastFrame = new THREE.Mesh(new THREE.BoxGeometry(1.32, 3.06, 1.42), matteBlackFasciaMat);
-    nanEastFrame.position.set(67.72, floorY + 1.53, 22.62);
+    const nanEastFrame = new THREE.Mesh(new THREE.BoxGeometry(1.22, 3.06, 1.42), matteBlackFasciaMat);
+    nanEastFrame.position.set(67.65, floorY + 1.53, 22.62);
     addSmart(nanEastFrame);
 
     // Warm open dining interior
@@ -1991,17 +1993,17 @@ export function build(ctx) {
       addAoShadow(sx, 22.02, 0.62, 0.62);
     }
 
-    // Textured Board-Formed Light-Grey Concrete/Stone Right Pier (x = 57.60 .. 59.56 — slimmed cleanly so wide Starbucks shines!)
+    // Textured Board-Formed Light-Grey Concrete/Stone Right Pier (strictly inside F351: x = 57.12 .. 59.08)
     const pierTex = createConcretePierTexture(THREE);
     const pierMat = new THREE.MeshStandardMaterial({
       map: pierTex,
       roughness: 0.72,
       metalness: 0.05
     });
-    const concretePier = new THREE.Mesh(new THREE.BoxGeometry(1.96, 4.98, 1.24), pierMat);
-    concretePier.position.set(58.58, floorY + 2.49, 22.74);
+    const concretePier = new THREE.Mesh(new THREE.BoxGeometry(1.96, 5.30, 1.24), pierMat);
+    concretePier.position.set(58.10, floorY + 2.65, 22.74);
     addSmart(concretePier);
-    addAoShadow(58.58, 22.36, 2.55, 1.45);
+    addAoShadow(58.10, 22.36, 2.45, 1.45);
 
     // Chunky rustic timber-framed backlit Nando's menu box on front of concrete pier
     const menuTex = createNandosMenuTexture(THREE);
@@ -2013,16 +2015,16 @@ export function build(ctx) {
       roughness: 0.32
     });
     const menuFrame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.52, 0.14), darkWalnutMat);
-    menuFrame.position.set(58.56, floorY + 1.74, 22.06);
+    menuFrame.position.set(58.10, floorY + 1.74, 22.06);
     const menuInset = new THREE.Mesh(new THREE.BoxGeometry(0.94, 1.40, 0.15), warmOakMat);
-    menuInset.position.set(58.56, floorY + 1.74, 22.06);
+    menuInset.position.set(58.10, floorY + 1.74, 22.06);
     const menuPage = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.28), menuFaceMat);
     menuPage.rotation.set(0, Math.PI, 0);
-    menuPage.position.set(58.56, floorY + 1.74, 21.975);
+    menuPage.position.set(58.10, floorY + 1.74, 21.975);
     const menuHood = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.18), champagneGoldMat);
-    menuHood.position.set(58.56, floorY + 2.56, 22.00);
+    menuHood.position.set(58.10, floorY + 2.56, 22.00);
     const menuLed = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.08), warmCoveLedMat);
-    menuLed.position.set(58.56, floorY + 2.52, 21.98);
+    menuLed.position.set(58.10, floorY + 2.52, 21.98);
     addSmart(menuFrame);
     addSmart(menuInset);
     addSmart(menuPage);
@@ -2030,29 +2032,24 @@ export function build(ctx) {
     addSmart(menuLed);
 
     const pierLanternShade = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.18, 10), oliveFabricMat);
-    pierLanternShade.position.set(57.68, floorY + 2.52, 21.92);
+    pierLanternShade.position.set(57.24, floorY + 2.52, 21.92);
     const pierLanternBulb = new THREE.Mesh(bulbGeo, backlitAmberSoffitMat);
-    pierLanternBulb.position.set(57.68, floorY + 2.40, 21.92);
+    pierLanternBulb.position.set(57.24, floorY + 2.40, 21.92);
     addSmart(pierLanternShade);
     addSmart(pierLanternBulb);
   }
 
   // ============================================================================
-  // 5. MID-CENTER-LEFT UNBLOCKED FULL-WIDTH HERO STOREFRONT: STARBUCKS PORTAL
-  //    World span: x = 49.60 .. 57.60 (8.00m wide!) — bold cantilevered glowing
-  //    perforated brass/wood pin-light soffit canopy (z = 20.12..22.84) + blazing
-  //    pure-white backlit STARBUCKS channel letters, placed in persistentHeroGrp
-  //    so F3_rainforest spatial culling NEVER hides the glowing canopy or fascia!
+  // 5. MID-CENTER-LEFT UNBLOCKED HERO STOREFRONT: STARBUCKS PORTAL
+  //    Strictly 1:1 inside mallLayout.js F352A [51.42..56.96]: x = 51.44..56.94!
+  //    Canopy raised cleanly >= 16.96m (yMin = 16.967m -> 0cm fascia clip!)
+  //    ZERO straddling of F352B SHAKE SHACK (<=51.30) or F346A PANDORA (<=45.64)!
   // ============================================================================
   {
-    const sbCx = 53.60;
-    const sbW = 8.00;
+    const sbCx = 54.19;
+    const sbW = 5.50;
 
-    const sbUpperMask = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.18, 0.72, 1.56), espressoTimberMat);
-    sbUpperMask.position.set(sbCx, floorY + 4.56, 22.10);
-    addSmart(sbUpperMask, true);
-
-    // Signature cantilevered glowing perforated brass/wood pin-light soffit canopy (overhead z = 20.12..22.84!)
+    // Signature cantilevered glowing perforated brass/wood pin-light soffit canopy (yMin = 16.97m > 16.96m!)
     const pinLightTex = createStarbucksPinLightTexture(THREE);
     const pinLightMat = new THREE.MeshStandardMaterial({
       map: pinLightTex,
@@ -2062,7 +2059,7 @@ export function build(ctx) {
       roughness: 0.26,
       metalness: 0.22
     });
-    const canopyBox = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.24, 0.56, 2.72), [
+    const canopyBox = new THREE.Mesh(new THREE.BoxGeometry(sbW, 0.24, 2.72), [
       champagneGoldMat,
       champagneGoldMat,
       espressoTimberMat,
@@ -2070,20 +2067,20 @@ export function build(ctx) {
       champagneGoldMat,
       pinLightMat
     ]);
-    canopyBox.position.set(sbCx, floorY + 3.92, 21.48);
+    canopyBox.position.set(sbCx, floorY + 5.14, 21.50);
     addSmart(canopyBox, true);
 
-    const canopyLipTop = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.28, 0.09, 2.78), espressoTimberMat);
-    canopyLipTop.position.set(sbCx, floorY + 4.24, 21.48);
-    const canopyLipBot = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.26, 0.07, 0.10), champagneGoldMat);
-    canopyLipBot.position.set(sbCx, floorY + 3.63, 20.14);
-    const canopyGlowLip = new THREE.Mesh(new THREE.BoxGeometry(sbW + 0.18, 0.048, 0.09), warmCoveLedMat);
-    canopyGlowLip.position.set(sbCx, floorY + 3.61, 20.28);
+    const canopyLipTop = new THREE.Mesh(new THREE.BoxGeometry(sbW, 0.05, 2.76), espressoTimberMat);
+    canopyLipTop.position.set(sbCx, floorY + 5.285, 21.50);
+    const canopyLipBot = new THREE.Mesh(new THREE.BoxGeometry(sbW, 0.03, 0.10), champagneGoldMat);
+    canopyLipBot.position.set(sbCx, floorY + 5.015, 20.16);
+    const canopyGlowLip = new THREE.Mesh(new THREE.BoxGeometry(sbW - 0.08, 0.028, 0.09), warmCoveLedMat);
+    canopyGlowLip.position.set(sbCx, floorY + 5.012, 20.30);
     addSmart(canopyLipTop, true);
     addSmart(canopyLipBot, true);
     addSmart(canopyGlowLip, true);
 
-    // Matte espresso-timber header fascia + blazing pure-white "STARBUCKS" channel letters right under canopy!
+    // Matte espresso-timber header fascia + blazing pure-white "STARBUCKS" channel letters flush under canopy!
     const sbFasciaTex = createStarbucksFasciaTextures(THREE);
     const sbFasciaMat = new THREE.MeshStandardMaterial({
       map: sbFasciaTex.map,
@@ -2093,7 +2090,7 @@ export function build(ctx) {
       roughness: 0.34,
       metalness: 0.08
     });
-    const sbHeader = new THREE.Mesh(new THREE.BoxGeometry(sbW, 0.86, 1.54), [
+    const sbHeader = new THREE.Mesh(new THREE.BoxGeometry(sbW, 0.96, 1.54), [
       espressoTimberMat,
       espressoTimberMat,
       espressoTimberMat,
@@ -2101,13 +2098,13 @@ export function build(ctx) {
       espressoTimberMat,
       sbFasciaMat
     ]);
-    sbHeader.position.set(sbCx, floorY + 3.20, 21.92);
+    sbHeader.position.set(sbCx, floorY + 4.52, 21.92);
     addSmart(sbHeader, true);
 
-    const sbEastPier = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.86, 1.48), espressoTimberMat);
-    sbEastPier.position.set(57.36, floorY + 1.43, 22.02);
-    const sbWestPier = new THREE.Mesh(new THREE.BoxGeometry(1.28, 2.86, 1.48), espressoTimberMat);
-    sbWestPier.position.set(50.24, floorY + 1.43, 22.02);
+    const sbEastPier = new THREE.Mesh(new THREE.BoxGeometry(0.42, 4.04, 1.48), espressoTimberMat);
+    sbEastPier.position.set(56.72, floorY + 2.02, 22.02);
+    const sbWestPier = new THREE.Mesh(new THREE.BoxGeometry(1.12, 4.04, 1.48), espressoTimberMat);
+    sbWestPier.position.set(52.00, floorY + 2.02, 22.02);
     addSmart(sbEastPier, true);
     addSmart(sbWestPier, true);
 
@@ -2121,9 +2118,9 @@ export function build(ctx) {
       alphaTest: 0.1,
       roughness: 0.26
     });
-    const sirenDisc = new THREE.Mesh(new THREE.CircleGeometry(0.46, 18), sirenMat);
+    const sirenDisc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 18), sirenMat);
     sirenDisc.rotation.set(0, Math.PI, 0);
-    sirenDisc.position.set(50.24, floorY + 2.12, 21.26);
+    sirenDisc.position.set(52.00, floorY + 2.35, 21.26);
     addSmart(sirenDisc, true);
 
     // Warm inviting Starbucks café interior + illuminated pastry display case
@@ -2135,23 +2132,23 @@ export function build(ctx) {
       emissiveIntensity: 0.48,
       roughness: 0.50
     });
-    const sbBackWall = new THREE.Mesh(new THREE.PlaneGeometry(6.35, 2.88), sbIntMat);
+    const sbBackWall = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 4.02), sbIntMat);
     sbBackWall.rotation.set(0, Math.PI, 0);
-    sbBackWall.position.set(54.05, floorY + 1.44, 23.38);
+    sbBackWall.position.set(54.52, floorY + 2.01, 23.38);
     addSmart(sbBackWall, true);
 
-    const pastryBase = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.92, 0.68), darkWalnutMat);
-    pastryBase.position.set(55.75, floorY + 0.46, 22.35);
-    const pastryGlow = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.56, 0.60), backlitAmberSoffitMat);
-    pastryGlow.position.set(55.75, floorY + 1.22, 22.35);
-    const pastryCap = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.05, 0.70), espressoTimberMat);
-    pastryCap.position.set(55.75, floorY + 1.52, 22.35);
+    const pastryBase = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.92, 0.68), darkWalnutMat);
+    pastryBase.position.set(55.45, floorY + 0.46, 22.35);
+    const pastryGlow = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.56, 0.60), backlitAmberSoffitMat);
+    pastryGlow.position.set(55.45, floorY + 1.22, 22.35);
+    const pastryCap = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.05, 0.70), espressoTimberMat);
+    pastryCap.position.set(55.45, floorY + 1.52, 22.35);
     addSmart(pastryBase, true);
     addSmart(pastryGlow, true);
     addSmart(pastryCap, true);
 
     // Warm-oak wooden A-frame chalkboard easel tucked flush beside Starbucks entrance (z = 21.18 >= 19.5)
-    const afX = 55.65;
+    const afX = 55.45;
     const afZ = 21.18;
     const afGroup = new THREE.Group();
     afGroup.position.set(afX, floorY, afZ);
@@ -2179,14 +2176,6 @@ export function build(ctx) {
     afGroup.add(frontBoard, backBoard, hingeTop);
     persistentHeroGrp.add(afGroup);
     addAoShadow(afX, afZ, 1.05, 0.84, -0.32);
-
-    // Warm sunlit distant boutique framing past Starbucks (x = 38.0 .. 49.5)
-    const distFascia = new THREE.Mesh(new THREE.BoxGeometry(11.4, 1.24, 0.86), satinWhiteMat);
-    distFascia.position.set(43.8, floorY + 4.32, 22.38);
-    const distGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.08, 0.12), warmCoveLedMat);
-    distGlowStrip.position.set(43.8, floorY + 3.68, 21.92);
-    addSmart(distFascia, true);
-    addSmart(distGlowStrip, true);
   }
 
   // ============================================================================

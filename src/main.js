@@ -58,6 +58,15 @@ const getOvalLiftBridgeBounds = (f) =>
       : f >= 1 && f <= 5
         ? { xMin: 154.0, xMax: 158.7, zMin: -4.6, zMax: 4.6 }
         : null;
+const getOvalEscLandingBounds = (f) =>
+  typeof MallLayout.getOvalEscLandingBounds === 'function'
+    ? MallLayout.getOvalEscLandingBounds(f)
+    : f >= 1 && f <= 5
+      ? [
+          { side: 'west', xMin: 129.6, xMax: 132.9, zMin: -13.4, zMax: -9.45 },
+          { side: 'east', xMin: 143.1, xMax: 146.4, zMin: -13.4, zMax: -9.45 }
+        ]
+      : null;
 import { setTextureAnisotropy } from './graphics/proceduralTextures.js';
 import {
   createAtriumPMREM,
@@ -938,6 +947,54 @@ function restoreDetailGroupsAfterReflectionPass() {
   _reflHiddenObjs.length = 0;
 }
 
+const _ANISO_TEX_SLOTS = [
+  'map',
+  'emissiveMap',
+  'normalMap',
+  'roughnessMap',
+  'metalnessMap',
+  'bumpMap',
+  'aoMap',
+  'alphaMap'
+];
+
+// Keep store/cinema signage razor-sharp (>= 4x even on Lite, up to 8x on Balanced/High/Ultra)
+function syncSceneTextureAnisotropy(rootObj = scene) {
+  if (!rootObj || !renderer) return;
+  const hwMax = Math.max(1, renderer.capabilities.getMaxAnisotropy() || 4);
+  const cap = Math.min(hwMax, currentQualitySettings.anisotropyCap || 4);
+  const seenMats = new Set();
+  const seenTex = new Set();
+
+  const applyTex = (tex) => {
+    if (!tex || !tex.isTexture || seenTex.has(tex)) return;
+    seenTex.add(tex);
+    if (tex.isRenderTargetTexture || tex.isDepthTexture || tex.isCubeTexture) return;
+    const isSign = Boolean(tex.userData && tex.userData.isSignage);
+    const target = isSign
+      ? Math.min(hwMax, Math.max(4, cap, tex.anisotropy || 0))
+      : cap;
+    if (tex.anisotropy !== target) {
+      tex.anisotropy = target;
+      tex.needsUpdate = true;
+    }
+  };
+
+  rootObj.traverse((obj) => {
+    if (!obj || !obj.isMesh || !obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (let i = 0; i < mats.length; i++) {
+      const m = mats[i];
+      if (!m || seenMats.has(m)) continue;
+      seenMats.add(m);
+      for (let s = 0; s < _ANISO_TEX_SLOTS.length; s++) {
+        const tex = m[_ANISO_TEX_SLOTS[s]];
+        if (tex) applyTex(tex);
+      }
+    }
+  });
+}
+
 // Smooth out grazing specular fireflies & trim heavy clearcoat variants in High (60 FPS) / Performance!
 function optimizeSceneMaterialsForSmoothFPS(rootObj = scene) {
   if (!rootObj) return;
@@ -971,6 +1028,7 @@ function optimizeSceneMaterialsForSmoothFPS(rootObj = scene) {
       }
     }
   });
+  syncSceneTextureAnisotropy(rootObj);
 }
 
 function syncReflectorResolution(targetSize = 512) {
@@ -1643,9 +1701,13 @@ function isPointInCanonicalVoid(floorIdx, x, z, margin = 0.55) {
     const ov = BOUNDS.ovalVoid;
     const lb = getOvalLiftBridgeBounds(floorIdx);
     const onOvalBridge = lb && x >= lb.xMin + 0.2 && x <= lb.xMax - 0.2 && z >= lb.zMin + 0.3 && z <= lb.zMax - 0.3;
+    const escDecks = getOvalEscLandingBounds(floorIdx);
+    const onOvalEscDeck =
+      Array.isArray(escDecks) &&
+      escDecks.some((d) => x >= d.xMin + 0.2 && x <= d.xMax - 0.2 && z >= d.zMin + 0.2 && z <= d.zMax - 0.2);
     const nxO = (x - ov.cx) / (ov.rx + m);
     const nzO = (z - ov.cz) / (ov.rz + m);
-    if (!onOvalBridge && nxO * nxO + nzO * nzO < 1.0) return true;
+    if (!onOvalBridge && !onOvalEscDeck && nxO * nxO + nzO * nzO < 1.0) return true;
   }
   return false;
 }
@@ -2218,19 +2280,67 @@ function renderArchitecturalFloorplan(ctx, floorIndex, W, H, detailed = false) {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(lbx1, lby1, lbx2 - lbx1, lby2 - lby1);
       }
+
+      // Cantilevered West & East Oval X-Escalator Landing Decks (G..4F)
+      const escDecks = getOvalEscLandingBounds(floorIndex);
+      if (Array.isArray(escDecks)) {
+        for (let i = 0; i < escDecks.length; i++) {
+          const d = escDecks[i];
+          const [dx1, dy1] = toXY(d.xMin, d.zMin);
+          const [dx2, dy2] = toXY(d.xMax, d.zMax);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.52)';
+          ctx.fillRect(dx1, dy1, dx2 - dx1, dy2 - dy1);
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = detailed ? 1.15 : 0.75;
+          ctx.strokeRect(dx1, dy1, dx2 - dx1, dy2 - dy1);
+        }
+      }
     }
   }
 
-  // 5. ESCALATOR BANKS (Yellow bars)
-  ctx.fillStyle = '#facc15';
+  // 5. ESCALATOR BANKS (Yellow bars + real crisscrossed Oval X-Stack flights between West & East decks!)
   const escW = detailed ? 7 : 4;
   const escH = detailed ? 3.5 : 2.6;
+  const drawnOvalXLanes = new Set();
+  let ovalXMinX = Infinity;
+  let ovalXMaxX = -Infinity;
+  let ovalXMinZ = Infinity;
+  let ovalXMaxZ = -Infinity;
   for (let i = 0; i < ESCALATOR_BANKS.length; i++) {
     const e = ESCALATOR_BANKS[i];
-    if (e.lowerFloor === floorIndex || e.upperFloor === floorIndex) {
-      const [ex, ey] = toXY((e.xStart + e.xEnd) * 0.5, e.z);
-      ctx.fillRect(ex - escW * 0.5, ey - escH * 0.5, escW, escH);
+    if (e.lowerFloor !== floorIndex && e.upperFloor !== floorIndex) continue;
+    if (e.wing === 'oval-x') {
+      const xMinE = Math.min(e.xStart, e.xEnd);
+      const xMaxE = Math.max(e.xStart, e.xEnd);
+      ovalXMinX = Math.min(ovalXMinX, xMinE);
+      ovalXMaxX = Math.max(ovalXMaxX, xMaxE);
+      ovalXMinZ = Math.min(ovalXMinZ, e.z);
+      ovalXMaxZ = Math.max(ovalXMaxZ, e.z);
+      const laneKey = `${xMinE.toFixed(1)}_${e.z.toFixed(2)}`;
+      if (drawnOvalXLanes.has(laneKey)) continue;
+      drawnOvalXLanes.add(laneKey);
+      const [ox1, oy] = toXY(xMinE, e.z);
+      const [ox2] = toXY(xMaxE, e.z);
+      const barH = detailed ? 3.2 : 2.1;
+      ctx.fillStyle = e.direction >= 0 ? '#facc15' : '#fb923c';
+      ctx.fillRect(ox1, oy - barH * 0.5, Math.max(3, ox2 - ox1), barH);
+      continue;
     }
+    const [ex, ey] = toXY((e.xStart + e.xEnd) * 0.5, e.z);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(ex - escW * 0.5, ey - escH * 0.5, escW, escH);
+  }
+  if (detailed && drawnOvalXLanes.size >= 2 && Number.isFinite(ovalXMinX)) {
+    const [cx1, cy1] = toXY(ovalXMinX, ovalXMinZ);
+    const [cx2, cy2] = toXY(ovalXMaxX, ovalXMaxZ);
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(cx1, cy1);
+    ctx.lineTo(cx2, cy2);
+    ctx.moveTo(cx1, cy2);
+    ctx.lineTo(cx2, cy1);
+    ctx.stroke();
   }
 
   // 6. PANORAMIC GLASS ELEVATORS (Cyan-white squares)
@@ -2747,9 +2857,18 @@ function applyQualitySettingsLive(settings, opts = {}) {
     }
   }
 
-  // 6. Scene Material Optimization & Spatial Visibility Culling
+  // 6. Scene Material Optimization, Signage-Safe Texture Anisotropy & Spatial Visibility Culling
+  const hwAnisoLive = Math.max(1, renderer.capabilities.getMaxAnisotropy() || 4);
+  const targetCapLive = Math.min(hwAnisoLive, settings.anisotropyCap || 4);
+  setTextureAnisotropy({
+    capabilities: {
+      getMaxAnisotropy: () => targetCapLive
+    }
+  });
   if (!opts.skipSceneOptimize) {
     optimizeSceneMaterialsForSmoothFPS(scene);
+  } else {
+    syncSceneTextureAnisotropy(scene);
   }
   if (player) {
     syncWorldVisibility(player.floorIndex, camera.position, true);
@@ -3991,7 +4110,7 @@ async function launchWorld(opts = {}) {
     renderer.shadowMap.needsUpdate = Boolean(initShadowCfg.enabled);
     container.appendChild(renderer.domElement);
 
-    // Strictly honor selected pre-start texture anisotropy cap (2x Lite/Balanced, 4x High/Ultra)
+    // Strictly honor selected pre-start texture anisotropy cap (4x Lite, 8x Balanced/High/Ultra; signage stays >= 4x!)
     const anisoCap = currentQualitySettings.anisotropyCap || 4;
     const hwAniso = renderer.capabilities.getMaxAnisotropy() || 4;
     setTextureAnisotropy({

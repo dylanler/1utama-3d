@@ -8,10 +8,18 @@
 // ============================================================================
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 let _promTexSeq = 0;
-function makeCanvasTexture(THREE, w, h, drawFn, key) {
-  return createFidelityCanvasTexture(THREE, key || `prom-${w}x${h}-${++_promTexSeq}`, w, h, drawFn);
+function makeCanvasTexture(THREE, w, h, drawFn, key, isSignage = true) {
+  const tex = createFidelityCanvasTexture(THREE, key || `prom-${w}x${h}-${++_promTexSeq}`, w, h, drawFn);
+  if (isSignage && tex) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  }
+  return tex;
 }
 
 function makeBladeTexture(THREE, { bg, fg, accent, line1, line2, vertical = false }) {
@@ -32,18 +40,18 @@ function makeBladeTexture(THREE, { bg, fg, accent, line1, line2, vertical = fals
       const chars = Array.from(line1);
       const step = h / (chars.length + 1);
       chars.forEach((ch, idx) => {
-        ctx.fillText(ch, w * 0.5, step * (idx + 1));
+        fitFillText(ctx, ch, w * 0.5, step * (idx + 1), w * 0.78);
       });
     } else {
       ctx.font = '900 52px "Montserrat", "Inter", sans-serif';
-      ctx.fillText(line1 || '', w * 0.5, line2 ? h * 0.42 : h * 0.5);
+      fitFillText(ctx, line1 || '', w * 0.5, line2 ? h * 0.42 : h * 0.5, w * 0.80);
       if (line2) {
         ctx.fillStyle = accent || fg;
         ctx.font = '700 24px "Inter", sans-serif';
-        ctx.fillText(line2, w * 0.5, h * 0.72);
+        fitFillText(ctx, line2, w * 0.5, h * 0.72, w * 0.80);
       }
     }
-  }, key);
+  }, key, true);
 }
 
 export function build(ctx) {
@@ -102,7 +110,7 @@ export function build(ctx) {
   //    TRANSVERSE DARK-METAL SHOPFRONT SOFFIT LOUVERS & 2F VAULTED CLERESTORY DAYLIGHT ATRIUM!
   // ==========================================================================
   {
-    const ceilY = 23.38;
+    const ceilY = 23.45;
 
     // 2F/3F Promenade Raised Vaulted Clerestory Daylight Atrium (y=25.5..29.35 above the open central 3F void x=-24..+6.5, z=-4.2..+4.2 — POV-22 & 3F-06!)
     const clerTopY = 29.35;
@@ -128,18 +136,18 @@ export function build(ctx) {
       addMesh(valanceBeamGeo, whitePlasterMat, -8.75, clerTopY - 0.28, cz);
     }
 
-    // LG Promenade (POV-19): Lowered central white recessed plaster ceiling (~3.85m) with bright warm-white LED coves over connector!
-    const lgLowCeilY = 3.92;
-    addMesh(new THREE.BoxGeometry(13.5, 0.14, 10.6), whitePlasterMat, -22.2, lgLowCeilY, 0);
+    // LG Promenade (POV-19): Raised central white recessed plaster backing & warm-white LED coves (>= 5.285m, aligned cleanly above pov-19-hero.js's 5.29m soffit & storeH=4.96m!)
+    const lgLowCeilY = 5.39;
+    addMesh(new THREE.BoxGeometry(13.5, 0.06, 10.6), whitePlasterMat, -22.2, lgLowCeilY, 0);
     for (const side of [-1, 1]) {
-      addMesh(new THREE.BoxGeometry(13.5, 0.08, 0.16), warmLedMat, -22.2, lgLowCeilY - 0.10, side * 5.15);
+      addMesh(new THREE.BoxGeometry(13.5, 0.05, 0.16), warmLedMat, -22.2, lgLowCeilY - 0.08, side * 5.15);
     }
 
-    // Continuous linear white LED cove strips + TRANSVERSE (crosswise) dark-metal shopfront soffit slats across LG, G, 1F, 2F Promenade (POV-19..22!)
+    // Continuous linear white LED cove strips + TRANSVERSE (crosswise) dark-metal shopfront soffit slats across LG, G, 1F, 2F Promenade (>= floorY + 5.285m!)
     const ledStripGeo = new THREE.BoxGeometry(38.0, 0.07, 0.14);
     const louverBackGeo = new THREE.BoxGeometry(38.0, 0.06, 2.75);
     const transSlatGeo = new THREE.BoxGeometry(0.08, 0.09, 2.65);
-    for (const [fIdxP, floorCeilY] of [[0, 4.18], [1, 11.34], [2, 17.34], [3, ceilY]]) {
+    for (const [fIdxP, floorCeilY] of [[0, 5.45], [1, 11.45], [2, 17.45], [3, ceilY]]) {
       for (const side of [-1, 1]) {
         if (fIdxP > 0) {
           addMesh(ledStripGeo, coolLedMat, -8.0, floorCeilY - 0.10, side * 4.95);
@@ -267,7 +275,8 @@ export function build(ctx) {
       c.fillStyle = '#ffffff';
       c.font = '800 26px "Inter", sans-serif';
       c.textAlign = 'center';
-      c.fillText('1 UTAMA DIRECTORY', w * 0.5, 62);
+      c.textBaseline = 'middle';
+      fitFillText(c, '1 UTAMA DIRECTORY', w * 0.5, 54, w * 0.80);
       const rows = ['LG  Sealantis • HP • vivo', 'G   PUTIEN • Tai Er', '1F  CU • Baskin-Robbins', '2F  Samsung • Chizu', '3F  Celebrity Fitness'];
       rows.forEach((r, idx) => {
         c.fillStyle = idx === 2 ? '#3b82f6' : '#1e293b';
@@ -275,7 +284,7 @@ export function build(ctx) {
         c.fillStyle = '#f8fafc';
         c.font = '600 17px "Inter", sans-serif';
         c.textAlign = 'left';
-        c.fillText(r, 28, 144 + idx * 66);
+        fitFillText(c, r, 28, 138 + idx * 66, w - 56);
       });
     });
     const screenMat = new THREE.MeshStandardMaterial({
@@ -369,17 +378,17 @@ export function build(ctx) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '900 108px "Noto Serif SC", "Songti SC", serif';
-      ctx.fillText('莆', w * 0.5, 130);
-      ctx.fillText('田', w * 0.5, 255);
+      fitFillText(ctx, '莆', w * 0.5, 130, w * 0.78);
+      fitFillText(ctx, '田', w * 0.5, 255, w * 0.78);
       // Red traditional Michelin chop seal
       ctx.fillStyle = '#b91c1c';
       ctx.fillRect(w * 0.5 + 48, 286, 34, 34);
       ctx.fillStyle = '#ffffff';
       ctx.font = '700 16px "Inter", sans-serif';
-      ctx.fillText('味', w * 0.5 + 65, 304);
+      fitFillText(ctx, '味', w * 0.5 + 65, 304, 28);
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 34px "Montserrat", "Inter", sans-serif';
-      ctx.fillText('PUTIEN', w * 0.5, 372);
+      fitFillText(ctx, 'PUTIEN', w * 0.5, 372, w * 0.80);
       // White Fujian ocean wave graphic bands along lower plinth zone
       ctx.strokeStyle = '#f8fafc';
       ctx.lineWidth = 7;
@@ -400,20 +409,20 @@ export function build(ctx) {
       emissiveIntensity: 0.34,
       roughness: 0.30
     });
-    // Prominent freestanding turquoise feature pillar right at PUTIEN's front-right threshold (synced to G213A x=-17.58 [-22.38..-12.78], dead-center in POV-20!)
+    // Prominent freestanding turquoise feature pillar right at PUTIEN's front-right threshold (synced to G213A x=-17.58 [-22.38..-12.78], capped cleanly under eaveY = 10.00m!)
     const pxP = -14.25;
     const pzP = -8.95;
-    addMesh(new THREE.BoxGeometry(0.92, 4.18, 0.82), putienBrightMat, pxP, 8.12, pzP);
-    addMesh(new THREE.PlaneGeometry(0.86, 3.25), putienVertMat, pxP, 8.28, pzP + 0.415);
-    addMesh(new THREE.PlaneGeometry(0.76, 3.25), putienVertMat, pxP - 0.465, 8.28, pzP, 0, -Math.PI / 2, 0);
-    // Crisp white sculpted geometric wave plinth + brushed gold crown trim
+    addMesh(new THREE.BoxGeometry(0.92, 3.88, 0.82), putienBrightMat, pxP, 7.94, pzP);
+    addMesh(new THREE.PlaneGeometry(0.86, 3.06), putienVertMat, pxP, 8.14, pzP + 0.415);
+    addMesh(new THREE.PlaneGeometry(0.76, 3.06), putienVertMat, pxP - 0.465, 8.14, pzP, 0, -Math.PI / 2, 0);
+    // Crisp white sculpted geometric wave plinth + brushed gold crown trim (top = 9.95m < eaveY = 10.00m!)
     addMesh(new THREE.BoxGeometry(1.02, 0.58, 0.92), whitePlasterMat, pxP, 6.29, pzP);
-    addMesh(new THREE.BoxGeometry(0.98, 0.08, 0.88), goldTrimMat, pxP, 10.22, pzP);
+    addMesh(new THREE.BoxGeometry(0.98, 0.08, 0.88), goldTrimMat, pxP, 9.91, pzP);
 
-    // Subtle warm timber slat framing accent on PUTIEN archway
-    const slatGeo = new THREE.BoxGeometry(0.08, 1.15, 0.16);
+    // Subtle warm timber slat framing accent on PUTIEN archway (top = 9.93m < eaveY = 10.00m!)
+    const slatGeo = new THREE.BoxGeometry(0.08, 0.90, 0.16);
     for (let s = 0; s < 8; s++) {
-      addMesh(slatGeo, warmOakMat, -19.2 + s * 0.24, 9.65, -9.45);
+      addMesh(slatGeo, warmOakMat, -19.2 + s * 0.24, 9.48, -9.45);
     }
   }
 
@@ -443,9 +452,9 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(0.10, 0.08, 0.45), chromeMat, 4.15, 8.42, -9.58);
   }
 
-  // 8H. Restoran Johnny's (G215-G216, North x=-8.26 [-12.66..-3.86], z=-9.58) — Forest-green bulkhead trim
+  // 8H. Restoran Johnny's (G215-G216, North x=-8.26 [-12.66..-3.86], z=-9.58) — Forest-green bulkhead trim strictly below eaveY = 10.00m
   {
-    addMesh(new THREE.BoxGeometry(8.8, 0.42, 0.38), forestGreenMat, -8.26, 9.92, -9.58);
+    addMesh(new THREE.BoxGeometry(8.8, 0.24, 0.38), forestGreenMat, -8.26, 9.84, -9.58);
     addMesh(new THREE.BoxGeometry(8.8, 0.08, 0.42), limeGlowMat, -8.26, 9.68, -9.56);
   }
 
@@ -495,32 +504,8 @@ export function build(ctx) {
   }
 
   // --- 2F PROMENADE (y = 18.0) ---
-  // 8L. Res|Toe|Run (S212, North x=-12.98, z=-9.45) — Protruding Terracotta-Red 3D Box Sign! (00:06:36 verified)
-  {
-    const rtrTex = makeCanvasTexture(THREE, 512, 128, (c, w, h) => {
-      c.fillStyle = '#b94130';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#ffffff';
-      c.font = '800 72px "Montserrat", "Inter", sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText('Res|Toe|Run', w * 0.5, h * 0.52);
-    });
-    const rtrFrontMat = new THREE.MeshStandardMaterial({
-      map: rtrTex,
-      emissive: '#ffffff',
-      emissiveMap: rtrTex,
-      emissiveIntensity: 0.35,
-      roughness: 0.32
-    });
-    const rtrBox = new THREE.Mesh(
-      new THREE.BoxGeometry(4.2, 1.05, 0.56),
-      [terracottaMat, terracottaMat, terracottaMat, terracottaMat, rtrFrontMat, terracottaMat]
-    );
-    rtrBox.position.set(-12.98, 21.85, -9.32);
-    rtrBox.castShadow = false;
-    group.add(rtrBox);
-  }
+  // (Purged duplicate straddling 8L Res|Toe|Run box sign at (-12.98, 21.85, -9.32) clashing with S211/S212 & pov-22-hero.js per #579/#580 —
+  //  canonical S212 Res|Toe|Run fascia renders cleanly from mallArchitecture.js!)
 
   // 8M. Inside Scoop (S202D east edge, North x=-18.5, z=-9.2) — Protruding circular blade sign (2f_12.jpg verified!)
   {
@@ -608,12 +593,12 @@ export function build(ctx) {
   }
 
   // --- 3F SPORTSZONE PROMENADE (y = 24.0) ---
-  // 8R. Celebrity Fitness Upper Studios (EZ216A) — sleek crimson/white sports-track ceiling LED bars
+  // 8R. Celebrity Fitness Upper Studios (EZ216A) — sleek crimson/white sports-track ceiling LED bars (>= floorY + 5.28m)
   {
     const ledBarGeo = new THREE.BoxGeometry(34.0, 0.08, 0.14);
-    addMesh(ledBarGeo, redLanternMat, -8.0, 29.25, -4.6);
-    addMesh(ledBarGeo, redLanternMat, -8.0, 29.25, 4.6);
-    addMesh(ledBarGeo, coolLedMat, -8.0, 29.28, 0);
+    addMesh(ledBarGeo, redLanternMat, -8.0, 29.32, -4.6);
+    addMesh(ledBarGeo, redLanternMat, -8.0, 29.32, 4.6);
+    addMesh(ledBarGeo, coolLedMat, -8.0, 29.34, 0);
   }
 
   // ==========================================================================

@@ -4,10 +4,16 @@
 //        UR Upper Roof (y=37) — Cleaned & VRAM-optimized
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 let _uzTexIdx = 0;
 function makeCanvasTexture(THREE, width, height, drawFn, key = null) {
-  return createFidelityCanvasTexture(THREE, key || `uz_${width}x${height}_${++_uzTexIdx}`, width, height, drawFn);
+  const tex = createFidelityCanvasTexture(THREE, key || `uz_${width}x${height}_${++_uzTexIdx}`, width, height, drawFn);
+  tex.userData = { ...(tex.userData || {}), isSignage: true };
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 8;
+  return tex;
 }
 
 function drawPillBoard(ctx, w, h, { bg = '#111827', border = '#facc15', title = '', subtitle = '', accent = '#facc15', lines = [] }) {
@@ -17,17 +23,17 @@ function drawPillBoard(ctx, w, h, { bg = '#111827', border = '#facc15', title = 
   ctx.lineWidth = 6;
   ctx.strokeRect(8, 8, w - 16, h - 16);
 
-  const maxW = w - 36;
+  const maxW = Math.min(w - 36, Math.round(w * 0.84));
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = accent;
   ctx.font = `900 ${Math.round(h * 0.18)}px "Montserrat", "Arial Black", sans-serif`;
-  ctx.fillText(title, w * 0.5, lines.length ? h * 0.22 : h * 0.40, maxW);
+  fitFillText(ctx, title, w * 0.5, lines.length ? h * 0.22 : h * 0.40, maxW);
 
   if (subtitle) {
     ctx.fillStyle = '#e2e8f0';
     ctx.font = `600 ${Math.round(h * 0.10)}px "Montserrat", sans-serif`;
-    ctx.fillText(subtitle, w * 0.5, lines.length ? h * 0.37 : h * 0.70, maxW);
+    fitFillText(ctx, subtitle, w * 0.5, lines.length ? h * 0.37 : h * 0.70, maxW);
   }
 
   if (lines.length) {
@@ -36,7 +42,7 @@ function drawPillBoard(ctx, w, h, { bg = '#111827', border = '#facc15', title = 
     const step = (h * 0.40) / Math.max(lines.length, 1);
     for (let i = 0; i < lines.length; i++) {
       ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#cbd5e1';
-      ctx.fillText(lines[i], w * 0.5, startY + i * step, maxW);
+      fitFillText(ctx, lines[i], w * 0.5, startY + i * step, maxW);
     }
   }
 }
@@ -61,11 +67,12 @@ export function build(ctx) {
   const terracottaMat = new THREE.MeshStandardMaterial({ color: '#c25934', roughness: 0.56, metalness: 0.05 });
   const crimsonVelvetMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.78 });
   const foliageMat = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.76 });
-  const glassMat = new THREE.MeshPhysicalMaterial({
+  const glassMat = new THREE.MeshStandardMaterial({
     color: '#e0f2fe',
     transparent: true,
     opacity: 0.26,
     roughness: 0.12,
+    metalness: 0.12,
     depthWrite: false
   });
 
@@ -104,9 +111,9 @@ export function build(ctx) {
     const ledgeGroup = new THREE.Group();
     ledgeGroup.position.set(86.0, Y3F, -18.5);
 
-    // Overhead matte-black track lighting rail + 8 angled spotlight cans
+    // Overhead matte-black track lighting rail + 8 angled spotlight cans (rail bottom >= Y3F + 5.28m!)
     const trackRail = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.08, 0.12), charcoalMat);
-    trackRail.position.set(0, 4.45, 0.85);
+    trackRail.position.set(0, 5.32, 0.85);
     ledgeGroup.add(trackRail);
 
     const spotCanGeo = new THREE.CylinderGeometry(0.065, 0.08, 0.24, 8);
@@ -114,11 +121,11 @@ export function build(ctx) {
     for (let i = 0; i < 8; i++) {
       const sx = -10.5 + i * 3.0;
       const can = new THREE.Mesh(spotCanGeo, charcoalMat);
-      can.position.set(sx, 4.26, 0.85);
+      can.position.set(sx, 5.14, 0.85);
       can.rotation.x = 0.35;
       can.castShadow = false;
       const lens = new THREE.Mesh(spotLensGeo, warmFairyMat);
-      lens.position.set(sx, 4.15, 0.78);
+      lens.position.set(sx, 5.03, 0.78);
       lens.rotation.x = Math.PI / 2 + 0.35;
       ledgeGroup.add(can, lens);
     }

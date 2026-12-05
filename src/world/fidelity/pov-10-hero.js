@@ -7,6 +7,8 @@
 // Recommended locked camera: { floor: 4, x: -150.4, z: -16.22, yaw: 1.5708, pitch: 0.01, yOff: 0 }
 // Strictly disjoint file ownership: src/world/fidelity/pov-10-hero.js
 
+import { fitFillText } from '../../graphics/textFit.js';
+
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const y3F = FLOORS && FLOORS[4] ? FLOORS[4].y : 24.0;
@@ -14,7 +16,7 @@ export function build(ctx) {
   // =========================================================================
   // 1. CANVAS TEXTURE FACTORY (strictly { willReadFrequently: true }, SSR-safe)
   // =========================================================================
-  function makeTex(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, alpha = false } = {}) {
+  function makeTex(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, alpha = false, isSignage = false } = {}) {
     if (typeof document === 'undefined') {
       const data = new Uint8Array([180, 180, 190, 255]);
       const dt = new THREE.DataTexture(data, 1, 1);
@@ -29,11 +31,18 @@ export function build(ctx) {
     drawFn(g, w, h);
     const tex = new THREE.CanvasTexture(c);
     if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
-    if (repeatX !== 1 || repeatY !== 1) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
+    if (isSignage) {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 8;
+      tex.userData = { ...(tex.userData || {}), isSignage: true };
+    } else {
+      tex.anisotropy = 2;
+      if (repeatX !== 1 || repeatY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
     }
     tex.needsUpdate = true;
     return tex;
@@ -83,6 +92,7 @@ export function build(ctx) {
   const Y_CREST = 4.55;        // Smooth arch vault apex
   const Y_PURPLE_CEIL = 3.92;  // Glowing lavender-purple gridded LED ceiling lightbox
   const Y_SOFFIT_BOT = 3.18;   // Dropped smooth textured warm-white foreground soffit bulkhead
+  const Y_TOP = 5.30;          // 10cm clear below mallArchitecture 3F ceiling slab (29.40m) & >= 5.28m clearance!
   const ARCH_RZ = Z_ARCH_WALL - Z_SPINE; // 3.20m
   const ARCH_RY = Y_CREST - Y_SPRING;    // 2.25m
 
@@ -657,8 +667,8 @@ export function build(ctx) {
       bShape.lineTo(-bz, by);
     }
     bShape.lineTo(16.24, Y_CREST);
-    bShape.lineTo(16.24, 5.42);
-    bShape.lineTo(10.40, 5.42);
+    bShape.lineTo(16.24, Y_TOP);
+    bShape.lineTo(10.40, Y_TOP);
     bShape.closePath();
 
     const bulkheadGeo = new THREE.ExtrudeGeometry(bShape, {
@@ -769,14 +779,15 @@ export function build(ctx) {
       polygonOffsetUnits: -1
     });
 
-    // Core enclosed theatre auditorium structural mass (strictly inside [-180.0..-155.0] x [-13.0..-3.0])
+    // Core enclosed theatre auditorium structural mass (strictly inside [-180.0..-155.0] x [-13.0..-3.0], top at y=29.30m -> 10cm clear below 29.40m slab!)
     // Note: Keep z <= -13.02 clear on North face so our 40-segment curved vault surface shows cleanly!
-    placeMesh(rootG, new THREE.BoxGeometry(24.96, 5.38, 9.92), lobbyPlasterMat, -167.50, 2.72, -7.98);
-    // Solid ceiling hood sealing top of curved vault flush to 3F ceiling slab (x=-180..-155, z=-16.2..-13.0)
-    placeMesh(rootG, new THREE.BoxGeometry(25.10, 0.84, 3.24), whiteTrimMat, -167.50, 5.00, -14.60);
+    placeMesh(rootG, new THREE.BoxGeometry(24.96, Y_TOP - 0.03, 9.92), lobbyPlasterMat, -167.50, (Y_TOP + 0.03) * 0.5, -7.98);
+    // Solid ceiling hood sealing top of curved vault cleanly below 3F slab (x=-180..-155, z=-16.2..-13.0, top y=29.30m!)
+    const hoodH = Y_TOP - Y_CREST;
+    placeMesh(rootG, new THREE.BoxGeometry(25.10, hoodH, 3.24), whiteTrimMat, -167.50, Y_CREST + hoodH * 0.5, -14.60);
 
-    // Backlit Champagne-Gold & Obsidian PJPAC Stage 1 Architectural Header Fascia
-    const stage1SignTex = makeTex(512, 128, (g, w, h) => {
+    // Backlit Champagne-Gold & Obsidian PJPAC Stage 1 Architectural Header Fascia (hi-DPI 1024x256 + fitFillText + isSignage!)
+    const stage1SignTex = makeTex(1024, 256, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, h);
       bg.addColorStop(0.0, '#18171e');
       bg.addColorStop(0.5, '#121118');
@@ -784,17 +795,17 @@ export function build(ctx) {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
       g.strokeStyle = '#d8b464';
-      g.lineWidth = 4;
-      g.strokeRect(6, 6, w - 12, h - 12);
+      g.lineWidth = 8;
+      g.strokeRect(12, 12, w - 24, h - 24);
       g.fillStyle = '#fef3c7';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '800 40px Georgia, serif';
-      g.fillText('P J P A C   •   S T A G E  1', w * 0.5, h * 0.42);
+      g.font = '800 76px Georgia, serif';
+      fitFillText(g, 'P J P A C   •   S T A G E  1', w * 0.5, h * 0.42, w * 0.80, 16);
       g.fillStyle = '#d4c39c';
-      g.font = '600 17px Arial, sans-serif';
-      g.fillText('PERFORMING ARTS CENTRE  •  NERO EVENT SPACE', w * 0.5, h * 0.77);
-    });
+      g.font = '600 32px Arial, sans-serif';
+      fitFillText(g, 'PERFORMING ARTS CENTRE  •  NERO EVENT SPACE', w * 0.5, h * 0.77, w * 0.80, 12);
+    }, { isSignage: true });
     const stage1SignMat = new THREE.MeshStandardMaterial({
       map: stage1SignTex,
       emissive: '#fde68a',
@@ -839,10 +850,10 @@ export function build(ctx) {
       // Continuous matte-black baseboard, champagne-bronze dado rail & crisp white crown cornice
       placeMesh(rootG, new THREE.BoxGeometry(0.08, 0.14, 7.42), matteBlackMat, xW - 0.03, Y_FLOOR + 0.07, -6.70);
       placeMesh(rootG, new THREE.BoxGeometry(0.07, 0.08, 7.42), bronzeTrimMat, xW - 0.03, 3.58, -6.70);
-      placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.16, 7.44), whiteTrimMat, xW - 0.05, 5.34, -6.70);
+      placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.14, 7.44), whiteTrimMat, xW - 0.05, Y_TOP - 0.07, -6.70);
       // 4 sculpted fluted honey-oak pilasters + 4 warm brass up/down sconces framing 3 rhythmic lobby bays
       for (const pz of [-10.22, -8.00, -5.40, -3.18]) {
-        placeMesh(rootG, new THREE.BoxGeometry(0.11, 5.24, 0.28), oakPilasterMat, xW - 0.05, 2.65, pz);
+        placeMesh(rootG, new THREE.BoxGeometry(0.11, 5.14, 0.28), oakPilasterMat, xW - 0.05, 2.60, pz);
         addLobbySconce(xW - 0.105, 2.48, pz, -Math.PI * 0.5);
       }
       // Center bay: double oak & bronze Stage 1 Theatre Doors + backlit PJPAC • STAGE 1 header
@@ -852,21 +863,21 @@ export function build(ctx) {
 
       // Sleek dark baseboard + brushed-bronze directional plaque on West arch pier (x = -180.18, z = -11.70)
       placeMesh(rootG, new THREE.BoxGeometry(0.03, 0.12, 2.60), matteBlackMat, xW - 0.19, Y_FLOOR + 0.06, -11.70);
-      const westDirTex = makeTex(384, 160, (g, w, h) => {
+      const westDirTex = makeTex(512, 214, (g, w, h) => {
         g.fillStyle = '#1b1a22';
         g.fillRect(0, 0, w, h);
         g.strokeStyle = '#d4af62';
-        g.lineWidth = 6;
-        g.strokeRect(5, 5, w - 10, h - 10);
+        g.lineWidth = 8;
+        g.strokeRect(7, 7, w - 14, h - 14);
         g.fillStyle = '#f8e6b8';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = '800 30px Georgia, serif';
-        g.fillText('←  PJPAC GALLERY', w * 0.5, h * 0.38);
+        g.font = '800 38px Georgia, serif';
+        fitFillText(g, '←  PJPAC GALLERY', w * 0.5, h * 0.38, w * 0.80, 12);
         g.fillStyle = '#cbd5e1';
-        g.font = '600 18px Arial, sans-serif';
-        g.fillText('SKYWALKER  •  RESTROOMS', w * 0.5, h * 0.72);
-      });
+        g.font = '600 24px Arial, sans-serif';
+        fitFillText(g, 'SKYWALKER  •  RESTROOMS', w * 0.5, h * 0.72, w * 0.80, 11);
+      }, { isSignage: true });
       const westDirMat = new THREE.MeshStandardMaterial({
         map: westDirTex,
         emissive: '#f5d48a',
@@ -884,10 +895,10 @@ export function build(ctx) {
       const zS = Z_THEATRE_S;
       placeMesh(rootG, new THREE.BoxGeometry(25.00, 0.14, 0.08), matteBlackMat, -167.50, Y_FLOOR + 0.07, zS + 0.03);
       placeMesh(rootG, new THREE.BoxGeometry(25.00, 0.08, 0.07), bronzeTrimMat, -167.50, 3.58, zS + 0.03);
-      placeMesh(rootG, new THREE.BoxGeometry(25.06, 0.16, 0.12), whiteTrimMat, -167.50, 5.34, zS + 0.05);
+      placeMesh(rootG, new THREE.BoxGeometry(25.06, 0.14, 0.12), whiteTrimMat, -167.50, Y_TOP - 0.07, zS + 0.05);
       // 6 sculpted fluted honey-oak pilasters + 6 warm brass sconces dividing 25m frontage into 5 grand bays
       for (const px of [-179.75, -174.80, -169.80, -164.80, -159.80, -155.25]) {
-        placeMesh(rootG, new THREE.BoxGeometry(0.32, 5.24, 0.10), oakPilasterMat, px, 2.65, zS + 0.035);
+        placeMesh(rootG, new THREE.BoxGeometry(0.32, 5.14, 0.10), oakPilasterMat, px, 2.60, zS + 0.035);
         addLobbySconce(px, 2.48, zS + 0.085, 0);
       }
       // Grand backlit PJPAC • STAGE 1 marquee headers (clear above Hologate VR + framing open West/East bays)
@@ -905,9 +916,9 @@ export function build(ctx) {
       const xE = X_THEATRE_E;
       placeMesh(rootG, new THREE.BoxGeometry(0.08, 0.14, 7.42), matteBlackMat, xE + 0.03, Y_FLOOR + 0.07, -6.70);
       placeMesh(rootG, new THREE.BoxGeometry(0.07, 0.08, 7.42), bronzeTrimMat, xE + 0.03, 3.58, -6.70);
-      placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.16, 7.44), whiteTrimMat, xE + 0.05, 5.34, -6.70);
+      placeMesh(rootG, new THREE.BoxGeometry(0.12, 0.14, 7.44), whiteTrimMat, xE + 0.05, Y_TOP - 0.07, -6.70);
       for (const pz of [-10.22, -8.00, -5.40, -3.18]) {
-        placeMesh(rootG, new THREE.BoxGeometry(0.11, 5.24, 0.28), oakPilasterMat, xE + 0.05, 2.65, pz);
+        placeMesh(rootG, new THREE.BoxGeometry(0.11, 5.14, 0.28), oakPilasterMat, xE + 0.05, 2.60, pz);
         addLobbySconce(xE + 0.105, 2.48, pz, Math.PI * 0.5);
       }
       addOakDoubleDoor(xE + 0.01, -6.70, Math.PI * 0.5);
@@ -979,7 +990,7 @@ export function build(ctx) {
     g.fillText('PJPAC  •  1 UTAMA E', w * 0.5, h * 0.92);
     g.fillStyle = '#86efac'; g.font = '600 14px Arial, sans-serif';
     g.fillText('ONETIX.COM.MY', w * 0.5, h * 0.96);
-  });
+  }, { isSignage: true });
 
   // Poster 2 (2nd): Crimson-Red, Monochrome Portrait & White Editorial Drama ("ACTORS STUDIO KL")
   const poster2Tex = makeTex(512, 768, (g, w, h) => {
@@ -1010,7 +1021,7 @@ export function build(ctx) {
     g.fillStyle = '#111217'; g.fillRect(0, h * 0.90, w, h * 0.10);
     g.fillStyle = '#f8fafc'; g.textAlign = 'center'; g.font = '800 19px Arial, sans-serif';
     g.fillText('PJPAC  •  1 UTAMA SHOPPING CENTRE', w * 0.5, h * 0.955);
-  });
+  }, { isSignage: true });
 
   // Poster 3 (3rd, landscape): Crimson & Gold "ORIENTAL SYMPHONY GALA"
   const poster3Tex = makeTex(768, 512, (g, w, h) => {
@@ -1043,7 +1054,7 @@ export function build(ctx) {
     g.fillText('ORIENTAL SYMPHONY GALA', 34, h * 0.90);
     g.fillStyle = '#fca5a5'; g.font = '600 17px Arial, sans-serif';
     g.fillText('STAGE 1 THEATRE  •  PJPAC 1 UTAMA', 34, h * 0.96);
-  });
+  }, { isSignage: true });
 
   // Poster 4 (Bottom): Iconic Black-and-Gold "THE WORLD BALLET TRIAL"
   const poster4Tex = makeTex(512, 640, (g, w, h) => {
@@ -1079,7 +1090,7 @@ export function build(ctx) {
     g.fillStyle = 'rgba(8, 7, 9, 0.78)'; g.fillRect(14, h - 54, w - 28, 40);
     g.fillStyle = '#f3e3b4'; g.textAlign = 'center'; g.font = '700 17px Arial, sans-serif';
     g.fillText('STAGE 1  •  PJPAC 1 UTAMA', w * 0.5, h - 28);
-  });
+  }, { isSignage: true });
 
   // Mount all 4 exact frameless acrylic theatre posters in ONE crisp column on East theatre bulkhead!
   addFramelessAcrylicPoster(poster1Tex, -11.75, 3.62, 0.78, 1.06); // Top: MOIFO
@@ -1164,7 +1175,7 @@ export function build(ctx) {
   const soffitZ1 = Z_SPINE; // -16.20
   const soffitDepthZ = soffitZ1 - soffitZ0; // 3.10m
   const soffitMidZ = (soffitZ0 + soffitZ1) * 0.5; // -17.75
-  const soffitH = 5.42 - Y_SOFFIT_BOT; // 2.24m
+  const soffitH = Y_TOP - Y_SOFFIT_BOT; // 2.12m (top at 29.30m -> 10cm clear below 29.40m slab!)
   placeMesh(rootG, new THREE.BoxGeometry(soffitW, soffitH, soffitDepthZ), whiteSoffitMat, soffitMidX, Y_SOFFIT_BOT + soffitH * 0.5, soffitMidZ);
   placeMesh(rootG, new THREE.BoxGeometry(0.028, 0.028, soffitDepthZ), lightGreyMullionMat, -155.35, Y_SOFFIT_BOT + 0.014, soffitMidZ);
 
@@ -1190,8 +1201,8 @@ export function build(ctx) {
     g.beginPath(); g.moveTo(92, h * 0.50); g.lineTo(36, h * 0.50); g.stroke();
     g.beginPath(); g.moveTo(62, h * 0.29); g.lineTo(34, h * 0.50); g.lineTo(62, h * 0.71); g.stroke();
     g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '900 78px Arial, sans-serif';
-    g.fillText('KELUAR', 114, h * 0.52);
-  });
+    fitFillText(g, 'KELUAR', 114, h * 0.52, w - 134, 18);
+  }, { isSignage: true });
   const keluarFaceMat = new THREE.MeshStandardMaterial({
     map: keluarTex,
     emissive: '#34e0cc',
@@ -1277,9 +1288,9 @@ export function build(ctx) {
     });
     const barZ = -16.22;
     const xBarBack = -183.10; // strictly behind walkXMin = -182.2 & proud of T602 glass at -183.2!
-    // Recessed dark architectural back wall & backlit golden refreshment shelves (z ∈ [-19.38, -13.06], 0 South leak!)
-    placeMesh(rootG, new THREE.BoxGeometry(0.14, 4.55, 6.32), darkFoyerMat, xBarBack, 2.30, barZ);
-    placeMesh(rootG, new THREE.BoxGeometry(3.15, 0.18, 6.45), whiteTrimMat, -181.55, 4.64, barZ);
+    // Recessed dark architectural back wall & backlit golden refreshment shelves (z ∈ [-19.38, -13.06], 0 South leak; bar ceiling @ 29.09..29.27m clears T602 fascia!)
+    placeMesh(rootG, new THREE.BoxGeometry(0.14, 5.06, 6.32), darkFoyerMat, xBarBack, 2.56, barZ);
+    placeMesh(rootG, new THREE.BoxGeometry(3.15, 0.18, 6.45), whiteTrimMat, -181.55, 5.18, barZ);
     placeMesh(rootG, new THREE.BoxGeometry(0.08, 2.45, 4.10), warmBarGlowMat, xBarBack + 0.10, 1.98, barZ);
     for (const sy of [1.30, 1.85, 2.40]) {
       placeMesh(rootG, new THREE.BoxGeometry(0.24, 0.06, 4.00), darkFoyerMat, xBarBack + 0.22, sy, barZ);
@@ -1722,8 +1733,8 @@ export function build(ctx) {
         placeMesh(rootG, new THREE.BoxGeometry(0.22, th + 0.14, 0.36), towerPierMat, px, tmy, tz - 0.04);
       }
     }
-    // Bright Malaysian afternoon sky backdrop strictly matching span [sp.x0, sp.x1] (ZERO SKYWALKER overhang!)
-    placeMesh(rootG, new THREE.PlaneGeometry(len, 5.42), pjSkyMat, midX, 2.74, -24.08);
+    // Bright Malaysian afternoon sky backdrop strictly matching span [sp.x0, sp.x1] (ZERO SKYWALKER overhang, top cleanly at 29.30m!)
+    placeMesh(rootG, new THREE.PlaneGeometry(len, Y_TOP - 0.02), pjSkyMat, midX, (Y_TOP + 0.02) * 0.5, -24.08);
   }
 
   // Open West SKYWALKER Terrace Portal Overhead Clerestory Header ONLY (y = 3.92..5.10, x = -171.65..-163.35!)

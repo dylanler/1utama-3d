@@ -20,6 +20,8 @@
 //     & Glossy Cream Diamond-Inlaid GF 1UE Floor punched 1:1 for all 4 real GF cutouts.
 // Disjoint file ownership: src/world/fidelity/pov-04-hero.js ONLY.
 
+import { fitFillText } from '../../graphics/textFit.js';
+
 export const externalShowcaseLots = ['G627'];
 
 export function build(ctx) {
@@ -47,7 +49,7 @@ export function build(ctx) {
     g.closePath();
   }
 
-  function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, linear = false } = {}) {
+  function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, linear = false, isSignage = false } = {}) {
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -57,11 +59,18 @@ export function build(ctx) {
     if (srgb && !linear && THREE.SRGBColorSpace) {
       tex.colorSpace = THREE.SRGBColorSpace;
     }
-    tex.anisotropy = 2;
-    if (repeatX !== 1 || repeatY !== 1) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
+    if (isSignage) {
+      tex.userData = { ...(tex.userData || {}), isSignage: true };
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 8;
+    } else {
+      tex.anisotropy = 2;
+      if (repeatX !== 1 || repeatY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
     }
     tex.needsUpdate = true;
     return tex;
@@ -312,24 +321,24 @@ export function build(ctx) {
       g.fillStyle = '#ffffff';
       g.textAlign = 'left';
       g.font = '900 94px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('MIXUE', 118, h * 0.56, 315);
+      fitFillText(g, 'MIXUE', 118, h * 0.56, 315);
 
       g.fillStyle = 'rgba(255,255,255,0.82)';
       g.fillRect(450, h * 0.28, 4, h * 0.52);
 
       g.fillStyle = '#ffffff';
       g.font = '800 38px "Inter", Arial, sans-serif';
-      g.fillText('SINCE 1997 • ICE CREAM & TEA', 474, h * 0.57, 515);
+      fitFillText(g, 'SINCE 1997 • ICE CREAM & TEA', 474, h * 0.57, w * 0.92 - 474);
     } else if (mode === 'canopy-west') {
       g.fillStyle = '#ffffff';
       g.textAlign = 'center';
       g.font = '900 72px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('MIXUE', w * 0.30, h * 0.56, 260);
+      fitFillText(g, 'MIXUE', w * 0.28, h * 0.56, w * 0.34);
       g.fillStyle = 'rgba(255,255,255,0.78)';
       g.fillRect(w * 0.46, h * 0.28, 4, h * 0.52);
       g.fillStyle = '#ffffff';
       g.font = '800 34px "Inter", Arial, sans-serif';
-      g.fillText('SINCE 1997 • ICE CREAM & TEA', w * 0.72, h * 0.56, 460);
+      fitFillText(g, 'SINCE 1997 • ICE CREAM & TEA', w * 0.70, h * 0.56, w * 0.42);
     } else {
       // Full South perimeter fascia (x=-166.9..-176.26)
       g.fillStyle = '#ffffff';
@@ -344,43 +353,43 @@ export function build(ctx) {
       g.fillStyle = '#ffffff';
       g.textAlign = 'left';
       g.font = '900 44px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      g.fillText('蜜雪冰城', 164, h * 0.56, 200);
+      fitFillText(g, '蜜雪冰城', 164, h * 0.56, 200);
       g.fillStyle = 'rgba(255,255,255,0.78)';
       g.fillRect(384, h * 0.28, 4, h * 0.54);
       g.fillStyle = '#ffffff';
       g.font = '900 84px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('MIXUE', 408, h * 0.56, 260);
+      fitFillText(g, 'MIXUE', 408, h * 0.56, 260);
       g.fillStyle = 'rgba(255,255,255,0.78)';
       g.fillRect(686, h * 0.28, 4, h * 0.54);
       g.fillStyle = '#ffffff';
       g.font = '800 28px "Inter", Arial, sans-serif';
-      g.fillText('SINCE 1997', 710, h * 0.42, 275);
+      fitFillText(g, 'SINCE 1997', 710, h * 0.42, w * 0.92 - 710);
       g.fillStyle = emissiveOnly ? '#ffeedd' : '#fff5e6';
       g.font = '800 26px "Inter", Arial, sans-serif';
-      g.fillText('ICE CREAM & TEA', 710, h * 0.69, 285);
+      fitFillText(g, 'ICE CREAM & TEA', 710, h * 0.69, w * 0.92 - 710);
     }
   }
 
   const fasciaSouthMat = new THREE.MeshStandardMaterial({
-    map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'full')),
+    map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'full'), { isSignage: true }),
     emissive: '#ffffff',
-    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'full')),
+    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'full'), { isSignage: true }),
     emissiveIntensity: 0.88,
     roughness: 0.16,
     metalness: 0.12
   });
   const fasciaCanopyEastMat = new THREE.MeshStandardMaterial({
-    map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'canopy-east')),
+    map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'canopy-east'), { isSignage: true }),
     emissive: '#ffffff',
-    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'canopy-east')),
+    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'canopy-east'), { isSignage: true }),
     emissiveIntensity: 0.90,
     roughness: 0.16,
     metalness: 0.12
   });
   const fasciaCanopyWestMat = new THREE.MeshStandardMaterial({
-    map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'canopy-west')),
+    map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'canopy-west'), { isSignage: true }),
     emissive: '#ffffff',
-    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'canopy-west')),
+    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'canopy-west'), { isSignage: true }),
     emissiveIntensity: 0.82,
     roughness: 0.18,
     metalness: 0.12
@@ -405,7 +414,7 @@ export function build(ctx) {
       g.font = '900 17px "Inter", Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(md.title, w * 0.5, 18);
+      fitFillText(g, md.title, w * 0.5, 18, w * 0.84);
       md.items.forEach(([label, price, cupTint], j) => {
         const cx = 64 + j * 128;
         g.fillStyle = 'rgba(12, 74, 110, 0.42)';
@@ -419,15 +428,15 @@ export function build(ctx) {
         g.fillRect(cx - 18, 96, 36, 12);
         g.fillStyle = '#ffffff';
         g.font = '800 12px "Inter", Arial, sans-serif';
-        g.fillText(label, cx, 154);
+        fitFillText(g, label, cx, 154, 96);
         g.fillStyle = '#facc15';
         roundRectPath(g, cx - 34, 166, 68, 24, 10);
         g.fill();
         g.fillStyle = '#7f1d1d';
         g.font = '900 13px "Inter", Arial, sans-serif';
-        g.fillText(price, cx, 179);
+        fitFillText(g, price, cx, 179, 60);
       });
-    });
+    }, { isSignage: true });
     return new THREE.MeshStandardMaterial({
       map: screenTex,
       emissive: '#ffffff',
@@ -454,22 +463,24 @@ export function build(ctx) {
 
     const lotW = 9.36; // worldX = -176.26 .. -166.90
 
-    // --- 3A. Flush Glossy Red LED South Fascia (localZ = +0.76 -> worldZ = 19.44, y = 4.02..4.62) ---
+    // --- 3A. Flush Glossy Red LED South Fascia (localZ = +0.76 -> worldZ = 19.44, y = 4.36..4.96 -> worldY = 10.36..10.96m!) ---
     addMesh(
       mixueG,
       new THREE.BoxGeometry(lotW, 0.60, 0.28),
       [mixueGlossRedMat, mixueGlossRedMat, mixueGlossRedMat, whiteCeilMat, fasciaSouthMat, mixueGlossRedMat],
       0,
-      4.32,
+      4.66,
       0.76
     );
-    addMesh(mixueG, new THREE.BoxGeometry(lotW, 0.055, 0.30), redLedStripMat, 0, 4.64, 0.78);
-    addMesh(mixueG, new THREE.BoxGeometry(lotW - 0.08, 0.036, 0.10), coolWhiteLedMat, 0, 4.00, 0.84);
+    addMesh(mixueG, new THREE.BoxGeometry(lotW, 0.055, 0.30), redLedStripMat, 0, 4.988, 0.78);
+    addMesh(mixueG, new THREE.BoxGeometry(lotW - 0.08, 0.036, 0.10), coolWhiteLedMat, 0, 4.34, 0.84);
+    // Seamless white gypsum bulkhead closing gap strictly ABOVE 10.96m fascia (5.02..5.28m -> worldY = 11.02..11.28m!)
+    addMesh(mixueG, new THREE.BoxGeometry(lotW, 0.26, 0.28), whiteCeilMat, 0, 5.15, 0.76);
 
     // --- 3B. EAST (Camera-Left) Crimson Feature Wall + Upright Glowing White Circular Neon Sign ---
     // localX ∈ [-4.68, -2.20] -> worldX ∈ [-169.38, -166.90], localZ = +0.46..+0.68 (worldZ = 19.52..19.74)
-    addMesh(mixueG, new THREE.BoxGeometry(2.48, 4.02, 0.24), pilasterGreyMat, -3.44, 2.01, 0.50);
-    addMesh(mixueG, new THREE.BoxGeometry(1.62, 3.88, 0.06), mixueCrimsonWallMat, -3.44, 2.08, 0.64);
+    addMesh(mixueG, new THREE.BoxGeometry(2.48, 4.36, 0.24), pilasterGreyMat, -3.44, 2.18, 0.50);
+    addMesh(mixueG, new THREE.BoxGeometry(1.62, 4.22, 0.06), mixueCrimsonWallMat, -3.44, 2.25, 0.64);
     addMesh(mixueG, new THREE.BoxGeometry(2.50, 0.15, 0.28), darkSkirtMat, -3.44, 0.075, 0.51);
 
     neonTex = makeCanvasTex(512, 512, (g, w, h) => {
@@ -505,7 +516,7 @@ export function build(ctx) {
         g.save();
         g.translate(cx + Math.cos(a) * arcR, cy + Math.sin(a) * arcR);
         g.rotate(a + Math.PI * 0.5);
-        g.fillText(topTxt[i], 0, 0);
+        fitFillText(g, topTxt[i], 0, 0, 40);
         g.restore();
       }
 
@@ -537,9 +548,9 @@ export function build(ctx) {
       g.lineWidth = 3.5;
       g.beginPath(); g.moveTo(cx - 110, cy + 72); g.lineTo(cx + 110, cy + 72); g.stroke();
       g.font = '900 50px "Inter", Arial, sans-serif';
-      g.fillText('MIXUE', cx, cy + 114);
+      fitFillText(g, 'MIXUE', cx, cy + 114, 220);
       g.restore();
-    });
+    }, { isSignage: true });
     const neonSignMat = new THREE.MeshStandardMaterial({
       map: neonTex,
       emissive: '#ffffff',
@@ -605,13 +616,13 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '800 18px "Inter", Arial, sans-serif';
-      g.fillText('POPULAR IN', w * 0.50, h * 0.435);
+      fitFillText(g, 'POPULAR IN', w * 0.50, h * 0.435, w * 0.74);
       g.fillStyle = '#fde047';
       g.font = '900 22px "Inter", Arial, sans-serif';
-      g.fillText('12 COUNTRIES', w * 0.50, h * 0.478);
+      fitFillText(g, '12 COUNTRIES', w * 0.50, h * 0.478, w * 0.74);
       g.fillStyle = '#ffffff';
       g.font = '800 17px "Inter", Arial, sans-serif';
-      g.fillText('WORLDWIDE', w * 0.50, h * 0.518);
+      fitFillText(g, 'WORLDWIDE', w * 0.50, h * 0.518, w * 0.74);
 
       // Cute mini Snow King mascot at base
       g.fillStyle = '#ffffff';
@@ -624,7 +635,7 @@ export function build(ctx) {
       g.beginPath(); g.arc(w * 0.40, h * 0.70, 3.5, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#f97316';
       g.beginPath(); g.arc(w * 0.36, h * 0.725, 4.5, 0, Math.PI * 2); g.fill();
-    });
+    }, { isSignage: true });
     const standeeFrontMat = new THREE.MeshStandardMaterial({ map: standeeTex, transparent: true, alphaTest: 0.4, roughness: 0.34, side: THREE.DoubleSide });
     addMesh(mixueG, new THREE.PlaneGeometry(0.76, 1.54), standeeFrontMat, -4.34, 0.80, 1.04, 0, -0.24, 0, { noMerge: true, renderOrder: 3 });
     addMesh(mixueG, new THREE.BoxGeometry(0.54, 0.04, 0.34), charcoalTrimMat, -4.34, 0.036, 1.00, 0, -0.24, 0);
@@ -650,10 +661,10 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '800 32px "Inter", Arial, sans-serif';
-      g.fillText('I LOVE YOU, YOU LOVE ME', w * 0.50, h * 0.34, 620);
+      fitFillText(g, 'I LOVE YOU, YOU LOVE ME', w * 0.50, h * 0.34, w * 0.78);
       g.fillStyle = '#fde68a';
       g.font = '900 28px "Inter", Arial, sans-serif';
-      g.fillText('MIXUE  •  ICE CREAM & TEA', w * 0.50, h * 0.44, 620);
+      fitFillText(g, 'MIXUE  •  ICE CREAM & TEA', w * 0.50, h * 0.44, w * 0.78);
 
       const tileBg = g.createLinearGradient(0, h * 0.56, 0, h);
       tileBg.addColorStop(0.0, '#f8f2e4');
@@ -670,15 +681,15 @@ export function build(ctx) {
           g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 26); g.stroke();
         }
       }
-    });
+    }, { isSignage: true });
     const backWallMat = new THREE.MeshStandardMaterial({ map: backWallTex, emissive: '#58120c', emissiveIntensity: 0.24, roughness: 0.34 });
 
     // Full-width un-mullioned backwall (localX = -2.20..+4.68 -> 6.88m wide, center +1.24, localZ = +0.34)
-    addMesh(mixueG, new THREE.BoxGeometry(6.92, 4.02, 0.14), [mixueCrimsonWallMat, mixueCrimsonWallMat, whiteCeilMat, darkSkirtMat, backWallMat, mixueCrimsonWallMat], 1.24, 2.01, 0.34);
+    addMesh(mixueG, new THREE.BoxGeometry(6.92, 4.36, 0.14), [mixueCrimsonWallMat, mixueCrimsonWallMat, whiteCeilMat, darkSkirtMat, backWallMat, mixueCrimsonWallMat], 1.24, 2.18, 0.34);
     // Clean West perimeter end-pilaster closing G627 cleanly against G618 IJN Pharmacy
-    addMesh(mixueG, new THREE.BoxGeometry(0.36, 4.02, 0.62), pilasterGreyMat, 4.52, 2.01, 0.62);
+    addMesh(mixueG, new THREE.BoxGeometry(0.36, 4.36, 0.62), pilasterGreyMat, 4.52, 2.18, 0.62);
     // Warm under-soffit light strip above the counter
-    addMesh(mixueG, new THREE.BoxGeometry(6.20, 0.036, 0.14), warmLedMat, 1.15, 3.96, 0.68);
+    addMesh(mixueG, new THREE.BoxGeometry(6.20, 0.036, 0.14), warmLedMat, 1.15, 4.30, 0.68);
 
     // Open glossy white/red Mixue service counter strictly within localZ = +0.42..+0.94 (worldZ = 19.26..19.78!)
     const cW = 6.20;
@@ -818,11 +829,11 @@ export function build(ctx) {
     }
 
     // --- 4B. Real 360°-Walkable Load-Bearing Square White Column (-168.80, 17.00) ---
-    // Footprint: x ∈ [-169.21, -168.39], z ∈ [16.59, 17.41], rises straight into white canopy (y=4.68m!)
+    // Footprint: x ∈ [-169.21, -168.39], z ∈ [16.59, 17.41], rises straight into white canopy (y=5.28m!)
     const colX = -168.80;
     const colZ = 17.00;
     const colW = 0.82;
-    const colH = 4.66;
+    const colH = 5.26;
     const colFaceTex = makeCanvasTex(128, 512, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0.0, '#d5d0c6');
@@ -974,11 +985,11 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '800 28px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      g.fillText('蜜雪冰城', w * 0.5, h * 0.48);
+      fitFillText(g, '蜜雪冰城', w * 0.5, h * 0.48, w * 0.80);
       g.font = '700 14px "Inter", Arial, sans-serif';
       g.fillStyle = 'rgba(255, 234, 214, 0.80)';
-      g.fillText('MIXUE  •  SINCE 1997', w * 0.5, h * 0.72);
-    });
+      fitFillText(g, 'MIXUE  •  SINCE 1997', w * 0.5, h * 0.72, w * 0.80);
+    }, { isSignage: true });
     const redDrumMat = new THREE.MeshStandardMaterial({ map: redDrumTex, roughness: 0.18, metalness: 0.12 });
     addMesh(skG, new THREE.CylinderGeometry(0.41, 0.43, 0.42, 22), [redDrumMat, mixueGlossRedMat, darkSkirtMat], 0, 0.21, 0, 0, Math.PI, 0);
     addMesh(skG, new THREE.CylinderGeometry(0.435, 0.445, 0.04, 18), darkSkirtMat, 0, 0.02, 0);
@@ -994,8 +1005,8 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '900 32px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      g.fillText('蜜雪冰城', w * 0.5, h * 0.55);
-    });
+      fitFillText(g, '蜜雪冰城', w * 0.5, h * 0.55, w * 0.80);
+    }, { isSignage: true });
     const whitePlinthMat = new THREE.MeshStandardMaterial({ map: whitePlinthTex, roughness: 0.15, metalness: 0.04 });
     addMesh(skG, new THREE.CylinderGeometry(0.425, 0.425, 0.15, 22), [whitePlinthMat, snowGlossMat, snowGlossMat], 0, 0.495, 0, 0, Math.PI, 0);
 
@@ -1129,10 +1140,10 @@ export function build(ctx) {
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = '900 28px "Inter", Arial, sans-serif';
-        g.fillText('CHILL WITH', w * 0.5, 42);
+        fitFillText(g, 'CHILL WITH', w * 0.5, 42, w * 0.82);
         g.fillStyle = '#fde047';
         g.font = '900 28px "Inter", Arial, sans-serif';
-        g.fillText('SNOW KING!', w * 0.5, 80);
+        fitFillText(g, 'SNOW KING!', w * 0.5, 80, w * 0.82);
         // Illustrated red Mixue cup & ice cream cone
         g.fillStyle = '#dc2626';
         g.beginPath(); g.moveTo(64, 175); g.lineTo(126, 175); g.lineTo(116, 285); g.lineTo(74, 285); g.closePath(); g.fill();
@@ -1148,8 +1159,8 @@ export function build(ctx) {
         g.fill();
         g.fillStyle = '#ffffff';
         g.font = '900 22px "Inter", Arial, sans-serif';
-        g.fillText('FROM RM 2.00', w * 0.5, 344);
-      });
+        fitFillText(g, 'FROM RM 2.00', w * 0.5, 344, 176);
+      }, { isSignage: true });
       const easelMat = new THREE.MeshStandardMaterial({ map: easelTex, roughness: 0.30, metalness: 0.04 });
       const eg = new THREE.Group();
       eg.position.set(-171.95, 0.038, 14.52);
@@ -1164,48 +1175,48 @@ export function build(ctx) {
     }
 
     // --- 4E. Overhead Flat White Recessed Downlit Drop-Ceiling Canopy + Double-Sided Red LED Return Fascia & 3 Cyan Menu TVs ---
-    // Flat white canopy spans Mixue's entire corner bay (x ∈ [-176.30, -166.70], z ∈ [13.80, 20.10], y = 4.62..4.92m!)
+    // Flat white canopy spans strictly inside G627 (x ∈ [-176.26, -166.90], z ∈ [13.80, 20.06], y = 5.28..5.38m >= floorY + 5.28m!)
     addMesh(
       root,
-      new THREE.BoxGeometry(9.60, 0.30, 6.30),
+      new THREE.BoxGeometry(9.36, 0.10, 6.26),
       [whiteCeilLipMat, whiteCeilLipMat, whiteCeilMat, whiteCeilMat, whiteCeilLipMat, whiteCeilLipMat],
-      -171.50,
-      4.77,
-      16.95
+      -171.58,
+      5.33,
+      16.93
     );
     const bezelGeo = new THREE.CylinderGeometry(0.095, 0.105, 0.02, 10);
     const bulbGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.024, 10);
     for (const dx of [-175.1, -172.7, -170.3, -167.9]) {
       for (const dz of [14.7, 16.9, 18.9]) {
-        addMesh(root, bezelGeo, pilasterGreyMat, dx, 4.614, dz);
-        addMesh(root, bulbGeo, warmLedMat, dx, 4.610, dz);
+        addMesh(root, bezelGeo, pilasterGreyMat, dx, 5.276, dz);
+        addMesh(root, bulbGeo, warmLedMat, dx, 5.272, dz);
       }
     }
 
-    // Double-Sided Overhead Glossy Red LED Mixue Canopy Return Fascia (x = -172.50, z ∈ [13.82, 19.44], y = 4.02..4.62m)
-    // Strictly >= 4.02m overhead (100% open & walkable underneath!) — East (+X) face aligns unclipped
-    // 'E  SINCE 1997 • ICE CREAM & TEA' cleanly right of the foreground white column!
+    // Double-Sided Overhead Glossy Red LED Mixue Canopy Return Fascia (x = -172.50, z ∈ [13.82, 19.44], y = 4.36..4.96m)
+    // Plus crisp white bulkhead apron strictly ABOVE 10.96m (5.02..5.28m) seamlessly meeting the 5.28m canopy!
     addMesh(
       root,
       new THREE.BoxGeometry(0.26, 0.60, 5.62),
       [fasciaCanopyEastMat, fasciaCanopyWestMat, mixueGlossRedMat, whiteCeilMat, mixueGlossRedMat, mixueGlossRedMat],
       -172.50,
-      4.32,
+      4.66,
       16.63
     );
-    addMesh(root, new THREE.BoxGeometry(0.29, 0.055, 5.64), redLedStripMat, -172.50, 4.635, 16.63);
-    addMesh(root, new THREE.BoxGeometry(0.10, 0.036, 5.54), coolWhiteLedMat, -172.42, 4.00, 16.63);
+    addMesh(root, new THREE.BoxGeometry(0.26, 0.26, 5.62), whiteCeilMat, -172.50, 5.15, 16.63);
+    addMesh(root, new THREE.BoxGeometry(0.29, 0.055, 5.64), redLedStripMat, -172.50, 4.988, 16.63);
+    addMesh(root, new THREE.BoxGeometry(0.10, 0.036, 5.54), coolWhiteLedMat, -172.42, 4.34, 16.63);
 
     // 3 Angled Glowing Cyan-Blue Digital Menu TVs suspended beneath the overhead canopy fascia (y = 3.42m -> 3.10m headroom!)
     // Spaced strictly right of the foreground column (z=16.95, 15.65, 14.35 -> ALL 3 directly visible!)
     const tvBezelGeo = new THREE.BoxGeometry(0.055, 0.60, 1.08);
     const tvScreenGeo = new THREE.PlaneGeometry(1.02, 0.54);
-    const tvPoleGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.68, 6);
+    const tvPoleGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.96, 6);
     const tvZs = [16.95, 15.65, 14.35];
     for (let i = 0; i < 3; i++) {
       const tz = tvZs[i];
-      addMesh(root, tvPoleGeo, charcoalTrimMat, -172.42, 3.84, tz - 0.32);
-      addMesh(root, tvPoleGeo, charcoalTrimMat, -172.42, 3.84, tz + 0.32);
+      addMesh(root, tvPoleGeo, charcoalTrimMat, -172.42, 3.88, tz - 0.32);
+      addMesh(root, tvPoleGeo, charcoalTrimMat, -172.42, 3.88, tz + 0.32);
       const tg = new THREE.Group();
       tg.position.set(-172.38, 3.42, tz);
       tg.rotation.set(0, 0, -0.22); // pitches bottom slightly West (-X) so East (+X) screen tilts 12.6° down toward patrons!
@@ -1476,7 +1487,7 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '800 132px "Inter", "Arial Narrow", Arial, sans-serif';
-      g.fillText('PASAR EATAI', 0, 0);
+      fitFillText(g, 'PASAR EATAI', 0, 0, w * 0.62);
       g.restore();
 
       g.save();
@@ -1486,20 +1497,20 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '700 54px "Inter", "Arial Narrow", Arial, sans-serif';
-      g.fillText('COMING SOON', 0, 0);
+      fitFillText(g, 'COMING SOON', 0, 0, w * 0.48);
       g.restore();
 
       drawEditorialFoodBowl(g, w * 0.24, h * 0.76, 98, 'dumpling');
-      drawEditorialFoodBowl(g, w * 0.68, h * 0.73, 138, 'buns');
+      drawEditorialFoodBowl(g, w * 0.66, h * 0.73, 138, 'buns');
       g.save();
       g.fillStyle = '#2d3748'; g.font = '900 38px "Inter", Arial, sans-serif'; g.textAlign = 'center';
-      g.fillText('MEAT BUNS', w * 0.68, h * 0.555);
+      fitFillText(g, 'MEAT BUNS', w * 0.66, h * 0.555, w * 0.18);
       g.restore();
 
-      drawEditorialFoodBowl(g, w * 0.89, h * 0.69, 170, 'noodle');
+      drawEditorialFoodBowl(g, w * 0.855, h * 0.69, 160, 'noodle');
       g.save();
       g.fillStyle = '#2d3748'; g.font = '900 34px "Inter", Arial, sans-serif'; g.textAlign = 'center';
-      g.fillText('PENANG PRAWN MEE', w * 0.89, h * 0.485);
+      fitFillText(g, 'PENANG PRAWN MEE', w * 0.855, h * 0.485, w * 0.13);
       g.restore();
 
       g.strokeStyle = 'rgba(104, 102, 96, 0.14)'; g.lineWidth = 2;
@@ -1513,8 +1524,8 @@ export function build(ctx) {
       g.fillStyle = '#202226'; g.fillRect(0, h - 28, w, 28);
     }
 
-    const pasarDiffTex = makeCanvasTex(2048, 1024, (g, w, h) => paintPasarEataiWall(g, w, h, false));
-    const pasarEmTex = makeCanvasTex(512, 256, (g, w, h) => paintPasarEataiWall(g, w, h, true));
+    const pasarDiffTex = makeCanvasTex(2048, 1024, (g, w, h) => paintPasarEataiWall(g, w, h, false), { isSignage: true });
+    const pasarEmTex = makeCanvasTex(512, 256, (g, w, h) => paintPasarEataiWall(g, w, h, true), { isSignage: true });
     const pasarMat = new THREE.MeshStandardMaterial({
       map: pasarDiffTex,
       emissive: '#fff4da',
@@ -1541,7 +1552,7 @@ export function build(ctx) {
     const flowRiderStuccoMat = new THREE.MeshStandardMaterial({ map: stuccoTex, roughness: 0.56, metalness: 0.03 });
 
     const peW = 10.70; // x = -180.50 .. -169.80 (exact FlowRider South rim!)
-    const peH = 4.86;
+    const peH = 5.34;
     const peCx = -175.15;
     const peCz = 6.45; // z = 6.25 .. 6.65
     addMesh(
@@ -1556,22 +1567,16 @@ export function build(ctx) {
     // Floor contact AO strip along South concourse side of Pasar Eatai
     addMesh(root, new THREE.PlaneGeometry(peW, 0.54), wallAoMat, peCx, 0.025, 6.92, -Math.PI / 2, 0, 0, { noMerge: true, renderOrder: 4 });
 
-    // 6 Recessed warm ceiling wall-wash downlight pucks grazing Pasar Eatai from overhead (y = 4.80)
+    // 6 Recessed warm ceiling wall-wash downlight pucks grazing Pasar Eatai from overhead (y = 5.32)
     const spotPuckGeo = new THREE.CylinderGeometry(0.056, 0.062, 0.026, 10);
     for (let s = 0; s < 6; s++) {
       const sx = -180.50 + (0.09 + s * 0.165) * peW;
-      addMesh(root, spotPuckGeo, warmLedMat, sx, 4.80, 6.84);
+      addMesh(root, spotPuckGeo, warmLedMat, sx, 5.32, 6.84);
     }
   }
 
   // =========================================================================
-  // 6. COHESIVE 1UE TRANSVERSE LINEAR ACOUSTIC BAFFLE CEILING (y >= 4.54m — 0 OBSTRUCTIONS!)
-  //    - South Concourse Spine (x ∈ [-181.2, -155.4], z ∈ [6.50, 13.82]):
-  //      Dark charcoal acoustic plenum at y=4.84m (STRICTLY BELOW bare southDuct y=4.90 & mixueCeil y=5.26!),
-  //      sleek transverse brushed-grey baffles next to Mixue canopy + signature 1UE multi-color baffles
-  //      (crimson, orange, gold, cobalt, white) over Pasar Eatai + 3 glowing warm linear LED strips!
-  //    - North Concourse Spine (x ∈ [-182.0, -132.6], z ∈ [-19.2, -12.0]):
-  //      Matching transverse brushed-grey & multi-color baffles flowing seamlessly into Old Wing!
+  // 6. COHESIVE 1UE TRANSVERSE LINEAR ACOUSTIC BAFFLE CEILING (y >= 5.28m — 0 CLIPPED SIGNS!)
   // =========================================================================
   {
     const greyBaffleMat = new THREE.MeshStandardMaterial({ color: '#9499a0', roughness: 0.30, metalness: 0.58 });
@@ -1585,39 +1590,38 @@ export function build(ctx) {
       greyBaffleMat
     ];
 
-    // 6A. South Concourse Dark Acoustic Plenum + Transverse Baffles + 3 Warm Linear LED Strips
-    // Plenum slab at y=4.85m cleanly hides bare galvanized southDuct (y=4.90..5.50) & mixueCeil (5.26)!
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.08, 7.36), darkPlenumMat, -168.3, 4.86, 10.16);
+    // 6A. South Concourse Dark Acoustic Plenum + Transverse Baffles + 3 Warm Linear LED Strips (all >= floorY + 5.28m!)
+    addMesh(root, new THREE.BoxGeometry(25.8, 0.04, 7.36), darkPlenumMat, -168.3, 5.365, 10.16);
 
-    const sInnerBladeGeo = new THREE.BoxGeometry(0.064, 0.22, 3.58);
-    const sOuterBladeGeo = new THREE.BoxGeometry(0.064, 0.22, 3.52);
+    const sInnerBladeGeo = new THREE.BoxGeometry(0.064, 0.09, 3.58);
+    const sOuterBladeGeo = new THREE.BoxGeometry(0.064, 0.09, 3.52);
     let sIdx = 0;
     for (let bx = -181.0; bx <= -155.6; bx += 0.54) {
       // Inner concourse half (adjacent to Mixue white canopy edge): sleek brushed-grey transverse slats
-      addMesh(root, sInnerBladeGeo, sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 4.68, 11.96);
+      addMesh(root, sInnerBladeGeo, sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 5.33, 11.96);
       // Outer Pasar Eatai half (z = 6.60..10.12): vibrant signature 1UE multi-color + grey transverse slats
       const outerMat = sIdx % 2 === 0
         ? colorBaffleMats[Math.floor(sIdx / 2) % colorBaffleMats.length]
         : (sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat);
-      addMesh(root, sOuterBladeGeo, outerMat, bx, 4.68, 8.36);
+      addMesh(root, sOuterBladeGeo, outerMat, bx, 5.33, 8.36);
       sIdx++;
     }
-    // 3 Continuous Glowing Warm Linear LED Diffuser Strips slicing lengthwise between the baffles
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), amberStripLedMat, -168.3, 4.55, 7.45);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), amberStripLedMat, -168.3, 4.55, 9.88);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), warmLedMat, -168.3, 4.55, 12.15);
+    // 3 Continuous Glowing Warm Linear LED Diffuser Strips slicing lengthwise between the baffles (>= 5.28m!)
+    addMesh(root, new THREE.BoxGeometry(25.4, 0.024, 0.10), amberStripLedMat, -168.3, 5.292, 7.45);
+    addMesh(root, new THREE.BoxGeometry(25.4, 0.024, 0.10), amberStripLedMat, -168.3, 5.292, 9.88);
+    addMesh(root, new THREE.BoxGeometry(25.4, 0.024, 0.10), warmLedMat, -168.3, 5.292, 12.15);
 
-    // 6B. North Concourse Matching Transverse Baffles flowing seamlessly into Old Wing (x=-182.0..-132.6, z=-19.2..-12.0)
-    const northBladeGeo = new THREE.BoxGeometry(0.068, 0.16, 4.2);
-    const northAccentGeo = new THREE.BoxGeometry(0.068, 0.16, 2.8);
+    // 6B. North Concourse Matching Transverse Baffles flowing seamlessly into Old Wing (x=-182.0..-132.6, z=-19.2..-12.0, >= 5.28m!)
+    const northBladeGeo = new THREE.BoxGeometry(0.068, 0.10, 4.2);
+    const northAccentGeo = new THREE.BoxGeometry(0.068, 0.10, 2.8);
     let nIdx = 0;
     for (let bx = -182.0; bx <= -132.6; bx += 0.92) {
-      addMesh(root, northBladeGeo, nIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 5.02, -14.2);
-      addMesh(root, northAccentGeo, colorBaffleMats[Math.floor(nIdx / 2) % 5], bx, 5.02, -17.7);
+      addMesh(root, northBladeGeo, nIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 5.34, -14.2);
+      addMesh(root, northAccentGeo, colorBaffleMats[Math.floor(nIdx / 2) % 5], bx, 5.34, -17.7);
       nIdx++;
     }
-    addMesh(root, new THREE.BoxGeometry(49.6, 0.032, 0.095), warmLedMat, -157.3, 4.94, -14.0);
-    addMesh(root, new THREE.BoxGeometry(49.6, 0.032, 0.095), warmLedMat, -157.3, 4.94, -17.6);
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.024, 0.095), warmLedMat, -157.3, 5.292, -14.0);
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.024, 0.095), warmLedMat, -157.3, 5.292, -17.6);
   }
 
   return { group };

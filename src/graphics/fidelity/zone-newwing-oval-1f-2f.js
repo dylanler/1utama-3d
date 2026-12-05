@@ -15,6 +15,8 @@ function paintLotTag(ctx, w, h, lot, sub, lightBg = false) {
   ctx.restore();
 }
 
+import { fitFillText } from '../textFit.js';
+
 export const brandStyleOverrides = [
   {
     match: (store) => store.lot === 'F319',
@@ -257,8 +259,8 @@ export const fasciaPainters = {
     return true;
   },
 
-  // 1F & 2F PARKSON ELITE (F320 / S320): Brushed silver-white horizontal metal rails + backlit PARKSON Elite 百盛
-  'nw-parkson-elite'(ctx, w, h, store, prof, ctxE) {
+  // 1F & 2F PARKSON ELITE (F320 / S320): Brushed silver-white horizontal metal rails + aspect-corrected crisp PARKSON Elite 百盛!
+  'nw-parkson-elite'(ctx, w, h, store, prof, ctxE, corrX = 1) {
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#eef1f6');
     grad.addColorStop(0.5, '#dfe4ec');
@@ -287,27 +289,31 @@ export const fasciaPainters = {
       }
     }
 
+    // Apply corrX horizontal-aspect correction so 45.6m wide anchor NEVER stretches 2.89x!
+    const sx = Math.max(0.32, Math.min(1, corrX || 1));
     const drawTitle = (c, color, shadow) => {
       c.save();
+      c.translate(w * 0.5, 0);
+      c.scale(sx, 1);
       c.fillStyle = color;
       if (shadow) {
-        c.shadowColor = 'rgba(15,23,42,0.35)';
+        c.shadowColor = 'rgba(15,23,42,0.38)';
         c.shadowBlur = 10;
         c.shadowOffsetY = 3;
       }
       c.textBaseline = 'middle';
       c.textAlign = 'center';
-      c.font = '600 94px "Didot", "Bodoni MT", "Times New Roman", serif';
-      c.fillText('PARKSON', w * 0.38, h * 0.52);
-      c.font = 'italic 400 72px "Georgia", "Times New Roman", serif';
-      c.fillText('Elite', w * 0.65, h * 0.52);
+      c.font = '600 96px "Didot", "Bodoni MT", "Times New Roman", serif';
+      c.fillText('PARKSON', -220, h * 0.52);
+      c.font = 'italic 400 78px "Georgia", "Times New Roman", serif';
+      c.fillText('Elite', 135, h * 0.52);
       c.font = '600 84px "Noto Serif SC", "Songti SC", serif';
-      c.fillText('百盛', w * 0.80, h * 0.52);
+      c.fillText('百盛', 345, h * 0.52);
       c.restore();
     };
 
-    drawTitle(ctx, '#ffffff', true);
-    if (ctxE) drawTitle(ctxE, '#ffffff', false);
+    drawTitle(ctx, '#1e293b', true);
+    if (ctxE) drawTitle(ctxE, 'rgba(255,255,255,0.45)', false);
     paintLotTag(ctx, w, h, store.lot, 'DEPARTMENT STORE', true);
     return true;
   },
@@ -757,7 +763,7 @@ export const backwallPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 24px "Inter", Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CYCLING   •   CAMPING & HIKING   •   RUNNING   •   FITNESS   •   WATER SPORTS', w * 0.5, 120);
+    fitFillText(ctx, 'CYCLING   •   CAMPING & HIKING   •   RUNNING   •   FITNESS   •   WATER SPORTS', w * 0.5, 120, w * 0.84);
 
     // Tall vertical gear bays
     for (let x = 44; x < w - 44; x += 120) {
@@ -884,27 +890,19 @@ export const backwallPainters = {
 
 export const kioskSignPainters = {
   'k-havaianas'(ctx, w, h) {
-    // Split FK1B LiHO TEA (left) & HAVAIANAS terracotta-red (right)
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, w * 0.52, h);
+    // Single-brand HAVAIANAS terracotta-red kiosk banner (R32: purged stale dual-brand LiHO TEA!)
     ctx.fillStyle = '#d84315';
-    ctx.fillRect(w * 0.52, 0, w * 0.48, h);
-
-    // Red lion circle + LiHO TEA
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.arc(62, h * 0.5, 32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#111827';
-    ctx.font = '900 34px "Inter", Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('LiHO TEA', 106, h * 0.5);
-
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(0, h - 10, w, 10);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    ctx.font = 'italic 800 36px "Georgia", serif';
-    ctx.fillText('havaianas', w * 0.76, h * 0.5);
+    ctx.textBaseline = 'middle';
+    ctx.font = 'italic 800 50px "Georgia", serif';
+    fitFillText(ctx, 'havaianas', w * 0.5, h * 0.44, w * 0.84);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '700 15px "Inter", Arial, sans-serif';
+    fitFillText(ctx, 'ORIGINAL BRAZILIAN FLIP-FLOPS  •  LOT FK4', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 

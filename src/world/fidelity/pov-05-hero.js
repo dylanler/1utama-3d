@@ -23,9 +23,11 @@
 
 // Cleanly suppress duplicate mallArchitecture.js interior shelving inside GF South
 // perimeter bays dressed by Giant Chess Courtyard (keeping wide walkable concourse 100% open!)
+import { fitFillText } from '../../graphics/textFit.js';
+
 export const externalShowcaseLots = ['G610-G613', 'G602-G609'];
 
-function makeCanvasTexture(THREE, width, height, drawFn, repeatX = 1, repeatY = 1) {
+function makeCanvasTexture(THREE, width, height, drawFn, repeatX = 1, repeatY = 1, isSignage = false) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -33,15 +35,21 @@ function makeCanvasTexture(THREE, width, height, drawFn, repeatX = 1, repeatY = 
   drawFn(ctx, width, height);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  if (repeatX !== 1 || repeatY !== 1) {
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+  } else if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 2;
   } else {
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 2;
   }
-  tex.anisotropy = 2;
   return tex;
 }
 
@@ -252,28 +260,28 @@ function createTaiErSignTextures(THREE) {
     ctx.shadowColor = isEmissive ? 'rgba(255, 255, 255, 0.92)' : 'rgba(240, 248, 255, 0.55)';
     ctx.shadowBlur = isEmissive ? 22 : 12;
     ctx.font = '900 186px "Microsoft YaHei", "PingFang SC", "SimHei", "Noto Sans SC", sans-serif';
-    ctx.fillText('太二', w * 0.5, h * 0.31);
+    fitFillText(ctx, '太二', w * 0.5, h * 0.31, w * 0.80);
 
     // 2. Middle Row: Warm Glowing Gold 'SICHUAN CUISINE'
     ctx.fillStyle = '#facc15';
     ctx.shadowColor = isEmissive ? 'rgba(250, 204, 21, 0.92)' : 'rgba(250, 204, 21, 0.55)';
     ctx.shadowBlur = isEmissive ? 16 : 8;
     ctx.font = '900 44px "Segoe UI", "Arial Black", Arial, sans-serif';
-    ctx.fillText('SICHUAN CUISINE', w * 0.5, h * 0.61);
+    fitFillText(ctx, 'SICHUAN CUISINE', w * 0.5, h * 0.61, w * 0.82);
 
     // 3. Bottom Row: Bold Geometric White 'TAI ER'
     ctx.fillStyle = '#ffffff';
     ctx.shadowColor = isEmissive ? 'rgba(255, 255, 255, 0.90)' : 'rgba(240, 248, 255, 0.50)';
     ctx.shadowBlur = isEmissive ? 20 : 10;
     ctx.font = '900 112px "Arial Black", "Segoe UI", Arial, sans-serif';
-    ctx.fillText('TAI ER', w * 0.5, h * 0.82);
+    fitFillText(ctx, 'TAI ER', w * 0.5, h * 0.82, w * 0.82);
 
     ctx.restore();
   };
 
   return {
-    map: makeCanvasTexture(THREE, 1024, 512, (c, w, h) => draw(c, w, h, false)),
-    emissiveMap: makeCanvasTexture(THREE, 1024, 512, (c, w, h) => draw(c, w, h, true))
+    map: makeCanvasTexture(THREE, 1024, 512, (c, w, h) => draw(c, w, h, false), 1, 1, true),
+    emissiveMap: makeCanvasTexture(THREE, 1024, 512, (c, w, h) => draw(c, w, h, true), 1, 1, true)
   };
 }
 
@@ -846,13 +854,13 @@ export function build(ctx) {
   //    cleanly fronting legacy SPORTS DIRECT fascia across sx = 0..45%!
   // ==========================================================================
   {
-    const xL = -148.6; // West edge meeting left white architectural pier
+    const xL = -148.86; // Strictly inside G602-G609 ([-148.88, -131.28]) — ZERO straddle across G610/G602 demising line!
     const xR = -131.6; // East edge covering full left FOV cleanly
     const zFront = 19.44;
     const fullH = 5.46; // y = 6.00 .. 11.46 (flush floor-to-soffit!)
 
-    // Main matte-black Tai Er facade wall (x = -148.6 .. -142.2)
-    const signBayW = 6.4; // -148.6 .. -142.2 (center -145.4)
+    // Main matte-black Tai Er facade wall (x = -148.86 .. -142.2)
+    const signBayW = -142.2 - xL; // 6.66m
     const signBayCx = (xL + -142.2) * 0.5;
     // Upper matte-black fascia housing holding the glowing 3D stacked sign
     placeMesh(root, new THREE.BoxGeometry(signBayW, 2.74, 0.96), matteBlackCladMat, signBayCx, yGF + 4.09, zFront + 0.48);
@@ -919,10 +927,10 @@ export function build(ctx) {
   // ==========================================================================
   // 4. REAL SOUTH GF PERIMETER CENTER-BACK: TWO CRISP WHITE ARCHITECTURAL PIERS
   //    FRAMING RECESSED SHADED CONCRETE STAIRWELL & OPEN PASSAGEWAY
-  //    x = -154.4..-148.6, recessed cleanly INTO z = 19.48..23.80 (> walkZ = 19.40!)
+  //    Strictly inside G610-G613 (x = -154.4..-149.02 < -149.00, ZERO straddle across G610/G602!)
   // ==========================================================================
   {
-    const xL = -148.6;
+    const xL = -149.02;
     const xR = -154.4;
     const zFront = 19.44;
     const zBack = 23.75;
@@ -940,16 +948,16 @@ export function build(ctx) {
     placeMesh(root, new THREE.BoxGeometry(xL - xR, headerH, 0.92), whitePierMat, (xL + xR) * 0.5, yGF + clearH + headerH * 0.5, zFront + 0.46);
     placeMesh(root, new THREE.BoxGeometry(xL - xR, 0.22, recessD), shadedConcreteMat, (xL + xR) * 0.5, yGF + clearH + 0.11, (zFront + zBack) * 0.5);
 
-    // Shaded recess side enclosure walls (left wall x = -149.28, mid divider pier x = -151.72, right wall x = -153.72)
-    placeMesh(root, new THREE.BoxGeometry(0.18, fullH, recessD), shadedConcreteMat, -149.20, yGF + fullH * 0.5, (zFront + zBack) * 0.5);
+    // Shaded recess side enclosure walls (left wall x = -149.62, mid divider pier x = -151.72, right wall x = -153.72)
+    placeMesh(root, new THREE.BoxGeometry(0.18, fullH, recessD), shadedConcreteMat, -149.62, yGF + fullH * 0.5, (zFront + zBack) * 0.5);
     placeMesh(root, new THREE.BoxGeometry(0.26, clearH, recessD - 0.55), whitePierMat, -151.72, yGF + clearH * 0.5, (zFront + 0.55 + zBack) * 0.5);
     placeMesh(root, new THREE.BoxGeometry(0.18, fullH, recessD), shadedConcreteMat, -153.80, yGF + fullH * 0.5, (zFront + zBack) * 0.5);
     // Solid opaque back closure wall at z = zBack
     placeMesh(root, new THREE.BoxGeometry(xL - xR, fullH, 0.18), shadedConcreteMat, (xL + xR) * 0.5, yGF + fullH * 0.5, zBack + 0.09);
 
-    // 4A. Left Bay (x = -151.58 .. -149.30): 14 Real 3D Ascending Poured-Concrete Steps + Dual Tubular Handrails!
-    const stairCx = -150.44;
-    const stairW = 2.26;
+    // 4A. Left Bay (x = -151.58 .. -149.71): 14 Real 3D Ascending Poured-Concrete Steps + Dual Tubular Handrails!
+    const stairCx = -150.64;
+    const stairW = 1.88;
     const stepCount = 14;
     const stepRise = 0.24;
     const stepRun = 0.26;
@@ -974,7 +982,7 @@ export function build(ctx) {
     const railMidY = yGF + 0.92 + railDy * 0.5;
     const railMidZ = stepZ0 + railDz * 0.5;
     const stairRailGeo = new THREE.CylinderGeometry(0.024, 0.024, railLen, 10);
-    for (const rx of [-149.40, -151.48]) {
+    for (const rx of [-149.78, -151.48]) {
       placeMesh(root, stairRailGeo, brushedSteelMat, rx, railMidY, railMidZ, Math.PI / 2 - railPitch, 0, 0);
       // Clean newel stanchion posts at stair foot
       placeMesh(root, new THREE.CylinderGeometry(0.022, 0.022, 0.94, 8), brushedSteelMat, rx, yGF + 0.47, stepZ0 - 0.08);
@@ -1092,39 +1100,38 @@ export function build(ctx) {
     const vcx = (vxMin + vxMax) * 0.5;
     const vcz = (vzMin + vzMax) * 0.5;
 
-    // Solid white poured-concrete skylight coffer beam wrapping all 4 edges of the real 1F void
-    const beamH = 0.72;
-    const beamY = y1F - 0.42; // 11.22..11.94
+    // Solid white poured-concrete skylight coffer beam wrapping all 4 edges of the real 1F void (>= 11.28m!)
+    const beamH = 0.64;
+    const beamY = y1F - 0.36; // 11.32..11.96
     const beamT = 0.42;
     placeMesh(root, new THREE.BoxGeometry(vw + beamT * 2, beamH, beamT), whitePierMat, vcx, beamY, vzMin - beamT * 0.5);
     placeMesh(root, new THREE.BoxGeometry(vw + beamT * 2, beamH, beamT), whitePierMat, vcx, beamY, vzMax + beamT * 0.5);
     placeMesh(root, new THREE.BoxGeometry(beamT, beamH, vd), whitePierMat, vxMin - beamT * 0.5, beamY, vcz);
     placeMesh(root, new THREE.BoxGeometry(beamT, beamH, vd), whitePierMat, vxMax + beamT * 0.5, beamY, vcz);
 
-    // Crisp brushed-aluminum reveal trim & cool daylight cove LED strips on all 4 inner skylight edges
-    const trimY = beamY - beamH * 0.5 - 0.025;
-    placeMesh(root, new THREE.BoxGeometry(vw + 0.16, 0.05, 0.08), brushedSteelMat, vcx, trimY, vzMin - 0.04);
-    placeMesh(root, new THREE.BoxGeometry(vw + 0.16, 0.05, 0.08), brushedSteelMat, vcx, trimY, vzMax + 0.04);
-    placeMesh(root, new THREE.BoxGeometry(0.08, 0.05, vd + 0.16), brushedSteelMat, vxMin - 0.04, trimY, vcz);
-    placeMesh(root, new THREE.BoxGeometry(0.08, 0.05, vd + 0.16), brushedSteelMat, vxMax + 0.04, trimY, vcz);
+    // Crisp brushed-aluminum reveal trim & cool daylight cove LED strips on all 4 inner skylight edges (>= 11.28m!)
+    const trimY = beamY - beamH * 0.5 - 0.020;
+    placeMesh(root, new THREE.BoxGeometry(vw + 0.16, 0.04, 0.08), brushedSteelMat, vcx, trimY, vzMin - 0.04);
+    placeMesh(root, new THREE.BoxGeometry(vw + 0.16, 0.04, 0.08), brushedSteelMat, vcx, trimY, vzMax + 0.04);
+    placeMesh(root, new THREE.BoxGeometry(0.08, 0.04, vd + 0.16), brushedSteelMat, vxMin - 0.04, trimY, vcz);
+    placeMesh(root, new THREE.BoxGeometry(0.08, 0.04, vd + 0.16), brushedSteelMat, vxMax + 0.04, trimY, vcz);
 
-    const coveY = beamY - 0.22;
+    const coveY = beamY - 0.16;
     placeMesh(root, new THREE.BoxGeometry(vw - 0.10, 0.05, 0.04), skylightCoveLedMat, vcx, coveY, vzMin + 0.02);
     placeMesh(root, new THREE.BoxGeometry(vw - 0.10, 0.05, 0.04), skylightCoveLedMat, vcx, coveY, vzMax - 0.02);
     placeMesh(root, new THREE.BoxGeometry(0.04, 0.05, vd - 0.10), skylightCoveLedMat, vxMin + 0.02, coveY, vcz);
     placeMesh(root, new THREE.BoxGeometry(0.04, 0.05, vd - 0.10), skylightCoveLedMat, vxMax - 0.02, coveY, vcz);
 
-    // Clean overhead transition soffit apron bridging North 1UE rainbow baffles cleanly into skylight collar (z=4.15..6.2)
-    placeMesh(root, new THREE.BoxGeometry(vw + 1.4, 0.16, 2.08), whitePierMat, vcx, y1F - 0.68, 5.16);
-    placeMesh(root, new THREE.BoxGeometry(vw + 1.4, 0.06, 0.08), brushedSteelMat, vcx, y1F - 0.77, 4.14);
+    // Clean overhead transition soffit apron bridging North 1UE rainbow baffles cleanly into skylight collar (>= 11.28m!)
+    placeMesh(root, new THREE.BoxGeometry(vw + 1.4, 0.10, 2.08), whitePierMat, vcx, y1F - 0.65, 5.16);
+    placeMesh(root, new THREE.BoxGeometry(vw + 1.4, 0.04, 0.08), brushedSteelMat, vcx, y1F - 0.70, 4.14);
 
-    // Clean sunlit white architectural bulkhead soffit West of skylight (x=-166.5..-153.5, z=4.2..19.48, y=10.82)
-    // Terminates the exposed cylindrical grey HVAC duct (y=10.90..11.50) & rainbow slats cleanly overhead!
+    // Clean sunlit white architectural bulkhead soffit West of skylight (x=-166.5..-153.5, z=4.2..19.48, y=11.28..11.38m >= 11.28m!)
     const wSoffitW = 13.0;
     const wSoffitCx = -160.0;
-    placeMesh(root, new THREE.BoxGeometry(wSoffitW, 0.14, 15.30), whitePierMat, wSoffitCx, yGF + 4.82, 11.84);
-    placeMesh(root, new THREE.BoxGeometry(0.22, 0.64, 15.30), whitePierMat, -153.52, yGF + 5.14, 11.84);
-    placeMesh(root, new THREE.BoxGeometry(wSoffitW - 1.2, 0.04, 0.12), skylightCoveLedMat, wSoffitCx, yGF + 4.74, 15.20);
+    placeMesh(root, new THREE.BoxGeometry(wSoffitW, 0.10, 15.30), whitePierMat, wSoffitCx, yGF + 5.33, 11.84);
+    placeMesh(root, new THREE.BoxGeometry(0.22, 0.30, 15.30), whitePierMat, -153.52, yGF + 5.43, 11.84);
+    placeMesh(root, new THREE.BoxGeometry(wSoffitW - 1.2, 0.028, 0.12), skylightCoveLedMat, wSoffitCx, yGF + 5.294, 15.20);
 
     // Matching crisp brushed-stainless inner handrail accent crowning the real 1F void edge (y=13.06 < 13.15!)
     const railH = y1F + 1.06;

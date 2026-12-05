@@ -26,6 +26,8 @@
 //   light pole extending unbroken to bottom viewport edge (sy 100%) in front of tent!
 // ============================================================================
 
+import { fitFillText } from '../../graphics/textFit.js';
+
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const gfY = Array.isArray(FLOORS) && FLOORS[1] ? FLOORS[1].y : 6.0;
@@ -40,7 +42,7 @@ export function build(ctx) {
   // ==========================================================================
   // HELPERS (always { willReadFrequently: true }, explicit .position/.rotation!)
   // ==========================================================================
-  function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false } = {}) {
+  function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false } = {}) {
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -49,11 +51,18 @@ export function build(ctx) {
     drawFn(g, w, h);
     const tex = new THREE.CanvasTexture(canvas);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
-    if (repeatX !== 1 || repeatY !== 1) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
+    if (isSignage) {
+      tex.userData = { ...(tex.userData || {}), isSignage: true };
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 8;
+    } else {
+      tex.anisotropy = 2;
+      if (repeatX !== 1 || repeatY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
     }
     tex.needsUpdate = true;
     return tex;
@@ -437,16 +446,16 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '900 390px Georgia, "Times New Roman", serif';
-      g.fillText('1', w * 0.5 + 8, h * 0.54 + 10);
+      fitFillText(g, '1', w * 0.5 + 8, h * 0.54 + 10, w * 0.76);
 
       const redGrad = g.createLinearGradient(0, 80, 0, 440);
       redGrad.addColorStop(0, '#cf242b');
       redGrad.addColorStop(0.55, '#b11920');
       redGrad.addColorStop(1, '#8c1218');
       g.fillStyle = redGrad;
-      g.fillText('1', w * 0.5, h * 0.54);
+      fitFillText(g, '1', w * 0.5, h * 0.54, w * 0.76);
       g.restore();
-    }, { alpha: true });
+    }, { alpha: true, isSignage: true });
 
     const goldFaceMat = new THREE.MeshStandardMaterial({
       map: goldFaceTex,
@@ -483,24 +492,24 @@ export function build(ctx) {
       g.textBaseline = 'middle';
       g.fillStyle = 'rgba(42, 18, 6, 0.54)';
       g.font = 'italic 700 124px "Brush Script MT", "Segoe Script", Georgia, serif';
-      g.fillText('Utama', w * 0.5 + 9, h * 0.54 + 11);
+      fitFillText(g, 'Utama', w * 0.5 + 9, h * 0.54 + 11, w * 0.84);
 
       g.lineWidth = 10;
       g.lineJoin = 'round';
       g.strokeStyle = '#6f0f15';
-      g.strokeText('Utama', w * 0.5 + 3, h * 0.54 + 4);
+      g.strokeText('Utama', w * 0.5 + 3, h * 0.54 + 4, w * 0.84);
 
       const rg = g.createLinearGradient(0, 36, 0, 152);
       rg.addColorStop(0, '#d9272e');
       rg.addColorStop(0.6, '#b51a22');
       rg.addColorStop(1, '#8c1218');
       g.fillStyle = rg;
-      g.fillText('Utama', w * 0.5, h * 0.54);
+      fitFillText(g, 'Utama', w * 0.5, h * 0.54, w * 0.84);
 
       g.lineWidth = 2.5;
       g.strokeStyle = 'rgba(255, 195, 195, 0.42)';
-      g.strokeText('Utama', w * 0.5 - 1, h * 0.54 - 2);
-    }, { alpha: true });
+      g.strokeText('Utama', w * 0.5 - 1, h * 0.54 - 2, w * 0.84);
+    }, { alpha: true, isSignage: true });
 
     const utamaMat = new THREE.MeshStandardMaterial({
       map: utamaTex,
@@ -643,7 +652,7 @@ export function build(ctx) {
         g.restore();
       }
       g.restore();
-    });
+    }, { isSignage: true });
     addLightbox(14.98, 18.28, aeonTex, 0.36);
 
     // TIER 2: Single-Line Bold Serif 'Harvey Norman' w/ Crimson-Red Brush Swoosh
@@ -665,9 +674,9 @@ export function build(ctx) {
       g.translate(w * 0.5, h * 0.45);
       g.scale(0.94, 1.06);
       g.fillStyle = 'rgba(15, 23, 42, 0.14)';
-      g.fillText('Harvey Norman', 4, 5);
+      fitFillText(g, 'Harvey Norman', 4, 5, w * 0.84);
       g.fillStyle = '#141920';
-      g.fillText('Harvey Norman', 0, 0);
+      fitFillText(g, 'Harvey Norman', 0, 0, w * 0.84);
       g.restore();
 
       g.save();
@@ -683,7 +692,7 @@ export function build(ctx) {
       g.closePath();
       g.fill();
       g.restore();
-    });
+    }, { isSignage: true });
     addLightbox(12.64, 14.70, harveyTex, 0.24);
 
     // TIER 3: UNIQLO — LEFT Square = 'ユニ/クロ' (vector), RIGHT Square = 'UNI/QLO'
@@ -764,10 +773,10 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '900 108px "Montserrat", "Inter", Arial, sans-serif';
-      g.fillText('UNI', sq * 0.5, 102);
-      g.fillText('QLO', sq * 0.5, 236);
+      fitFillText(g, 'UNI', sq * 0.5, 102, sq * 0.82);
+      fitFillText(g, 'QLO', sq * 0.5, 236, sq * 0.82);
       g.restore();
-    });
+    }, { isSignage: true });
     addLightbox(10.14, 12.36, uniqloTex, 0.24);
 
     // TIER 4: Thickened Chunky Cartoon 'TOYS "Я" US' w/ Solid Blue Star Behind Я (100% UNOBSTRUCTED!)
@@ -844,7 +853,7 @@ export function build(ctx) {
         g.strokeStyle = col;
         g.strokeText(ch, 0, 0);
         g.fillStyle = col;
-        g.fillText(ch, 0, 0);
+        fitFillText(g, ch, 0, 0, size * 0.92);
 
         // Top glossy highlight edge
         g.lineWidth = 4;
@@ -868,7 +877,7 @@ export function build(ctx) {
 
       drawChunkyLetter('U', 734, cy + 10, '#369e3a', -0.06, false, 208);
       drawChunkyLetter('S', 852, cy - 6, '#db3326', 0.09, false, 210);
-    });
+    }, { isSignage: true });
     addLightbox(7.40, 9.86, toysTex, 0.24);
   }
 
@@ -1610,7 +1619,7 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '800 248px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('P', px + pw * 0.5, py + ph * 0.53);
+      fitFillText(g, 'P', px + pw * 0.5, py + ph * 0.53, pw * 0.80);
 
       // TOP-RIGHT: White rounded-border maroon box containing ONECARD / PREFERRED / PARKING
       const rx = 434;
@@ -1628,11 +1637,11 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '700 78px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('ONECARD', rx + rw * 0.5, ry + 78);
+      fitFillText(g, 'ONECARD', rx + rw * 0.5, ry + 78, rw * 0.84);
       g.font = '700 70px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('PREFERRED', rx + rw * 0.5, ry + 166);
+      fitFillText(g, 'PREFERRED', rx + rw * 0.5, ry + 166, rw * 0.84);
       g.font = '800 92px "Inter", "Segoe UI", Arial, sans-serif';
-      g.fillText('PARKING', rx + rw * 0.5, ry + 258);
+      fitFillText(g, 'PARKING', rx + rw * 0.5, ry + 258, rw * 0.84);
 
       // Horizontal white divider line
       g.fillStyle = 'rgba(255, 255, 255, 0.82)';
@@ -1647,18 +1656,18 @@ export function build(ctx) {
         g.textAlign = 'left';
         g.font = '600 56px "Inter", "Segoe UI", Arial, sans-serif';
         g.fillStyle = '#ffffff';
-        g.fillText(label, 76, ryPos);
+        fitFillText(g, label, 76, ryPos, w * 0.52);
 
         g.textAlign = 'right';
         g.font = '700 60px "Inter", "Segoe UI", Arial, sans-serif';
         g.fillStyle = '#ffffff';
-        g.fillText(price, w - 76, ryPos);
+        fitFillText(g, price, w - 76, ryPos, w * 0.30);
       }
 
       // Subtle top metallic bevel sheen
       g.fillStyle = 'rgba(255, 255, 255, 0.22)';
       g.fillRect(0, 0, w, 10);
-    });
+    }, { isSignage: true });
 
     const totemFaceMat = new THREE.MeshStandardMaterial({
       map: totemTex,

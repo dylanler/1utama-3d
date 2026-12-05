@@ -8,7 +8,9 @@
 //     exiting cleanly onto the sunlit FlowRider North overlook promenade!
 // Verified unobstructed POV-03 camera: { floor: 1, x: -170.90, z: -16.25, yaw: 1.5708, pitch: 0.01 }
 
-function createHiResTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
+import { fitFillText } from '../../graphics/textFit.js';
+
+function createHiResTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -17,14 +19,21 @@ function createHiResTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = 
   drawFn(g, w, h);
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
-  if (repeatX !== 1 || repeatY !== 1) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-  } else {
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+  } else {
+    tex.anisotropy = 2;
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    } else {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+    }
   }
   tex.needsUpdate = true;
   return tex;
@@ -589,15 +598,15 @@ function makePintuBFasciaTexture(THREE, leftText = 'Pintu B', rightText = '1 Uta
     g.textAlign = 'left';
     g.font = '700 68px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
     const divX = Math.round(w * 0.505);
-    g.fillText(leftText, w * 0.185, h * 0.52, divX - w * 0.21);
+    fitFillText(g, leftText, w * 0.185, h * 0.52, divX - w * 0.21);
 
     g.fillStyle = '#9aa1ab';
     g.fillRect(divX, h * 0.21, 4, h * 0.58);
 
     g.fillStyle = ink;
     g.font = '700 68px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-    g.fillText(rightText, divX + 40, h * 0.52, w - pad - (divX + 54));
-  });
+    fitFillText(g, rightText, divX + 40, h * 0.52, w - pad - (divX + 74));
+  }, { isSignage: true });
 }
 
 function makeSteelBluePierTexture(THREE) {
@@ -794,14 +803,14 @@ function makeWelcomeCollageTexture(THREE) {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     g.font = '800 22px "Segoe UI", Arial, sans-serif';
-    g.fillText('with', 12, 64);
-    g.fillText('et!', 12, 94);
+    fitFillText(g, 'with', 12, 64, leftX - 20);
+    fitFillText(g, 'et!', 12, 94, leftX - 20);
     drawRoundedRect(g, 6, 220, 62, 230, 12);
     g.fillStyle = '#f8fafc';
     g.fill();
     g.fillStyle = '#dc2626';
     g.font = '900 20px Arial, sans-serif';
-    g.fillText('1PAY', 12, 340);
+    fitFillText(g, '1PAY', 12, 340, 50);
 
     // 2. Top banner: white "1 Utama" badge + rich deep orange "1 UTAMA SHOPPING CENTRE" header
     const hdrH = 128;
@@ -818,13 +827,13 @@ function makeWelcomeCollageTexture(THREE) {
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.font = '900 28px Georgia, serif';
-    g.fillText('1', 158, 44);
+    fitFillText(g, '1', 158, 44, 34);
     g.fillStyle = '#c2410c';
     g.font = '900 28px "Segoe UI", Arial, sans-serif';
-    g.fillText('Utama', 160, 84);
+    fitFillText(g, 'Utama', 160, 84, 130);
     g.fillStyle = '#475569';
     g.font = 'italic 600 13px "Segoe UI", Arial, sans-serif';
-    g.fillText("It's all in one", 160, 108);
+    fitFillText(g, "It's all in one", 160, 108, 130);
 
     const hdrGrad = g.createLinearGradient(238, 0, w, hdrH);
     hdrGrad.addColorStop(0.0, '#df5610');
@@ -844,9 +853,9 @@ function makeWelcomeCollageTexture(THREE) {
     g.textBaseline = 'middle';
     g.font = '800 48px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
     g.fillStyle = 'rgba(72, 18, 2, 0.62)';
-    g.fillText('1 UTAMA SHOPPING CENTRE', 632, 67);
+    fitFillText(g, '1 UTAMA SHOPPING CENTRE', 632, 67, (w - 238) * 0.84);
     g.fillStyle = '#ffffff';
-    g.fillText('1 UTAMA SHOPPING CENTRE', 630, 64);
+    fitFillText(g, '1 UTAMA SHOPPING CENTRE', 630, 64, (w - 238) * 0.84);
 
     g.fillStyle = '#fb923c';
     g.fillRect(238, hdrH - 4, w - 238, 4);
@@ -1049,10 +1058,10 @@ function makeWelcomeCollageTexture(THREE) {
     g.fillStyle = 'rgba(255, 255, 255, 0.94)';
     g.textAlign = 'center';
     g.font = 'italic 900 28px "Segoe UI", Arial, sans-serif';
-    g.fillText('FLOWRIDER', 900, row1Y + 54);
+    fitFillText(g, 'FLOWRIDER', 900, row1Y + 54, 240 * 0.82);
     g.font = '700 13px Arial, sans-serif';
     g.fillStyle = '#bae6fd';
-    g.fillText('1 UTAMA E • LG', 900, row1Y + 78);
+    fitFillText(g, '1 UTAMA E • LG', 900, row1Y + 78, 240 * 0.82);
 
     const waveGrad = g.createLinearGradient(780, row1Y + 95, 1020, row1Y + row1H);
     waveGrad.addColorStop(0.0, '#38bdf8'); waveGrad.addColorStop(0.35, '#0284c7'); waveGrad.addColorStop(0.75, '#0369a1'); waveGrad.addColorStop(1.0, '#0c4a6e');
@@ -1269,7 +1278,7 @@ function makeWelcomeCollageTexture(THREE) {
     g.fillRect(548, row1Y, 6, row1H);
     g.fillRect(774, row1Y, 6, row1H);
     g.fillRect(672, row2Y, 6, row2H);
-  });
+  }, { isSignage: true });
 }
 
 function makeHangingDirectionalSignTexture(THREE) {
@@ -1302,13 +1311,13 @@ function makeHangingDirectionalSignTexture(THREE) {
     g.fillStyle = '#ffffff';
     g.font = '900 18px Arial, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('1U', 246, badgeY + 1);
+    fitFillText(g, '1U', 246, badgeY + 1, 36);
 
     g.fillStyle = '#dc2626';
     g.beginPath(); g.arc(362, badgeY, 23, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ffffff';
     g.font = '900 20px Georgia, serif';
-    g.fillText('1', 362, badgeY + 1);
+    fitFillText(g, '1', 362, badgeY + 1, 36);
 
     g.fillStyle = '#334155';
     g.fillRect(278, badgeY - 3, 52, 6);
@@ -1317,13 +1326,13 @@ function makeHangingDirectionalSignTexture(THREE) {
     g.fill();
     g.fillStyle = '#ffffff';
     g.font = '800 14px Arial, sans-serif';
-    g.fillText('1UE • GF', 437, badgeY + 1);
+    fitFillText(g, '1UE • GF', 437, badgeY + 1, 70);
 
     const row2Y = h * 0.72;
     g.fillStyle = '#1e293b';
     g.font = '800 19px "Segoe UI", Arial, sans-serif';
     g.textAlign = 'left';
-    g.fillText('Old Wing  •  New Wing', 198, row2Y);
+    fitFillText(g, 'Old Wing  •  New Wing', 198, row2Y, 192);
 
     for (let i = 0; i < 3; i++) {
       drawRoundedRect(g, 404 + i * 29, row2Y - 12, 24, 24, 4);
@@ -1332,9 +1341,9 @@ function makeHangingDirectionalSignTexture(THREE) {
       g.fillStyle = '#ffffff';
       g.font = '800 12px Arial, sans-serif';
       g.textAlign = 'center';
-      g.fillText(i === 0 ? 'WC' : i === 1 ? '⇅' : 'P', 416 + i * 29, row2Y + 1);
+      fitFillText(g, i === 0 ? 'WC' : i === 1 ? '⇅' : 'P', 416 + i * 29, row2Y + 1, 20);
     }
-  });
+  }, { isSignage: true });
 }
 
 function makeWetFloorSignTexture(THREE) {
@@ -1354,7 +1363,7 @@ function makeWetFloorSignTexture(THREE) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '900 34px "Segoe UI", Arial, sans-serif';
-    g.fillText('CAUTION', w * 0.5, 86);
+    fitFillText(g, 'CAUTION', w * 0.5, 86, w * 0.82);
 
     g.strokeStyle = '#111317';
     g.lineWidth = 11;
@@ -1379,10 +1388,10 @@ function makeWetFloorSignTexture(THREE) {
     g.stroke();
 
     g.font = '900 28px "Segoe UI", Arial, sans-serif';
-    g.fillText('WET FLOOR', w * 0.5, 310);
+    fitFillText(g, 'WET FLOOR', w * 0.5, 310, w * 0.82);
     g.font = '800 21px "Segoe UI", Arial, sans-serif';
-    g.fillText('LANTAI LICIN', w * 0.5, 344);
-  });
+    fitFillText(g, 'LANTAI LICIN', w * 0.5, 344, w * 0.82);
+  }, { isSignage: true });
 }
 
 function makeLinearAoTexture(THREE) {
@@ -1436,7 +1445,7 @@ export function build(ctx) {
   const X_BR_L = -2.06; // Bridge left (South) pier rear inner edge (worldZ = -14.19)
   const X_BR_R = 2.68;  // Bridge right (North) daylight window bay mullions (worldZ = -18.93)
 
-  const Z_FG_START = 0.62;    // worldX = -170.28 (wide-open architectural entry into GF 1UE, cleanly West of walnut bench!)
+  const Z_FG_START = -1.72;   // worldX = -172.62 (strictly West of G621-G622 YGF MALATANG x=-172.28 -> ZERO straddle!)
   const Z_PIER_FRONT = -4.35; // worldX = -175.25
   const Z_EXP1 = -4.85;       // worldX = -175.75 (charcoal granite -> warm sandstone-beige bridge tiles)
   const Z_PIER_BACK = -6.55;  // worldX = -177.45 (rear edge of satin steel-blue angled piers)
@@ -1445,7 +1454,7 @@ export function build(ctx) {
   const Z_MURAL = -11.20;     // worldX = -182.10 (flush against real West exterior perimeter wall x = -182.2!)
 
   const Y_BULKHEAD_BOT = 3.74;
-  const Y_FG_CEIL = 4.68;     // Past top viewport edge (sy=104%) AND 14cm cleanly below 1UE baffles (4.82m)!
+  const Y_FG_CEIL = 5.34;     // worldY = 11.34m (roof underside 11.28m >= floorY + 5.28m -> clears G623 10.96m fascia!)
   const Y_LOBBY_CEIL = 3.78;
 
   const addMesh = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
@@ -1687,7 +1696,7 @@ export function build(ctx) {
   {
     const floorW = 5.72; // localX = -2.61..+3.11 -> worldZ = -13.64..-19.36 (strictly inside North wall & clear of bench!)
     const floorCX = 0.25;
-    const eastFloorEdge = Z_FG_START + 1.00; // Extends 1.0m seamlessly into open GF 1UE concourse!
+    const eastFloorEdge = Z_FG_START + 0.14; // worldX = -172.48 (strictly West of G621-G622 YGF MALATANG!)
 
     // Glossy charcoal-granite approach floor (z_l = +1.62 .. -4.85)
     const fgLen = eastFloorEdge - Z_EXP1;
@@ -1830,24 +1839,24 @@ export function build(ctx) {
     addMesh(portal, new THREE.BoxGeometry(0.10, Y_FG_CEIL, 0.16), brushedAlumMat, X_FG_R + 0.05, Y_FG_CEIL * 0.5, Z_FG_START + 0.06);
     addMesh(
       portal,
-      new THREE.BoxGeometry(5.80, 0.72, 0.22),
+      new THREE.BoxGeometry(5.80, 0.36, 0.22),
       [brushedAlumMat, brushedAlumMat, brushedAlumMat, darkRevealMat, ribbedBulkheadMat, ribbedBulkheadMat],
-      0.23, Y_FG_CEIL - 0.36, Z_FG_START + 0.06
+      0.23, Y_FG_CEIL - 0.18, Z_FG_START + 0.06
     );
-    // East-facing sign above open entrance so players roaming GF 1UE immediately see the MRT Pintu B Skywalk!
+    // East-facing sign above open entrance (bottom y=5.01 -> worldY=11.01m > 10.96m fascia!)
     addMesh(
       portal,
-      new THREE.BoxGeometry(2.65, 0.44, 0.055),
+      new THREE.BoxGeometry(2.65, 0.30, 0.055),
       [darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat, eastEntryFasciaMat, darkRevealMat],
-      CX, Y_FG_CEIL - 0.36, Z_FG_START + 0.18
+      CX, Y_FG_CEIL - 0.18, Z_FG_START + 0.18
     );
 
-    // Solid double-sided architectural roof deck sealing overhead cleanly below 1UE's 4.82m ceiling baffles!
+    // Solid double-sided architectural roof deck (y = 5.28..5.34 -> worldY = 11.28..11.34m >= floorY + 5.28m!)
     addMesh(
       portal,
-      new THREE.BoxGeometry(5.80, 0.10, fgDepth),
+      new THREE.BoxGeometry(5.80, 0.06, fgDepth),
       [brushedAlumMat, brushedAlumMat, brushedAlumMat, fgCeilMat, brushedAlumMat, brushedAlumMat],
-      0.23, Y_FG_CEIL - 0.05, fgMidZ
+      0.23, Y_FG_CEIL - 0.03, fgMidZ
     );
   }
 
@@ -2254,7 +2263,7 @@ export function build(ctx) {
   // ==========================================================================
   {
     const fgCoolKey = new THREE.PointLight('#e6eef8', 2.0, 13.0, 1.85);
-    fgCoolKey.position.set(CX, 3.05, -1.6);
+    fgCoolKey.position.set(CX, 3.05, -2.6);
     portal.add(fgCoolKey);
 
     const winDaylightFill = new THREE.PointLight('#e6f2fc', 2.6, 14.0, 1.85);

@@ -56,7 +56,7 @@ export const DEVICE_TIERS = [
     crowdDensity: 1.0,
     adaptiveFps: true,
     cameraFar: 560,
-    anisotropyCap: 4,
+    anisotropyCap: 8,
     cullRadiusScale: 1.0
   },
   {
@@ -81,7 +81,7 @@ export const DEVICE_TIERS = [
     crowdDensity: 0.8,
     adaptiveFps: true,
     cameraFar: 520,
-    anisotropyCap: 4,
+    anisotropyCap: 8,
     cullRadiusScale: 0.95
   },
   {
@@ -106,7 +106,7 @@ export const DEVICE_TIERS = [
     crowdDensity: 0.5,
     adaptiveFps: true,
     cameraFar: 460,
-    anisotropyCap: 2,
+    anisotropyCap: 8,
     cullRadiusScale: 0.85
   },
   {
@@ -131,7 +131,7 @@ export const DEVICE_TIERS = [
     crowdDensity: 0.25,
     adaptiveFps: true,
     cameraFar: 380,
-    anisotropyCap: 2,
+    anisotropyCap: 4,
     cullRadiusScale: 0.7
   },
   {
@@ -156,7 +156,7 @@ export const DEVICE_TIERS = [
     crowdDensity: 1.0,
     adaptiveFps: false,
     cameraFar: 600,
-    anisotropyCap: 4,
+    anisotropyCap: 8,
     cullRadiusScale: 1.0,
     manualOnly: true
   }

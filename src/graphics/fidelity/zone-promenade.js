@@ -2,48 +2,10 @@
 // FIDELITY GRAPHICS — PROMENADE LINK (LG–3F)
 // Photo-matched Brand Styles, Fascia Painters, Backwalls & Kiosk Signboards
 // ============================================================================
+import { fitFillText } from '../textFit.js';
 
 export const brandStyleOverrides = [
-  // LG Promenade
-  {
-    match: 'LG210',
-    brandKey: 'pr-wok-hey',
-    facadeType: 'casual-dining',
-    materialStyle: 'wok-hey-crimson',
-    displayTitle: 'WOK HEY',
-    subTag: 'STIR-FRIED WOK RICE',
-    bg: '#8f1919',
-    bg2: '#5c0e0e',
-    fg: '#fde047',
-    accent: '#f59e0b',
-    isLight: false
-  },
-  {
-    match: 'LG218',
-    brandKey: 'pr-winter-time',
-    facadeType: 'luxury-fashion',
-    materialStyle: 'winter-time-navy',
-    displayTitle: 'Winter Time',
-    subTag: 'COLD WEATHER • LUGGAGE',
-    bg: '#2d3e5e',
-    bg2: '#1d2a42',
-    fg: '#ffffff',
-    accent: '#93c5fd',
-    isLight: false
-  },
-  {
-    match: 'LG221',
-    brandKey: 'pr-yong-sheng',
-    facadeType: 'cafe-patisserie',
-    materialStyle: 'yong-sheng-heritage',
-    displayTitle: 'YONG SHENG 榮成',
-    subTag: 'HANDMADE PASTRIES & GIFTS',
-    bg: '#9a3412',
-    bg2: '#6c220a',
-    fg: '#fef3c7',
-    accent: '#fb923c',
-    isLight: false
-  },
+  // LG Promenade (stale LG210 Wok Hey, LG218 Winter Time, LG221 Yong Sheng, LG211A Bee Cheng Hiang purged in R32 — canonical tenants HP, Yong Sheng Gift Shop, Focus Point, 36 Yiting!)
   {
     match: 'LG222',
     brandKey: 'pr-jungle-house',
@@ -55,19 +17,6 @@ export const brandStyleOverrides = [
     bg2: '#3b1f0d',
     fg: '#fef08a',
     accent: '#facc15',
-    isLight: false
-  },
-  {
-    match: 'LG211A',
-    brandKey: 'pr-bee-cheng-hiang',
-    facadeType: 'cafe-patisserie',
-    materialStyle: 'bch-imperial-red',
-    displayTitle: 'BEE CHENG HIANG',
-    subTag: '美珍香 • CHARCOAL BAKKWA',
-    bg: '#8c1d18',
-    bg2: '#5f110e',
-    fg: '#fef08a',
-    accent: '#f59e0b',
     isLight: false
   },
   {
@@ -232,103 +181,7 @@ function drawLotMicroTag(ctx, w, text, color = 'rgba(255,255,255,0.55)') {
 }
 
 export const fasciaPainters = {
-  // --- LG PROMENADE ---
-  LG210: (ctx, w, h, store, prof, ctxE) => {
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#7c1212');
-    grad.addColorStop(0.5, '#991b1b');
-    grad.addColorStop(1, '#6b1010');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(0, h - 10, w, 10);
-    // Gold wok flame badge on left
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(145, h * 0.5, 48, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#fde047';
-    ctx.font = '900 32px "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('WOK', 145, h * 0.5);
-    // Main title
-    ctx.fillStyle = '#fef08a';
-    ctx.font = '900 92px "Montserrat", "Inter", sans-serif';
-    ctx.fillText('WOK HEY', w * 0.54, h * 0.48);
-    ctx.fillStyle = 'rgba(254,240,138,0.85)';
-    ctx.font = '600 22px "Inter", sans-serif';
-    ctx.fillText('STIR-FRIED EGG FRIED RICE • RAMEN', w * 0.54, h * 0.80);
-    drawLotMicroTag(ctx, w, 'LOT LG210');
-    if (ctxE) {
-      ctxE.fillStyle = '#fde047';
-      ctxE.font = '900 92px "Montserrat", "Inter", sans-serif';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('WOK HEY', w * 0.54, h * 0.48);
-    }
-    return true;
-  },
-
-  LG218: (ctx, w, h, store, prof, ctxE) => {
-    ctx.fillStyle = '#2d3e5e';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(147,197,253,0.18)';
-    ctx.fillRect(0, 0, w, 10);
-    ctx.fillRect(0, h - 10, w, 10);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'italic 700 88px "Georgia", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Winter Time', w * 0.5, h * 0.47);
-    ctx.fillStyle = '#bfdbfe';
-    ctx.font = '600 22px "Inter", sans-serif';
-    ctx.fillText('COLD WEATHER APPAREL & LUGGAGE', w * 0.5, h * 0.81);
-    drawLotMicroTag(ctx, w, 'LOT LG218');
-    if (ctxE) {
-      ctxE.fillStyle = '#e0f2fe';
-      ctxE.font = 'italic 700 88px "Georgia", serif';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('Winter Time', w * 0.5, h * 0.47);
-    }
-    return true;
-  },
-
-  LG221: (ctx, w, h, store, prof, ctxE) => {
-    ctx.fillStyle = '#8b2b10';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(14, 14, w - 28, h - 28);
-    // Gold circular Chinese seal
-    ctx.fillStyle = '#fbbf24';
-    ctx.beginPath();
-    ctx.arc(140, h * 0.5, 50, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#7c2d12';
-    ctx.font = '900 44px "Noto Serif SC", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('榮成', 140, h * 0.52);
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = '700 74px "Georgia", serif';
-    ctx.fillText('YONG SHENG', w * 0.55, h * 0.44);
-    ctx.fillStyle = '#fde68a';
-    ctx.font = '600 24px "Inter", sans-serif';
-    ctx.fillText('TRADITIONAL HANDMADE PASTRIES', w * 0.55, h * 0.77);
-    drawLotMicroTag(ctx, w, 'LOT LG221');
-    if (ctxE) {
-      ctxE.fillStyle = '#fde68a';
-      ctxE.font = '700 74px "Georgia", serif';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('YONG SHENG', w * 0.55, h * 0.44);
-    }
-    return true;
-  },
-
+  // --- LG PROMENADE (stale LG210/LG218/LG221/LG211A painters purged in R32 so HP, Yong Sheng, Focus Point & 36 Yiting render 1:1!) ---
   LG222: (ctx, w, h, store, prof, ctxE) => {
     ctx.fillStyle = '#4e2b14';
     ctx.fillRect(0, 0, w, h);
@@ -351,42 +204,17 @@ export const fasciaPainters = {
     ctx.font = '800 76px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('JUNGLE HOUSE', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'JUNGLE HOUSE', w * 0.5, h * 0.46, w * 0.84);
     ctx.fillStyle = '#facc15';
     ctx.font = '600 22px "Inter", sans-serif';
-    ctx.fillText('RAW RAINFOREST HONEY • BOTANICAL BAR', w * 0.5, h * 0.79);
+    fitFillText(ctx, 'RAW RAINFOREST HONEY • BOTANICAL BAR', w * 0.5, h * 0.79, w * 0.84);
     drawLotMicroTag(ctx, w, 'LOT LG222');
     if (ctxE) {
       ctxE.fillStyle = '#facc15';
       ctxE.font = '800 76px "Montserrat", "Inter", sans-serif';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('JUNGLE HOUSE', w * 0.5, h * 0.46);
-    }
-    return true;
-  },
-
-  LG211A: (ctx, w, h, store, prof, ctxE) => {
-    ctx.fillStyle = '#8c1d18';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(0, 0, w, 9);
-    ctx.fillRect(0, h - 9, w, 9);
-    ctx.fillStyle = '#fef08a';
-    ctx.font = '800 72px "Georgia", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('BEE CHENG HIANG  美珍香', w * 0.5, h * 0.47);
-    ctx.fillStyle = '#fde68a';
-    ctx.font = '600 22px "Inter", sans-serif';
-    ctx.fillText('SINGAPORE HERITAGE BAKKWA • EST. 1933', w * 0.5, h * 0.80);
-    drawLotMicroTag(ctx, w, 'LOT LG211A');
-    if (ctxE) {
-      ctxE.fillStyle = '#fef08a';
-      ctxE.font = '800 72px "Georgia", serif';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('BEE CHENG HIANG  美珍香', w * 0.5, h * 0.47);
+      fitFillText(ctxE, 'JUNGLE HOUSE', w * 0.5, h * 0.46, w * 0.84);
     }
     return true;
   },
@@ -404,10 +232,10 @@ export const fasciaPainters = {
     ctx.font = '900 84px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('SEALANTIS DIVE CENTRE', w * 0.5, h * 0.45);
+    fitFillText(ctx, 'SEALANTIS DIVE CENTRE', w * 0.5, h * 0.45, w * 0.84);
     ctx.fillStyle = '#7dd3fc';
     ctx.font = '700 24px "Inter", sans-serif';
-    ctx.fillText('PADI 5★ INDOOR SCUBA TRAINING POOL • PROMENADE', w * 0.5, h * 0.79);
+    fitFillText(ctx, 'PADI 5★ INDOOR SCUBA TRAINING POOL • PROMENADE', w * 0.5, h * 0.79, w * 0.84);
     drawLotMicroTag(ctx, w, 'LOT P289');
     if (ctxE) {
       ctxE.fillStyle = '#38bdf8';
@@ -416,7 +244,7 @@ export const fasciaPainters = {
       ctxE.font = '900 84px "Montserrat", "Inter", sans-serif';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('SEALANTIS DIVE CENTRE', w * 0.5, h * 0.45);
+      fitFillText(ctxE, 'SEALANTIS DIVE CENTRE', w * 0.5, h * 0.45, w * 0.84);
     }
     return true;
   },
@@ -525,16 +353,16 @@ export const fasciaPainters = {
     ctx.font = '900 78px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('RESTORAN JOHNNY’S', w * 0.5, h * 0.66);
+    fitFillText(ctx, 'RESTORAN JOHNNY’S', w * 0.5, h * 0.66, w * 0.84);
     ctx.fillStyle = '#bbf7d0';
     ctx.font = '700 22px "Inter", sans-serif';
-    ctx.fillText('THAI STEAMBOAT • OVERSEA • BASK BEAR COFFEE', w * 0.5, h * 0.20);
+    fitFillText(ctx, 'THAI STEAMBOAT • OVERSEA • BASK BEAR COFFEE', w * 0.5, h * 0.20, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#ffffff';
       ctxE.font = '900 78px "Montserrat", "Inter", sans-serif';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('RESTORAN JOHNNY’S', w * 0.5, h * 0.66);
+      fitFillText(ctxE, 'RESTORAN JOHNNY’S', w * 0.5, h * 0.66, w * 0.84);
     }
     return true;
   },
@@ -661,10 +489,10 @@ export const fasciaPainters = {
     ctx.font = '900 68px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CELEBRITY FITNESS ★', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'CELEBRITY FITNESS ★', w * 0.5, h * 0.46, w * 0.84);
     ctx.fillStyle = '#d8b4fe';
     ctx.font = '700 22px "Inter", sans-serif';
-    ctx.fillText('PUSAT GIMNASIUM • S-216A • KIPLING', w * 0.5, h * 0.79);
+    fitFillText(ctx, 'PUSAT GIMNASIUM • S-216A', w * 0.5, h * 0.79, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#c084fc';
       ctxE.fillRect(0, h - 10, w, 10);
@@ -672,7 +500,7 @@ export const fasciaPainters = {
       ctxE.font = '900 68px "Montserrat", "Inter", sans-serif';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('CELEBRITY FITNESS ★', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'CELEBRITY FITNESS ★', w * 0.5, h * 0.46, w * 0.84);
     }
     return true;
   }
@@ -728,7 +556,7 @@ export const backwallPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 38px "Inter", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CU RAMYEON & K-SNACKS • OPEN DAILY', w * 0.5, 44);
+    fitFillText(ctx, 'CU RAMYEON & K-SNACKS • OPEN DAILY', w * 0.5, 44, w * 0.84);
     // Colorful snack shelves
     const rowColors = ['#ef4444', '#f59e0b', '#3b82f6', '#84cc16', '#ec4899'];
     for (let r = 0; r < 4; r++) {
@@ -763,26 +591,6 @@ export const backwallPainters = {
       }
     }
     return true;
-  },
-
-  LG211A: (ctx, w, h) => {
-    // Bee Cheng Hiang warm red & gold bakkwa display wall
-    ctx.fillStyle = '#7f1d1d';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(40, 40, w - 80, 14);
-    ctx.fillStyle = '#fef08a';
-    ctx.font = '800 56px "Georgia", serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('美珍香  CHARCOAL BAKKWA', w * 0.5, 130);
-    for (let c = 0; c < 6; c++) {
-      ctx.fillStyle = '#991b1b';
-      ctx.fillRect(60 + c * 150, 200, 125, 220);
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(60 + c * 150, 200, 125, 220);
-    }
-    return true;
   }
 };
 
@@ -794,7 +602,7 @@ export const kioskSignPainters = {
     ctx.font = '700 66px "Georgia", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('pokédots.', w * 0.5, h * 0.50);
+    fitFillText(ctx, 'pokédots.', w * 0.5, h * 0.50, w * 0.84);
     return true;
   },
 
@@ -807,10 +615,10 @@ export const kioskSignPainters = {
     ctx.font = '900 42px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('LUNG NGEN', w * 0.5, h * 0.38);
+    fitFillText(ctx, 'LUNG NGEN', w * 0.5, h * 0.38, w * 0.84);
     ctx.fillStyle = '#fdba74';
     ctx.font = '700 20px "Inter", sans-serif';
-    ctx.fillText('CLAYPOT COFFEE • SK3', w * 0.5, h * 0.74);
+    fitFillText(ctx, 'CLAYPOT COFFEE • SK3', w * 0.5, h * 0.74, w * 0.84);
     return true;
   },
 
@@ -821,10 +629,10 @@ export const kioskSignPainters = {
     ctx.font = '900 54px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('SAMSUNG', w * 0.5, h * 0.42);
+    fitFillText(ctx, 'SAMSUNG', w * 0.5, h * 0.42, w * 0.84);
     ctx.fillStyle = '#2563eb';
     ctx.font = '700 18px "Inter", sans-serif';
-    ctx.fillText('GALAXY S25 ULTRA • GALAXY AI', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'GALAXY S25 ULTRA • GALAXY AI', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 
@@ -837,10 +645,10 @@ export const kioskSignPainters = {
     ctx.font = '800 50px "Georgia", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CHIZU  チズ', w * 0.5, h * 0.40);
+    fitFillText(ctx, 'CHIZU  チズ', w * 0.5, h * 0.40, w * 0.84);
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 15px "Inter", sans-serif';
-    ctx.fillText('NO.1 CHEESE TEA IN MALAYSIA', w * 0.5, h - 13);
+    fitFillText(ctx, 'NO.1 CHEESE TEA IN MALAYSIA', w * 0.5, h - 13, w * 0.84);
     return true;
   },
 
@@ -853,27 +661,10 @@ export const kioskSignPainters = {
     ctx.font = '900 40px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('BASKIN-ROBBINS', w * 0.5, h * 0.42);
+    fitFillText(ctx, 'BASKIN-ROBBINS', w * 0.5, h * 0.42, w * 0.84);
     ctx.fillStyle = '#f9a8d4';
     ctx.font = '700 18px "Inter", sans-serif';
-    ctx.fillText('31 FLAVOURS • LOT FK-8', w * 0.5, h * 0.76);
-    return true;
-  },
-
-  'k-vanzo-1f': (ctx, w, h) => {
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(8, 8, w - 16, h - 16);
-    ctx.fillStyle = '#fde68a';
-    ctx.font = '800 48px "Georgia", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('VANZO', w * 0.5, h * 0.42);
-    ctx.fillStyle = '#d4af37';
-    ctx.font = '600 16px "Inter", sans-serif';
-    ctx.fillText('SMART CAR DIFFUSER', w * 0.5, h * 0.76);
+    fitFillText(ctx, '31 FLAVOURS • LOT FK-8', w * 0.5, h * 0.76, w * 0.84);
     return true;
   },
 
@@ -884,10 +675,10 @@ export const kioskSignPainters = {
     ctx.font = '800 44px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('eureka snack bar', w * 0.5, h * 0.44);
+    fitFillText(ctx, 'eureka snack bar', w * 0.5, h * 0.44, w * 0.84);
     ctx.fillStyle = '#fef3c7';
     ctx.font = '600 17px "Inter", sans-serif';
-    ctx.fillText('GOURMET POPCORN • PROMENADE', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'GOURMET POPCORN • PROMENADE', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 

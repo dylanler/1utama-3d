@@ -3,6 +3,7 @@
 // Scope: 3F New Wing & Sportszone, 4F-5F Entertainment Zone, UR Rooftop
 // Custom canvas fascia, backwall & kiosk textures (cached & VRAM-capped)
 // ============================================================================
+import { fitFillText } from '../textFit.js';
 
 function drawFivePointStar(ctx, cx, cy, outerR, innerR) {
   ctx.beginPath();
@@ -301,18 +302,18 @@ function paintTheLedgeFascia(ctx, w, h, _store, _prof, ctxE) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f8fafc';
   ctx.font = '700 66px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('THE LEDGE ART GALLERY', w * 0.53, h * 0.45);
+  fitFillText(ctx, 'THE LEDGE ART GALLERY', w * 0.53, h * 0.45, w * 0.76);
 
   ctx.fillStyle = '#93c5fd';
   ctx.font = '600 20px "Montserrat", sans-serif';
-  ctx.fillText('3F HIGHSTREET  •  CONTEMPORARY MALAYSIAN VISUAL ARTS  •  FREE ADMISSION', w * 0.53, h * 0.76);
+  fitFillText(ctx, '3F HIGHSTREET  •  CONTEMPORARY MALAYSIAN VISUAL ARTS  •  FREE ADMISSION', w * 0.53, h * 0.76, w * 0.76);
 
   if (ctxE) {
     ctxE.textAlign = 'center';
     ctxE.textBaseline = 'middle';
     ctxE.fillStyle = '#e2e8f0';
     ctxE.font = '700 66px "Cormorant Garamond", Georgia, serif';
-    ctxE.fillText('THE LEDGE ART GALLERY', w * 0.53, h * 0.45);
+    fitFillText(ctxE, 'THE LEDGE ART GALLERY', w * 0.53, h * 0.45, w * 0.76);
     ctxE.strokeStyle = '#38bdf8';
     ctxE.lineWidth = 4;
     ctxE.strokeRect(56, h * 0.28, 52, 72);

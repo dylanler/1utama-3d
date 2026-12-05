@@ -4,9 +4,11 @@
 // Locked Stage-A Camera: floor=1 (y=6.0), x=164.6, z=-15.2, yaw=-2.34, pitch=0.05
 // ============================================================================
 
+import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
+
 export const externalShowcaseLots = ['G320'];
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, alpha = false } = {}) {
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, alpha = false, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = w;
@@ -28,8 +30,14 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = t
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
+  } else if (isSignage) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
   }
-  tex.anisotropy = 2;
+  tex.anisotropy = isSignage ? 8 : 2;
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  }
   tex.needsUpdate = true;
   return tex;
 }
@@ -369,24 +377,24 @@ function createEliteChineseChannelTex(THREE, isReturnLayer) {
     ctx.textAlign = 'left';
 
     const drawText = (fillStyle, strokeStyle, lineWidth) => {
-      ctx.font = 'italic 600 156px Georgia, "Times New Roman", serif';
+      ctx.font = 'italic 600 150px Georgia, "Times New Roman", serif';
       if (strokeStyle) {
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = lineWidth;
         ctx.lineJoin = 'round';
-        ctx.strokeText('Elite', 28, h * 0.53);
+        fitStrokeText(ctx, 'Elite', 84, h * 0.53, 370, 48);
       }
       ctx.fillStyle = fillStyle;
-      ctx.fillText('Elite', 28, h * 0.53);
+      fitFillText(ctx, 'Elite', 84, h * 0.53, 370, 48);
 
-      ctx.font = '700 152px "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif';
+      ctx.font = '700 148px "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif';
       if (strokeStyle) {
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = lineWidth;
-        ctx.strokeText('百盛', 478, h * 0.52);
+        fitStrokeText(ctx, '百盛', 504, h * 0.52, 434, 48);
       }
       ctx.fillStyle = fillStyle;
-      ctx.fillText('百盛', 478, h * 0.52);
+      fitFillText(ctx, '百盛', 504, h * 0.52, 434, 48);
     };
 
     if (isReturnLayer) {
@@ -400,7 +408,7 @@ function createEliteChineseChannelTex(THREE, isReturnLayer) {
       metalGrad.addColorStop(1, '#4c525e');
       drawText(metalGrad, '#14171d', 7);
     }
-  }, { alpha: true });
+  }, { alpha: true, isSignage: true });
 }
 
 function createSKIIPortraitLightboxTex(THREE) {
@@ -589,12 +597,12 @@ function createSKIIPortraitLightboxTex(THREE) {
     ctx.fillStyle = '#991b1b';
     ctx.font = '800 18px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SK-II', 0, -24);
+    fitFillText(ctx, 'SK-II', 0, -24, 50, 7);
     ctx.fillStyle = '#7f1d1d';
-    ctx.font = '600 9px Arial, sans-serif';
-    ctx.fillText('FACIAL TREATMENT', 0, -2);
-    ctx.fillText('ESSENCE', 0, 11);
-    ctx.fillText('PITERA™', 0, 28);
+    ctx.font = '600 8px Arial, sans-serif';
+    fitFillText(ctx, 'FACIAL TREATMENT', 0, -2, 50, 5);
+    fitFillText(ctx, 'ESSENCE', 0, 11, 50, 5);
+    fitFillText(ctx, 'PITERA™', 0, 28, 50, 5);
     ctx.restore();
 
     const handGrad = ctx.createLinearGradient(310, 340, 445, 455);
@@ -608,11 +616,11 @@ function createSKIIPortraitLightboxTex(THREE) {
     ctx.fillStyle = '#7f1d1d';
     ctx.font = '700 22px Georgia, serif';
     ctx.textAlign = 'right';
-    ctx.fillText('SK-II', w - 26, 44);
+    fitFillText(ctx, 'SK-II', w - 42, 44, w * 0.42, 10);
     ctx.font = '500 11px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#6b2025';
-    ctx.fillText('CLEAR SKIN WITH PITERA™', w - 26, 62);
-  });
+    fitFillText(ctx, 'CLEAR SKIN WITH PITERA™', w - 42, 62, w * 0.42, 7);
+  }, { isSignage: true });
 }
 
 function createMallDirectoryLCDTex(THREE) {
@@ -635,14 +643,14 @@ function createMallDirectoryLCDTex(THREE) {
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 30px "Helvetica Neue", Arial, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('1 UTAMA', 28, 52);
+    fitFillText(ctx, '1 UTAMA', 42, 52, 280, 14);
     ctx.fillStyle = '#facc15';
     ctx.font = '600 17px "Helvetica Neue", Arial, sans-serif';
-    ctx.fillText('INTERACTIVE DIRECTORY  •  LEVEL G', 28, 86);
+    fitFillText(ctx, 'INTERACTIVE DIRECTORY  •  LEVEL G', 42, 86, w * 0.82, 10);
     ctx.fillStyle = '#dbeafe';
     ctx.textAlign = 'right';
     ctx.font = '700 24px "Helvetica Neue", Arial, sans-serif';
-    ctx.fillText('15:39', w - 28, 60);
+    fitFillText(ctx, '15:39', w - 42, 60, 110, 12);
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(24, 138, w - 48, 286);
@@ -666,9 +674,9 @@ function createMallDirectoryLCDTex(THREE) {
     ctx.fillStyle = '#92400e';
     ctx.font = '800 15px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PARKSON', w - 91, 268);
-    ctx.fillText('ELITE', w - 91, 290);
-    ctx.fillText('G320', w - 91, 312);
+    fitFillText(ctx, 'PARKSON', w - 91, 268, 72, 8);
+    fitFillText(ctx, 'ELITE', w - 91, 290, 72, 8);
+    fitFillText(ctx, 'G320', w - 91, 312, 72, 8);
 
     ctx.fillStyle = '#dc2626';
     ctx.beginPath(); ctx.arc(w - 148, 270, 13, 0, Math.PI * 2); ctx.fill();
@@ -676,12 +684,12 @@ function createMallDirectoryLCDTex(THREE) {
     ctx.beginPath(); ctx.arc(w - 148, 270, 5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.font = '700 15px Arial, sans-serif';
-    ctx.fillText('THE OVAL • GF', w * 0.44, 286);
+    fitFillText(ctx, 'THE OVAL • GF', w * 0.44, 286, 200, 9);
 
     ctx.fillStyle = '#1e293b';
     ctx.textAlign = 'left';
     ctx.font = '800 21px "Helvetica Neue", Arial, sans-serif';
-    ctx.fillText('HAUTE BEAUTÉ & LUXE G HIGHLIGHTS', 28, 464);
+    fitFillText(ctx, 'HAUTE BEAUTÉ & LUXE G HIGHLIGHTS', 42, 464, w * 0.82, 11);
 
     const tiles = [
       ['SK-II', 'G320 Beauty', '#991b1b', '#ffffff'],
@@ -705,10 +713,10 @@ function createMallDirectoryLCDTex(THREE) {
       ctx.fillStyle = tiles[i][3];
       ctx.font = '800 24px "Helvetica Neue", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(tiles[i][0], tx + 112, ty + 48);
+      fitFillText(ctx, tiles[i][0], tx + 112, ty + 48, 192, 11);
       ctx.fillStyle = 'rgba(255,255,255,0.88)';
       ctx.font = '500 15px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillText(tiles[i][1], tx + 112, ty + 73);
+      fitFillText(ctx, tiles[i][1], tx + 112, ty + 73, 192, 9);
     }
 
     ctx.fillStyle = '#0f172a';
@@ -722,9 +730,9 @@ function createMallDirectoryLCDTex(THREE) {
       ctx.fillStyle = '#0f172a';
       ctx.font = '800 16px "Helvetica Neue", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(navs[n], nx + 55, h - 47);
+      fitFillText(ctx, navs[n], nx + 55, h - 47, 92, 9);
     }
-  });
+  }, { isSignage: true });
 }
 
 function createAcrylicPromoStandTex(THREE) {
@@ -740,10 +748,10 @@ function createAcrylicPromoStandTex(THREE) {
     ctx.fillStyle = '#fde68a';
     ctx.font = '700 28px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PARKSON Elite 百盛', w * 0.5, 62);
+    fitFillText(ctx, 'PARKSON Elite 百盛', w * 0.5, 62, w * 0.80, 12);
     ctx.fillStyle = '#ffffff';
     ctx.font = '600 18px "Helvetica Neue", Arial, sans-serif';
-    ctx.fillText('LUXURY BEAUTY FEST  •  LEVEL G', w * 0.5, 96);
+    fitFillText(ctx, 'LUXURY BEAUTY FEST  •  LEVEL G', w * 0.5, 96, w * 0.80, 10);
 
     const cards = [
       { y: 136, h: 112, bg: '#f7d972', title: 'RM 50 BEAUTY VOUCHER', sub: 'With every RM 500 spend on Cosmetics' },
@@ -758,10 +766,10 @@ function createAcrylicPromoStandTex(THREE) {
       ctx.strokeRect(24, c.y, w - 48, c.h);
       ctx.fillStyle = '#291c12';
       ctx.font = '800 24px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillText(c.title, w * 0.5, c.y + 48);
+      fitFillText(ctx, c.title, w * 0.5, c.y + 48, w * 0.78, 11);
       ctx.fillStyle = '#5c4529';
       ctx.font = '600 18px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillText(c.sub, w * 0.5, c.y + 84);
+      fitFillText(ctx, c.sub, w * 0.5, c.y + 84, w * 0.78, 9);
     }
 
     const lowG = ctx.createLinearGradient(0, 536, 0, h);
@@ -777,7 +785,7 @@ function createAcrylicPromoStandTex(THREE) {
 
     ctx.fillStyle = '#f8ecd0';
     ctx.font = '700 28px Georgia, serif';
-    ctx.fillText('HAUTE BEAUTÉ', w * 0.5, 622);
+    fitFillText(ctx, 'HAUTE BEAUTÉ', w * 0.5, 622, w * 0.78, 12);
     ctx.fillStyle = '#d4b468';
     ctx.fillRect(120, 642, w - 240, 2);
 
@@ -792,9 +800,9 @@ function createAcrylicPromoStandTex(THREE) {
     ctx.fillStyle = '#efe5cf';
     ctx.font = '600 19px "Helvetica Neue", Arial, sans-serif';
     lines.forEach((ln, idx) => {
-      ctx.fillText(ln, w * 0.5, 696 + idx * 48);
+      fitFillText(ctx, ln, w * 0.5, 696 + idx * 48, w * 0.78, 10);
     });
-  });
+  }, { isSignage: true });
 }
 
 function createBrandHeaderTex(THREE, label, sub, bgHex, fgHex, accentHex, fontSpec = '700 72px Georgia, serif') {
@@ -816,13 +824,13 @@ function createBrandHeaderTex(THREE, label, sub, bgHex, fgHex, accentHex, fontSp
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = fontSpec;
-    ctx.fillText(label, w * 0.5, sub ? h * 0.44 : h * 0.52, w - 40);
+    fitFillText(ctx, label, w * 0.5, sub ? h * 0.44 : h * 0.52, w * 0.84, 14);
     if (sub) {
       ctx.font = '600 18px "Helvetica Neue", Arial, sans-serif';
       ctx.fillStyle = accentHex || fgHex;
-      ctx.fillText(sub, w * 0.5, h * 0.80, w - 48);
+      fitFillText(ctx, sub, w * 0.5, h * 0.80, w * 0.84, 10);
     }
-  });
+  }, { isSignage: true });
 }
 
 function createDiorCampaignScreenTex(THREE) {
@@ -861,11 +869,11 @@ function createDiorCampaignScreenTex(THREE) {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = '700 66px Georgia, "Times New Roman", serif';
-    ctx.fillText('DIOR', w * 0.5, 96);
+    fitFillText(ctx, 'DIOR', w * 0.5, 96, w * 0.82, 18);
     ctx.font = '600 22px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillText('PARFUMS  •  HAUTE BEAUTÉ', w * 0.5, 444);
-  });
+    fitFillText(ctx, 'PARFUMS  •  HAUTE BEAUTÉ', w * 0.5, 444, w * 0.82, 11);
+  }, { isSignage: true });
 }
 
 function createArmaniCampaignScreenTex(THREE) {
@@ -894,14 +902,14 @@ function createArmaniCampaignScreenTex(THREE) {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = '700 44px "Helvetica Neue", Arial, sans-serif';
-    ctx.fillText('ARMANI', w * 0.5, 90);
+    fitFillText(ctx, 'ARMANI', w * 0.5, 90, w * 0.82, 16);
     ctx.font = '400 26px Georgia, serif';
     ctx.fillStyle = '#fecaca';
-    ctx.fillText('beauty', w * 0.5, 126);
+    fitFillText(ctx, 'beauty', w * 0.5, 126, w * 0.82, 12);
     ctx.font = '600 20px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#fef2f2';
-    ctx.fillText('SÌ PASSIONE  •  LIP MAESTRO', w * 0.5, 444);
-  });
+    fitFillText(ctx, 'SÌ PASSIONE  •  LIP MAESTRO', w * 0.5, 444, w * 0.82, 11);
+  }, { isSignage: true });
 }
 
 function createLancomeCampaignScreenTex(THREE) {
@@ -930,11 +938,11 @@ function createLancomeCampaignScreenTex(THREE) {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = '600 48px Georgia, serif';
-    ctx.fillText('LANCÔME', w * 0.5, 92);
+    fitFillText(ctx, 'LANCÔME', w * 0.5, 92, w * 0.82, 16);
     ctx.font = '600 20px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#fde6f0';
-    ctx.fillText('IDÔLE  •  LA VIE EST BELLE', w * 0.5, 444);
-  });
+    fitFillText(ctx, 'IDÔLE  •  LA VIE EST BELLE', w * 0.5, 444, w * 0.82, 11);
+  }, { isSignage: true });
 }
 
 function createEsteeCampaignScreenTex(THREE) {
@@ -961,11 +969,11 @@ function createEsteeCampaignScreenTex(THREE) {
     ctx.fillStyle = '#f8e6b0';
     ctx.textAlign = 'center';
     ctx.font = '600 38px Georgia, serif';
-    ctx.fillText('ESTÉE LAUDER', w * 0.5, 92);
+    fitFillText(ctx, 'ESTÉE LAUDER', w * 0.5, 92, w * 0.82, 14);
     ctx.font = '500 18px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('ADVANCED NIGHT REPAIR', w * 0.5, 444);
-  });
+    fitFillText(ctx, 'ADVANCED NIGHT REPAIR', w * 0.5, 444, w * 0.82, 11);
+  }, { isSignage: true });
 }
 
 function createCreamPlasterCeilTex(THREE) {

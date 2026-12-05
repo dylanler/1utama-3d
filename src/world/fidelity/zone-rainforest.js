@@ -4,10 +4,18 @@
 // Maintains strict clearance around 2F Rainbow Suspension Bridge (x = 38.0 ± 3.8m, y = 15.6..26.5m) & all walkways/escalators.
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 let _rfTexSeq = 0;
-function makeCanvasTex(THREE, w, h, drawFn, key) {
-  return createFidelityCanvasTexture(THREE, key || `rf-${w}x${h}-${++_rfTexSeq}`, w, h, drawFn);
+function makeCanvasTex(THREE, w, h, drawFn, key, isSignage = false) {
+  const tex = createFidelityCanvasTexture(THREE, key || `rf-${w}x${h}-${++_rfTexSeq}`, w, h, drawFn);
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+  }
+  return tex;
 }
 
 function pruneArchBoxes(THREE, root, boxes) {
@@ -121,10 +129,10 @@ export function build(ctx) {
       c.font = '800 28px "Inter", sans-serif';
       c.fillStyle = '#ffffff';
       c.textAlign = 'center';
-      c.fillText('WELCOME TO ARBORETUM', w * 0.5, 36);
+      fitFillText(c, 'WELCOME TO ARBORETUM', w * 0.5, 36, w * 0.84);
       c.font = '600 18px "Inter", sans-serif';
       c.fillStyle = '#bbf7d0';
-      c.fillText('1 UTAMA RAINFOREST  •  ENDANGERED MALAYSIAN TREES', w * 0.5, 62);
+      fitFillText(c, '1 UTAMA RAINFOREST  •  ENDANGERED MALAYSIAN TREES', w * 0.5, 62, w * 0.84);
       const species = [
         ['BELIAN', 'Bornean Ironwood • Eusideroxylon zwageri'],
         ['CHENGAL', 'Peninsular Hardwood • Neobalanocarpus heimii'],
@@ -132,6 +140,7 @@ export function build(ctx) {
         ['MERANTI', 'Dipterocarp Giant • Shorea spp.'],
         ['KERUING', 'Rainforest Emergent • Dipterocarpus spp.']
       ];
+      const spMaxW = w - 62 - Math.round(w * 0.08);
       species.forEach(([title, sub], idx) => {
         const y = 104 + idx * 46;
         c.fillStyle = idx % 2 === 0 ? '#ecfdf5' : '#f0fdf4';
@@ -143,18 +152,18 @@ export function build(ctx) {
         c.font = '800 16px "Inter", sans-serif';
         c.textAlign = 'left';
         c.fillStyle = '#14532d';
-        c.fillText(title, 62, y + 2);
+        fitFillText(c, title, 62, y + 2, spMaxW);
         c.font = '500 13px "Inter", sans-serif';
         c.fillStyle = '#374151';
-        c.fillText(sub, 62, y + 17);
+        fitFillText(c, sub, 62, y + 17, spMaxW);
       });
       c.fillStyle = '#14532d';
       c.fillRect(22, h - 42, w - 44, 28);
       c.font = '700 13px "Inter", sans-serif';
       c.textAlign = 'center';
       c.fillStyle = '#fef08a';
-      c.fillText('CO₂ ABSORPTION  •  LIVING INDOOR BOTANICAL SANCTUARY', w * 0.5, h - 23);
-    });
+      fitFillText(c, 'CO₂ ABSORPTION  •  LIVING INDOOR BOTANICAL SANCTUARY', w * 0.5, h - 23, (w - 44) * 0.88);
+    }, null, true);
     const arbG = new THREE.Group();
     arbG.position.set(18.4, GF_Y, -6.2);
     arbG.rotation.y = 0.55;
@@ -190,8 +199,8 @@ export function build(ctx) {
       c.font = '900 24px "Inter", sans-serif';
       c.fillStyle = '#14532d';
       c.textAlign = 'center';
-      c.fillText('TREETOP', w * 0.5, 44);
-      c.fillText('ADVENTURE', w * 0.5, 76);
+      fitFillText(c, 'TREETOP', w * 0.5, 44, w * 0.84);
+      fitFillText(c, 'ADVENTURE', w * 0.5, 76, w * 0.84);
       const tiers = [
         ['20% OFF', 'RM 132'],
         ['30% OFF', 'RM 193'],
@@ -203,15 +212,15 @@ export function build(ctx) {
         c.fillRect(20, y - 28, w - 40, 82);
         c.font = '800 26px "Inter", sans-serif';
         c.fillStyle = '#dc2626';
-        c.fillText(disc, w * 0.5, y + 6);
+        fitFillText(c, disc, w * 0.5, y + 6, (w - 40) * 0.86);
         c.font = '900 32px "Inter", sans-serif';
         c.fillStyle = '#14532d';
-        c.fillText(price, w * 0.5, y + 40);
+        fitFillText(c, price, w * 0.5, y + 40, (w - 40) * 0.86);
       });
       c.font = '700 14px "Inter", sans-serif';
       c.fillStyle = '#dcfce7';
-      c.fillText('MON – FRI SERIES PASS', w * 0.5, h - 22);
-    });
+      fitFillText(c, 'MON – FRI SERIES PASS', w * 0.5, h - 22, w * 0.84);
+    }, null, true);
     const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide });
     for (const [bx, bz, rot] of [[19.2, -11.4, 0.58], [22.2, -11.8, 0.42]]) {
       const bMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.32), bannerMat);
@@ -229,7 +238,7 @@ export function build(ctx) {
       c.font = '900 18px "Inter", sans-serif';
       c.fillStyle = '#ffffff';
       c.textAlign = 'center';
-      c.fillText('AED', w * 0.5, 21);
+      fitFillText(c, 'AED', w * 0.5, 21, w * 0.84);
       c.fillStyle = '#dc2626';
       c.beginPath();
       c.arc(w * 0.5, 76, 24, 0, Math.PI * 2);
@@ -237,7 +246,7 @@ export function build(ctx) {
       c.fillStyle = '#ffffff';
       c.fillRect(w * 0.5 - 4, 62, 8, 28);
       c.fillRect(w * 0.5 - 14, 72, 28, 8);
-    });
+    }, null, true);
     const aedBox = new THREE.Mesh(
       new THREE.BoxGeometry(0.36, 0.38, 0.14),
       [
@@ -321,13 +330,13 @@ export function build(ctx) {
       c.font = '800 18px "Inter", sans-serif';
       c.fillStyle = '#fde68a';
       c.textAlign = 'center';
-      c.fillText('1 UTAMA KOI POND', w * 0.5, 42);
+      fitFillText(c, '1 UTAMA KOI POND', w * 0.5, 42, w * 0.82);
       c.font = '600 14px "Inter", sans-serif';
       c.fillStyle = '#ffffff';
-      c.fillText('PLEASE USE OFFICIAL KOI PELLETS ONLY', w * 0.5, 74);
+      fitFillText(c, 'PLEASE USE OFFICIAL KOI PELLETS ONLY', w * 0.5, 74, w * 0.82);
       c.fillStyle = '#bbf7d0';
-      c.fillText('DO NOT TOSS COINS OR OUTSIDE FOOD', w * 0.5, 98);
-    });
+      fitFillText(c, 'DO NOT TOSS COINS OR OUTSIDE FOOD', w * 0.5, 98, w * 0.82);
+    }, null, true);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.92, 8), bronzeMat);
     post.position.set(27.1, GF_Y + 0.46, -1.95);
     const plaque = new THREE.Mesh(
@@ -392,25 +401,26 @@ export function build(ctx) {
       c.strokeStyle = '#38bdf8';
       c.lineWidth = 4;
       c.strokeRect(10, 10, w - 20, h - 20);
+      const aqMaxW = w - 28 - Math.round(w * 0.08);
       c.font = '800 28px "Montserrat", sans-serif';
       c.fillStyle = '#67e8f9';
       c.textAlign = 'left';
-      c.fillText('ARAPAIMA GIGAS', 28, 56);
+      fitFillText(c, 'ARAPAIMA GIGAS', 28, 56, aqMaxW);
       c.font = '600 16px "Inter", sans-serif';
       c.fillStyle = '#fde68a';
-      c.fillText('GIANT AMAZON FRESHWATER FISH  •  LG RAINFOREST AQUARIUM', 28, 86);
+      fitFillText(c, 'GIANT AMAZON FRESHWATER FISH  •  LG RAINFOREST AQUARIUM', 28, 86, aqMaxW);
       c.font = '500 15px "Inter", sans-serif';
       c.fillStyle = '#e2e8f0';
-      c.fillText('• One of the world’s largest freshwater fish (up to 3m length)', 28, 130);
-      c.fillText('• Air-breathing ancient species native to the Amazon River basin', 28, 158);
-      c.fillText('• Please do not tap on the acrylic viewing cylinder', 28, 186);
+      fitFillText(c, '• One of the world’s largest freshwater fish (up to 3m length)', 28, 130, aqMaxW);
+      fitFillText(c, '• Air-breathing ancient species native to the Amazon River basin', 28, 158, aqMaxW);
+      fitFillText(c, '• Please do not tap on the acrylic viewing cylinder', 28, 186, aqMaxW);
       c.fillStyle = '#0ea5e9';
       c.fillRect(28, 210, w - 56, 22);
       c.font = '700 13px "Inter", sans-serif';
       c.fillStyle = '#ffffff';
       c.textAlign = 'center';
-      c.fillText('1 UTAMA RAINFOREST ECOLOGY EXHIBIT', w * 0.5, 226);
-    });
+      fitFillText(c, '1 UTAMA RAINFOREST ECOLOGY EXHIBIT', w * 0.5, 226, (w - 56) * 0.88);
+    }, null, true);
     const lecStand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.96, 10), bronzeMat);
     lecStand.position.set(42.85, LG_Y + 0.48, -4.5);
     const lecBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.06, 14), bronzeMat);
@@ -454,11 +464,11 @@ export function build(ctx) {
       c.font = '700 28px "Inter", sans-serif';
       c.fillStyle = '#ffffff';
       c.textAlign = 'left';
-      c.fillText('1st Floor', 24, 52);
+      fitFillText(c, '1st Floor', 24, 52, w - 48);
       c.font = '500 24px "Inter", sans-serif';
       c.fillStyle = '#e5ddd2';
-      c.fillText('Rainforest', 24, 90);
-    }, 'rf-1f-plaque');
+      fitFillText(c, 'Rainforest', 24, 90, w - 48);
+    }, 'rf-1f-plaque', true);
     const plaque = new THREE.Mesh(
       new THREE.BoxGeometry(1.18, 0.56, 0.05),
       [darkWalnutMat, darkWalnutMat, darkWalnutMat, darkWalnutMat, new THREE.MeshBasicMaterial({ map: plaqueTex }), darkWalnutMat]
@@ -509,9 +519,9 @@ export function build(ctx) {
     const slatGeo = new THREE.BoxGeometry(0.10, 0.22, 1.85);
     for (let i = 0; i < sbCount; i++) {
       const sx = sbStart + i * 0.56;
-      const waveY = Math.sin(i * 0.55) * 0.13;
+      const waveY = Math.sin(i * 0.55) * 0.12;
       const slat = new THREE.Mesh(slatGeo, lightOakMat);
-      slat.position.set(sx, F1_Y + 3.85 + waveY, 22.1);
+      slat.position.set(sx, F1_Y + 3.68 + waveY, 22.1);
       group.add(slat);
     }
   }
@@ -741,6 +751,7 @@ export function build(ctx) {
         c.stroke();
       };
       const drawNeon = (text, xPos, yPos, fontSize, triX = null) => {
+        const maxW = Math.max(40, w - xPos - 22);
         c.textAlign = 'left';
         c.textBaseline = 'middle';
         c.font = `700 ${fontSize}px "Montserrat", "Helvetica Neue", sans-serif`;
@@ -748,14 +759,14 @@ export function build(ctx) {
         c.shadowBlur = 18;
         c.strokeStyle = '#fb923c';
         c.lineWidth = 4.6;
-        c.strokeText(text, xPos, yPos);
+        c.strokeText(text, xPos, yPos, maxW);
         if (triX !== null) drawHollowTri(triX, yPos, 11);
         c.shadowBlur = 7;
         c.strokeStyle = '#fff7ed';
         c.lineWidth = 2.2;
-        c.strokeText(text, xPos, yPos);
+        c.strokeText(text, xPos, yPos, maxW);
         c.fillStyle = '#fffbeb';
-        c.fillText(text, xPos, yPos);
+        fitFillText(c, text, xPos, yPos, maxW);
         if (triX !== null) drawHollowTri(triX, yPos, 11);
         c.shadowBlur = 0;
       };
@@ -763,7 +774,7 @@ export function build(ctx) {
       drawNeon('SEATS', 68, 104, 38, null);
       drawNeon('M   RE', 34, 154, 40, 84);
       drawNeon('FOOD', 68, 204, 40, null);
-    }, 'rf-pov25-more-seats-neon-v2');
+    }, 'rf-pov25-more-seats-neon-v2', true);
     const neonSignMat = new THREE.MeshBasicMaterial({
       map: neonSignTex,
       transparent: true,
@@ -937,18 +948,18 @@ export function build(ctx) {
     const springY = 1.98;
     const archH = 3.74;     // Portal header beam at y=3.74
 
-    // 1. Warm Matte Beige Terrazzo Floor threshold pad cleanly framing Food District entry
-    const archFloor = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 3.0), matteTerrazzoMat);
+    // 1. Warm Matte Beige Terrazzo Floor threshold pad cleanly framing Food District entry (strictly inside portal width!)
+    const archFloor = new THREE.Mesh(new THREE.PlaneGeometry(10.76, 3.0), matteTerrazzoMat);
     archFloor.rotation.x = -Math.PI / 2;
-    archFloor.position.set(38.1, 0.018, 21.85);
+    archFloor.position.set(39.14, 0.018, 21.85);
     fdArchGrp.add(archFloor);
 
-    // 2. Glossy Black Restroom Wall (x = 41.40..44.52), Offset Teal Dado (ZERO Z-fight w/ subway pilaster!),
-    //    Flush White Icons, White Subway-Tile Pilaster + SOLID Finished East Return Cheek sealing cleanly back to z=23.28!
-    const wcWall = new THREE.Mesh(new THREE.BoxGeometry(3.12, archH + 0.55, 0.36), glossyBlackWallMat);
-    wcWall.position.set(42.96, (archH + 0.55) * 0.5, zFront + 0.16);
-    const wcEastReturn = new THREE.Mesh(new THREE.BoxGeometry(0.24, archH + 0.55, 1.48), glossyBlackWallMat);
-    wcEastReturn.position.set(44.40, (archH + 0.55) * 0.5, zFront + 0.72);
+    // 2. Glossy Black Restroom Wall (x = 41.40..44.52, strictly inside S343 & capped below storeH=4.96 eaveY!),
+    //    Offset Teal Dado (ZERO Z-fight w/ subway pilaster!), Flush White Icons, White Subway-Tile Pilaster + Solid East Return!
+    const wcWall = new THREE.Mesh(new THREE.BoxGeometry(3.12, archH + 0.06, 0.36), glossyBlackWallMat);
+    wcWall.position.set(42.96, (archH + 0.06) * 0.5, zFront + 0.16);
+    const wcEastReturn = new THREE.Mesh(new THREE.BoxGeometry(0.24, archH + 0.06, 1.48), glossyBlackWallMat);
+    wcEastReturn.position.set(44.40, (archH + 0.06) * 0.5, zFront + 0.72);
     const wcEastDado = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.18, 1.44), tealDadoMat);
     wcEastDado.position.set(44.54, 0.60, zFront + 0.72);
     // Offset cleanly 0.04m East of subwayPilaster (41.04..41.40) and +0.008m proud -> ZERO Z-fighting stitch seam!
@@ -957,8 +968,8 @@ export function build(ctx) {
     const wcPicto = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), wcPictoMat);
     wcPicto.rotation.y = Math.PI;
     wcPicto.position.set(42.10, 2.66, zFront - 0.045);
-    const subwayPilaster = new THREE.Mesh(new THREE.BoxGeometry(0.36, archH + 0.35, 0.40), subwayTileMat);
-    subwayPilaster.position.set(41.22, (archH + 0.35) * 0.5, zFront + 0.14);
+    const subwayPilaster = new THREE.Mesh(new THREE.BoxGeometry(0.36, archH + 0.06, 0.40), subwayTileMat);
+    subwayPilaster.position.set(41.22, (archH + 0.06) * 0.5, zFront + 0.14);
     fdArchGrp.add(wcWall, wcEastReturn, wcEastDado, wcDado, wcPicto, subwayPilaster);
 
     // 3. Left Matte Dark-Crimson Steel Panel (x = 39.46..41.04) w/ TRUE `\` Diagonal Cut
@@ -992,8 +1003,8 @@ export function build(ctx) {
     leftDiagBar.position.set(41.04 - (leftW - 0.14) * 0.5, 0.62, zFront);
     leftDiagBar.rotation.z = Math.atan2(1.24, leftW - 0.14);
 
-    // Dark recessed vestibule backing behind bottom-left triangle so zero legacy white store bleeds through
-    const leftTriBack = new THREE.Mesh(new THREE.PlaneGeometry(leftW + 0.4, archH + 0.4), blackIndustrialMat);
+    // Dark recessed vestibule backing behind bottom-left triangle (capped cleanly at archH below overhead fascia!)
+    const leftTriBack = new THREE.Mesh(new THREE.PlaneGeometry(leftW + 0.2, archH), blackIndustrialMat);
     leftTriBack.rotation.y = Math.PI;
     leftTriBack.position.set(40.25, archH * 0.5, zFront + 0.42);
 
@@ -1003,10 +1014,12 @@ export function build(ctx) {
     neonPanel.position.set(40.25, 2.58, zFront - 0.03);
     fdArchGrp.add(leftPanelMesh, leftGlassTri, leftDiagBar, leftTriBack, neonPanel);
 
-    // 4. Open Dark-Crimson Architectural Steel Portal Frame (100% OPEN upper spandrels — ZERO black semicircle blocker!)
-    const topCrimsonBeam = new THREE.Mesh(new THREE.BoxGeometry(7.36, 0.14, 0.22), crimsonSteelMat);
-    topCrimsonBeam.position.set(37.38, archH - 0.07, zFront + 0.06);
-    fdArchGrp.add(topCrimsonBeam);
+    // 4. Open Dark-Crimson Architectural Steel Portal Frame — split cleanly at S346/S343 boundary (x=35.86) so zero single beam straddles lots!
+    const topCrimsonBeamW = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.14, 0.22), crimsonSteelMat);
+    topCrimsonBeamW.position.set(34.76, archH - 0.07, zFront + 0.06);
+    const topCrimsonBeamE = new THREE.Mesh(new THREE.BoxGeometry(5.16, 0.14, 0.22), crimsonSteelMat);
+    topCrimsonBeamE.position.set(38.50, archH - 0.07, zFront + 0.06);
+    fdArchGrp.add(topCrimsonBeamW, topCrimsonBeamE);
     for (const px of [33.76, 36.56, 39.48, 41.04]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, archH, 0.24), crimsonDarkMat);
       post.position.set(px, archH * 0.5, zFront + 0.06);
@@ -1034,13 +1047,18 @@ export function build(ctx) {
     diagRail.position.set(36.56 - slopeW * 0.5, 1.36, zFront - 0.03);
     diagRail.rotation.z = Math.atan2(2.04, slopeW);
 
-    // Cohesive dark slatted charcoal dining paneling strictly at z=22.36 (10cm IN FRONT of legacy S346 3-white-circles z=22.63 & birchPier z=22.46!)
-    const rightPortalBack = new THREE.Mesh(new THREE.PlaneGeometry(4.35, archH + 1.1), fdSideMoodyMat);
-    rightPortalBack.rotation.y = Math.PI;
-    rightPortalBack.position.set(35.05, (archH + 1.1) * 0.5, 22.36);
-    // Crisp solid white architectural structural column & West return cheek sealing cleanly back to z=23.28!
-    const rightWhiteCol = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH + 0.65, 1.48), whitePlasterMat);
-    rightWhiteCol.position.set(33.24, (archH + 0.65) * 0.5, zFront + 0.72);
+    // Cohesive dark slatted charcoal dining paneling split cleanly on S346 (33.78..35.80) vs S343 (35.92..36.56) & capped strictly at archH (ZERO fascia clip!)
+    const rightPortalBackW = new THREE.Mesh(new THREE.PlaneGeometry(2.02, archH), fdSideMoodyMat);
+    rightPortalBackW.rotation.y = Math.PI;
+    rightPortalBackW.position.set(34.79, archH * 0.5, 22.36);
+    const rightPortalBackE = new THREE.Mesh(new THREE.PlaneGeometry(0.64, archH), fdSideMoodyMat);
+    rightPortalBackE.rotation.y = Math.PI;
+    rightPortalBackE.position.set(36.24, archH * 0.5, 22.36);
+    const rightPortalMullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, archH, 0.12), blackIndustrialMat);
+    rightPortalMullion.position.set(35.86, archH * 0.5, 22.36);
+    // Slim West end return pier cleanly bounded to portal edge (x=33.50..33.76, capped at archH -> zero intrusion into S346!)
+    const rightWhiteCol = new THREE.Mesh(new THREE.BoxGeometry(0.26, archH, 0.62), whitePlasterMat);
+    rightWhiteCol.position.set(33.63, archH * 0.5, zFront + 0.28);
     // Cleanly offset double-sided FOOD DISTRICT blade sign suspended 0.22m BELOW the red top portal beam (ZERO rail/pipe clip!)
     const fdBladeTex = makeCanvasTex(THREE, 256, 96, (c, w, h) => {
       c.fillStyle = '#14151a';
@@ -1051,8 +1069,8 @@ export function build(ctx) {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '800 22px "Montserrat", "Inter", sans-serif';
-      c.fillText('FOOD DISTRICT', w * 0.5, h * 0.44, w - 20);
-    }, 'rf-pov25-fd-blade-r31');
+      fitFillText(c, 'FOOD DISTRICT', w * 0.5, h * 0.44, w * 0.84);
+    }, 'rf-pov25-fd-blade-r31', true);
     const fdBladeMat = new THREE.MeshStandardMaterial({ map: fdBladeTex, emissive: '#ffffff', emissiveMap: fdBladeTex, emissiveIntensity: 0.28, roughness: 0.34 });
     const fdBladeMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.06, 0.34, 0.84),
@@ -1064,19 +1082,18 @@ export function build(ctx) {
       rod.position.set(35.75, 3.50, zFront + 0.04 + rz);
       fdArchGrp.add(rod);
     }
-    fdArchGrp.add(polkaScreen, diagRail, rightPortalBack, rightWhiteCol, fdBladeMesh);
+    fdArchGrp.add(polkaScreen, diagRail, rightPortalBackW, rightPortalBackE, rightPortalMullion, rightWhiteCol, fdBladeMesh);
 
-    // 6. Deep Receding 4-Rib Golden-Framed Continuous Lush Moss & Fairy-Light Arch Tunnel (z = 20.85 .. 23.22!)
-    //    Completely seals left, right, and rear at z=23.22 (IN FRONT of S343 turf/wagon/6-packs!)
+    // 6. Deep Receding 4-Rib Golden-Framed Continuous Lush Moss & Fairy-Light Arch Tunnel (strictly inside S343 x>=36.50 & capped below fascia!)
     for (const s of [-1, 1]) {
-      const innerSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, archH + 0.8, tunnelD + 0.12), blackIndustrialMat);
-      innerSide.position.set(archCX + s * (archHalfW + 0.06), (archH + 0.8) * 0.5, zFront + tunnelD * 0.5 + 0.04);
+      const innerSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, archH, tunnelD + 0.12), blackIndustrialMat);
+      innerSide.position.set(archCX + s * (archHalfW + 0.06), archH * 0.5, zFront + tunnelD * 0.5 + 0.04);
       fdArchGrp.add(innerSide);
     }
-    // Seamless deep moody Food District dining hall backdrop sealing z=23.22 (y=0..4.8 -> also seals upper spandrels dark!)
-    const archBack = new THREE.Mesh(new THREE.PlaneGeometry(archHalfW * 2.35, archH + 1.15), fdDeepArchMat);
+    // Seamless deep moody Food District dining hall backdrop sealing z=22.86 strictly inside arch bay (capped at archH!)
+    const archBack = new THREE.Mesh(new THREE.PlaneGeometry(archHalfW * 2.14, archH), fdDeepArchMat);
     archBack.rotation.y = Math.PI;
-    archBack.position.set(archCX, (archH + 1.15) * 0.5, zTunnelBack);
+    archBack.position.set(archCX, archH * 0.5, zTunnelBack);
     fdArchGrp.add(archBack);
 
     // Continuous dense curved lush faux-moss vault barrel lining across FULL tunnel depth
@@ -1212,38 +1229,38 @@ export function build(ctx) {
       fdArchGrp.add(cord, dome, globe);
     }
 
-    // 8. Cohesive Matte Charcoal-Black Exposed Industrial Food District Perimeter Ceiling Soffit (y=4.34m, headroom 4.3m!)
-    //    Dark weathered galvanized HVAC ducts & steel beams strictly overhead (z=19.4..23.25) — ZERO bright beige ceiling glare!
-    const indPlenumCeil = new THREE.Mesh(new THREE.BoxGeometry(12.20, 0.14, 3.85), blackIndustrialMat);
-    indPlenumCeil.position.set(38.62, 4.34, 21.35);
-    const indRearBaffle = new THREE.Mesh(new THREE.BoxGeometry(12.20, 1.85, 0.14), blackIndustrialMat);
-    indRearBaffle.position.set(38.62, 4.65, 23.16);
-    // Clean matte-charcoal architectural perimeter fascia trim (replaces glaring white fascia strip!)
-    const indFrontLip = new THREE.Mesh(new THREE.BoxGeometry(12.30, 0.24, 0.12), blackIndustrialMat);
-    indFrontLip.position.set(38.62, 4.38, 19.42);
-    const indEastLip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 3.92), blackIndustrialMat);
-    indEastLip.position.set(44.66, 4.38, 21.35);
-    const indWestLip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 3.92), blackIndustrialMat);
-    indWestLip.position.set(32.58, 4.38, 21.35);
+    // 8. Cohesive Matte Charcoal-Black Exposed Industrial Food District Perimeter Ceiling Soffit
+    //    Round-32 Bug #1 Fix: Raised soffit cleanly to y=5.35m (bottom F2_Y + 5.28m = 23.28m -> ZERO clipped store signs!)
+    const indPlenumCeil = new THREE.Mesh(new THREE.BoxGeometry(10.90, 0.14, 3.85), blackIndustrialMat);
+    indPlenumCeil.position.set(39.15, 5.35, 21.35);
+    const indRearBaffle = new THREE.Mesh(new THREE.BoxGeometry(10.90, 0.42, 0.14), blackIndustrialMat);
+    indRearBaffle.position.set(39.15, 5.21, 23.16);
+    // Clean matte-charcoal architectural perimeter fascia trim (bottom >= F2_Y + 5.28m!)
+    const indFrontLip = new THREE.Mesh(new THREE.BoxGeometry(11.00, 0.14, 0.12), blackIndustrialMat);
+    indFrontLip.position.set(39.15, 5.35, 19.42);
+    const indEastLip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.92), blackIndustrialMat);
+    indEastLip.position.set(44.58, 5.35, 21.35);
+    const indWestLip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.92), blackIndustrialMat);
+    indWestLip.position.set(33.72, 5.35, 21.35);
     fdArchGrp.add(indPlenumCeil, indRearBaffle, indFrontLip, indEastLip, indWestLip);
 
-    // 3D Dark Steel Industrial Ceiling I-Beams tucked cleanly inside the matte-charcoal soffit
-    const beamGeo = new THREE.BoxGeometry(11.60, 0.14, 0.12);
+    // 3D Dark Steel Industrial Ceiling I-Beams tucked cleanly inside the matte-charcoal soffit (> 22.96m fasciaTop -> ZERO S343 clip!)
+    const beamGeo = new THREE.BoxGeometry(10.80, 0.12, 0.12);
     for (const bz of [zFront - 0.45, zFront + 0.35]) {
       const bm = new THREE.Mesh(beamGeo, steelBeamMat);
-      bm.position.set(38.62, 4.18, bz);
+      bm.position.set(39.15, 5.22, bz);
       fdArchGrp.add(bm);
     }
-    // 3D Darker Weathered Galvanized Steel HVAC Ducts w/ Dark Ring Flanges + Sprinkler Conduit Pipes
-    const ductGeo = new THREE.CylinderGeometry(0.16, 0.16, 11.4, 16);
+    // 3D Darker Weathered Galvanized Steel HVAC Ducts w/ Dark Ring Flanges + Sprinkler Conduit Pipes (strictly above 22.96m fasciaTop!)
+    const ductGeo = new THREE.CylinderGeometry(0.13, 0.13, 10.76, 16);
     ductGeo.rotateZ(Math.PI / 2);
-    const flangeGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.05, 16);
+    const flangeGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16);
     flangeGeo.rotateZ(Math.PI / 2);
-    const pipeGeo = new THREE.CylinderGeometry(0.036, 0.036, 11.4, 8);
+    const pipeGeo = new THREE.CylinderGeometry(0.032, 0.032, 10.76, 8);
     pipeGeo.rotateZ(Math.PI / 2);
-    for (const [dy, dz] of [[4.02, zFront - 0.10], [4.00, zFront + 0.56]]) {
+    for (const [dy, dz] of [[5.14, zFront - 0.10], [5.14, zFront + 0.56]]) {
       const duct = new THREE.Mesh(ductGeo, galvDuctMat);
-      duct.position.set(38.62, dy, dz);
+      duct.position.set(39.15, dy, dz);
       fdArchGrp.add(duct);
       for (const fx of [34.2, 36.8, 39.4, 42.0]) {
         const flg = new THREE.Mesh(flangeGeo, galvFlangeMat);
@@ -1251,9 +1268,9 @@ export function build(ctx) {
         fdArchGrp.add(flg);
       }
     }
-    for (const [py, pz] of [[3.88, zFront + 0.26], [4.12, zFront - 0.46]]) {
+    for (const [py, pz] of [[5.04, zFront + 0.26], [5.10, zFront - 0.46]]) {
       const pipe = new THREE.Mesh(pipeGeo, galvDuctMat);
-      pipe.position.set(38.62, py, pz);
+      pipe.position.set(39.15, py, pz);
       fdArchGrp.add(pipe);
     }
 
@@ -1306,19 +1323,19 @@ export function build(ctx) {
       c.font = '800 22px "Montserrat", sans-serif';
       c.fillStyle = '#fef08a';
       c.textAlign = 'center';
-      c.fillText('3F RAINFOREST', w * 0.5, 48);
-      c.fillText('CANOPY OVERLOOK', w * 0.5, 76);
+      fitFillText(c, '3F RAINFOREST', w * 0.5, 48, w * 0.82);
+      fitFillText(c, 'CANOPY OVERLOOK', w * 0.5, 76, w * 0.82);
       c.font = '500 15px "Inter", sans-serif';
       c.fillStyle = '#dcfce7';
-      c.fillText('DIPTEROCARP CROWN ZONE', w * 0.5, 126);
-      c.fillText('24m ABOVE KOI POND', w * 0.5, 152);
-      c.fillText('OPEN-AIR GLASS FUNNEL', w * 0.5, 178);
+      fitFillText(c, 'DIPTEROCARP CROWN ZONE', w * 0.5, 126, w * 0.82);
+      fitFillText(c, '24m ABOVE KOI POND', w * 0.5, 152, w * 0.82);
+      fitFillText(c, 'OPEN-AIR GLASS FUNNEL', w * 0.5, 178, w * 0.82);
       c.fillStyle = '#4ade80';
       c.fillRect(28, 204, w - 56, 24);
       c.font = '800 13px "Inter", sans-serif';
       c.fillStyle = '#052e16';
-      c.fillText('SECRET GARDEN LIFT  →', w * 0.5, 221);
-    });
+      fitFillText(c, 'SECRET GARDEN LIFT  →', w * 0.5, 221, (w - 56) * 0.88);
+    }, null, true);
     const benchGeo = new THREE.BoxGeometry(2.4, 0.08, 0.58);
     const legGeo = new THREE.BoxGeometry(0.08, 0.44, 0.52);
     for (const bx of [28.0, 38.0, 48.0]) {

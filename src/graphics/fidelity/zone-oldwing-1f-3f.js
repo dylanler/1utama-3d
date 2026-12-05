@@ -12,6 +12,8 @@ const isOldWing1Fto3F = (store) => {
   return w.includes('old wing');
 };
 
+import { fitFillText } from '../textFit.js';
+
 export const brandStyleOverrides = [
   {
     match: (s, u) => isOldWing1Fto3F(s) && u.includes('HARVEY NORMAN'),
@@ -62,7 +64,7 @@ export const brandStyleOverrides = [
     fg: '#ffffff',
     accent: '#facc15',
     isLight: false,
-    interiorKey: 'int-furniture'
+    interiorKey: 'int-massage-wellness'
   },
   {
     match: (s, u) => isOldWing1Fto3F(s) && u.includes('FIPPER'),
@@ -606,18 +608,18 @@ export const fasciaPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('飛凡  FEI FAN HOTPOT', w * 0.5, h * 0.48);
+    fitFillText(ctx, '飛凡  FEI FAN HOTPOT', w * 0.5, h * 0.48, w * 0.84);
 
     ctx.font = '600 22px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#fde68a';
-    ctx.fillText('HONG KONG ARTISAN HOTPOT BUFFET  •  RM39.80 / RM49.80', w * 0.5, h * 0.80);
+    fitFillText(ctx, 'HONG KONG ARTISAN HOTPOT BUFFET  •  RM39.80 / RM49.80', w * 0.5, h * 0.80, w * 0.84);
 
     if (ctxE) {
       ctxE.font = '800 76px "Noto Serif SC", Georgia, serif';
       ctxE.fillStyle = '#fffbeb';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('飛凡  FEI FAN HOTPOT', w * 0.5, h * 0.48);
+      fitFillText(ctxE, '飛凡  FEI FAN HOTPOT', w * 0.5, h * 0.48, w * 0.84);
     }
     drawMicroLotLabel(ctx, 'LOT S122 • RESTORAN', 20, 10, '#fde68a');
     return true;
@@ -783,7 +785,7 @@ export const fasciaPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('BRANDS OUTLET', w * 0.5, h * 0.52);
+    fitFillText(ctx, 'BRANDS OUTLET', w * 0.5, h * 0.52, w * 0.84);
 
     if (ctxE) {
       ctxE.fillStyle = '#9a3412';
@@ -792,7 +794,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ffffff';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('BRANDS OUTLET', w * 0.5, h * 0.52);
+      fitFillText(ctxE, 'BRANDS OUTLET', w * 0.5, h * 0.52, w * 0.84);
     }
     return true;
   },
@@ -851,7 +853,7 @@ export const backwallPainters = {
     ctx.font = '800 34px "Inter", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('NITORI JAPAN  •  LIVING  •  DINING  •  BEDDING  •  KITCHEN', w * 0.5, 36);
+    fitFillText(ctx, 'NITORI JAPAN  •  LIVING  •  DINING  •  BEDDING  •  KITCHEN', w * 0.5, 36, w * 0.84);
 
     // Display shelves with Japandi homeware silhouettes
     for (let bay = 0; bay < 4; bay++) {
@@ -880,7 +882,7 @@ export const backwallPainters = {
     ctx.font = '800 32px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Harvey Norman  •  ELECTRICAL  •  COMPUTERS  •  FURNITURE  •  BEDDING', w * 0.5, 34);
+    fitFillText(ctx, 'Harvey Norman  •  ELECTRICAL  •  COMPUTERS  •  FURNITURE  •  BEDDING', w * 0.5, 34, w * 0.84);
 
     // OLED TV Wall (left)
     for (let i = 0; i < 3; i++) {
@@ -922,7 +924,7 @@ export const backwallPainters = {
     ctx.font = '800 32px "Inter", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('POPULAR 大众书局  •  FICTION  •  MANGA  •  STATIONERY  •  GADGETS', w * 0.5, 35);
+    fitFillText(ctx, 'POPULAR 大众书局  •  FICTION  •  MANGA  •  STATIONERY  •  GADGETS', w * 0.5, 35, w * 0.84);
 
     const spineCols = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#334155'];
     for (let row = 0; row < 5; row++) {
@@ -953,7 +955,7 @@ export const backwallPainters = {
     ctx.font = '900 36px "Arial Black", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('TOYS"R"US  •  LEGO  •  NERF  •  BARBIE  •  GACHAPON', w * 0.5, 38);
+    fitFillText(ctx, 'TOYS"R"US  •  LEGO  •  NERF  •  BARBIE  •  GACHAPON', w * 0.5, 38, w * 0.84);
 
     const boxCols = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899', '#f97316'];
     for (let row = 0; row < 4; row++) {
@@ -1006,10 +1008,10 @@ export const kioskSignPainters = {
     ctx.font = 'italic 700 42px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Salon du Chocolat', w * 0.5, h * 0.44);
+    fitFillText(ctx, 'Salon du Chocolat', w * 0.5, h * 0.44, w * 0.84);
     ctx.font = '600 18px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#e7d5b4';
-    ctx.fillText('CHOCOLATE FOUNTAINS  •  CREPES  •  WAFFLES', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'CHOCOLATE FOUNTAINS  •  CREPES  •  WAFFLES', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 
@@ -1022,24 +1024,11 @@ export const kioskSignPainters = {
     ctx.font = 'italic 700 40px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Champignons Pâtisserie', w * 0.5, h * 0.48);
+    fitFillText(ctx, 'Champignons Pâtisserie', w * 0.5, h * 0.48, w * 0.84);
     return true;
   },
 
-  'k-uob-mytukar-2f': (ctx, w, h) => {
-    ctx.fillStyle = '#1d4ed8';
-    ctx.fillRect(0, 0, w * 0.5, h);
-    ctx.fillStyle = '#ea580c';
-    ctx.fillRect(w * 0.5, 0, w * 0.5, h);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 44px "Inter", Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('UOB', w * 0.25, h * 0.50);
-    ctx.fillText('myTukar', w * 0.75, h * 0.50);
-    return true;
-  },
-
+  // (Dead ghost kiosk k-uob-mytukar-2f purged in R32!)
   'k-restngo-2f': (ctx, w, h) => {
     ctx.fillStyle = '#4a3728';
     ctx.fillRect(0, 0, w, h);
@@ -1047,10 +1036,10 @@ export const kioskSignPainters = {
     ctx.font = '800 36px "Inter", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('REST N GO', w * 0.5, h * 0.42);
+    fitFillText(ctx, 'REST N GO', w * 0.5, h * 0.42, w * 0.84);
     ctx.font = '600 18px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#e7e5e4';
-    ctx.fillText('RELAXATION ZONE  •  TAKE A BREAK', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'RELAXATION ZONE  •  TAKE A BREAK', w * 0.5, h * 0.76, w * 0.84);
     return true;
   },
 
@@ -1061,9 +1050,9 @@ export const kioskSignPainters = {
     ctx.font = '700 44px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CAUDALIE', w * 0.5, h * 0.44);
+    fitFillText(ctx, 'CAUDALIE', w * 0.5, h * 0.44, w * 0.84);
     ctx.font = '600 18px Georgia, serif';
-    ctx.fillText('PARIS  •  VINOTHÉRAPIE', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'PARIS  •  VINOTHÉRAPIE', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 
@@ -1074,10 +1063,10 @@ export const kioskSignPainters = {
     ctx.font = '900 40px "Inter", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('BANPRESTO  •  BANDAI', w * 0.5, h * 0.44);
+    fitFillText(ctx, 'BANPRESTO  •  BANDAI', w * 0.5, h * 0.44, w * 0.84);
     ctx.font = '700 18px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#0284c7';
-    ctx.fillText('TGV COLLECTIBLES & TAMAGOTCHI SHOWCASE', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'TGV COLLECTIBLES & TAMAGOTCHI SHOWCASE', w * 0.5, h * 0.78, w * 0.84);
     return true;
   }
 };

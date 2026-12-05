@@ -16,7 +16,8 @@ import {
   getChessCourtyardVoid,
   getPromenadeVoids,
   getHighstreetVoid,
-  getOvalLiftBridgeBounds
+  getOvalLiftBridgeBounds,
+  getOvalEscLandingBounds
 } from '../data/mallLayout.js';
 import {
   createMarbleFloorMaps,
@@ -94,9 +95,45 @@ function createSignBoardTexture(...args) {
   let tex = signBoardTexCache.get(key);
   if (!tex) {
     tex = createRawSignBoardTexture(...args);
+    if (tex) {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 8;
+      tex.userData = { ...(tex.userData || {}), isSignage: true };
+    }
     signBoardTexCache.set(key, tex);
   }
   return tex;
+}
+
+// Bake repeated circumferential ring signage into ONE ClampToEdgeWrapping canvas (zero RepeatWrapping seams/cache mutation!)
+const tiledRingTexCache = new Map();
+function createTiledRingSignTexture(srcTex, repeats = 3) {
+  if (!srcTex?.image) return srcTex;
+  const img = srcTex.image;
+  const w = img.width || 512;
+  const h = img.height || 128;
+  const key = `${srcTex.uuid}|${repeats}|${w}x${h}`;
+  let out = tiledRingTexCache.get(key);
+  if (!out) {
+    const outW = Math.min(2048, w * repeats);
+    const tileW = outW / repeats;
+    const c = document.createElement('canvas');
+    c.width = outW;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    for (let i = 0; i < repeats; i++) {
+      ctx.drawImage(img, i * tileW, 0, tileW, h);
+    }
+    out = new THREE.CanvasTexture(c);
+    out.colorSpace = THREE.SRGBColorSpace;
+    out.wrapS = THREE.ClampToEdgeWrapping;
+    out.wrapT = THREE.ClampToEdgeWrapping;
+    out.anisotropy = 8;
+    out.userData = { ...(out.userData || {}), isSignage: true };
+    tiledRingTexCache.set(key, out);
+  }
+  return out;
 }
 
 function isBatchableArchMaterial(mat) {
@@ -882,7 +919,10 @@ export function buildMallArchitecture(scene, interactables) {
       ctxA.fillRect(0, 0, atlasW, atlasH);
       const mapTex = new THREE.CanvasTexture(cA);
       mapTex.colorSpace = THREE.SRGBColorSpace;
-      mapTex.anisotropy = 4;
+      mapTex.wrapS = THREE.ClampToEdgeWrapping;
+      mapTex.wrapT = THREE.ClampToEdgeWrapping;
+      mapTex.anisotropy = 8;
+      mapTex.userData = { ...(mapTex.userData || {}), isSignage: true };
 
       let ctxE = null;
       let emTex = null;
@@ -895,7 +935,10 @@ export function buildMallArchitecture(scene, interactables) {
         ctxE.fillRect(0, 0, atlasW, atlasH);
         emTex = new THREE.CanvasTexture(cE);
         emTex.colorSpace = THREE.SRGBColorSpace;
-        emTex.anisotropy = 4;
+        emTex.wrapS = THREE.ClampToEdgeWrapping;
+        emTex.wrapT = THREE.ClampToEdgeWrapping;
+        emTex.anisotropy = 8;
+        emTex.userData = { ...(emTex.userData || {}), isSignage: true };
       }
 
       const material = makeMaterial(mapTex, emTex);
@@ -962,45 +1005,64 @@ export function buildMallArchitecture(scene, interactables) {
     return geo;
   }
 
+  // Round-32 Bug #10 Hi-DPI Fascia Atlases: standard 1024x256 + dedicated wide-anchor 2048x256 (width >= 16m, >= 45 px/m crisp even on Lite!)
+  const makeLightFasciaMat = (mapTex, emTex) =>
+    new THREE.MeshStandardMaterial({
+      map: mapTex,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveMap: emTex,
+      emissiveIntensity: 0.36,
+      roughness: 0.38,
+      metalness: 0.08,
+      envMapIntensity: 0.60
+    });
+  const makeDarkFasciaMat = (mapTex, emTex) =>
+    new THREE.MeshStandardMaterial({
+      map: mapTex,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveMap: emTex,
+      emissiveIntensity: 0.72,
+      roughness: 0.28,
+      metalness: 0.20,
+      envMapIntensity: 0.62
+    });
   const fasciaLightAtlas = createCanvasAtlasPacker({
     atlasW: 2048,
     atlasH: 2048,
-    tileW: 512,
-    tileH: 128,
+    tileW: 1024,
+    tileH: 256,
     dualEmissive: true,
-    makeMaterial: (mapTex, emTex) =>
-      new THREE.MeshStandardMaterial({
-        map: mapTex,
-        emissive: new THREE.Color('#ffffff'),
-        emissiveMap: emTex,
-        emissiveIntensity: 0.36,
-        roughness: 0.38,
-        metalness: 0.08,
-        envMapIntensity: 0.60
-      })
+    makeMaterial: makeLightFasciaMat
   });
   const fasciaDarkAtlas = createCanvasAtlasPacker({
     atlasW: 2048,
     atlasH: 2048,
-    tileW: 512,
-    tileH: 128,
+    tileW: 1024,
+    tileH: 256,
     dualEmissive: true,
-    makeMaterial: (mapTex, emTex) =>
-      new THREE.MeshStandardMaterial({
-        map: mapTex,
-        emissive: new THREE.Color('#ffffff'),
-        emissiveMap: emTex,
-        emissiveIntensity: 0.72,
-        roughness: 0.28,
-        metalness: 0.20,
-        envMapIntensity: 0.62
-      })
+    makeMaterial: makeDarkFasciaMat
+  });
+  const fasciaWideLightAtlas = createCanvasAtlasPacker({
+    atlasW: 2048,
+    atlasH: 2048,
+    tileW: 2048,
+    tileH: 256,
+    dualEmissive: true,
+    makeMaterial: makeLightFasciaMat
+  });
+  const fasciaWideDarkAtlas = createCanvasAtlasPacker({
+    atlasW: 2048,
+    atlasH: 2048,
+    tileW: 2048,
+    tileH: 256,
+    dualEmissive: true,
+    makeMaterial: makeDarkFasciaMat
   });
   const bladeSignAtlas = createCanvasAtlasPacker({
     atlasW: 2048,
     atlasH: 2048,
-    tileW: 256,
-    tileH: 128,
+    tileW: 512,
+    tileH: 256,
     dualEmissive: false,
     makeMaterial: (mapTex) =>
       new THREE.MeshStandardMaterial({
@@ -1440,11 +1502,16 @@ export function buildMallArchitecture(scene, interactables) {
     const railPts = [];
     const railRuns = [];
     let currentRun = [];
+    const hasOvalEscOpenings = floorIdx >= 1 && floorIdx <= 5;
     for (let i = 0; i < segs; i++) {
       const a1 = (i / segs) * Math.PI * 2;
       const a2 = ((i + 1) / segs) * Math.PI * 2;
       const am = (a1 + a2) * 0.5;
-      if (am < gapAng || am > Math.PI * 2 - gapAng) {
+      // Open East lift-bridge mouth AND North cantilevered Oval X-escalator West [4.267,4.448] & East [4.977,5.158] landing joints (keeping center-North [4.448..4.977] intact!)
+      const inOvalEscOpening =
+        hasOvalEscOpenings &&
+        ((am >= 4.267 && am <= 4.448) || (am >= 4.977 && am <= 5.158));
+      if (am < gapAng || am > Math.PI * 2 - gapAng || inOvalEscOpening) {
         if (currentRun.length > 2) railRuns.push(currentRun);
         currentRun = [];
         continue;
@@ -1490,25 +1557,15 @@ export function buildMallArchitecture(scene, interactables) {
       }
     }
     if (currentRun.length > 2) railRuns.push(currentRun);
-    if (!isGF) {
-      if (railPts.length > 4) {
-        const topBar = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts, false), 64, 0.019, 8, false),
-          steelHandrailMat
-        );
-        markAtriumShell(topBar);
-        root.add(topBar);
-      }
-    } else {
-      for (const run of railRuns) {
-        if (run.length < 3) continue;
-        const topBar = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run, false), Math.max(16, run.length * 2), 0.009, 6, false),
-          gfCapMat
-        );
-        markAtriumShell(topBar);
-        root.add(topBar);
-      }
+    // Use split railRuns on ALL floors (G..4F) so top handrails never bridge across the open Oval X-escalator landing joints!
+    for (const run of railRuns) {
+      if (run.length < 3) continue;
+      const topBar = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run, false), Math.max(16, run.length * 2), isGF ? 0.009 : 0.019, isGF ? 6 : 8, false),
+        isGF ? gfCapMat : steelHandrailMat
+      );
+      markAtriumShell(topBar);
+      root.add(topBar);
     }
 
     // Open-Arc Oval Balcony Fascia Ring terminating cleanly flush at elevator deck (gapAng 0.425 -> ZERO floating ship-prow spike!)
@@ -1583,39 +1640,64 @@ export function buildMallArchitecture(scene, interactables) {
     }
   }
 
-  function addEscalatorWellHoleAndRails(targetShape, w, fIdx, yFloor, includeLed = true) {
-    targetShape.holes.push(rectPath(w.xMin, w.xMax, w.zMin, w.zMax));
-    addRectVoidCollar(w.xMin, w.xMax, w.zMin, w.zMax, yFloor, 0.14);
-    // Check if a stacked escalator starts rising from this floor (fIdx -> fIdx + 1) at the same position:
-    const hasUpperStack =
-      w.hasUpperStack ??
-      ESCALATOR_BANKS.some(
-        (e) =>
-          e.lowerFloor === fIdx &&
-          Math.abs(e.z - w.esc.z) < 0.5 &&
-          Math.abs(Math.min(e.xStart, e.xEnd) - Math.min(w.esc.xStart, w.esc.xEnd)) < 2.0
+  // Round-32 Bug #2: Group paired side-by-side escalator wells (|zA - zB| <= 3.5m) so ONLY outermost exposed drop lips get sleek frameless glass guards
+  // (ZERO redundant 4-fence inner double railings, ZERO over-extended fences doubling alongside arrival balustrades, and skip oval-x!).
+  function addEscalatorWellGroupHolesAndRails(targetShape, wellList, fIdx, yFloor, includeLed = true) {
+    const valid = wellList.filter((w) => w.esc?.wing !== 'oval-x');
+    for (const w of valid) {
+      targetShape.holes.push(rectPath(w.xMin, w.xMax, w.zMin, w.zMax));
+      addRectVoidCollar(w.xMin, w.xMax, w.zMin, w.zMax, yFloor, 0.14);
+
+      const hasUpperStack =
+        w.hasUpperStack ??
+        ESCALATOR_BANKS.some(
+          (e) =>
+            e.lowerFloor === fIdx &&
+            Math.abs(e.z - w.esc.z) < 0.5 &&
+            Math.abs(Math.min(e.xStart, e.xEnd) - Math.min(w.esc.xStart, w.esc.xEnd)) < 2.0
+        );
+      // Detect paired parallel sibling well within 3.5m in Z (same X span) -> suppress tall inner fences facing sibling!
+      const pairedSouth = valid.some(
+        (o) => o !== w && Math.abs(o.xMin - w.xMin) < 1.2 && o.esc.z > w.esc.z && o.esc.z - w.esc.z <= 3.55
       );
-    if (hasUpperStack) {
-      // Start horizontal side glass balustrades at rXMin (x0 + 3.65, where the upper escalator's white truss clears yFloor + 1.05 -> ZERO railing-to-truss intersection!)
-      const rXMin = w.railXMin ?? (w.xMin + 1.80);
-      addRectBalustrade(rXMin, w.zMin - 0.06, w.xMax, w.zMin - 0.06, yFloor, 1.08, includeLed);
-      addRectBalustrade(rXMin, w.zMax + 0.06, w.xMax, w.zMax + 0.06, yFloor, 1.08, includeLed);
-      const curbLen = Math.max(0.2, rXMin - w.xMin);
-      const curbCx = (w.xMin + rXMin) * 0.5;
-      for (const zCurb of [w.zMin - 0.04, w.zMax + 0.04]) {
-        const curb = new THREE.Mesh(new THREE.BoxGeometry(curbLen, 0.12, 0.08), balconyWhiteFasciaMat);
-        curb.position.set(curbCx, yFloor + 0.06, zCurb);
+      const pairedNorth = valid.some(
+        (o) => o !== w && Math.abs(o.xMin - w.xMin) < 1.2 && o.esc.z < w.esc.z && w.esc.z - o.esc.z <= 3.55
+      );
+      // Trim longitudinal guardrail cleanly to exposed open drop lip ONLY:
+      //  • Starts at rXMin (where ascending upper truss clears head height)
+      //  • Stops 1.35m before the arrival landing end where the escalator's own solid glass balustrade already encloses the opening!
+      const isEastArrival = w.esc.xStart <= w.esc.xEnd;
+      const rXMin = hasUpperStack ? (w.railXMin ?? (w.xMin + 1.80)) : w.xMin;
+      const guardX0 = isEastArrival ? rXMin : Math.min(w.xMax - 0.8, rXMin + 1.35);
+      const guardX1 = isEastArrival ? Math.max(rXMin + 0.8, w.xMax - 1.35) : w.xMax;
+
+      const addLowCurb = (x0, x1, zPos) => {
+        const len = Math.max(0.2, x1 - x0);
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.08), balconyWhiteFasciaMat);
+        curb.position.set((x0 + x1) * 0.5, yFloor + 0.06, zPos);
         markAtriumShell(curb);
         root.add(curb);
-      }
-    } else {
-      // Topmost terminus floor of this escalator stack: full longitudinal side balustrades + transverse end-cap at non-landing end!
-      addRectBalustrade(w.xMin, w.zMin - 0.06, w.xMax, w.zMin - 0.06, yFloor, 1.08, includeLed);
-      addRectBalustrade(w.xMin, w.zMax + 0.06, w.xMax, w.zMax + 0.06, yFloor, 1.08, includeLed);
-      if (w.esc.xStart <= w.esc.xEnd) {
-        addRectBalustrade(w.xMin - 0.06, w.zMin - 0.06, w.xMin - 0.06, w.zMax + 0.06, yFloor, 1.08, includeLed);
+      };
+
+      // North edge (zMin - 0.06)
+      if (!pairedNorth) {
+        addRectBalustrade(guardX0, w.zMin - 0.06, guardX1, w.zMin - 0.06, yFloor, 1.06, false, 'promenade-glass');
+        if (hasUpperStack && rXMin > w.xMin + 0.15) addLowCurb(w.xMin, rXMin, w.zMin - 0.04);
       } else {
-        addRectBalustrade(w.xMax + 0.06, w.zMin - 0.06, w.xMax + 0.06, w.zMax + 0.06, yFloor, 1.08, includeLed);
+        addLowCurb(w.xMin, w.xMax, w.zMin - 0.04);
+      }
+      // South edge (zMax + 0.06)
+      if (!pairedSouth) {
+        addRectBalustrade(guardX0, w.zMax + 0.06, guardX1, w.zMax + 0.06, yFloor, 1.06, false, 'promenade-glass');
+        if (hasUpperStack && rXMin > w.xMin + 0.15) addLowCurb(w.xMin, rXMin, w.zMax + 0.04);
+      } else {
+        addLowCurb(w.xMin, w.xMax, w.zMax + 0.04);
+      }
+
+      // Topmost terminus floor only: sleek frameless end-cap at non-landing drop edge!
+      if (!hasUpperStack) {
+        const endX = isEastArrival ? w.xMin - 0.06 : w.xMax + 0.06;
+        addRectBalustrade(endX, w.zMin - 0.06, endX, w.zMax + 0.06, yFloor, 1.06, false, 'promenade-glass');
       }
     }
   }
@@ -1711,9 +1793,7 @@ export function buildMallArchitecture(scene, interactables) {
       } else {
         shape = rectShape(ue.xMin, ue.xMax, ue.zMin, ue.zMax);
       }
-      for (const w of wells.filter((item) => item.esc.wing === 'ue')) {
-        addEscalatorWellHoleAndRails(shape, w, fIdx, y, true);
-      }
+      addEscalatorWellGroupHolesAndRails(shape, wells.filter((item) => item.esc.wing === 'ue'), fIdx, y, true);
       // Hoistway floor cutout for `1ue-olive-lift` (x = -178.4, z = 14.5) across G..3F (fIdx 1..4)
       if (fIdx >= 1 && fIdx <= 4) {
         shape.holes.push(rectPath(-179.9, -176.9, 13.0, 16.0));
@@ -2302,9 +2382,7 @@ export function buildMallArchitecture(scene, interactables) {
         }
       }
 
-      for (const w of wells.filter((item) => item.esc.wing === 'old')) {
-        addEscalatorWellHoleAndRails(shape, w, fIdx, y, true);
-      }
+      addEscalatorWellGroupHolesAndRails(shape, wells.filter((item) => item.esc.wing === 'old'), fIdx, y, true);
 
       addSlab(fIdx, shape, y, oldWingFloorMat, ceilWarmMat, '#e8dbc4');
 
@@ -2407,9 +2485,7 @@ export function buildMallArchitecture(scene, interactables) {
         root.add(jBeam, jTrim);
       }
       if (fIdx === 1) {
-        for (const w of wells.filter((item) => item.esc.wing === 'promenade')) {
-          addEscalatorWellHoleAndRails(prShape, w, fIdx, y, true);
-        }
+        addEscalatorWellGroupHolesAndRails(prShape, wells.filter((item) => item.esc.wing === 'promenade'), fIdx, y, true);
       } else if (fIdx === 2) {
         // 1F Promenade paired escalator wells (pr-up-1 & pr-dn-1, POV-21!):
         // Punch both holes + collars 1:1 with collisionSystem, and dress ONLY the outer North & South perimeter rims in sleek frameless 'promenade-glass'
@@ -2727,9 +2803,9 @@ export function buildMallArchitecture(scene, interactables) {
         root.add(tzMesh);
       }
 
-      // 1F & 2F New Wing & Oval Ceilings: Continuous ~2.2m-wide dark-charcoal ribbed louver soffits above N/S storefronts + white recessed LED cove + organic white-plaster Oval loop coffers!
+      // 1F & 2F New Wing & Oval Ceilings: Continuous ~2.2m-wide dark-charcoal ribbed louver soffits above N/S storefronts (y+5.30 >= 5.28 clearance, continuous across x=68..164 after oval-rim removal!)
       if (fIdx === 2 || fIdx === 3) {
-        const soffitY = y + 5.26;
+        const soffitY = y + 5.30;
         // South continuous dark-charcoal ribbed louver soffit (x = 68..164, z = +20.4)
         const sBack = new THREE.Mesh(new THREE.BoxGeometry(96.0, 0.14, 2.2), charcoalLouverMat);
         sBack.position.set(116.0, soffitY + 0.06, 20.4);
@@ -2741,20 +2817,16 @@ export function buildMallArchitecture(scene, interactables) {
           slat.position.set(116.0, soffitY - 0.04, 19.55 + lr * 0.42);
           root.add(slat);
         }
-        // North dark-charcoal ribbed louver soffit split around 1F/2F oval-rim escalators (x = 131.0..145.0, z = -19.0) so ZERO louver clips escalators!
-        for (const [segX0, segX1] of [[68.0, 130.5], [145.5, 164.0]]) {
-          const segW = segX1 - segX0;
-          const segCx = (segX0 + segX1) * 0.5;
-          const nBack = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.14, 2.2), charcoalLouverMat);
-          nBack.position.set(segCx, soffitY + 0.06, -20.4);
-          const nLed = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.045, 0.08), coolCoveLedMat);
-          nLed.position.set(segCx, soffitY - 0.02, -19.26);
-          root.add(nBack, nLed);
-          for (let lr = 0; lr < 5; lr++) {
-            const slat = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.14, 0.06), ovalCharcoalRevealMat);
-            slat.position.set(segCx, soffitY - 0.04, -19.55 - lr * 0.42);
-            root.add(slat);
-          }
+        // North continuous dark-charcoal ribbed louver soffit (rejoined seamlessly across x = 68..164 now that redundant oval-rim floor wells are retired!)
+        const nBack = new THREE.Mesh(new THREE.BoxGeometry(96.0, 0.14, 2.2), charcoalLouverMat);
+        nBack.position.set(116.0, soffitY + 0.06, -20.4);
+        const nLed = new THREE.Mesh(new THREE.BoxGeometry(96.0, 0.045, 0.08), coolCoveLedMat);
+        nLed.position.set(116.0, soffitY - 0.02, -19.26);
+        root.add(nBack, nLed);
+        for (let lr = 0; lr < 5; lr++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(96.0, 0.14, 0.06), ovalCharcoalRevealMat);
+          slat.position.set(116.0, soffitY - 0.04, -19.55 - lr * 0.42);
+          root.add(slat);
         }
         // Flush closed recessed white-plaster ceiling trim collar around Oval perimeter (seated tight against soffit — ZERO hanging floating ends!)
         const ovC = BOUNDS.ovalVoid;
@@ -2951,6 +3023,72 @@ export function buildMallArchitecture(scene, interactables) {
           root.add(miterPost);
         }
 
+        // SINGLE-SOURCE CANTILEVERED OVAL X-ESCALATOR LANDING DECKS (G..4F, fIdx 1..5 — Contract #1 & Bug #7!)
+        // Extruded real walkable decks joining North Oval floor seamlessly into the 5-tier crisscrossed Oval X-escalators (North edge 100% OPEN!).
+        const ovalEscDecks = typeof getOvalEscLandingBounds === 'function' ? getOvalEscLandingBounds(fIdx) : null;
+        if (Array.isArray(ovalEscDecks) && ovalEscDecks.length > 0) {
+          const deckFasciaH = fIdx === 1 ? 1.58 : 1.06;
+          const deckRimMat = fIdx === 1 ? ovalBacklitFasciaMat : balconyWhiteFasciaMat;
+          for (const d of ovalEscDecks) {
+            const isWest = d.side === 'west' || d.xMax < 138;
+            const dW = d.xMax - d.xMin;
+            const dD = d.zMax - d.zMin;
+            const dCx = (d.xMin + d.xMax) * 0.5;
+            const dCz = (d.zMin + d.zMax) * 0.5;
+            const dShape = rectShape(d.xMin, d.xMax, d.zMin, d.zMax);
+            const deckMesh = new THREE.Mesh(
+              new THREE.ExtrudeGeometry(dShape, { depth: SLAB_THICKNESS, bevelEnabled: false }),
+              [bridgeFloorMat, deckRimMat]
+            );
+            deckMesh.rotation.x = -Math.PI / 2;
+            deckMesh.position.y = y - SLAB_THICKNESS;
+            deckMesh.receiveShadow = true;
+            markAtriumShell(deckMesh);
+            root.add(deckMesh);
+
+            addFloorReflector(fIdx, dShape, y, '#e6dccb');
+            const deckCeil = new THREE.Mesh(new THREE.ShapeGeometry(dShape), ceilCoolMat);
+            deckCeil.rotation.x = Math.PI / 2;
+            deckCeil.position.y = y - SLAB_THICKNESS - 0.025;
+            markAtriumShell(deckCeil);
+            root.add(deckCeil);
+
+            // Deep backlit milk-white (GF) / warm-taupe (1F..4F) architectural rim fascia wrapping the overhanging South & outer void faces!
+            const southApron = new THREE.Mesh(new THREE.BoxGeometry(dW + 0.04, deckFasciaH, 0.14), deckRimMat);
+            southApron.position.set(dCx, y - deckFasciaH * 0.5 - 0.02, d.zMax - 0.05);
+            const outerX = isWest ? d.xMin + 0.05 : d.xMax - 0.05;
+            const overZMin = -11.72; // ellipse rim intersection at x=129.6 / 146.4
+            const overD = d.zMax - overZMin;
+            const outerApron = new THREE.Mesh(new THREE.BoxGeometry(0.14, deckFasciaH, overD), deckRimMat);
+            outerApron.position.set(outerX, y - deckFasciaH * 0.5 - 0.02, (overZMin + d.zMax) * 0.5);
+            markAtriumShell(southApron);
+            markAtriumShell(outerApron);
+            root.add(southApron, outerApron);
+
+            // Sleek frameless tempered-glass void guardrails (North concourse edge z = -13.4 stays 100% OPEN!):
+            // 1) Void-facing South edge
+            addRectBalustrade(d.xMin + 0.04, d.zMax - 0.03, d.xMax - 0.04, d.zMax - 0.03, y, 1.06, false, 'promenade-glass');
+            // 2) Overhanging outer East/West void edge (strictly South of ellipse rim join z = -11.72 -> ZERO concourse protrusion!)
+            addRectBalustrade(outerX, overZMin, outerX, d.zMax - 0.03, y, 1.06, false, 'promenade-glass');
+            // 3) Inner escalator-facing 0.34m mouth divider between Front (-10.35) & Rear (-12.05) flights
+            const innerX = isWest ? d.xMax - 0.04 : d.xMin + 0.04;
+            addRectBalustrade(innerX, -11.36, innerX, -11.04, y, 1.06, false, 'promenade-glass');
+            // 4) On 4F (fIdx === 5) top terminus ONLY: cap ONLY the 2 unused top-floor mouths (West Front -10.35 & East Rear -12.05)!
+            if (fIdx === 5) {
+              if (isWest) {
+                addRectBalustrade(innerX, -11.04, innerX, d.zMax - 0.03, y, 1.06, false, 'promenade-glass');
+              } else {
+                addRectBalustrade(innerX, -12.78, innerX, -11.36, y, 1.06, false, 'promenade-glass');
+              }
+            }
+            // Mitered brushed-steel stanchion joining ellipse curve & cantilevered deck corner cleanly
+            const cornerPost = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 1.08, 10), steelHandrailMat);
+            cornerPost.position.set(outerX, y + 0.54, overZMin);
+            markAtriumShell(cornerPost);
+            root.add(cornerPost);
+          }
+        }
+
         const ringPts = [];
         const coveDrop = fIdx === 1 ? 1.64 : fIdx >= 2 && fIdx <= 4 ? 1.12 : 0.34;
         for (let i = 0; i <= 64; i++) {
@@ -2964,9 +3102,13 @@ export function buildMallArchitecture(scene, interactables) {
         root.add(ringMesh);
       }
 
-      for (const w of wells.filter((item) => item.esc.wing === 'rainforest' || item.esc.wing === 'oval' || item.esc.wing === 'oval-rim')) {
-        addEscalatorWellHoleAndRails(nwShape, w, fIdx, y, !floor.isRooftop);
-      }
+      addEscalatorWellGroupHolesAndRails(
+        nwShape,
+        wells.filter((item) => item.esc.wing === 'rainforest' || item.esc.wing === 'oval'),
+        fIdx,
+        y,
+        !floor.isRooftop
+      );
 
       const nwSlabMat = floor.isRooftop
         ? rooftopFloorMat
@@ -3475,9 +3617,9 @@ export function buildMallArchitecture(scene, interactables) {
   // ==========================================================================
   {
     const colPositions = [];
-    // 1UE transition portal columns strictly flanking East entry (ZERO mid-storefront bisected signs!)
+    // 1UE transition portal columns shifted cleanly to x=-133.4 (Contract #5 -> clear of S620B BABYSHOP & S621A MONSOON-ID!)
     for (const z of [-10.6, 10.6]) {
-      colPositions.push({ x: -131.6, y: 14.7, z, h: 29.4, r: 0.44, floors: [0, 1, 2, 3, 4] });
+      colPositions.push({ x: -133.4, y: 14.7, z, h: 29.4, r: 0.44, floors: [0, 1, 2, 3, 4] });
     }
     // Old Wing Centre Court void rim columns (z = ±11.3, stops cleanly under roof soffit!)
     for (const x of [-99, -82, -65, -49]) {
@@ -3772,67 +3914,7 @@ export function buildMallArchitecture(scene, interactables) {
       }
     }
 
-    // POV-30 & POV-31: 1F (y = 16.92) & 2F (y = 22.92) Oval Perimeter Luminous White Geometric Diamond/Crisscross LED Ceiling Grids visible across BOTH left & right soffits!
-    {
-      const ov2 = BOUNDS.ovalVoid;
-      const dgC = document.createElement('canvas');
-      dgC.width = 256;
-      dgC.height = 256;
-      const dgCtx = dgC.getContext('2d');
-      // Subtle cool-grey acoustic diamond coffers framing ultra-crisp glowing white crisscross LED channels
-      dgCtx.fillStyle = '#bfc5ce';
-      dgCtx.fillRect(0, 0, 256, 256);
-      dgCtx.strokeStyle = '#9aa2ae';
-      dgCtx.lineWidth = 18;
-      for (let d = -256; d <= 512; d += 64) {
-        dgCtx.beginPath(); dgCtx.moveTo(d, 0); dgCtx.lineTo(d + 256, 256); dgCtx.stroke();
-        dgCtx.beginPath(); dgCtx.moveTo(d + 256, 0); dgCtx.lineTo(d, 256); dgCtx.stroke();
-      }
-      dgCtx.strokeStyle = '#ffffff';
-      dgCtx.lineWidth = 10;
-      for (let d = -256; d <= 512; d += 64) {
-        dgCtx.beginPath(); dgCtx.moveTo(d, 0); dgCtx.lineTo(d + 256, 256); dgCtx.stroke();
-        dgCtx.beginPath(); dgCtx.moveTo(d + 256, 0); dgCtx.lineTo(d, 256); dgCtx.stroke();
-      }
-      const dgTex = new THREE.CanvasTexture(dgC);
-      dgTex.colorSpace = THREE.SRGBColorSpace;
-      dgTex.wrapS = dgTex.wrapT = THREE.RepeatWrapping;
-      dgTex.repeat.set(0.42, 0.42);
-      const dgEmC = document.createElement('canvas');
-      dgEmC.width = 256;
-      dgEmC.height = 256;
-      const dgEmCtx = dgEmC.getContext('2d');
-      dgEmCtx.fillStyle = '#282c34';
-      dgEmCtx.fillRect(0, 0, 256, 256);
-      dgEmCtx.strokeStyle = '#ffffff';
-      dgEmCtx.lineWidth = 11;
-      for (let d = -256; d <= 512; d += 64) {
-        dgEmCtx.beginPath(); dgEmCtx.moveTo(d, 0); dgEmCtx.lineTo(d + 256, 256); dgEmCtx.stroke();
-        dgEmCtx.beginPath(); dgEmCtx.moveTo(d + 256, 0); dgEmCtx.lineTo(d, 256); dgEmCtx.stroke();
-      }
-      const dgEmTex = new THREE.CanvasTexture(dgEmC);
-      dgEmTex.colorSpace = THREE.SRGBColorSpace;
-      dgEmTex.wrapS = dgEmTex.wrapT = THREE.RepeatWrapping;
-      dgEmTex.repeat.set(0.42, 0.42);
-      const ovalDiamondCeilMat = new THREE.MeshStandardMaterial({
-        map: dgTex,
-        emissive: '#fffdf5',
-        emissiveMap: dgEmTex,
-        emissiveIntensity: 1.12,
-        roughness: 0.30,
-        metalness: 0.04,
-        side: THREE.DoubleSide
-      });
-      const dgShape = new THREE.Shape(ellipsePath(ov2.cx, ov2.cz, ov2.rx + 9.2, ov2.rz + 8.6, 56).getPoints(56));
-      dgShape.holes.push(ellipsePath(ov2.cx, ov2.cz, ov2.rx + 0.15, ov2.rz + 0.15, 56));
-      const dgGeo = new THREE.ShapeGeometry(dgShape);
-      for (const ceilY of [16.92, 22.92]) {
-        const dgMesh = new THREE.Mesh(dgGeo, ovalDiamondCeilMat);
-        dgMesh.rotation.x = Math.PI / 2;
-        dgMesh.position.y = ceilY;
-        luxeOvalColGrp.add(dgMesh);
-      }
-    }
+    // (Round-32 Bug #5: Legacy ovalDiamondCeilMat at y=16.92/22.92 purged so pov-30-hero.js owns ONE seamless 360° Oval diamond ceiling!)
     markAtriumShell(luxeOvalColGrp);
     root.add(luxeOvalColGrp);
   }
@@ -4568,10 +4650,10 @@ export function buildMallArchitecture(scene, interactables) {
     ctx.fillRect(0, 0, 1024, 68);
     ctx.fillStyle = '#bef264';
     ctx.fillRect(0, 64, 1024, 4);
-    ctx.font = '800 26px "Plus Jakarta Sans", "Montserrat", sans-serif';
+    ctx.font = '800 21px "Plus Jakarta Sans", "Montserrat", sans-serif';
     ctx.fillStyle = '#bef264';
     ctx.textAlign = 'center';
-    ctx.fillText('camp (5) PROSHOP  •  CLIMBING ROPES  •  HARNESSES  •  CHALK BAGS  •  CLIMBING SHOES', 512, 42);
+    ctx.fillText('camp (5) PROSHOP  •  CLIMBING ROPES  •  HARNESSES  •  CHALK BAGS  •  CLIMBING SHOES', 512, 42, 984);
     // 4 Illuminated Birch Pegboard Climbing Gear Bays
     const ropeCols = ['#f97316', '#bef264', '#38bdf8', '#facc15', '#ef4444', '#22c55e'];
     for (let b = 0; b < 4; b++) {
@@ -4651,10 +4733,10 @@ export function buildMallArchitecture(scene, interactables) {
     ctx.fillRect(0, 0, 1024, 68);
     ctx.fillStyle = '#f472b6';
     ctx.fillRect(0, 62, 1024, 6);
-    ctx.font = '900 27px "Plus Jakarta Sans", "Montserrat", sans-serif';
+    ctx.font = '900 22px "Plus Jakarta Sans", "Montserrat", sans-serif';
     ctx.fillStyle = '#fef08a';
     ctx.textAlign = 'center';
-    ctx.fillText('TOY CATCHERS  •  100+ KAWAII PLUSHIE PRIZE WALL  •  UFO CLAW & GACHAPON ZONE', 512, 43);
+    ctx.fillText('TOY CATCHERS  •  100+ KAWAII PLUSHIE PRIZE WALL  •  UFO CLAW & GACHAPON ZONE', 512, 43, 984);
     const plushPal = ['#f472b6', '#38bdf8', '#facc15', '#34d399', '#c084fc', '#fb923c', '#fb7185'];
     // 4 Illuminated Multi-Tier Plushie Cubby Display Cabinets
     for (let b = 0; b < 4; b++) {
@@ -4669,7 +4751,7 @@ export function buildMallArchitecture(scene, interactables) {
       ctx.fillRect(bx + 4, 84, 226, 30);
       ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(b % 2 === 0 ? 'JUMBO PLUSHIE PRIZE SHELF' : 'UFO CATCHER & GACHAPON WALL', bx + 117, 104);
+      ctx.fillText(b % 2 === 0 ? 'JUMBO PLUSHIE PRIZE SHELF' : 'UFO CATCHER & GACHAPON WALL', bx + 117, 104, 216);
       for (let sh = 0; sh < 4; sh++) {
         const sy = 122 + sh * 70;
         ctx.fillStyle = '#fbcfe8';
@@ -4775,8 +4857,11 @@ export function buildMallArchitecture(scene, interactables) {
     const floor = FLOORS[store.floor];
     if (!floor) continue;
     const prof = getStoreBrandProfile(store);
-    const storeH = floor.index === 5 ? 6.0 : 5.25;
-    const fasciaH = prof.fasciaH;
+    // Round-32 Bug #1 Global Clearance: standard storeH = 4.96m (4F = 5.20m) so ALL 360 fascias clear dropped corridor soffits (>= +5.28m),
+    // with fasciaH capped to 0.96m (1.12m on 4F) preserving eaveY >= 4.00m walk-in portal clearance across every store & hero showcase!
+    const storeH = floor.index === 5 ? 5.20 : 4.96;
+    const ceilSlabH = floor.index === 5 ? 6.18 : 5.42;
+    const fasciaH = floor.index === 5 ? Math.min(prof.fasciaH, 1.12) : Math.min(prof.fasciaH, 0.96);
     const depth = 0.56;
     const uName = (store.name || '').toUpperCase();
     const hasExternalAttractionInterior = ICONIC_EXTERNAL_SHOWCASE_LOTS.has(store.lot);
@@ -4830,36 +4915,41 @@ export function buildMallArchitecture(scene, interactables) {
     const isHooga = uName.includes('HOOGA');
     const isLuggage = /SAMSONITE|TUMI|TOURISTER|TRAVELLER|LUGGAGE|WINTER TIME|HYPERGEAR|TOMTOC/.test(uName);
     const hasTomaz = false;
-    const isFootwear = !isLuggage && /ALDO|NAELOFAR|TOMAZ|CHARLES & KEITH|PEDRO|CLARKS|ECCO|VINCCI|CHRISTY NG|STEVE MADDEN|GEOX|SKECHERS|CROCS|BIRKENSTOCK|BATA|VANS|TIMBERLAND|FIPPER|RES\|TOE\|RUN/.test(uName);
+    const isFootwear = !isLuggage && /ALDO|NAELOFAR|TOMAZ|CHARLES & KEITH|PEDRO|CLARKS|ECCO|VINCCI|CHRISTY NG|STEVE MADDEN|GEOX|SKECHERS|CROCS|BIRKENSTOCK|BATA|VANS|TIMBERLAND|FIPPER|RES\|TOE\|RUN|FOOT LOCKER|SUPERGA|MVP SPORTS|ASICS|SALOMON|ANTA/.test(uName);
     const hasNaelofar = uName.includes('NAELOFAR') || uName.includes('BUTTONSCARVES');
-    const isJewelleryWatch = !isFootwear && /ROLEX|CORTINA|SWISS WATCH|TSL|POH KONG|HABIB|TOMEI|PANDORA|SWAROVSKI|CHOW TAI FOOK|SK JEWELLERY|LOVE & CO|TISSOT|RADO|SEIKO|G-SHOCK|DEGEM|TAG HEUER|WATATIME|WAH CHAN|ROYAL SELANGOR|DZI KINGDOM|TIMEKEEPER|JEWEL/.test(uName);
-    const isBookstore = /POPULAR|MPH|TYPO|SMIGGLE|ART FRIEND|BOOK/.test(uName);
-    const isHomesHarmony = /HOME['’]?S HARMONY|HOMES HARMONY|KAISON|GETHÁ|GETHA|YUBISO|DAISO/.test(uName);
+    const isJewelleryWatch = !isFootwear && /ROLEX|CORTINA|SWISS WATCH|TSL|POH KONG|HABIB|TOMEI|PANDORA|SWAROVSKI|CHOW TAI FOOK|SK JEWELLERY|LOVE & CO|TISSOT|RADO|SEIKO|G-SHOCK|DEGEM|TAG HEUER|WATATIME|WAH CHAN|ROYAL SELANGOR|DZI KINGDOM|TIMEKEEPER|JEWEL|OPULENCE|DIAMOND|PLATINUM|ECESIS|INFINITE WATCH|CRYSTAL CORNER|\bTUDOR\b/.test(uName);
+    const isGallery = store.style === 'gallery' || /NERO EVENT|THE LEDGE|ART GALLERY/.test(uName);
+    const isBookstore = !isGallery && /POPULAR|MPH|TYPO|SMIGGLE|ART FRIEND|BOOK/.test(uName);
     const isOptical = /OWNDAYS|PARIS MIKI|FOCUS POINT|PUYI|A-LOOK|\bSEEN\b|\bMOG\b|RAY-BAN|OAKLEY|OPTICAL/.test(uName);
     const isPharmacy = /WATSONS|GUARDIAN|CARING|BIG PHARMACY|IJN FIRST PHARMACY|\bGNC\b|\bLAC\b|BMS ORGANICS/.test(uName);
     const isTcmHerbal = /EU YAN SANG|LO HONG KA/.test(uName);
     const isMrt = store.id === 'g-mrt-portal' || uName.includes('MRT BANDAR UTAMA');
     const isBespokeHeroAnchor = isTgv || isGsc || isParkson || isAeon || isDecathlon || isJayaGrocer || isMrDiy || isWangsa || isPjpac || isGameOn || isRollerwa || isWindlab || isNextGen || isCamp5 || isToyCatcher || isDiva || isCellini || isPopMart || isTopToy || isMrt;
     const isMassageChair = !isBespokeHeroAnchor && /OSIM|OGAWA|GINTELL|\bITSU\b/.test(uName);
-    const isBankAtm = !isTgv && !isBespokeHeroAnchor && /MAYBANK|CIMB|HONG LEONG|\bRHB\b|AL-TAMIJ|AEROLINE/.test(uName);
-    const isLululemon = !isBespokeHeroAnchor && uName.includes('LULULEMON');
+    const isHomesHarmony = /HOME['’]?S HARMONY|HOMES HARMONY|KAISON|GETHÁ|GETHA|YUBISO|DAISO/.test(uName) || (store.style === 'furniture' && !isCellini && !isMassageChair);
+    const isBankAtm = !isTgv && !isBespokeHeroAnchor && (store.style === 'transit' || /MAYBANK|CIMB|HONG LEONG|\bRHB\b|HSBC|AL-TAMIJ|AEROLINE/.test(uName));
+    const isLululemon = !isBespokeHeroAnchor && (uName.includes('LULULEMON') || store.style === 'gym' || uName.includes('CELEBRITY FITNESS'));
     const isSealantis = !isBespokeHeroAnchor && /SEALANTIS|FLOWRIDER|SCUBA/.test(uName);
     const isLego = !isBespokeHeroAnchor && /\bLEGO\b/.test(uName);
-    const isBabyKids = !isBespokeHeroAnchor && !isLego && /MOTHERCARE|CHICCO|BABYLAND|BABYSHOP|HAMLEYS|TOYS["“”']?R["“”']?US|WILFORD|HOBILITY|KEDAI PERMAINAN/.test(uName);
-    const isHomeAppliance = !isBespokeHeroAnchor && /DYSON|COWAY|CUCKOO|LE CREUSET|DREAME|\bSIGNATURE\b/.test(uName);
+    const isBabyKids = !isBespokeHeroAnchor && !isLego && (store.style === 'toys' || /MOTHERCARE|CHICCO|BABYLAND|BABYSHOP|HAMLEYS|TOYS["“”']?R["“”']?US|WILFORD|HOBILITY|KEDAI PERMAINAN|KAFE PERMAINAN|PLAYTIME|KIDDO|TREEHOUSE|GAAGOOKIDS/.test(uName));
+    // Round-32 Bug #6B: Split LE CREUSET / SIGNATURE cookware AND COWAY / CUCKOO / BREO water/wellness purifiers CLEANLY out of DYSON Hair-Science!
+    const isCookwareKitchen = !isBespokeHeroAnchor && (store.style === 'kitchenware' || /LE CREUSET|\bSIGNATURE\b|COOKWARE|KITCHENWARE/.test(uName));
+    const isWaterPurifier = !isBespokeHeroAnchor && !isCookwareKitchen && /COWAY|CUCKOO|\bBREO\b/.test(uName);
+    const isHomeAppliance = !isBespokeHeroAnchor && !isCookwareKitchen && !isWaterPurifier && /DYSON|DREAME/.test(uName);
     const isPetStore = !isBespokeHeroAnchor && /\bPLC\b|PET LOVERS|\bPET\b/.test(uName);
     const isDanceStudio = !isBespokeHeroAnchor && /TUTU TOE|SONATA|DANCE|BALLET/.test(uName);
     const isMusicRadio = !isBespokeHeroAnchor && !isDanceStudio && /YAMAHA|ON AIR|AFORADIO|KAKISENI|LITTLE ART|LITTLE PALETTE/.test(uName);
-    const isSalonSpa = !isBespokeHeroAnchor && !isDanceStudio && !isMusicRadio && /NUMBER 76|A-SALOON|PEEK-A-BOO|APT SALON|COCODRY|\bSTRIP\b|BROWHAUS|ASTERSPRING|GENTLEMEN['’]?S TONIC|\bSALON\b|NAIL SHOP|VICTORIA FACELIFT|BEAUMEDICA|HONEYPOT|REHAT~REHAT|DR\. KYO|MONSOON-ID/.test(uName);
-    const isTechTelco = !isBespokeHeroAnchor && !isHomeAppliance && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && /MACHINES|\bSWITCH\b|SAMSUNG|XIAOMI|HUAWEI|\bHONOR\b|\bOPPO\b|\bVIVO\b|\bASUS\b|\bROG\b|\bSONY\b|\bBOSE\b|GARMIN|MAXIS|CELCOMDIGI|U MOBILE|YES 5G|FUJIFILM|FOTO SHANGHAI|BEST DENKI|ALL IT|ITONE|REMAX|HARVEY NORMAN|MONTIGO/.test(uName);
+    // Guard !/CHOCOLAT/ before SALON (F131A SALON DU CHOCOLAT is a Belgian chocolate café, NOT a hair salon!) & match NAIL PARLOUR (S113B)!
+    const isSalonSpa = !isBespokeHeroAnchor && !isDanceStudio && !isMusicRadio && !/CHOCOLAT/.test(uName) && /NUMBER 76|A-SALOON|PEEK-A-BOO|APT SALON|COCODRY|\bSTRIP\b|BROWHAUS|ASTERSPRING|GENTLEMEN['’]?S TONIC|\bSALON\b|NAIL\s*(SHOP|PARLOUR)|PARLOUR|VICTORIA FACELIFT|BEAUMEDICA|HONEYPOT|REHAT~REHAT|DR\. KYO|MONSOON-ID|SIAM OASIS/.test(uName);
+    const isTechTelco = !isBespokeHeroAnchor && !isHomeAppliance && !isCookwareKitchen && !isWaterPurifier && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && (store.style === 'tech' || store.style === 'arcade' || /MACHINES|\bSWITCH\b|SAMSUNG|XIAOMI|HUAWEI|\bHONOR\b|\bOPPO\b|\bVIVO\b|\bASUS\b|\bROG\b|\bSONY\b|\bBOSE\b|GARMIN|MAXIS|CELCOMDIGI|U MOBILE|YES 5G|FUJIFILM|FOTO SHANGHAI|BEST DENKI|ALL IT|ITONE|REMAX|HARVEY NORMAN|MONTIGO|\bHP\b|GAMER|VRFUN|TAISHI PLANET/.test(uName));
     const isWesternQsr = !isBespokeHeroAnchor && !isFoodDistrict && !isBhc && /BURGER KING|\bKFC\b|TEXAS CHICKEN|SUBWAY|PIZZA HUT|A&W|STUFF['’]?D|CARL['’]?S|SHAKE SHACK|MCDONALD/.test(uName);
     const isBubbleTeaQsr = !isBespokeHeroAnchor && !isFoodDistrict && !isBhc && !isStarbucks && !isHeytea && !isComeTrue && !isZusPastry && !isIppudo && !isModu && !isTehTarik &&
-      (isWesternQsr || /CHAGEE|GONG CHA|TEALIVE|KOI TH|XING FU TANG|BOOST JUICE|LLAOLAO|GODIVA|ROYCE|BASKIN ROBBINS|INSIDE SCOOP|FAMOUS AMOS|AUNTIE ANNE|MIXUE|\bCU\b|VARZO|NYONYA COLORS|WOK HEY|MALATANG/.test(uName));
-    const isBakeryDining = !isBespokeHeroAnchor && !isBubbleTeaQsr && !isZusPastry && !isComeTrue && !isStarbucks && !isHeytea && /LAVENDER|LA BOHEME|BREADTALK|CHÂTERAISÉ|CHATERAISE|SECRET RECIPE/.test(uName);
+      (isWesternQsr || store.style === 'popcorn' || /CHAGEE|GONG CHA|TEALIVE|KOI TH|XING FU TANG|BOOST JUICE|LLAOLAO|GODIVA|ROYCE|BASKIN ROBBINS|INSIDE SCOOP|FAMOUS AMOS|AUNTIE ANNE|MIXUE|\bCU\b|VARZO|NYONYA COLORS|WOK HEY|MALATANG|GARRETT POPCORN|JUNGLE HOUSE|SHOJIKIYA/.test(uName));
+    const isBakeryDining = !isBespokeHeroAnchor && !isBubbleTeaQsr && !isZusPastry && !isComeTrue && !isStarbucks && !isHeytea && (store.style === 'bakery' || store.style === 'cafe' || /LAVENDER|LA BOHEME|BREADTALK|CHÂTERAISÉ|CHATERAISE|SECRET RECIPE|BAKER|YONG SHENG|VERRONA HILLS|BAGEL|MIL TOAST|SUN MOULIN|TOKYO SECRET|THEATRE CAF|SALON DU CHOCOLAT/.test(uName));
     const isFullServiceDining = !isBespokeHeroAnchor && !isBubbleTeaQsr && !isFoodDistrict && !isBhc && !isStarbucks && !isHeytea && !isComeTrue && !isZusPastry && !isIppudo && !isModu && !isTehTarik &&
-      (isBakeryDining || store.style === 'dining' || store.style === 'japanese' || store.style === 'korean' || store.style === 'kopitiam' || /TANYU|HAIDILAO|HAI DI LAO|DIN TAI FUNG|SUSHI ZANMAI|RAKUTEN|NANDO|CHILI|TGI FRIDAYS|ORIENTAL KOPI|MADAM KWAN|PUTIEN|DRAGON-I|YUN NANS|TAI ER|FEI FAN|GO UNIQUE|CHICKEN RICE SHOP|PAO XIANG|KYOCHON|\bANTE\b|SHABU|SUKI-YA|TONY ROMA|MORGANFIELD|TWO SONS|ITALIANNIES|KENNY ROGERS|DOME|GENKI|ICHIBAN|TONKATSU|YAYOI|MARUGAME|MENYA|HOKKAIDO|MAKII|CANTON-I|OLDTOWN|PAPPARICH|SOUP RESTAURANT|PARADISE DYNASTY|NADEJE|CHEEVIT/.test(uName));
-    const isApothecaryBeauty = !isBespokeHeroAnchor && !isSephora && !isChanel && !isMelvita && !isHooga && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && (isNealsYard || isLoccitane || store.style === 'beauty' || /APOTHECARY|CLARINS|LANCÔME|LANCOME|YSL|AESOP|FACE SHOP|SHU UEMURA|BATH & BODY|KIEHL|INNISFREE|BODY SHOP|M·A·C|VICTORIA|BREO|SELECTIV|LANEIGE|SA SA/.test(uName));
-    const isTrueHandbagLuxury = !isBespokeHeroAnchor && /BONIA|MICHAEL KORS|FURLA|BRAUN BÜFFEL|LONGCHAMP/.test(uName);
+      (isBakeryDining || store.style === 'dining' || store.style === 'japanese' || store.style === 'korean' || store.style === 'kopitiam' || /TANYU|HAIDILAO|HAI DI LAO|DIN TAI FUNG|SUSHI ZANMAI|RAKUTEN|NANDO|CHILI|TGI FRIDAYS|ORIENTAL KOPI|MADAM KWAN|PUTIEN|DRAGON-I|YUN NANS|TAI ER|FEI FAN|GO UNIQUE|CHICKEN RICE SHOP|PAO XIANG|KYOCHON|\bANTE\b|SHABU|SUKI-YA|TONY ROMA|MORGANFIELD|TWO SONS|ITALIANNIES|KENNY ROGERS|DOME|GENKI|ICHIBAN|TONKATSU|YAYOI|MARUGAME|MENYA|HOKKAIDO|MAKII|CANTON-I|OLDTOWN|PAPPARICH|SOUP RESTAURANT|PARADISE DYNASTY|NADEJE|CHEEVIT|36 YITING|\bWAY\b/.test(uName));
+    const isApothecaryBeauty = !isBespokeHeroAnchor && !isSephora && !isChanel && !isMelvita && !isHooga && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && !isWaterPurifier && (isNealsYard || isLoccitane || store.style === 'beauty' || /APOTHECARY|CLARINS|LANCÔME|LANCOME|YSL|AESOP|FACE SHOP|SHU UEMURA|BATH & BODY|KIEHL|INNISFREE|BODY SHOP|M·A·C|VICTORIA|SELECTIV|LANEIGE|SA SA/.test(uName));
+    const isTrueHandbagLuxury = !isBespokeHeroAnchor && /BONIA|MICHAEL KORS|FURLA|BRAUN BÜFFEL|LONGCHAMP|MELANGÉ|MELANGE|SOMETIME|KIPLING/.test(uName);
     const isMissionQ = uName.includes('MISSION Q');
     const isHarveyNorman = uName.includes('HARVEY NORMAN');
     const isNarrowCorridor = Math.abs(store.z) < 12.5;
@@ -4900,7 +4990,11 @@ export function buildMallArchitecture(scene, interactables) {
     else if (prof.facadeType === 'minimalist-tech') surroundMat = prof.isLight ? brushedAlumMat : matteSteelMat;
     else if (!prof.isLight) surroundMat = obsidianGlossMat;
 
-    const fasciaRect = (prof.isLight ? fasciaLightAtlas : fasciaDarkAtlas).add(fasciaMaps.map, fasciaMaps.emissiveMap);
+    const targetFasciaAtlas =
+      store.width >= 16.0
+        ? (prof.isLight ? fasciaWideLightAtlas : fasciaWideDarkAtlas)
+        : (prof.isLight ? fasciaLightAtlas : fasciaDarkAtlas);
+    const fasciaRect = targetFasciaAtlas.add(fasciaMaps.map, fasciaMaps.emissiveMap);
     const fasciaMat = fasciaRect.material;
 
     const bgHex = prof.isLight ? '#e8e4dc' : store.brandBg || '#1c2028';
@@ -4934,8 +5028,8 @@ export function buildMallArchitecture(scene, interactables) {
           : matteSteelMat;
 
     // 1. Upper 3D Architectural Branded Fascia Bulkhead (atlas-packed UV face 4 -> ~10 textures & ~6 draw calls total!)
-    // Suppress legacy EZ101-IMAX protruding fascia/bevels behind pov-18-hero.js's full-height fluted crimson TGV foyer wall (#487/#496)!
-    if (store.lot !== 'EZ101-IMAX') {
+    // Suppress legacy EZ101-IMAX & G139C SEPHORA protruding fascia/bevels behind pov-18-hero.js & pov-14-hero.js full-height hero walls!
+    if (store.lot !== 'EZ101-IMAX' && store.lot !== 'G139C') {
       const fasciaBoxGeo = remapGeoUVs(
         new THREE.BoxGeometry(store.width, fasciaH, fasciaBoxDepth),
         fasciaRect,
@@ -4956,7 +5050,14 @@ export function buildMallArchitecture(scene, interactables) {
       bevelTop.position.set(0, storeH - 0.02, fasciaFrontZ + 0.01);
       const bevelBot = new THREE.Mesh(new THREE.BoxGeometry(store.width + 0.02, 0.042, 0.06), fasciaTrimBevelMat);
       bevelBot.position.set(0, storeH - fasciaH + 0.02, fasciaFrontZ + 0.01);
-      g.add(fasciaBox, shadowGap, bevelTop, bevelBot);
+      // Seamless neutral architectural gypsum bulkhead closing storeH (4.96/5.20) -> structural ceiling slab (5.42/6.18) with ZERO gap or sign clipping!
+      const bulkheadH = Math.max(0.12, ceilSlabH - storeH);
+      const upperBulkhead = new THREE.Mesh(
+        new THREE.BoxGeometry(store.width, bulkheadH, fasciaBoxDepth - 0.08),
+        ivoryStoneMat
+      );
+      upperBulkhead.position.set(0, storeH + bulkheadH * 0.5, 0.01);
+      g.add(fasciaBox, shadowGap, bevelTop, bevelBot, upperBulkhead);
     }
 
     const eaveY = storeH - fasciaH;
@@ -6351,8 +6452,112 @@ export function buildMallArchitecture(scene, interactables) {
           addLocalContactShadow(g, px, fgZ, 1.5, 1.5);
         }
       }
+    } else if (isGallery) {
+      // ROUND-32 3G. CONTEMPORARY ART GALLERY & BLACK-BOX EXHIBITION SPACE (THE LEDGE, NERO EVENT SPACE):
+      // Crisp white museum walls, backlit framed exhibition canvases & sculptural stone pedestals!
+      const fgZ = intD > 2.2 ? -1.48 : -0.80;
+      const artPal = [jayaRedPortalMat, owalaSkyMat, canaryArchMat, minisoPinkMat];
+      for (let b = 0; b < numBays; b++) {
+        const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.45, bayStep - 0.55), 1.18, 0.06), obsidianGlossMat);
+        fr.position.set(bx, 1.62, -intD + 0.16);
+        const cv = new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.30, bayStep - 0.70), 1.04, 0.07), artPal[b % artPal.length]);
+        cv.position.set(bx, 1.62, -intD + 0.17);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 0.12), brassGoldMat);
+        lamp.position.set(bx, 2.34, -intD + 0.24);
+        g.add(fr, cv, lamp);
+      }
+      if (intD > 1.35) {
+        for (const side of [-1, 1]) {
+          const px = side * Math.min(innerW * 0.24, 2.2);
+          const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.96, 0.68), satinWhiteMat);
+          plinth.position.set(px, 0.48, fgZ);
+          const sculp = new THREE.Mesh(new THREE.TorusKnotGeometry(0.18, 0.055, 24, 6), brassGoldMat);
+          sculp.position.set(px, 1.24, fgZ);
+          g.add(plinth, sculp);
+        }
+      }
+    } else if (isCookwareKitchen) {
+      // ROUND-32 Bug #6B. FRENCH CAST-IRON COOKWARE & KITCHENWARE BOUTIQUE (LE CREUSET, SIGNATURE):
+      // Illuminated oak-and-cream display shelves lined with flame-red, cobalt, soleil-yellow & sage enameled cast-iron Dutch ovens + marble culinary island!
+      const fgZ = intD > 2.2 ? -1.48 : -0.80;
+      const fgD = intD > 2.2 ? 0.84 : 0.56;
+      const potColors = [jayaRedPortalMat, owalaSkyMat, canaryArchMat, intCopperMat];
+      for (let b = 0; b < numBays; b++) {
+        const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
+        const unitBack = new THREE.Mesh(new THREE.BoxGeometry(bayStep - 0.42, eaveY - 0.46, 0.08), satinWhiteMat);
+        unitBack.position.set(bx, (eaveY - 0.46) * 0.5 + 0.08, -intD + 0.20);
+        g.add(unitBack);
+        for (let sh = 0; sh < 4; sh++) {
+          const sy = 0.56 + sh * 0.56;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(bayStep - 0.44, 0.045, 0.38), lightOakMat);
+          shelf.position.set(bx, sy, -intD + 0.36);
+          g.add(shelf);
+          for (let p = -1; p <= 1; p++) {
+            const px = bx + p * 0.44;
+            const pMat = potColors[(b + sh + p + 4) % potColors.length];
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.135, 0.14, 14), pMat);
+            pot.position.set(px, sy + 0.095, -intD + 0.38);
+            const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.032, 14), pMat);
+            lid.position.set(px, sy + 0.175, -intD + 0.38);
+            const knob = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), brassGoldMat);
+            knob.position.set(px, sy + 0.205, -intD + 0.38);
+            g.add(pot, lid, knob);
+          }
+        }
+      }
+      if (intD > 1.35) {
+        const islW = Math.min(innerW * 0.52, 2.4);
+        const islBase = new THREE.Mesh(new THREE.BoxGeometry(islW, 0.84, fgD), smokedOakMat);
+        islBase.position.set(0, 0.44, fgZ);
+        const islTop = new THREE.Mesh(new THREE.BoxGeometry(islW + 0.08, 0.06, fgD + 0.08), cafeMarbleMat);
+        islTop.position.set(0, 0.89, fgZ);
+        g.add(islBase, islTop);
+        addLocalContactShadow(g, 0, fgZ, islW + 0.3, fgD + 0.3);
+        for (let k = -1; k <= 1; k++) {
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.16, 14), potColors[(k + 3) % potColors.length]);
+          pot.position.set(k * 0.56, 1.00, fgZ);
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), brassGoldMat);
+          knob.position.set(k * 0.56, 1.10, fgZ);
+          g.add(pot, knob);
+        }
+      }
+    } else if (isWaterPurifier) {
+      // ROUND-32 Bug #6B. WATER PURIFIER & WELLNESS APPLIANCE SHOWROOM (COWAY, CUCKOO, BREO — ZERO Dyson Hairdryers!):
+      const fgZ = intD > 2.2 ? -1.48 : -0.80;
+      const fgD = intD > 2.2 ? 0.84 : 0.56;
+      for (let b = 0; b < numBays; b++) {
+        const bx = -innerW * 0.5 + 0.6 + (b + 0.5) * bayStep;
+        const unitBack = new THREE.Mesh(new THREE.BoxGeometry(bayStep - 0.42, eaveY - 0.48, 0.10), satinWhiteMat);
+        unitBack.position.set(bx, (eaveY - 0.48) * 0.5 + 0.08, -intD + 0.22);
+        const credenza = new THREE.Mesh(new THREE.BoxGeometry(bayStep - 0.46, 0.82, 0.46), lightOakMat);
+        credenza.position.set(bx, 0.43, -intD + 0.38);
+        const airTower = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.92, 14), satinWhiteMat);
+        airTower.position.set(bx - 0.42, 1.30, -intD + 0.40);
+        const waterUnit = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.46, 0.36), satinWhiteMat);
+        waterUnit.position.set(bx + 0.36, 1.08, -intD + 0.40);
+        const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16), intLightCoolMat);
+        ledRing.position.set(bx + 0.36, 1.18, -intD + 0.59);
+        g.add(unitBack, credenza, airTower, waterUnit, ledRing);
+      }
+      if (intD > 1.35) {
+        const islW = Math.min(innerW * 0.48, 2.1);
+        const podBase = new THREE.Mesh(new THREE.BoxGeometry(islW, 0.84, fgD), satinWhiteMat);
+        podBase.position.set(0, 0.44, fgZ);
+        const podTop = new THREE.Mesh(new THREE.BoxGeometry(islW + 0.06, 0.05, fgD + 0.06), cafeMarbleMat);
+        podTop.position.set(0, 0.88, fgZ);
+        g.add(podBase, podTop);
+        addLocalContactShadow(g, 0, fgZ, islW + 0.3, fgD + 0.3);
+        for (const wxOff of [-0.46, 0.46]) {
+          const purifier = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.34), satinWhiteMat);
+          purifier.position.set(wxOff, 1.11, fgZ);
+          const statusLed = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.011, 6, 14), intLightCoolMat);
+          statusLed.position.set(wxOff, 1.20, fgZ + 0.18);
+          g.add(purifier, statusLed);
+        }
+      }
     } else if (isHomeAppliance) {
-      // ROUND-23 3C. HOME APPLIANCES & WELLNESS TECH (DYSON, COWAY, CUCKOO, LE CREUSET, DREAME, SIGNATURE):
+      // ROUND-23 3C. FLOORCARE & HAIR-SCIENCE DEMO TECH (DYSON, DREAME ONLY):
       // Cord-free vacuum display towers, Supersonic hair-styling mirror bar & water-purifier counter pods!
       const fgZ = intD > 2.2 ? -1.48 : -0.80;
       const fgD = intD > 2.2 ? 0.84 : 0.56;
@@ -8303,8 +8508,8 @@ export function buildMallArchitecture(scene, interactables) {
         if (!isModernOpenCafe) {
           for (const side of [-1, 1]) {
             const px = side * (halfW - 0.18);
-            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.36, storeH, 0.80), creamTileMat);
-            pil.position.set(px, storeH * 0.5, 0.22);
+            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.36, eaveY, 0.80), creamTileMat);
+            pil.position.set(px, eaveY * 0.5, 0.22);
             const woodCap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.84), smokedOakMat);
             woodCap.position.set(px, eaveY - 0.04, 0.24);
             const sconceArm = new THREE.Mesh(sconceArmGeo, brassGoldMat);
@@ -8446,10 +8651,11 @@ export function buildMallArchitecture(scene, interactables) {
           // Authentic Real 1 Utama UNIQLO: Bright Monolithic Architectural White Portal + Dual Physical 3D Glowing Crimson UNIQLO / ユニクロ Square Cube Blades!
           const uniqloCubeMats = getUniqloCubeLogoMats();
           for (const side of [-1, 1]) {
-            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.46, storeH, 0.82), satinWhiteMat);
-            pil.position.set(side * (halfW - 0.23), storeH * 0.5, 0.22);
-            const cube = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.56), uniqloCubeMats);
-            cube.position.set(side * Math.min(halfW - 1.5, 4.6), eaveY + fasciaH * 0.5, 0.66);
+            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.46, eaveY, 0.82), satinWhiteMat);
+            pil.position.set(side * (halfW - 0.23), eaveY * 0.5, 0.22);
+            // Mount outer flanking UNIQLO/ユニクロ 3D red logo cubes strictly at portal outer corners so central fascia lettering is 100% unobstructed!
+            const cube = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.82, 0.24), uniqloCubeMats);
+            cube.position.set(side * Math.max(halfW - 0.58, 1.2), eaveY + fasciaH * 0.5, fasciaFrontZ + 0.06);
             const bladeCube = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.68), uniqloCubeMats);
             bladeCube.position.set(side * (halfW - 0.23), eaveY - 0.62, 0.82);
             g.add(pil, cube, bladeCube);
@@ -8464,8 +8670,8 @@ export function buildMallArchitecture(scene, interactables) {
           const trimMat = isNealsYard ? nealsCobaltMat : isChanel ? obsidianGlossMat : isZara ? ivoryStoneMat : brassGoldMat;
           for (const side of [-1, 1]) {
             const px = side * (halfW - 0.28);
-            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.46, storeH, 0.86), pilMat);
-            pil.position.set(px, storeH * 0.5, 0.24);
+            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.46, eaveY, 0.86), pilMat);
+            pil.position.set(px, eaveY * 0.5, 0.24);
             const hasEditorialPilaster = store.width >= 12.0 && !isChanel && !isZara && !isNealsYard && !isDiva && !isFullServiceDining && !isPharmacy && !isBankAtm;
             if (hasEditorialPilaster) {
               // Flush full-height warm backlit editorial fashion pilaster lightbox recessed cleanly into the pier face!
@@ -8498,7 +8704,7 @@ export function buildMallArchitecture(scene, interactables) {
           g.add(lintel, cove);
 
           // 2 Physical 3D Illuminated Showcase Display Plinths flanking wide boutiques (category-authentic 3D merchandise — NEVER torso busts on luggage, footwear, jewellery, optical, salon, dance, or apothecary stores!)
-          if (store.width >= 10.0 && !hasExternalAttractionInterior && !isChanel && !isZara && !isCoach && !isDiva && !isFullServiceDining && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && !isTechTelco && !isLego && !isBabyKids && !isHomeAppliance && !isPetStore && !isBubbleTeaQsr) {
+          if (store.width >= 10.0 && !hasExternalAttractionInterior && !isChanel && !isZara && !isCoach && !isDiva && !isFullServiceDining && !isPharmacy && !isTcmHerbal && !isMassageChair && !isSalonSpa && !isDanceStudio && !isMusicRadio && !isTechTelco && !isLego && !isBabyKids && !isHomeAppliance && !isCookwareKitchen && !isWaterPurifier && !isGallery && !isPetStore && !isBubbleTeaQsr) {
             const mMat = prof.isLight ? mannequinLinenMat : mannequinLightMat;
             for (const side of [-1, 1]) {
               const mx = side * Math.min(halfW - 1.65, 3.35);
@@ -8653,10 +8859,10 @@ export function buildMallArchitecture(scene, interactables) {
           // Photo-matched 1 Utama LG309 JAYA GROCER: 3D multi-tone brown wood-block mosaic piers + thick bright-red inward-wrapping portal architrave + burgundy entrance carpet runner + slatted wood ceiling w/ hanging vines!
           const portalHalf = Math.min(halfW - 1.4, 5.4);
           for (const side of [-1, 1]) {
-            const outerPier = new THREE.Mesh(new THREE.BoxGeometry(1.18, storeH, 0.92), jayaTerracottaMat);
-            outerPier.position.set(side * (halfW - 0.59), storeH * 0.5, 0.24);
-            const innerPier = new THREE.Mesh(new THREE.BoxGeometry(1.12, storeH, 0.96), jayaTerracottaMat);
-            innerPier.position.set(side * (portalHalf + 0.62), storeH * 0.5, 0.28);
+            const outerPier = new THREE.Mesh(new THREE.BoxGeometry(1.18, eaveY, 0.92), jayaTerracottaMat);
+            outerPier.position.set(side * (halfW - 0.59), eaveY * 0.5, 0.24);
+            const innerPier = new THREE.Mesh(new THREE.BoxGeometry(1.12, eaveY, 0.96), jayaTerracottaMat);
+            innerPier.position.set(side * (portalHalf + 0.62), eaveY * 0.5, 0.28);
             const redJamb = new THREE.Mesh(new THREE.BoxGeometry(0.42, eaveY, 1.18), jayaRedPortalMat);
             redJamb.position.set(side * portalHalf, eaveY * 0.5, 0.28);
             g.add(outerPier, innerPier, redJamb);
@@ -8695,8 +8901,8 @@ export function buildMallArchitecture(scene, interactables) {
           // Photo-matched AEON (LG/G/1F/2F Old Wing): Bright white & Statuario marble outer piers + warm honey-oak portal arch + white egg-crate ceiling louver band + open glassless silver EAS security gates!
           const oakPortalHalf = Math.min(halfW - 1.5, 6.2);
           for (const side of [-1, 1]) {
-            const marblePier = new THREE.Mesh(new THREE.BoxGeometry(1.45, storeH, 0.96), satinWhiteMat);
-            marblePier.position.set(side * (halfW - 0.72), storeH * 0.5, 0.26);
+            const marblePier = new THREE.Mesh(new THREE.BoxGeometry(1.45, eaveY, 0.96), satinWhiteMat);
+            marblePier.position.set(side * (halfW - 0.72), eaveY * 0.5, 0.26);
             const oakJamb = new THREE.Mesh(new THREE.BoxGeometry(0.46, eaveY, 1.04), lightOakMat);
             oakJamb.position.set(side * oakPortalHalf, eaveY * 0.5, 0.28);
             g.add(marblePier, oakJamb);
@@ -8715,8 +8921,8 @@ export function buildMallArchitecture(scene, interactables) {
         } else if (isMiniso) {
           // Photo-matched 1 Utama LG308C MINISO: Coral-pink portal w/ 3 CONTINUOUS PARALLEL WHITE LED STRIPS running up both jambs & header soffit + projecting RED square smiling-bag pier blade sign + LAVENDER blind-box threshold island + striped lavender/white column!
           for (const side of [-1, 1]) {
-            const pinkPier = new THREE.Mesh(new THREE.BoxGeometry(0.92, storeH, 0.96), minisoPinkMat);
-            pinkPier.position.set(side * (halfW - 0.46), storeH * 0.5, 0.26);
+            const pinkPier = new THREE.Mesh(new THREE.BoxGeometry(0.92, eaveY, 0.96), minisoPinkMat);
+            pinkPier.position.set(side * (halfW - 0.46), eaveY * 0.5, 0.26);
             g.add(pinkPier);
             // 3 continuous parallel crisp white LED strips along the inner face of both pink jambs!
             for (let ls = 0; ls < 3; ls++) {
@@ -8773,8 +8979,8 @@ export function buildMallArchitecture(scene, interactables) {
         } else {
           // Bright Satin-White Sculpted Market Portal + Emerald Cornice
           for (const side of [-1, 1]) {
-            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.52, storeH, 0.86), satinWhiteMat);
-            pil.position.set(side * (halfW - 0.26), storeH * 0.5, 0.24);
+            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.52, eaveY, 0.86), satinWhiteMat);
+            pil.position.set(side * (halfW - 0.26), eaveY * 0.5, 0.24);
             const emBand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.26, 0.90), emeraldTrimMat);
             emBand.position.set(side * (halfW - 0.26), eaveY, 0.26);
             g.add(pil, emBand);
@@ -8908,8 +9114,8 @@ export function buildMallArchitecture(scene, interactables) {
         g.add(hanokEave, warmCove);
 
         for (const side of [-1, 1]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.60, storeH, 0.96), vertOakMat);
-          post.position.set(side * (halfW - 0.28), storeH * 0.5, 0.30);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.60, eaveY, 0.96), vertOakMat);
+          post.position.set(side * (halfW - 0.28), eaveY * 0.5, 0.30);
           g.add(post);
 
           // Widen sidelight flush right to door leaf stile (halfW - 1.82 -> ZERO vertical white light-leak gap!)
@@ -9044,8 +9250,8 @@ export function buildMallArchitecture(scene, interactables) {
       case 'sports-industrial': {
         for (const side of [-1, 1]) {
           const px = side * (halfW - 0.27);
-          const concPil = new THREE.Mesh(new THREE.BoxGeometry(0.54, storeH, 0.92), rawConcreteMat);
-          concPil.position.set(px, storeH * 0.5, 0.28);
+          const concPil = new THREE.Mesh(new THREE.BoxGeometry(0.54, eaveY, 0.92), rawConcreteMat);
+          concPil.position.set(px, eaveY * 0.5, 0.28);
           g.add(concPil);
           if (!isPuma && !isUnderArmour) {
             const steelChannel = new THREE.Mesh(new THREE.BoxGeometry(0.12, eaveY - 0.16, 0.14), matteSteelMat);
@@ -9069,6 +9275,16 @@ export function buildMallArchitecture(scene, interactables) {
       case 'entertainment-marquee': {
         // Skip EZ101-IMAX protruding steel marquee + bright white LED bar (y=27.56, z=-21.05) slicing across pov-18-hero.js PAWAGAM/TGV wall (#487/#496!)
         if (store.lot === 'EZ101-IMAX') break;
+        // SPOT 13B FIX: For TGV Bites (isTgv), replace the forward-protruding black marquee (which sliced across "Maybank IMAX® TGV Cinemas" from floor eye level)
+        // with a sleek flush-recessed dark-steel underside reveal strictly BELOW eaveY (top <= eaveY - 0.02) and strictly BEHIND fasciaFrontZ!
+        if (isTgv) {
+          const tgvTrim = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.08, 0.24), matteSteelMat);
+          tgvTrim.position.set(0, eaveY - 0.06, 0.10);
+          const tgvCove = new THREE.Mesh(new THREE.BoxGeometry(store.width - 1.2, 0.032, 0.06), coolCoveLedMat);
+          tgvCove.position.set(0, eaveY - 0.115, 0.14);
+          g.add(tgvTrim, tgvCove);
+          break;
+        }
         // 3D Cantilevered Glowing Marquee Canopy + Brand-Specific Illuminated Poster Frames (ZERO duplicate "1 UTAMA DIRECTORY" posters!)
         const marquee = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.30, 1.24), matteSteelMat);
         marquee.position.set(0, eaveY - 0.04, 0.52);
@@ -9081,8 +9297,8 @@ export function buildMallArchitecture(scene, interactables) {
         ];
         for (const side of [-1, 1]) {
           const px = side * (halfW - 0.25);
-          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.50, storeH, 0.88), matteSteelMat);
-          pil.position.set(px, storeH * 0.5, 0.26);
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.50, eaveY, 0.88), matteSteelMat);
+          pil.position.set(px, eaveY * 0.5, 0.26);
           g.add(pil);
           if (store.width >= 9.0 && !isGameOn && !isPjpac && !isNextGen && !isPopMart && !isTopToy) {
             const pFrame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.72, 0.14), matteSteelMat);
@@ -9100,8 +9316,8 @@ export function buildMallArchitecture(scene, interactables) {
         // Ultra-sleek monolithic brushed-aluminum or matte-graphite recessed portal with razor-clean frameless glass!
         const techMat = prof.isLight ? brushedAlumMat : matteSteelMat;
         for (const side of [-1, 1]) {
-          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.32, storeH, 0.78), techMat);
-          pil.position.set(side * (halfW - 0.15), storeH * 0.5, 0.20);
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.32, eaveY, 0.78), techMat);
+          pil.position.set(side * (halfW - 0.15), eaveY * 0.5, 0.20);
           g.add(pil);
         }
         const reveal = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.09, 0.74), techMat);
@@ -9115,8 +9331,8 @@ export function buildMallArchitecture(scene, interactables) {
     if (isPopMart) {
       // Photo-matched 1 Utama S333 POP MART: Luminous lime-yellow backlit surround piers & header + glowing yellow-ribbed central blind-box island + giant red-haired crown mascot centered at back!
       for (const side of [-1, 1]) {
-        const limePier = new THREE.Mesh(new THREE.BoxGeometry(0.92, storeH, 0.96), popMartLimeMat);
-        limePier.position.set(side * (halfW - 0.46), storeH * 0.5, 0.28);
+        const limePier = new THREE.Mesh(new THREE.BoxGeometry(0.92, eaveY, 0.96), popMartLimeMat);
+        limePier.position.set(side * (halfW - 0.46), eaveY * 0.5, 0.28);
         g.add(limePier);
       }
       const limeHeader = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.28, 0.96), popMartLimeMat);
@@ -9160,8 +9376,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isTopToy) {
       // Photo-matched 1 Utama S330 TOP TOY: Grey outer piers lined inside by vertical glowing cyan & magenta neon tubes + electric-cyan left blind-box island + dark navy TOP TOY right counter!
       for (const side of [-1, 1]) {
-        const gPier = new THREE.Mesh(new THREE.BoxGeometry(0.84, storeH, 0.94), rawConcreteMat);
-        gPier.position.set(side * (halfW - 0.42), storeH * 0.5, 0.28);
+        const gPier = new THREE.Mesh(new THREE.BoxGeometry(0.84, eaveY, 0.94), rawConcreteMat);
+        gPier.position.set(side * (halfW - 0.42), eaveY * 0.5, 0.28);
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, eaveY - 0.18, 10), side < 0 ? topToyCyanLedMat : topToyMagentaLedMat);
         tube.position.set(side * (halfW - 0.88), eaveY * 0.5, 0.52);
         g.add(gPier, tube);
@@ -9197,8 +9413,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isZusPastry) {
       // Photo-matched 1 Utama G601A COFFEE MEETS PASTRY BY ZUS: Smooth warm cream curved plaster arch portal + left column w/ circular royal-blue "coffee BY ZUS" medallion & clear acrylic vitrine packed with blue ZUS cups & croissants + giant 1.4m croissant floor sculpture!
       for (const side of [-1, 1]) {
-        const cPier = new THREE.Mesh(new THREE.BoxGeometry(1.18, storeH, 0.98), zusCreamPlasterMat);
-        cPier.position.set(side * (halfW - 0.59), storeH * 0.5, 0.28);
+        const cPier = new THREE.Mesh(new THREE.BoxGeometry(1.18, eaveY, 0.98), zusCreamPlasterMat);
+        cPier.position.set(side * (halfW - 0.59), eaveY * 0.5, 0.28);
         g.add(cPier);
       }
       const cHeader = new THREE.Mesh(new THREE.BoxGeometry(store.width, 0.42, 0.98), zusCreamPlasterMat);
@@ -9261,8 +9477,8 @@ export function buildMallArchitecture(scene, interactables) {
       // Photo-matched 1 Utama LG307-LG307A ADIDAS: 3D beveled frosted off-white square-grid piers + TALL VERTICAL CYAN-BLUE LED jamb panels + 3 staggered cylindrical taupe mannequin podiums on oak floor!
       for (const side of [-1, 1]) {
         const px = side * (halfW - 0.45);
-        const cubePier = new THREE.Mesh(new THREE.BoxGeometry(0.92, storeH, 0.96), adidasFrostedMat);
-        cubePier.position.set(px, storeH * 0.5, 0.28);
+        const cubePier = new THREE.Mesh(new THREE.BoxGeometry(0.92, eaveY, 0.96), adidasFrostedMat);
+        cubePier.position.set(px, eaveY * 0.5, 0.28);
         const ledChannel = new THREE.Mesh(new THREE.BoxGeometry(0.14, eaveY - 0.12, 0.12), matteSteelMat);
         ledChannel.position.set(side * (halfW - 0.96), eaveY * 0.5, 0.48);
         const cyanLed = new THREE.Mesh(new THREE.BoxGeometry(0.085, eaveY - 0.20, 0.06), adidasCyanLedMat);
@@ -9348,8 +9564,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isPuma) {
       // Photo-matched 1 Utama S345 PUMA: Continuous glossy PUMA Red U-frame portal + right dark-slate pier + right glass bay w/ vibrant purple/pink/blue lifestyle LED screen!
       for (const side of [-1, 1]) {
-        const blkPier = new THREE.Mesh(new THREE.BoxGeometry(0.68, storeH, 0.96), gunmetalRibMat);
-        blkPier.position.set(side * (halfW - 0.34), storeH * 0.5, 0.30);
+        const blkPier = new THREE.Mesh(new THREE.BoxGeometry(0.68, eaveY, 0.96), gunmetalRibMat);
+        blkPier.position.set(side * (halfW - 0.34), eaveY * 0.5, 0.30);
         const redLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, eaveY, 1.02), jayaRedPortalMat);
         redLeg.position.set(side * (halfW - 0.80), eaveY * 0.5, 0.34);
         g.add(blkPier, redLeg);
@@ -9367,8 +9583,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isUnderArmour) {
       // Photo-matched 1 Utama S347A-S348 UNDER ARMOUR: Light-grey architectural concrete piers framing thick glossy bright-red portal + recessed glossy red left alcove + dark charcoal threshold band + glowing ice-blue interior center column!
       for (const side of [-1, 1]) {
-        const concPier = new THREE.Mesh(new THREE.BoxGeometry(0.68, storeH, 0.96), rawConcreteMat);
-        concPier.position.set(side * (halfW - 0.34), storeH * 0.5, 0.30);
+        const concPier = new THREE.Mesh(new THREE.BoxGeometry(0.68, eaveY, 0.96), rawConcreteMat);
+        concPier.position.set(side * (halfW - 0.34), eaveY * 0.5, 0.30);
         const redJamb = new THREE.Mesh(new THREE.BoxGeometry(0.26, eaveY, 1.02), jayaRedPortalMat);
         redJamb.position.set(side * (halfW - 0.80), eaveY * 0.5, 0.34);
         g.add(concPier, redJamb);
@@ -9398,8 +9614,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isOutside) {
       // Photo-matched 1 Utama S343 outside: Blonde birch plywood post-and-beam frame + open left entrance w/ interior light-wood A-frame pergola strung with colorful bunting flags + right AstroTurf display w/ teal folding camp wagon & camp chair!
       for (const side of [-1, 1]) {
-        const birchPier = new THREE.Mesh(new THREE.BoxGeometry(0.62, storeH, 0.92), lightOakMat);
-        birchPier.position.set(side * (halfW - 0.31), storeH * 0.5, 0.28);
+        const birchPier = new THREE.Mesh(new THREE.BoxGeometry(0.62, eaveY, 0.92), lightOakMat);
+        birchPier.position.set(side * (halfW - 0.31), eaveY * 0.5, 0.28);
         g.add(birchPier);
       }
       // Interior light-wood A-frame pergola strung with colorful triangle bunting flags on left entrance!
@@ -9471,8 +9687,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isStarbucks) {
       // Photo-matched 1 Utama G139B-G139D STARBUCKS RESERVE: Clean dark charcoal-slate right pier w/ glowing circular GREEN Starbucks Siren medallion + recessed light-oak inner portal + circular light-wood slatted drum canopy over round fluted light-wood bar topped with polished black granite!
       for (const side of [-1, 1]) {
-        const slatePier = new THREE.Mesh(new THREE.BoxGeometry(0.95, storeH, 0.96), gunmetalRibMat);
-        slatePier.position.set(side * (halfW - 0.48), storeH * 0.5, 0.28);
+        const slatePier = new THREE.Mesh(new THREE.BoxGeometry(0.95, eaveY, 0.96), gunmetalRibMat);
+        slatePier.position.set(side * (halfW - 0.48), eaveY * 0.5, 0.28);
         const oakInner = new THREE.Mesh(new THREE.BoxGeometry(0.24, eaveY, 0.98), lightOakMat);
         oakInner.position.set(side * (halfW - 1.06), eaveY * 0.5, 0.28);
         g.add(slatePier, oakInner);
@@ -9531,12 +9747,12 @@ export function buildMallArchitecture(scene, interactables) {
       g.add(reserveBar, barGraniteTop, blackEagle, eagleBrass, pCase, resBackSign, sbStand);
     } else if (isComeTrue) {
       // Photo-matched 1 Utama G315A COME TRUE CAFE: Matte cool-grey concrete plaster left menu pier & right feature wall framed in warm light-oak trim + right logo + arched clerestory transom + hanging cylindrical white ceiling planters w/ greenery!
-      const leftGrey = new THREE.Mesh(new THREE.BoxGeometry(1.32, storeH, 0.94), comeTrueGreyPlasterMat);
-      leftGrey.position.set(-halfW + 0.66, storeH * 0.5, 0.28);
-      const leftOakTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, storeH, 0.98), lightOakMat);
-      leftOakTrim.position.set(-halfW + 1.34, storeH * 0.5, 0.28);
-      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(2.45, storeH, 0.94), comeTrueGreyPlasterMat);
-      rightWall.position.set(halfW - 1.225, storeH * 0.5, 0.28);
+      const leftGrey = new THREE.Mesh(new THREE.BoxGeometry(1.32, eaveY, 0.94), comeTrueGreyPlasterMat);
+      leftGrey.position.set(-halfW + 0.66, eaveY * 0.5, 0.28);
+      const leftOakTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, eaveY, 0.98), lightOakMat);
+      leftOakTrim.position.set(-halfW + 1.34, eaveY * 0.5, 0.28);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(2.45, eaveY, 0.94), comeTrueGreyPlasterMat);
+      rightWall.position.set(halfW - 1.225, eaveY * 0.5, 0.28);
       // Unstretched square 1.65m x 1.65m Come True CAFE ripple logo plaque + lush white-potted fiddle-leaf fig plant beside it (G_G315A_Come_True_Cafe.jpg!)
       const rightLogoMat = new THREE.MeshStandardMaterial({ map: createComeTrueWallLogoTexture(), roughness: 0.58 });
       const rightLogoPlaque = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.65), rightLogoMat);
@@ -9545,8 +9761,8 @@ export function buildMallArchitecture(scene, interactables) {
       figPot.position.set(halfW - 0.55, 0.26, 0.95);
       const figTree = createIndoorPalm(0.78);
       figTree.position.set(halfW - 0.55, 0.52, 0.95);
-      const rightOakTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, storeH, 0.98), lightOakMat);
-      rightOakTrim.position.set(halfW - 2.48, storeH * 0.5, 0.28);
+      const rightOakTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, eaveY, 0.98), lightOakMat);
+      rightOakTrim.position.set(halfW - 2.48, eaveY * 0.5, 0.28);
       g.add(leftGrey, leftOakTrim, rightWall, rightLogoPlaque, figPot, figTree, rightOakTrim);
       // Cylindrical white hanging ceiling planters with lush greenery across open cafe bay!
       for (const hx of [-1.8, -0.4, 1.0]) {
@@ -9569,10 +9785,11 @@ export function buildMallArchitecture(scene, interactables) {
       const pierMat = is2FParkson ? gunmetalRibMat : chromePierMat;
       for (const side of [-1, 1]) {
         for (const px of [side * (halfW - 0.85), side * innerSpan]) {
-          const pMesh = new THREE.Mesh(new THREE.BoxGeometry(1.55, storeH, 1.15), pierMat);
-          pMesh.position.set(px, storeH * 0.5, 0.34);
+          // Round-32 Bug #3: Cap ALL Parkson piers strictly at eaveY (supporting the fascia from BELOW instead of stabbing through 'PARKSON Elite 百盛' letters!)
+          const pMesh = new THREE.Mesh(new THREE.BoxGeometry(1.55, eaveY, 1.15), pierMat);
+          pMesh.position.set(px, eaveY * 0.5, 0.34);
           const goldBand = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.14, 1.20), brassGoldMat);
-          goldBand.position.set(px, eaveY, 0.34);
+          goldBand.position.set(px, eaveY - 0.07, 0.34);
           g.add(pMesh, goldBand);
           if (!is2FParkson) {
             // Vertical LED edge strips + inset black digital fashion screen on corrugated silver pier!
@@ -9592,8 +9809,8 @@ export function buildMallArchitecture(scene, interactables) {
       }
       if (is2FParkson) {
         // Central matte-charcoal dividing pier with digital promo screen splitting 2F Toys & Home bays!
-        const cPier = new THREE.Mesh(new THREE.BoxGeometry(1.65, storeH, 1.18), obsidianGlossMat);
-        cPier.position.set(0, storeH * 0.5, 0.34);
+        const cPier = new THREE.Mesh(new THREE.BoxGeometry(1.65, eaveY, 1.18), obsidianGlossMat);
+        cPier.position.set(0, eaveY * 0.5, 0.34);
         const cScr = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.92, 0.06), new THREE.MeshBasicMaterial({ map: createSignBoardTexture('PARKSON Elite', 'TOYS & HOME LIVING', '#111827', '#ffffff', '#facc15', 256, 384) }));
         cScr.position.set(0, 2.15, 0.94);
         g.add(cPier, cScr);
@@ -9675,8 +9892,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isChanel) {
       // Photo-matched 1 Utama G330 CHANEL: Glossy black metal outer perimeter frame w/ small glowing white CC plaque on far-left + 4 black queue stanchions + 2 cream-white runner strips inlaid in glossy black marble floor!
       for (const side of [-1, 1]) {
-        const bOuter = new THREE.Mesh(new THREE.BoxGeometry(0.42, storeH, 0.94), obsidianGlossMat);
-        bOuter.position.set(side * (halfW - 0.21), storeH * 0.5, 0.28);
+        const bOuter = new THREE.Mesh(new THREE.BoxGeometry(0.42, eaveY, 0.94), obsidianGlossMat);
+        bOuter.position.set(side * (halfW - 0.21), eaveY * 0.5, 0.28);
         g.add(bOuter);
       }
       // Glowing white CC plaque mounted on far-left black outer frame!
@@ -9700,8 +9917,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isCoach) {
       // Photo-matched 1 Utama G309 COACH: Full-width glowing amber glass-block lattice flanking BOTH left & right piers + craft workshop bench w/ pink neon scissors!
       for (const side of [-1, 1]) {
-        const cPier = new THREE.Mesh(new THREE.BoxGeometry(0.82, storeH, 0.94), obsidianGlossMat);
-        cPier.position.set(side * (halfW - 0.41), storeH * 0.5, 0.28);
+        const cPier = new THREE.Mesh(new THREE.BoxGeometry(0.82, eaveY, 0.94), obsidianGlossMat);
+        cPier.position.set(side * (halfW - 0.41), eaveY * 0.5, 0.28);
         const amberFlank = new THREE.Mesh(new THREE.BoxGeometry(1.55, eaveY - 0.35, 0.24), amberBacklitMat);
         amberFlank.position.set(side * (halfW - 1.65), eaveY * 0.5, 0.44);
         g.add(cPier, amberFlank);
@@ -9719,8 +9936,8 @@ export function buildMallArchitecture(scene, interactables) {
       g.add(amberTransom, craftBench, scis1, scis2);
     } else if (isZara) {
       // Photo-matched 1 Utama G319 ZARA: Monumental horizontal warm-beige travertine center-left pier + right L-shaped wrap-around corner glass display box on low stone plinth!
-      const zCenterPier = new THREE.Mesh(new THREE.BoxGeometry(1.38, storeH, 0.98), ivoryStoneMat);
-      zCenterPier.position.set(-halfW + 2.85, storeH * 0.5, 0.28);
+      const zCenterPier = new THREE.Mesh(new THREE.BoxGeometry(1.38, eaveY, 0.98), ivoryStoneMat);
+      zCenterPier.position.set(-halfW + 2.85, eaveY * 0.5, 0.28);
       const zRightPlinth = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 1.35), ivoryStoneMat);
       zRightPlinth.position.set(halfW - 1.85, 0.16, 0.15);
       const zCornerGlass = new THREE.Mesh(new THREE.BoxGeometry(3.15, eaveY - 0.38, 1.28), intGlassPhysMat);
@@ -9730,8 +9947,8 @@ export function buildMallArchitecture(scene, interactables) {
       // Photo-matched 1 Utama LG313 HEYTEA: Brushed slate-steel piers w/ HEYTEA GO QR plaque + clean cream backwall + 4-TIER GLOWING WARM-WHITE HORIZONTAL BACKLIT FRONT COUNTER + 3 glass domes + 3 crisp monitors + 2 graphic "Real Quality" / "Real Milk" A-frames!
       const heySteelMat = new THREE.MeshStandardMaterial({ color: '#64707d', roughness: 0.36, metalness: 0.65 });
       for (const side of [-1, 1]) {
-        const gPier = new THREE.Mesh(new THREE.BoxGeometry(0.76, storeH, 0.94), heySteelMat);
-        gPier.position.set(side * (halfW - 0.38), storeH * 0.5, 0.28);
+        const gPier = new THREE.Mesh(new THREE.BoxGeometry(0.76, eaveY, 0.94), heySteelMat);
+        gPier.position.set(side * (halfW - 0.38), eaveY * 0.5, 0.28);
         g.add(gPier);
       }
       // Clean warm-beige HEYTEA backwall covering any generic dark cafe menu behind the 3 monitors!
@@ -9779,8 +9996,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isNextGen) {
       // Photo-matched 1 Utama F602-F603 NEXT GEN: Left slate-purple shutter + CENTRAL SQUARE WHITE COLUMN CLAD IN 6 VERTICAL RAINBOW STRIPES + parallel multicolor vertical ceiling fins + curved dark fluted reception counter w/ rainbow stripes!
       for (const side of [-1, 1]) {
-        const wPier = new THREE.Mesh(new THREE.BoxGeometry(0.66, storeH, 0.92), satinWhiteMat);
-        wPier.position.set(side * (halfW - 0.33), storeH * 0.5, 0.28);
+        const wPier = new THREE.Mesh(new THREE.BoxGeometry(0.66, eaveY, 0.92), satinWhiteMat);
+        wPier.position.set(side * (halfW - 0.33), eaveY * 0.5, 0.28);
         g.add(wPier);
       }
       // Central SQUARE white column clad in 6 vertical rainbow stripes!
@@ -9881,8 +10098,8 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isBhc) {
       // Photo-matched 1 Utama G601 BHC CHICKEN: Golden-yellow mosaic left pier & top fascia over dark walnut inner portal frame + textured grey Venetian plaster backwall w/ glowing `bhc CHICKEN / TASTE THE ORIGINAL KOREAN FLAVOUR` + front-right curved fluted walnut host podium!
       for (const side of [-1, 1]) {
-        const yPier = new THREE.Mesh(new THREE.BoxGeometry(0.86, storeH, 0.96), mustardMosaicMat);
-        yPier.position.set(side * (halfW - 0.43), storeH * 0.5, 0.30);
+        const yPier = new THREE.Mesh(new THREE.BoxGeometry(0.86, eaveY, 0.96), mustardMosaicMat);
+        yPier.position.set(side * (halfW - 0.43), eaveY * 0.5, 0.30);
         const wInner = new THREE.Mesh(new THREE.BoxGeometry(0.22, eaveY, 0.98), smokedOakMat);
         wInner.position.set(side * (halfW - 0.96), eaveY * 0.5, 0.30);
         g.add(yPier, wInner);
@@ -9960,8 +10177,8 @@ export function buildMallArchitecture(scene, interactables) {
       // Photo-matched 1 Utama S611 PJPAC: Smooth glossy golden-marigold inverted-U rounded portal arch + central matte-white column holding square white/orange PJPAC monogram lightbox + coral-red wooden slatted park bench on right!
       for (const side of [-1, 1]) {
         for (const px of [side * (halfW - 0.58), side * 6.6]) {
-          const yCol = new THREE.Mesh(new THREE.BoxGeometry(1.16, storeH, 1.08), canaryArchMat);
-          yCol.position.set(px, storeH * 0.5, 0.34);
+          const yCol = new THREE.Mesh(new THREE.BoxGeometry(1.16, eaveY, 1.08), canaryArchMat);
+          yCol.position.set(px, eaveY * 0.5, 0.34);
           g.add(yCol);
         }
       }
@@ -9992,13 +10209,13 @@ export function buildMallArchitecture(scene, interactables) {
     } else if (isRollerwa) {
       // Photo-matched 1 Utama F603A-F613 ROLLERWA: White square-grid tile left pier + deep matte navy left wall w/ floating pure-white cursive RollerWa neon + 3 white rounded-top touchscreen kiosks + dark warm taupe right wall w/ glowing white quad-skate outline + red retractable stanchions!
       for (const lx of [-halfW + 0.54, -6.2]) {
-        const whiteMosaic = new THREE.Mesh(new THREE.BoxGeometry(1.08, storeH, 1.06), rwWhiteMosaicMat);
-        whiteMosaic.position.set(lx, storeH * 0.5, 0.34);
+        const whiteMosaic = new THREE.Mesh(new THREE.BoxGeometry(1.08, eaveY, 1.06), rwWhiteMosaicMat);
+        whiteMosaic.position.set(lx, eaveY * 0.5, 0.34);
         g.add(whiteMosaic);
       }
       for (const rx of [halfW - 0.54, 6.2]) {
-        const bluePier = new THREE.Mesh(new THREE.BoxGeometry(1.08, storeH, 1.06), rwElectricBlueMat);
-        bluePier.position.set(rx, storeH * 0.5, 0.34);
+        const bluePier = new THREE.Mesh(new THREE.BoxGeometry(1.08, eaveY, 1.06), rwElectricBlueMat);
+        bluePier.position.set(rx, eaveY * 0.5, 0.34);
         g.add(bluePier);
       }
       // Deep matte navy-blue left wall w/ floating pure-white cursive RollerWa neon sign!
@@ -10117,8 +10334,8 @@ export function buildMallArchitecture(scene, interactables) {
       const vineMat = new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.78 });
       const cyanGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.85, 2.45), toneMapped: false });
       for (const side of [-1, 1]) {
-        const tPier = new THREE.Mesh(new THREE.BoxGeometry(1.25, storeH, 1.05), corrSteelMat);
-        tPier.position.set(side * (halfW - 0.62), storeH * 0.5, 0.30);
+        const tPier = new THREE.Mesh(new THREE.BoxGeometry(1.25, eaveY, 1.05), corrSteelMat);
+        tPier.position.set(side * (halfW - 0.62), eaveY * 0.5, 0.30);
         g.add(tPier);
       }
       // Dark charcoal-striped foyer floor pad + dark linear ceiling slats with glowing LED bars!
@@ -10135,43 +10352,83 @@ export function buildMallArchitecture(scene, interactables) {
           g.add(led);
         }
       }
-      // Bites Concession Bar w/ black steel pergola draped in hanging green vines (left-center!)
+      // Bites Concession Bar w/ grounded matte-black steel pergola columns, top frame & overhead hanger rods (ZERO floating header or dangling vines!)
       const bitesX = -Math.min(innerW * 0.24, 5.2);
       const bitesCounter = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.02, 1.05), obsidianGlossMat);
       bitesCounter.position.set(bitesX, 0.51, -1.45);
       const bitesTop = new THREE.Mesh(new THREE.BoxGeometry(4.72, 0.07, 1.15), satinWhiteMat);
       bitesTop.position.set(bitesX, 1.05, -1.45);
-      const bitesHeader = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.64, 0.24), new THREE.MeshBasicMaterial({ map: createSignBoardTexture('Bites', 'POPCORN • COMBOS • DRINKS', '#0284c7', '#ffffff', '#fef08a', 512, 128) }));
-      bitesHeader.position.set(bitesX, 2.92, -1.05);
-      // Lush hanging greenery garland draped cleanly ALONG TOP pergola beam ABOVE Bites text (ZERO text overlap!)
-      const garland = new THREE.Mesh(new THREE.BoxGeometry(4.75, 0.18, 0.28), vineMat);
-      garland.position.set(bitesX, 3.32, -1.04);
-      g.add(garland);
-      for (const vx of [-2.32, 2.32]) {
-        const sideVine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 1.45, 6), vineMat);
-        sideVine.position.set(bitesX + vx, 2.65, -1.02);
-        g.add(sideVine);
-      }
-      // White backlit "Now Seating • Halls 1 2 3 4 5 6 7" & "TGV JUNIOR" directory wall (right-center!)
-      const hallX = Math.min(innerW * 0.24, 5.2);
-      const nowSeating = new THREE.Mesh(
-        new THREE.BoxGeometry(4.4, 2.1, 0.12),
-        new THREE.MeshBasicMaterial({ map: createSignBoardTexture('Now Seating  •  Halls 1 2 3 4 5 6 7', 'MAYBANK IMAX  •  TGV JUNIOR  •  INDULGE', '#f8fafc', '#0f172a', '#e11d48', 768, 320) })
+      const bitesHeaderTex = createSignBoardTexture('Bites', 'POPCORN • COMBOS • DRINKS', '#0284c7', '#ffffff', '#fef08a', 1024, 256);
+      const bitesHeaderMat = new THREE.MeshStandardMaterial({
+        map: bitesHeaderTex,
+        emissive: '#ffffff',
+        emissiveMap: bitesHeaderTex,
+        emissiveIntensity: 0.52,
+        roughness: 0.26,
+        metalness: 0.10
+      });
+      const bitesHeader = new THREE.Mesh(
+        new THREE.BoxGeometry(4.65, 0.64, 0.24),
+        [matteSteelMat, matteSteelMat, matteSteelMat, matteSteelMat, bitesHeaderMat, bitesHeaderMat]
       );
-      nowSeating.position.set(hallX, 2.15, -intD + 0.25);
-      g.add(bitesCounter, bitesTop, bitesHeader, nowSeating);
+      bitesHeader.position.set(bitesX, 2.92, -1.05);
+      // 4 grounded matte-black steel pergola corner posts rising solidly from floor/counter up to top steel pergola beam (y = 0..3.32) + ceiling rods!
+      const pergolaTopY = 3.30;
+      for (const pxOff of [-2.28, 2.28]) {
+        for (const pzPos of [-1.05, -1.85]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, pergolaTopY, 0.10), matteSteelMat);
+          post.position.set(bitesX + pxOff, pergolaTopY * 0.5, pzPos);
+          g.add(post);
+        }
+        const sideBeam = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.90), matteSteelMat);
+        sideBeam.position.set(bitesX + pxOff, pergolaTopY, -1.45);
+        g.add(sideBeam);
+        const hangLen = Math.max(0.25, eaveY - pergolaTopY);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, hangLen, 8), matteSteelMat);
+        rod.position.set(bitesX + pxOff, pergolaTopY + hangLen * 0.5, -1.05);
+        g.add(rod);
+      }
+      for (const pzPos of [-1.05, -1.85]) {
+        const longBeam = new THREE.Mesh(new THREE.BoxGeometry(4.74, 0.10, 0.10), matteSteelMat);
+        longBeam.position.set(bitesX, pergolaTopY, pzPos);
+        g.add(longBeam);
+      }
+      // Subtle trimmed planter greenery box seated neatly ON TOP of the grounded pergola beam (ZERO floating slabs or dangling sticks!)
+      const garland = new THREE.Mesh(new THREE.BoxGeometry(4.56, 0.16, 0.22), vineMat);
+      garland.position.set(bitesX, pergolaTopY + 0.12, -1.05);
+      g.add(garland);
+
+      // Sleek recessed dark-bezel illuminated cinema showtime marquee (replaces jarring flat stark-white 4.4x2.1m Now Seating rectangle!)
+      const hallX = Math.min(innerW * 0.24, 5.2);
+      const nsBezel = new THREE.Mesh(new THREE.BoxGeometry(3.05, 1.32, 0.16), matteSteelMat);
+      nsBezel.position.set(hallX, 2.52, -intD + 0.24);
+      const nsTex = createSignBoardTexture('NOW SEATING  •  HALLS 1–7', 'MAYBANK IMAX  •  TGV JUNIOR  •  INDULGE', '#0f172a', '#f8fafc', '#fbbf24', 1024, 384);
+      const nsFaceMat = new THREE.MeshStandardMaterial({
+        map: nsTex,
+        emissive: '#ffffff',
+        emissiveMap: nsTex,
+        emissiveIntensity: 0.55,
+        roughness: 0.24,
+        metalness: 0.14
+      });
+      const nowSeating = new THREE.Mesh(
+        new THREE.BoxGeometry(2.88, 1.16, 0.06),
+        [brassGoldMat, brassGoldMat, brassGoldMat, brassGoldMat, nsFaceMat, matteSteelMat]
+      );
+      nowSeating.position.set(hallX, 2.52, -intD + 0.31);
+      g.add(bitesCounter, bitesTop, bitesHeader, nsBezel, nowSeating);
     } else if (isGsc) {
       // Photo-matched 4F EZ403 GSC CINEMAS: Towering warm honey-oak vertical wood-slat portal piers + open glassless wide matte-black concession counter w/ white quartz top + 5 glowing menu monitors!
       const honeyOakMat = new THREE.MeshStandardMaterial({ color: '#c5a87e', roughness: 0.48 });
       const darkOakSlatMat = new THREE.MeshStandardMaterial({ color: '#785a38', roughness: 0.62 });
       for (const side of [-1, 1]) {
         const gx = side * (halfW - 0.95);
-        const oakPier = new THREE.Mesh(new THREE.BoxGeometry(1.9, storeH, 1.05), honeyOakMat);
-        oakPier.position.set(gx, storeH * 0.5, 0.28);
+        const oakPier = new THREE.Mesh(new THREE.BoxGeometry(1.9, eaveY, 1.05), honeyOakMat);
+        oakPier.position.set(gx, eaveY * 0.5, 0.28);
         g.add(oakPier);
         for (let sl = -3; sl <= 3; sl++) {
-          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.08, storeH - 0.1, 0.10), darkOakSlatMat);
-          slat.position.set(gx + sl * 0.24, storeH * 0.5, 0.82);
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.08, eaveY - 0.1, 0.10), darkOakSlatMat);
+          slat.position.set(gx + sl * 0.24, eaveY * 0.5, 0.82);
           g.add(slat);
         }
       }
@@ -10215,8 +10472,8 @@ export function buildMallArchitecture(scene, interactables) {
       const sofaCreamMat = new THREE.MeshStandardMaterial({ color: '#e8e2d6', roughness: 0.62 });
       const sofaSlateMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.68 });
       for (const side of [-1, 1]) {
-        const cPier = new THREE.Mesh(new THREE.BoxGeometry(1.15, storeH, 0.96), obsidianGlossMat);
-        cPier.position.set(side * (halfW - 0.58), storeH * 0.5, 0.28);
+        const cPier = new THREE.Mesh(new THREE.BoxGeometry(1.15, eaveY, 0.96), obsidianGlossMat);
+        cPier.position.set(side * (halfW - 0.58), eaveY * 0.5, 0.28);
         const cLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, eaveY - 0.2, 0.06), skyLedMat);
         cLed.position.set(side * (halfW - 1.18), eaveY * 0.5, 0.72);
         g.add(cPier, cLed);
@@ -10257,8 +10514,8 @@ export function buildMallArchitecture(scene, interactables) {
       // Photo-matched LUXE G L'OCCITANE: Provence sunshine-yellow (#eab308) arched boutique window frames & limestone mullions!
       const provYellowMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.42 });
       for (const side of [-1, 1]) {
-        const yPier = new THREE.Mesh(new THREE.BoxGeometry(0.75, storeH, 0.88), provYellowMat);
-        yPier.position.set(side * (halfW - 0.38), storeH * 0.5, 0.28);
+        const yPier = new THREE.Mesh(new THREE.BoxGeometry(0.75, eaveY, 0.88), provYellowMat);
+        yPier.position.set(side * (halfW - 0.38), eaveY * 0.5, 0.28);
         const arch = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.12, 8, 20, Math.PI), provYellowMat);
         arch.position.set(side * (halfW - 2.15), eaveY - 1.25, 0.42);
         g.add(yPier, arch);
@@ -11096,9 +11353,8 @@ export function buildMallArchitecture(scene, interactables) {
       brBase.position.y = 0.05;
       const brRoof = new THREE.Mesh(new THREE.CylinderGeometry(2.10, 2.10, 0.48, 8), obsidianGlossMat);
       brRoof.position.y = 3.08;
-      const brTex = createSignBoardTexture('BELL & ROSS', 'AVIATION INSTRUMENTS', '#0b0c10', '#ffffff', '#facc15', 512, 96);
-      brTex.wrapS = THREE.RepeatWrapping;
-      brTex.repeat.set(3, 1);
+      const brRawTex = createSignBoardTexture('BELL & ROSS', 'AVIATION INSTRUMENTS', '#0b0c10', '#ffffff', '#facc15', 512, 96);
+      const brTex = createTiledRingSignTexture(brRawTex, 3);
       const brSign = new THREE.Mesh(
         new THREE.CylinderGeometry(2.13, 2.13, 0.42, 8, 1, true),
         new THREE.MeshBasicMaterial({ map: brTex })
@@ -11456,11 +11712,8 @@ export function buildMallArchitecture(scene, interactables) {
       blueCol.position.set(1.55, 1.54, -0.25);
       const goldCap = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.34, 0.94), brassGoldMat);
       goldCap.position.set(1.55, 2.95, -0.25);
-      // Fix stretched Auntie Anne's oval ring texture UV (3 clean repeats around circumference, FrontSide only so inside isn't mirrored!)
-      const auntieRingTex = signTex.clone();
-      auntieRingTex.wrapS = THREE.RepeatWrapping;
-      auntieRingTex.repeat.set(3, 1);
-      auntieRingTex.needsUpdate = true;
+      // Fix stretched Auntie Anne's oval ring texture UV (3 clean baked repeats around circumference with ClampToEdgeWrapping, FrontSide only!)
+      const auntieRingTex = createTiledRingSignTexture(signTex, 3);
       const ovalCanopy = new THREE.Mesh(new THREE.CylinderGeometry(2.32, 2.32, 0.46, 36, 1, true), new THREE.MeshStandardMaterial({ map: auntieRingTex, roughness: 0.32, side: THREE.FrontSide }));
       ovalCanopy.scale.set(1.15, 1, 0.64);
       ovalCanopy.position.y = 2.86;

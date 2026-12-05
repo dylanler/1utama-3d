@@ -23,6 +23,8 @@
 //     Void-Opening LED Cove, Frosted Troughs, Downlights & Vent Grilles!
 // ============================================================================
 
+import { fitFillText } from '../../graphics/textFit.js';
+
 export const externalShowcaseLots = ['G108-G109', 'G106B'];
 
 function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
@@ -31,7 +33,8 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
     wrapS = THREE.ClampToEdgeWrapping,
     wrapT = THREE.ClampToEdgeWrapping,
     repeatX = 1,
-    repeatY = 1
+    repeatY = 1,
+    isSignage = false
   } = opts;
   const c = document.createElement('canvas');
   c.width = w;
@@ -43,20 +46,19 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
   tex.wrapS = wrapS;
   tex.wrapT = wrapT;
   if (repeatX !== 1 || repeatY !== 1) tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = 2;
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+    tex.anisotropy = 8;
+  } else {
+    tex.anisotropy = 2;
+  }
   tex.needsUpdate = true;
   return tex;
 }
 
 function fillFitText(ctx, text, x, y, maxW, fontSize, weight, family) {
-  let fs = fontSize;
-  ctx.font = `${weight} ${fs}px ${family}`;
-  const m = ctx.measureText(text);
-  if (m.width > maxW && m.width > 0) {
-    fs = Math.max(10, Math.floor(fs * (maxW / m.width)));
-    ctx.font = `${weight} ${fs}px ${family}`;
-  }
-  ctx.fillText(text, x, y);
+  ctx.font = `${weight} ${fontSize}px ${family}`;
+  fitFillText(ctx, text, x, y, maxW, 10);
 }
 
 // ============================================================================
@@ -365,15 +367,15 @@ function createCentreCourtWrapTexture(THREE, wrapR, wrapH) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 70px "Montserrat", "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif';
-      ctx.fillText('CENTRE', 0, 174);
-      ctx.fillText('COURT', 0, 244);
+      fitFillText(ctx, 'CENTRE', 0, 174, 340);
+      fitFillText(ctx, 'COURT', 0, 244, 340);
       ctx.restore();
     };
 
     drawEmblemAndTitle(w * 0.5);
     drawEmblemAndTitle(0);
     drawEmblemAndTitle(w);
-  }, { srgb: true, wrapS: THREE.RepeatWrapping });
+  }, { srgb: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping, isSignage: true });
 }
 
 // 3. Clean Satin Architectural Red Fascia Backing for 'COTTON ON'
@@ -488,7 +490,7 @@ function createCottonOnBackwallTexture(THREE) {
 
     ctx.fillStyle = '#ccb38a';
     ctx.fillRect(0, 430, w, 82);
-  }, { srgb: true });
+  }, { srgb: true, isSignage: true });
 }
 
 // 5. Cotton On Warm Interior Lookbook Poster (256x512)
@@ -507,7 +509,7 @@ function createCottonOnPosterTexture(THREE) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '900 30px "Impact", "Montserrat", sans-serif';
-    ctx.fillText('COTTON ON', w * 0.5, 33);
+    fitFillText(ctx, 'COTTON ON', w * 0.5, 33, w * 0.84);
 
     ctx.fillStyle = '#fffdf8';
     ctx.fillRect(22, 86, w - 44, 280);
@@ -540,14 +542,14 @@ function createCottonOnPosterTexture(THREE) {
 
     ctx.fillStyle = '#18181b';
     ctx.font = '800 22px "Montserrat", Arial, sans-serif';
-    ctx.fillText('NEW ESSENTIALS', w * 0.5, 412);
+    fitFillText(ctx, 'NEW ESSENTIALS', w * 0.5, 412, w * 0.84);
     ctx.fillStyle = '#c42222';
     ctx.font = '800 18px "Montserrat", Arial, sans-serif';
-    ctx.fillText('2 FOR RM99', w * 0.5, 448);
+    fitFillText(ctx, '2 FOR RM99', w * 0.5, 448, w * 0.84);
     ctx.fillStyle = '#52525b';
     ctx.font = '600 13px "Montserrat", Arial, sans-serif';
-    ctx.fillText('TEEs • DENIM • EVERYDAY', w * 0.5, 480);
-  }, { srgb: true });
+    fitFillText(ctx, 'TEEs • DENIM • EVERYDAY', w * 0.5, 480, w * 0.84);
+  }, { srgb: true, isSignage: true });
 }
 
 // 6. Sloped Crimson 'ANTA SUPERSTORE' Escalator Side Wrap (1024x256, 1:1 Metric Calibrated!)
@@ -612,14 +614,14 @@ function createAntaWrapTexture(THREE, panelLen, panelH) {
 
       ctx.fillStyle = '#fde8e8';
       ctx.font = '700 26px "Montserrat", Arial, sans-serif';
-      ctx.fillText('KEEP MOVING  •  OLD WING G106B & 1F', -376, 58);
+      fitFillText(ctx, 'KEEP MOVING  •  OLD WING G106B & 1F', -376, 58, 920);
       ctx.restore();
     };
 
     // Place bold ANTA SUPERSTORE lockup cleanly on BOTH lower visible span (u=0.62..0.97 -> sx=1..22%!) & upper 1F span (u=0.14..0.49)
     drawBrandAt(w * 0.31);
     drawBrandAt(w * 0.79);
-  }, { srgb: true });
+  }, { srgb: true, isSignage: true });
 }
 
 // 7. Crisp Backlit Blue-White LED Apparel Lookbook Screen (1024x512, vivid non-bleached garments!)
@@ -695,7 +697,7 @@ function createBacklitLedApparelMaps(THREE) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 26px "Montserrat", Arial, sans-serif';
-      ctx.fillText(p.label, 0, 62);
+      fitFillText(ctx, p.label, 0, 62, (p.w * 0.84) / 0.68);
       ctx.restore();
     }
 
@@ -706,8 +708,8 @@ function createBacklitLedApparelMaps(THREE) {
     ctx.strokeRect(5, 5, w - 10, h - 10);
   };
 
-  const map = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, false), { srgb: true });
-  const emissiveMap = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, true), { srgb: false });
+  const map = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, false), { srgb: true, isSignage: true });
+  const emissiveMap = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, true), { srgb: false, isSignage: true });
   return { map, emissiveMap };
 }
 
@@ -726,7 +728,7 @@ function createEscalatorCautionTexture(THREE) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '900 22px Arial, sans-serif';
-    ctx.fillText('AWAS • CAUTION', w * 0.5, 36);
+    fitFillText(ctx, 'AWAS • CAUTION', w * 0.5, 36, (w - 28) * 0.84);
 
     const icons = [[76, 114, 'HOLD'], [180, 114, 'STEP'], [76, 194, 'CHILD'], [180, 194, 'NO CART']];
     for (const [ix, iy, lbl] of icons) {
@@ -739,9 +741,9 @@ function createEscalatorCautionTexture(THREE) {
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 13px Arial, sans-serif';
-      ctx.fillText(lbl, ix, iy + 1);
+      fitFillText(ctx, lbl, ix, iy + 1, 50);
     }
-  }, { srgb: true });
+  }, { srgb: true, isSignage: true });
 }
 
 // 9. Ribbed Brushed-Aluminum Escalator Step Tread Texture (256x256)
@@ -1018,7 +1020,7 @@ export function build(ctx) {
     const colZ = -11.3;
     const shaftR = 0.668;
     const wrapR = 0.678;
-    const shaftH = 5.24; // floorY (6.0) .. ceiling soffit (11.24)
+    const shaftH = 5.38; // floorY (6.0) .. real Old Wing GF ceiling slab (11.40)
     const wrapH = 2.68; // y = 6.30 .. 8.98
 
     const wrapTex = createCentreCourtWrapTexture(THREE, wrapR, wrapH);
@@ -1144,10 +1146,10 @@ export function build(ctx) {
     fasciaBox.position.set(portCX, fasciaMidY, fasciaFrontZ - fasciaDepth * 0.5);
 
     const upperWhiteHeader = new THREE.Mesh(
-      new THREE.BoxGeometry(portW, 0.58, fasciaDepth),
+      new THREE.BoxGeometry(portW, 0.74, fasciaDepth),
       whiteCeilMat
     );
-    upperWhiteHeader.position.set(portCX, floorY + 4.96, fasciaFrontZ - fasciaDepth * 0.5);
+    upperWhiteHeader.position.set(portCX, floorY + 5.04, fasciaFrontZ - fasciaDepth * 0.5);
     group.add(fasciaBox, upperWhiteHeader);
 
     // Crisp recessed dark shadow-gap trim + warm entrance soffit light bar
@@ -1664,31 +1666,26 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 6. CRISP WHITE RECESSED OLD WING NORTH CORRIDOR CEILING SOFFIT (y = 11.24)
-  //    + DIAGONAL VOID-OPENING COVE & CONTINUOUS GLOWING WHITE LED COVE STRIP
-  //    (Strictly overhead y >= 11.04, flush w/ 11.25 storefronts & 11.42 1F slab!)
+  // 6. OLD WING NORTH CORRIDOR CEILING FIXTURES (y >= 11.28m, ZERO 117-CELL SLAB OVERLAP!)
+  //    Mounts flush onto mallArchitecture.js real Old Wing GF slab (11.40m) —
+  //    redundant 48m x 10.92m flat white duplicate ceiling box removed cleanly!
   // ==========================================================================
   {
-    const ceilY = floorY + 5.24; // 11.24
+    const ceilY = floorY + 5.38; // 11.38 (flush 2cm under 11.40m slab, >= 11.28m!)
 
-    // Continuous pure-white corridor ceiling soffit spanning Centre Court North corridor (x = -98..-50, z = -21.45..-10.52)
-    const mainCeil = new THREE.Mesh(new THREE.BoxGeometry(48.0, 0.16, 10.92), whiteCeilMat);
-    mainCeil.position.set(-74.0, ceilY + 0.08, -15.98);
-    group.add(mainCeil);
-
-    // Crisp Architectural Stepped Diagonal Cove + Continuous Glowing Pure-White LED Strip above Left Escalator Entry
-    const coveP0 = new THREE.Vector3(-73.4, ceilY - 0.12, -10.52);
-    const coveP1 = new THREE.Vector3(-79.6, ceilY - 0.12, -19.20);
+    // Crisp Architectural Stepped Diagonal Cove + Continuous Glowing Pure-White LED Strip above Left Escalator Entry (>= 11.28m!)
+    const coveP0 = new THREE.Vector3(-73.4, ceilY - 0.045, -10.52);
+    const coveP1 = new THREE.Vector3(-79.6, ceilY - 0.045, -19.20);
     const coveVec = coveP1.clone().sub(coveP0);
     const coveLen = coveVec.length();
     const coveMid = coveP0.clone().add(coveP1).multiplyScalar(0.5);
     const coveYaw = Math.atan2(coveVec.x, coveVec.z);
 
-    const coveStepBeam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, coveLen), whiteCeilMat);
-    coveStepBeam.position.set(coveMid.x - 0.20, ceilY - 0.10, coveMid.z);
+    const coveStepBeam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, coveLen), whiteCeilMat);
+    coveStepBeam.position.set(coveMid.x - 0.20, ceilY - 0.045, coveMid.z);
     coveStepBeam.rotation.set(0, coveYaw, 0);
-    const coveLedStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, coveLen - 0.2), pureWhiteLedMat);
-    coveLedStrip.position.set(coveMid.x + 0.02, ceilY - 0.13, coveMid.z);
+    const coveLedStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, coveLen - 0.2), pureWhiteLedMat);
+    coveLedStrip.position.set(coveMid.x + 0.02, ceilY - 0.06, coveMid.z);
     coveLedStrip.rotation.set(0, coveYaw, 0);
     group.add(coveStepBeam, coveLedStrip);
 
@@ -1703,20 +1700,20 @@ export function build(ctx) {
       emissiveIntensity: 0.88,
       roughness: 0.22
     });
-    const trFrameNSGeo = new THREE.BoxGeometry(trW + 0.16, 0.08, 0.08);
-    const trFrameEWGeo = new THREE.BoxGeometry(0.08, 0.08, trL);
+    const trFrameNSGeo = new THREE.BoxGeometry(trW + 0.16, 0.045, 0.08);
+    const trFrameEWGeo = new THREE.BoxGeometry(0.08, 0.045, trL);
     const trDiffuserGeo = new THREE.PlaneGeometry(trW, trL);
 
     for (const trCX of [-90.5, -70.35, -57.0]) {
       const trCZ = -16.2;
       const trFrameN = new THREE.Mesh(trFrameNSGeo, crispWhiteMat);
-      trFrameN.position.set(trCX, ceilY - 0.032, trCZ - trL * 0.5 - 0.04);
+      trFrameN.position.set(trCX, ceilY - 0.022, trCZ - trL * 0.5 - 0.04);
       const trFrameS = new THREE.Mesh(trFrameNSGeo, crispWhiteMat);
-      trFrameS.position.set(trCX, ceilY - 0.032, trCZ + trL * 0.5 + 0.04);
+      trFrameS.position.set(trCX, ceilY - 0.022, trCZ + trL * 0.5 + 0.04);
       const trFrameW = new THREE.Mesh(trFrameEWGeo, crispWhiteMat);
-      trFrameW.position.set(trCX - trW * 0.5 - 0.04, ceilY - 0.032, trCZ);
+      trFrameW.position.set(trCX - trW * 0.5 - 0.04, ceilY - 0.022, trCZ);
       const trFrameE = new THREE.Mesh(trFrameEWGeo, crispWhiteMat);
-      trFrameE.position.set(trCX + trW * 0.5 + 0.04, ceilY - 0.032, trCZ);
+      trFrameE.position.set(trCX + trW * 0.5 + 0.04, ceilY - 0.022, trCZ);
       const trDiffuser = new THREE.Mesh(trDiffuserGeo, troughMat);
       trDiffuser.rotation.set(Math.PI / 2, 0, 0);
       trDiffuser.position.set(trCX, ceilY - 0.012, trCZ);

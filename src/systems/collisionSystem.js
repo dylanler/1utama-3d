@@ -71,6 +71,19 @@ function getOvalLiftBridgeBounds(f) {
   return null;
 }
 
+function getOvalEscLandingBounds(f) {
+  if (typeof MallLayout.getOvalEscLandingBounds === 'function') {
+    return MallLayout.getOvalEscLandingBounds(f);
+  }
+  if (f >= 1 && f <= 5) {
+    return [
+      { side: 'west', xMin: 129.6, xMax: 132.9, zMin: -13.4, zMax: -9.45 },
+      { side: 'east', xMin: 143.1, xMax: 146.4, zMin: -13.4, zMax: -9.45 }
+    ];
+  }
+  return null;
+}
+
 const CELL_SIZE = 4.0;
 const INV_CELL = 1.0 / CELL_SIZE;
 const KIOSK_OVERHANG = 0.15; // Mandatory 0.15m counter overhang margin per spec
@@ -289,7 +302,7 @@ const _candB = { x: 0, z: 0 };
 const _candC = { x: 0, z: 0 };
 const _candD = { x: 0, z: 0 };
 
-function resolveEllipticalVoids(floorIdx, st, r) {
+function resolveEllipticalVoids(floorIdx, st, r, activeEscalator = null) {
   if (floorIdx < 1 || floorIdx > 6) return false;
   let hit = false;
 
@@ -348,35 +361,78 @@ function resolveEllipticalVoids(floorIdx, st, r) {
     }
   }
 
-  // 2. THE OVAL ELLIPTICAL ATRIUM VOID + FLOOR-EXACT EAST OVAL LIFT BRIDGE (G..4F: xMin=154.0; UR: retracted xMin=157.4!)
-  const ov = BOUNDS.ovalVoid;
-  const dOval = closestPointOutsideEllipse(st.x, st.z, ov.cx, ov.cz, ov.rx + r, ov.rz + r, _candA);
-  if (dOval > 0) {
-    const lb = getOvalLiftBridgeBounds(floorIdx);
-    if (lb) {
-      const dBridge = closestPointInBox(
-        st.x,
-        st.z,
-        lb.xMin + r,
-        lb.xMax + 1.2,
-        lb.zMin + r,
-        lb.zMax - r,
-        _candB
-      );
-      if (dBridge > 0) {
-        if (dBridge < dOval) {
-          st.x = _candB.x;
-          st.z = _candB.z;
-        } else {
-          st.x = _candA.x;
-          st.z = _candA.z;
+  // 2. THE OVAL ELLIPTICAL ATRIUM VOID + EAST OVAL LIFT BRIDGE (G..UR) + NORTH OVAL X-ESCALATOR LANDING DECKS (G..4F)
+  const ridingOvalX = Boolean(
+    floorIdx >= 1 &&
+    floorIdx <= 5 &&
+    activeEscalator &&
+    activeEscalator.wing === 'oval-x' &&
+    st.x >= 132.2 &&
+    st.x <= 143.8 &&
+    Math.abs(st.z - activeEscalator.z) <= 0.78
+  );
+  if (!ridingOvalX) {
+    const ov = BOUNDS.ovalVoid;
+    const dOval = closestPointOutsideEllipse(st.x, st.z, ov.cx, ov.cz, ov.rx + r, ov.rz + r, _candA);
+    if (dOval > 0) {
+      let bestX = _candA.x;
+      let bestZ = _candA.z;
+      let bestD = dOval;
+      let insideDeck = false;
+
+      // 2a. East Panoramic Lift Bridge (G..4F: xMin=154.0; UR: retracted xMin=157.4!)
+      const lb = getOvalLiftBridgeBounds(floorIdx);
+      if (lb) {
+        const dBridge = closestPointInBox(
+          st.x,
+          st.z,
+          lb.xMin + r,
+          lb.xMax + 1.2,
+          lb.zMin + r,
+          lb.zMax - r,
+          _candB
+        );
+        if (dBridge === 0) {
+          insideDeck = true;
+        } else if (dBridge < bestD) {
+          bestD = dBridge;
+          bestX = _candB.x;
+          bestZ = _candB.z;
         }
+      }
+
+      // 2b. North Oval X-Escalator Cantilevered Landing Decks (G..4F: West [129.6..132.9] & East [143.1..146.4])
+      if (!insideDeck) {
+        const escLandings = getOvalEscLandingBounds(floorIdx);
+        if (escLandings && escLandings.length > 0) {
+          for (let li = 0; li < escLandings.length; li++) {
+            const land = escLandings[li];
+            const dLand = closestPointInBox(
+              st.x,
+              st.z,
+              land.xMin + r,
+              land.xMax - r,
+              land.zMin - 1.2, // North joins solid concourse seamlessly outside ellipse
+              land.zMax - r,
+              _candC
+            );
+            if (dLand === 0) {
+              insideDeck = true;
+              break;
+            } else if (dLand < bestD) {
+              bestD = dLand;
+              bestX = _candC.x;
+              bestZ = _candC.z;
+            }
+          }
+        }
+      }
+
+      if (!insideDeck) {
+        st.x = bestX;
+        st.z = bestZ;
         hit = true;
       }
-    } else {
-      st.x = _candA.x;
-      st.z = _candA.z;
-      hit = true;
     }
   }
 
@@ -398,6 +454,11 @@ function buildEscalatorFloorData() {
   }));
 
   for (const esc of ESCALATOR_BANKS) {
+    const isOvalX = esc.wing === 'oval-x';
+    // Oval X-Stack flights on G..3F (lowerFloor > 0) hang inside the open Oval atrium void above the floor below,
+    // NOT over a walkable floor; only f=0 (LG) has walkable floor beneath oval-x-up/dn-0!
+    if (isOvalX && esc.lowerFloor > 0) continue;
+
     const x0 = Math.min(esc.xStart, esc.xEnd);
     const x1 = Math.max(esc.xStart, esc.xEnd);
     const dy = FLOORS[esc.upperFloor].y - FLOORS[esc.lowerFloor].y;
@@ -406,7 +467,13 @@ function buildEscalatorFloorData() {
     const tClear = clamp((ESC_HEADROOM_MIN + ESC_TRUSS_DEPTH) / dy, 0.28, 0.68);
     const xClear = esc.xStart + tClear * dx;
     const halfW = (esc.width || 1.5) * 0.5;
-    const railOff = Math.max(0.66, halfW - 0.07); // ~0.68m matches visual balustrades!
+    const railOff = Math.max(0.64, halfW - 0.07); // Matches visual balustrades (0.68m std, 0.64m oval-x)
+
+    // Direction-aware lower balustrade & low-headroom underside truss wedge (supports both dx >= 0 and dx < 0!)
+    const railMinX = dx >= 0 ? x0 - 0.52 : Math.min(x1 - 1.5, xClear);
+    const railMaxX = dx >= 0 ? Math.max(x0 + 1.5, xClear) : x1 + 0.52;
+    const trussMinX = dx >= 0 ? x0 + 1.78 : Math.min(x1 - 2.4, xClear);
+    const trussMaxX = dx >= 0 ? Math.max(x0 + 2.4, xClear) : x1 - 1.78;
 
     byFloor[esc.lowerFloor].lower.push({
       esc,
@@ -414,11 +481,11 @@ function buildEscalatorFloorData() {
       x1,
       xClear,
       railOff,
-      railMinX: x0 - 0.52,
-      railMaxX: Math.max(x0 + 1.5, xClear),
-      // Low-clearance underside solid zone (leaves open comb-plate mouth xStart..xStart+1.75!)
-      trussMinX: x0 + 1.78,
-      trussMaxX: Math.max(x0 + 2.4, xClear),
+      railMinX,
+      railMaxX,
+      // Low-clearance underside solid zone (leaves open comb-plate mouth within 1.78m of xStart!)
+      trussMinX,
+      trussMaxX,
       zMin: esc.z - railOff,
       zMax: esc.z + railOff
     });
@@ -428,17 +495,22 @@ function buildEscalatorFloorData() {
     const wells = getEscalatorWellsForFloor(f);
     for (const w of wells) {
       const esc = w.esc;
+      if (esc && esc.wing === 'oval-x') continue; // Lives inside open Oval void (zero floor-slab hole!)
+      const dx = esc.xEnd - esc.xStart;
       const halfW = (esc.width || 1.5) * 0.5;
       const railOff = Math.max(0.68, halfW - 0.05);
+      // Keep top comb-plate exit/boarding mouth (within 1.15m of xEnd) 100% OPEN for both dx >= 0 and dx < 0!
+      const wellSolidMinX = dx >= 0 ? w.xMin : Math.min(w.xMax - 0.4, w.xMin + 1.15);
+      const wellSolidMaxX = dx >= 0 ? Math.max(w.xMin + 0.4, w.xMax - 1.15) : w.xMax;
       byFloor[f].upperWells.push({
         esc,
         hasUpperStack: w.hasUpperStack,
         xMin: w.xMin,
         xMax: w.xMax,
-        railMinX: w.xMin - 0.12,
-        railMaxX: w.xMax + 0.58,
-        // Keep top comb-plate exit/boarding mouth (xMax - 1.15 .. xMax + 0.6) 100% OPEN!
-        wellSolidMaxX: Math.max(w.xMin + 0.4, w.xMax - 1.15),
+        railMinX: w.xMin - (dx >= 0 ? 0.12 : 0.58),
+        railMaxX: w.xMax + (dx >= 0 ? 0.58 : 0.12),
+        wellSolidMinX,
+        wellSolidMaxX,
         zMin: esc.z - railOff,
         zMax: esc.z + railOff,
         railOff
@@ -468,8 +540,9 @@ function resolveEscalators(floorIdx, escFloorData, st, r, activeEscalator, isNpc
     const halfInner = Math.max(0.24, (activeEscalator.width || 1.5) * 0.5 - 0.08 - Math.min(r, 0.34));
     const minZ = activeEscalator.z - halfInner;
     const maxZ = activeEscalator.z + halfInner;
-    const xLo = Math.min(activeEscalator.xStart, activeEscalator.xEnd) - 0.35;
-    const xHi = Math.max(activeEscalator.xStart, activeEscalator.xEnd) + 0.35;
+    const padX = activeEscalator.wing === 'oval-x' ? 0.65 : 0.35;
+    const xLo = Math.min(activeEscalator.xStart, activeEscalator.xEnd) - padX;
+    const xHi = Math.max(activeEscalator.xStart, activeEscalator.xEnd) + padX;
     if (st.x >= xLo && st.x <= xHi) {
       if (st.z < minZ) { st.z = minZ; hit = true; }
       else if (st.z > maxZ) { st.z = maxZ; hit = true; }
@@ -545,7 +618,7 @@ function resolveEscalators(floorIdx, escFloorData, st, r, activeEscalator, isNpc
     }
 
     // Closed non-entry well end & well interior void (prevents stepping into open floor hole!)
-    if (pushCircleAABB(st, w.xMin, w.wellSolidMaxX, w.zMin, w.zMax, r)) {
+    if (pushCircleAABB(st, w.wellSolidMinX, w.wellSolidMaxX, w.zMin, w.zMax, r)) {
       hit = true;
     }
   }
@@ -928,15 +1001,27 @@ function buildCollisionRegistry() {
     if (f >= 1) {
       addAABB(f, 158.7, 161.8, -0.82, 0.82, 'voids', 'oval-twin-lift-spine-void');
     }
+
+    // 2G. North Oval X-Escalator Landing Mouth Dividers (G..4F) & 4F Unused-Mouth Glass Guardrail Caps (#576/#580)
+    if (f >= 1 && f <= 5) {
+      // 0.32m divider post cleanly separating Front (-10.35) & Rear (-12.05) comb-plate mouths on West & East decks
+      addAABB(f, 132.50, 132.95, -11.36, -11.04, 'walls', 'oval-x-divider-w');
+      addAABB(f, 143.05, 143.50, -11.36, -11.04, 'walls', 'oval-x-divider-e');
+    }
+    if (f === 5) {
+      // 4F top-tier caps: West Front (-10.35, no 4F->UR UP) & East Rear (-12.05, no UR->4F DOWN) capped solid!
+      addAABB(5, 132.65, 132.95, -11.08, -9.45, 'walls', 'oval-x-4f-cap-west-front');
+      addAABB(5, 143.05, 143.35, -12.78, -11.32, 'walls', 'oval-x-4f-cap-east-rear');
+    }
   }
 
   // ==========================================================================
   // 3. STRUCTURAL COLUMNS & PIERS (ALL 7 FLOORS — EXACT RENDERED COORDINATES!)
   // ==========================================================================
-  // 3A. 1UE Transition Columns (f=0..4)
+  // 3A. 1UE Transition Columns (f=0..4; shifted -131.6 -> -133.4 clear of S620B/S621A per Round-32 Contract #5!)
   for (let f = 0; f <= 4; f++) {
-    addCyl(f, -131.6, -10.6, 0.54, 'columns', '1ue-transition-col-n');
-    addCyl(f, -131.6, 10.6, 0.54, 'columns', '1ue-transition-col-s');
+    addCyl(f, -133.4, -10.6, 0.54, 'columns', '1ue-transition-col-n');
+    addCyl(f, -133.4, 10.6, 0.54, 'columns', '1ue-transition-col-s');
   }
 
   // 3B. Old Wing Centre Court Structural Columns (f=0..4)
@@ -1006,10 +1091,8 @@ function buildCollisionRegistry() {
   addBox(1, -164.2, -17.6, 0.92, 0.92, 'columns', 'gf-1ue-pier');
   addCyl(1, -157.4, 7.6, 0.48, 'columns', 'gf-1ue-led-col');
   addCyl(1, -144.8, -17.6, 0.50, 'columns', 'gf-miltoast-pillar');
-  addBox(3, -156.8, -17.6, 0.76, 0.76, 'columns', '2f-1ue-pier');
-  addBox(3, -172.2, -4.8, 0.72, 0.72, 'columns', '2f-pjpac-col-n');
-  addBox(3, -172.2, 7.4, 0.72, 0.72, 'columns', '2f-pjpac-col-s');
-  addBox(3, 171.9, -6.5, 1.00, 1.70, 'columns', '2f-parkson-pier');
+  // Relocated HAPPY MEMORIES pillar (zone-1ue.js:362 -> (-155.4, -5.6), #580 §7; stale 2f-pjpac-col-n/s & 2f-parkson-pier purged!)
+  addBox(3, -155.4, -5.6, 0.76, 0.76, 'columns', '2f-1ue-pier');
   // 2F Rainbow Bridge portal jambs (x = 35.45 / 40.55, z = ±13.05)
   for (const jx of [35.45, 40.55]) {
     for (const jz of [-13.05, 13.05]) {
@@ -1088,20 +1171,12 @@ function buildCollisionRegistry() {
     }
   }
 
-  // Standalone Fidelity Booths (sys-booths-kiosks.js) — deduplicated against KIOSKS
+  // Standalone Fidelity Booths (sys-booths-kiosks.js) — synced 1:1 with rendered booths (deduplicated against KIOSKS)
+  // (Purged stale ghost colliders whose meshes were removed in sys-booths-kiosks.js:233-265:
+  //  1f-boxhunt, 1f-farmfresh, 1f-vanzo, 1f-although, 2f-mytukar, 2f-uob, 2f-restngo, 2f-champignon,
+  //  2f-gachapon, 2f-kidspark, 2f-eggwaffle — canonical kiosks live dynamically in KIOSKS above!)
   const standaloneBooths = [
-    { f: 2, x: -137.0, z: -11.5, w: 3.9, d: 1.75, tag: '1f-boxhunt' },
-    { f: 2, x: -137.0, z: 11.5, w: 4.5, d: 2.0, tag: '1f-farmfresh' },
     { f: 2, x: -145.6, z: -7.5, w: 1.5, d: 0.72, tag: '1f-memori-vanity' },
-    { f: 2, x: -22.5, z: -6.2, w: 3.8, d: 2.2, tag: '1f-vanzo' },
-    { f: 2, x: 93.5, z: 12.2, w: 4.4, d: 1.95, tag: '1f-although' },
-    { f: 3, x: -56.0, z: 14.8, w: 3.5, d: 1.8, tag: '2f-mytukar' },
-    { f: 3, x: -63.5, z: 14.8, w: 3.5, d: 1.8, tag: '2f-uob' },
-    { f: 3, x: -33.5, z: 15.2, w: 4.6, d: 2.6, tag: '2f-restngo' },
-    { f: 3, x: -86.5, z: 15.0, r: 1.85, tag: '2f-champignon' },
-    // (Removed 2f-gachapon (-103.5, 15.5) per #174/#178 POV-17 monolith removal — zero ghost wall!)
-    { f: 3, x: -158.0, z: -11.5, w: 3.5, d: 1.7, tag: '2f-kidspark' },
-    { f: 3, x: -168.0, z: 10.5, w: 3.3, d: 1.7, tag: '2f-eggwaffle' },
     { f: 3, x: 126.0, z: 16.5, w: 1.65, d: 1.25, tag: '2f-ambank' },
     { f: 3, x: 148.0, z: 16.5, w: 5.2, d: 1.0, tag: '2f-hourglass-lounge' }
   ];
@@ -1580,7 +1655,7 @@ export function createCollisionSystem() {
         if (resolveStaticGrid(fIdx, _st, playerRadius, hitCategories, activeEscalator)) {
           iterHit = true;
         }
-        if (resolveEllipticalVoids(fIdx, _st, playerRadius)) {
+        if (resolveEllipticalVoids(fIdx, _st, playerRadius, activeEscalator)) {
           iterHit = true;
           if (!hitCategories.includes('voids')) hitCategories.push('voids');
         }

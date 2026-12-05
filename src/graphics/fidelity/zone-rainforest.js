@@ -2,6 +2,8 @@
 // Photo-matched brandStyleOverrides, fasciaPainters, and backwallPainters for Rainforest-ringing storefronts.
 // Strictly additive via src/graphics/fidelity/index.js — zero edits to proceduralTextures.js.
 
+import { fitFillText } from '../textFit.js';
+
 export const brandStyleOverrides = [
   {
     match: (store) => store && store.lot === 'S346-S347',
@@ -217,17 +219,17 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('FOOD DISTRICT', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'FOOD DISTRICT', w * 0.5, h * 0.46, w * 0.84);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#f8fafc';
-      ctxE.fillText('FOOD DISTRICT', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'FOOD DISTRICT', w * 0.5, h * 0.46, w * 0.84);
     }
     ctx.font = `600 ${Math.round(h * 0.12)}px "Inter", sans-serif`;
     ctx.fillStyle = '#e5d4c0';
-    ctx.fillText('PORK-FREE ARTISAN FOOD HALL  •  RAINFOREST BRIDGE', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'PORK-FREE ARTISAN FOOD HALL  •  RAINFOREST BRIDGE', w * 0.5, h * 0.76, w * 0.84);
     drawLotBadge(ctx, w, h, 'LOT S346-S347');
     return true;
   },

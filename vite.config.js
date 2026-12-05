@@ -20,6 +20,7 @@ export default defineConfig({
           }
           if (norm.includes('/node_modules/three/')) return 'three';
           if (norm.includes('/src/data/fidelity/')) return 'fidelity-data';
+          if (norm.includes('/src/graphics/textFit.js')) return 'text-utils';
           if (norm.includes('/src/graphics/fidelity/')) return 'fidelity-graphics';
           if (norm.includes('/src/world/fidelity/')) return 'fidelity-world';
           if (

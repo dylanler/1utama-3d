@@ -131,8 +131,33 @@ import {
   createSilverMosaicMaps,
   createRainforestBridgeStripeTexture,
   createBroadleafCanopyClusterTexture,
-  createAerialRootCurtainTexture
+  createAerialRootCurtainTexture,
+  fitFillText
 } from '../graphics/proceduralTextures.js';
+
+function fitStrokeText(ctx, text, x, y, maxW, minPx = 9) {
+  const origFont = ctx.font;
+  const m = origFont.match(/(\d+(?:\.\d+)?)px/);
+  if (m && maxW > 0) {
+    const origPx = parseFloat(m[1]);
+    const measured = ctx.measureText(text).width;
+    if (measured > maxW) {
+      const scaledPx = Math.max(minPx, Math.floor(origPx * (maxW / measured)));
+      ctx.font = origFont.replace(/(\d+(?:\.\d+)?)px/, `${scaledPx}px`);
+    }
+  }
+  ctx.strokeText(text, x, y, maxW);
+  ctx.font = origFont;
+}
+
+function tagSignageTexture(tex) {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 8;
+  tex.userData = { ...(tex.userData || {}), isSignage: true };
+  return tex;
+}
 import {
   createKoiPondWaterMaterial,
   createWaterfallMaterial,
@@ -2404,26 +2429,26 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.strokeStyle = '#0f255c';
       ctx.lineWidth = 24;
       ctx.lineJoin = 'round';
-      ctx.strokeText('STARSHIP', 485, 114);
+      fitStrokeText(ctx, 'STARSHIP', 485, 114, 780);
       const yGrad = ctx.createLinearGradient(0, 56, 0, 172);
       yGrad.addColorStop(0, '#fef9c3');
       yGrad.addColorStop(0.5, '#facc15');
       yGrad.addColorStop(1, '#ea8c00');
       ctx.fillStyle = yGrad;
-      ctx.fillText('STARSHIP', 485, 114);
+      fitFillText(ctx, 'STARSHIP', 485, 114, 780);
       // Contoured deep cobalt-blue thick white-bordered "GALACTICA"
       ctx.font = 'italic 900 96px "Segoe UI", Arial, sans-serif';
       ctx.shadowColor = '#38bdf8';
       ctx.shadowBlur = 14;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 18;
-      ctx.strokeText('GALACTICA', 495, 212);
+      fitStrokeText(ctx, 'GALACTICA', 495, 212, 780);
       const bGrad = ctx.createLinearGradient(0, 164, 0, 256);
       bGrad.addColorStop(0, '#3b82f6');
       bGrad.addColorStop(0.55, '#1d4ed8');
       bGrad.addColorStop(1, '#1e3a8a');
       ctx.fillStyle = bGrad;
-      ctx.fillText('GALACTICA', 495, 212);
+      fitFillText(ctx, 'GALACTICA', 495, 212, 780);
       // Crisp open glowing yellow "SHIP OF FUN" caption cleanly below curved comet bowl!
       ctx.shadowColor = '#0c1b44';
       ctx.shadowBlur = 14;
@@ -2431,15 +2456,12 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.lineWidth = 10;
       ctx.lineJoin = 'round';
       ctx.font = 'italic 900 46px "Segoe UI", Arial, sans-serif';
-      ctx.strokeText('SHIP OF FUN', 495, 368);
+      fitStrokeText(ctx, 'SHIP OF FUN', 495, 368, 780);
       ctx.shadowColor = '#facc15';
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#fde047';
-      ctx.fillText('SHIP OF FUN', 495, 368);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
+      fitFillText(ctx, 'SHIP OF FUN', 495, 368, 780);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const sgHeroMarqueeMat = new THREE.MeshBasicMaterial({ map: sgHeroMarqueeTex, transparent: true, alphaTest: 0.08 });
 
@@ -2603,7 +2625,7 @@ export function buildIconicAttractions(scene, interactables) {
     const extTopCap = new THREE.Mesh(new THREE.BoxGeometry(11.16, 0.10, 5.46), sgExtMarbleMat);
     extTopCap.position.set(0, 5.77, 0.22);
     sg.add(extRearWall, extTopCap);
-    const sgSideSignTex = createSignBoardTexture('STARSHIP GALACTICA', '2F HIGHSTREET • SCI-FI FAMILY PLAYLAND', '#0e1a36', '#fde047', '#38bdf8', 512, 256);
+    const sgSideSignTex = createSignBoardTexture('STARSHIP GALACTICA', '2F HIGHSTREET • SCI-FI FAMILY PLAYLAND', '#0e1a36', '#fde047', '#38bdf8', 768, 384);
     const sgSideSignMat = new THREE.MeshStandardMaterial({ map: sgSideSignTex, emissive: '#1e3a5f', emissiveMap: sgSideSignTex, emissiveIntensity: 0.26, roughness: 0.34 });
     for (const side of [-1, 1]) {
       const extSide = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.76, 5.38), sgExtMarbleMat);
@@ -2934,15 +2956,13 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.shadowBlur = 22;
       ctx.fillStyle = '#4ade80';
       ctx.font = 'italic 900 132px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('GO', 52, 118);
+      fitFillText(ctx, 'GO', 52, 118, 215);
       ctx.shadowColor = '#f43f8e';
       ctx.shadowBlur = 22;
       ctx.fillStyle = '#ff4eb2';
       ctx.font = '900 138px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('>>', 284, 114);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      fitFillText(ctx, '>>', 284, 114, 175);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const goFaceMat = new THREE.MeshBasicMaterial({ map: goTex, toneMapped: false });
     const goBoard = new THREE.Mesh(new THREE.BoxGeometry(3.25, 1.40, 0.20), [sgPinkNeon, sgPinkNeon, sgCyanNeon, sgCyanNeon, goFaceMat, goFaceMat]);
@@ -3230,11 +3250,8 @@ export function buildIconicAttractions(scene, interactables) {
     ctx.font = 'italic 900 138px "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('FLOWRIDER', 512, 128);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
+    fitFillText(ctx, 'FLOWRIDER', 512, 128, 860);
+    return tagSignageTexture(new THREE.CanvasTexture(c));
   })();
   const frStencilGeo = new THREE.PlaneGeometry(9.4, 2.05, 20, 8);
   const frStPos = frStencilGeo.attributes.position;
@@ -3547,7 +3564,7 @@ export function buildIconicAttractions(scene, interactables) {
     // Clean translucent navy-blue ocean trough band behind subtitle
     ctx.fillStyle = 'rgba(4, 34, 64, 0.62)';
     ctx.beginPath();
-    ctx.roundRect(236, 250, 552, 54, 27);
+    ctx.roundRect(216, 250, 592, 54, 27);
     ctx.fill();
     // Crisp UNFLIPPED Left-to-Right brush-script "FLOWRIDER" typography
     ctx.shadowColor = '#031d36';
@@ -3556,15 +3573,12 @@ export function buildIconicAttractions(scene, interactables) {
     ctx.font = 'italic 900 112px "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('FLOWRIDER', 512, 152);
+    fitFillText(ctx, 'FLOWRIDER', 512, 152, 860);
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#e0f2fe';
     ctx.font = '800 24px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('1 UTAMA • MALAYSIA’S 1ST SHEET-WAVE SURF ARENA', 512, 277);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
+    fitFillText(ctx, '1 UTAMA • MALAYSIA’S 1ST SHEET-WAVE SURF ARENA', 512, 277, 540);
+    return tagSignageTexture(new THREE.CanvasTexture(c));
   })();
   // Curved front-facing PlaneGeometry bent gently concave around the backwall, tucked cleanly UNDER 1F curved white balcony soffit (y = 2.30..5.05)!
   const muralGeo = new THREE.PlaneGeometry(15.2, 2.76, 28, 1);
@@ -4314,7 +4328,7 @@ export function buildIconicAttractions(scene, interactables) {
     // 360° COHESIVE DISTRICT-K EXTERIOR ARCHITECTURAL CLADDING ON ROLLERWA (sleek dark-navy satin aluminum + recessed brushed-chrome vertical reveals + framed lightbox — ZERO chunky orange oak slats!)
     const rwExtPlasterMat = new THREE.MeshStandardMaterial({ color: '#eceae4', roughness: 0.42, metalness: 0.04, envMapIntensity: 0.65 });
     const rwExtWindowMat = new THREE.MeshStandardMaterial({ color: '#c8e4f6', transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.25, side: THREE.DoubleSide, depthWrite: false });
-    const rwExtSignTex = createSignBoardTexture('ROLLERWA SKATING RINK', 'F603A • KOREA’S #1 NEON ROLLER RINK', '#141b2e', '#f8fafc', '#ec4899', 512, 160);
+    const rwExtSignTex = createSignBoardTexture('ROLLERWA SKATING RINK', 'F603A • KOREA’S #1 NEON ROLLER RINK', '#141b2e', '#f8fafc', '#ec4899', 768, 240);
     const rwExtSignMat = new THREE.MeshStandardMaterial({ map: rwExtSignTex, emissive: '#3b1c5a', emissiveMap: rwExtSignTex, emissiveIntensity: 0.22, roughness: 0.34 });
     // Solid roof cap stepped strictly inside recessed North corner (x_local <= 9.04 for z < -5.05 -> worldX <= -165.46!)
     const rwExtRoofCap = new THREE.Mesh(new THREE.BoxGeometry(4.68, 0.08, 10.50), rwExtPlasterMat);
@@ -4489,16 +4503,13 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.font = 'italic 700 62px "Brush Script MT", "Segoe Script", Georgia, serif';
-      ctx.fillText('RollerWa', 0, 126);
+      fitFillText(ctx, 'RollerWa', 0, 126, 760);
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '800 24px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('P E T A L I N G   J A Y A', 0, 166);
+      fitFillText(ctx, 'P E T A L I N G   J A Y A', 0, 166, 760);
       ctx.restore();
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const rwBackFeature = new THREE.Mesh(
       new THREE.PlaneGeometry(10.8, 4.35),
@@ -4521,15 +4532,12 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.shadowBlur = 22;
       ctx.fillStyle = '#ffffff';
       ctx.font = 'italic 900 198px "Brush Script MT", "Segoe Script", Georgia, serif';
-      ctx.fillText('RollerWa', 512, 148);
+      fitFillText(ctx, 'RollerWa', 512, 148, 840);
       ctx.shadowBlur = 6;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 4;
-      ctx.strokeText('RollerWa', 512, 148);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
+      fitStrokeText(ctx, 'RollerWa', 512, 148, 840);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     // Multi-slice 3D extruded channel-letter volume suspended right under the front portal lintel (x_local = +9.45)!
     for (let sl = 0; sl < 3; sl++) {
@@ -4568,15 +4576,13 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.fillStyle = '#facc15';
       ctx.textAlign = 'center';
       ctx.font = '900 24px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(title, 128, 62);
+      fitFillText(ctx, title, 128, 62, 200);
       ctx.fillStyle = '#d4af37';
       ctx.fillRect(42, 82, 172, 3);
       ctx.fillStyle = '#f1f5f9';
       ctx.font = '700 17px "Segoe UI", Arial, sans-serif';
-      lines.forEach((ln, idx) => ctx.fillText(ln, 128, 126 + idx * 44));
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      lines.forEach((ln, idx) => fitFillText(ctx, ln, 128, 126 + idx * 44, 200));
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     };
     for (const [pz, title, lines] of [
       [2.45, 'TICKET RATES', ['2 HRS ADULT • RM38', 'FULL DAY • RM50', 'KIDS PASS • RM32', 'SKATES INCLUDED', 'SOCKS • RM6']],
@@ -4674,23 +4680,21 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.fillStyle = '#ffffff';
       ctx.font = 'italic 800 30px Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText('RollerWa', 128, 48);
+      fitFillText(ctx, 'RollerWa', 128, 48, 212);
       const cards = [['2 HRS SKATE', '#2563eb', 102], ['FULL DAY PASS', '#0284c7', 180], ['SOCKS & GEAR', '#7c3aed', 258]];
       for (const [lbl, bg, cy] of cards) {
         ctx.fillStyle = bg;
         ctx.fillRect(20, cy, 216, 60);
         ctx.fillStyle = '#ffffff';
         ctx.font = '800 18px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(lbl, 128, cy + 36);
+        fitFillText(ctx, lbl, 128, cy + 36, 192);
       }
       ctx.fillStyle = '#22c55e';
       ctx.fillRect(38, 344, 180, 56);
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 22px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('BUY TICKET >>', 128, 378);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      fitFillText(ctx, 'BUY TICKET >>', 128, 378, 158);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const kioskScreenMat = new THREE.MeshBasicMaterial({ map: kioskUiTex });
     // Sleek slim 0.12m ExtrudeGeometry rounded-top vertical monolith silhouette!
@@ -4888,7 +4892,7 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 92px "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText('GAME', 332, 98);
+      fitFillText(ctx, 'GAME', 332, 98, 248);
       ctx.shadowColor = '#ef4444';
       ctx.shadowBlur = 18;
       ctx.strokeStyle = '#ef4444';
@@ -4904,7 +4908,7 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.shadowBlur = 14;
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
-      ctx.fillText('N', 438, 98);
+      fitFillText(ctx, 'N', 438, 98, 76);
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#facc15';
       ctx.fillRect(528, 38, 6, 116);
@@ -4912,11 +4916,8 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.shadowBlur = 10;
       ctx.fillStyle = '#f8fafc';
       ctx.font = '800 60px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('SPORTS HUB', 556, 98);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
+      fitFillText(ctx, 'SPORTS HUB', 556, 98, 384);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const goFasciaBox = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.94, 0.34), goDarkFrameMat);
     goFasciaBox.position.set(0, 4.28, 2.22);
@@ -5011,14 +5012,12 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#fef08a';
       ctx.font = '900 54px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('ENDLESS FUN FOR EVERYONE', 512, 76);
+      fitFillText(ctx, 'ENDLESS FUN FOR EVERYONE', 512, 76, 860);
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '700 26px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('NINJA COURSE  •  MINI GOLF  •  PS5  •  KARAOKÉ', 512, 140);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      fitFillText(ctx, 'NINJA COURSE  •  MINI GOLF  •  PS5  •  KARAOKÉ', 512, 140, 860);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const endlessHeader = new THREE.Mesh(new THREE.PlaneGeometry(2.44, 0.46), new THREE.MeshBasicMaterial({ map: endlessTex }));
     endlessHeader.position.set(0, 1.94, -1.08);
@@ -5071,21 +5070,19 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 48px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('GAME ON', 256, 68);
+      fitFillText(ctx, 'GAME ON', 256, 68, 412);
       ctx.fillStyle = '#fef08a';
       ctx.font = '900 54px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('WATER PLAY', 256, 184);
+      fitFillText(ctx, 'WATER PLAY', 256, 184, 428);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(54, 240, 404, 62);
       ctx.fillStyle = '#0f172a';
       ctx.font = '900 34px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('LEVEL 3 ROOFTOP', 256, 272);
+      fitFillText(ctx, 'LEVEL 3 ROOFTOP', 256, 272, 372);
       ctx.fillStyle = '#fde047';
       ctx.font = '800 24px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('SPLASH SLIDES • INFLATABLES', 256, 368);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      fitFillText(ctx, 'SPLASH SLIDES • INFLATABLES', 256, 368, 428);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const waterPlayBoard = new THREE.Mesh(
       new THREE.BoxGeometry(2.15, 1.88, 0.14),
@@ -5615,17 +5612,14 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.font = '900 124px "Inter", Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('SKYWALKER', 512, 118);
+      fitFillText(ctx, 'SKYWALKER', 512, 118, 856);
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(150, 192, 724, 12);
       ctx.fillStyle = '#e0f2fe';
       ctx.font = '700 28px "Inter", Arial, sans-serif';
-      ctx.fillText('1 UTAMA E  •  LEVEL 3 OPEN-AIR TERRACE', 512, 228);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
+      fitFillText(ctx, '1 UTAMA E  •  LEVEL 3 OPEN-AIR TERRACE', 512, 228, 856);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const swSignMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(5.2, 1.32),
@@ -5817,7 +5811,7 @@ export function buildIconicAttractions(scene, interactables) {
       const tvScreen = new THREE.Mesh(
         new THREE.PlaneGeometry(3.26, 1.82),
         new THREE.MeshBasicMaterial({
-          map: createSignBoardTexture('HARVEY NORMAN • 8K OLED', 'DOLBY VISION • HOME CINEMA & GAMING PC LAB', '#090d16', '#38bdf8', '#ef4444', 640, 320)
+          map: createSignBoardTexture('HARVEY NORMAN • 8K OLED', 'DOLBY VISION • HOME CINEMA & GAMING PC LAB', '#090d16', '#38bdf8', '#ef4444', 1024, 512)
         })
       );
       tvScreen.position.set(-2.4, 1.92, -0.29);
@@ -6052,7 +6046,7 @@ export function buildIconicAttractions(scene, interactables) {
       const tyNeonSign = new THREE.Mesh(
         new THREE.PlaneGeometry(5.2, 0.92),
         new THREE.MeshBasicMaterial({
-          map: createSignBoardTexture('TANYU 探鱼 • CHONGQING GRILLED FISH', 'CHARCOAL GRILLED FISH • SPICY GREEN PEPPER', '#1a0c0a', '#fb923c', '#ef4444', 768, 144)
+          map: createSignBoardTexture('TANYU 探鱼 • CHONGQING GRILLED FISH', 'CHARCOAL GRILLED FISH • SPICY GREEN PEPPER', '#1a0c0a', '#fb923c', '#ef4444', 1024, 192)
         })
       );
       tyNeonSign.position.set(0, 2.58, -0.65);
@@ -6594,7 +6588,7 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 28px "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('1 UTAMA DIRECTORY', 192, 46);
+        fitFillText(ctx, '1 UTAMA DIRECTORY', 192, 46, 320);
         const zones = [
           ['HIGHSTREET', '#f97316', 94],
           ['THE OVAL', '#2563eb', 162],
@@ -6611,11 +6605,9 @@ export function buildIconicAttractions(scene, interactables) {
           ctx.fillStyle = '#0f172a';
           ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
           ctx.textAlign = 'left';
-          ctx.fillText(label, 70, cy + 32);
+          fitFillText(ctx, label, 70, cy + 32, 272);
         }
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
+        return tagSignageTexture(new THREE.CanvasTexture(c));
       })();
       const bayLeft = new THREE.Mesh(new THREE.BoxGeometry(1.70, 2.34, 0.06), new THREE.MeshBasicMaterial({ map: dirTex }));
       bayLeft.position.set(-1.85, 1.64, -0.32);
@@ -6646,17 +6638,15 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.fillStyle = '#1e293b';
         ctx.textAlign = 'center';
         ctx.font = 'italic 800 38px Georgia, serif';
-        ctx.fillText('Saranghae', 192, 304);
+        fitFillText(ctx, 'Saranghae', 192, 304, 316);
         ctx.fillStyle = '#be185d';
         ctx.font = '900 28px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('사랑해 브릿지', 192, 356);
+        fitFillText(ctx, '사랑해 브릿지', 192, 356, 316);
         ctx.fillStyle = '#475569';
         ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('MAKE A WISH & LOCK YOUR LOVE', 192, 412);
-        ctx.fillText('2F • 1 UTAMA E ROOFTOP', 192, 444);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
+        fitFillText(ctx, 'MAKE A WISH & LOCK YOUR LOVE', 192, 412, 316);
+        fitFillText(ctx, '2F • 1 UTAMA E ROOFTOP', 192, 444, 316);
+        return tagSignageTexture(new THREE.CanvasTexture(c));
       })();
       const bayCenter = new THREE.Mesh(new THREE.BoxGeometry(1.70, 2.34, 0.06), new THREE.MeshBasicMaterial({ map: fhBayTex }));
       bayCenter.position.set(0, 1.64, -0.32);
@@ -6675,11 +6665,11 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.font = '900 32px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('LOVE LOCKS', 192, 96);
+        fitFillText(ctx, 'LOVE LOCKS', 192, 96, 304);
         ctx.fillStyle = '#fde047';
         ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('GET YOUR PADLOCK AT', 192, 146);
-        ctx.fillText('CONCIERGE COUNTER', 192, 182);
+        fitFillText(ctx, 'GET YOUR PADLOCK AT', 192, 146, 304);
+        fitFillText(ctx, 'CONCIERGE COUNTER', 192, 182, 304);
         // Lower teal/navy District K poster
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(22, 266, 340, 224);
@@ -6688,14 +6678,12 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.strokeRect(30, 274, 324, 208);
         ctx.fillStyle = '#facc15';
         ctx.font = '900 30px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('DISTRICT K', 192, 340);
+        fitFillText(ctx, 'DISTRICT K', 192, 340, 296);
         ctx.fillStyle = '#e0f2fe';
         ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('ROLLERWA • FLOWRIDER', 192, 392);
-        ctx.fillText('WINDLAB • SKYWALKER', 192, 428);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
+        fitFillText(ctx, 'ROLLERWA • FLOWRIDER', 192, 392, 296);
+        fitFillText(ctx, 'WINDLAB • SKYWALKER', 192, 428, 296);
+        return tagSignageTexture(new THREE.CanvasTexture(c));
       })();
       const bayRight = new THREE.Mesh(new THREE.BoxGeometry(1.70, 2.34, 0.06), new THREE.MeshBasicMaterial({ map: lockPosterTex }));
       bayRight.position.set(1.85, 1.64, -0.32);
@@ -6716,16 +6704,13 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.shadowBlur = 26;
         ctx.strokeStyle = '#ff4eb8';
         ctx.lineWidth = 14;
-        ctx.strokeText('Saranghae Bridge', 512, 134);
+        fitStrokeText(ctx, 'Saranghae Bridge', 512, 134, 840);
         // Crisp white illuminated neon inner core
         ctx.shadowColor = '#ffffff';
         ctx.shadowBlur = 10;
         ctx.fillStyle = '#fff5fb';
-        ctx.fillText('Saranghae Bridge', 512, 134);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
-        return tex;
+        fitFillText(ctx, 'Saranghae Bridge', 512, 134, 840);
+        return tagSignageTexture(new THREE.CanvasTexture(c));
       })();
       const pavSignFront = new THREE.Mesh(
         new THREE.PlaneGeometry(4.85, 1.18),
@@ -7418,14 +7403,12 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.font = 'italic 700 66px Georgia, "Times New Roman", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Saranghae Bridge', 384, 86);
+        fitFillText(ctx, 'Saranghae Bridge', 384, 86, 640);
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#fbcfe8';
         ctx.font = '600 24px "Inter", Arial, sans-serif';
-        ctx.fillText('사랑해 브리지  •  K-CULTURE ROOFTOP PHOTO SPOT', 384, 142);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
+        fitFillText(ctx, '사랑해 브리지  •  K-CULTURE ROOFTOP PHOTO SPOT', 384, 142, 640);
+        return tagSignageTexture(new THREE.CanvasTexture(c));
       })();
       const cursiveSign = new THREE.Mesh(
         new THREE.PlaneGeometry(3.35, 0.84),
@@ -7917,14 +7900,11 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.font = '800 56px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('MAZDA MX-5', 512, 78);
+      fitFillText(ctx, 'MAZDA MX-5', 512, 78, 856);
       ctx.fillStyle = '#bae6fd';
       ctx.font = '600 25px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('35TH ANNIVERSARY  •  DRIVE TOGETHER', 512, 128);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
+      fitFillText(ctx, '35TH ANNIVERSARY  •  DRIVE TOGETHER', 512, 128, 856);
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const ledScreenMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(7.68, 3.66),
@@ -7946,10 +7926,10 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.font = '900 34px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('MAZDA MX-5', 256, 42);
+      fitFillText(ctx, 'MAZDA MX-5', 256, 42, 428);
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('FOUR GENERATIONS OF ICONIC ROADSTERS', 256, 70);
+      fitFillText(ctx, 'FOUR GENERATIONS OF ICONIC ROADSTERS', 256, 70, 428);
       const gens = [
         ['NA', '1989–1997', '#b91c1c', 112],
         ['NB', '1998–2005', '#1d4ed8', 210],
@@ -7962,10 +7942,10 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.fillStyle = '#111827';
         ctx.textAlign = 'left';
         ctx.font = '900 32px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(code, 48, gy + 44);
+        fitFillText(ctx, code, 48, gy + 44, 148);
         ctx.fillStyle = '#475569';
         ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(yrs, 48, gy + 70);
+        fitFillText(ctx, yrs, 48, gy + 70, 148);
         ctx.fillStyle = col;
         ctx.beginPath();
         ctx.moveTo(210, gy + 58);
@@ -7981,9 +7961,7 @@ export function buildIconicAttractions(scene, interactables) {
         ctx.arc(406, gy + 66, 13, 0, Math.PI * 2);
         ctx.fill();
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const leftWing = new THREE.Group();
     leftWing.position.set(-5.35, 2.15, 1.35);
@@ -8013,10 +7991,10 @@ export function buildIconicAttractions(scene, interactables) {
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.font = '800 30px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('35TH ANNIVERSARY', 256, 152);
+      fitFillText(ctx, '35TH ANNIVERSARY', 256, 152, 428);
       ctx.fillStyle = '#d4af37';
       ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('SPECIAL EDITION  •  ARTISAN RED', 256, 184);
+      fitFillText(ctx, 'SPECIAL EDITION  •  ARTISAN RED', 256, 184, 428);
       const gridCols = ['#6e1623', '#1e3a5f', '#334155', '#475569', '#881828', '#1f2937'];
       for (let r = 0; r < 2; r++) {
         for (let col = 0; col < 3; col++) {
@@ -8036,9 +8014,7 @@ export function buildIconicAttractions(scene, interactables) {
           ctx.fill();
         }
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      return tagSignageTexture(new THREE.CanvasTexture(c));
     })();
     const rightWing = new THREE.Group();
     rightWing.position.set(5.35, 2.15, 1.35);

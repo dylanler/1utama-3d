@@ -27,6 +27,8 @@ function drawLotBadge(ctx, w, lot, darkText = false) {
   ctx.restore();
 }
 
+import { fitFillText, fitStrokeText } from '../textFit.js';
+
 export const brandStyleOverrides = [
   {
     match: 'G621-G622',
@@ -105,17 +107,7 @@ export const brandStyleOverrides = [
     isLight: true,
     title: 'F619 KAFE PERMAINAN'
   },
-  {
-    match: 'F614',
-    brandKey: '1ue-infinitwar',
-    facadeType: 'sports-industrial',
-    bg: '#facc15',
-    bg2: '#c4b5fd',
-    fg: '#1e1b4b',
-    accent: '#84cc16',
-    isLight: true,
-    title: 'INFINIT WAR VR'
-  },
+  // (Stale F614 1ue-infinitwar purged in R32 — canonical tenant F614 is VRFUN ARCADE!)
   {
     match: 'F615',
     brandKey: '1ue-onair1',
@@ -233,18 +225,18 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = '800 78px "Georgia", serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('YAT YAT SENG  日日升', w * 0.5, h * 0.56);
+    fitFillText(ctx, 'YAT YAT SENG  日日升', w * 0.5, h * 0.56, w * 0.84);
 
     ctx.font = '600 22px Arial, sans-serif';
     ctx.fillStyle = '#fde68a';
-    ctx.fillText('MODERN KOPITIAM  •  全馬最滑 BEST IN MALAYSIA', w * 0.5, h * 0.83);
+    fitFillText(ctx, 'MODERN KOPITIAM  •  全馬最滑 BEST IN MALAYSIA', w * 0.5, h * 0.83, w * 0.84);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = '800 78px "Georgia", serif';
       ctxE.fillStyle = '#fff7d6';
-      ctxE.fillText('YAT YAT SENG  日日升', w * 0.5, h * 0.56);
+      fitFillText(ctxE, 'YAT YAT SENG  日日升', w * 0.5, h * 0.56, w * 0.84);
     }
     drawLotBadge(ctx, w, store.lot, false);
     return true;
@@ -406,18 +398,18 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = 'italic 900 86px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('SPORTSDIRECT.COM', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'SPORTSDIRECT.COM', w * 0.5, h * 0.46, w * 0.84);
 
     ctx.font = '700 22px Arial, sans-serif';
     ctx.fillStyle = '#f472b6';
-    ctx.fillText('FOOTBALL  •  RUNNING  •  CYCLING  •  TRAINING', w * 0.5, h * 0.77);
+    fitFillText(ctx, 'FOOTBALL  •  RUNNING  •  CYCLING  •  TRAINING', w * 0.5, h * 0.77, w * 0.84);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = 'italic 900 86px "Inter", Arial, sans-serif';
       ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('SPORTSDIRECT.COM', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'SPORTSDIRECT.COM', w * 0.5, h * 0.46, w * 0.84);
     }
     drawLotBadge(ctx, w, store.lot, false);
     return true;
@@ -499,7 +491,7 @@ export const fasciaPainters = {
 
     ctx.font = '800 24px Arial, sans-serif';
     ctx.fillStyle = '#475569';
-    ctx.fillText('SPORTS HUB  •  MINI BOWLING  •  BILLIARDS  •  KUNG FU DISTRICT', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'SPORTS HUB  •  MINI BOWLING  •  BILLIARDS  •  KUNG FU DISTRICT', w * 0.5, h * 0.78, w * 0.84);
 
     if (ctxE) {
       ctxE.fillStyle = '#f97316';
@@ -511,39 +503,7 @@ export const fasciaPainters = {
     return true;
   },
 
-  'F614'(ctx, w, h, store, _prof, ctxE) {
-    // Canary yellow & lavender split with purple neon INFINIT WAR VR + lime badge
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(0, 0, w * 0.55, h);
-    ctx.fillStyle = '#c4b5fd';
-    ctx.fillRect(w * 0.55, 0, w * 0.45, h);
-    ctx.fillStyle = '#1d4ed8';
-    ctx.fillRect(0, h - 18, w, 18);
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 80px "Inter", Arial, sans-serif';
-    ctx.fillStyle = '#1e1b4b';
-    ctx.fillText('INFINIT WAR VR', w * 0.5, h * 0.44);
-
-    roundRect(ctx, w * 0.5 - 210, h * 0.68, 420, 44, 12);
-    ctx.fillStyle = '#09090b';
-    ctx.fill();
-    ctx.font = '800 24px Arial, sans-serif';
-    ctx.fillStyle = '#84cc16';
-    ctx.fillText('VR ESCAPE ROOM  •  SHOOTING ARENA', w * 0.5, h * 0.68 + 23);
-
-    if (ctxE) {
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.font = '900 80px "Inter", Arial, sans-serif';
-      ctxE.fillStyle = '#a855f7';
-      ctxE.fillText('INFINIT WAR VR', w * 0.5, h * 0.44);
-    }
-    drawLotBadge(ctx, w, store.lot, true);
-    return true;
-  },
-
+  // (Stale F614 INFINIT WAR VR fascia purged in R32 — canonical F614 is VRFUN ARCADE!)
   'F615'(ctx, w, h, store, _prof, ctxE) {
     // Dark concrete wall with glowing red & blue curved radio-wave ON AIR 1
     ctx.fillStyle = '#3f4248';
@@ -604,11 +564,11 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = '800 68px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#18181b';
-    ctx.fillText('F619 KAFE PERMAINAN', w * 0.55, h * 0.46);
+    fitFillText(ctx, 'F619 KAFE PERMAINAN', w * 0.55, h * 0.46, w * 0.72);
 
     ctx.font = '600 22px Arial, sans-serif';
     ctx.fillStyle = '#64748b';
-    ctx.fillText('KIDS PLAY CAFÉ  •  BALL PIT & CREATIVE WORKSHOP', w * 0.55, h * 0.78);
+    fitFillText(ctx, 'KIDS PLAY CAFÉ  •  BALL PIT & CREATIVE WORKSHOP', w * 0.55, h * 0.78, w * 0.72);
 
     if (ctxE) {
       ctxE.fillStyle = '#3b82f6';
@@ -708,18 +668,18 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = 'italic 900 92px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('FLOWRIDER® 1 UTAMA', w * 0.5, h * 0.44);
+    fitFillText(ctx, 'FLOWRIDER® 1 UTAMA', w * 0.5, h * 0.44, w * 0.84);
 
     ctx.font = '700 26px Arial, sans-serif';
     ctx.fillStyle = '#bae6fd';
-    ctx.fillText('SURF THE WAVES  •  SHEET-WAVE ARENA & PRO SHOP', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'SURF THE WAVES  •  SHEET-WAVE ARENA & PRO SHOP', w * 0.5, h * 0.78, w * 0.84);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = 'italic 900 92px "Inter", Arial, sans-serif';
       ctxE.fillStyle = '#7dd3fc';
-      ctxE.fillText('FLOWRIDER® 1 UTAMA', w * 0.5, h * 0.44);
+      fitFillText(ctxE, 'FLOWRIDER® 1 UTAMA', w * 0.5, h * 0.44, w * 0.84);
     }
     drawLotBadge(ctx, w, store.lot, false);
     return true;
@@ -835,30 +795,11 @@ export const backwallPainters = {
     ctx.fillText('TIMES ROLL', w * 0.5, h * 0.56);
     ctx.font = 'italic 800 38px "Georgia", serif';
     ctx.fillStyle = '#fde047';
-    ctx.fillText('RollerWa  •  cafe DISCO  •  F603A', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'RollerWa  •  cafe DISCO  •  F603A', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 
-  'F614'(ctx, w, h) {
-    // Infinit War VR lime-green & black neon VR shooting arena backwall
-    ctx.fillStyle = '#09090b';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#84cc16';
-    ctx.lineWidth = 4;
-    for (let x = 64; x < w; x += 128) {
-      ctx.strokeRect(x, 48, 96, h - 96);
-    }
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 76px "Inter", Arial, sans-serif';
-    ctx.fillStyle = '#c084fc';
-    ctx.fillText('INFINIT WAR', w * 0.5, h * 0.38);
-    ctx.font = '800 36px Arial, sans-serif';
-    ctx.fillStyle = '#84cc16';
-    ctx.fillText('VR ESCAPE ROOM  •  RM60 / PAX', w * 0.5, h * 0.62);
-    return true;
-  },
-
+  // (Stale F614 INFINIT WAR backwall purged in R32 — canonical F614 is VRFUN ARCADE!)
   'S603-S610'(ctx, w, h) {
     // NextGen HAPPY MEMORIES FACTORY zone directory wall
     ctx.fillStyle = '#f8fafc';
@@ -877,16 +818,16 @@ export const backwallPainters = {
       ctx.font = '800 22px Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(z.label, z.x + 130, 275);
+      fitFillText(ctx, z.label, z.x + 130, 275, 224);
     }
 
     ctx.textAlign = 'center';
     ctx.font = '900 54px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#1e1b4b';
-    ctx.fillText('NEXT GEN • HAPPY MEMORIES FACTORY', w * 0.5, 92);
+    fitFillText(ctx, 'NEXT GEN • HAPPY MEMORIES FACTORY', w * 0.5, 92, w * 0.84);
     ctx.font = '600 24px Arial, sans-serif';
     ctx.fillStyle = '#475569';
-    ctx.fillText('NEXTGEN CAFE  •  PARTY SPACE  •  NINJA CHALLENGE  •  ARCADE', w * 0.5, 435);
+    fitFillText(ctx, 'NEXTGEN CAFE  •  PARTY SPACE  •  NINJA CHALLENGE  •  ARCADE', w * 0.5, 435, w * 0.84);
     return true;
   }
 };
@@ -903,11 +844,11 @@ export const kioskSignPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#18181b';
     ctx.lineWidth = 6;
-    ctx.strokeText('POP MART ROBO SHOP', w * 0.5, h * 0.45);
-    ctx.fillText('POP MART ROBO SHOP', w * 0.5, h * 0.45);
+    fitStrokeText(ctx, 'POP MART ROBO SHOP', w * 0.5, h * 0.45, w * 0.84);
+    fitFillText(ctx, 'POP MART ROBO SHOP', w * 0.5, h * 0.45, w * 0.84);
     ctx.font = '700 18px Arial, sans-serif';
     ctx.fillStyle = '#18181b';
-    ctx.fillText('BLIND-BOX VENDING  •  GK602', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'BLIND-BOX VENDING  •  GK602', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 
@@ -925,10 +866,10 @@ export const kioskSignPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = '800 54px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('Photoism', w * 0.5, h * 0.52);
+    fitFillText(ctx, 'Photoism', w * 0.5, h * 0.52, w * 0.84);
     ctx.font = '600 16px Arial, sans-serif';
     ctx.fillStyle = '#a1a1aa';
-    ctx.fillText('KOREAN 4-CUT SELF PHOTO STUDIO  •  GK601', w * 0.5, h * 0.84);
+    fitFillText(ctx, 'KOREAN 4-CUT SELF PHOTO STUDIO  •  GK601', w * 0.5, h * 0.84, w * 0.84);
     return true;
   },
 
@@ -942,12 +883,12 @@ export const kioskSignPainters = {
     }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 36px "Inter", Arial, sans-serif';
+    ctx.font = '900 34px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#1e1b4b';
-    ctx.fillText('DECEMBER WAY KIDSPARK', w * 0.5, h * 0.42);
-    ctx.font = '800 20px Arial, sans-serif';
+    fitFillText(ctx, 'DECEMBER WAY KIDSPARK', w * 0.5, h * 0.42, w * 0.84);
+    ctx.font = '800 18px Arial, sans-serif';
     ctx.fillStyle = '#be185d';
-    ctx.fillText('ELECTRIC RIDE-ON CARS & ANIMALS  •  RM10', w * 0.5, h * 0.75);
+    fitFillText(ctx, 'ELECTRIC RIDE-ON CARS & ANIMALS  •  RM10', w * 0.5, h * 0.75, w * 0.84);
     return true;
   },
 
@@ -961,10 +902,10 @@ export const kioskSignPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = '900 52px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('BOX HUNT', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'BOX HUNT', w * 0.5, h * 0.46, w * 0.84);
     ctx.font = '700 18px Arial, sans-serif';
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText('FK102  •  KEDAI PERMAINAN & BLIND BOXES', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'FK102  •  KEDAI PERMAINAN & BLIND BOXES', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 
@@ -978,10 +919,10 @@ export const kioskSignPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = '900 42px "Georgia", serif';
     ctx.fillStyle = '#14532d';
-    ctx.fillText('FARM FRESH MILKBAR', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'FARM FRESH MILKBAR', w * 0.5, h * 0.46, w * 0.84);
     ctx.font = '700 18px Arial, sans-serif';
     ctx.fillStyle = '#b94a3e';
-    ctx.fillText('FRESHNESS STRAIGHT FROM OUR FARM  •  FK109', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'FRESHNESS STRAIGHT FROM OUR FARM  •  FK109', w * 0.5, h * 0.76, w * 0.84);
     return true;
   }
 };

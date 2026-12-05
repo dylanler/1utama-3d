@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitFillText, fitStrokeText } from './textFit.js';
 import {
   brandStyleOverrides,
   getFidelityFasciaPainter,
@@ -6,9 +7,11 @@ import {
   getFidelityKioskSignPainter
 } from './fidelity/index.js';
 
+export { fitFillText, fitStrokeText };
+
 let maxAniso = 4;
 export function setTextureAnisotropy(renderer) {
-  maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy() || 4);
+  maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4);
 }
 
 function finalizeTexture(canvas, { srgb = true, repeatX = 1, repeatY = 1 } = {}) {
@@ -18,6 +21,17 @@ function finalizeTexture(canvas, { srgb = true, repeatX = 1, repeatY = 1 } = {})
   tex.repeat.set(repeatX, repeatY);
   tex.anisotropy = maxAniso;
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function finalizeSignageTexture(canvas, { srgb = true, clamp = true } = {}) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData = { ...(tex.userData || {}), isSignage: true };
   tex.needsUpdate = true;
   return tex;
 }
@@ -142,7 +156,7 @@ class DynamicShelfAtlas {
       1 - (cellY + p + sh) / this.atlasH
     );
     tex.repeat.set(sw / this.atlasW, sh / this.atlasH);
-    tex.userData = { atlasPacked: true };
+    tex.userData = { atlasPacked: true, isSignage: true };
     tex.needsUpdate = true;
     return tex;
   }
@@ -151,7 +165,7 @@ class DynamicShelfAtlas {
 let sharedSignShelfAtlas = null;
 function packIntoSignAtlas(canvas) {
   if (!sharedSignShelfAtlas) {
-    sharedSignShelfAtlas = new DynamicShelfAtlas({ atlasW: 2048, atlasH: 2048, pad: 4, srgb: true });
+    sharedSignShelfAtlas = new DynamicShelfAtlas({ atlasW: 2048, atlasH: 2048, pad: 4, srgb: true, aniso: 8 });
   }
   return sharedSignShelfAtlas.packCanvas(canvas);
 }
@@ -1196,13 +1210,14 @@ export function createSignBoardTexture(title, sub = '', bgHex = '#0f172a', fgHex
   ctx.strokeRect(4, 4, w - 8, h - 8);
   ctx.fillStyle = fgHex;
   ctx.textAlign = 'center';
-  fillAutoFitText(ctx, title, w * 0.5, sub ? h * 0.46 : h * 0.60, w - 44, 42, '800');
+  const safeMaxW = Math.min(w - 44, Math.floor(w * 0.84));
+  fillAutoFitText(ctx, title, w * 0.5, sub ? h * 0.46 : h * 0.60, safeMaxW, 42, '800');
   if (sub) {
     ctx.fillStyle = accentHex;
-    fillAutoFitText(ctx, sub, w * 0.5, h * 0.78, w - 44, 24, '700');
+    fillAutoFitText(ctx, sub, w * 0.5, h * 0.78, safeMaxW, 24, '700');
   }
   const isRepeatingCyl = title === 'BELL & ROSS';
-  const tex = isRepeatingCyl ? finalizeTexture(c, { srgb: true }) : packIntoSignAtlas(c);
+  const tex = isRepeatingCyl ? finalizeSignageTexture(c, { srgb: true, clamp: false }) : packIntoSignAtlas(c);
   signBoardCache.set(key, tex);
   return tex;
 }
@@ -2544,10 +2559,9 @@ export function createBladeSignTexture(store) {
   if (bladeCache.has(store.id)) return bladeCache.get(store.id);
   const prof = getStoreBrandProfile(store);
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
+  c.width = 512;
+  c.height = 256;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.scale(0.5, 0.5);
 
   const safeDarkBg =
     prof.brandKey === 'heytea'
@@ -2595,7 +2609,7 @@ export function createBladeSignTexture(store) {
   const bladeWeight = prof.isLight ? '800' : prof.weight;
   fillAutoFitText(ctx, shortBrand, 256, 174, 404, 46, bladeWeight, prof.fontFamily, bladeTracking, prof.italic);
 
-  const tex = finalizeTexture(c, { srgb: true });
+  const tex = finalizeSignageTexture(c, { srgb: true });
   bladeCache.set(store.id, tex);
   return tex;
 }
@@ -2672,6 +2686,9 @@ export function createKioskSignTexture(kiosk) {
   if (!isAuntie && raw?.image && !raw.userData?.atlasPacked) {
     tex = packIntoSignAtlas(raw.image);
     if (typeof raw.dispose === 'function') raw.dispose();
+  } else if (tex) {
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
   }
   kioskSignCache.set(cacheKey, tex);
   return tex;
@@ -3414,7 +3431,7 @@ export const STORE_BRAND_STYLES = [
   { match: /SHU UEMURA/, brandKey: 'shu-uemura', facadeType: 'luxury-fashion', fasciaH: 1.20, materialStyle: 'custom-brand', bg: '#14171f', bg2: '#0b0d12', fg: '#ffffff', accent: '#f472b6', isLight: false, font: 'geometric', weight: '600', tracking: 12, title: 'shu uemura', subTag: 'TOKYO MAKEUP ATELIER', emblem: 'monogram-circ', interiorKey: 'int-beauty-cosmetics' },
   { match: /LANEIGE/, brandKey: 'laneige', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1e40af', bg2: '#1e3a8a', fg: '#ffffff', accent: '#93c5fd', isLight: false, font: 'geometric', weight: '600', tracking: 16, title: 'LANEIGE', subTag: 'SEOUL WATER SCIENCE SKINCARE', emblem: 'wave', interiorKey: 'int-beauty-cosmetics' },
   { match: /THE FACE SHOP/, brandKey: 'the-face-shop', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1e3a8a', bg2: '#172554', fg: '#ffffff', accent: '#93c5fd', isLight: false, font: 'geometric', weight: '700', tracking: 10, title: 'THE FACE SHOP', subTag: 'K-BEAUTY • NATURAL BOTANICALS', emblem: 'leaf', interiorKey: 'int-beauty-cosmetics' },
-  { match: /\bBREO\b/, brandKey: 'breo', facadeType: 'minimalist-tech', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1e293b', bg2: '#0f172a', fg: '#f8fafc', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '700', tracking: 14, title: 'breo', subTag: 'PORTABLE SMART MASSAGERS', emblem: 'wave', interiorKey: 'int-home-appliance' },
+  { match: /\bBREO\b/, brandKey: 'breo', facadeType: 'minimalist-tech', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#1e293b', bg2: '#0f172a', fg: '#f8fafc', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '700', tracking: 14, title: 'breo', subTag: 'PORTABLE SMART MASSAGERS', emblem: 'wave', interiorKey: 'int-wellness-appliance' },
   { match: /SELECTIV/, brandKey: 'selectiv', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#181622', bg2: '#0d0b14', fg: '#f8fafc', accent: '#d4af37', isLight: false, font: 'didone', weight: '700', tracking: 14, title: 'SELECTIV', subTag: 'FINE PERFUMERY & FRAGRANCES', emblem: 'diamond', interiorKey: 'int-beauty-cosmetics' },
   { match: /\bVANZO\b/, brandKey: 'vanzo', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#141418', bg2: '#0a0a0d', fg: '#fde68a', accent: '#d4af37', isLight: false, font: 'didone', weight: '700', tracking: 16, title: 'VANZO', subTag: 'GENTLEMEN & LUXURY SCENTS', emblem: 'diamond', interiorKey: 'int-beauty-cosmetics' },
   { match: /BEAUMEDICA/, brandKey: 'beaumedica', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#f0e9df', bg2: '#e2d8c8', fg: '#231b15', accent: '#c9a66b', isLight: true, font: 'classicSerif', weight: '700', tracking: 12, title: 'BEAUMEDICA', subTag: 'AESTHETIC & SKIN WELLNESS', emblem: 'leaf', interiorKey: 'int-salon-spa' },
@@ -3425,8 +3442,8 @@ export const STORE_BRAND_STYLES = [
   { match: /SIAM OASIS/, brandKey: 'siam-oasis', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#1e3a2f', bg2: '#12241d', fg: '#fde68a', accent: '#eab308', isLight: false, font: 'classicSerif', weight: '700', tracking: 12, title: 'SIAM OASIS', subTag: 'TRADITIONAL THAI MASSAGE & SPA', emblem: 'leaf', interiorKey: 'int-salon-spa' },
   { match: /GUARDIAN/, brandKey: 'guardian', facadeType: 'open-market', fasciaH: 1.32, materialStyle: 'guardian-orange', bg: '#ea580c', bg2: '#c2410c', fg: '#ffffff', accent: '#fde047', isLight: false, font: 'geometric', weight: '800', tracking: 8, title: 'guardian', subTag: 'HEALTH • BEAUTY • PHARMACY', emblem: 'cross', interiorKey: 'int-pharmacy' },
   { match: /WATSONS/, brandKey: 'watsons', facadeType: 'open-market', fasciaH: 1.32, materialStyle: 'watsons-teal', bg: '#009999', bg2: '#007777', fg: '#ffffff', accent: '#bef264', isLight: false, font: 'geometric', weight: '800', tracking: 8, title: 'Watsons', subTag: 'LOOK GOOD • DO GOOD • FEEL GREAT', emblem: 'cross', interiorKey: 'int-pharmacy' },
-  { match: /OWNDAYS/, brandKey: 'owndays', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'owndays-monochrome', bg: '#111318', bg2: '#08090c', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'OWNDAYS', subTag: 'TOKYO • 20-MINUTE EYEWEAR', emblem: 'ring', interiorKey: 'int-tech' },
-  { match: /PARIS MIKI|FOCUS POINT|PUYI|A-LOOK|\bMOG\b/, brandKey: 'optical-atelier', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#111318', bg2: '#08090c', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: '', subTag: 'DESIGNER EYEWEAR & OPTOMETRY', emblem: 'ring', interiorKey: 'int-tech' },
+  { match: /OWNDAYS/, brandKey: 'owndays', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'owndays-monochrome', bg: '#111318', bg2: '#08090c', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'OWNDAYS', subTag: 'TOKYO • 20-MINUTE EYEWEAR', emblem: 'ring', interiorKey: 'int-optical' },
+  { match: /PARIS MIKI|FOCUS POINT|PUYI|A-LOOK|\bMOG\b/, brandKey: 'optical-atelier', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#111318', bg2: '#08090c', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: '', subTag: 'DESIGNER EYEWEAR & OPTOMETRY', emblem: 'ring', interiorKey: 'int-optical' },
   { match: /ROLEX/, brandKey: 'rolex', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'rolex-emerald-gold', bg: '#0b3b24', bg2: '#062415', fg: '#fde68a', accent: '#d4af37', isLight: false, font: 'classicSerif', weight: '700', tracking: 16, title: 'ROLEX', subTag: 'GENEVA SWISS HOROLOGY', emblem: 'crown', interiorKey: 'int-jewellery' },
   { match: /CORTINA WATCH|SWISS WATCH/, brandKey: 'swiss-horology', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#0f2419', bg2: '#08150e', fg: '#fde68a', accent: '#d4af37', isLight: false, font: 'classicSerif', weight: '700', tracking: 14, title: '', subTag: 'SWISS FINE HOROLOGY', emblem: 'watch', interiorKey: 'int-jewellery' },
   { match: /ORIENTAL KOPI/, brandKey: 'oriental-kopi', facadeType: 'cafe-patisserie', fasciaH: 1.34, materialStyle: 'emerald-gold-heritage', bg: '#0f3d2e', bg2: '#0b2d22', fg: '#f8e6ba', accent: '#d4af5e', isLight: false, font: 'classicSerif', weight: '700', tracking: 8, title: 'ORIENTAL KOPI  华阳', subTag: 'NANYANG KOPI • POLO BUN • EGG TARTS', emblem: 'cup', interiorKey: 'int-teh-tarik' },
@@ -3464,13 +3481,15 @@ export const STORE_BRAND_STYLES = [
   { match: /LA SENZA/, brandKey: 'la-senza', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#831843', bg2: '#4c0519', fg: '#ffffff', accent: '#fb7185', isLight: false, font: 'classicSerif', weight: '700', italic: true, tracking: 8, title: 'La Senza', subTag: 'LINGERIE & LOUNGEWEAR', emblem: 'heart', interiorKey: 'int-apparel-dark' },
   { match: /WACOAL/, brandKey: 'wacoal', facadeType: 'luxury-fashion', fasciaH: 1.20, materialStyle: 'custom-brand', bg: '#701a45', bg2: '#4c0f2e', fg: '#fce7f3', accent: '#f472b6', isLight: false, font: 'classicSerif', weight: '700', tracking: 12, title: 'Wacoal', subTag: 'JAPANESE INTIMATE APPAREL', emblem: 'heart', interiorKey: 'int-apparel-dark' },
   { match: /STYLE BY BEGA/, brandKey: 'style-by-bega', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#efe8dc', bg2: '#e2d8c7', fg: '#1c1814', accent: '#b4944e', isLight: true, font: 'didone', weight: '700', tracking: 12, title: 'STYLE BY BEGA', subTag: 'CONTEMPORARY WOMEN’S FASHION', emblem: 'diamond', interiorKey: 'int-apparel-light' },
+  { match: /SALON DU CHOCOLAT/, brandKey: 'salon-du-chocolat', facadeType: 'cafe-patisserie', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#3b2012', bg2: '#241209', fg: '#fde68a', accent: '#d4af37', isLight: false, font: 'classicSerif', weight: '700', italic: true, tracking: 8, title: 'SALON DU CHOCOLAT', subTag: 'ARTISANAL BELGIAN CHOCOLATE CAFÉ', emblem: 'cup', interiorKey: 'int-bakery' },
   { match: /SALON|NUMBER 76|A-SALOON|PEEK-A-BOO|APT SALON|MONSOON-ID|COCODRY|STRIP|BROWHAUS|ASTERSPRING/, brandKey: 'hair-salon', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#efe8dc', bg2: '#e2d8c7', fg: '#1c1814', accent: '#b4944e', isLight: true, font: 'didone', weight: '600', tracking: 12, title: '', subTag: 'HAIR & BEAUTY ATELIER', emblem: 'diamond', interiorKey: 'int-salon-spa' },
   { match: /U-TWO/, brandKey: 'utwo', facadeType: 'luxury-fashion', fasciaH: 1.20, materialStyle: 'custom-brand', bg: '#18181b', bg2: '#0b0b0e', fg: '#ffffff', accent: '#d4af37', isLight: false, font: 'geometric', weight: '700', tracking: 14, title: 'U-TWO', subTag: 'CONTEMPORARY STREETWEAR', emblem: 'monogram-sq', interiorKey: 'int-apparel-dark' },
   { match: /SOXWORLD/, brandKey: 'soxworld', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#881337', bg2: '#5c0c24', fg: '#ffffff', accent: '#fb7185', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'SOXWORLD', subTag: 'SPECIALTY HOSIERY & SOCKS', emblem: 'heart', interiorKey: 'int-apparel-dark' },
-  { match: /THE NAIL SHOP/, brandKey: 'the-nail-shop', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#fdf2f8', bg2: '#f6dfec', fg: '#831843', accent: '#ec4899', isLight: true, font: 'classicSerif', weight: '700', tracking: 10, title: 'THE NAIL SHOP', subTag: 'MANICURE • GEL NAIL ATELIER', emblem: 'heart', interiorKey: 'int-salon-spa' },
+  { match: /THE NAIL (SHOP|PARLOUR)/, brandKey: 'the-nail-shop', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#fdf2f8', bg2: '#f6dfec', fg: '#831843', accent: '#ec4899', isLight: true, font: 'classicSerif', weight: '700', tracking: 10, title: '', subTag: 'MANICURE • GEL NAIL ATELIER', emblem: 'heart', interiorKey: 'int-salon-spa' },
   { match: /KEDAI BLESS/, brandKey: 'kedai-bless', facadeType: 'luxury-fashion', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#065f46', bg2: '#064e3b', fg: '#ecfdf5', accent: '#34d399', isLight: false, font: 'geometric', weight: '700', tracking: 8, title: 'KEDAI BLESS', subTag: 'COMMUNITY THRIFT & PRELOVED', emblem: 'leaf', interiorKey: 'int-apparel-light' },
   { match: /MONTIGO/, brandKey: 'montigo', facadeType: 'minimalist-tech', fasciaH: 1.22, materialStyle: 'custom-brand', bg: '#0f172a', bg2: '#090e1a', fg: '#fde68a', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'MONTIGO', subTag: 'INSULATED THERMAL DRINKWARE', emblem: 'cup', interiorKey: 'int-tech' },
-  { match: /GUESS KIDS|GAAGOOKIDS|JUNIOR LOOKBOOK|\bKIDDO\b/, brandKey: 'kids-apparel', facadeType: 'entertainment-marquee', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#f8f4ec', bg2: '#ebe3d5', fg: '#1e293b', accent: '#f59e0b', isLight: true, font: 'geometric', weight: '800', tracking: 10, title: '', subTag: 'KIDS & JUNIOR FASHION', emblem: 'star', interiorKey: 'int-apparel-light' },
+  { match: /\bKIDDO\b/, brandKey: 'kiddo-toys', facadeType: 'entertainment-marquee', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#0284c7', bg2: '#0369a1', fg: '#ffffff', accent: '#facc15', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'KIDDO', subTag: 'EDUCATIONAL STEM TOYS & RIDE-ONS', emblem: 'star', interiorKey: 'int-toys-bright' },
+  { match: /GUESS KIDS|GAAGOOKIDS|JUNIOR LOOKBOOK/, brandKey: 'kids-apparel', facadeType: 'entertainment-marquee', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#f8f4ec', bg2: '#ebe3d5', fg: '#1e293b', accent: '#f59e0b', isLight: true, font: 'geometric', weight: '800', tracking: 10, title: '', subTag: 'KIDS & JUNIOR FASHION', emblem: 'star', interiorKey: 'int-apparel-light' },
 
   // --- JEWELLERY, WATCHES & PEWTER ---
   { match: /SWAROVSKI/, brandKey: 'swarovski', facadeType: 'luxury-fashion', fasciaH: 1.24, materialStyle: 'swarovski-midnight-crystal', bg: '#131633', bg2: '#0a0c1f', fg: '#fdf2f8', accent: '#f9a8d4', isLight: false, font: 'didone', weight: '600', tracking: 18, title: 'SWAROVSKI', subTag: 'AUSTRIAN PRECISION CRYSTAL', emblem: 'diamond', interiorKey: 'int-jewellery' },
@@ -3506,7 +3525,7 @@ export const STORE_BRAND_STYLES = [
   // --- TECH, ELECTRONICS & HOME LIVING ---
   { match: /\bHP\b/, brandKey: 'hp-store', facadeType: 'minimalist-tech', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#0096d6', bg2: '#0077b3', fg: '#ffffff', accent: '#bae6fd', isLight: false, font: 'geometric', weight: '800', tracking: 10, title: 'hp  EXPERIENCE STORE', subTag: 'LAPTOPS • PAVILION • OMEN GAMING', emblem: 'monogram-circ', interiorKey: 'int-hp-store' },
   { match: /\bVIVO\b/, brandKey: 'vivo-store', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#f8fafc', bg2: '#e8eef5', fg: '#2563eb', accent: '#3b82f6', isLight: true, font: 'geometric', weight: '800', tracking: 16, title: 'vivo', subTag: 'FLAGSHIP EXPERIENCE STORE', emblem: 'ring', interiorKey: 'int-vivo-store' },
-  { match: /36 CHINESE/, brandKey: 'chinese-36', facadeType: 'modern-bistro', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#15803d', bg2: '#14532d', fg: '#fef08a', accent: '#eab308', isLight: false, font: 'cjkSerif', weight: '800', tracking: 8, title: '36 CHINESE CUISINE', subTag: 'CLASSIC CANTONESE & DIM SUM', emblem: 'kanji-seal', interiorKey: 'int-chinese-36' },
+  { match: /36 CHINESE|36 YITING/, brandKey: 'chinese-36', facadeType: 'modern-bistro', fasciaH: 1.30, materialStyle: 'custom-brand', bg: '#15803d', bg2: '#14532d', fg: '#fef08a', accent: '#eab308', isLight: false, font: 'cjkSerif', weight: '800', tracking: 8, title: '36 YITING', subTag: 'CLASSIC CANTONESE & DIM SUM', emblem: 'kanji-seal', interiorKey: 'int-chinese-36' },
   { match: /HARVEY NORMAN/, brandKey: 'harvey-norman', facadeType: 'minimalist-tech', fasciaH: 1.34, materialStyle: 'harvey-norman-red-blue', bg: '#1c1917', bg2: '#0f0d0c', fg: '#ffffff', accent: '#dc2626', isLight: false, font: 'geometric', weight: '800', tracking: 8, title: 'Harvey Norman', subTag: 'ELECTRICAL • COMPUTERS • FURNITURE', emblem: 'red-box', interiorKey: 'int-tech' },
   { match: /SAMSUNG/, brandKey: 'samsung', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'samsung-obsidian-cobalt', bg: '#0b1021', bg2: '#060913', fg: '#ffffff', accent: '#1428a0', isLight: false, font: 'geometric', weight: '800', tracking: 12, title: 'SAMSUNG', subTag: 'EXPERIENCE STORE • GALAXY AI', emblem: 'ring', interiorKey: 'int-tech' },
   { match: /DAISO/, brandKey: 'daiso', facadeType: 'open-market', fasciaH: 1.32, materialStyle: 'daiso-magenta', bg: '#d6006e', bg2: '#a80055', fg: '#ffffff', accent: '#fbcfe8', isLight: false, font: 'geometric', weight: '900', tracking: 10, title: 'DAISO JAPAN', subTag: '100-YEN LIFESTYLE VARIETY STORE', emblem: 'stripe-bar', interiorKey: 'int-nitori' },
@@ -3517,8 +3536,8 @@ export const STORE_BRAND_STYLES = [
   { match: /\bOPPO\b/, brandKey: 'oppo', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#15803d', bg2: '#14532d', fg: '#ffffff', accent: '#86efac', isLight: false, font: 'geometric', weight: '700', tracking: 18, title: 'OPPO', subTag: 'FIND X FLAGSHIP', emblem: 'ring', interiorKey: 'int-tech' },
   { match: /\bHONOR\b/, brandKey: 'honor', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#111827', bg2: '#080c14', fg: '#ffffff', accent: '#60a5fa', isLight: false, font: 'geometric', weight: '700', tracking: 16, title: 'HONOR', subTag: 'MAGIC FLAGSHIP STORE', emblem: 'star', interiorKey: 'int-tech' },
   { match: /\bTRAPO\b/, brandKey: 'trapo', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#e2e8f0', bg2: '#cbd5e1', fg: '#0f2d6b', accent: '#2563eb', isLight: true, font: 'geometric', weight: '900', tracking: 12, title: 'TRAPO', subTag: 'AUTOMOTIVE MATS & CAR ACCESSORIES', emblem: 'shield', interiorKey: 'int-tech' },
-  { match: /\bLAMY\b/, brandKey: 'lamy', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#18181b', bg2: '#0c0c0f', fg: '#ffffff', accent: '#dc2626', isLight: false, font: 'geometric', weight: '800', tracking: 18, title: 'LAMY', subTag: 'GERMAN WRITING INSTRUMENTS • HEIDELBERG', emblem: 'geo-bar', interiorKey: 'int-tech' },
-  { match: /CUCKOO|COWAY/, brandKey: 'cuckoo', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#991b1b', bg2: '#7f1d1d', fg: '#ffffff', accent: '#fca5a5', isLight: false, font: 'geometric', weight: '800', tracking: 12, title: '', subTag: 'BEYOND STANDARDS • HEALTHY HOME', emblem: 'wave', interiorKey: 'int-home-appliance' },
+  { match: /\bLAMY\b/, brandKey: 'lamy', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#18181b', bg2: '#0c0c0f', fg: '#ffffff', accent: '#dc2626', isLight: false, font: 'geometric', weight: '800', tracking: 18, title: 'LAMY', subTag: 'GERMAN WRITING INSTRUMENTS • HEIDELBERG', emblem: 'geo-bar', interiorKey: 'int-stationery' },
+  { match: /CUCKOO|COWAY/, brandKey: 'cuckoo', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#991b1b', bg2: '#7f1d1d', fg: '#ffffff', accent: '#fca5a5', isLight: false, font: 'geometric', weight: '800', tracking: 12, title: '', subTag: 'BEYOND STANDARDS • HEALTHY HOME', emblem: 'wave', interiorKey: 'int-wellness-appliance' },
   { match: /ITONE/, brandKey: 'itone', facadeType: 'minimalist-tech', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#dc2626', bg2: '#991b1b', fg: '#ffffff', accent: '#fef08a', isLight: false, font: 'condensed', weight: '800', tracking: 8, title: 'ITone SUPERSTORE', subTag: 'ASUS • LENOVO • MSI GAMING', emblem: 'bolt', interiorKey: 'int-tech' },
   { match: /CELCOMDIGI/, brandKey: 'celcomdigi', facadeType: 'minimalist-tech', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#1e40af', bg2: '#1d4ed8', fg: '#ffffff', accent: '#facc15', isLight: false, font: 'geometric', weight: '800', tracking: 6, title: 'CelcomDigi', subTag: '5G EXPRESS FLAGSHIP', emblem: 'bolt', interiorKey: 'int-tech' },
   { match: /REMAX/, brandKey: 'remax', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#1e293b', bg2: '#0f172a', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'REMAX', subTag: 'SMART GADGETS & AUDIO TECH', emblem: 'bolt', interiorKey: 'int-tech' },
@@ -3531,8 +3550,8 @@ export const STORE_BRAND_STYLES = [
   { match: /HOME['’]?S HARMONY/, brandKey: 'homes-harmony', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'homes-harmony-linen', bg: '#efe8dc', bg2: '#dfd4c2', fg: '#1c1814', accent: '#b4944e', isLight: true, font: 'classicSerif', weight: '700', tracking: 10, title: "HOME'S HARMONY", subTag: 'LUXURY BEDDING • DRAPERY & LIVING', emblem: 'leaf', interiorKey: 'int-furniture' },
   { match: /GETHÁ|GETHA/, brandKey: 'getha', facadeType: 'minimalist-tech', fasciaH: 1.24, materialStyle: 'custom-brand', bg: '#1e3a8a', bg2: '#172554', fg: '#ffffff', accent: '#93c5fd', isLight: false, font: 'classicSerif', weight: '700', tracking: 14, title: 'GETHÁ', subTag: '100% NATURAL LATEX SLEEP KINGDOM', emblem: 'star', interiorKey: 'int-furniture' },
   { match: /\bSIGNATURE\b/, brandKey: 'signature-kitchen', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#292524', bg2: '#1c1917', fg: '#fde68a', accent: '#f59e0b', isLight: false, font: 'didone', weight: '700', tracking: 16, title: 'SIGNATURE', subTag: 'BESPOKE CULINARY CABINETS', emblem: 'geo-bar', interiorKey: 'int-furniture' },
-  { match: /GINTELL/, brandKey: 'gintell', facadeType: 'minimalist-tech', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#1e1b4b', bg2: '#110f30', fg: '#fde68a', accent: '#eab308', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'GINTELL', subTag: 'WELLNESS MASSAGE CHAIRS', emblem: 'star', interiorKey: 'int-furniture' },
-  { match: /LE CREUSET/, brandKey: 'le-creuset', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#c2410c', bg2: '#9a3412', fg: '#ffffff', accent: '#fdba74', isLight: false, font: 'classicSerif', weight: '700', tracking: 12, title: 'LE CREUSET', subTag: 'FRENCH CAST IRON COOKWARE • EST. 1925', emblem: 'flame', interiorKey: 'int-home-appliance' },
+  { match: /GINTELL/, brandKey: 'gintell', facadeType: 'minimalist-tech', fasciaH: 1.28, materialStyle: 'custom-brand', bg: '#1e1b4b', bg2: '#110f30', fg: '#fde68a', accent: '#eab308', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'GINTELL', subTag: 'WELLNESS MASSAGE CHAIRS', emblem: 'star', interiorKey: 'int-massage-wellness' },
+  { match: /LE CREUSET/, brandKey: 'le-creuset', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#c2410c', bg2: '#9a3412', fg: '#ffffff', accent: '#fdba74', isLight: false, font: 'classicSerif', weight: '700', tracking: 12, title: 'LE CREUSET', subTag: 'FRENCH CAST IRON COOKWARE • EST. 1925', emblem: 'flame', interiorKey: 'int-kitchenware' },
   { match: /DREAME/, brandKey: 'dreame', facadeType: 'minimalist-tech', fasciaH: 1.26, materialStyle: 'custom-brand', bg: '#18181b', bg2: '#09090b', fg: '#ffffff', accent: '#38bdf8', isLight: false, font: 'geometric', weight: '800', tracking: 14, title: 'dreame', subTag: 'SMART ROBOTIC VACUUMS & HOME TECH', emblem: 'bolt', interiorKey: 'int-home-appliance' },
   { match: /\bXZQT\b/, brandKey: 'xzqt', facadeType: 'minimalist-tech', fasciaH: 1.38, materialStyle: 'custom-brand', bg: '#1c1917', bg2: '#0f0d0c', fg: '#fde68a', accent: '#f59e0b', isLight: false, font: 'didone', weight: '700', tracking: 18, title: 'XZQT', subTag: 'ITALIAN DESIGNER LIVING • CALLIGARIS', emblem: 'diamond', interiorKey: 'int-cellini' },
   { match: /STANZO/, brandKey: 'stanzo', facadeType: 'minimalist-tech', fasciaH: 1.38, materialStyle: 'custom-brand', bg: '#111827', bg2: '#090d16', fg: '#fde68a', accent: '#f59e0b', isLight: false, font: 'didone', weight: '700', tracking: 16, title: 'STANZO COLLECTION', subTag: '5F OVAL • LUXURY INTERIORS', emblem: 'crown', interiorKey: 'int-cellini' },
@@ -3945,8 +3964,8 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
   const texAspect = w / h;
   const corrX = texAspect / realAspect;
 
-  const outW = (store.width || 16) > 36 ? 768 : 512;
-  const outH = 128;
+  const outW = Math.min(2048, Math.max(1024, Math.ceil(((store.width || 16) * 64) / 256) * 256));
+  const outH = 256;
 
   const cA = document.createElement('canvas');
   cA.width = outW;
@@ -3965,10 +3984,10 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
   const fidelityFascia = getFidelityFasciaPainter(store, prof);
   if (fidelityFascia && !BLOCKED_DUAL_BRAND_FIDELITY_KEYS.has(fidelityFascia.key)) {
     try {
-      if (fidelityFascia.painter(ctx, w, h, store, prof, ctxE) === true) {
+      if (fidelityFascia.painter(ctx, w, h, store, prof, ctxE, corrX) === true) {
         const out = {
-          map: finalizeTexture(cA, { srgb: true }),
-          emissiveMap: finalizeTexture(cE, { srgb: true })
+          map: finalizeSignageTexture(cA, { srgb: true }),
+          emissiveMap: finalizeSignageTexture(cE, { srgb: true })
         };
         fasciaCache.set(store.id, out);
         return out;
@@ -6690,17 +6709,17 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       }
 
       case 'tgv': {
-        // Photo-matched 3F EZ101 TGV Maybank IMAX: Stacked bright yellow Maybank box over 3D glowing electric-cyan IMAX® + red TGV Cinemas!
+        // Photo-matched 3F EZ101 TGV Maybank IMAX: Stacked bright yellow Maybank box over 3D glowing electric-cyan IMAX® + red TGV Cinemas (>=26% bottom padding so lintel never clips IMAX®!)
         targetCtx.fillStyle = '#facc15';
-        targetCtx.fillRect(-350, 28, 250, 62);
+        targetCtx.fillRect(-350, 16, 250, 56);
         targetCtx.fillStyle = '#111827';
-        fillAutoFitText(targetCtx, 'Maybank', -225, 72, 220, 42, '900', '"Jost", sans-serif', 2);
+        fillAutoFitText(targetCtx, 'Maybank', -225, 56, 220, 38, '900', '"Jost", sans-serif', 2);
         targetCtx.fillStyle = isEmissive ? '#38bdf8' : '#0284c7';
-        fillAutoFitText(targetCtx, 'IMAX®', -225, 152, 250, 66, '900', '"Jost", sans-serif', 12);
+        fillAutoFitText(targetCtx, 'IMAX®', -225, 132, 250, 62, '900', '"Jost", sans-serif', 12);
         targetCtx.fillStyle = isEmissive ? '#fb7185' : '#e11d48';
-        fillAutoFitText(targetCtx, 'TGV Cinemas', 155, 108, 390, 68, '800', '"Playfair Display", serif', 4, true);
+        fillAutoFitText(targetCtx, 'TGV Cinemas', 155, 88, 390, 64, '800', '"Playfair Display", serif', 4, true);
         targetCtx.fillStyle = isEmissive ? '#38bdf8' : '#0f172a';
-        fillAutoFitText(targetCtx, 'BITES  •  HALLS 1–7  •  TGV JUNIOR', 155, 154, 390, 24, '700', '"Jost", sans-serif', 6);
+        fillAutoFitText(targetCtx, 'BITES  •  HALLS 1–7  •  TGV JUNIOR', 155, 134, 390, 22, '700', '"Jost", sans-serif', 6);
         break;
       }
 
@@ -6747,11 +6766,11 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
       case 'res-toe-run': {
         // Photo-matched POV-22 2F Promenade Res|Toe|Run: White KEDAI KASUT surround framing deep burgundy backlit Res|Toe|Run!
         if (!isEmissive) {
-          targetCtx.fillStyle = '#334155';
-          fillAutoFitText(targetCtx, 'KEDAI KASUT', -330, 104, 110, 18, '800', '"Jost", sans-serif', 2);
+          targetCtx.fillStyle = '#fecdd3';
+          fillAutoFitText(targetCtx, 'KEDAI KASUT', 0, 48, maxW * 0.72, 16, '800', '"Jost", sans-serif', 4);
         }
         targetCtx.fillStyle = '#ffffff';
-        fillAutoFitText(targetCtx, 'Res|Toe|Run', 20, 112, 460, 74, '800', '"Jost", sans-serif', 5);
+        fillAutoFitText(targetCtx, 'Res|Toe|Run', 0, 126, maxW * 0.80, 74, '800', '"Jost", sans-serif', 5);
         break;
       }
 
@@ -7701,8 +7720,8 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
   drawAuthenticBrand(ctxE, true);
 
   const out = {
-    map: finalizeTexture(cA, { srgb: true }),
-    emissiveMap: finalizeTexture(cE, { srgb: true })
+    map: finalizeSignageTexture(cA, { srgb: true }),
+    emissiveMap: finalizeSignageTexture(cE, { srgb: true })
   };
   fasciaCache.set(store.id, out);
   return out;
@@ -7729,10 +7748,9 @@ export function createStoreInteriorBackwallTexture(store) {
     const fKey = `fidelity-bw:${fidelityBackwall.key}`;
     if (interiorBackCache.has(fKey)) return interiorBackCache.get(fKey);
     const fCanvas = document.createElement('canvas');
-    fCanvas.width = 512;
-    fCanvas.height = 256;
+    fCanvas.width = 1024;
+    fCanvas.height = 512;
     const fCtx = fCanvas.getContext('2d', { willReadFrequently: true });
-    fCtx.scale(0.5, 0.5);
     try {
       if (fidelityBackwall.painter(fCtx, 1024, 512, store, prof) === true) {
         const tex = finalizeTexture(fCanvas, { srgb: true });
@@ -7747,7 +7765,8 @@ export function createStoreInteriorBackwallTexture(store) {
   }
 
   let key = prof.isLight ? 'int-apparel-light' : 'int-apparel-dark';
-  if (uName.includes('PARKSON')) key = 'int-parkson';
+  if (uName.includes('TGV') || uName.includes('IMAX') || uName.includes('GSC') || uName.includes('PJPAC') || uName.includes('CINEMA') || st === 'cinema') key = 'int-cinema';
+  else if (uName.includes('PARKSON')) key = 'int-parkson';
   else if (uName.includes('CHANEL')) key = 'int-chanel';
   else if (uName.includes('COACH')) key = 'int-coach';
   else if (uName.includes('SEPHORA') || st === 'sephora') key = 'int-sephora';
@@ -7757,12 +7776,13 @@ export function createStoreInteriorBackwallTexture(store) {
   else if (uName.includes('MARKS & SPENCER')) key = 'int-ms-flagship';
   else if (uName.includes('XIXILI')) key = 'int-xixili';
   else if (/\bHP\b/.test(uName) || uName.includes('HP EXPERIENCE')) key = 'int-hp-store';
-  else if (uName.includes('36 CHINESE')) key = 'int-chinese-36';
+  else if (uName.includes('36 CHINESE') || uName.includes('36 YITING')) key = 'int-chinese-36';
   else if (uName.includes('VIVO')) key = 'int-vivo-store';
   else if (uName.includes('TANGOO')) key = 'int-tangoo';
   else if (uName.includes('XZQT')) key = 'int-xzqt';
   else if (uName.includes('STARBUCKS')) key = 'int-starbucks';
-  else if (uName.includes('JAYA GROCER') || (uName.includes('AEON') && (store.floor === 0 || uName.includes('SUPERMARKET')))) key = 'int-jaya-grocer';
+  else if (uName.includes('JAYA GROCER') || (uName.includes('AEON') && (store.floor === 0 || uName.includes('SUPERMARKET')) && !uName.includes('BAKERY'))) key = 'int-jaya-grocer';
+  else if (uName.includes('AEON BAKERY')) key = 'int-bakery';
   else if (uName.includes('AEON')) key = 'int-aeon-dept';
   else if (uName.includes('MELVITA')) key = 'int-melvita';
   else if (uName.includes('HOOGA')) key = 'int-hooga';
@@ -7772,38 +7792,46 @@ export function createStoreInteriorBackwallTexture(store) {
   else if (uName.includes('POP MART')) key = 'int-popmart';
   else if (uName.includes('TOP TOY')) key = 'int-toptoy';
   else if (uName.includes('CHAGEE') || uName.includes('霸王茶姬') || uName.includes('HEYTEA') || uName.includes('MIXUE') || uName.includes('LLAOLLAO') || uName.includes('TEALIVE') || uName.includes('GONG CHA') || uName.includes('KOI') || uName.includes('XING FU TANG') || uName.includes('BOOST') || uName.includes('BASKIN') || uName.includes('GODIVA') || uName.includes('ROYCE') || uName.includes('CHEEVIT') || uName.includes('CÔNG CÀ PHÊ') || uName.includes('INSIDE SCOOP')) key = 'int-teahouse-dessert';
-  else if (uName.includes('ZUS') || uName.includes('COME TRUE') || uName.includes('LAVENDER') || uName.includes('LA BOHEME') || uName.includes('FAMOUS AMOS') || uName.includes('GARRETT') || uName.includes('TIM HORTONS') || uName.includes('PATCHI') || uName.includes('GIGI COFFEE') || uName.includes('AUNTIE ANNE') || uName.includes('CINNABON') || uName.includes('SUN MOULIN') || uName.includes('BAKER') || uName.includes('MIL TOAST') || uName.includes('BAGEL') || uName.includes('VERRONA') || uName.includes('SECRET RECIPE') || uName.includes('CHÂTERAISÉ') || uName.includes('CHATERAISE') || uName.includes('YONG SHENG') || uName.includes('JUNGLE HOUSE') || uName.includes('BEE CHENG HIANG')) key = 'int-bakery';
+  else if (uName.includes('SALON DU CHOCOLAT') || uName.includes('TOKYO SECRET') || uName.includes('THEATRE CAF') || uName.includes('SHOJIKIYA') || uName.includes('ZUS') || uName.includes('COME TRUE') || uName.includes('LAVENDER') || uName.includes('LA BOHEME') || uName.includes('FAMOUS AMOS') || uName.includes('GARRETT') || uName.includes('TIM HORTONS') || uName.includes('PATCHI') || uName.includes('GIGI COFFEE') || uName.includes('AUNTIE ANNE') || uName.includes('CINNABON') || uName.includes('SUN MOULIN') || uName.includes('BAKER') || uName.includes('MIL TOAST') || uName.includes('BAGEL') || uName.includes('VERRONA') || uName.includes('SECRET RECIPE') || uName.includes('CHÂTERAISÉ') || uName.includes('CHATERAISE') || uName.includes('YONG SHENG') || uName.includes('JUNGLE HOUSE') || uName.includes('BEE CHENG HIANG') || st === 'bakery' || st === 'cafe' || st === 'popcorn') key = 'int-bakery';
   else if (uName.includes('BURGER KING') || uName.includes('SHAKE SHACK') || uName.includes('KFC') || uName.includes('TEXAS CHICKEN') || uName.includes('SUBWAY') || uName.includes('A&W') || uName.includes('PIZZA HUT') || uName.includes('STUFF’D') || uName.includes("STUFF'D") || uName.includes('RICHEESE')) key = 'int-western-qsr';
   else if (uName.includes('HAIDILAO') || uName.includes('HAI DI LAO') || uName.includes('SHABU') || uName.includes('SUKI-YA') || uName.includes('FEI FAN') || uName.includes('HOTPOT')) key = 'int-hotpot';
   else if (uName.includes('TANYU') || uName.includes('探鱼')) key = 'int-tanyu';
   else if (uName.includes('ANTE') || uName.includes('CHILI') || uName.includes('NANDO') || uName.includes('TGI FRIDAYS') || uName.includes('ASTONS') || uName.includes('MARCO') || uName.includes('FISH & CO') || uName.includes('MORGANFIELD') || uName.includes('TONY ROMA') || uName.includes('ITALIANNIES')) key = 'int-western-dining';
-  else if (uName.includes('IPPUDO') || uName.includes('SUSHI') || uName.includes('MENYA') || uName.includes('ROCKU') || uName.includes('MAKII') || uName.includes('RAKUTEN') || uName.includes('TONKATSU') || uName.includes('YAYOI') || uName.includes('MARUGAME') || uName.includes('BHC') || uName.includes('KYOCHON') || uName.includes('MODU') || uName.includes('SHIN JJAJANG') || uName.includes('HANSANG') || uName.includes('WANG DONKAS')) key = 'int-japanese-dining';
-  else if (uName.includes('TEH TARIK') || uName.includes('ORIENTAL KOPI') || uName.includes('MADAM KWAN') || uName.includes('NYONYA COLORS') || uName.includes('FOOD DISTRICT') || uName.includes('RICH KOPITIAM') || uName.includes('YAT YAT SENG') || uName.includes('LITTLE CRAVINGS') || uName.includes('WONG KOK') || uName.includes('FOOD STREET') || uName.includes('THE FISH BOWL') || uName.includes('DIN TAI FUNG') || uName.includes('PUTIEN') || uName.includes('DRAGON-I') || uName.includes('YUN NANS') || uName.includes('TAI ER') || uName.includes('GO UNIQUE') || uName.includes('CHICKEN RICE') || uName.includes('MALATANG') || uName.includes('WOK HEY') || uName.includes('WONDERMAMA') || uName.includes('CILI KAMPUNG') || uName.includes('PHỞ') || uName.includes('ABSOLUTE THAI') || uName.includes('JATUJAK') || uName.includes('PASAR EATAI') || uName.includes('NOODLE SHACK') || uName.includes('JOHNNY') || uName.includes('TAI HO JIAK')) key = 'int-chinese-asian';
+  else if (uName.includes('IPPUDO') || uName.includes('SUSHI') || uName.includes('MENYA') || uName.includes('ROCKU') || uName.includes('MAKII') || uName.includes('RAKUTEN') || uName.includes('TONKATSU') || uName.includes('YAYOI') || uName.includes('MARUGAME') || uName.includes('BHC') || uName.includes('KYOCHON') || uName.includes('MODU') || uName.includes('SHIN JJAJANG') || uName.includes('HANSANG') || uName.includes('WANG DONKAS') || st === 'japanese' || st === 'korean') key = 'int-japanese-dining';
+  else if (uName.includes('TEH TARIK') || uName.includes('ORIENTAL KOPI') || uName.includes('MADAM KWAN') || uName.includes('NYONYA COLORS') || uName.includes('FOOD DISTRICT') || uName.includes('RICH KOPITIAM') || uName.includes('YAT YAT SENG') || uName.includes('LITTLE CRAVINGS') || uName.includes('WONG KOK') || uName.includes('FOOD STREET') || uName.includes('THE FISH BOWL') || uName.includes('DIN TAI FUNG') || uName.includes('PUTIEN') || uName.includes('DRAGON-I') || uName.includes('YUN NANS') || uName.includes('TAI ER') || uName.includes('GO UNIQUE') || uName.includes('CHICKEN RICE') || uName.includes('MALATANG') || uName.includes('WOK HEY') || uName.includes('WONDERMAMA') || uName.includes('CILI KAMPUNG') || uName.includes('PHỞ') || uName.includes('ABSOLUTE THAI') || uName.includes('JATUJAK') || uName.includes('PASAR EATAI') || uName.includes('NOODLE SHACK') || uName.includes('JOHNNY') || uName.includes('TAI HO JIAK') || uName.includes('WAY 曜') || st === 'dining' || st === 'kopitiam') key = 'int-chinese-asian';
   else if (uName.includes('WANGSA BOWL') || (uName.includes('BOWL') && st === 'arcade')) key = 'int-bowling';
-  else if (uName.includes('ROLLERWA') || uName.includes('GAME ON') || uName.includes('MISSION Q') || uName.includes('VRFUN') || uName.includes('CROSS FIRE')) key = 'int-gameon';
-  else if (uName.includes('NEXT GEN') || uName.includes('NEXTGEN') || uName.includes('TAISHI') || uName.includes('TOY CATCHER') || uName.includes('POP MART') || uName.includes('TOP TOY') || uName.includes('MINISO') || uName.includes('LEGO') || uName.includes('TOYS') || uName.includes('MOTHERCARE') || uName.includes('BABYSHOP') || uName.includes('PLAYTIME') || uName.includes('WILFORD') || uName.includes('HOBILITY') || uName.includes('TREEHOUSE') || uName.includes('KEDAI PERMAINAN')) key = 'int-toys-bright';
+  else if (uName.includes('GAMER')) key = 'int-gaming';
+  else if (uName.includes('ROLLERWA') || uName.includes('GAME ON') || uName.includes('MISSION Q') || uName.includes('VRFUN') || uName.includes('CROSS FIRE') || st === 'arcade') key = 'int-gameon';
+  else if (uName.includes('NEXT GEN') || uName.includes('NEXTGEN') || uName.includes('TAISHI') || uName.includes('TOY CATCHER') || uName.includes('POP MART') || uName.includes('TOP TOY') || uName.includes('MINISO') || uName.includes('LEGO') || uName.includes('TOYS') || uName.includes('MOTHERCARE') || uName.includes('BABYSHOP') || uName.includes('PLAYTIME') || uName.includes('WILFORD') || uName.includes('HOBILITY') || uName.includes('TREEHOUSE') || uName.includes('KEDAI PERMAINAN') || uName.includes('KAFE PERMAINAN') || uName.includes('KIDDO') || uName.includes('GAAGOOKIDS') || st === 'toys') key = 'int-toys-bright';
   else if (uName.includes('PJPAC') || uName.includes('TGV') || uName.includes('GSC') || st === 'cinema') key = 'int-cinema';
   else if (uName.includes('CELEBRITY FITNESS') || st === 'gym') key = 'int-gym';
   else if (uName.includes('MR. D.I.Y') || uName.includes('MR DIY')) key = 'int-mrdiy';
-  else if (uName.includes('POPULAR')) key = 'int-bookstore';
+  else if (uName.includes('POPULAR') || st === 'books') key = 'int-bookstore';
   else if (uName.includes('NEAL')) key = 'int-neals-yard';
-  else if (uName.includes('SALON') || uName.includes('NUMBER 76') || uName.includes('A-SALOON') || uName.includes('PEEK-A-BOO') || uName.includes('COCODRY') || uName.includes('STRIP') || uName.includes('BROWHAUS') || uName.includes('ASTERSPRING') || uName.includes('BEAUMEDICA') || uName.includes('HONEYPOT') || uName.includes('REHAT') || uName.includes('DR. KYO') || uName.includes('MONSOON-ID') || uName.includes('NAIL SHOP') || uName.includes('SOTHYS') || uName.includes('SIAM OASIS') || uName.includes('VICTORIA FACELIFT')) key = 'int-salon-spa';
+  else if (uName.includes('LE CREUSET') || st === 'kitchenware') key = 'int-kitchenware';
+  else if (uName.includes('CUCKOO') || uName.includes('COWAY') || uName.includes('BREO') || uName.includes('NESPRESSO')) key = 'int-wellness-appliance';
+  else if (uName.includes('DYSON') || uName.includes('DREAME')) key = 'int-home-appliance';
+  else if (uName.includes('GINTELL') || uName.includes('ITSU') || uName.includes('OSIM') || uName.includes('OGAWA')) key = 'int-massage-wellness';
+  else if (uName.includes('OWNDAYS') || uName.includes('FOCUS POINT') || uName.includes('OPTICAL')) key = 'int-optical';
+  else if (uName.includes('LAMY')) key = 'int-stationery';
+  else if ((!uName.includes('CHOCOLAT') && uName.includes('SALON')) || uName.includes('NUMBER 76') || uName.includes('A-SALOON') || uName.includes('PEEK-A-BOO') || uName.includes('COCODRY') || uName.includes('STRIP') || uName.includes('BROWHAUS') || uName.includes('ASTERSPRING') || uName.includes('BEAUMEDICA') || uName.includes('HONEYPOT') || uName.includes('REHAT') || uName.includes('DR. KYO') || uName.includes('MONSOON-ID') || /NAIL\s*(SHOP|PARLOUR)|\bNAIL\b/.test(uName) || uName.includes('SOTHYS') || uName.includes('SIAM OASIS') || uName.includes('VICTORIA FACELIFT')) key = 'int-salon-spa';
   else if (uName.includes('TUTU TOE') || uName.includes('SONATA')) key = 'int-dance-studio';
   else if (uName.includes('ON AIR') || uName.includes('AFORADIO') || uName.includes('YAMAHA') || uName.includes('DIVA KARAOKE')) key = 'int-radio-music';
-  else if (uName.includes('DYSON') || uName.includes('COWAY') || uName.includes('CUCKOO') || uName.includes('DREAME') || uName.includes('LE CREUSET') || uName.includes('NESPRESSO') || uName.includes('BREO')) key = 'int-home-appliance';
   else if (uName.includes('SEALANTIS')) key = 'int-sealantis';
   else if (uName.includes('FLOWRIDER')) key = 'int-flowrider';
   else if ((!uName.includes('TGV') && uName.includes('MAYBANK')) || uName.includes('CIMB') || uName.includes('HSBC') || uName.includes('AL-TAMIJ') || uName.includes('AEROLINE') || st === 'transit') key = 'int-bank';
   else if (uName.includes('GUARDIAN') || uName.includes('WATSONS') || uName.includes('CARING') || uName.includes('IJN') || uName.includes('BMS ORGANICS') || /\bCU\b/.test(uName)) key = 'int-pharmacy';
   else if (uName.includes('KENS APOTHECARY') || uName.includes('CLARINS') || uName.includes('BATH & BODY') || uName.includes('AESOP') || uName.includes('BELIF') || uName.includes('PURAS') || uName.includes('EU YAN SANG') || uName.includes('LO HONG KA')) key = 'int-apothecary';
-  else if (uName.includes('SEPHORA') || uName.includes('CHANEL') || uName.includes('OCCITANE') || uName.includes('LANCÔME') || uName.includes('YSL') || uName.includes('M·A·C') || uName.includes('SA SA') || uName.includes('SHINS') || uName.includes('SELECTIV') || uName.includes('VANZO') || uName.includes('VICTORIA') || uName.includes('SHU UEMURA') || uName.includes('LANEIGE') || uName.includes('FACE SHOP') || st === 'sephora') key = 'int-beauty-cosmetics';
-  else if (uName.includes('SWAROVSKI') || uName.includes('PANDORA') || uName.includes('ROLEX') || uName.includes('CORTINA') || uName.includes('SWISS WATCH') || uName.includes('TAG HEUER') || uName.includes('DEGEM') || uName.includes('TOMEI') || uName.includes('OPULENCE') || uName.includes('DIAMOND & PLATINUM') || uName.includes('INFINITE WATCH') || uName.includes('WAH CHAN') || uName.includes('SK JEWELLERY') || uName.includes('TSL') || uName.includes('ROYAL SELANGOR') || uName.includes('WATATIME') || uName.includes('ECESIS') || uName.includes('TIMEKEEPER') || uName.includes('CRYSTAL CORNER') || uName.includes('DZI KINGDOM')) key = 'int-jewellery';
+  else if (uName.includes('SEPHORA') || uName.includes('CHANEL') || uName.includes('OCCITANE') || uName.includes('LANCÔME') || uName.includes('YSL') || uName.includes('M·A·C') || uName.includes('SA SA') || uName.includes('SHINS') || uName.includes('SELECTIV') || uName.includes('VANZO') || uName.includes('VICTORIA') || uName.includes('SHU UEMURA') || uName.includes('LANEIGE') || uName.includes('FACE SHOP') || st === 'sephora' || st === 'beauty') key = 'int-beauty-cosmetics';
+  else if (uName.includes('SWAROVSKI') || uName.includes('PANDORA') || uName.includes('ROLEX') || uName.includes('TUDOR') || uName.includes('LOVE & CO') || uName.includes('CORTINA') || uName.includes('SWISS WATCH') || uName.includes('TAG HEUER') || uName.includes('DEGEM') || uName.includes('TOMEI') || uName.includes('OPULENCE') || uName.includes('DIAMOND & PLATINUM') || uName.includes('INFINITE WATCH') || uName.includes('WAH CHAN') || uName.includes('SK JEWELLERY') || uName.includes('TSL') || uName.includes('ROYAL SELANGOR') || uName.includes('WATATIME') || uName.includes('ECESIS') || uName.includes('TIMEKEEPER') || uName.includes('CRYSTAL CORNER') || uName.includes('DZI KINGDOM')) key = 'int-jewellery';
   else if (uName.includes('SAMSONITE') || uName.includes('WINTER TIME') || uName.includes('HYPERGEAR') || uName.includes('TOMTOC') || uName.includes('KIPLING')) key = 'int-luggage';
-  else if (uName.includes('ALDO') || uName.includes('TOMAZ') || uName.includes('BATA') || uName.includes('GEOX') || uName.includes('CHARLES & KEITH') || uName.includes('CLARKS') || uName.includes('ECCO') || uName.includes('VINCCI') || uName.includes('CHRISTY NG') || uName.includes('SOMETIME') || uName.includes('BIRKENSTOCK') || uName.includes('SKECHERS') || uName.includes('FOOT LOCKER') || uName.includes('CONVERSE') || uName.includes('RES|TOE|RUN') || uName.includes('FIPPER') || uName.includes('STEVE MADDEN') || uName.includes('COACH')) key = 'int-footwear';
-  else if (uName.includes('NITORI') || uName.includes('DAISO') || uName.includes('HARMONY') || uName.includes('KAISON') || uName.includes('GETHÁ') || uName.includes('SIGNATURE') || uName.includes('GINTELL') || uName.includes('ITSU') || uName.includes('MUJI') || uName.includes('CELLINI') || uName.includes('STANZO') || uName.includes('XZQT') || st === 'furniture') key = 'int-cellini';
-  else if (uName.includes('LEDGE') || uName.includes('KAKISENI') || uName.includes('PANORAMIC MRT')) key = 'int-gallery';
-  else if (uName.includes('MACHINES') || uName.includes('HARVEY NORMAN') || uName.includes('SAMSUNG') || uName.includes('BEST DENKI') || uName.includes('ALL IT') || uName.includes('HUAWEI') || uName.includes('OPPO') || uName.includes('HONOR') || uName.includes('ITONE') || uName.includes('CELCOMDIGI') || uName.includes('REMAX') || uName.includes('TRAPO') || uName.includes('LAMY') || uName.includes('DENZA') || uName.includes('GAMER') || uName.includes('MONTIGO') || uName.includes('OWNDAYS') || uName.includes('FOCUS POINT') || st === 'tech') key = 'int-tech';
+  else if (uName.includes('ALDO') || uName.includes('TOMAZ') || uName.includes('BATA') || uName.includes('GEOX') || uName.includes('CHARLES & KEITH') || uName.includes('CLARKS') || uName.includes('ECCO') || uName.includes('VINCCI') || uName.includes('CHRISTY NG') || uName.includes('SOMETIME') || uName.includes('BIRKENSTOCK') || uName.includes('SKECHERS') || uName.includes('FOOT LOCKER') || uName.includes('CONVERSE') || uName.includes('RES|TOE|RUN') || uName.includes('FIPPER') || uName.includes('STEVE MADDEN') || uName.includes('COACH') || uName.includes('FURLA') || uName.includes('BRAUN BÜFFEL') || uName.includes('BRAUN BUFFEL') || uName.includes('SUPERGA')) key = 'int-footwear';
+  else if (uName.includes('NITORI') || uName.includes('DAISO') || uName.includes('HARMONY') || uName.includes('KAISON') || uName.includes('GETHÁ') || uName.includes('SIGNATURE') || uName.includes('MUJI')) key = 'int-minimalist-home';
+  else if (uName.includes('CELLINI') || uName.includes('STANZO') || uName.includes('XZQT') || uName.includes('CALLIGARIS') || uName.includes('NATUZZI') || st === 'furniture') key = 'int-cellini';
+  else if (uName.includes('LEDGE') || uName.includes('KAKISENI') || uName.includes('PANORAMIC MRT') || uName.includes('NERO EVENT') || uName.includes('SKYWALKER') || st === 'gallery') key = 'int-gallery';
+  else if (uName.includes('MACHINES') || uName.includes('HARVEY NORMAN') || uName.includes('SAMSUNG') || uName.includes('BEST DENKI') || uName.includes('ALL IT') || uName.includes('HUAWEI') || uName.includes('OPPO') || uName.includes('HONOR') || uName.includes('XIAOMI') || uName.includes('ITONE') || uName.includes('CELCOMDIGI') || uName.includes('REMAX') || uName.includes('TRAPO') || uName.includes('DENZA') || uName.includes('MONTIGO') || st === 'tech') key = 'int-tech';
   else if (uName.includes('NIKE') || uName.includes('ADIDAS') || uName.includes('PUMA') || uName.includes('UNDER ARMOUR') || uName.includes('DECATHLON') || uName.includes('OUTSIDE') || uName.includes('NORTH FACE') || uName.includes('SPORTSDIRECT') || uName.includes('JD SPORTS') || uName.includes('ASICS') || uName.includes('NEW BALANCE') || uName.includes('SALOMON') || uName.includes('ANTA') || uName.includes('SPEEDO') || uName.includes('RIP CURL') || uName.includes('QUIKSILVER') || uName.includes('LI-NING') || uName.includes('MVP SPORTS') || uName.includes('TANGOO') || uName.includes('CAMP5') || uName.includes('WINDLAB') || st === 'sports') key = 'int-sports';
+  else if (st === 'supermarket') key = 'int-jaya-grocer';
   else if (uName.includes('UNIQLO') || uName.includes('PARKSON') || uName.includes('TOMMY') || uName.includes('H&M') || uName.includes('BRANDS OUTLET') || uName.includes('IORA') || uName.includes('NICHII') || uName.includes('URBAN REVIVO') || uName.includes('MICHAEL KORS') || uName.includes('KEDAI BLESS') || uName.includes('MARKS & SPENCER') || uName.includes('BRITISHINDIA') || uName.includes('NAELOFAR') || uName.includes('BUTTONSCARVES') || uName.includes('SANS & SANS') || uName.includes('STYLE BY BEGA') || uName.includes('MELANGÉ')) key = 'int-apparel-light';
   else key = 'int-apparel-dark';
 
@@ -7812,10 +7840,10 @@ export function createStoreInteriorBackwallTexture(store) {
   const W = 1024;
   const H = 512;
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
+  c.width = 768;
+  c.height = 384;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.scale(0.5, 0.5);
+  ctx.scale(0.75, 0.75);
 
   const fillWall = (topCol, botCol) => {
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -9462,23 +9490,43 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = '#d4d8df';
     ctx.fillRect(0, 418, W, 94);
   } else if (key === 'int-cinema') {
+    // SLEEK DARK-CHARCOAL & WARM-GOLD CINEMA FOYER / CONCESSION BACKWALL (TGV / MAYBANK IMAX / BITES / GSC / PJPAC)
     fillWall('#0e121b', '#07090e');
+    ctx.fillStyle = '#141824';
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(0, 52, W, 4);
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 22px "Montserrat", "Jost", sans-serif';
+    fitFillText(ctx, 'TGV CINEMAS  •  MAYBANK IMAX  •  BITES CONCESSION  •  INDULGE', W * 0.5, 28, W * 0.84);
+    const posterTitles = ['MAYBANK IMAX', 'INDULGE VIP', 'TGV JUNIOR', 'NOW SHOWING'];
     for (let p = 0; p < 4; p++) {
       const px = 38 + p * 244;
-      const pg = ctx.createLinearGradient(px, 52, px, 352);
+      const pg = ctx.createLinearGradient(px, 76, px, 376);
       pg.addColorStop(0, p % 2 === 0 ? '#1b2b48' : '#3d1522');
       pg.addColorStop(1, '#090c14');
       ctx.fillStyle = pg;
-      ctx.fillRect(px, 52, 200, 300);
+      ctx.fillRect(px, 76, 200, 300);
       ctx.strokeStyle = '#c49a45';
       ctx.lineWidth = 3;
-      ctx.strokeRect(px, 52, 200, 300);
-      const og = ctx.createRadialGradient(px + 100, 160, 8, px + 100, 160, 82);
+      ctx.strokeRect(px, 76, 200, 300);
+      const og = ctx.createRadialGradient(px + 100, 184, 8, px + 100, 184, 82);
       og.addColorStop(0, p % 2 === 0 ? 'rgba(125, 211, 252, 0.52)' : 'rgba(251, 191, 36, 0.52)');
       og.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = og;
-      ctx.fillRect(px, 52, 200, 220);
+      ctx.fillRect(px, 76, 200, 220);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(px + 12, 326, 176, 36);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '800 16px "Jost", sans-serif';
+      fitFillText(ctx, posterTitles[p], px + 100, 344, 156);
     }
+    ctx.fillStyle = '#11141d';
+    ctx.fillRect(0, 396, W, 116);
+    ctx.fillStyle = 'rgba(212, 175, 55, 0.35)';
+    ctx.fillRect(0, 396, W, 3);
   } else if (key === 'int-mrdiy') {
     // Photo-matched S319 MR. D.I.Y.: Bright white illuminated retail warehouse aisles packed with hardware, household & yellow PRICE LOCK tags!
     fillWall('#f4f4f0', '#deded8');
@@ -10495,6 +10543,7 @@ export function createStoreInteriorBackwallTexture(store) {
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 10; col++) {
         const rx = 56 + col * 102 + (row % 2) * 51;
+        if (rx > W - 36) continue;
         const ry = 42 + row * 70;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
         ctx.beginPath();
@@ -10567,7 +10616,7 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillRect(0, 52, W, 5);
     ctx.fillStyle = '#fef3c7';
     ctx.textAlign = 'center';
-    fillAutoFitText(ctx, '36 CHINESE CUISINE  •  三十六中餐厅  •  CONTEMPORARY CANTONESE & SICHUAN', W * 0.5, 36, W - 80, 19, '700', '"Cormorant Garamond", serif', 4);
+    fillAutoFitText(ctx, '36 YITING  •  三十六一亭  •  CONTEMPORARY CANTONESE & SICHUAN', W * 0.5, 36, W - 80, 19, '700', '"Cormorant Garamond", serif', 4);
 
     // 3 Warm amber dining alcoves framed by ornate gilded wood-lattice fretwork screens!
     for (let b = 0; b < 3; b++) {
@@ -10926,6 +10975,152 @@ export function createStoreInteriorBackwallTexture(store) {
     }
     ctx.fillStyle = '#cbbba4';
     ctx.fillRect(0, 396, W, 116);
+  } else if (key === 'int-kitchenware') {
+    // AUTHENTIC FRENCH CAST-IRON COOKWARE BOUTIQUE (LE CREUSET — warm cream oak shelves + enameled Flame/Cerise/Marseille Dutch ovens!)
+    fillWall('#f6f1e8', '#e6dccb');
+    ctx.fillStyle = '#3b2416';
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#d9480f';
+    ctx.fillRect(0, 52, W, 5);
+    ctx.fillStyle = '#fffbeb';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'FRENCH CAST IRON COOKWARE  •  ENAMELLED DUTCH OVENS  •  STONEWARE GALLERY', W * 0.5, 36, W - 120, 18, '700', '"Cormorant Garamond", serif', 5);
+    const potPal = ['#ea580c', '#dc2626', '#2563eb', '#16a34a', '#eab308', '#f5f0e6', '#0f766e'];
+    for (let b = 0; b < 4; b++) {
+      const bx = 22 + b * 250;
+      ctx.fillStyle = '#fcf9f3';
+      ctx.fillRect(bx, 72, 228, 318);
+      ctx.strokeStyle = '#c8b69e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 72, 228, 318);
+      for (let r = 0; r < 4; r++) {
+        const sy = 140 + r * 68;
+        ctx.fillStyle = '#b48a5a';
+        ctx.fillRect(bx + 8, sy, 212, 8);
+        for (let p = 0; p < 3; p++) {
+          const px = bx + 26 + p * 64;
+          const col = potPal[(b * 3 + r * 2 + p) % potPal.length];
+          ctx.fillStyle = col;
+          ctx.fillRect(px, sy - 34, 46, 32);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(px + 6, sy - 30, 8, 22);
+          ctx.fillStyle = col;
+          ctx.fillRect(px - 4, sy - 38, 54, 7);
+          ctx.fillStyle = '#d4af37';
+          ctx.beginPath();
+          ctx.arc(px + 23, sy - 41, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.fillStyle = '#d4c3aa';
+    ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-wellness-appliance') {
+    // MODERN HOME WELLNESS, WATER PURIFIER & ESPRESSO SHOWROOM (CUCKOO / COWAY / BREO / NESPRESSO — ZERO Dyson hairdryers!)
+    fillWall('#f4f6f9', '#dce2ea');
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 52, W, 4);
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'HEALTHY HOME WELLNESS  •  WATER PURIFICATION  •  SMART LIVING EXPERIENCE', W * 0.5, 36, W - 120, 18, '700', '"Jost", sans-serif', 4);
+    const wellPal = ['#ffffff', '#cbd5e1', '#1e293b', '#38bdf8', '#94a3b8', '#e2e8f0'];
+    for (let b = 0; b < 4; b++) {
+      drawLitNiche(24 + b * 248, 76, 222, 310, '#eef2f6', '#94a3b8', wellPal, 4);
+    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-minimalist-home') {
+    // JAPANESE & SCANDINAVIAN MINIMALIST HOME LIVING (MUJI / NITORI / KAISON / DAISO / HOME'S HARMONY — warm hinoki wood!)
+    fillWall('#f5f0e6', '#e3d8c6');
+    ctx.fillStyle = '#e7dfd0';
+    ctx.fillRect(0, 0, W, 54);
+    ctx.fillStyle = '#8b6a44';
+    ctx.fillRect(0, 50, W, 4);
+    ctx.fillStyle = '#2c241d';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'HOME LIVING  •  STORAGE  •  BEDDING & LINENS  •  CERAMICS & ESSENTIALS', W * 0.5, 34, W - 120, 18, '700', '"Jost", sans-serif', 5);
+    const homePal = ['#f8f5ef', '#d6c7b2', '#8f7a62', '#a8b5a0', '#c4a882', '#64748b'];
+    for (let b = 0; b < 4; b++) {
+      drawLitNiche(24 + b * 248, 74, 222, 312, '#faf6ef', '#b49268', homePal, 5);
+    }
+    ctx.fillStyle = '#d3c5b0';
+    ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-massage-wellness') {
+    // SERENE MASSAGE CHAIR & WELLNESS PAVILION (ITSU / GINTELL / OSIM / OGAWA — warm oak slats + backlit zen panels!)
+    fillWall('#2a231e', '#171310');
+    ctx.fillStyle = '#1c1714';
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#c9a66b';
+    ctx.fillRect(0, 52, W, 4);
+    ctx.fillStyle = '#f5efe6';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'ERGONOMIC MASSAGE CHAIRS  •  WELLNESS THERAPY  •  RELAXATION LOUNGE', W * 0.5, 36, W - 120, 18, '600', '"Jost", sans-serif', 5);
+    for (let b = 0; b < 3; b++) {
+      const bx = 28 + b * 328;
+      ctx.fillStyle = '#3c2f26';
+      ctx.fillRect(bx, 74, 304, 314);
+      for (let sl = bx + 12; sl < bx + 296; sl += 18) {
+        ctx.fillStyle = '#6f523a';
+        ctx.fillRect(sl, 84, 8, 294);
+      }
+      const gl = ctx.createRadialGradient(bx + 152, 230, 14, bx + 152, 230, 128);
+      gl.addColorStop(0, 'rgba(255, 236, 198, 0.52)');
+      gl.addColorStop(1, 'rgba(255, 236, 198, 0.0)');
+      ctx.fillStyle = gl;
+      ctx.fillRect(bx + 24, 104, 256, 250);
+    }
+    ctx.fillStyle = '#241e1a';
+    ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-optical') {
+    // BRIGHT ARCHITECTURAL OPTICAL BOUTIQUE (FOCUS POINT / OWNDAYS — backlit white eyewear bays + illuminated mirrors!)
+    fillWall('#f8fafc', '#e2e8f0');
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, W, 54);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 50, W, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'DESIGNER EYEWEAR  •  PRECISION OPTOMETRY  •  SUNGLASSES & LENSES', W * 0.5, 34, W - 120, 18, '700', '"Jost", sans-serif', 5);
+    const optPal = ['#18181b', '#78350f', '#0f172a', '#b4944e', '#475569', '#dc2626'];
+    for (let b = 0; b < 4; b++) {
+      drawLitNiche(24 + b * 248, 72, 222, 314, '#ffffff', '#cbd5e1', optPal, 6);
+    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-stationery') {
+    // BAUHAUS WRITING INSTRUMENTS & FINE STATIONERY GALLERY (LAMY)
+    fillWall('#f4f4f5', '#e4e4e7');
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(0, 0, W, 54);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(0, 50, W, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'FINE WRITING INSTRUMENTS  •  FOUNTAIN PENS  •  DESIGN STATIONERY', W * 0.5, 34, W - 120, 18, '700', '"Jost", sans-serif', 6);
+    const penPal = ['#ef4444', '#facc15', '#2563eb', '#18181b', '#10b981', '#f97316'];
+    for (let b = 0; b < 4; b++) {
+      drawLitNiche(24 + b * 248, 74, 222, 312, '#fafafa', '#a1a1aa', penPal, 5);
+    }
+    ctx.fillStyle = '#d4d4d8';
+    ctx.fillRect(0, 404, W, 108);
+  } else if (key === 'int-gaming') {
+    // CONSOLE, ESPORTS & GAMING RETAIL WALL (GAMER'S HIDEOUT / GAMERS ARENA)
+    fillWall('#0b1020', '#060812');
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 52, W, 4);
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    fillAutoFitText(ctx, 'PLAYSTATION • NINTENDO SWITCH • GAMING PC • COLLECTIBLES & GEAR', W * 0.5, 36, W - 120, 18, '800', '"Jost", sans-serif', 4);
+    const gamPal = ['#38bdf8', '#ef4444', '#22c55e', '#a855f7', '#facc15', '#f8fafc'];
+    for (let b = 0; b < 4; b++) {
+      drawLitNiche(24 + b * 248, 74, 222, 312, '#131b33', '#38bdf8', gamPal, 5);
+    }
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 404, W, 108);
   } else {
     // PHOTOREALISTIC LUXURY FASHION / DEPARTMENT STORE: 3 balanced illuminated architectural display niches (ZERO robotic trapezoid silhouettes!)
     fillWall(prof.isLight ? '#e4ddd2' : '#242730', prof.isLight ? '#c2b8a8' : '#12141a');

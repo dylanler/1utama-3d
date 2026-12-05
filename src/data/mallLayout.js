@@ -152,6 +152,14 @@ export function getOvalLiftBridgeBounds(f) {
   return null;
 }
 
+export function getOvalEscLandingBounds(floorIdx) {
+  if (floorIdx < 1 || floorIdx > 5) return null;
+  return [
+    { side: 'west', xMin: 129.6, xMax: 132.9, zMin: -13.4, zMax: -9.45 },
+    { side: 'east', xMin: 143.1, xMax: 146.4, zMin: -13.4, zMax: -9.45 }
+  ];
+}
+
 export const ESCALATOR_BANKS = [
   // 1 Utama E Paired Side-by-Side Parallel Escalators (LG <-> G <-> 1F <-> 2F <-> 3F — Verified #087, #099, #509)
   ...[0, 1, 2, 3].flatMap((f) => [
@@ -183,10 +191,10 @@ export const ESCALATOR_BANKS = [
     { id: `nw-up-${f}`, wing: 'oval', theme: 'oval-led', lowerFloor: f, upperFloor: f + 1, direction: 1, xStart: 103.5, xEnd: f === 5 ? 116.0 : 114.5, z: -17.4, width: 1.5 },
     { id: `nw-dn-${f}`, wing: 'oval', theme: 'oval-led', lowerFloor: f, upperFloor: f + 1, direction: -1, xStart: 103.5, xEnd: f === 5 ? 116.0 : 114.5, z: 17.4, width: 1.5 }
   ]),
-  // The Oval North Concourse Paired Atrium Escalators (LG <-> G <-> 1F <-> 2F <-> 3F — Verified #154, #164, #308, #373, #379!)
-  ...[0, 1, 2, 3].flatMap((f) => [
-    { id: `oval-rim-up-${f}`, wing: 'oval-rim', theme: 'oval-led', lowerFloor: f, upperFloor: f + 1, direction: 1, xStart: 132.4, xEnd: 143.6, z: -16.2, width: 1.5 },
-    { id: `oval-rim-dn-${f}`, wing: 'oval-rim', theme: 'oval-led', lowerFloor: f, upperFloor: f + 1, direction: -1, xStart: 132.4, xEnd: 143.6, z: -19.0, width: 1.5 }
+  // The Oval North Stacked Crisscrossing Atrium X-Escalators (LG <-> G <-> 1F <-> 2F <-> 3F <-> 4F, 30.0° pitch — 100% real & rideable!)
+  ...[0, 1, 2, 3, 4].flatMap((f) => [
+    { id: `oval-x-up-${f}`, wing: 'oval-x', theme: 'oval-x', lowerFloor: f, upperFloor: f + 1, direction: 1, xStart: 132.8, xEnd: 143.2, z: -10.35, width: 1.38 },
+    { id: `oval-x-dn-${f}`, wing: 'oval-x', theme: 'oval-x', lowerFloor: f, upperFloor: f + 1, direction: -1, xStart: 143.2, xEnd: 132.8, z: -12.05, width: 1.38 }
   ])
 ];
 
@@ -254,7 +262,7 @@ export const ELEVATORS = [
 ];
 
 export function getEscalatorWellsForFloor(floorIdx) {
-  return ESCALATOR_BANKS.filter((e) => e.upperFloor === floorIdx).map((e) => {
+  return ESCALATOR_BANKS.filter((e) => e.upperFloor === floorIdx && e.wing !== 'oval-x').map((e) => {
     const x0 = Math.min(e.xStart, e.xEnd);
     const x1 = Math.max(e.xStart, e.xEnd);
     const hasUpperStack = ESCALATOR_BANKS.some(
@@ -338,6 +346,13 @@ export function isAtriumVoid(floorIdx, x, z) {
     const ov = BOUNDS.ovalVoid;
     const lb = getOvalLiftBridgeBounds(floorIdx);
     if (lb && x >= lb.xMin && x <= lb.xMax && z >= lb.zMin && z <= lb.zMax) return false;
+    const escLandings = getOvalEscLandingBounds(floorIdx);
+    if (escLandings) {
+      for (let i = 0; i < escLandings.length; i++) {
+        const eb = escLandings[i];
+        if (x >= eb.xMin && x <= eb.xMax && z >= eb.zMin && z <= eb.zMax) return false;
+      }
+    }
     const nx = (x - ov.cx) / ov.rx;
     const nz = (z - ov.cz) / ov.rz;
     if (nx * nx + nz * nz < 1.0) return true;

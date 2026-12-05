@@ -105,16 +105,18 @@ export function createFidelityCanvasTexture(
   w,
   h,
   drawFn,
-  { repeatX = 1, repeatY = 1, srgb = true, wrapS = null, wrapT = null } = {}
+  { repeatX = 1, repeatY = 1, srgb = true, wrapS = null, wrapT = null, isSignage = false } = {}
 ) {
   if (key && _fidelityTexCache.has(key)) {
     return _fidelityTexCache.get(key);
   }
-  const [cw, ch] = clampFidelityTexDims(w, h);
+  const [cw, ch] = isSignage
+    ? [Math.min(1024, Math.max(64, Math.round(w))), Math.min(256, Math.max(64, Math.round(h)))]
+    : clampFidelityTexDims(w, h);
   const canvas = document.createElement('canvas');
   canvas.width = cw;
   canvas.height = ch;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   // Scale drawing coordinate space seamlessly so existing drawFn(ctx, w, h) logic works unchanged!
   if (cw !== w || ch !== h) {
     ctx.save();
@@ -126,7 +128,12 @@ export function createFidelityCanvasTexture(
   }
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
+  tex.anisotropy = isSignage ? 8 : 4;
+  if (isSignage) {
+    tex.wrapS = wrapS || THREE.ClampToEdgeWrapping;
+    tex.wrapT = wrapT || THREE.ClampToEdgeWrapping;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  }
   if (wrapS) tex.wrapS = wrapS;
   if (wrapT) tex.wrapT = wrapT;
   if (repeatX !== 1 || repeatY !== 1) {

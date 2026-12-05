@@ -11,6 +11,7 @@
 // ============================================================================
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 const WING_META = {
   ue: {
@@ -48,19 +49,32 @@ const WING_META = {
     headerHex: '#334155',
     accentHex: '#e2c48c',
     textHex: '#ffffff'
+  },
+  'oval-x': {
+    label: 'THE OVAL',
+    headerHex: '#334155',
+    accentHex: '#e2c48c',
+    textHex: '#ffffff'
   }
 };
 
 let _escTexSeq = 0;
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, key } = {}) {
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, isSignage = false, key } = {}) {
   const texKey = key || `esc-${w}x${h}-${repeatX}x${repeatY}-${++_escTexSeq}`;
-  return createFidelityCanvasTexture(THREE, texKey, w, h, drawFn, {
+  const tex = createFidelityCanvasTexture(THREE, texKey, w, h, drawFn, {
     srgb,
     wrapS: repeatX > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
     wrapT: repeatY > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
     repeatX,
     repeatY
   });
+  if (isSignage && tex) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  }
+  return tex;
 }
 
 // 1 & 2. Oval & Highstreet Illuminated White-Slatted Ribbed Underside Soffit (POV-30 & POV-31!)
@@ -135,8 +149,8 @@ function createOvalGreenDirWrapTexture(THREE) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.font = '900 32px "Montserrat", system-ui, sans-serif';
-    c.fillText('1 UTAMA  •  THE OVAL  ↑  1F  2F  3F', w * 0.5, h * 0.52, w - 36);
-  }, { key: 'esc-oval-green-dir' });
+    fitFillText(c, '1 UTAMA  •  THE OVAL  ↑  1F  2F  3F', w * 0.5, h * 0.52, w * 0.84);
+  }, { isSignage: true, key: 'esc-oval-green-dir' });
 }
 
 // 2C. Oval Upper Escalator Crisp Green & 'WINDLAB' Branded Side Graphic Wrap (POV-30 & POV-31!)
@@ -160,19 +174,19 @@ function createOvalWindlabWrapTexture(THREE) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.font = '900 34px "Montserrat", system-ui, sans-serif';
-    c.fillText('FLY ↑', 75, h * 0.52);
+    fitFillText(c, 'FLY ↑', 75, h * 0.52, 100);
     // Bold WINDLAB indoor skydiving brand mark
     c.fillStyle = '#ffffff';
     c.font = '900 42px "Montserrat", system-ui, sans-serif';
-    c.fillText('WINDLAB', 274, h * 0.44);
+    fitFillText(c, 'WINDLAB', 284, h * 0.44, 260);
     c.fillStyle = '#fb923c';
     c.font = '800 18px "Montserrat", system-ui, sans-serif';
-    c.fillText('INDOOR SKYDIVING  •  2F 1UE', 274, h * 0.78);
+    fitFillText(c, 'INDOOR SKYDIVING  •  2F 1UE', 284, h * 0.78, 260);
     // Right green directional arrow
     c.fillStyle = '#4ade80';
     c.font = '900 36px system-ui, sans-serif';
-    c.fillText('»', 468, h * 0.52);
-  }, { key: 'esc-oval-windlab-side' });
+    fitFillText(c, '»', 464, h * 0.52, 48);
+  }, { isSignage: true, key: 'esc-oval-windlab-side' });
 }
 
 // 3. TGV Cinemas IMAX Diamond-Spotlight Charcoal Soffit (verified 00:08:24–00:08:48)
@@ -256,7 +270,7 @@ function createTgvNewelWrapTexture(THREE, crimsonWash = false) {
     c.font = 'italic 900 72px Georgia, "Times New Roman", serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('TGV', w * 0.38, h * 0.48);
+    fitFillText(c, 'TGV', w * 0.38, h * 0.48, w * 0.56);
     // 5 Cascading shooting stars sweeping upward right of TGV
     const stars = [[154, 118, 12], [178, 98, 14], [202, 82, 16], [224, 72, 12], [186, 134, 10]];
     c.fillStyle = crimsonWash ? '#fecaca' : '#475569';
@@ -274,13 +288,13 @@ function createTgvNewelWrapTexture(THREE, crimsonWash = false) {
     }
     c.fillStyle = crimsonWash ? '#fef2f2' : '#1e293b';
     c.font = '800 22px system-ui, sans-serif';
-    c.fillText('CINEMAS', w * 0.50, h * 0.72);
+    fitFillText(c, 'CINEMAS', w * 0.50, h * 0.72, w * 0.84);
     c.fillStyle = '#facc15';
     c.fillRect(42, h * 0.80, w - 84, 24);
     c.fillStyle = '#111827';
     c.font = '900 14px system-ui, sans-serif';
-    c.fillText('3F • MAYBANK IMAX', w * 0.5, h * 0.80 + 12);
-  }, { key: `esc-tgv-newel-${crimsonWash ? 'red' : 'frost'}` });
+    fitFillText(c, '3F • MAYBANK IMAX', w * 0.5, h * 0.80 + 12, w - 96);
+  }, { isSignage: true, key: `esc-tgv-newel-${crimsonWash ? 'red' : 'frost'}` });
 }
 
 // 5. TGV Cinemas Crimson-Red & Glass Exterior Balustrade Decal (POV-18!)
@@ -304,11 +318,11 @@ function createImaxGlassDecalTexture(THREE) {
     c.font = 'italic 900 38px Georgia, serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('TGV Cinemas  ★ ★ ★  MAYBANK IMAX', w * 0.5, h * 0.52, w - 32);
+    fitFillText(c, 'TGV Cinemas  ★ ★ ★  MAYBANK IMAX', w * 0.5, h * 0.52, w * 0.84);
     c.fillStyle = '#facc15';
     c.fillRect(0, 0, w, 5);
     c.fillRect(0, h - 5, w, 5);
-  }, { key: 'esc-tgv-crimson-glass' });
+  }, { isSignage: true, key: 'esc-tgv-crimson-glass' });
 }
 
 // (Removed opaque Oval Rim vinyl wraps & protruding landing tactile pad texture)
@@ -329,7 +343,7 @@ function createSafetyDecalTexture(THREE, isRainforest = false) {
     c.font = '900 24px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('AWAS • CAUTION', w * 0.5, 34);
+    fitFillText(c, 'AWAS • CAUTION', w * 0.5, 34, w * 0.82);
 
     // 4 blue circular safety pictograms (2x2 grid)
     const centers = [
@@ -349,9 +363,9 @@ function createSafetyDecalTexture(THREE, isRainforest = false) {
 
       c.fillStyle = '#ffffff';
       c.font = '800 12px system-ui, sans-serif';
-      c.fillText(lbl, cx, cy);
+      fitFillText(c, lbl, cx, cy, 48);
     }
-  }, { key: `esc-safety-${isRainforest ? 'rf' : 'std'}` });
+  }, { isSignage: true, key: `esc-safety-${isRainforest ? 'rf' : 'std'}` });
 }
 
 // 9. Pinch-Guard Triangular Warning Deflector (verified 01:40:27)
@@ -372,11 +386,11 @@ function createPinchGuardTexture(THREE) {
     c.font = '900 44px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('!', w * 0.5, h * 0.62);
-  }, { key: 'esc-pinch-guard' });
+    fitFillText(c, '!', w * 0.5, h * 0.62, w * 0.5);
+  }, { isSignage: true, key: 'esc-pinch-guard' });
 }
 
-// 10. Wing-Color-Coded Vertical Safety Bollard (1 shared texture per wing -> 6 total!)
+// 10. Wing-Color-Coded Vertical Safety Bollard (1 shared texture per wing -> 7 total!)
 function createBollardFaceTexture(THREE, wing) {
   const meta = WING_META[wing] || WING_META.old;
   return makeCanvasTex(THREE, 128, 256, (c, w, h) => {
@@ -390,14 +404,14 @@ function createBollardFaceTexture(THREE, wing) {
     c.font = '900 22px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('1 UTAMA', w * 0.5, 36);
+    fitFillText(c, '1 UTAMA', w * 0.5, 36, w * 0.84);
     c.font = '800 13px system-ui, sans-serif';
-    c.fillText(meta.label, w * 0.5, 68, w - 10);
+    fitFillText(c, meta.label, w * 0.5, 68, w * 0.84);
     c.fillStyle = '#dc2626';
     c.fillRect(6, 98, w - 12, 24);
     c.fillStyle = '#ffffff';
     c.font = '900 11px system-ui, sans-serif';
-    c.fillText('AWAS • CAUTION', w * 0.5, 110, w - 16);
+    fitFillText(c, 'AWAS • CAUTION', w * 0.5, 110, w * 0.82);
     const icons = ['HOLD', 'STEP', 'CHILD', 'SAFE'];
     for (let i = 0; i < 4; i++) {
       const cy = 142 + i * 28;
@@ -410,9 +424,9 @@ function createBollardFaceTexture(THREE, wing) {
       c.stroke();
       c.fillStyle = '#ffffff';
       c.font = '800 7px system-ui, sans-serif';
-      c.fillText(icons[i], w * 0.5, cy);
+      fitFillText(c, icons[i], w * 0.5, cy, 18, 6);
     }
-  }, { key: `esc-bollard:${wing}` });
+  }, { isSignage: true, key: `esc-bollard:${wing}` });
 }
 
 // 11. Escalator-Well Collar Directional Plaque (2 shared textures: UP / DOWN!)
@@ -427,8 +441,8 @@ function createWellPlaqueTexture(THREE, arrow) {
     c.font = '900 24px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(isUp ? '↑  ESCALATOR  •  UP' : '↓  ESCALATOR  •  DOWN', w * 0.5, h * 0.46, w - 16);
-  }, { key: `esc-well:${isUp ? 'up' : 'dn'}` });
+    fitFillText(c, isUp ? '↑  ESCALATOR  •  UP' : '↓  ESCALATOR  •  DOWN', w * 0.5, h * 0.46, w * 0.84);
+  }, { isSignage: true, key: `esc-well:${isUp ? 'up' : 'dn'}` });
 }
 
 // 12. Promenade Paired Stainless Waste / Recycling Bin Front Decal (verified prom_1f.jpg)
@@ -440,14 +454,14 @@ function createBinLabelTexture(THREE, isRecycling) {
     c.font = '900 18px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(isRecycling ? 'RECYCLING' : 'GENERAL', w * 0.5, 72);
-    c.fillText(isRecycling ? 'BIN' : 'WASTE', w * 0.5, 98);
+    fitFillText(c, isRecycling ? 'RECYCLING' : 'GENERAL', w * 0.5, 72, w * 0.84);
+    fitFillText(c, isRecycling ? 'BIN' : 'WASTE', w * 0.5, 98, w * 0.84);
     c.strokeStyle = '#ffffff';
     c.lineWidth = 4;
     c.beginPath();
     c.arc(w * 0.5, 168, 28, 0, Math.PI * 2);
     c.stroke();
-  }, { key: `esc-bin:${isRecycling ? 'rec' : 'wst'}` });
+  }, { isSignage: true, key: `esc-bin:${isRecycling ? 'rec' : 'wst'}` });
 }
 
 export function build(ctx) {
@@ -723,6 +737,7 @@ export function build(ctx) {
     const isRf = bank.theme === 'rainforest-green';
     const isHighstreet = bank.wing === 'oval';
     const isOvalRim = bank.wing === 'oval-rim';
+    const isOvalX = bank.wing === 'oval-x';
     const isOldWing = bank.wing === 'old';
     const isPromenade = bank.wing === 'promenade';
 
@@ -741,68 +756,72 @@ export function build(ctx) {
       mesh.position.set(dirSign * (H * sinA + xShift), H * cosA, zPos);
     };
 
-    // --- A. UNDER-SOFFIT ARCHITECTURAL CLADDING (mathematically trimmed >= y0 + 0.02) ---
-    const soffitH = -0.685;
-    const soffitThick = 0.022;
-    const dLSoffit = (-soffitH + (soffitThick * 0.5) * cosA + 0.025) / Math.max(0.25, sinA);
-    const soffitLen = Math.max(0.5, length - dLSoffit - 0.06);
+    // --- A. UNDER-SOFFIT ARCHITECTURAL CLADDING & B. OUTER TRUSS SIDE CLADDING ---
+    // (Skip on `oval-x` crisscrossed atrium banks — traversalSystems.js renders bespoke stainless trusses,
+    //  curved white/green/WINDLAB fairings & dark-gapped slatted undersides directly per #576/#580!)
+    if (!isOvalX) {
+      const soffitH = -0.685;
+      const soffitThick = 0.022;
+      const dLSoffit = (-soffitH + (soffitThick * 0.5) * cosA + 0.025) / Math.max(0.25, sinA);
+      const soffitLen = Math.max(0.5, length - dLSoffit - 0.06);
 
-    const activeSoffitMat =
-      isHighstreet || isOvalRim
-        ? ovalWhiteRibSoffitMat
-        : isTgv
-        ? tgvDiamondSoffitMat
-        : brushedStainlessMat;
+      const activeSoffitMat =
+        isHighstreet || isOvalRim
+          ? ovalWhiteRibSoffitMat
+          : isTgv
+          ? tgvDiamondSoffitMat
+          : brushedStainlessMat;
 
-    const soffitMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(soffitLen, soffitThick, bank.width * 0.88),
-      activeSoffitMat
-    );
-    setInclinedPos(soffitMesh, soffitH, 0, dLSoffit * 0.5);
-    soffitMesh.castShadow = false;
-    soffitMesh.receiveShadow = false;
-    incline.add(soffitMesh);
+      const soffitMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(soffitLen, soffitThick, bank.width * 0.88),
+        activeSoffitMat
+      );
+      setInclinedPos(soffitMesh, soffitH, 0, dLSoffit * 0.5);
+      soffitMesh.castShadow = false;
+      soffitMesh.receiveShadow = false;
+      incline.add(soffitMesh);
 
-    // 3D Illuminated White Transverse Ribbed Slats along Oval & Highstreet Escalator Undersides (POV-30 & POV-31!)
-    if (isOvalRim || isHighstreet) {
-      const ribGeo = new THREE.BoxGeometry(0.11, 0.044, bank.width * 0.84);
-      const ribCount = 10;
-      for (let r = 0; r < ribCount; r++) {
-        const frac = (r + 0.5) / ribCount - 0.5;
-        const rib = new THREE.Mesh(ribGeo, ovalWhiteSlatMat);
-        setInclinedPos(rib, soffitH - 0.026, 0, dLSoffit * 0.5 + frac * (soffitLen - 0.5));
-        rib.castShadow = false;
-        incline.add(rib);
+      // 3D Illuminated White Transverse Ribbed Slats along Oval & Highstreet Escalator Undersides (POV-30 & POV-31!)
+      if (isOvalRim || isHighstreet) {
+        const ribGeo = new THREE.BoxGeometry(0.11, 0.044, bank.width * 0.84);
+        const ribCount = 10;
+        for (let r = 0; r < ribCount; r++) {
+          const frac = (r + 0.5) / ribCount - 0.5;
+          const rib = new THREE.Mesh(ribGeo, ovalWhiteSlatMat);
+          setInclinedPos(rib, soffitH - 0.026, 0, dLSoffit * 0.5 + frac * (soffitLen - 0.5));
+          rib.castShadow = false;
+          incline.add(rib);
+        }
       }
-    }
 
-    // Recessed circular soffit downlights on Old Wing & Rainforest flights (verified 01:11:33, 01:50:39)
-    if ((isOldWing && !isTgv) || isRf) {
-      const dlCount = 4;
-      for (let d = 0; d < dlCount; d++) {
-        const frac = (d + 0.5) / dlCount - 0.5;
-        const localXShift = dLSoffit * 0.5 + frac * (soffitLen - 0.8);
-        const bezel = new THREE.Mesh(downlightBezelGeo, charcoalMetalMat);
-        setInclinedPos(bezel, soffitH - 0.012, 0, localXShift);
-        const lens = new THREE.Mesh(downlightLensGeo, soffitDownlightMat);
-        setInclinedPos(lens, soffitH - 0.015, 0, localXShift);
-        bezel.castShadow = false;
-        lens.castShadow = false;
-        incline.add(bezel, lens);
+      // Recessed circular soffit downlights on Old Wing & Rainforest flights (verified 01:11:33, 01:50:39)
+      if ((isOldWing && !isTgv) || isRf) {
+        const dlCount = 4;
+        for (let d = 0; d < dlCount; d++) {
+          const frac = (d + 0.5) / dlCount - 0.5;
+          const localXShift = dLSoffit * 0.5 + frac * (soffitLen - 0.8);
+          const bezel = new THREE.Mesh(downlightBezelGeo, charcoalMetalMat);
+          setInclinedPos(bezel, soffitH - 0.012, 0, localXShift);
+          const lens = new THREE.Mesh(downlightLensGeo, soffitDownlightMat);
+          setInclinedPos(lens, soffitH - 0.015, 0, localXShift);
+          bezel.castShadow = false;
+          lens.castShadow = false;
+          incline.add(bezel, lens);
+        }
       }
-    }
 
-    // --- B. OUTER TRUSS SIDE CLADDING (Green Directional & 'WINDLAB' Branded Side Graphics on Oval / Highstreet!) ---
-    if (isOvalRim || isHighstreet) {
-      const dLTruss = (0.48 + 0.22 * cosA - 0.01) / Math.max(0.25, sinA);
-      const sidePanelLen = Math.max(0.5, length - dLTruss - 0.04);
-      const sideGeo = new THREE.BoxGeometry(sidePanelLen, 0.42, 0.020);
-      const sideGraphicMat = bank.lowerFloor >= 2 ? ovalWindlabMat : ovalGreenDirMat;
-      for (const zSign of [-1, 1]) {
-        const panel = new THREE.Mesh(sideGeo, sideGraphicMat);
-        setInclinedPos(panel, -0.45, zSign * (bank.width * 0.45 + 0.014), dLTruss * 0.5);
-        panel.castShadow = false;
-        incline.add(panel);
+      // --- B. OUTER TRUSS SIDE CLADDING (Green Directional & 'WINDLAB' Branded Side Graphics on Oval / Highstreet!) ---
+      if (isOvalRim || isHighstreet) {
+        const dLTruss = (0.48 + 0.22 * cosA - 0.01) / Math.max(0.25, sinA);
+        const sidePanelLen = Math.max(0.5, length - dLTruss - 0.04);
+        const sideGeo = new THREE.BoxGeometry(sidePanelLen, 0.42, 0.020);
+        const sideGraphicMat = bank.lowerFloor >= 2 ? ovalWindlabMat : ovalGreenDirMat;
+        for (const zSign of [-1, 1]) {
+          const panel = new THREE.Mesh(sideGeo, sideGraphicMat);
+          setInclinedPos(panel, -0.45, zSign * (bank.width * 0.45 + 0.014), dLTruss * 0.5);
+          panel.castShadow = false;
+          incline.add(panel);
+        }
       }
     }
 
@@ -927,11 +946,13 @@ export function build(ctx) {
         }
       }
 
-      // Wing-color-coded vertical floor-indicator safety bollard (deduped for paired side-by-side banks)
-      const bollardKey = `${bank.wing}_${ld.floorIdx}_${Math.round(ld.xBollard)}_${bank.z >= 0 ? 'S' : 'N'}`;
+      // Wing-color-coded vertical floor-indicator safety bollard (deduped for paired side-by-side banks;
+      // on `oval-x`, anchor cleanly to outer South/North landing deck rims clear of center mouth divider!)
+      const bollardSideTag = isOvalX ? (bank.z > -11.2 ? 'F' : 'R') : (bank.z >= 0 ? 'S' : 'N');
+      const bollardKey = `${bank.wing}_${ld.floorIdx}_${Math.round(ld.xBollard)}_${bollardSideTag}`;
       if (!placedBollards.has(bollardKey)) {
         placedBollards.add(bollardKey);
-        const outerZSign = bank.z >= 0 ? 1 : -1;
+        const outerZSign = isOvalX ? (bank.z > -11.2 ? 1 : -1) : (bank.z >= 0 ? 1 : -1);
         const bz = bank.z + outerZSign * (bank.width * 0.44);
         const bollardFaceMat = getBollardFaceMat(bank.wing, ld.floorCode);
 
@@ -991,6 +1012,8 @@ export function build(ctx) {
     }
 
     // --- F. ESCALATOR-WELL GUARDRAIL POSTS, PINCH-GUARD DEFLECTORS & WELL SIGNAGE ---
+    // (Skip completely on `oval-x` — cantilevered open-void Oval flights have no slab well holes!)
+    if (isOvalX) continue;
     const x0 = Math.min(bank.xStart, bank.xEnd);
     const x1 = Math.max(bank.xStart, bank.xEnd);
     const hasUpperStack = ESCALATOR_BANKS.some(

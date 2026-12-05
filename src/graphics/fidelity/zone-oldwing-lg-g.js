@@ -34,6 +34,8 @@ function drawSpacedText(ctx, text, cx, cy, tracking = 0) {
   }
 }
 
+import { fitFillText } from '../textFit.js';
+
 export const brandStyleOverrides = [
   {
     match: (store) => store && store.lot === 'G102',
@@ -573,16 +575,16 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.fillText('IT', w * 0.08, h * 0.5);
     ctx.font = `900 ${Math.round(h * 0.36)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('ALL IT HYPERMARKET', w * 0.56, h * 0.46);
+    fitFillText(ctx, 'ALL IT HYPERMARKET', w * 0.56, h * 0.46, w * 0.72);
     ctx.fillStyle = '#7dd3fc';
     ctx.font = `700 ${Math.round(h * 0.15)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('COMPUTERS • GAMING • SMARTPHONES • LOT LG101', w * 0.56, h * 0.76);
+    fitFillText(ctx, 'COMPUTERS • GAMING • SMARTPHONES • LOT LG101', w * 0.56, h * 0.76, w * 0.72);
     if (ctxE) {
       ctxE.fillStyle = '#ffffff';
       ctxE.font = `900 ${Math.round(h * 0.36)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('ALL IT HYPERMARKET', w * 0.56, h * 0.46);
+      fitFillText(ctxE, 'ALL IT HYPERMARKET', w * 0.56, h * 0.46, w * 0.72);
       ctxE.fillStyle = '#38bdf8';
       ctxE.fillRect(0, h - 10, w, 10);
     }
@@ -673,16 +675,16 @@ export const fasciaPainters = {
     ctx.font = `900 ${Math.round(h * 0.38)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('FOOD STREET  美食街', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'FOOD STREET  美食街', w * 0.5, h * 0.46, w * 0.84);
     ctx.fillStyle = '#fb923c';
     ctx.font = `700 ${Math.round(h * 0.16)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('MALAYSIAN HAWKER FAVORITES • NOODLES • CLAYPOT • LOT LG116', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'MALAYSIAN HAWKER FAVORITES • NOODLES • CLAYPOT • LOT LG116', w * 0.5, h * 0.76, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#fde68a';
       ctxE.font = `900 ${Math.round(h * 0.38)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('FOOD STREET  美食街', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'FOOD STREET  美食街', w * 0.5, h * 0.46, w * 0.84);
     }
     return true;
   },

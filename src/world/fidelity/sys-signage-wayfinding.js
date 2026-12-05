@@ -24,6 +24,7 @@ import {
   createHighstreetLecternTexture,
   createFireHoseReelTexture
 } from '../../graphics/fidelity/sys-signage-wayfinding.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 export function build(ctx) {
   const { THREE, FLOORS, MALL_FACILITIES, interactables, group } = ctx;
@@ -61,6 +62,12 @@ export function build(ctx) {
   }
 
   function makeSignFaceMat(tex, emissiveIntensity = 0.24) {
+    if (tex) {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 8;
+      tex.userData = { ...(tex.userData || {}), isSignage: true };
+    }
     return new THREE.MeshStandardMaterial({
       map: tex,
       emissive: '#ffffff',
@@ -169,19 +176,22 @@ export function build(ctx) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '800 28px "Inter", Arial, sans-serif';
-    g.fillText('Level', 104, 54);
+    fitFillText(g, 'Level', 104, 54, 144);
     g.font = '900 62px "Inter", Arial, sans-serif';
-    g.fillText(levelCode, 104, 106);
+    fitFillText(g, levelCode, 104, 106, 144);
     g.textAlign = 'left';
     g.fillStyle = '#ffffff';
     g.font = '800 30px "Inter", Arial, sans-serif';
-    g.fillText(row1, 216, 56);
+    fitFillText(g, row1, 216, 56, 524);
     g.fillStyle = '#fde68a';
     g.font = '700 26px "Inter", Arial, sans-serif';
-    g.fillText(row2, 216, 112);
+    fitFillText(g, row2, 216, 112, 524);
     const tex = new THREE.CanvasTexture(c);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
     return makeSignFaceMat(tex, 0.34);
   }
 
@@ -274,8 +284,9 @@ export function build(ctx) {
   // 1C. Promenade Slate-Blue, Rainforest Green, Highstreet Rose & Oval Olive Pill Signs
   //     (Distinct Westbound frontTex & Eastbound backTex — Promenade One World/MRT strictly points West ←!)
   const wingPillConfigs = [
-    // Promenade (LG, G only — 1F/2F Promenade hanging signs are owned exclusively by pov-21-hero.js & pov-22-hero.js)
-    ...[0, 1].flatMap((f) => {
+    // Promenade (GF only — LG/1F/2F Promenade hanging signs are owned exclusively by pov-19/pov-21/pov-22-hero.js,
+    // eliminating the 1.04m LG sign clash with pov-19-hero.js at (-18.2, 3.36, 0.3)!)
+    ...[1].flatMap((f) => {
       const code = FLOORS[f].code;
       const frontTex = createPillWayfindingTexture({
         wingName: 'PROMENADE',
@@ -446,16 +457,18 @@ export function build(ctx) {
       lg.textAlign = 'center';
       lg.textBaseline = 'middle';
       lg.font = '700 32px Georgia, serif';
-      lg.fillText('LUXE', 112, 58);
+      fitFillText(lg, 'LUXE', 112, 58, 176);
       lg.font = '300 112px "Inter", "Helvetica Neue", Arial, sans-serif';
-      lg.fillText('G', 112, 146);
+      fitFillText(lg, 'G', 112, 146, 176);
       lg.textAlign = 'left';
       for (let r = 0; r < rows.length; r++) {
         const row = rows[r];
         lg.fillStyle = '#f8f6f0';
         lg.font = '600 30px "Inter", "Helvetica Neue", Arial, sans-serif';
-        for (const [txt, rx] of row.cols) {
-          lg.fillText(txt, rx, row.y);
+        for (let ci = 0; ci < row.cols.length; ci++) {
+          const [txt, rx] = row.cols[ci];
+          const maxColW = ci < row.cols.length - 1 ? Math.max(80, row.cols[ci + 1][1] - rx - 18) : Math.max(80, 984 - rx);
+          fitFillText(lg, txt, rx, row.y, maxColW);
         }
         if (r < 2) {
           lg.fillStyle = 'rgba(203, 176, 116, 0.50)';
@@ -464,7 +477,10 @@ export function build(ctx) {
       }
       const luxeTex = new THREE.CanvasTexture(luxeCanvas);
       if (THREE.SRGBColorSpace) luxeTex.colorSpace = THREE.SRGBColorSpace;
-      luxeTex.anisotropy = 2;
+      luxeTex.wrapS = THREE.ClampToEdgeWrapping;
+      luxeTex.wrapT = THREE.ClampToEdgeWrapping;
+      luxeTex.anisotropy = 8;
+      luxeTex.userData = { ...(luxeTex.userData || {}), isSignage: true };
       return makeSignFaceMat(luxeTex, 0.36);
     };
 
@@ -567,9 +583,9 @@ export function build(ctx) {
   //    Highstreet wraps raised to y=1.65..4.60 so fluted dusty-rose lower bases stay visible!
   // ==========================================================================
   const colWrapDefs = [
-    // 1UE / Old Wing transition columns (x = -131.6, z = ±10.6, r = 0.44)
-    ...[1, 2, 3].map((f) => ({ x: -131.6, z: -10.6, f, r: 0.468, h: 2.85, yOff: 2.65, variant: 'oneshop-polka' })),
-    ...[1, 2, 3].map((f) => ({ x: -131.6, z: 10.6, f, r: 0.468, h: 2.85, yOff: 2.65, variant: 'onecard-diamond' })),
+    // 1UE / Old Wing transition columns shifted cleanly West to x = -133.4, z = ±10.6 (Contract #5 — clear of S620B Babyshop & S621A Monsoon-ID!)
+    ...[1, 2, 3].map((f) => ({ x: -133.4, z: -10.6, f, r: 0.468, h: 2.85, yOff: 2.65, variant: 'oneshop-polka' })),
+    ...[1, 2, 3].map((f) => ({ x: -133.4, z: 10.6, f, r: 0.468, h: 2.85, yOff: 2.65, variant: 'onecard-diamond' })),
 
     // Highstreet void rim columns (raised upper-shaft wraps exposing fluted dusty-rose base bands!)
     { x: 70.2, z: -6.8, f: 2, r: 0.54, h: 2.95, yOff: 3.12, variant: 'decathlon' },
@@ -595,8 +611,13 @@ export function build(ctx) {
   for (const cw of colWrapDefs) {
     let mat = wrapMatCache.get(cw.variant);
     if (!mat) {
+      const wrapTex = createColumnWrapTexture(cw.variant);
+      if (wrapTex) {
+        wrapTex.anisotropy = 8;
+        wrapTex.userData = { ...(wrapTex.userData || {}), isSignage: true };
+      }
       mat = new THREE.MeshStandardMaterial({
-        map: createColumnWrapTexture(cw.variant),
+        map: wrapTex,
         roughness: 0.34,
         metalness: 0.08
       });
@@ -614,8 +635,8 @@ export function build(ctx) {
   // 5. PHOTO-MATCHED VERTICAL HANGING ATRIUM BANNERS
   // ==========================================================================
   const fidelityBanners = [
-    // Old Wing Centre Court banners (shifted west to x=-88 behind POV-17 & raised to y=21.8/h=6.2 -> bottom=18.7m strictly above 1F ceiling/POV-16!)
-    { x: -88, y: 21.8, z: -9.8, ceilY: 30.0, w: 1.95, h: 6.2, variant: 'treetop-adventure' },
+    // Old Wing Centre Court banner (purged duplicate 3rd Treetop Adventure banner at (-88, 21.8, -9.8) per #579/#580 —
+    // pov-17-hero.js owns the single centered photographic Treetop Adventure banner!)
     { x: -88, y: 21.8, z: 9.8, ceilY: 30.0, w: 1.95, h: 6.2, variant: 'secret-garden' },
     // Highstreet void west pair (shifted from x=85 -> x=68.5 cleanly out of POV-29 Starship Galactica sightline!)
     { x: 68.5, y: 21.0, z: -5.6, ceilY: 29.35, w: 1.7, h: 6.2, variant: 'windlab-1ue' },
@@ -627,6 +648,12 @@ export function build(ctx) {
 
   for (const bn of fidelityBanners) {
     const tex = createAtriumBannerFidelityTexture(bn.variant);
+    if (tex) {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 8;
+      tex.userData = { ...(tex.userData || {}), isSignage: true };
+    }
     const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.44, metalness: 0.05 });
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(bn.w, bn.h, 0.07),

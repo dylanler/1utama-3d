@@ -7,6 +7,7 @@
 //  - Lebuh Bandar Utama Precast Retaining Wall & Bandar Utama / KL Skyline Plaques
 // ============================================================================
 import * as THREE from 'three';
+import { fitFillText } from '../textFit.js';
 import { createFidelityCanvasTexture } from './index.js';
 
 function makeCanvasTexture(key, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
@@ -291,13 +292,13 @@ export function create1UtamaWelcomeMuralTexture() {
     ctx.fillText('SHOPPING CENTRE', 154, 130);
     ctx.font = 'italic 15px sans-serif';
     ctx.fillStyle = '#fef3c7';
-    ctx.fillText("It's all in one  •  Welcome from MRT Pintu B", 154, 162);
+    fitFillText(ctx, "It's all in one  •  Welcome from MRT Pintu B", 154, 162, w - 170);
     ctx.fillStyle = 'rgba(24, 24, 27, 0.72)';
     ctx.fillRect(0, h - 42, w, 42);
     ctx.fillStyle = '#fde68a';
     ctx.textAlign = 'center';
     ctx.font = 'bold 14px sans-serif';
-    ctx.fillText('FLOWRIDER   •   WINDLAB   •   DISTRICT K   •   SECRET GARDEN   •   1PAY', w * 0.5, h - 20);
+    fitFillText(ctx, 'FLOWRIDER  •  WINDLAB  •  DISTRICT K  •  SECRET GARDEN  •  1PAY', w * 0.5, h - 20, w * 0.84);
   });
 }
 

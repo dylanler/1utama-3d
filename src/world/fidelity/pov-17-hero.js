@@ -1,24 +1,23 @@
 // ============================================================================
-// POV-17 AAA HERO MODULE — 2F OLD WING CENTRE COURT 3-STORY ATRIUM (ROUND-31)
-// 360°-Cohesive Real Mall Architecture (Zero Stage Walls / Zero Backfaces):
-//  1. Deep Jewel-Tone Cathedral Stained-Glass Compass-Rose Oculus (1024x1024)
-//     & AO-Contrasted Turquoise Arched Glass Gable Overhead (DoubleSide 360°)
-//  2. Double-Sided Photographic 1024x2048 'Treetop Adventure' Rope-Course
-//     Atrium Banner (lifted to y >= 19.85m — 100% clear of POV-16!)
-//  3. Opposite 2F North Recessed Perimeter 'WONDERMAMA' Flagship Storefront
-//     (S120A1/S120A2, z <= -21.58, glowing cyan sign + warm wood dining room!)
-//  4. Overhead 3F Grey Square-Cutout Atrium Fascia, High Clerestory, 1F/2F
-//     Balcony Ribbons, 6 Matte-Black 3-Head Under-Slab Track Spotlight Rigs,
-//     Curved White 3F Escalator Drum Cladding around real ow-dn-3 landing w/
-//     overhead glowing 'Wi Fi' header & real East 'AEON STYLE • LIVING' fascia
-//  5. Open-Sided Dark-Steel Pergola 1F Atrium Cafe Island (NE & East rims,
+// POV-17 AAA HERO MODULE — 2F OLD WING CENTRE COURT 3-STORY ATRIUM (ROUND-32)
+// 360°-Cohesive Real Mall Architecture (Zero Stage Walls / Zero Straddling Overlays):
+//  1. Centered Jewel-Tone Cathedral Stained-Glass Compass-Rose Oculus (1024x1024,
+//     oculusZ = 0.00) & Symmetric Turquoise Arched Glass Gable (archZ = [-5.4..+5.4])
+//  2. Centered Double-Sided Photographic 1024x2048 'Treetop Adventure' Rope-Course
+//     Atrium Banner (bz = 0.00, lifted to y >= 19.85m — 100% clear of POV-16!)
+//  3. Overhead 3F Grey Square-Cutout Atrium Fascia (>= 23.28m), High Clerestory,
+//     1F/2F Balcony Ribbons (>= floorY + 5.28m), 6 Matte-Black 3-Head Under-Slab
+//     Track Spotlight Rigs & Curved White 3F Escalator Drum Cladding (>= 23.28m)
+//     around real ow-dn-3 landing w/ overhead glowing 'Wi Fi' header
+//  4. Open-Sided Dark-Steel Pergola 1F Atrium Cafe Island (NE & East rims,
 //     16 warm milk-glass globe pendants, compact walnut bar tucked at void rim,
 //     8 oak bistro tables & seated patrons — full 360° walkway clear!)
-//  6. Varnished-Oak + Dark Diamond-Lattice Void-Rim Balustrades, Smooth
-//     Mirror-Brushed Stainless Chrome Columns (1F & 2F) & 2F South Troughs
+//  5. Varnished-Oak + Dark Diamond-Lattice Void-Rim Balustrades, Smooth
+//     Mirror-Brushed Stainless Chrome Columns (1F & 2F) & 2F South Troughs (>= 23.28m)
+//  (Round-32: removed fake WONDERMAMA over S120A1/S120A2 & floating AEON STYLE box!)
 // ============================================================================
 
-export const externalShowcaseLots = ['S120A1', 'S120A2'];
+import { fitFillText } from '../../graphics/textFit.js';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -43,11 +42,15 @@ function traceRoundRect(g, x, y, w, h, r) {
   g.closePath();
 }
 
-function finalizeTex(THREE, canvas, { repeatX = 1, repeatY = 1, anisotropy = 2 } = {}) {
+function finalizeTex(THREE, canvas, { repeatX = 1, repeatY = 1, anisotropy = 2, isSignage = false } = {}) {
   const tex = new THREE.CanvasTexture(canvas);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = anisotropy;
-  if (repeatX !== 1 || repeatY !== 1) {
+  tex.anisotropy = isSignage ? 8 : anisotropy;
+  if (isSignage) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  } else if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
@@ -641,10 +644,10 @@ function createTreetopAdventureBannerTex(THREE) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '900 54px Georgia, serif';
-  g.fillText('1', 116, 129);
+  fitFillText(g, '1', 116, 129, 72);
   g.fillStyle = '#ffffff';
   g.font = '800 18px Arial, sans-serif';
-  g.fillText('1 UTAMA', 116, 210);
+  fitFillText(g, '1 UTAMA', 116, 210, 120);
 
   g.fillStyle = '#15803d';
   traceRoundRect(g, 200, 76, 272, 120, 26);
@@ -654,10 +657,10 @@ function createTreetopAdventureBannerTex(THREE) {
   g.stroke();
   g.fillStyle = '#fef08a';
   g.font = '900 36px "Inter", Arial, sans-serif';
-  g.fillText('TREETOP', 336, 118);
+  fitFillText(g, 'TREETOP', 336, 118, 232);
   g.fillStyle = '#ffffff';
   g.font = '800 30px "Inter", Arial, sans-serif';
-  g.fillText('ADVENTURE', 336, 162);
+  fitFillText(g, 'ADVENTURE', 336, 162, 232);
 
   // 5. CENTER URL PILL ('www.treetopadventure.my') & SHADOWED HEADLINE
   const bandGrad = g.createLinearGradient(0, 820, 0, 1170);
@@ -680,20 +683,20 @@ function createTreetopAdventureBannerTex(THREE) {
   g.fill();
   g.fillStyle = '#ffffff';
   g.font = '900 28px Arial, sans-serif';
-  g.fillText('Q', 208, 926);
+  fitFillText(g, 'Q', 208, 926, 36);
 
   g.fillStyle = '#111827';
   g.font = '800 42px "Inter", Arial, sans-serif';
-  g.fillText('www.treetopadventure.my', 540, 926);
+  fitFillText(g, 'www.treetopadventure.my', 540, 926, 580);
 
   g.shadowColor = 'rgba(0, 0, 0, 0.94)';
   g.shadowBlur = 18;
   g.fillStyle = '#ffffff';
   g.font = '800 62px "Inter", Arial, sans-serif';
-  g.fillText('Rope Course Adventure for', 512, 1036, 930);
+  fitFillText(g, 'Rope Course Adventure for', 512, 1036, 860);
   g.fillStyle = '#fef9c3';
   g.font = '800 62px "Inter", Arial, sans-serif';
-  g.fillText('Kids to Explore', 512, 1110, 930);
+  fitFillText(g, 'Kids to Explore', 512, 1110, 860);
   g.shadowBlur = 0;
 
   // 6. BOTTOM-LEFT SHADED MATTE-SILVER LOCATION MEDALLION & FOOTER
@@ -719,16 +722,16 @@ function createTreetopAdventureBannerTex(THREE) {
   g.stroke();
   g.fillStyle = '#1e293b';
   g.font = '900 42px "Inter", Arial, sans-serif';
-  g.fillText('G FLOOR', 276, 1638);
+  fitFillText(g, 'G FLOOR', 276, 1638, 280);
   g.font = '700 32px "Inter", Arial, sans-serif';
-  g.fillText('RAINFOREST', 276, 1692);
+  fitFillText(g, 'RAINFOREST', 276, 1692, 280);
   g.restore();
 
   g.fillStyle = 'rgba(18, 15, 12, 0.90)';
   g.fillRect(0, 1928, 1024, 120);
   g.fillStyle = '#f1f5f9';
   g.font = '700 34px "Inter", Arial, sans-serif';
-  g.fillText('G163, GF Rainforest, 1 Utama Shopping Centre', 512, 1988, 960);
+  fitFillText(g, 'G163, GF Rainforest, 1 Utama Shopping Centre', 512, 1988, 860);
 
   // Subtle fabric skylight edge falloff & vertical tonal contrast
   const vig = g.createLinearGradient(0, 0, 1024, 0);
@@ -739,7 +742,7 @@ function createTreetopAdventureBannerTex(THREE) {
   g.fillStyle = vig;
   g.fillRect(0, 0, 1024, 2048);
 
-  return finalizeTex(THREE, c);
+  return finalizeTex(THREE, c, { isSignage: true });
 }
 
 // Mirror-Brushed Anisotropic Stainless-Steel Chrome Reflection Texture
@@ -843,12 +846,12 @@ function createDiamondColumnWrapTex(THREE) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '800 32px "Inter", Arial, sans-serif';
-  g.fillText('CENTRE COURT', 256, 232);
+  fitFillText(g, 'CENTRE COURT', 256, 232, 260);
   g.fillStyle = '#fde68a';
   g.font = '700 20px "Inter", Arial, sans-serif';
-  g.fillText('1 UTAMA • OLD WING', 256, 278);
+  fitFillText(g, '1 UTAMA • OLD WING', 256, 278, 260);
 
-  return finalizeTex(THREE, c, { repeatX: 2, repeatY: 1 });
+  return finalizeTex(THREE, c, { repeatX: 2, repeatY: 1, anisotropy: 8 });
 }
 
 function createWifiPortalSignTex(THREE) {
@@ -883,122 +886,9 @@ function createWifiPortalSignTex(THREE) {
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.font = '900 98px "Inter", Arial, sans-serif';
-  g.fillText('Wi Fi', 190, 98);
+  fitFillText(g, 'Wi Fi', 190, 98, 282);
 
-  return finalizeTex(THREE, c);
-}
-
-function createWondermamaSignTex(THREE) {
-  const { c, g } = makeCanvas(512, 160);
-  g.fillStyle = '#090e17';
-  g.fillRect(0, 0, 512, 160);
-  g.fillStyle = '#0e7490';
-  g.fillRect(0, 148, 512, 12);
-
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '900 60px "Inter", Arial, sans-serif';
-  g.shadowColor = '#06b6d4';
-  g.shadowBlur = 18;
-  g.fillStyle = '#06b6d4';
-  g.fillText('WONDERMAMA', 256, 74, 468);
-  g.shadowBlur = 6;
-  g.fillStyle = '#67e8f9';
-  g.fillText('WONDERMAMA', 256, 74, 468);
-  g.shadowBlur = 0;
-
-  g.fillStyle = '#94a3b8';
-  g.font = '700 18px "Inter", Arial, sans-serif';
-  g.fillText('MALAYSIAN FUSION DINING • OLD WING 2F', 256, 122, 460);
-
-  return finalizeTex(THREE, c);
-}
-
-function createWondermamaInteriorTex(THREE) {
-  const { c, g } = makeCanvas(512, 256);
-  const bg = g.createLinearGradient(0, 0, 0, 256);
-  bg.addColorStop(0.0, '#4f2f18');
-  bg.addColorStop(0.5, '#683f20');
-  bg.addColorStop(1.0, '#362012');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 512, 256);
-
-  // Warm vertical timber dining slats & overhead warm pendant light pools
-  for (let x = 0; x < 512; x += 24) {
-    g.fillStyle = x % 48 === 0 ? 'rgba(255,214,158,0.12)' : 'rgba(24,12,6,0.22)';
-    g.fillRect(x, 0, 10, 256);
-  }
-  for (const lx of [84, 200, 316, 432]) {
-    const gr = g.createRadialGradient(lx, 64, 10, lx, 110, 110);
-    gr.addColorStop(0.0, 'rgba(255,232,175,0.68)');
-    gr.addColorStop(0.5, 'rgba(245,190,112,0.26)');
-    gr.addColorStop(1.0, 'rgba(245,190,112,0)');
-    g.fillStyle = gr;
-    g.fillRect(lx - 110, 0, 220, 220);
-  }
-  // Framed Malaysian heritage artwork & warm turquoise accent menu board
-  g.fillStyle = '#0e4c5c';
-  g.fillRect(196, 56, 120, 74);
-  g.strokeStyle = '#67e8f9';
-  g.lineWidth = 3;
-  g.strokeRect(196, 56, 120, 74);
-  g.fillStyle = '#fef3c7';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '800 18px "Inter", Arial, sans-serif';
-  g.fillText('NASI LEMAK • LAKSA', 256, 94, 110);
-
-  // Warm wood dining wainscot & booth backs
-  g.fillStyle = '#2d1a0e';
-  g.fillRect(0, 168, 512, 88);
-  g.fillStyle = '#a86f3e';
-  g.fillRect(0, 164, 512, 6);
-  return finalizeTex(THREE, c);
-}
-
-function createAeonStyleFasciaTex(THREE) {
-  const { c, g } = makeCanvas(512, 128);
-  const bg = g.createLinearGradient(0, 0, 0, 128);
-  bg.addColorStop(0.0, '#b91c1c');
-  bg.addColorStop(0.5, '#991b1b');
-  bg.addColorStop(1.0, '#7f1d1d');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 512, 128);
-  g.fillStyle = '#f8fafc';
-  g.fillRect(0, 0, 512, 8);
-  g.fillRect(0, 120, 512, 8);
-  g.fillStyle = '#ffffff';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '900 44px "Inter", Arial, sans-serif';
-  g.fillText('AEON STYLE  •  LIVING', 256, 66, 470);
-  return finalizeTex(THREE, c);
-}
-
-function createOldWingDirBladeTex(THREE, arrow) {
-  const { c, g } = makeCanvas(512, 128);
-  g.fillStyle = '#661826';
-  g.fillRect(0, 0, 512, 128);
-  g.fillStyle = '#8b2437';
-  g.fillRect(0, 0, 512, 10);
-  g.fillRect(0, 118, 512, 10);
-  g.fillStyle = '#ece7de';
-  g.fillRect(14, 18, 108, 92);
-  g.fillStyle = '#661826';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '800 18px "Inter", Arial, sans-serif';
-  g.fillText('Level', 68, 42);
-  g.font = '900 46px "Inter", Arial, sans-serif';
-  g.fillText('2', 68, 82);
-  g.textAlign = 'left';
-  g.fillStyle = '#f8fafc';
-  g.font = '800 26px "Inter", Arial, sans-serif';
-  g.fillText(`${arrow} WONDERMAMA • AEON`, 140, 48, 354);
-  g.fillStyle = '#fde68a';
-  g.font = '700 22px "Inter", Arial, sans-serif';
-  g.fillText('↑ Escalator • Toilet • Lift', 140, 88, 354);
-  return finalizeTex(THREE, c);
+  return finalizeTex(THREE, c, { isSignage: true });
 }
 
 function createContactShadowTex(THREE) {
@@ -1115,11 +1005,6 @@ export function build(ctx) {
     roughness: 0.22,
     metalness: 0.06
   });
-  const foliageMat = new THREE.MeshStandardMaterial({
-    color: '#2a6434',
-    roughness: 0.70,
-    metalness: 0.02
-  });
   const clearGlassMat = new THREE.MeshStandardMaterial({
     color: '#cbe8f2',
     roughness: 0.08,
@@ -1219,48 +1104,6 @@ export function build(ctx) {
     roughness: 0.20
   });
 
-  const wondermamaTex = createWondermamaSignTex(THREE);
-  const wondermamaMat = new THREE.MeshStandardMaterial({
-    map: wondermamaTex,
-    emissive: '#ffffff',
-    emissiveMap: wondermamaTex,
-    emissiveIntensity: 1.24,
-    roughness: 0.22
-  });
-
-  const wondermamaIntTex = createWondermamaInteriorTex(THREE);
-  const wondermamaIntMat = new THREE.MeshStandardMaterial({
-    map: wondermamaIntTex,
-    emissive: '#ffdca4',
-    emissiveMap: wondermamaIntTex,
-    emissiveIntensity: 0.42,
-    roughness: 0.56
-  });
-
-  const aeonStyleTex = createAeonStyleFasciaTex(THREE);
-  const aeonStyleMat = new THREE.MeshStandardMaterial({
-    map: aeonStyleTex,
-    emissive: '#ffe0e0',
-    emissiveMap: aeonStyleTex,
-    emissiveIntensity: 0.52,
-    roughness: 0.30
-  });
-
-  const dirBladeFrontMat = new THREE.MeshStandardMaterial({
-    map: createOldWingDirBladeTex(THREE, '→'),
-    emissive: '#ffffff',
-    emissiveMap: createOldWingDirBladeTex(THREE, '→'),
-    emissiveIntensity: 0.45,
-    roughness: 0.32
-  });
-  const dirBladeBackMat = new THREE.MeshStandardMaterial({
-    map: createOldWingDirBladeTex(THREE, '←'),
-    emissive: '#ffffff',
-    emissiveMap: createOldWingDirBladeTex(THREE, '←'),
-    emissiveIntensity: 0.45,
-    roughness: 0.32
-  });
-
   const contactShadowTex = createContactShadowTex(THREE);
   const contactShadowMat = new THREE.MeshBasicMaterial({
     map: contactShadowTex,
@@ -1286,14 +1129,15 @@ export function build(ctx) {
   // ==========================================================================
   // SECTION 1: HERO RECESSED CATHEDRAL STAINED-GLASS COMPASS-ROSE OCULUS &
   //            AO-SHADED WHITE-MULLIONED TURQUOISE ARCHED GLASS GABLE
+  //            (Strictly centered on Old Wing vault centerline z = 0.00!)
   // ==========================================================================
   {
-    const oculusZ = 2.7;
+    const oculusZ = 0.0;
     const oculusY = 30.35;
     const oculusR = 3.15;
     const archHalfZ = 5.4;
-    const archZMin = oculusZ - archHalfZ; // -2.7
-    const archZMax = oculusZ + archHalfZ; // +8.1
+    const archZMin = oculusZ - archHalfZ; // -5.4
+    const archZMax = oculusZ + archHalfZ; // +5.4
 
     const gableShape = new THREE.Shape();
     gableShape.moveTo(archZMin, 24.15);
@@ -1319,8 +1163,8 @@ export function build(ctx) {
     gableMesh.position.set(-50.36, 0, 0);
     addTo(atriumUnclipped, gableMesh);
 
-    // Dual-tone vertical & horizontal structural glass gable mullions
-    const vMullionZ = [-2.65, -1.35, 0.0, 1.35, 2.7, 4.05, 5.4, 6.75, 8.05];
+    // Symmetric vertical & horizontal structural glass gable mullions (z = -5.35..+5.35)
+    const vMullionZ = [-5.35, -4.05, -2.7, -1.35, 0.0, 1.35, 2.7, 4.05, 5.35];
     for (const mz of vMullionZ) {
       const topY = vaultY(mz) - 0.08;
       const h = Math.max(0.5, topY - 24.15);
@@ -1419,11 +1263,11 @@ export function build(ctx) {
 
   // ==========================================================================
   // SECTION 2: HERO WIDE DOUBLE-SIDED VERTICAL PHOTOGRAPHIC 'TREETOP ADVENTURE'
-  //            ROPE-COURSE BANNER (1024x2048 Photographic Depth Artwork!)
+  //            ROPE-COURSE BANNER (Strictly centered on vault centerline bz = 0.00!)
   // ==========================================================================
   {
     const bx = -60.5;
-    const bz = 0.675;
+    const bz = 0.0;
     const bw = 5.35;
     const bh = 11.4; // lifted bottom to y=19.85m (>= 19.8m) so ZERO peek into POV-16!
     const by = 25.55;
@@ -1464,18 +1308,18 @@ export function build(ctx) {
   {
     const northRimZ = -10.36; // strictly inside centreCourtVoid (z >= -10.50), ZERO protrusion into 3F North aisle!
 
-    // 3A. True 3D Recessed Grey Square-Cutout Upper Fascia (x = -79.0..-50.0)
+    // 3A. True 3D Recessed Grey Square-Cutout Upper Fascia (x = -79.0..-50.0, bottom >= 23.28m!)
     const fasciaLen = 29.2;
     const fasciaCX = -64.5;
-    const lowMold = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.14, 0.20), brightWhiteTrimMat);
-    lowMold.position.set(fasciaCX, y3F - 0.80, northRimZ);
+    const lowMold = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.12, 0.20), brightWhiteTrimMat);
+    lowMold.position.set(fasciaCX, y3F - 0.66, northRimZ); // bottom = 23.28m (>= 2F + 5.28m!)
     const topMold = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.14, 0.20), brightWhiteTrimMat);
     topMold.position.set(fasciaCX, y3F + 1.38, northRimZ);
     addTo(midLevelHero, lowMold);
     addTo(midLevelHero, topMold);
 
-    const botGrey = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.64, 0.18), coolGreyFasciaMat);
-    botGrey.position.set(fasciaCX, y3F - 0.42, northRimZ);
+    const botGrey = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.52, 0.18), coolGreyFasciaMat);
+    botGrey.position.set(fasciaCX, y3F - 0.34, northRimZ); // 23.40..23.92m
     const topGrey = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.56, 0.18), coolGreyFasciaMat);
     topGrey.position.set(fasciaCX, y3F + 1.04, northRimZ);
     addTo(midLevelHero, botGrey);
@@ -1522,14 +1366,14 @@ export function build(ctx) {
     upperWallWest.position.set(-74.0, 29.10, northRimZ);
     addTo(atriumUnclipped, upperWallWest);
 
-    // 3C. Calibrated Non-Blowout Shaded Ivory 2F & 1F Balcony Slab Fascia Ribbons +
+    // 3C. Calibrated Non-Blowout Shaded Ivory 2F & 1F Balcony Slab Fascia Ribbons (>= floorY + 5.28m) +
     //     BOLD MATTE-BLACK 3-HEAD UNDER-SLAB TRACK SPOTLIGHT RIGS!
     for (const fy of [y1F, y2F]) {
-      const nRibbon = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.88, 0.18), brightWhiteTrimMat);
-      nRibbon.position.set(-64.5, fy - 0.42, northRimZ);
+      const nRibbon = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.72, 0.18), brightWhiteTrimMat);
+      nRibbon.position.set(-64.5, fy - 0.36, northRimZ);
       addTo(midLevelHero, nRibbon);
-      const eRibbon = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 21.2), brightWhiteTrimMat);
-      eRibbon.position.set(-50.28, fy - 0.42, 0.0);
+      const eRibbon = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 21.2), brightWhiteTrimMat);
+      eRibbon.position.set(-50.28, fy - 0.36, 0.0);
       addTo(midLevelHero, eRibbon);
     }
 
@@ -1572,82 +1416,11 @@ export function build(ctx) {
     // 2 bold black under-slab track spotlight rigs along East 2F slab edge
     addBoldSpotlightRig(-50.86, y2F - 0.96, -4.4, Math.PI / 2, -1);
     addBoldSpotlightRig(-50.86, y2F - 0.96, 5.4, Math.PI / 2, -1);
-    // 3D. RECESSED REAL PERIMETER 'WONDERMAMA' FLAGSHIP (S120A1/S120A2, x ∈ [-54.78, -43.38], z <= -21.58!)
-    //     Projects cleanly at sx = 23..34%, sy = 45..55% directly right of POPULAR — ZERO walkway protrusion!
-    {
-      const wx = -49.08;
-      const wW = 11.40;
-      const fasciaFrontZ = -21.58; // strictly behind walkZ = -21.4!
-      const fasciaDepth = 0.68;
 
-      const wmTopCap = new THREE.Mesh(new THREE.BoxGeometry(wW, 0.56, fasciaDepth), matteBlackMat);
-      wmTopCap.position.set(wx, y2F + 4.96, fasciaFrontZ - fasciaDepth * 0.5);
-      addTo(midLevelHero, wmTopCap);
-
-      const wmFascia = new THREE.Mesh(
-        new THREE.BoxGeometry(wW, 1.38, fasciaDepth),
-        [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, wondermamaMat, matteBlackMat]
-      );
-      wmFascia.position.set(wx, y2F + 4.00, fasciaFrontZ - fasciaDepth * 0.5);
-      addTo(midLevelHero, wmFascia);
-
-      // Flush dark timber & botanical greenery perimeter framing piers (strictly at z = -22.14!)
-      for (const px of [wx - wW * 0.5 + 0.32, wx + wW * 0.5 - 0.32]) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.58, 3.30, 0.36), matteBlackMat);
-        pier.position.set(px, y2F + 1.65, -22.18);
-        const ivy = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.80, 0.14), foliageMat);
-        ivy.position.set(px, y2F + 1.65, -21.96);
-        addTo(midLevelHero, pier);
-        addTo(midLevelHero, ivy);
-      }
-
-      // Recessed warm wood-slat Malaysian fusion dining room inside S120A1/S120A2 (z = -25.48..-22.30, solid 6-sided box!)
-      const wmBackWall = new THREE.Mesh(
-        new THREE.BoxGeometry(wW - 0.72, 3.26, 0.10),
-        [warmWalnutMat, warmWalnutMat, warmWalnutMat, warmWalnutMat, wondermamaIntMat, warmWalnutMat]
-      );
-      wmBackWall.position.set(wx, y2F + 1.65, -25.44);
-      const wmIntFloor = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.72, 0.04, 3.16), warmWalnutMat);
-      wmIntFloor.position.set(wx, y2F + 0.06, -23.90);
-      const wmIntCeil = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.72, 0.06, 3.16), warmWalnutMat);
-      wmIntCeil.position.set(wx, y2F + 3.26, -23.90);
-      addTo(midLevelHero, wmBackWall);
-      addTo(midLevelHero, wmIntFloor);
-      addTo(midLevelHero, wmIntCeil);
-
-      // Warm hanging dining globe pendants & oak dining tables strictly inside recessed Wondermama room
-      const wmGlobeGeo = new THREE.IcosahedronGeometry(0.14, 0);
-      const wmTblGeo = new THREE.BoxGeometry(1.15, 0.05, 0.74);
-      const wmPedGeo = new THREE.CylinderGeometry(0.05, 0.07, 0.72, 6);
-      for (const gx of [-3.6, -1.2, 1.2, 3.6]) {
-        const gb = new THREE.Mesh(wmGlobeGeo, warmGlobeMat);
-        gb.position.set(wx + gx, y2F + 2.48, -23.25);
-        const tbl = new THREE.Mesh(wmTblGeo, cafeOakMat);
-        tbl.position.set(wx + gx, y2F + 0.76, -23.25);
-        const ped = new THREE.Mesh(wmPedGeo, matteBlackMat);
-        ped.position.set(wx + gx, y2F + 0.38, -23.25);
-        addTo(midLevelHero, gb);
-        addTo(midLevelHero, tbl);
-        addTo(midLevelHero, ped);
-      }
-
-      // Double-sided overhead maroon Level 2 directional ceiling blade (strictly overhead y=22.25m, separate E/W arrows!)
-      const dirSign = new THREE.Mesh(
-        new THREE.BoxGeometry(2.65, 0.56, 0.12),
-        [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, dirBladeFrontMat, dirBladeBackMat]
-      );
-      dirSign.position.set(-56.8, y2F + 4.35, -18.8);
-      addTo(midLevelHero, dirSign);
-      for (const dx of [-0.95, 0.95]) {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.78, 4, 1, true), matteBlackMat);
-        rod.position.set(-56.8 + dx, y2F + 4.98, -18.8);
-        addTo(midLevelHero, rod);
-      }
-    }
-
-    // 3E. CURVED WHITE 3F ESCALATOR DRUM CLADDING AROUND REAL ow-dn-3 LANDING (x=-46.2, z=5.4)
+    // 3D. CURVED WHITE 3F ESCALATOR DRUM CLADDING AROUND REAL ow-dn-3 LANDING (x=-46.2, z=5.4)
     //     + OVERHEAD GLOWING 'Wi Fi' PORTAL HEADER (y=22.05m, 100% open walk-under!)
-    //     + REAL EAST 2F PERIMETER 'AEON STYLE • LIVING' BULKHEAD FASCIA (x=-30.2, y=22.35m!)
+    //     (Round-32: deleted fake North WONDERMAMA over S120A1/S120A2 & floating AEON STYLE box;
+    //      raised drum soffit bottom cleanly to 23.28m >= y2F + 5.28m!)
     {
       const escZ = 5.4; // exact z of real ow-dn-3 (2F->3F) escalator in mallLayout.js!
       const drumX = -46.2;
@@ -1659,12 +1432,12 @@ export function build(ctx) {
         side: THREE.DoubleSide
       });
 
-      // Curved grooved white architectural drum strictly OVERHEAD at 3F slab rim (y = 22.72 .. 24.14 -> 4.72m above 2F floor!)
+      // Curved grooved white architectural drum strictly OVERHEAD at 3F slab rim (y = 23.28 .. 24.12m!)
       const drumMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(drumR, drumR, 1.42, 16, 1, true, Math.PI, Math.PI),
+        new THREE.CylinderGeometry(drumR, drumR, 0.84, 16, 1, true, Math.PI, Math.PI),
         doubleWhiteTrimMat
       );
-      drumMesh.position.set(drumX, y3F - 0.57, escZ);
+      drumMesh.position.set(drumX, y3F - 0.30, escZ);
       addTo(midLevelHero, drumMesh);
 
       const drumCap = new THREE.Mesh(
@@ -1672,12 +1445,12 @@ export function build(ctx) {
         spandrelPlasterMat
       );
       drumCap.rotation.x = Math.PI / 2;
-      drumCap.position.set(drumX, y3F - 1.28, escZ);
+      drumCap.position.set(drumX, y3F - 0.72, escZ); // 23.28m >= y2F + 5.28m!
       addTo(midLevelHero, drumCap);
 
       // 3 crisp architectural shadow grooves wrapping curved white drum
-      const grooveGeo = new THREE.TorusGeometry(drumR + 0.018, 0.026, 4, 14, Math.PI);
-      for (const gy of [y3F - 1.04, y3F - 0.62, y3F - 0.20]) {
+      const grooveGeo = new THREE.TorusGeometry(drumR + 0.018, 0.024, 4, 14, Math.PI);
+      for (const gy of [y3F - 0.58, y3F - 0.36, y3F - 0.14]) {
         const groove = new THREE.Mesh(grooveGeo, deepSlateRecessMat);
         groove.rotation.x = Math.PI / 2;
         groove.rotation.z = Math.PI * 0.5;
@@ -1727,20 +1500,14 @@ export function build(ctx) {
       );
       wifiSign.position.set(-47.4, y2F + 4.05, escZ);
       addTo(midLevelHero, wifiSign);
+      const stalkTop = y3F - 0.72; // flush into raised 23.28m drumCap!
+      const stalkBot = y2F + 4.05 + 0.32;
+      const stalkLen = Math.max(0.2, stalkTop - stalkBot);
       for (const wz of [-0.56, 0.56]) {
-        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.42, 4, 1, true), chromeMat);
-        stalk.position.set(-47.4, y2F + 4.54, escZ + wz);
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, stalkLen, 4, 1, true), chromeMat);
+        stalk.position.set(-47.4, stalkBot + stalkLen * 0.5, escZ + wz);
         addTo(midLevelHero, stalk);
       }
-
-      // Real East 2F Perimeter 'AEON STYLE • LIVING' Overhead Fascia Bulkhead (x=-30.2, y=21.85..22.85, 3.85m headroom!)
-      // Visible cleanly at sx = 53..61% right between Treetop banner & curved drum — ZERO 1-sided wall at x=-44.8!
-      const aeonFascia = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 1.00, 9.2),
-        [aeonStyleMat, aeonStyleMat, darkSteelMat, darkSteelMat, darkSteelMat, darkSteelMat]
-      );
-      aeonFascia.position.set(-30.2, y2F + 4.35, -2.5);
-      addTo(midLevelHero, aeonFascia);
     }
   }
 
@@ -2050,16 +1817,16 @@ export function build(ctx) {
       }
     }
 
-    // Calibrated Right Foreground 2F South Soffit Recessed Linear Ceiling Light Troughs
-    const troughHousingGeo = new THREE.BoxGeometry(5.8, 0.09, 0.62);
+    // Calibrated Right Foreground 2F South Soffit Recessed Linear Ceiling Light Troughs (>= 23.28m!)
+    const troughHousingGeo = new THREE.BoxGeometry(5.8, 0.07, 0.62);
     const troughGlowGeo = new THREE.PlaneGeometry(5.55, 0.42);
     for (const tz of [12.35, 15.25]) {
       for (const tx of [-74.5, -67.2, -59.9, -52.6]) {
         const housing = new THREE.Mesh(troughHousingGeo, brightWhiteTrimMat);
-        housing.position.set(tx, y2F + 5.29, tz);
+        housing.position.set(tx, y2F + 5.345, tz); // 23.31..23.38m (strictly >= 23.28m & < 23.395m slab!)
         const glow = new THREE.Mesh(troughGlowGeo, warmLinearCeilMat);
         glow.rotation.x = Math.PI / 2;
-        glow.position.set(tx, y2F + 5.23, tz);
+        glow.position.set(tx, y2F + 5.305, tz);
         addTo(midLevelHero, housing);
         addTo(midLevelHero, glow);
       }

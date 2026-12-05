@@ -3,14 +3,22 @@
 // Photo-matched architectural details, storefronts & TGV Maybank IMAX (cleaned)
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 let _owTexIdx = 0;
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, key = null } = {}) {
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isSignage = false, key = null } = {}) {
   const k = key || `ow13f_${w}x${h}_${++_owTexIdx}`;
-  return createFidelityCanvasTexture(THREE, k, w, h, drawFn, { repeatX, repeatY });
+  const tex = createFidelityCanvasTexture(THREE, k, w, h, drawFn, { repeatX, repeatY });
+  if (isSignage && tex) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  }
+  return tex;
 }
 
-function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
+function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isSignage = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -18,11 +26,18 @@ function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
   drawFn(g, w, h);
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
   if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 4;
+  } else {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = isSignage ? 8 : 4;
+  }
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
   }
   tex.needsUpdate = true;
   return tex;
@@ -82,13 +97,13 @@ function makeBannerTex(THREE, w, h, bg, title, sub, fg = '#ffffff', accent = '#f
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `900 ${Math.round(ch * 0.34)}px "Inter", Arial, sans-serif`;
-    ctx.fillText(title, cw * 0.5, ch * 0.40, cw - 24);
+    fitFillText(ctx, title, cw * 0.5, ch * 0.40, cw * 0.84);
     if (sub) {
       ctx.font = `700 ${Math.round(ch * 0.18)}px "Inter", Arial, sans-serif`;
       ctx.fillStyle = accent;
-      ctx.fillText(sub, cw * 0.5, ch * 0.74, cw - 24);
+      fitFillText(ctx, sub, cw * 0.5, ch * 0.74, cw * 0.84);
     }
-  }, { key });
+  }, { isSignage: true, key });
 }
 
 export function build(ctx) {
@@ -164,11 +179,11 @@ export function build(ctx) {
   ]) {
     const fy = floorSpec.y;
 
-    // White open-cell egg-crate ceiling louver strips above N & S storefront lines
+    // White open-cell egg-crate ceiling louver strips above N & S storefront lines (>= floorY + 5.28m -> zero clipped Old Wing signs!)
     for (const sz of [-21.15, 21.15]) {
       const strip = new THREE.Mesh(louverGeo, eggCrateMat);
       strip.rotation.x = Math.PI / 2;
-      strip.position.set(-77.5, fy + 5.14, sz);
+      strip.position.set(-77.5, fy + 5.28, sz);
       addStatic(strip);
     }
 
@@ -214,7 +229,7 @@ export function build(ctx) {
       nitoriBladeMat,
       nitoriBladeMat
     ]);
-    nitoriBlade.position.set(-123.6, fy + 3.85, -15.8);
+    nitoriBlade.position.set(-123.6, fy + 3.68, -15.8);
     addStatic(nitoriBlade);
 
     // 2B. POV-16 HERO: GRAND 1F AEON DEPARTMENT STORE PORTAL (Veined Grey-White Marble Piers,
@@ -249,8 +264,8 @@ export function build(ctx) {
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = '900 94px "Inter", Arial, sans-serif';
-        g.fillText('ÆON', w * 0.5, h * 0.48);
-      });
+        fitFillText(g, 'ÆON', w * 0.5, h * 0.48, w * 0.84);
+      }, { isSignage: true });
       const aeonPortalMat = new THREE.MeshStandardMaterial({
         map: aeonPortalTex,
         emissive: '#e11d90',
@@ -270,19 +285,13 @@ export function build(ctx) {
       const luggageMats = luggageCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.22 }));
 
       // Primary East F125 & F125B AEON Portals at x=-29.2, z=±15.8
+      // (Marble piers capped strictly under eaveY = 16.00m; redundant duplicate header box removed so canonical Hi-DPI ÆON fascia in mallArchitecture.js is 0% obstructed!)
       for (const az of [-15.8, 15.8]) {
-        // Flanking veined grey-white marble piers + glowing magenta ÆON overhead fascia
         for (const dz of [-5.8, 5.8]) {
-          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.88, 4.45, 1.05), veinedMarbleMat);
-          pier.position.set(-30.0, fy + 2.225, az + dz);
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.88, 3.96, 1.05), veinedMarbleMat);
+          pier.position.set(-30.0, fy + 1.98, az + dz);
           addStatic(pier);
         }
-        const header = new THREE.Mesh(
-          new THREE.BoxGeometry(0.42, 1.05, 12.2),
-          [aeonPortalMat, aeonPortalMat, veinedMarbleMat, warmLedMat, veinedMarbleMat, veinedMarbleMat]
-        );
-        header.position.set(-30.0, fy + 4.15, az);
-        addStatic(header);
 
         // 4 Clear Acrylic & Brushed-Steel Anti-Theft EAS Security Gates across the portal threshold
         for (const gOff of [-3.0, -1.0, 1.0, 3.0]) {
@@ -407,8 +416,8 @@ export function build(ctx) {
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = 'italic 700 54px Georgia, serif';
-        g.fillText('Finding Hygge Every Single Moment', w * 0.5, h * 0.52);
-      });
+        fitFillText(g, 'Finding Hygge Every Single Moment', w * 0.5, h * 0.52, w * 0.84);
+      }, { isSignage: true });
       const neonQuoteMat = new THREE.MeshStandardMaterial({
         map: neonQuoteTex,
         emissive: '#fef3c7',
@@ -440,9 +449,9 @@ export function build(ctx) {
       addStatic(leg);
     }
 
-    // 2F. MISSION Q (F625, x=-130.8, z=15.0) — Concrete portal frame, briefing desk & countdown monitor
+    // 2F. MISSION Q (F625, x=-130.8, z=15.0, side='E' facing West into 1UE) — aligned cleanly on F625 West threshold clear of F142 Neal's Yard!
     const mqDesk = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.02, 2.4), charcoalMat);
-    mqDesk.position.set(-129.6, fy + 0.51, 12.6);
+    mqDesk.position.set(-131.85, fy + 0.51, 12.6);
     addStatic(mqDesk);
     const mqScreenMat = new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 160, '#1e1b4b', '60:00', 'MISSION Q • BRIEFING', '#f43f5e', '#c084fc')
@@ -455,7 +464,7 @@ export function build(ctx) {
       charcoalMat,
       charcoalMat
     ]);
-    mqScreen.position.set(-129.9, fy + 1.85, 12.6);
+    mqScreen.position.set(-131.55, fy + 1.85, 12.6);
     addStatic(mqScreen);
     const mqBladeMat = new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 96, '#18181b', 'MISSION Q', 'ESCAPE ROOM • F625', '#ffffff', '#a855f7')
@@ -468,10 +477,10 @@ export function build(ctx) {
       mqBladeMat,
       mqBladeMat
     ]);
-    mqBlade.position.set(-129.5, fy + 3.85, 15.0);
+    mqBlade.position.set(-132.15, fy + 3.68, 15.0);
     addStatic(mqBlade);
     missionQLaserMesh = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 6.2), purpleGlowMat);
-    missionQLaserMesh.position.set(-129.8, fy + 3.55, 15.0);
+    missionQLaserMesh.position.set(-131.65, fy + 3.45, 15.0);
     group.add(missionQLaserMesh);
     animatedObjects.push(missionQLaserMesh);
   }
@@ -487,7 +496,7 @@ export function build(ctx) {
     const hnPierMat = new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 192, 512, '#272625', 'ELECTRICAL', 'COMPUTERS • FURNITURE • BEDDING', '#ffffff', '#ef4444')
     });
-    const hnPier = new THREE.Mesh(new THREE.BoxGeometry(0.95, 4.2, 1.35), [
+    const hnPier = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.94, 1.35), [
       hnPierMat,
       charcoalMat,
       charcoalMat,
@@ -495,7 +504,7 @@ export function build(ctx) {
       hnPierMat,
       charcoalMat
     ]);
-    hnPier.position.set(-124.5, fy + 2.1, -10.2);
+    hnPier.position.set(-124.5, fy + 1.97, -10.2);
     addStatic(hnPier);
 
     // Fluted oak HP laptop counter + purple Electrolux appliance column inside front threshold
@@ -509,7 +518,7 @@ export function build(ctx) {
     elecPillar.position.set(-124.6, fy + 1.7, -18.4);
     addStatic(elecPillar);
 
-    // 3B. POPULAR BOOKSTORE (S116, x=-67.6, z=-22.2) — Maroon blade sign & bestseller display tables
+    // 3B. POPULAR BOOKSTORE (S116, x=-64.0, w=18.2 [-73.1..-54.9], z=-22.2) — Maroon blade sign & bestseller display tables
     const popBladeMat = new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 96, '#b91c1c', 'POPULAR 大众书局', 'LOT S116', '#ffffff', '#fecaca')
     });
@@ -521,15 +530,15 @@ export function build(ctx) {
       maroonBladeMat,
       maroonBladeMat
     ]);
-    popBlade.position.set(-67.6, fy + 3.85, -20.5);
+    popBlade.position.set(-64.0, fy + 3.68, -20.5);
     addStatic(popBlade);
-    for (const bx of [-70.5, -64.7]) {
+    for (const bx of [-67.0, -61.0]) {
       const bTbl = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.78, 0.95), warmOakMat);
       bTbl.position.set(bx, fy + 0.39, -21.2);
       addStatic(bTbl);
     }
 
-    // 3C. TOYS"R"US (S140, x=-105.28, z=22.2) — 3 Freestanding Gachapon Machines & Green 'R' Pillars (00:11:24)
+    // 3C. TOYS"R"US (S140, x=-105.28, w=18.0 [-114.28..-96.28], z=22.2) — 3 Freestanding Gachapon Machines & Green 'R' Pillars (capped under fascia eave!)
     const gachaCols = ['#84cc16', '#dc2626', '#ec4899'];
     for (let i = 0; i < 3; i++) {
       const gx = -108.6 + i * 0.88;
@@ -544,13 +553,13 @@ export function build(ctx) {
       addStatic(gGlass);
     }
     const greenPillarMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.36 });
-    for (const px of [-112.4, -98.2]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.52, 3.8, 0.52), greenPillarMat);
-      p.position.set(px, fy + 1.9, 21.45);
+    for (const px of [-113.6, -96.95]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.52, 3.40, 0.42), greenPillarMat);
+      p.position.set(px, fy + 1.70, 21.82);
       addStatic(p);
     }
 
-    // 3D. GINTELL (S142, x=-119.8, z=22.2) — Spider-Man massage chair window lightbox (c1_02.jpg)
+    // 3D. GINTELL (S142, x=-119.8, w=10.8 [-125.2..-114.4], z=22.2) — Spider-Man massage chair window lightbox flush inside storefront bay
     const spideyMat = new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 256, '#991b1b', 'SPIDER-MAN', 'GINTELL MASSAGE CHAIR', '#facc15', '#ffffff')
     });
@@ -562,30 +571,18 @@ export function build(ctx) {
       spideyMat,
       spideyMat
     ]);
-    spideyBox.position.set(-117.6, fy + 1.65, 21.55);
+    spideyBox.position.set(-118.4, fy + 1.55, 21.86);
     addStatic(spideyBox);
 
-    // 3E. WONDERMAMA (S131, x=-71.7, z=22.2) — Faux-ivy botanical pilasters & warm oak valance (c2_75.jpg)
-    for (const wx of [-76.8, -66.6]) {
-      const ivyPier = new THREE.Mesh(new THREE.BoxGeometry(0.75, 3.4, 0.36), foliageMat);
-      ivyPier.position.set(wx, fy + 1.7, 21.55);
+    // 3E. WONDERMAMA (S131, x=-69.92, w=11.6 [-75.72..-64.12], z=22.2) — Faux-ivy botanical pilasters strictly inside S131 clear of S135 Mothercare!
+    for (const wx of [-75.3, -64.5]) {
+      const ivyPier = new THREE.Mesh(new THREE.BoxGeometry(0.68, 3.40, 0.34), foliageMat);
+      ivyPier.position.set(wx, fy + 1.70, 21.78);
       addStatic(ivyPier);
     }
 
-    // 3F. LE CREUSET (S108, x=-81.95, z=-22.2) — Protruding white pill backlit 3D sign (c3_120.jpg)
-    const lcSignMat = new THREE.MeshBasicMaterial({
-      map: makeBannerTex(THREE, 256, 96, '#ffffff', 'LE CREUSET', 'FRENCH COOKWARE', '#1e293b', '#b83d2c')
-    });
-    const lcBox = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.58, 0.22), [
-      satinWhiteMat,
-      satinWhiteMat,
-      satinWhiteMat,
-      satinWhiteMat,
-      lcSignMat,
-      lcSignMat
-    ]);
-    lcBox.position.set(-83.8, fy + 3.55, -21.65);
-    addStatic(lcBox);
+    // (Purged stale 3F protruding white LE CREUSET lcBox at x=-83.8 that impaled the S113B/S108A demising pilaster per #579/#580 —
+    //  canonical S108A LE CREUSET overhead fascia renders cleanly from mallArchitecture.js!)
 
     // 3G. AEON 2F (S125/S125B, x=-29.2, z=±15.8) — Authentic AEON Home & Living fascia arch (eliminates duplicate LEGO signage on 2F!)
     const aeon2fArchMat = new THREE.MeshBasicMaterial({
@@ -683,43 +680,8 @@ export function build(ctx) {
     //  diamond stars, duplicate Maybank IMAX / level-3 pillar, laserCeilMesh, redSoffitMesh & foyerFloor
     //  that z-fought & hovered white diamonds across pov-18-hero.js per #487/#496!)
 
-    // 4F. Ceiling-Hung White Backlit "Now Seating" Hall Indicator (00:10:36)
-    const nowSeatingMat = new THREE.MeshBasicMaterial({
-      map: makeCanvasTex(THREE, 512, 96, (c, w, h) => {
-        c.fillStyle = '#f8fafc';
-        c.fillRect(0, 0, w, h);
-        c.strokeStyle = '#cbd5e1';
-        c.lineWidth = 4;
-        c.strokeRect(2, 2, w - 4, h - 4);
-        c.fillStyle = '#0f172a';
-        c.font = '800 22px "Inter", Arial, sans-serif';
-        c.textAlign = 'left';
-        c.textBaseline = 'middle';
-        c.fillText('Now Seating', 16, 30);
-        c.fillStyle = '#0284c7';
-        c.font = '800 18px "Inter", Arial, sans-serif';
-        c.fillText('Maybank IMAX  •  JUNIOR  •  Beanie', 16, 66);
-        for (let hNum = 1; hNum <= 7; hNum++) {
-          const hx = 304 + (hNum - 1) * 28;
-          c.fillStyle = hNum === 2 || hNum === 5 ? '#f97316' : '#e2e8f0';
-          c.fillRect(hx, 26, 22, 44);
-          c.fillStyle = hNum === 2 || hNum === 5 ? '#ffffff' : '#334155';
-          c.textAlign = 'center';
-          c.font = '800 18px "Inter", Arial, sans-serif';
-          c.fillText(String(hNum), hx + 11, 49);
-        }
-      }, { key: 'tgv_now_seating_512x96' })
-    });
-    const nsBoard = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.78, 0.14), [
-      satinWhiteMat,
-      satinWhiteMat,
-      satinWhiteMat,
-      satinWhiteMat,
-      nowSeatingMat,
-      nowSeatingMat
-    ]);
-    nsBoard.position.set(-76.0, fy + 3.95, -15.5);
-    addStatic(nsBoard);
+    // (Purged un-suspended floating duplicate 4F Now Seating nsBoard at (-76.0, 27.95, -15.5) per #579/#580 —
+    //  canonical recessed dark-bezel showtime marquee renders cleanly inside EZ101-BITES in mallArchitecture.js!)
   }
 
   return {

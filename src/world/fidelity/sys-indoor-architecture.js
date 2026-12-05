@@ -88,69 +88,6 @@ export function build(ctx) {
     g.stroke();
   });
 
-  // 1B. Old Wing Centre Court Tall Vertical "Treetop Adventure" Atrium Banner (POV-17!)
-  const treetopBannerTex = createFidelityCanvasTexture(THREE, 'sys-arch-treetop-banner', 256, 512, (g, w, h) => {
-    const skyGr = g.createLinearGradient(0, 0, 0, h);
-    skyGr.addColorStop(0, '#0f3d2e');
-    skyGr.addColorStop(0.55, '#14532d');
-    skyGr.addColorStop(1, '#1c1917');
-    g.fillStyle = skyGr;
-    g.fillRect(0, 0, w, h);
-    // Lush illustrated rainforest canopy & rope-bridge motif
-    g.fillStyle = '#22c55e';
-    for (let i = 0; i < 14; i++) {
-      g.beginPath();
-      g.arc(24 + ((i * 53) % (w - 48)), 40 + ((i * 37) % 190), 26 + (i % 3) * 10, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = '#15803d';
-    for (let i = 0; i < 10; i++) {
-      g.beginPath();
-      g.arc(36 + ((i * 61) % (w - 72)), 90 + ((i * 41) % 180), 22 + (i % 2) * 12, 0, Math.PI * 2);
-      g.fill();
-    }
-    // Mustard-yellow high-ropes bridge cables & timber slats
-    g.strokeStyle = '#facc15';
-    g.lineWidth = 5;
-    g.beginPath();
-    g.moveTo(16, 170);
-    g.quadraticCurveTo(w * 0.5, 225, w - 16, 165);
-    g.stroke();
-    g.strokeStyle = '#d97706';
-    g.lineWidth = 4;
-    for (let rx = 28; rx <= w - 28; rx += 24) {
-      g.beginPath();
-      g.moveTo(rx, 185);
-      g.lineTo(rx, 240);
-      g.stroke();
-    }
-    // Warm sunlit banner badge
-    g.fillStyle = 'rgba(15, 23, 42, 0.82)';
-    g.fillRect(14, 278, w - 28, 166);
-    g.strokeStyle = '#fbbf24';
-    g.lineWidth = 4;
-    g.strokeRect(14, 278, w - 28, 166);
-    g.fillStyle = '#fef08a';
-    g.textAlign = 'center';
-    g.font = '900 30px "Montserrat", "Inter", sans-serif';
-    g.fillText('TREETOP', w * 0.5, 326);
-    g.fillStyle = '#ffffff';
-    g.font = '900 28px "Montserrat", "Inter", sans-serif';
-    g.fillText('ADVENTURE', w * 0.5, 362);
-    g.fillStyle = '#4ade80';
-    g.font = '700 16px "Inter", sans-serif';
-    g.fillText('BY CAMP5 CLIMBING', w * 0.5, 396);
-    g.fillStyle = '#e2e8f0';
-    g.font = '600 13px "Inter", sans-serif';
-    g.fillText('THE RAINFOREST • 1 UTAMA', w * 0.5, 424);
-    // Crisp white/gold footer stripe
-    g.fillStyle = '#b91c1c';
-    g.fillRect(0, h - 46, w, 46);
-    g.fillStyle = '#ffffff';
-    g.font = '800 18px "Inter", sans-serif';
-    g.fillText('1 UTAMA • CENTRE COURT', w * 0.5, h - 17);
-  });
-
   // 1C. 1F Highstreet Ribbed Cream-Beige Linear Acoustic Ceiling Panel Texture (POV-28!)
   const hsRibbedTex = createFidelityCanvasTexture(THREE, 'sys-arch-hs1f-ribbed', 256, 256, (g, w, h) => {
     g.fillStyle = '#ede6d8';
@@ -212,15 +149,6 @@ export function build(ctx) {
     emissiveIntensity: 1.38,
     transparent: true,
     roughness: 0.20,
-    side: THREE.DoubleSide
-  });
-  const treetopBannerMat = new THREE.MeshStandardMaterial({
-    map: treetopBannerTex,
-    emissive: '#fef9c3',
-    emissiveMap: treetopBannerTex,
-    emissiveIntensity: 0.24,
-    roughness: 0.42,
-    metalness: 0.04,
     side: THREE.DoubleSide
   });
 
@@ -335,33 +263,19 @@ export function build(ctx) {
       purlin.castShadow = false;
       group.add(purlin);
     }
-    // Enlarged radiant vaulted stained-glass compass-rose oculus (r=3.15m) + tall double-sided vertical "Treetop Adventure" atrium banner (POV-17!)
+    // West end-wall stained-glass compass-rose oculus strictly centered on vault axis (z=0, y=30.35).
+    // East oculus (x=-50.20) & duplicate green Treetop Adventure banner (x=-56.80) purged per Round-32 Bug #9 (pov-17-hero.js owns centered East oculus + single photographic banner!).
     const oculusGeo = new THREE.CircleGeometry(3.15, 36);
     const oculusFrameGeo = new THREE.TorusGeometry(3.22, 0.16, 10, 36);
-    for (const xEnd of [cc.xMin + 0.20, cc.xMax - 0.20]) {
-      const oc = new THREE.Mesh(oculusGeo, oculusMat);
-      oc.rotation.y = Math.PI / 2;
-      oc.position.set(xEnd, 31.85, 0);
-      oc.castShadow = false;
-      const fr = new THREE.Mesh(oculusFrameGeo, whiteGypsumMat);
-      fr.rotation.y = Math.PI / 2;
-      fr.position.set(xEnd, 31.85, 0);
-      fr.castShadow = false;
-      group.add(oc, fr);
-    }
-    // Tall double-sided vertical "Treetop Adventure" atrium banner suspended cleanly in front of the East stained-glass oculus!
-    const ttBanner = new THREE.Mesh(new THREE.BoxGeometry(0.10, 8.2, 2.95), [
-      treetopBannerMat, treetopBannerMat, darkSteelMat, darkSteelMat, darkSteelMat, darkSteelMat
-    ]);
-    ttBanner.position.set(cc.xMax - 6.8, 23.6, 0);
-    ttBanner.castShadow = false;
-    group.add(ttBanner);
-    for (const tz of [-1.25, 1.25]) {
-      const tWire = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 3.6, 6), chromeMat);
-      tWire.position.set(cc.xMax - 6.8, 29.5, tz);
-      tWire.castShadow = false;
-      group.add(tWire);
-    }
+    const oc = new THREE.Mesh(oculusGeo, oculusMat);
+    oc.rotation.y = Math.PI / 2;
+    oc.position.set(cc.xMin + 0.20, 30.35, 0);
+    oc.castShadow = false;
+    const fr = new THREE.Mesh(oculusFrameGeo, whiteGypsumMat);
+    fr.rotation.y = Math.PI / 2;
+    fr.position.set(cc.xMin + 0.20, 30.35, 0);
+    fr.castShadow = false;
+    group.add(oc, fr);
   }
 
   // ==========================================================================

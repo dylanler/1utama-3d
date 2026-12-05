@@ -19,7 +19,9 @@
 //      planar Reflector!) w/ brushed-steel threshold transitions, baseboard/jamb AO & crisp PJPAC reflection.
 // Verified Unobstructed POV-09 Camera: { floor: 3, x: -167.2, z: -15.95, yaw: 1.5708, pitch: 0.015 }
 
-function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false } = {}) {
+import { fitFillText } from '../../graphics/textFit.js';
+
+function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -28,11 +30,18 @@ function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alph
   drawFn(g, w, h);
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
-  if (repeatX !== 1 || repeatY !== 1) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
+  if (isSignage) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  } else {
+    tex.anisotropy = 2;
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
   }
   tex.needsUpdate = true;
   return tex;
@@ -378,7 +387,7 @@ export function build(ctx) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '900 32px Arial, sans-serif';
-    g.fillText('PJPAC • STAGE 1', w * 0.5, 68);
+    fitFillText(g, 'PJPAC • STAGE 1', w * 0.5, 68, (w - 72) * 0.86, 12);
     const halo = g.createRadialGradient(w * 0.5, h * 0.36, 16, w * 0.5, h * 0.36, 175);
     halo.addColorStop(0.0, 'rgba(250, 204, 21, 0.46)');
     halo.addColorStop(0.6, 'rgba(236, 72, 153, 0.16)');
@@ -403,17 +412,17 @@ export function build(ctx) {
     g.fillRect(58, h * 0.635, w - 116, 4);
     g.fillStyle = '#ffffff';
     g.font = '900 46px "Georgia", serif';
-    g.fillText('SYMPHONY', w * 0.5, h * 0.705);
+    fitFillText(g, 'SYMPHONY', w * 0.5, h * 0.705, w * 0.80, 14);
     g.font = '800 38px "Georgia", serif';
     g.fillStyle = '#fde68a';
-    g.fillText('GALA LIVE', w * 0.5, h * 0.768);
+    fitFillText(g, 'GALA LIVE', w * 0.5, h * 0.768, w * 0.80, 14);
     g.fillStyle = '#cbd5e1';
     g.font = '600 22px Arial, sans-serif';
-    g.fillText('NERO EVENT SPACE • 1 UTAMA E', w * 0.5, h * 0.845);
+    fitFillText(g, 'NERO EVENT SPACE • 1 UTAMA E', w * 0.5, h * 0.845, w * 0.80, 11);
     g.fillStyle = '#38bdf8';
     g.font = '700 20px Arial, sans-serif';
-    g.fillText('TICKETS AT ONETIX.COM.MY', w * 0.5, h * 0.905);
-  });
+    fitFillText(g, 'TICKETS AT ONETIX.COM.MY', w * 0.5, h * 0.905, w * 0.80, 11);
+  }, { isSignage: true });
   const symphonyPosterMat = new THREE.MeshStandardMaterial({
     map: symphonyPosterTex,
     emissive: '#ffffff',
@@ -756,7 +765,7 @@ export function build(ctx) {
           g.beginPath(); g.arc(w * 0.80, h * 0.82, 14, 0.2, Math.PI - 0.2); g.stroke();
         }
         g.restore();
-      }, { alpha: true });
+      }, { alpha: true, isSignage: true });
 
       return new THREE.MeshStandardMaterial({
         map: tex,
@@ -811,8 +820,8 @@ export function build(ctx) {
       g.font = '900 38px Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('KELUAR', 158, h * 0.52);
-    });
+      fitFillText(g, 'KELUAR', 158, h * 0.52, 166, 12);
+    }, { isSignage: true });
     const keluarGlowMat = new THREE.MeshStandardMaterial({
       map: keluarTex,
       emissive: '#34d399',
@@ -824,7 +833,7 @@ export function build(ctx) {
     add(root, new THREE.BoxGeometry(0.48, 0.18, 0.08), [baseboardMat, baseboardMat, baseboardMat, baseboardMat, baseboardMat, keluarGlowMat], -174.38, y2F + 2.64, zN - 0.04);
 
     // ---- 2D. FINISHED SOUTH CONCOURSE FACADE (z = -6.50, facing +Z into wide-open 2F South 1UE concourse!) ----
-    const ngSouthSignTex = makeCanvasTexture(THREE, 1024, 256, (g, w, h) => {
+    const ngSouthSignTex = makeCanvasTexture(THREE, 1536, 256, (g, w, h) => {
       g.fillStyle = '#f8fafc';
       g.fillRect(0, 0, w, h);
       const rCols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
@@ -835,12 +844,12 @@ export function build(ctx) {
       g.fillStyle = '#1e1b4b';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 94px "Trebuchet MS", Arial, sans-serif';
-      g.fillText('NEXT GEN', w * 0.5, h * 0.50);
+      g.font = '900 96px "Trebuchet MS", Arial, sans-serif';
+      fitFillText(g, 'NEXT GEN', w * 0.5, h * 0.48, w * 0.80, 14);
       g.fillStyle = '#ec4899';
-      g.font = '800 32px Arial, sans-serif';
-      g.fillText('FAMILY EDUTAINMENT THEME PARK  •  S603–S610  •  LEVEL 2', w * 0.5, h * 0.80);
-    });
+      g.font = '800 34px Arial, sans-serif';
+      fitFillText(g, 'FAMILY EDUTAINMENT THEME PARK  •  S603–S610  •  LEVEL 2', w * 0.5, h * 0.80, w * 0.80, 12);
+    }, { isSignage: true });
     const ngSouthSignMat = new THREE.MeshStandardMaterial({
       map: ngSouthSignTex,
       emissive: '#ffffff',
@@ -859,8 +868,8 @@ export function build(ctx) {
         add(root, rbStripGeo, rbMats[i], bx + i * 0.18, y2F + 1.92, zS + 0.03);
       }
     }
-    // Backlit playful NextGen South vitrine display panels
-    const ngVitrineTex = makeCanvasTexture(THREE, 512, 384, (g, w, h) => {
+    // Backlit playful NextGen South vitrine display panels (1024x616 matches 4.36x2.62m 1.66:1 aspect ratio 1:1!)
+    const ngVitrineTex = makeCanvasTexture(THREE, 1024, 616, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, w, h);
       gr.addColorStop(0, '#312e81');
       gr.addColorStop(0.5, '#6d28d9');
@@ -868,17 +877,17 @@ export function build(ctx) {
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
       g.strokeStyle = '#fde047';
-      g.lineWidth = 10;
-      g.strokeRect(18, 18, w - 36, h - 36);
+      g.lineWidth = 14;
+      g.strokeRect(36, 36, w - 72, h - 72);
       g.fillStyle = '#ffffff';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 54px "Trebuchet MS", Arial, sans-serif';
-      g.fillText('PLAY • CLIMB • PARTY', w * 0.5, h * 0.42);
+      g.font = '900 74px "Trebuchet MS", Arial, sans-serif';
+      fitFillText(g, 'PLAY • CLIMB • PARTY', w * 0.5, h * 0.41, w * 0.78, 16);
       g.fillStyle = '#fde047';
-      g.font = '700 28px Arial, sans-serif';
-      g.fillText('NINJA CHALLENGE • KIDS CAFE • PARTY ROOMS', w * 0.5, h * 0.66);
-    });
+      g.font = '700 34px Arial, sans-serif';
+      fitFillText(g, 'NINJA CHALLENGE • KIDS CAFE • PARTY ROOMS', w * 0.5, h * 0.65, w * 0.78, 14);
+    }, { isSignage: true });
     const ngVitrineMat = new THREE.MeshStandardMaterial({
       map: ngVitrineTex,
       emissive: '#ffffff',
@@ -892,7 +901,7 @@ export function build(ctx) {
     }
 
     // ---- 2E. FINISHED EAST FACADE (x = -155.0, facing +X toward walkers from Old Wing / Saranghae!) ----
-    const ngEastTex = makeCanvasTexture(THREE, 512, 768, (g, w, h) => {
+    const ngEastTex = makeCanvasTexture(THREE, 768, 1024, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
       gr.addColorStop(0, '#1e1b4b');
       gr.addColorStop(0.55, '#4c1d95');
@@ -900,25 +909,25 @@ export function build(ctx) {
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
       g.strokeStyle = '#38bdf8';
-      g.lineWidth = 10;
-      g.strokeRect(20, 20, w - 40, h - 40);
+      g.lineWidth = 14;
+      g.strokeRect(28, 28, w - 56, h - 56);
       g.fillStyle = '#fde047';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 58px "Trebuchet MS", Arial, sans-serif';
-      g.fillText('NEXT GEN', w * 0.5, h * 0.24);
+      g.font = '900 84px "Trebuchet MS", Arial, sans-serif';
+      fitFillText(g, 'NEXT GEN', w * 0.5, h * 0.24, w * 0.78, 16);
       g.fillStyle = '#ffffff';
-      g.font = '700 30px Arial, sans-serif';
-      g.fillText('THEME PARK • 2F', w * 0.5, h * 0.36);
+      g.font = '700 42px Arial, sans-serif';
+      fitFillText(g, 'THEME PARK • 2F', w * 0.5, h * 0.36, w * 0.78, 14);
       g.fillStyle = '#ec4899';
-      g.fillRect(64, h * 0.48, w - 128, 76);
+      g.fillRect(84, h * 0.48, w - 168, 96);
       g.fillStyle = '#ffffff';
-      g.font = '900 34px Arial, sans-serif';
-      g.fillText('PJPAC PROMENADE →', w * 0.5, h * 0.48 + 38);
+      g.font = '900 44px Arial, sans-serif';
+      fitFillText(g, 'PJPAC PROMENADE →', w * 0.5, h * 0.48 + 48, (w - 168) * 0.84, 14);
       g.fillStyle = '#cbd5e1';
-      g.font = '600 24px Arial, sans-serif';
-      g.fillText('HAPPY MEMORIES IN THE MAKING', w * 0.5, h * 0.72);
-    });
+      g.font = '600 32px Arial, sans-serif';
+      fitFillText(g, 'HAPPY MEMORIES IN THE MAKING', w * 0.5, h * 0.72, w * 0.78, 12);
+    }, { isSignage: true });
     const ngEastMat = new THREE.MeshStandardMaterial({
       map: ngEastTex,
       emissive: '#ffffff',
@@ -1026,32 +1035,32 @@ export function build(ctx) {
 
     // 3E. DOUBLE-SIDED SUSPENDED DARK-RED & BLACK '2F' WAYFINDING SIGN (x = -175.85, y = 21.48..21.92 -> 3.48m+ OVERHEAD!)
     // Clean 3.5% gap below white portal bulkhead lintel (sy=72.9% vs 69.4%) + mirrored East/West directional arrows!
-    const makeWayPanelTex = (bgHex, line1, line2, subCol) => makeCanvasTexture(THREE, 320, 128, (g, w, h) => {
+    const makeWayPanelTex = (bgHex, line1, line2, subCol) => makeCanvasTexture(THREE, 512, 192, (g, w, h) => {
       g.fillStyle = bgHex;
       g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,255,255,0.14)';
-      g.fillRect(0, 0, w, 6);
+      g.fillRect(0, 0, w, 8);
       g.fillStyle = '#ffffff';
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      g.font = '800 24px Arial, sans-serif';
-      g.fillText(line1, 18, 44);
+      g.font = '800 36px Arial, sans-serif';
+      fitFillText(g, line1, 42, h * 0.35, w * 0.82, 12);
       g.fillStyle = subCol;
-      g.font = '600 19px Arial, sans-serif';
-      g.fillText(line2, 18, 88);
-    });
-    const sign2FTex = makeCanvasTexture(THREE, 192, 192, (g, w, h) => {
+      g.font = '600 28px Arial, sans-serif';
+      fitFillText(g, line2, 42, h * 0.70, w * 0.82, 11);
+    }, { isSignage: true });
+    const sign2FTex = makeCanvasTexture(THREE, 256, 256, (g, w, h) => {
       g.fillStyle = '#15171c';
       g.fillRect(0, 0, w, h);
       g.strokeStyle = '#383c48';
-      g.lineWidth = 6;
-      g.strokeRect(4, 4, w - 8, h - 8);
+      g.lineWidth = 8;
+      g.strokeRect(5, 5, w - 10, h - 10);
       g.fillStyle = '#ffffff';
-      g.font = '800 88px "Inter", Arial, sans-serif';
+      g.font = '800 116px "Inter", Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('2F', w * 0.5, h * 0.54);
-    });
+      fitFillText(g, '2F', w * 0.5, h * 0.54, w * 0.76, 24);
+    }, { isSignage: true });
     const mkSignMat = (tex, emI = 0.44) => new THREE.MeshStandardMaterial({
       map: tex,
       emissive: '#ffffff',
@@ -1129,8 +1138,8 @@ export function build(ctx) {
       g.fillStyle = '#10b981'; g.fillRect(746, 68, 224, 185);
       for (let r = 0; r < 5; r++) { g.fillStyle = r % 2 === 0 ? '#ecfdf5' : '#6ee7b7'; g.fillRect(764, 84 + r * 32, 188, 16); }
       g.fillStyle = '#f97316'; g.fillRect(746, 272, 224, 158);
-      g.fillStyle = '#fff7ed'; g.font = '900 30px Arial, sans-serif'; g.fillText('PLAY ZONE', 858, 355);
-    });
+      g.fillStyle = '#fff7ed'; g.font = '900 30px Arial, sans-serif'; fitFillText(g, 'PLAY ZONE', 858, 355, 196, 12);
+    }, { isSignage: true });
     const arcadeGlowMat = new THREE.MeshStandardMaterial({
       map: arcadeTex,
       emissive: '#ffffff',
@@ -1188,10 +1197,10 @@ export function build(ctx) {
       g.font = '800 32px Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('PJPAC', w * 0.5, h * 0.44);
+      fitFillText(g, 'PJPAC', w * 0.5, h * 0.44, w * 0.72, 12);
       g.font = '700 18px Arial, sans-serif';
-      g.fillText('STAGE 1 • 2F', w * 0.5, h * 0.62);
-    });
+      fitFillText(g, 'STAGE 1 • 2F', w * 0.5, h * 0.62, w * 0.72, 10);
+    }, { isSignage: true });
     const colLightMat = new THREE.MeshBasicMaterial({ map: colLightTex, color: new THREE.Color(1.52, 1.48, 1.38), toneMapped: false });
     add(root, new THREE.BoxGeometry(0.05, 0.78, 0.82), portalJambGreyMat, colX + 0.45, y2F + 3.24, colZ);
     add(root, new THREE.BoxGeometry(0.05, 0.70, 0.74), [colLightMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat], colX + 0.47, y2F + 3.24, colZ);
@@ -1312,7 +1321,7 @@ export function build(ctx) {
     for (const mx of [-182.55, -183.45, -184.35, -185.25, -186.10]) {
       add(root, tunRightMulGeo, blackMullionMat, mx, y2F + 1.92, -18.96);
     }
-    add(root, new THREE.BoxGeometry(vestLen + 0.3, 0.14, 5.80), plenumDarkMat, vestMidX, y2F + 4.12, -16.25);
+    add(root, new THREE.BoxGeometry(vestLen + 0.3, 0.14, 5.80), plenumDarkMat, vestMidX, y2F + 5.10, -16.25);
 
     // Authentic moody 3D stepped dark cobalt-indigo vaulted ceiling wave soffit (subdued architectural lighting, zero neon grid!)
     const tunWaveMat = new THREE.MeshStandardMaterial({

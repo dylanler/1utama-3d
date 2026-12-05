@@ -1,12 +1,20 @@
 // Stage 3 Fidelity World 3D Module: 1 Utama E (LG – 3F) — Cleaned & deduplicated
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 let _ueTexIdx = 0;
-function makeCanvasTex(THREE, w, h, drawFn, repeatX = 1, repeatY = 1, key = null) {
-  return createFidelityCanvasTexture(THREE, key || `z1ue_${w}x${h}_${++_ueTexIdx}`, w, h, drawFn, { repeatX, repeatY });
+function makeCanvasTex(THREE, w, h, drawFn, repeatX = 1, repeatY = 1, key = null, isSignage = false) {
+  const tex = createFidelityCanvasTexture(THREE, key || `z1ue_${w}x${h}_${++_ueTexIdx}`, w, h, drawFn, { repeatX, repeatY });
+  if (isSignage && tex) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  }
+  return tex;
 }
 
-function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
+function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isSignage = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -14,11 +22,18 @@ function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
   drawFn(g, w, h);
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
   if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 4;
+  } else {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = isSignage ? 8 : 4;
+  }
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
   }
   tex.needsUpdate = true;
   return tex;
@@ -49,8 +64,8 @@ export function build(ctx) {
       c.font = '900 34px Arial, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText('KELUAR  →', w * 0.5, h * 0.52);
-    })
+      fitFillText(c, 'KELUAR  →', w * 0.5, h * 0.52, w * 0.84);
+    }, 1, 1, null, true)
   });
   const warmFairyMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.8, 0.9), toneMapped: false });
 
@@ -107,19 +122,19 @@ export function build(ctx) {
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.font = '900 54px "Noto Sans SC", Arial, sans-serif';
-        c.fillText('楊', w * 0.5, 92);
-        c.fillText('國', w * 0.5, 158);
-        c.fillText('福', w * 0.5, 224);
+        fitFillText(c, '楊', w * 0.5, 92, w * 0.84);
+        fitFillText(c, '國', w * 0.5, 158, w * 0.84);
+        fitFillText(c, '福', w * 0.5, 224, w * 0.84);
         c.font = '800 28px Arial, sans-serif';
-        c.fillText('YANGGUOFU', w * 0.5, 290);
+        fitFillText(c, 'YANGGUOFU', w * 0.5, 290, w * 0.84);
         c.fillStyle = '#dc2626';
         c.beginPath();
         c.arc(w * 0.5, 400, 68, 0, Math.PI * 2);
         c.fill();
         c.fillStyle = '#fef08a';
         c.font = '800 24px Arial, sans-serif';
-        c.fillText('MALATANG', w * 0.5, 400);
-      });
+        fitFillText(c, 'MALATANG', w * 0.5, 400, 118);
+      }, 1, 1, null, true);
       const ygfMat = new THREE.MeshStandardMaterial({ map: ygfTex, roughness: 0.34 });
       addMesh(group, new THREE.BoxGeometry(0.88, 4.4, 0.88), ygfMat, -164.2, yGF + 2.2, -17.6);
     }
@@ -144,8 +159,8 @@ export function build(ctx) {
         c.font = 'italic 900 58px Arial, sans-serif';
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        c.fillText('hello!', w * 0.5, h * 0.52);
-      });
+        fitFillText(c, 'hello!', w * 0.5, h * 0.52, w * 0.78);
+      }, 1, 1, null, true);
       addMesh(group, new THREE.BoxGeometry(1.5, 0.72, 0.14), new THREE.MeshBasicMaterial({ map: helloTex }), -163.8, yGF + 3.68, -14.0);
     }
 
@@ -167,12 +182,12 @@ export function build(ctx) {
         c.fillStyle = '#ffffff';
         c.font = '900 34px Arial, sans-serif';
         c.textAlign = 'center';
-        c.fillText('1 UTAMA E', w * 0.5, 110);
+        fitFillText(c, '1 UTAMA E', w * 0.5, 110, w * 0.84);
         c.font = '800 28px Arial, sans-serif';
-        c.fillText('DISTRICT K', w * 0.5, 220);
-        c.fillText('ROLLERWA', w * 0.5, 320);
-        c.fillText('WINDLAB', w * 0.5, 410);
-      });
+        fitFillText(c, 'DISTRICT K', w * 0.5, 220, w * 0.84);
+        fitFillText(c, 'ROLLERWA', w * 0.5, 320, w * 0.84);
+        fitFillText(c, 'WINDLAB', w * 0.5, 410, w * 0.84);
+      }, 1, 1, null, true);
       addMesh(group, new THREE.CylinderGeometry(0.46, 0.46, 4.2, 16), new THREE.MeshBasicMaterial({ map: ledColTex }), -160.2, yGF + 2.1, -11.4);
     }
 
@@ -234,9 +249,9 @@ export function build(ctx) {
           c.textAlign = 'center';
           c.textBaseline = 'middle';
           c.font = '900 38px Arial, sans-serif';
-          c.fillText('Busking', w * 0.5, h * 0.40);
-          c.fillText('Point', w * 0.5, h * 0.62);
-        })
+          fitFillText(c, 'Busking', w * 0.5, h * 0.40, w * 0.78);
+          fitFillText(c, 'Point', w * 0.5, h * 0.62, w * 0.78);
+        }, 1, 1, null, true)
       });
       addMesh(group, new THREE.CylinderGeometry(0.03, 0.03, 1.55, 8), steelMat, bpX - 1.1, yGF + 0.78, bpZ);
       addMesh(group, new THREE.CylinderGeometry(0.36, 0.36, 0.06, 16), purpleSignMat, bpX - 1.1, yGF + 1.65, bpZ, Math.PI / 2);
@@ -269,13 +284,13 @@ export function build(ctx) {
   {
     const y1F = 12.0;
 
-    // 5A. MISSION-Q (F625, x=-130.8, z=15.0) — Iconic Yellow Rounded Portal in Concrete Grey Frame (verified 01:03:57)
+    // 5A. MISSION-Q (F625, x=-130.8, z=15.0) — Iconic Yellow Rounded Portal in Concrete Grey Frame (capped cleanly under eaveY = 16.00m!)
     {
       const mqYellowMat = new THREE.MeshStandardMaterial({ color: '#e5e022', roughness: 0.34 });
-      addMesh(group, new THREE.BoxGeometry(0.42, 4.4, 4.8), concreteGreyMat, -131.35, y1F + 2.2, 15.0);
+      addMesh(group, new THREE.BoxGeometry(0.42, 3.94, 4.8), concreteGreyMat, -131.35, y1F + 1.97, 15.0);
       addMesh(group, new THREE.BoxGeometry(0.48, 3.6, 0.34), mqYellowMat, -131.42, y1F + 1.8, 13.0);
       addMesh(group, new THREE.BoxGeometry(0.48, 3.6, 0.34), mqYellowMat, -131.42, y1F + 1.8, 17.0);
-      addMesh(group, new THREE.BoxGeometry(0.48, 0.36, 4.34), mqYellowMat, -131.42, y1F + 3.65, 15.0);
+      addMesh(group, new THREE.BoxGeometry(0.48, 0.34, 4.34), mqYellowMat, -131.42, y1F + 3.62, 15.0);
     }
 
     // (Removed 5B duplicate Game On floating torus rings, 5C single dark RollerWa kiosk/stanchions colliding w/ POV-07,
@@ -339,7 +354,8 @@ export function build(ctx) {
       animatedObjects.push(carousel);
       animatedRefs.nextGenCarousel = carousel;
 
-      // White pillar with "HAPPY MEMORIES IN THE MAKING" colorful dot graphic (from 2f_nextgen_inside.jpg)
+      // White full-height pillar with "HAPPY MEMORIES IN THE MAKING" colorful dot graphic,
+      // relocated cleanly to (-155.4, -5.6) completely clear of NEXT GEN's South vitrine sightline & flush to ceiling soffit (5.25m)!
       const pillarTex = makeCanvasTex(THREE, 256, 512, (c, w, h) => {
         c.fillStyle = '#f3f1ec';
         c.fillRect(0, 0, w, h);
@@ -352,22 +368,34 @@ export function build(ctx) {
         }
         c.fillStyle = '#18181b';
         c.textAlign = 'center';
+        c.textBaseline = 'middle';
         c.font = '800 24px Arial, sans-serif';
-        c.fillText('HAPPY', w * 0.5, 396);
-        c.fillText('MEMORIES', w * 0.5, 428);
+        fitFillText(c, 'HAPPY', w * 0.5, 396, w * 0.84);
+        fitFillText(c, 'MEMORIES', w * 0.5, 428, w * 0.84);
         c.font = '600 15px Arial, sans-serif';
         c.fillStyle = '#52525b';
-        c.fillText('IN THE MAKING', w * 0.5, 458);
-      });
-      addMesh(group, new THREE.BoxGeometry(0.72, 4.4, 0.72), new THREE.MeshStandardMaterial({ map: pillarTex, roughness: 0.4 }), -164.5, y2F + 2.2, -4.8);
+        fitFillText(c, 'IN THE MAKING', w * 0.5, 458, w * 0.84);
+      }, 1, 1, null, true);
+      addMesh(group, new THREE.BoxGeometry(0.72, 5.25, 0.72), new THREE.MeshStandardMaterial({ map: pillarTex, roughness: 0.4 }), -155.4, y2F + 2.625, -5.6);
+      addMesh(group, new THREE.BoxGeometry(0.78, 0.14, 0.78), steelMat, -155.4, y2F + 0.07, -5.6);
+      addMesh(group, new THREE.BoxGeometry(0.78, 0.10, 0.78), steelMat, -155.4, y2F + 5.20, -5.6);
     }
 
-    // 6B. DECEMBER WAY KIDSPARK (2F 1UE, x=-135.4, z=-8.6) — Rainbow Arch & 4 Mini Electric Ride-On Cars framing canonical k-december-kidspark!
+    // 6B. DECEMBER WAY KIDSPARK (2F 1UE, x=-135.4, z=-8.6) — Grounded Rainbow Arch on Brushed-Steel Plinths (y2F+0.0..+2.95) & 4 Mini Ride-On Cars!
     {
       const kx = -135.4, kz = -8.6;
+      const az = kz - 1.18; // cleanly behind rear kiosk counter (zero silver header-pole clipping!)
       const archCols = ['#f472b6', '#facc15', '#38bdf8'];
+      const archRadii = [1.78, 1.66, 1.54]; // center at y2F+1.12 -> top at y2F+2.955, all 3 ends seat inside ±1.66±0.21 plinth collars!
+      for (const side of [-1, 1]) {
+        const px = kx + side * 1.66;
+        // Grounded brushed-steel plinth column + floor flange + socket collar
+        addMesh(group, new THREE.BoxGeometry(0.50, 0.08, 0.30), darkCharcoalMat, px, y2F + 0.04, az);
+        addMesh(group, new THREE.BoxGeometry(0.42, 1.12, 0.22), steelMat, px, y2F + 0.58, az);
+        addMesh(group, new THREE.BoxGeometry(0.46, 0.07, 0.26), darkCharcoalMat, px, y2F + 1.135, az);
+      }
       for (let i = 0; i < 3; i++) {
-        addMesh(group, new THREE.TorusGeometry(2.05 - i * 0.14, 0.055, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: archCols[i], roughness: 0.3 }), kx, y2F + 1.48, kz - 0.80, 0, 0);
+        addMesh(group, new THREE.TorusGeometry(archRadii[i], 0.055, 8, 28, Math.PI), new THREE.MeshStandardMaterial({ color: archCols[i], roughness: 0.3 }), kx, y2F + 1.12, az, 0, 0);
       }
       const miniColors = ['#f472b6', '#facc15', '#38bdf8', '#a855f7'];
       const miniGeo = new THREE.BoxGeometry(0.86, 0.42, 0.52);
@@ -428,17 +456,17 @@ export function build(ctx) {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '800 30px "Inter", Arial, sans-serif';
-      c.fillText('MRT KAJANG LINE OVERLOOK', w * 0.5, h * 0.45);
+      fitFillText(c, 'MRT KAJANG LINE OVERLOOK', w * 0.5, h * 0.45, w * 0.84);
       c.font = '600 18px Arial, sans-serif';
       c.fillStyle = '#94a3b8';
-      c.fillText('BANDAR UTAMA (KG09)  •  SKYWALKER LEVEL 3', w * 0.5, h * 0.78);
-    });
+      fitFillText(c, 'BANDAR UTAMA (KG09)  •  SKYWALKER LEVEL 3', w * 0.5, h * 0.78, w * 0.84);
+    }, 1, 1, null, true);
     addMesh(group, new THREE.BoxGeometry(0.12, 0.68, 2.7), [new THREE.MeshBasicMaterial({ map: overlookTex }), darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat], -132.4, y3F + 1.15, -11.5);
     addMesh(group, new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), steelMat, -132.4, y3F + 0.5, -12.4);
     addMesh(group, new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), steelMat, -132.4, y3F + 0.5, -10.6);
 
     const goldValanceMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.28, metalness: 0.55 });
-    addMesh(group, new THREE.BoxGeometry(0.18, 0.22, 24.0), goldValanceMat, -182.6, y3F + 4.35, 0.0);
+    addMesh(group, new THREE.BoxGeometry(0.18, 0.20, 24.0), goldValanceMat, -182.6, y3F + 3.85, 0.0);
   }
 
   return {

@@ -1,14 +1,46 @@
 import * as THREE from 'three';
-import {
+import * as MallLayout from '../data/mallLayout.js';
+import { createSculptedHumanRig, pickMalaysianProfile, syncRigGravityProps } from './humanRig.js';
+import * as CollisionSystem from '../systems/collisionSystem.js';
+
+const {
   FLOORS,
   KIOSKS,
   ESCALATOR_BANKS,
   ELEVATORS,
   isAtriumVoid,
   isWalkableOnFloor
-} from '../data/mallLayout.js';
-import { createSculptedHumanRig, pickMalaysianProfile, syncRigGravityProps } from './humanRig.js';
-import * as CollisionSystem from '../systems/collisionSystem.js';
+} = MallLayout;
+
+// Canonical Oval X-Stack cantilevered landing deck bounds (Round-32 Contract #1)
+function getOvalEscLandingBounds(floorIdx) {
+  if (typeof MallLayout.getOvalEscLandingBounds === 'function') {
+    return MallLayout.getOvalEscLandingBounds(floorIdx);
+  }
+  if (floorIdx < 1 || floorIdx > 5) return null;
+  return [
+    { side: 'west', xMin: 129.6, xMax: 132.9, zMin: -13.4, zMax: -9.45 },
+    { side: 'east', xMin: 143.1, xMax: 146.4, zMin: -13.4, zMax: -9.45 }
+  ];
+}
+
+function isInsideOvalEscLanding(floorIdx, x, z, inset = 0.48) {
+  const decks = getOvalEscLandingBounds(floorIdx);
+  if (!decks) return false;
+  for (let i = 0; i < decks.length; i++) {
+    const d = decks[i];
+    // North edge (zMin) opens directly onto the North Oval concourse; South & side edges have guardrails/escalator mouths
+    if (x >= d.xMin + inset && x <= d.xMax - inset && z >= d.zMin && z <= d.zMax - inset) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isNpcFloorValid(floorIdx, x, z) {
+  if (isInsideOvalEscLanding(floorIdx, x, z, 0.44)) return true;
+  return !isAtriumVoid(floorIdx, x, z) && isWalkableOnFloor(floorIdx, x, z);
+}
 
 // ============================================================================
 // SOLID-MASS COLLISION BRIDGE TO @physics-engine (src/systems/collisionSystem.js)
@@ -65,8 +97,11 @@ function _initFallbackObstacles() {
       bucket.boxes.push({ minX: el.x - hw, maxX: el.x + hw, minZ: el.z - hd, maxZ: el.z + hd });
     }
 
-    // 4. Key structural columns (Promenade, Old Wing / Centre Court, LUXE G, The Oval)
+    // 4. Key structural columns (1UE/Old Wing shifted junction, Promenade, Old Wing / Centre Court, LUXE G, The Oval)
     if (f <= 4) {
+      // 1UE <-> Old Wing junction columns (Round-32 Contract #5: shifted to x = -133.4, z = ±10.6!)
+      bucket.cyls.push({ x: -133.4, z: -10.6, r: 0.58 });
+      bucket.cyls.push({ x: -133.4, z: 10.6, r: 0.58 });
       for (const cx of [-21.2, -7.2, 6.8]) {
         bucket.cyls.push({ x: cx, z: -4.1, r: 0.78 });
         bucket.cyls.push({ x: cx, z: 4.1, r: 0.78 });
@@ -81,15 +116,19 @@ function _initFallbackObstacles() {
         bucket.cyls.push({ x: cx, z: -11.5, r: 0.75 });
         bucket.cyls.push({ x: cx, z: 11.5, r: 0.75 });
       }
-      // The Oval perimeter structural ring columns (center x=138, z=0)
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
+      // The Oval perimeter structural ring columns (exact mallArchitecture.js loop: center x=138, z=0)
+      for (let i = 0; i < 10; i++) {
+        const ang = ((i + 0.5) / 10) * Math.PI * 2;
+        if (Math.abs(Math.sin(ang)) < 0.28) continue;
+        if (Math.abs(Math.sin(ang)) < 0.36 && Math.cos(ang) > 0) continue;
         bucket.cyls.push({
-          x: 138 + Math.cos(ang) * 19.6,
-          z: Math.sin(ang) * 13.8,
-          r: 0.85
+          x: 138 + Math.cos(ang) * 20.4,
+          z: Math.sin(ang) * 13.7,
+          r: 0.72
         });
       }
+      // Crisscrossed Oval X-Stack escalator flight span (x=132.8..143.2, z=-12.05/-10.35 — keep NPCs strictly off moving flights!)
+      bucket.boxes.push({ minX: 132.3, maxX: 143.7, minZ: -13.05, maxZ: -9.35 });
     }
 
     // 5. Key concourse attractions & plinths
@@ -156,9 +195,9 @@ function _resolveFallbackNpcPosition(floorIdx, x, z, radius = 0.36) {
     }
   }
 
-  // Keep strictly walkable and out of atrium voids (gentle revert check if pushed into void)
-  if (isAtriumVoid(floorIdx, rx, rz) || !isWalkableOnFloor(floorIdx, rx, rz)) {
-    if (!isAtriumVoid(floorIdx, x, z) && isWalkableOnFloor(floorIdx, x, z)) {
+  // Keep strictly walkable and out of atrium voids (gentle revert check if pushed into void; honors Oval X-landing decks!)
+  if (!isNpcFloorValid(floorIdx, rx, rz)) {
+    if (isNpcFloorValid(floorIdx, x, z)) {
       return { x, z };
     }
   }
@@ -167,6 +206,7 @@ function _resolveFallbackNpcPosition(floorIdx, x, z, radius = 0.36) {
 
 // Exact architectural floor cutout keep-out rects (mirrors mallArchitecture.js shape.holes + 0.55m safety margin!)
 // Guarantees 0 floating NPCs over frVoid, chessHole, Promenade pv2/pv3/escWell, UR bridge, or Oval lift pits!
+// (Round-32: stale 3F Oval North escalator pocket [131.2..144.8, -20.8..-14.8] removed — 3F North Oval walkway is now 100% open!)
 const FLOOR_VOID_CUTOUTS = [
   // 1UE FlowRider 3-storey courtyard void (frVoid)
   { floors: [1],       minX: -181.6, maxX: -168.4, minZ: -11.7, maxZ: 7.6 },
@@ -179,13 +219,44 @@ const FLOOR_VOID_CUTOUTS = [
   { floors: [3],       minX: -3.9,   maxX: 6.9,    minZ: -3.6,  maxZ: 3.6 },
   // 3F Promenade clerestory skylight void (pv3)
   { floors: [4],       minX: -24.6,  maxX: 7.2,    minZ: -4.9,  maxZ: 4.9 },
-  // 3F Oval North escalator truss pocket (between oval-rim-up-3 z=-16.2 & oval-rim-dn-3 z=-19.0!)
-  { floors: [4],       minX: 131.2,  maxX: 144.8,  minZ: -20.8, maxZ: -14.8 },
   // UR retracted Oval lift bridge drop
   { floors: [6],       minX: 153.4,  maxX: 157.9,  minZ: -5.1,  maxZ: 5.1 },
   // Twin Oval Lift merged shaft pit (G..UR)
   { floors: [1, 2, 3, 4, 5, 6], minX: 158.1, maxX: 162.4, minZ: -4.5, maxZ: 4.5 }
 ];
+
+// Keep flat-walking NPCs cleanly off the crisscrossed Oval X-Stack flight shafts (x=132.8..143.2, z=-12.05/-10.35)
+// while respecting West/East getOvalEscLandingBounds(f) decks and keeping North Oval concourse 100% open!
+function _keepClearOfOvalXShafts(floorIdx, rx, rz) {
+  if (floorIdx < 0 || floorIdx > 5) return { x: rx, z: rz };
+  const minX = 132.25;
+  const maxX = 143.75;
+  const minZ = -13.15;
+  const maxZ = -9.25;
+  if (rx > minX && rx < maxX && rz > minZ && rz < maxZ) {
+    const decks = getOvalEscLandingBounds(floorIdx);
+    const westSafeX = decks && decks[0] ? decks[0].xMax - 0.85 : minX - 0.2;
+    const eastSafeX = decks && decks[1] ? decks[1].xMin + 0.85 : maxX + 0.2;
+    const dNorth = rz - minZ;
+    const dWest = rx - minX;
+    const dEast = maxX - rx;
+    if (floorIdx === 0) {
+      // LG has solid Oval floor South of the escalators too
+      const dSouth = maxZ - rz;
+      const m = Math.min(dNorth, dSouth, dWest, dEast);
+      if (m === dNorth) return { x: rx, z: minZ - 0.25 };
+      if (m === dSouth) return { x: rx, z: maxZ + 0.25 };
+      if (m === dWest) return { x: minX - 0.25, z: rz };
+      return { x: maxX + 0.25, z: rz };
+    }
+    // G..4F: never push South into the Oval atrium void — exit North onto concourse or onto West/East landing deck!
+    const m = Math.min(dNorth, dWest, dEast);
+    if (m === dNorth) return { x: rx, z: minZ - 0.35 };
+    if (m === dWest) return { x: westSafeX, z: Math.min(rz, -10.1) };
+    return { x: eastSafeX, z: Math.min(rz, -10.1) };
+  }
+  return { x: rx, z: rz };
+}
 
 function _pushOutOfCutouts(floorIdx, rx, rz) {
   let x = rx;
@@ -205,7 +276,7 @@ function _pushOutOfCutouts(floorIdx, rx, rz) {
       else z = c.minZ - 0.15;
     }
   }
-  return { x, z };
+  return _keepClearOfOvalXShafts(floorIdx, x, z);
 }
 
 // Protected POV sightline / showcase keep-out zones so NPCs never photobomb hero camera lenses or walk onto HOOGA podium / 3F skylight
@@ -280,11 +351,11 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
     }
   }
 
-  // Final mallLayout isAtriumVoid / isWalkableOnFloor guard (ZERO NPCs floating over Rainforest/Oval/atrium voids!)
-  if (isAtriumVoid(floorIdx, rx, rz) || !isWalkableOnFloor(floorIdx, rx, rz)) {
-    if (!isAtriumVoid(floorIdx, x, z) && isWalkableOnFloor(floorIdx, x, z)) {
+  // Final mallLayout isAtriumVoid / isWalkableOnFloor guard (honors getOvalEscLandingBounds(f); ZERO floating NPCs!)
+  if (!isNpcFloorValid(floorIdx, rx, rz)) {
+    if (isNpcFloorValid(floorIdx, x, z)) {
       const cutOrig = _pushOutOfCutouts(floorIdx, x, z);
-      if (!isAtriumVoid(floorIdx, cutOrig.x, cutOrig.z) && isWalkableOnFloor(floorIdx, cutOrig.x, cutOrig.z)) {
+      if (isNpcFloorValid(floorIdx, cutOrig.x, cutOrig.z)) {
         rx = cutOrig.x;
         rz = cutOrig.z;
       }
@@ -308,7 +379,7 @@ const PATROL_ROUTES = [
   { floor: 0, x1: -24, z1: 4.6, x2: 10, z2: 4.6, count: 4, narrow: true },
   { floor: 0, x1: 64, z1: -14.8, x2: 101, z2: -14.8, count: 7 },
   { floor: 0, x1: 64, z1: 14.2, x2: 101, z2: 14.2, count: 7 },
-  { floor: 0, x1: 118, z1: -14.2, x2: 130, z2: -14.2, count: 4 },
+  { floor: 0, x1: 118, z1: -17.2, x2: 156, z2: -17.2, count: 4 },
   { floor: 0, x1: 128, z1: 15.8, x2: 156, z2: 15.8, count: 6 },
 
   // G: 1UE MRT Link & Mixue (strictly east of frVoid x=-169.15 & POV-03 MRT skywalk!), Old Wing, Promenade, Rainforest, GF Luxe, Oval
@@ -322,7 +393,7 @@ const PATROL_ROUTES = [
   { floor: 1, x1: 23.0, z1: -0.4, x2: 37.2, z2: -0.4, count: 3 },
   { floor: 1, x1: 36.8, z1: -10.5, x2: 36.8, z2: 10.5, count: 2 },
   { floor: 1, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 8 },
-  { floor: 1, x1: 145, z1: -16.8, x2: 157, z2: -16.8, count: 3 },
+  { floor: 1, x1: 120, z1: -17.0, x2: 157, z2: -17.0, count: 3 },
   { floor: 1, x1: 64, z1: 15.6, x2: 73, z2: 15.6, count: 3, narrow: true },
   { floor: 1, x1: 88, z1: 15.6, x2: 114, z2: 15.6, count: 5 },
   { floor: 1, x1: 128, z1: 15.6, x2: 155, z2: 15.6, count: 5 },
@@ -334,7 +405,7 @@ const PATROL_ROUTES = [
   { floor: 2, x1: -96, z1: 15.8, x2: -48, z2: 15.8, count: 7 },
   { floor: 2, x1: -24, z1: -6.8, x2: -10, z2: -6.8, count: 3, narrow: true },
   { floor: 2, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 6 },
-  { floor: 2, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
+  { floor: 2, x1: 120, z1: -17.8, x2: 156, z2: -17.8, count: 3 },
   { floor: 2, x1: 70, z1: 16.4, x2: 154, z2: 16.4, count: 9 },
 
   // 2F: Open 1UE concourse (strictly clear of frVoid & chessHole!), Old Wing, Promenade (clear of pv2/escWell!), 2F Rainbow Bridge, Highstreet, Oval
@@ -346,10 +417,10 @@ const PATROL_ROUTES = [
   { floor: 3, x1: 38.75, z1: 0.4, x2: 38.75, z2: 5.4, count: 1 },
   { floor: 3, x1: 37.65, z1: 8.1, x2: 37.65, z2: 12.0, count: 1 },
   { floor: 3, x1: 70, z1: -15.8, x2: 101, z2: -15.8, count: 6 },
-  { floor: 3, x1: 145, z1: -16.6, x2: 156, z2: -16.6, count: 3 },
+  { floor: 3, x1: 129, z1: -16.2, x2: 156, z2: -16.2, count: 3 },
   { floor: 3, x1: 70, z1: 16.8, x2: 154, z2: 16.8, count: 9 },
 
-  // 3F: Open 1UE concourse (strictly clear of frVoid/VR/chessHole!), TGV IMAX, Promenade (strictly clear of pv3 skylight!), Ledge, Oval (split cleanly around oval-rim-up/dn-3 escalators!)
+  // 3F: Open 1UE concourse (strictly clear of frVoid/VR/chessHole!), TGV IMAX, Promenade (strictly clear of pv3 skylight!), Ledge, continuous open 3F North Oval!
   { floor: 4, x1: -162.5, z1: 1.8, x2: -151.0, z2: 1.8, count: 3, narrow: true },
   { floor: 4, x1: -102, z1: -15.8, x2: -88, z2: -15.8, count: 3, narrow: true },
   { floor: 4, x1: -80, z1: -17.4, x2: -48, z2: -17.4, count: 5 },
@@ -359,14 +430,13 @@ const PATROL_ROUTES = [
   { floor: 4, x1: -24, z1: 6.4, x2: 10, z2: 6.4, count: 2, narrow: true },
   { floor: 4, x1: 22, z1: -18.4, x2: 54, z2: -18.4, count: 3 },
   { floor: 4, x1: 70, z1: -16.2, x2: 101, z2: -16.2, count: 3 },
-  { floor: 4, x1: 117, z1: -16.2, x2: 129, z2: -16.2, count: 2, narrow: true },
-  { floor: 4, x1: 147, z1: -16.2, x2: 158, z2: -16.2, count: 2, narrow: true },
+  { floor: 4, x1: 118, z1: -16.6, x2: 158, z2: -16.6, count: 4 },
   { floor: 4, x1: 70, z1: 16.0, x2: 101, z2: 16.0, count: 3 },
   { floor: 4, x1: 117, z1: 16.0, x2: 156, z2: 16.0, count: 4 },
 
-  // 4F–5F Entertainment Zone: Strictly inside solid concourse walkways (clear of escalators & voids!)
+  // 4F–5F Entertainment Zone: Strictly inside solid concourse walkways (clear of escalators, palm benches & Oval X-landings!)
   { floor: 5, x1: 22, z1: -18.0, x2: 101, z2: -18.0, count: 6 },
-  { floor: 5, x1: 118, z1: -16.2, x2: 156, z2: -16.2, count: 4 },
+  { floor: 5, x1: 118, z1: -15.8, x2: 156, z2: -15.8, count: 4 },
   { floor: 5, x1: 24, z1: 16.8, x2: 101, z2: 16.8, count: 6 },
   { floor: 5, x1: 118, z1: 16.2, x2: 156, z2: 16.2, count: 4 },
 

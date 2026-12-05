@@ -570,8 +570,8 @@ export const fasciaPainters = {
     return true;
   },
 
-  G320(ctx, w, h, store, prof, ctxE) {
-    // PARKSON Elite 百盛 — Photo-matched bright white backlit rail fascia + champagne-gold upper trim
+  G320(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    // PARKSON Elite 百盛 — Photo-matched bright white backlit rail fascia + champagne-gold upper trim (aspect-corrected via corrX!)
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#c8b88a');
     grad.addColorStop(0.24, '#e7e4dc');
@@ -585,17 +585,19 @@ export const fasciaPainters = {
     ctx.fillRect(0, h * 0.44, w, 3);
     ctx.fillRect(0, h * 0.66, w, 3);
 
-    const cx = w * 0.5;
+    const sx = Math.max(0.32, Math.min(1, corrX || 1));
     ctx.save();
+    ctx.translate(w * 0.5, 0);
+    ctx.scale(sx, 1);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1e293b';
-    ctx.font = '700 68px "Helvetica Neue", Arial, sans-serif';
-    drawSpacedText(ctx, 'PARKSON', cx - 195, h * 0.56, 8);
-    ctx.font = 'italic 600 72px Georgia, serif';
-    ctx.fillText('Elite', cx + 110, h * 0.56);
-    ctx.font = '700 64px "Noto Serif SC", Georgia, serif';
-    ctx.fillText('百盛', cx + 275, h * 0.56);
+    ctx.font = '700 80px "Helvetica Neue", Arial, sans-serif';
+    drawSpacedText(ctx, 'PARKSON', -215, h * 0.56, 8);
+    ctx.font = 'italic 600 80px Georgia, serif';
+    ctx.fillText('Elite', 125, h * 0.56);
+    ctx.font = '700 72px "Noto Serif SC", Georgia, serif';
+    ctx.fillText('百盛', 310, h * 0.56);
     ctx.restore();
 
     if (ctxE) {

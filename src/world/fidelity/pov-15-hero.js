@@ -1,33 +1,38 @@
 // ============================================================================
 // FIDELITY WORLD 3D HERO MODULE — POV-15: 1F OLD WING HOOGA & CHROME COLUMN
-// Round-30 360° Cohesion + Strict BUG-02 Compliance:
+// Round-32 360° Cohesion + Global Soffit Clearance (>= 17.28m) + Zero Ceiling Overlap:
 //   - Locked POV-15 cam: { floor: 2, x: -114.2, z: 14.2, yaw: -2.85, pitch: 0.04 }
 //   - BUG-02 cam:        { floor: 2, x: -119.1, z: 13.8, yaw: Math.PI, pitch: 0 }
-//   - 100% 360° OPEN WALKABLE 1F OLD WING SOUTH CORRIDOR (ZERO fake mini-escalator,
-//     ZERO corridor-blocking backdrop walls, ZERO matte-white bulkhead slabs,
-//     ZERO duplicate hanging signs outside iORA / THE FACE SHOP!).
+//   - 100% 360° OPEN WALKABLE 1F OLD WING SOUTH CORRIDOR (ZERO corridor blockers,
+//     ZERO duplicate 31m ceiling slab / egg-crate overlap — zone-oldwing-1f-3f.js
+//     owns the continuous 17.28m storefront egg-crate strip & mallArchitecture.js
+//     owns the 17.395m structural slab!).
 //   1. Foreground Hero 360° Brushed-Chrome Structural Column (-112.10, 18.55, r=0.72)
 //      + curved glossy white lower sleeve + satin base plinth + grounded AO shadow.
-//   2. True 26cm-Deep 3D Recessed Glowing Cool-White Circular Column Ceiling Halo Well
-//      inside a closed architectural soffit bay (x in [-129.5, -98.5], z in [11.2, 21.62],
-//      y = 17.08m, plastered vertical fascia returns sealing flush up into 17.395m slab)
-//      + flush continuous white aluminum egg-crate soffit grille (z = 20.24..21.48).
+//   2. Compact Sculpted 3D Recessed Glowing Cool-White Circular Column Ceiling Halo
+//      Collar (y = 17.30..17.395m >= 17.28m, rOuter = 1.90m strictly clear of z=20.475
+//      egg-crate strip!) + flush recessed ceiling linear light slot & LED pot downlights.
 //   3. 100% Wide-Open Frameless F140B HOOGA Scandinavian Showroom strictly inside its
-//      real perimeter lot (x in [-119.00, -113.04], z in [21.56, 24.96]): surgically
-//      prunes F140B front black mullions/transom from architecture.root (leaving F140A
-//      MELVITA, 0.32m marble demising wall & neighboring stores 100% intact!), bright
+//      real perimeter lot (x in [-119.00, -113.04], z in [21.56, 24.96], fasciaTop=4.96):
 //      warm linear cove LED strip, 3D 'H O O G A' channel letters, 3D dried greenery,
-//      raised glowing cursive neon quote 'Finding Hooga Every Day, Every Moment',
-//      sculpted four-poster lavender bed, open draped linen console & backlit shelves.
+//      glowing cursive neon quote, four-poster lavender bed & backlit shelves.
 // ============================================================================
+
+import { fitFillText } from '../../graphics/textFit.js';
 
 export const externalShowcaseLots = ['F140B'];
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor = true } = {}) {
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor = true, isSignage = false } = {}) {
   if (typeof document === 'undefined') {
     const data = new Uint8Array([220, 215, 208, 255]);
     const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
     if (isColor && THREE.SRGBColorSpace) fallback.colorSpace = THREE.SRGBColorSpace;
+    if (isSignage) {
+      fallback.wrapS = THREE.ClampToEdgeWrapping;
+      fallback.wrapT = THREE.ClampToEdgeWrapping;
+      fallback.anisotropy = 8;
+      fallback.userData = { ...(fallback.userData || {}), isSignage: true };
+    }
     fallback.needsUpdate = true;
     return fallback;
   }
@@ -38,8 +43,12 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor 
   drawFn(g, w, h);
   const tex = new THREE.CanvasTexture(c);
   if (isColor && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
-  if (repeatX !== 1 || repeatY !== 1) {
+  tex.anisotropy = isSignage ? 8 : 2;
+  if (isSignage) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  } else if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
@@ -180,32 +189,6 @@ function createHaloWallTex(THREE) {
   });
 }
 
-function createEggCrateTex(THREE) {
-  return makeCanvasTex(THREE, 512, 128, (g, w, h) => {
-    g.fillStyle = '#363534';
-    g.fillRect(0, 0, w, h);
-    const cell = 16;
-    for (let y = 0; y < h; y += cell) {
-      for (let x = 0; x < w; x += cell) {
-        const cg = g.createLinearGradient(x, y, x + cell, y + cell);
-        cg.addColorStop(0.0, '#2a2928');
-        cg.addColorStop(0.55, '#595753');
-        cg.addColorStop(1.0, '#928f89');
-        g.fillStyle = cg;
-        g.fillRect(x + 2, y + 2, cell - 4, cell - 4);
-      }
-    }
-    g.fillStyle = '#f2efe9';
-    for (let x = 0; x < w; x += cell) g.fillRect(x, 0, 3, h);
-    for (let y = 0; y < h; y += cell) g.fillRect(0, y, w, 3);
-    g.fillStyle = '#ffffff';
-    for (let x = 0; x < w; x += cell) g.fillRect(x, 0, 1, h);
-    g.fillStyle = '#ccc8c0';
-    g.fillRect(0, 0, w, 4);
-    g.fillRect(0, h - 4, w, 4);
-  }, { repeatX: 18, repeatY: 1 });
-}
-
 function createWalnutFasciaTex(THREE) {
   return makeCanvasTex(THREE, 1024, 256, (g, w, h) => {
     const base = g.createLinearGradient(0, 0, 0, h);
@@ -281,22 +264,19 @@ function createNeonQuoteTex(THREE) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     const phrase = 'Finding Hooga Every Day, Every Moment';
-    g.font = 'italic 600 50px "Brush Script MT", "Segoe Script", "Cormorant Garamond", Georgia, serif';
+    const maxW = Math.floor(w * 0.84);
+    g.font = 'italic 600 48px "Brush Script MT", "Segoe Script", "Cormorant Garamond", Georgia, serif';
 
     g.save();
-    g.shadowColor = 'rgba(255, 208, 128, 0.90)';
-    g.shadowBlur = 14;
-    g.fillStyle = 'rgba(255, 234, 188, 0.85)';
-    g.fillText(phrase, w * 0.5, h * 0.52, w - 34);
+    g.shadowColor = 'rgba(255, 208, 128, 0.92)';
+    g.shadowBlur = 16;
+    g.fillStyle = 'rgba(255, 236, 194, 0.90)';
+    fitFillText(g, phrase, w * 0.5, h * 0.52, maxW);
     g.restore();
 
-    g.strokeStyle = '#fff6dc';
-    g.lineWidth = 2.2;
-    g.strokeText(phrase, w * 0.5, h * 0.52, w - 34);
-
     g.fillStyle = '#ffffff';
-    g.fillText(phrase, w * 0.5, h * 0.52, w - 34);
-  });
+    fitFillText(g, phrase, w * 0.5, h * 0.52, maxW);
+  }, { isSignage: true });
 }
 
 function createBacklitShelfWallTex(THREE) {
@@ -532,10 +512,10 @@ function createMaroonWayfindingTex(THREE, line1, line2, badgeOnRight = true) {
     g.textAlign = 'left';
     g.fillStyle = '#ffffff';
     g.font = '800 26px "Inter", Arial, sans-serif';
-    g.fillText(line1, textX, 56, 385);
+    fitFillText(g, line1, textX, 56, 360);
     g.fillStyle = '#fde68a';
     g.font = '700 22px "Inter", Arial, sans-serif';
-    g.fillText(line2, textX, 106, 385);
+    fitFillText(g, line2, textX, 106, 360);
 
     g.fillStyle = '#430d15';
     g.fillRect(badgeX, 12, 108, h - 24);
@@ -544,11 +524,11 @@ function createMaroonWayfindingTex(THREE, line1, line2, badgeOnRight = true) {
     g.fillStyle = '#681724';
     g.textAlign = 'center';
     g.font = '800 19px "Inter", Arial, sans-serif';
-    g.fillText('LEVEL', badgeX + 54, 37);
+    fitFillText(g, 'LEVEL', badgeX + 54, 37, 82);
     g.fillStyle = '#ffffff';
     g.font = '900 72px "Inter", Arial, sans-serif';
-    g.fillText('1', badgeX + 54, 102);
-  });
+    fitFillText(g, '1', badgeX + 54, 102, 82);
+  }, { isSignage: true });
 }
 
 function createDirectoryTotemTex(THREE) {
@@ -566,16 +546,16 @@ function createDirectoryTotemTex(THREE) {
     g.fillStyle = '#fef08a';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '900 32px "Inter", Arial, sans-serif';
-    g.fillText('1 UTAMA', w * 0.5, h * 0.31);
-    g.font = '800 22px "Inter", Arial, sans-serif';
-    g.fillText('OLD WING', w * 0.5, h * 0.39);
+    g.font = '900 30px "Inter", Arial, sans-serif';
+    fitFillText(g, '1 UTAMA', w * 0.5, h * 0.31, 108);
+    g.font = '800 20px "Inter", Arial, sans-serif';
+    fitFillText(g, 'OLD WING', w * 0.5, h * 0.39, 108);
     g.fillStyle = '#ffffff';
     g.font = '800 26px "Inter", Arial, sans-serif';
-    g.fillText('LEVEL 1', w * 0.5, h * 0.68);
+    fitFillText(g, 'LEVEL 1', w * 0.5, h * 0.68, Math.floor(w * 0.82));
     g.font = '700 20px "Inter", Arial, sans-serif';
-    g.fillText('DIRECTORY', w * 0.5, h * 0.76);
-  });
+    fitFillText(g, 'DIRECTORY', w * 0.5, h * 0.76, Math.floor(w * 0.82));
+  }, { isSignage: true });
 }
 
 function createAoShadowTex(THREE) {
@@ -769,7 +749,6 @@ export function build(ctx) {
   const chromeTex = createBrushedChromeTex(THREE);
   const haloWellTex = createHaloWellTex(THREE);
   const haloWallTex = createHaloWallTex(THREE);
-  const eggCrateTex = createEggCrateTex(THREE);
   const walnutFasciaTex = createWalnutFasciaTex(THREE);
   const grazedRearWallTex = createGrazedRearWallTex(THREE);
   const neonQuoteTex = createNeonQuoteTex(THREE);
@@ -850,12 +829,6 @@ export function build(ctx) {
     emissive: '#ffc966',
     emissiveIntensity: 1.48,
     roughness: 0.15
-  });
-  const eggCrateMat = new THREE.MeshStandardMaterial({
-    map: eggCrateTex,
-    color: '#f0ede7',
-    roughness: 0.38,
-    metalness: 0.24
   });
   const walnutFasciaMat = new THREE.MeshStandardMaterial({
     map: walnutFasciaTex,
@@ -1046,26 +1019,27 @@ export function build(ctx) {
   });
 
   // ==========================================================================
-  // 1. FOREGROUND-LEFT HERO BRUSHED-CHROME STRUCTURAL COLUMN + TRUE 38cm-DEEP
-  //    RECESSED COOL-WHITE CIRCULAR CEILING COFFER WELL (100% BELOW 17.395m!)
+  // 1. FOREGROUND-LEFT HERO BRUSHED-CHROME STRUCTURAL COLUMN + COMPACT SCULPTED
+  //    RECESSED COOL-WHITE CIRCULAR CEILING HALO COLLAR (>= 17.28m, ZERO OVERLAP!)
   //    - Position (-112.10, 18.55, r=0.72) -> POV-15 sx = 35.8%..50.6%, baseSy=88%
   //    - West edge (-112.82, 18.55) -> BUG-02 sx = -9.2% (100% OFF-SCREEN LEFT!)
-  //    - Concourse drywall ceiling at y = 16.96m (fgCeilH = 4.96m); recessed halo
-  //      well rises 0.38m up to luminous circular cap at y = 17.34m (strictly
-  //      below mallArchitecture.js's 17.395m slab so ZERO occlusion!)
+  //    - Halo collar bottom sits at y = 17.30m (fgCeilH = 5.30 >= 5.28m) and rises
+  //      cleanly into the real 17.395m mallArchitecture.js slab (rOuter=1.90m,
+  //      zMax=20.45m < 20.475m -> ZERO overlap with zone-oldwing-1f-3f egg-crate!)
   // ==========================================================================
   const colX = -112.10;
   const colZ = 18.55;
   const colR = 0.72;
-  const fgCeilH = 5.08;   // Flush concourse drywall + egg-crate soffit plane (y = 17.08m -> 26cm recessed halo!)
-  const mainCeilH = 5.34; // Recessed glowing circular halo cap (y = 17.34m, strictly < 17.395m slab!)
+  const fgCeilH = 5.30;   // Raised >= 5.28m (y = 17.30m, 0 clipped store signs!)
+  const mainCeilH = 5.385; // Recessed glowing circular halo cap (y = 17.385m < 17.395m slab!)
   const haloR = 1.66;
+  const collarOuterR = 1.90; // zMax = 20.45m strictly clear of z=20.475 egg-crate strip!
   const camX = -114.2, camZ = 14.2;
   const thetaToCam = Math.atan2(camX - colX, camZ - colZ);
 
   {
-    const drumGeo = new THREE.CylinderGeometry(colR, colR, mainCeilH + 0.02, 28, 1, true);
-    const drum = addMesh(drumGeo, brushedChromeMat, colX, fy + (mainCeilH + 0.02) * 0.5, colZ);
+    const drumGeo = new THREE.CylinderGeometry(colR, colR, mainCeilH + 0.01, 28, 1, true);
+    const drum = addMesh(drumGeo, brushedChromeMat, colX, fy + (mainCeilH + 0.01) * 0.5, colZ);
     drum.rotation.y = thetaToCam - Math.PI * 0.32;
 
     addMesh(new THREE.CylinderGeometry(colR + 0.014, colR + 0.020, 0.18, 28), satinChromeMat, colX, fy + 0.09, colZ);
@@ -1098,74 +1072,40 @@ export function build(ctx) {
 
     addMesh(new THREE.PlaneGeometry(colR * 2.9, colR * 2.9), aoShadowMat, colX, fy + 0.027, colZ, -Math.PI / 2, 0, 0);
 
-    // ---- TRUE 38cm-DEEP 3D RECESSED GLOWING COOL-WHITE CIRCULAR CEILING HALO COFFER ----
-    const recessH = mainCeilH - fgCeilH; // 0.38m true vertical recess depth!
-    // Luminous cool-white circular ceiling cap at y = 17.34m (5.5cm cleanly BELOW 17.395m slab!)
+    // ---- COMPACT SCULPTED 3D RECESSED GLOWING COOL-WHITE CIRCULAR HALO COLLAR ----
+    const recessH = mainCeilH - fgCeilH; // 0.085m crisp recessed well
+    const outerSkirtH = 5.395 - fgCeilH; // 0.095m seals flush up into real 17.395m slab!
+    // Luminous cool-white circular ceiling cap at y = 17.385m
     addMesh(new THREE.RingGeometry(colR * 0.96, haloR + 0.02, 36), haloGlowMat, colX, fy + mainCeilH, colZ, Math.PI / 2, 0, 0);
-    // Shaded circular recessed plaster drum wall (y = 16.96m .. 17.34m, clearly visible 3D wall!)
+    // Shaded circular recessed plaster inner drum wall (y = 17.30 .. 17.385m)
     addMesh(new THREE.CylinderGeometry(haloR, haloR, recessH, 36, 1, true), haloWellWallMat, colX, fy + fgCeilH + recessH * 0.5, colZ);
-    // Crisp matte-white drywall ceiling lip bezel at y = 16.96m
-    addMesh(new THREE.TorusGeometry(haloR, 0.026, 6, 36), drywallCeilMat, colX, fy + fgCeilH, colZ, Math.PI / 2, 0, 0);
-    // Bright glowing inner cool-white recessed circular cove LED ring hugging column top!
-    addMesh(new THREE.TorusGeometry(colR + 0.075, 0.048, 6, 28), coolCoveLedMat, colX, fy + mainCeilH - 0.035, colZ, Math.PI / 2, 0, 0);
-    // Soft outer luminous recessed cove LED accent just inside upper perimeter of coffer well
-    addMesh(new THREE.TorusGeometry(haloR - 0.06, 0.032, 6, 36), coolCoveLedMat, colX, fy + mainCeilH - 0.04, colZ, Math.PI / 2, 0, 0);
+    // Compact sculpted drywall outer ring collar (r = 1.66..1.90m, y = 17.30m) + outer skirt sealing to 17.395m slab
+    addMesh(new THREE.RingGeometry(haloR, collarOuterR, 36), drywallCeilMat, colX, fy + fgCeilH, colZ, Math.PI / 2, 0, 0);
+    addMesh(new THREE.CylinderGeometry(collarOuterR, collarOuterR, outerSkirtH, 36, 1, true), drywallCeilMat, colX, fy + fgCeilH + outerSkirtH * 0.5, colZ);
+    // Crisp matte-white drywall ceiling lip bezel at y = 17.302m (bottom >= 17.284m!)
+    addMesh(new THREE.TorusGeometry(haloR, 0.018, 6, 36), drywallCeilMat, colX, fy + fgCeilH + 0.002, colZ, Math.PI / 2, 0, 0);
+    // Bright glowing inner & outer cool-white recessed circular cove LED rings
+    addMesh(new THREE.TorusGeometry(colR + 0.075, 0.028, 6, 28), coolCoveLedMat, colX, fy + mainCeilH - 0.026, colZ, Math.PI / 2, 0, 0);
+    addMesh(new THREE.TorusGeometry(haloR - 0.06, 0.022, 6, 36), coolCoveLedMat, colX, fy + mainCeilH - 0.028, colZ, Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
-  // 2. CLOSED 3D ARCHITECTURAL DRYWALL SOFFIT BAY + FLUSH CONTINUOUS WHITE
-  //    EGG-CRATE SOFFIT GRILLE (x in [-129.5, -98.5], z in [11.2, 21.62], y = 17.08m)
-  //    Solid plastered vertical fascia returns close ALL 3 open edges cleanly up
-  //    into mallArchitecture.js's 17.395m structural slab -> ZERO floating edge!
+  // 2. FLUSH CEILING LINEAR LIGHT SLOT & RECESSED LED POT DOWNLIGHTS
+  //    Mounted flush on real 17.395m mallArchitecture.js ceiling slab (y >= 17.36m,
+  //    eliminating the 62-cell duplicate 31m drywall slab & duplicate egg-crate!)
   // ==========================================================================
   {
-    const bayXMin = -129.5;
-    const bayXMax = -98.5;
-    const bayZMin = 11.2;
-    const bayZMax = 21.62;
-    const bayW = bayXMax - bayXMin; // 31.0m
-    const bayD = bayZMax - bayZMin; // 10.42m
-    const bayCx = (bayXMin + bayXMax) * 0.5;
-    const bayCz = (bayZMin + bayZMax) * 0.5;
-    const riserH = 0.32; // seals flush from y=17.08 up to 17.40m (> 17.395m slab!)
-    const riserY = fy + fgCeilH + riserH * 0.5;
+    const flushY = fy + 5.388; // 17.388m (7mm below real 17.395m structural slab, >= 17.28m!)
 
-    const ceilShape = new THREE.Shape();
-    ceilShape.moveTo(bayXMin, bayZMin);
-    ceilShape.lineTo(bayXMax, bayZMin);
-    ceilShape.lineTo(bayXMax, bayZMax);
-    ceilShape.lineTo(bayXMin, bayZMax);
-    ceilShape.closePath();
-
-    const haloHole = new THREE.Path();
-    haloHole.absarc(colX, colZ, haloR, 0, Math.PI * 2, true);
-    ceilShape.holes.push(haloHole);
-
-    addMesh(new THREE.ShapeGeometry(ceilShape, 32), drywallCeilMat, 0, fy + fgCeilH, 0, Math.PI / 2, 0, 0);
-
-    // Closed solid plastered vertical bulkhead risers sealing ALL 3 concourse edges into upper slab
-    addMesh(new THREE.BoxGeometry(bayW + 0.04, riserH, 0.08), drywallCeilMat, bayCx, riserY, bayZMin + 0.04);
-    addMesh(new THREE.BoxGeometry(0.08, riserH, bayD), drywallCeilMat, bayXMin + 0.04, riserY, bayCz);
-    addMesh(new THREE.BoxGeometry(0.08, riserH, bayD), drywallCeilMat, bayXMax - 0.04, riserY, bayCz);
-
-    // Flush continuous white aluminum egg-crate ventilation grille right on y = 17.08m soffit bay
-    const grilleLen = bayW;
-    const grilleX = bayCx;
-    const grilleZ = 20.86;
-    const grilleD = 1.24;
-    addMesh(new THREE.PlaneGeometry(grilleLen, grilleD), eggCrateMat, grilleX, fy + fgCeilH - 0.008, grilleZ, Math.PI / 2, 0, 0);
-    addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + fgCeilH - 0.009, grilleZ - grilleD * 0.5);
-    addMesh(new THREE.BoxGeometry(grilleLen, 0.018, 0.028), satinChromeMat, grilleX, fy + fgCeilH - 0.009, grilleZ + grilleD * 0.5);
-
-    // Smooth flush recessed cool-white linear architectural ceiling light slot (ZERO abruptly cut drop molding!)
-    const coveLen = 11.4;
+    // Smooth flush recessed cool-white linear architectural ceiling light slot
+    const coveLen = 9.0;
     const coveX = -104.3, coveZ = 19.25;
-    addMesh(new THREE.PlaneGeometry(coveLen, 0.18), coolCoveLedMat, coveX, fy + fgCeilH - 0.008, coveZ, Math.PI / 2, 0, 0);
-    addMesh(new THREE.BoxGeometry(coveLen, 0.012, 0.022), satinChromeMat, coveX, fy + fgCeilH - 0.006, coveZ - 0.10);
-    addMesh(new THREE.BoxGeometry(coveLen, 0.012, 0.022), satinChromeMat, coveX, fy + fgCeilH - 0.006, coveZ + 0.10);
+    addMesh(new THREE.PlaneGeometry(coveLen, 0.18), coolCoveLedMat, coveX, flushY - 0.004, coveZ, Math.PI / 2, 0, 0);
+    addMesh(new THREE.BoxGeometry(coveLen, 0.012, 0.022), satinChromeMat, coveX, flushY - 0.003, coveZ - 0.10);
+    addMesh(new THREE.BoxGeometry(coveLen, 0.012, 0.022), satinChromeMat, coveX, flushY - 0.003, coveZ + 0.10);
 
-    // Crisp recessed circular LED pot downlights in y = 17.08m smooth drywall ceiling
-    const potBezelGeo = new THREE.TorusGeometry(0.112, 0.016, 6, 18);
+    // Crisp recessed circular LED pot downlights flush on real ceiling slab
+    const potBezelGeo = new THREE.TorusGeometry(0.112, 0.012, 6, 18);
     const potLensGeo = new THREE.CircleGeometry(0.102, 16);
     for (const [px, pz] of [
       [-109.2, 17.5],
@@ -1177,13 +1117,13 @@ export function build(ctx) {
       [-121.5, 19.0],
       [-125.5, 18.2]
     ]) {
-      addMesh(potBezelGeo, glossWhiteSleeveMat, px, fy + fgCeilH - 0.008, pz, Math.PI / 2, 0, 0);
-      addMesh(potLensGeo, potLightLensMat, px, fy + fgCeilH - 0.012, pz, Math.PI / 2, 0, 0);
+      addMesh(potBezelGeo, glossWhiteSleeveMat, px, flushY - 0.004, pz, Math.PI / 2, 0, 0);
+      addMesh(potLensGeo, potLightLensMat, px, flushY - 0.008, pz, Math.PI / 2, 0, 0);
     }
 
-    const sprGeo = new THREE.CylinderGeometry(0.020, 0.014, 0.038, 6);
+    const sprGeo = new THREE.CylinderGeometry(0.020, 0.014, 0.024, 6);
     for (const [sx, sz] of [[-109.0, 16.9], [-116.4, 18.4]]) {
-      addMesh(sprGeo, satinChromeMat, sx, fy + fgCeilH - 0.019, sz);
+      addMesh(sprGeo, satinChromeMat, sx, flushY - 0.012, sz);
     }
   }
 
@@ -1199,7 +1139,7 @@ export function build(ctx) {
   const storeW = 5.96;
   const innerW = 5.42;
   const eaveY = 3.95;
-  const fasciaTop = 5.01;
+  const fasciaTop = 4.96; // aligns flush with mallArchitecture.js storeH = 4.96!
   const fasciaH = fasciaTop - eaveY;
 
   // --- 3A. Dark-Walnut Horizontal Timber Fascia + Glowing 3D 'H O O G A' + Bright Warm Cove LED ---
@@ -1452,7 +1392,7 @@ export function build(ctx) {
       [maroonHousingMat, maroonHousingMat, maroonHousingMat, maroonHousingMat, maroonSignFrontMat, maroonSignBackMat],
       0, 0, 0, 0, 0, 0, signG
     );
-    const rodH = (fy + fgCeilH) - (signY + signH * 0.5);
+    const rodH = (fy + 5.39) - (signY + signH * 0.5); // flush up into real 17.395m structural slab!
     for (const rx of [-signW * 0.38, signW * 0.38]) {
       addMesh(new THREE.CylinderGeometry(0.014, 0.014, rodH, 6), matteBlackSteelMat, rx, signH * 0.5 + rodH * 0.5, 0, 0, 0, 0, signG);
     }

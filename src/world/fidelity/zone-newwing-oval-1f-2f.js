@@ -22,10 +22,20 @@
 //   and 1F kiosks (LiHO TEA FK1B perforated glowing counter, AVEDA FK3C espresso wood-slat kiosk, Nateskin. & LUMI pavilion).
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 let _ovTexIdx = 0;
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, key = null } = {}) {
-  return createFidelityCanvasTexture(THREE, key || `ov12f_${w}x${h}_${++_ovTexIdx}`, w, h, drawFn, { repeatX, repeatY });
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, key = null, isSignage = false } = {}) {
+  const tex = createFidelityCanvasTexture(THREE, key || `ov12f_${w}x${h}_${++_ovTexIdx}`, w, h, drawFn, { repeatX, repeatY });
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+    if (repeatX === 1 && repeatY === 1) {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+    }
+    tex.anisotropy = 8;
+  }
+  return tex;
 }
 
 function pruneArchBoxes(THREE, root, boxes) {
@@ -101,7 +111,7 @@ function createWayfindingTexture(THREE, bgHex, pillHex, levelCode, leftTxt, midT
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 34px "Inter", Arial, sans-serif';
-    ctx.fillText(levelCode, 57, h * 0.52);
+    fitFillText(ctx, levelCode, 57, h * 0.52, 72);
 
     // Three directional pills
     const pills = [
@@ -114,9 +124,9 @@ function createWayfindingTexture(THREE, bgHex, pillHex, levelCode, leftTxt, midT
       ctx.fillStyle = pillHex;
       ctx.fillRect(p.x, 22, p.pw, h - 44);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(p.t, p.x + p.pw * 0.5, h * 0.52);
+      fitFillText(ctx, p.t, p.x + p.pw * 0.5, h * 0.52, p.pw * 0.84);
     }
-  });
+  }, { isSignage: true });
 }
 
 function createGinghamTex(THREE) {
@@ -183,14 +193,14 @@ function createDecathlonScreenTex(THREE) {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = '900 32px "Inter", Arial, sans-serif';
-    ctx.fillText('DECATHLON', w * 0.5, 68);
+    fitFillText(ctx, 'DECATHLON', w * 0.5, 68, w * 0.84);
     ctx.font = '700 22px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#93c5fd';
-    ctx.fillText('READY TO PLAY?', w * 0.5, 112);
+    fitFillText(ctx, 'READY TO PLAY?', w * 0.5, 112, w * 0.84);
     ctx.fillStyle = '#fde047';
     ctx.font = '800 26px "Inter", Arial, sans-serif';
-    ctx.fillText('CAMPING • RUNNING', w * 0.5, h * 0.90);
-  });
+    fitFillText(ctx, 'CAMPING • RUNNING', w * 0.5, h * 0.90, w * 0.84);
+  }, { isSignage: true });
 }
 
 function createTanyuVerticalSignTex(THREE) {
@@ -205,16 +215,16 @@ function createTanyuVerticalSignTex(THREE) {
     ctx.textBaseline = 'middle';
     ctx.font = '900 54px "Inter", Arial, sans-serif';
     const letters = ['T', 'A', 'N', 'Y', 'U'];
-    letters.forEach((ch, i) => ctx.fillText(ch, w * 0.28, 86 + i * 68));
+    letters.forEach((ch, i) => fitFillText(ctx, ch, w * 0.28, 86 + i * 68, w * 0.36));
 
     ctx.font = '900 92px "Noto Serif SC", serif';
-    ctx.fillText('探', w * 0.72, 160);
-    ctx.fillText('魚', w * 0.72, 286);
+    fitFillText(ctx, '探', w * 0.72, 160, w * 0.42);
+    fitFillText(ctx, '魚', w * 0.72, 286, w * 0.42);
 
     ctx.fillStyle = '#fb923c';
     ctx.font = '700 22px "Inter", Arial, sans-serif';
-    ctx.fillText('F337-F338  •  烤魚', w * 0.5, 448);
-  });
+    fitFillText(ctx, 'F337-F338  •  烤魚', w * 0.5, 448, w * 0.84);
+  }, { isSignage: true });
 }
 
 function createDigitalTotemTex(THREE, accentHex, headline, sub) {
@@ -229,12 +239,12 @@ function createDigitalTotemTex(THREE, accentHex, headline, sub) {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = '800 28px "Inter", Arial, sans-serif';
-    ctx.fillText('1 UTAMA', w * 0.5, 56);
+    fitFillText(ctx, '1 UTAMA', w * 0.5, 56, w * 0.84);
     ctx.font = '900 32px "Inter", Arial, sans-serif';
-    ctx.fillText(headline, w * 0.5, 220);
+    fitFillText(ctx, headline, w * 0.5, 220, w * 0.84);
     ctx.fillStyle = '#fde047';
     ctx.font = '700 20px "Inter", Arial, sans-serif';
-    ctx.fillText(sub, w * 0.5, 266);
+    fitFillText(ctx, sub, w * 0.5, 266, w * 0.84);
 
     // Interactive map grid motif
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
@@ -244,8 +254,8 @@ function createDigitalTotemTex(THREE, accentHex, headline, sub) {
     ctx.fillRect(46, 336, w - 92, 42);
     ctx.fillStyle = '#ffffff';
     ctx.font = '600 16px "Inter", Arial, sans-serif';
-    ctx.fillText('TOUCH DIRECTORY', w * 0.5, 362);
-  });
+    fitFillText(ctx, 'TOUCH DIRECTORY', w * 0.5, 362, (w - 92) * 0.86);
+  }, { isSignage: true });
 }
 
 function createPerforatedDotTex(THREE) {
@@ -454,12 +464,12 @@ export function build(ctx) {
     }
   }
 
-  // 1F. 1F Oval South Dining Alcove Signature (Honey-Gold Slatted Drop Ceiling — verified c3_tanyu.jpg!)
+  // 1F. 1F Oval South Dining Alcove Signature (Honey-Gold Slatted Drop Ceiling — >= floorY + 5.28m clearance!)
   {
     const slatGeo = new THREE.BoxGeometry(22.0, 0.12, 0.14);
     for (let i = 0; i < 12; i++) {
       const slat = new THREE.Mesh(slatGeo, honeyOakMat);
-      slat.position.set(137.5, Y1F + 5.26, 18.2 + i * 0.34);
+      slat.position.set(137.5, Y1F + 5.34, 18.2 + i * 0.34);
       addStatic(slat);
     }
   }
@@ -495,16 +505,20 @@ export function build(ctx) {
   // 2. HERO STOREFRONT 3D DISPLAYS, PORTALS & INTERIORS (1F & 2F)
   // ============================================================================
 
-  // 2A. 1F DECATHLON (F319: x=145.4..172.2, z=-23.2, y=12.0) — Cobalt portal, animated LED screen & green-turf tent pop-up!
+  // 2A. 1F DECATHLON (F319: x=145.4..172.2, z=-23.2, y=12.0) — Cobalt portal piers capped cleanly below eaveY & animated LED screen!
   {
-    // Cobalt-indigo architectural portal piers & central hiking-poster pier
-    const pierGeo = new THREE.BoxGeometry(1.1, 4.1, 0.72);
-    for (const px of [146.1, 158.8, 171.4]) {
+    const decStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.floor === 2 && (s.lot === 'F319' || /DECATHLON/i.test(s.name || '')))
+      : null;
+    const decX = decStore ? decStore.x : 158.8;
+    const decHalfW = decStore ? decStore.width * 0.5 : 13.4;
+    const pierGeo = new THREE.BoxGeometry(1.1, 3.84, 0.72);
+    for (const px of [decX - decHalfW + 0.70, decX, decX + decHalfW - 0.70]) {
       const pier = new THREE.Mesh(pierGeo, cobaltMat);
-      pier.position.set(px, Y1F + 2.05, -22.55);
+      pier.position.set(px, Y1F + 1.92, -22.55);
       addStatic(pier);
     }
-    // Giant right-side Decathlon LED Video Wall (x=166.5..170.5, z=-22.5)
+    // Giant right-side Decathlon LED Video Wall (strictly inside F319 & below fascia eaveY!)
     const decTex = createDecathlonScreenTex(THREE);
     const decScreenMat = new THREE.MeshStandardMaterial({
       map: decTex,
@@ -513,8 +527,8 @@ export function build(ctx) {
       emissiveIntensity: 0.68,
       roughness: 0.18
     });
-    const decWall = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.8), decScreenMat);
-    decWall.position.set(168.4, Y1F + 2.05, -22.42);
+    const decWall = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.60), decScreenMat);
+    decWall.position.set(decX + decHalfW - 3.8, Y1F + 1.92, -22.42);
     group.add(decWall);
     animatedObjects.push(decWall);
     animatedHandles.push((elapsed) => {
@@ -523,7 +537,7 @@ export function build(ctx) {
     // (Removed duplicate dark-blue Decathlon walkway turf tent clashing in 1F-10!)
   }
 
-  // 2B. 1F & 2F PARKSON ELITE (F320 & S320: x=173.0, z=0) — Sparkling LED Mosaic Pilasters (1F) & Charcoal Tiled LED Pier (2F)
+  // 2B. 1F & 2F PARKSON ELITE (F320 & S320: x=173.0, z=0) — Sparkling LED Mosaic Pilasters (1F, capped below eaveY) & Flush 2F Pier Directory Screen
   {
     const mosaicTex = createLedMosaicTex(THREE);
     const mosaicMat = new THREE.MeshStandardMaterial({
@@ -534,10 +548,10 @@ export function build(ctx) {
       roughness: 0.20,
       metalness: 0.45
     });
-    const pilasterGeo = new THREE.BoxGeometry(0.76, 4.2, 1.25);
+    const pilasterGeo = new THREE.BoxGeometry(0.76, 3.84, 1.25);
     for (const pz of [-11.5, 11.5]) {
       const p1 = new THREE.Mesh(pilasterGeo, mosaicMat);
-      p1.position.set(172.15, Y1F + 2.1, pz);
+      p1.position.set(172.15, Y1F + 1.92, pz);
       group.add(p1);
       animatedObjects.push(p1);
     }
@@ -545,14 +559,15 @@ export function build(ctx) {
       mosaicMat.emissiveIntensity = 0.36 + Math.sin(elapsed * 1.8) * 0.10;
     });
 
-    // 2F Parkson charcoal-tiled structural pier + embedded vertical LED screen (verified c2_parkson_2f.jpg!)
-    const pier2f = new THREE.Mesh(new THREE.BoxGeometry(0.95, 4.3, 1.65), darkCharcoalMat);
-    pier2f.position.set(171.9, Y2F + 2.15, -6.5);
-    addStatic(pier2f);
+    // Round-32 Bug #3 Fix: Purged stray obstructing 2F charcoal pier at (171.9, 20.15, -6.5) that blocked S320 PARKSON ELITE!
+    // Mounted the slim vertical PARKSON 2F digital directory screen cleanly flush on Parkson's existing z=-8.6 structural pier!
+    const p2Frame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.82, 0.96), darkCharcoalMat);
+    p2Frame.position.set(171.96, Y2F + 1.48, -8.6);
+    addStatic(p2Frame);
     const p2Tex = createDigitalTotemTex(THREE, '#4338ca', 'PARKSON 2F', 'HOME & KIDS LIVING');
     const p2Mat = new THREE.MeshStandardMaterial({ map: p2Tex, emissiveMap: p2Tex, emissive: '#ffffff', emissiveIntensity: 0.55 });
-    const p2Scr = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.65), p2Mat);
-    p2Scr.position.set(171.40, Y2F + 2.05, -6.5);
+    const p2Scr = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.64), p2Mat);
+    p2Scr.position.set(171.88, Y2F + 1.48, -8.6);
     p2Scr.rotation.y = -Math.PI * 0.5;
     addStatic(p2Scr);
 
@@ -602,11 +617,11 @@ export function build(ctx) {
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.font = '700 18px Georgia, serif';
-        c.fillText(deptTitle, w * 0.5, 16);
+        fitFillText(c, deptTitle, w * 0.5, 16, w * 0.84);
         c.font = '600 11px "Inter", Arial, sans-serif';
         c.fillStyle = palette.trim;
-        c.fillText(subTitle, w * 0.5, 34);
-      }, { repeatX: 3, repeatY: 1, key });
+        fitFillText(c, subTitle, w * 0.5, 34, w * 0.84);
+      }, { repeatX: 1, repeatY: 1, key, isSignage: true });
       return new THREE.MeshStandardMaterial({
         map: tex,
         emissive: '#fff6e4',
@@ -616,7 +631,7 @@ export function build(ctx) {
       });
     }
     const p1ApparelMat = makeParksonDeptBackwallMat(
-      'parkson_1f_apparel_backwall_r31',
+      'parkson_1f_apparel_backwall_r32',
       'PARKSON Elite  •  APPAREL & MENSWEAR',
       'TAILORING  •  CONTEMPORARY FASHION  •  LEVEL 1',
       {
@@ -627,7 +642,7 @@ export function build(ctx) {
       }
     );
     const p2HomeMat = makeParksonDeptBackwallMat(
-      'parkson_2f_home_backwall_r31',
+      'parkson_2f_home_backwall_r32',
       'PARKSON Elite  •  HOME & KIDS LIVING',
       'BEDDING  •  KITCHENWARE  •  TOYS & LIFESTYLE  •  LEVEL 2',
       {
@@ -637,58 +652,68 @@ export function build(ctx) {
         items: ['#3b82f6', '#e2d7c5', '#d97706', '#64748b', '#10b981']
       }
     );
-    const p1Back = new THREE.Mesh(new THREE.PlaneGeometry(44.6, 4.35), p1ApparelMat);
-    p1Back.rotation.y = -Math.PI / 2;
-    p1Back.position.set(176.28, Y1F + 2.18, 0);
-    const p2Back = new THREE.Mesh(new THREE.PlaneGeometry(44.6, 4.35), p2HomeMat);
-    p2Back.rotation.y = -Math.PI / 2;
-    p2Back.position.set(176.28, Y2F + 2.18, 0);
-    addStatic(p1Back);
-    addStatic(p2Back);
+    const backBayGeo = new THREE.PlaneGeometry(14.88, 4.35);
+    for (const bz of [-14.87, 0, 14.87]) {
+      const p1Back = new THREE.Mesh(backBayGeo, p1ApparelMat);
+      p1Back.rotation.y = -Math.PI / 2;
+      p1Back.position.set(176.28, Y1F + 2.18, bz);
+      const p2Back = new THREE.Mesh(backBayGeo, p2HomeMat);
+      p2Back.rotation.y = -Math.PI / 2;
+      p2Back.position.set(176.28, Y2F + 2.18, bz);
+      addStatic(p1Back);
+      addStatic(p2Back);
+    }
   }
 
-  // 2C. 1F BATH & BODY WORKS (F342: x=166.76, z=23.2, y=12.0) — Blue-white gingham pilasters & tiered candle tables
+  // 2C. 1F BATH & BODY WORKS (F342: dynamically synced to live STORES x, capped below eaveY!)
   {
+    const bbStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.floor === 2 && (s.lot === 'F342' || /BATH\s*&\s*BODY/i.test(s.name || '')))
+      : null;
+    const bbX = bbStore ? bbStore.x : 161.16;
+    const bbOff = Math.max(2.2, (bbStore ? bbStore.width * 0.5 : 3.8) - 0.52);
     const ginghamTex = createGinghamTex(THREE);
     const ginghamMat = new THREE.MeshStandardMaterial({ map: ginghamTex, roughness: 0.45, metalness: 0.05 });
-    const bbPierGeo = new THREE.BoxGeometry(0.92, 4.1, 0.58);
-    for (const dx of [-4.9, 4.9]) {
+    const bbPierGeo = new THREE.BoxGeometry(0.84, 3.84, 0.58);
+    for (const dx of [-bbOff, bbOff]) {
       const pier = new THREE.Mesh(bbPierGeo, ginghamMat);
-      pier.position.set(166.76 + dx, Y1F + 2.05, 22.58);
+      pier.position.set(bbX + dx, Y1F + 1.92, 22.58);
       addStatic(pier);
     }
     // Tiered white 3-wick candle display island inside entrance
     const candleTable = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.84, 1.1), satinWhiteMat);
-    candleTable.position.set(166.76, Y1F + 0.42, 23.6);
+    candleTable.position.set(bbX, Y1F + 0.42, 23.6);
     addStatic(candleTable);
     const candleTier = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.65), cobaltMat);
-    candleTier.position.set(166.76, Y1F + 1.01, 23.6);
+    candleTier.position.set(bbX, Y1F + 1.01, 23.6);
     addStatic(candleTier);
   }
 
-  // 2D. 1F PADINI CONCEPT STORE (F331: x=125.0, z=-23.2, y=12.0) — Gold-framed mannequin plinths strictly inside F331
+  // 2D. 1F PADINI CONCEPT STORE (F331: dynamically synced strictly inside F331)
   {
+    const padStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.floor === 2 && (s.lot === 'F331' || /PADINI/i.test(s.name || '')))
+      : null;
+    const padX = padStore ? padStore.x : 125.04;
+    const padSpread = Math.min(4.2, Math.max(2.8, (padStore ? padStore.width * 0.5 : 6.52) - 1.8));
     const plinthGeo = new THREE.BoxGeometry(2.4, 0.36, 0.95);
     const bodyGeo = new THREE.CylinderGeometry(0.18, 0.24, 1.35, 10);
-    for (const dx of [-4.2, 0.0, 4.2]) {
+    for (const dx of [-padSpread, 0.0, padSpread]) {
       const plinth = new THREE.Mesh(plinthGeo, satinWhiteMat);
-      plinth.position.set(125.0 + dx, Y1F + 0.18, -23.5);
+      plinth.position.set(padX + dx, Y1F + 0.18, -23.5);
       addStatic(plinth);
       const trim = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.05, 1.0), goldTrimMat);
-      trim.position.set(125.0 + dx, Y1F + 0.37, -23.5);
+      trim.position.set(padX + dx, Y1F + 0.37, -23.5);
       addStatic(trim);
       for (const mx of [-0.55, 0.55]) {
         const man = new THREE.Mesh(bodyGeo, satinWhiteMat);
-        man.position.set(125.0 + dx + mx, Y1F + 1.08, -23.5);
+        man.position.set(padX + dx + mx, Y1F + 1.08, -23.5);
         addStatic(man);
       }
     }
   }
 
-  // 2E. POV-28 CLEANED: Subtle recessed warm LED storefront soffit cove strip tracing 1F Highstreet South walkway!
-  //     (Purged duplicate double-stacked Nando's fascia/orange-striped wall, duplicate XIXILI placeholder box +
-  //      cone/ball mannequins, and overlapping Starbucks/Shake Shack overlays so single-owner storefronts &
-  //      upcoming pov-28-hero.js render conflict-free!)
+  // 2E. POV-28 CLEANED: Subtle recessed warm LED storefront soffit cove strip tracing 1F Highstreet South walkway (>= floorY + 5.28m)!
   {
     const stores1F = Array.isArray(ctx.STORES) ? ctx.STORES.filter((s) => s.floor === 2) : [];
     const find1F = (lotMatch, nameRe, fallbackX, fallbackW) => {
@@ -702,12 +727,17 @@ export function build(ctx) {
     const hsSoffitMaxX = Math.max(stXixili.x + stXixili.w * 0.5, 79.2);
     const hsCoveLen = hsSoffitMaxX - hsSoffitMinX;
     const hsCove = new THREE.Mesh(new THREE.BoxGeometry(hsCoveLen, 0.05, 0.08), warmWhiteLedMat);
-    hsCove.position.set((hsSoffitMinX + hsSoffitMaxX) * 0.5, Y1F + 4.22, 22.35);
+    hsCove.position.set((hsSoffitMinX + hsSoffitMaxX) * 0.5, Y1F + 5.31, 22.35);
     addStatic(hsCove);
   }
 
-  // 2F. 1F TANYU GRILLED FISH 探鱼 (F337-F338: x=143.52, z=23.2, y=12.0) — Vertical 探魚 lightbox, orange LED strip & yellow waiting stools!
+  // 2F. 1F TANYU GRILLED FISH 探鱼 (F337-F338: x=143.52, z=23.2, y=12.0) — Vertical 探魚 lightbox capped below eaveY, orange LED strip & yellow waiting stools!
   {
+    const tyStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.floor === 2 && (s.lot === 'F337-F338' || /TANYU/i.test(s.name || '')))
+      : null;
+    const tyX = tyStore ? tyStore.x : 143.52;
+    const tyW = tyStore ? tyStore.width : 12.4;
     const tyTex = createTanyuVerticalSignTex(THREE);
     const tyMat = new THREE.MeshStandardMaterial({
       map: tyTex,
@@ -716,13 +746,13 @@ export function build(ctx) {
       emissiveIntensity: 0.72,
       roughness: 0.25
     });
-    const tyPier = new THREE.Mesh(new THREE.BoxGeometry(1.85, 4.05, 0.62), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, tyMat]);
-    tyPier.position.set(138.3, Y1F + 2.02, 22.55);
+    const tyPier = new THREE.Mesh(new THREE.BoxGeometry(1.80, 3.84, 0.62), [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, tyMat]);
+    tyPier.position.set(tyX - tyW * 0.5 + 1.0, Y1F + 1.92, 22.55);
     addStatic(tyPier);
 
     // Warm orange-amber horizontal LED floor-base strip (verified c3_tanyu.jpg!)
-    const tyStrip = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.07, 0.08), orangeGlowMat);
-    tyStrip.position.set(143.52, Y1F + 0.34, 22.42);
+    const tyStrip = new THREE.Mesh(new THREE.BoxGeometry(Math.max(4.0, tyW - 1.0), 0.07, 0.08), orangeGlowMat);
+    tyStrip.position.set(tyX, Y1F + 0.34, 22.42);
     group.add(tyStrip);
     animatedObjects.push(tyStrip);
     animatedHandles.push((elapsed) => {
@@ -733,7 +763,7 @@ export function build(ctx) {
     const stoolGeo = new THREE.BoxGeometry(0.42, 0.46, 0.42);
     for (let i = 0; i < 5; i++) {
       const stool = new THREE.Mesh(stoolGeo, yellowStoolMat);
-      stool.position.set(140.4 + i * 0.62, Y1F + 0.23, 22.15);
+      stool.position.set(tyX - 3.1 + i * 0.62, Y1F + 0.23, 22.15);
       addStatic(stool);
     }
   }
@@ -741,70 +771,34 @@ export function build(ctx) {
   // (2G PURGED Phase 3A: Removed ungrounded Highstreet 1F spiky white planters at [54.0, 14.4], [71.2, 14.3], [92.0, 14.6]
   //  so POV-28 has a clean, unobstructed view of Nando's & Starbucks!)
 
-  // 2G-OVAL. POV-31 2F OVAL SIGNATURE DIAMOND-CRISS-CROSS WHITE BACKLIT CEILING GRID
-  //          (Purged overlapping south2FBays / honorEast / pmEast placeholder storefront boxes so 2F Oval
-  //           storefronts & upcoming pov-31-hero.js render conflict-free beneath the diamond backlit grid!)
+  // (2G-OVAL PURGED Round-32 Bug #5: Deleted redundant stretched white diamond ceiling ceilS/ceilE at Y2F+5.16m
+  //  so pov-30-hero.js owns ONE seamless 360° Oval diamond-LED ceiling at >= floorY + 5.28m!)
+
+  // 2H. 2F POP MART (S333: dynamically synced strictly inside live STORES lot, piers capped below eaveY!)
   {
-    const diamondCeilTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
-      c.fillStyle = '#e5e7eb';
-      c.fillRect(0, 0, w, h);
-      // Recessed warm-white diamond ceiling coffers framed by glowing white diagonal crisscrossed grid bars
-      c.fillStyle = '#fffdf7';
-      c.strokeStyle = '#9ca3af';
-      c.lineWidth = 10;
-      const step = 64;
-      for (let i = -w; i <= w * 2; i += step) {
-        c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke();
-        c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke();
-      }
-      c.strokeStyle = '#ffffff';
-      c.lineWidth = 6;
-      for (let i = -w; i <= w * 2; i += step) {
-        c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke();
-        c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke();
-      }
-    }, { repeatX: 6, repeatY: 2, key: 'ov2f_diamond_ceil_grid' });
-    const diamondCeilMat = new THREE.MeshStandardMaterial({
-      map: diamondCeilTex,
-      emissive: '#ffffff',
-      emissiveMap: diamondCeilTex,
-      emissiveIntensity: 0.85,
-      roughness: 0.25,
-      side: THREE.DoubleSide
-    });
-
-    // 2F South Oval gallery diamond-criss-cross backlit ceiling bay (x = 128..172, z = 13.0..22.6, 10cm below 23.26 annulus)
-    const ceilS = new THREE.Mesh(new THREE.PlaneGeometry(44.0, 9.6), diamondCeilMat);
-    ceilS.rotation.x = Math.PI / 2;
-    ceilS.position.set(150.0, Y2F + 5.16, 17.8);
-    addStatic(ceilS);
-
-    // 2F East Oval gallery diamond-criss-cross backlit ceiling bay (x = 158..172, z = -14.5..+13.0 — zero overlap with ceilS!)
-    const ceilE = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 27.5), diamondCeilMat);
-    ceilE.rotation.x = Math.PI / 2;
-    ceilE.position.set(165.0, Y2F + 5.16, -0.75);
-    addStatic(ceilE);
-  }
-
-  // 2H. 2F POP MART (S333: x=96.92, z=23.2, y=18.0) — Hot-pink portal, yellow blind-box counters & orange-belt stanchions!
-  {
-    const pmPierGeo = new THREE.BoxGeometry(0.88, 4.15, 0.68);
-    for (const dx of [-6.95, 6.95]) {
+    const pmStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.floor === 3 && (s.lot === 'S333' || /POP\s*MART/i.test(s.name || '')))
+      : null;
+    const pmX = pmStore ? pmStore.x : 100.68;
+    const pmHalfW = pmStore ? pmStore.width * 0.5 : 6.8;
+    const pmPierOff = Math.max(2.5, pmHalfW - 0.48);
+    const pmPierGeo = new THREE.BoxGeometry(0.84, 3.84, 0.68);
+    for (const dx of [-pmPierOff, pmPierOff]) {
       const pier = new THREE.Mesh(pmPierGeo, hotPinkMat);
-      pier.position.set(96.92 + dx, Y2F + 2.08, 22.55);
+      pier.position.set(pmX + dx, Y2F + 1.92, 22.55);
       addStatic(pier);
     }
     // Glowing yellow blind-box display counters inside entrance
     const counterGeo = new THREE.BoxGeometry(3.4, 0.96, 1.05);
     for (const dx of [-2.8, 2.8]) {
       const cnt = new THREE.Mesh(counterGeo, popYellowLedMat);
-      cnt.position.set(96.92 + dx, Y2F + 0.48, 23.65);
+      cnt.position.set(pmX + dx, Y2F + 0.48, 23.65);
       addStatic(cnt);
     }
     // Black queue stanchions with orange-and-black POP MART retractable belts (verified c1_popmart.jpg!)
     const beltGeo = new THREE.BoxGeometry(2.1, 0.06, 0.02);
     for (let i = 0; i < 4; i++) {
-      const sx = 93.6 + i * 2.15;
+      const sx = pmX - 3.225 + i * 2.15;
       const post = new THREE.Mesh(stanchionPostGeo, darkCharcoalMat);
       post.position.set(sx, Y2F + 0.46, 21.85);
       addStatic(post);
@@ -821,18 +815,24 @@ export function build(ctx) {
 
   // (Removed clashing 2I MR.D.I.Y. pillar & S319A Home's Harmony gold trim/block bed overlay!)
 
-  // 2J. 2F NIKE (S306-S308: x=60.3, z=-23.2, y=18.0) — Black monolithic portal & white dome pendant lamps strictly inside S306-S308
+  // 2J. 2F NIKE (S306-S308: dynamically synced strictly inside live STORES lot, piers capped below eaveY!)
   {
-    const nkPierGeo = new THREE.BoxGeometry(0.92, 4.1, 0.65);
-    for (const px of [54.3, 66.1]) {
+    const nkStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.floor === 3 && (s.lot === 'S306-S308' || /NIKE/i.test(s.name || '')))
+      : null;
+    const nkX = nkStore ? nkStore.x : 60.18;
+    const nkHalfW = nkStore ? nkStore.width * 0.5 : 6.3;
+    const nkPierOff = Math.max(2.5, nkHalfW - 0.50);
+    const nkPierGeo = new THREE.BoxGeometry(0.88, 3.84, 0.65);
+    for (const dx of [-nkPierOff, nkPierOff]) {
       const pier = new THREE.Mesh(nkPierGeo, darkCharcoalMat);
-      pier.position.set(px, Y2F + 2.05, -22.55);
+      pier.position.set(nkX + dx, Y2F + 1.92, -22.55);
       addStatic(pier);
     }
     const domeGeo = new THREE.SphereGeometry(0.28, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
     for (let i = 0; i < 4; i++) {
       const dome = new THREE.Mesh(domeGeo, satinWhiteMat);
-      dome.position.set(56.8 + i * 2.6, Y2F + 3.45, -23.6);
+      dome.position.set(nkX - 3.9 + i * 2.6, Y2F + 3.45, -23.6);
       addStatic(dome);
     }
   }

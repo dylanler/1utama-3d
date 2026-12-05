@@ -18,6 +18,8 @@ function fillRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+import { fitFillText, fitStrokeText } from '../textFit.js';
+
 export const kioskSignPainters = {
   'k-pokedots': (ctx, w, h) => {
     ctx.fillStyle = '#ec1878';
@@ -157,14 +159,14 @@ export const kioskSignPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '900 44px "Inter", sans-serif';
-    ctx.strokeText('POP MART', w * 0.44, h * 0.42);
-    ctx.fillText('POP MART', w * 0.44, h * 0.42);
+    fitStrokeText(ctx, 'POP MART', w * 0.36, h * 0.42, w * 0.52);
+    fitFillText(ctx, 'POP MART', w * 0.36, h * 0.42, w * 0.52);
     ctx.fillStyle = '#111827';
     ctx.font = '800 18px "Inter", sans-serif';
-    ctx.fillText('ROBO SHOP', w * 0.82, h * 0.44);
+    fitFillText(ctx, 'ROBO SHOP', w * 0.78, h * 0.44, w * 0.28);
     ctx.fillStyle = '#facc15';
     ctx.font = '700 13px "Inter", sans-serif';
-    ctx.fillText('BLIND-BOX VENDING  •  LOT GK602  •  1UE GF', w / 2, h - 13);
+    fitFillText(ctx, 'BLIND-BOX VENDING  •  LOT GK602  •  1UE GF', w / 2, h - 13, w * 0.84);
     return true;
   },
 
@@ -178,10 +180,10 @@ export const kioskSignPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '700 48px "Inter", sans-serif';
-    ctx.fillText('Photoism', w / 2, h * 0.46);
+    fitFillText(ctx, 'Photoism', w / 2, h * 0.46, w * 0.84);
     ctx.fillStyle = '#d1d5db';
     ctx.font = '600 13px "Inter", sans-serif';
-    ctx.fillText('KOREAN 4-CUT SELF STUDIO  •  GK601', w / 2, h * 0.80);
+    fitFillText(ctx, 'KOREAN 4-CUT SELF STUDIO  •  GK601', w / 2, h * 0.80, w * 0.84);
     return true;
   },
 
@@ -198,10 +200,10 @@ export const kioskSignPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '900 42px "Inter", sans-serif';
-    ctx.fillText('BR  baskin robbins', w / 2, h * 0.44);
+    fitFillText(ctx, 'BR  baskin robbins', w / 2, h * 0.44, w * 0.84);
     ctx.fillStyle = '#fbcfe8';
     ctx.font = '700 14px "Inter", sans-serif';
-    ctx.fillText('31 FLAVOURS  •  LOT FK-8  •  1F PROMENADE', w / 2, h * 0.77);
+    fitFillText(ctx, '31 FLAVOURS  •  LOT FK-8  •  1F PROMENADE', w / 2, h * 0.77, w * 0.84);
     return true;
   },
 
@@ -225,14 +227,16 @@ export const kioskSignPainters = {
   'k-havaianas': (ctx, w, h) => {
     ctx.fillStyle = '#d84315';
     ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(0, h - 10, w, 10);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'italic 800 44px "Georgia", serif';
-    ctx.fillText('havaianas  •  LiHO TEA', w / 2, h * 0.46);
+    ctx.font = 'italic 800 48px "Georgia", serif';
+    fitFillText(ctx, 'havaianas', w / 2, h * 0.44, w * 0.84);
     ctx.fillStyle = '#fef08a';
-    ctx.font = '700 13px "Inter", sans-serif';
-    ctx.fillText('1F HIGHSTREET WEST  •  LOT FK4 / FK1B', w / 2, h * 0.80);
+    ctx.font = '700 14px "Inter", sans-serif';
+    fitFillText(ctx, '1F HIGHSTREET WEST  •  LOT FK4', w / 2, h * 0.78, w * 0.84);
     return true;
   },
 

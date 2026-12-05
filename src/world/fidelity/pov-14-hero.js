@@ -5,8 +5,10 @@
 //   2. Compact 4-sided Old Wing GF Architectural Retail Island (x in [-100.0, -90.0], z in [12.2, 13.8], synced 1:1 to collisionSystem.js)
 //      South: LOVE & CO. blade + soft-focus photographic bridal hoarding + burgundy/3D gold chains + potted Ficus
 //      North/East/West: finished champagne-marble Old Wing luxury jewellery vitrines & backlit Level G directory (ZERO blank backfaces!)
-//   3. Real West T-junction perimeter G146 dressed as URBAN REVIVO (x <= -125.18, z in [9.60, 22.02], live planar floor reflection!)
-//   4. Flush architectural ceiling coffer (y=11.355), aligned transverse troffers (ZERO T-overlap), egg-crate grille & 360° double-sided Level G sign
+//   3. Real West T-junction perimeter G146 dressed as URBAN REVIVO (x in [-125.60, -124.87], z in [9.60, 22.00], ZERO G601 overlap!)
+//   4. Clean aligned transverse troffers on real 11.40m ceiling (ZERO 70-cell overlap), raised egg-crate grille (11.31m >= 11.28m) & 360° Level G sign
+
+import { fitFillText } from '../../graphics/textFit.js';
 
 export const externalShowcaseLots = ['G139C', 'G146'];
 
@@ -17,7 +19,8 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
     srgb = true,
     wrapS = null,
     wrapT = null,
-    anisotropy = 2
+    anisotropy = 2,
+    isSignage = false
   } = opts;
 
   if (typeof document === 'undefined') {
@@ -35,13 +38,20 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
   }
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = anisotropy;
-  if (wrapS) tex.wrapS = wrapS;
-  if (wrapT) tex.wrapT = wrapT;
-  if (repeatX !== 1 || repeatY !== 1) {
-    tex.wrapS = wrapS || THREE.RepeatWrapping;
-    tex.wrapT = wrapT || THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+    tex.wrapS = wrapS || THREE.ClampToEdgeWrapping;
+    tex.wrapT = wrapT || THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+  } else {
+    tex.anisotropy = anisotropy;
+    if (wrapS) tex.wrapS = wrapS;
+    if (wrapT) tex.wrapT = wrapT;
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = wrapS || THREE.RepeatWrapping;
+      tex.wrapT = wrapT || THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
   }
   tex.needsUpdate = true;
   return tex;
@@ -376,10 +386,10 @@ function createBridalHoardingTexture(THREE) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = 'italic 600 66px Georgia, "Times New Roman", serif';
-    g.fillText('Love & Co.', splitX * 0.54, 224);
+    fitFillText(g, 'Love & Co.', splitX * 0.54, 224, splitX * 0.80);
     g.fillStyle = 'rgba(126, 58, 82, 0.78)';
     g.font = '600 18px "Inter", Arial, sans-serif';
-    g.fillText('BESPOKE BRIDAL  •  DIAMOND SOLITAIRES', splitX * 0.54, 286);
+    fitFillText(g, 'BESPOKE BRIDAL  •  DIAMOND SOLITAIRES', splitX * 0.54, 286, splitX * 0.80);
     g.fillStyle = 'rgba(148, 72, 98, 0.36)';
     g.fillRect(splitX * 0.54 - 126, 316, 252, 2);
     g.restore();
@@ -455,7 +465,7 @@ function createBridalHoardingTexture(THREE) {
     g.fillStyle = 'rgba(124, 56, 80, 0.56)';
     g.font = '500 16px "Inter", Arial, sans-serif';
     g.textAlign = 'center';
-    g.fillText('LOT G • OLD WING • BRIDAL GALLERY', splitX * 0.54, 646);
+    fitFillText(g, 'LOT G • OLD WING • BRIDAL GALLERY', splitX * 0.54, 646, splitX * 0.80);
 
     // RIGHT HALF: Soft High-Key Pearl-Platinum Bridal Studio Portrait
     const studioGrad = g.createLinearGradient(splitX, 0, W, H);
@@ -478,10 +488,10 @@ function createBridalHoardingTexture(THREE) {
     g.textAlign = 'left';
     g.fillStyle = '#186a6c';
     g.font = '800 24px "Inter", Arial, sans-serif';
-    g.fillText('LOVE', splitX + 40, 78);
+    fitFillText(g, 'LOVE', splitX + 40, 78, 72);
     g.fillStyle = '#b44260';
     g.font = '700 17px "Inter", Arial, sans-serif';
-    g.fillText('ALL OVER AGAIN', splitX + 116, 78);
+    fitFillText(g, 'ALL OVER AGAIN', splitX + 116, 78, (W - splitX) * 0.65);
     g.restore();
 
     // BRIDE
@@ -863,7 +873,7 @@ function createBridalHoardingTexture(THREE) {
       g.closePath();
       g.fill();
     });
-  });
+  }, { isSignage: true });
 }
 
 function createBurgundyHoardingTexture(THREE) {
@@ -913,10 +923,10 @@ function createIslandDirectoryEndcapTexture(THREE, title, subtitle, rows) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '800 34px "Montserrat", "Inter", Arial, sans-serif';
-    g.fillText(title, W * 0.5, 68);
+    fitFillText(g, title, W * 0.5, 68, (W - 52) * 0.84);
     g.fillStyle = '#f3d59c';
     g.font = '600 18px "Inter", Arial, sans-serif';
-    g.fillText(subtitle, W * 0.5, 110);
+    fitFillText(g, subtitle, W * 0.5, 110, (W - 52) * 0.84);
 
     // Directory listing rows
     g.textAlign = 'left';
@@ -926,10 +936,10 @@ function createIslandDirectoryEndcapTexture(THREE, title, subtitle, rows) {
       g.fillRect(42, ry - 28, W - 84, 62);
       g.fillStyle = '#d4af5e';
       g.font = '800 22px "Inter", Arial, sans-serif';
-      g.fillText(rows[i][0], 58, ry + 4);
+      fitFillText(g, rows[i][0], 58, ry + 4, 82);
       g.fillStyle = '#f6f2eb';
       g.font = '700 22px "Inter", Arial, sans-serif';
-      g.fillText(rows[i][1], 148, ry + 4);
+      fitFillText(g, rows[i][1], 148, ry + 4, W - 206);
     }
 
     // Footer emblem
@@ -938,8 +948,8 @@ function createIslandDirectoryEndcapTexture(THREE, title, subtitle, rows) {
     g.textAlign = 'center';
     g.fillStyle = '#e5cfa0';
     g.font = '700 20px "Montserrat", "Inter", Arial, sans-serif';
-    g.fillText('1 UTAMA SHOPPING CENTRE', W * 0.5, H - 68);
-  });
+    fitFillText(g, '1 UTAMA SHOPPING CENTRE', W * 0.5, H - 68, W * 0.80);
+  }, { isSignage: true });
 }
 
 function createIslandNorthHeaderTexture(THREE) {
@@ -953,8 +963,8 @@ function createIslandNorthHeaderTexture(THREE) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '700 54px "Montserrat", "Inter", Arial, sans-serif';
-    g.fillText('LOVE & CO.   •   FINE JEWELLERY', W * 0.5, H * 0.52);
-  });
+    fitFillText(g, 'LOVE & CO.   •   FINE JEWELLERY', W * 0.5, H * 0.52, W * 0.84);
+  }, { isSignage: true });
 }
 
 function createAmberMarbleFriezeTexture(THREE) {
@@ -1000,18 +1010,18 @@ function createDrJartHeaderTexture(THREE) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '800 72px "Inter", "Helvetica Neue", Arial, sans-serif';
-    g.fillText('Dr.Jart+', W * 0.25, H * 0.52);
+    fitFillText(g, 'Dr.Jart+', W * 0.25, H * 0.52, W * 0.42);
 
     g.fillStyle = '#fde047';
     g.fillRect(W * 0.14, H - 18, W * 0.22, 6);
 
     g.fillStyle = '#f8fafc';
     g.font = '700 44px "Inter", "Helvetica Neue", Arial, sans-serif';
-    g.fillText('SKINCARE', W * 0.75, H * 0.46);
+    fitFillText(g, 'SKINCARE', W * 0.75, H * 0.46, W * 0.42);
     g.fillStyle = '#f9a8d4';
     g.font = '600 22px "Inter", Arial, sans-serif';
-    g.fillText('GLOW  •  HYDRATE  •  REPAIR', W * 0.75, H * 0.78);
-  });
+    fitFillText(g, 'GLOW  •  HYDRATE  •  REPAIR', W * 0.75, H * 0.78, W * 0.42);
+  }, { isSignage: true });
 }
 
 function createDrJartBacklitWallTexture(THREE) {
@@ -1043,9 +1053,9 @@ function createDrJartBacklitWallTexture(THREE) {
     g.fillStyle = '#0f172a';
     g.font = '800 22px "Inter", Arial, sans-serif';
     g.textAlign = 'left';
-    g.fillText('CICAPAIR™', 30, 52);
+    fitFillText(g, 'CICAPAIR™', 30, 52, 204);
     g.font = '700 15px "Inter", Arial, sans-serif';
-    g.fillText('SOOTHING DERMA CARE', 30, 82);
+    fitFillText(g, 'SOOTHING DERMA CARE', 30, 82, 204);
 
     const c2 = g.createLinearGradient(264, 12, 496, 122);
     c2.addColorStop(0, '#bae6fd');
@@ -1054,9 +1064,9 @@ function createDrJartBacklitWallTexture(THREE) {
     g.fillRect(264, 12, 232, 112);
     g.fillStyle = '#0c4a6e';
     g.font = '800 22px "Inter", Arial, sans-serif';
-    g.fillText('VITAL HYDRA', 278, 52);
+    fitFillText(g, 'VITAL HYDRA', 278, 52, 204);
     g.font = '700 15px "Inter", Arial, sans-serif';
-    g.fillText('SOLUTION™ MASK', 278, 82);
+    fitFillText(g, 'SOLUTION™ MASK', 278, 82, 204);
 
     const c3 = g.createLinearGradient(528, 12, 760, 122);
     c3.addColorStop(0, '#f472b6');
@@ -1065,9 +1075,9 @@ function createDrJartBacklitWallTexture(THREE) {
     g.fillRect(528, 12, 232, 112);
     g.fillStyle = '#ffffff';
     g.font = '800 24px "Inter", Arial, sans-serif';
-    g.fillText('GLOW RECIPE', 544, 58);
+    fitFillText(g, 'GLOW RECIPE', 544, 58, 202);
     g.font = '600 14px "Inter", Arial, sans-serif';
-    g.fillText('WATERMELON DEW DROPS', 544, 86);
+    fitFillText(g, 'WATERMELON DEW DROPS', 544, 86, 202);
 
     const c4 = g.createLinearGradient(776, 12, 1008, 122);
     c4.addColorStop(0, '#93c5fd');
@@ -1076,9 +1086,9 @@ function createDrJartBacklitWallTexture(THREE) {
     g.fillRect(776, 12, 232, 112);
     g.fillStyle = '#1e1b4b';
     g.font = '800 22px "Inter", Arial, sans-serif';
-    g.fillText('LANEIGE', 794, 58);
+    fitFillText(g, 'LANEIGE', 794, 58, 200);
     g.font = '600 14px "Inter", Arial, sans-serif';
-    g.fillText('WATER BANK BLUE', 794, 86);
+    fitFillText(g, 'WATER BANK BLUE', 794, 86, 200);
 
     const shelfYs = [146, 238, 330, 422];
     for (let i = 0; i < shelfYs.length; i++) {
@@ -1103,7 +1113,7 @@ function createDrJartBacklitWallTexture(THREE) {
 
     g.fillStyle = '#111216';
     g.fillRect(506, 0, 12, H);
-  });
+  }, { isSignage: true });
 }
 
 function createSephoraEditorialCampaignTexture(THREE, variant = 'rose') {
@@ -1143,15 +1153,15 @@ function createSephoraEditorialCampaignTexture(THREE, variant = 'rose') {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '800 18px "Inter", Arial, sans-serif';
-    g.fillText('SEPHORA', cx, cy + 4);
+    fitFillText(g, 'SEPHORA', cx, cy + 4, 80);
 
     g.fillStyle = variant === 'rose' ? '#5e2038' : '#f8f5f0';
     g.font = '800 38px "Montserrat", "Inter", Arial, sans-serif';
-    g.fillText('SEPHORA', W * 0.5, 118);
+    fitFillText(g, 'SEPHORA', W * 0.5, 118, (W - 48) * 0.84);
     g.fillStyle = variant === 'rose' ? '#8c3a58' : '#e6c57a';
     g.font = '600 18px "Inter", Arial, sans-serif';
-    g.fillText(variant === 'rose' ? 'SKINCARE  •  ROSE GLOW' : 'LUXURY  •  PARFUMERIE', W * 0.5, 166);
-  });
+    fitFillText(g, variant === 'rose' ? 'SKINCARE  •  ROSE GLOW' : 'LUXURY  •  PARFUMERIE', W * 0.5, 166, (W - 48) * 0.84);
+  }, { isSignage: true });
 }
 
 function createSephoraCurvedFloorTexture(THREE) {
@@ -1293,15 +1303,15 @@ function createLevelGMaroonSignTexture(THREE, leftLabel, rightLabel) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '600 28px "Inter", Arial, sans-serif';
-    g.fillText('Level', 931, 56);
+    fitFillText(g, 'Level', 931, 56, 126);
     g.fillStyle = '#ffffff';
     g.font = '800 84px "Inter", Arial, sans-serif';
-    g.fillText('G', 931, 124);
+    fitFillText(g, 'G', 931, 124, 126);
 
     g.fillStyle = '#ffffff';
     g.textAlign = 'left';
     g.font = '800 44px "Inter", Arial, sans-serif';
-    g.fillText('←', 34, 94);
+    fitFillText(g, '←', 34, 94, 56);
 
     const iconXs = [104, 174, 244, 472, 542, 612];
     for (let i = 0; i < iconXs.length; i++) {
@@ -1320,18 +1330,18 @@ function createLevelGMaroonSignTexture(THREE, leftLabel, rightLabel) {
 
     g.fillStyle = '#f9e8df';
     g.font = '700 23px "Inter", Arial, sans-serif';
-    g.fillText(leftLabel, 104, 142);
+    fitFillText(g, leftLabel, 104, 142, 304);
 
     g.fillStyle = 'rgba(255, 255, 255, 0.35)';
     g.fillRect(424, 34, 2, H - 68);
 
     g.fillStyle = '#ffffff';
     g.font = '800 44px "Inter", Arial, sans-serif';
-    g.fillText('→', 706, 94);
+    fitFillText(g, '→', 706, 94, 56);
     g.fillStyle = '#fde8d8';
     g.font = '700 23px "Inter", Arial, sans-serif';
-    g.fillText(rightLabel, 472, 142);
-  });
+    fitFillText(g, rightLabel, 472, 142, 356);
+  }, { isSignage: true });
 }
 
 function createLoveAndCoBladeTexture(THREE) {
@@ -1348,7 +1358,7 @@ function createLoveAndCoBladeTexture(THREE) {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     g.font = '700 54px "Montserrat", "Inter", Arial, sans-serif';
-    g.fillText('LOVE & CO.', 32, H * 0.48);
+    fitFillText(g, 'LOVE & CO.', 32, H * 0.48, W - 150);
 
     const bx = W - 102;
     const by = H * 0.48 - 34;
@@ -1358,7 +1368,7 @@ function createLoveAndCoBladeTexture(THREE) {
     g.fillRect(bx, by + 36, 30, 30);
     g.fillStyle = '#f472b6';
     g.fillRect(bx + 36, by + 36, 30, 30);
-  });
+  }, { isSignage: true });
 }
 
 function createUrbanRevivoFasciaTexture(THREE) {
@@ -1373,10 +1383,10 @@ function createUrbanRevivoFasciaTexture(THREE) {
     g.shadowColor = 'rgba(255, 255, 255, 0.55)';
     g.shadowBlur = 10;
     g.font = '900 84px "Montserrat", "Inter", Arial, sans-serif';
-    g.fillText('URBAN REVIVO', W * 0.46, H * 0.62);
+    fitFillText(g, 'URBAN REVIVO', W * 0.46, H * 0.62, W * 0.78);
     g.shadowBlur = 0;
-    g.fillText('URBAN REVIVO', W * 0.46, H * 0.62);
-  });
+    fitFillText(g, 'URBAN REVIVO', W * 0.46, H * 0.62, W * 0.78);
+  }, { isSignage: true });
 }
 
 function createUrbanRevivoGreenWallTexture(THREE) {
@@ -1490,8 +1500,8 @@ export function build(ctx) {
   const zBack = 23.78;
 
   const realCeilY = fy + 5.395; // 11.395m actual Old Wing GF ceiling slab underside
-  const cofferY = fy + 5.355;   // 11.355m flush architectural ceiling coffer (4cm shadow reveal!)
-  const fasciaTopY = fy + 5.26;
+  const cofferY = fy + 5.380;   // 11.380m ceiling fixture mount plane (flush 1.5cm below 11.395m slab, >= 11.28m!)
+  const fasciaTopY = fy + 5.34;
   const eaveY = fy + 4.06;
   const fasciaH = fasciaTopY - eaveY;
   const fasciaCy = eaveY + fasciaH * 0.5;
@@ -2154,22 +2164,20 @@ export function build(ctx) {
 
   // ==========================================================================
   // 3. REAL WEST PERIMETER T-JUNCTION TENANT (G146) DRESSED AS "URBAN REVIVO"
-  //    Strictly flush on G146's real storefront footprint (x <= -125.18, z in [9.60, 22.02])!
-  //    ZERO walkway obstruction, 100% open 19m 1UE corridor North, live upside-down floor reflection!
+  //    Strictly inside Old Wing East face of G146 (x in [-125.60, -124.87], z in [9.60, 22.00])!
+  //    40cm cleanly East of G601 BHC CHICKEN rear wall (-126.0) -> ZERO G601/G146 straddle!
   // ==========================================================================
   {
-    const urFrontX = -125.18; // flush w/ G146 wooden slats (-125.21) & fascia (-125.22), ZERO new corridor protrusion!
-    const urBackX = -125.56;  // cleanly in front of G146 glazing (-125.60)
+    const urFrontX = -125.18;
+    const urBackX = -125.56;
     const urZMin = 9.60;
-    const urZMax = 22.02;
-    const urW = urZMax - urZMin; // 12.42m
-    const urCz = (urZMin + urZMax) * 0.5; // 15.81
-    const urEaveY = fy + 3.20; // 9.20m -> overhead fascia cleanly swallows G146 steel canopy & pendant bulbs!
-    const urFasciaH = fasciaTopY - urEaveY; // 2.06m
+    const urZMax = 22.00;
+    const urW = urZMax - urZMin; // 12.40m exact G146 width
+    const urCz = (urZMin + urZMax) * 0.5; // 15.80
+    const urEaveY = fy + 3.20;
+    const urFasciaH = fasciaTopY - urEaveY;
 
     // 3A. Monolithic Pitch-Black Overhead Fascia w/ Luminous White "URBAN REVIVO" Letters (live marble reflection!)
-    //     CRITICAL: userData.noMerge = true keeps fascia (cx=-125.43 < -122, cy=10.24 >= 9.0) out of FidelityCell_F2_ue
-    //     so it NEVER culls when viewing from Ground Floor Old Wing (dx=34.8m > 14m)!
     const urFasciaTex = createUrbanRevivoFasciaTexture(THREE);
     const urFasciaMat = new THREE.MeshStandardMaterial({
       map: urFasciaTex,
@@ -2180,23 +2188,23 @@ export function build(ctx) {
       metalness: 0.14
     });
     const urFascia = new THREE.Mesh(
-      new THREE.BoxGeometry(1.12, urFasciaH, urW),
+      new THREE.BoxGeometry(0.68, urFasciaH, urW),
       [urFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat, sephoraFasciaMat]
     );
-    // Overhead fascia (y >= 9.20m) extends cleanly to x = -124.87 (proud of G146 canopy -124.96 & fascia -125.22!)
-    urFascia.position.set(-125.43, urEaveY + urFasciaH * 0.5, urCz);
+    // Overhead fascia strictly in x = [-125.55, -124.87] (cleanly East of G601 rear wall -126.0!)
+    urFascia.position.set(-125.21, urEaveY + urFasciaH * 0.5, urCz);
     urFascia.userData.noMerge = true;
     group.add(urFascia);
 
-    // Flanking matte-black obsidian piers swallowing G146 wooden side louvers cleanly
-    addBox(0.76, urEaveY - fy, 1.38, sephoraBlackMat, urFrontX - 0.38, (fy + urEaveY) * 0.5, urZMax - 0.69);
-    addBox(0.76, urEaveY - fy, 1.38, sephoraBlackMat, urFrontX - 0.38, (fy + urEaveY) * 0.5, urZMin + 0.69);
+    // Flanking matte-black obsidian piers strictly inside x = [-125.60, -125.18]
+    addBox(0.42, urEaveY - fy, 1.38, sephoraBlackMat, urFrontX - 0.21, (fy + urEaveY) * 0.5, urZMax - 0.69);
+    addBox(0.42, urEaveY - fy, 1.38, sephoraBlackMat, urFrontX - 0.21, (fy + urEaveY) * 0.5, urZMin + 0.69);
 
-    // Recessed showcase ceiling & floor plinth (ceiling noMerge so y=9.16 stays visible on GF!)
-    const urCeilMesh = addBox(0.62, 0.08, urW - 2.6, sephoraCeilWhiteMat, urFrontX - 0.22, urEaveY - 0.04, urCz);
+    // Recessed showcase ceiling & floor plinth (strictly inside x = [-125.60, -125.18]!)
+    const urCeilMesh = addBox(0.42, 0.08, urW - 2.6, sephoraCeilWhiteMat, urFrontX - 0.21, urEaveY - 0.04, urCz);
     urCeilMesh.userData.noMerge = true;
-    addBox(0.46, 0.16, urW - 2.6, champagneMarbleMat, urFrontX - 0.22, fy + 0.08, urCz);
-    addBox(0.48, 0.03, urW - 2.8, trofferGlowMat, urFrontX - 0.22, fy + 0.02, urCz);
+    addBox(0.42, 0.16, urW - 2.6, champagneMarbleMat, urFrontX - 0.21, fy + 0.08, urCz);
+    addBox(0.42, 0.03, urW - 2.8, trofferGlowMat, urFrontX - 0.21, fy + 0.02, urCz);
 
     // 3B. Left Sunlit Boutique Bay (z in [18.1, 20.65]): Warm Cream Showcase + Glowing Lightbox + Brass Garment Rail
     const urWarmPortalMat = new THREE.MeshStandardMaterial({
@@ -2289,38 +2297,17 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 4. FLUSH CEILING COFFER (ZERO T-OVERLAP!), EGG-CRATE GRILLE, ALIGNED TROFFERS & LEVEL G SIGN
+  // 4. CEILING FIXTURES (ZERO 70-CELL COFFER OVERLAP!), RAISED EGG-CRATE GRILLE (>= 11.28m),
+  //    ALIGNED TROFFERS & 360° LEVEL G SIGN ON REAL 11.40m OLD WING SLAB
   // ==========================================================================
   {
-    // 4A. Flush 4cm-Recessed White Gallery Ceiling Coffer over Sephora Aisle (x in [-124.8, -87.0], z in [13.82, 20.12])
-    //     Cleanly conceals baked longitudinal slab lines so transverse troffers have ZERO T-overlap!
-    const cofXMin = -124.8;
-    const cofXMax = -87.0;
-    const cofW = cofXMax - cofXMin; // 37.8m
-    const cofCx = (cofXMin + cofXMax) * 0.5;
-    const cofZMin = 13.82;
-    const cofZMax = 20.12;
-    const cofD = cofZMax - cofZMin; // 6.30m
-    const cofCz = (cofZMin + cofZMax) * 0.5; // 16.97
-
-    const cofPlane = new THREE.Mesh(new THREE.PlaneGeometry(cofW, cofD), whitePlasterMat);
-    cofPlane.rotation.set(Math.PI * 0.5, 0, 0);
-    cofPlane.position.set(cofCx, cofferY, cofCz);
-    group.add(cofPlane);
-
-    // Neat 4cm vertical architectural reveal trim capping the North/East/West edges up into realCeilY (11.395m)
-    const revH = realCeilY - cofferY; // 0.04m
-    const revCy = cofferY + revH * 0.5;
-    addBox(cofW, revH, 0.04, whitePlasterMat, cofCx, revCy, cofZMin);
-    const revWest = addBox(0.04, revH, cofD, whitePlasterMat, cofXMin, revCy, cofCz);
-    revWest.userData.noMerge = true;
-    addBox(0.04, revH, cofD, whitePlasterMat, cofXMax, revCy, cofCz);
-
-    // 4B. Continuous Recessed White Aluminum Egg-Crate Ventilation Grille along Sephora (z in [20.10, 21.58])
+    // 4A. Redundant 37.8m x 6.30m duplicate ceiling coffer removed cleanly so mallArchitecture.js
+    //     owns the single Old Wing GF ceiling slab at 11.40m (ZERO 70-cell overlap!).
+    // 4B. Continuous Recessed White Aluminum Egg-Crate Ventilation Grille along Sephora (z in [20.10, 21.58], y = 11.31m >= 11.28m!)
     const grilleW = 1.48;
     const zGrilleFront = 20.10;
     const zGrilleMid = zGrilleFront + grilleW * 0.5;
-    const grilleY = fy + 5.12;
+    const grilleY = fy + 5.31;
 
     const eggTex = createEggCrateGrilleTexture(THREE);
     const eggMat = new THREE.MeshStandardMaterial({

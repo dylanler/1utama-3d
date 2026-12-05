@@ -22,6 +22,8 @@
 // ZERO east-wall curtain, ZERO mid-walkway shell, ZERO UR wall cells, ZERO pop-in!
 // ============================================================================
 
+import { fitFillText } from '../../graphics/textFit.js';
+
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const ov = (ctx.BOUNDS && ctx.BOUNDS.ovalVoid) || { cx: 138.0, cz: 0.0, rx: 19.5, rz: 12.8 };
@@ -40,7 +42,7 @@ export function build(ctx) {
   // ==========================================================================
   // PROCEDURAL CANVAS2D TEXTURE HELPER (Always willReadFrequently: true)
   // ==========================================================================
-  function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
+  function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, isSignage = false } = {}) {
     if (typeof document === 'undefined') {
       const data = new Uint8Array([220, 218, 212, 255]);
       const fallback = new THREE.DataTexture(data, 1, 1);
@@ -55,10 +57,11 @@ export function build(ctx) {
     drawFn(c, w, h);
     const tex = new THREE.CanvasTexture(canvas);
     if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = repeatX > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-    tex.wrapT = repeatY > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-    tex.repeat.set(repeatX, repeatY);
-    tex.anisotropy = 2;
+    tex.wrapS = !isSignage && repeatX > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    tex.wrapT = !isSignage && repeatY > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    if (!isSignage) tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = isSignage ? 8 : 2;
+    if (isSignage) tex.userData = { ...(tex.userData || {}), isSignage: true };
     tex.needsUpdate = true;
     return tex;
   }
@@ -354,26 +357,26 @@ export function build(ctx) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.font = '800 72px "Montserrat", "Segoe UI", Arial, sans-serif';
-    c.fillText('XZQT', w * 0.5, h * 0.16);
+    fitFillText(c, 'XZQT', w * 0.5, h * 0.16, w * 0.80, 20);
     c.fillStyle = '#cbd5e1';
     c.font = '600 22px "Montserrat", Arial, sans-serif';
-    c.fillText('WHERE DESIGN MATTERS', w * 0.5, h * 0.22);
+    fitFillText(c, 'WHERE DESIGN MATTERS', w * 0.5, h * 0.22, w * 0.80, 11);
 
     c.fillStyle = '#dc2626';
     c.fillRect(w * 0.22, h * 0.29, w * 0.56, 4);
 
     c.fillStyle = '#dc2626';
     c.font = '900 156px "Montserrat", "Arial Black", sans-serif';
-    c.fillText('SALE', w * 0.5, h * 0.49);
+    fitFillText(c, 'SALE', w * 0.5, h * 0.49, w * 0.82, 32);
 
     c.fillStyle = '#e5e7eb';
     c.font = '700 34px "Montserrat", Arial, sans-serif';
-    c.fillText('UP TO 50% OFF', w * 0.5, h * 0.67);
+    fitFillText(c, 'UP TO 50% OFF', w * 0.5, h * 0.67, w * 0.80, 14);
     c.fillStyle = '#ffffff';
     c.font = '800 42px "Montserrat", Arial, sans-serif';
-    c.fillText('STOREWIDE', w * 0.5, h * 0.77);
-    c.fillText('DISCOUNTS', w * 0.5, h * 0.84);
-  });
+    fitFillText(c, 'STOREWIDE', w * 0.5, h * 0.77, w * 0.80, 16);
+    fitFillText(c, 'DISCOUNTS', w * 0.5, h * 0.84, w * 0.80, 16);
+  }, { isSignage: true });
   const xzqtSaleMat = new THREE.MeshStandardMaterial({
     map: xzqtSaleTex,
     emissive: '#ffffff',
@@ -395,11 +398,11 @@ export function build(ctx) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.font = '800 68px "Montserrat", Arial, sans-serif';
-    c.fillText('XZQT', w * 0.5, h * 0.44);
+    fitFillText(c, 'XZQT', w * 0.5, h * 0.44, w * 0.80, 20);
     c.fillStyle = '#fde68a';
     c.font = '600 18px "Montserrat", Arial, sans-serif';
-    c.fillText('ITALIAN DESIGNER LIVING  •  OV301', w * 0.5, h * 0.79);
-  });
+    fitFillText(c, 'ITALIAN DESIGNER LIVING  •  OV301', w * 0.5, h * 0.79, w * 0.82, 10);
+  }, { isSignage: true });
   const xzqtPlaqueMat = new THREE.MeshStandardMaterial({
     map: xzqtPlaqueTex,
     emissive: '#ffffff',
@@ -421,8 +424,8 @@ export function build(ctx) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.font = '700 112px Georgia, "Times New Roman", serif';
-    c.fillText('C E L L I N I', w * 0.5, h * 0.52);
-  });
+    fitFillText(c, 'C E L L I N I', w * 0.5, h * 0.52, w * 0.82, 24);
+  }, { isSignage: true });
   const celliniMat = new THREE.MeshStandardMaterial({
     map: celliniTex,
     emissive: '#fffdf7',
@@ -444,8 +447,8 @@ export function build(ctx) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.font = '800 164px "Montserrat", "Segoe UI", Arial, sans-serif';
-    c.fillText('s t a n z o', w * 0.5, h * 0.55);
-  });
+    fitFillText(c, 's t a n z o', w * 0.5, h * 0.55, w * 0.82, 28);
+  }, { isSignage: true });
   const stanzoHeaderMat = new THREE.MeshStandardMaterial({
     map: stanzoHeaderTex,
     emissive: '#ffffff',
@@ -469,9 +472,9 @@ export function build(ctx) {
     c.font = '700 128px "Montserrat", "Segoe UI", Arial, sans-serif';
     const letters = ['s', 't', 'a', 'n', 'z', 'o'];
     for (let i = 0; i < letters.length; i++) {
-      c.fillText(letters[i], w * 0.5, 138 + i * 148);
+      fitFillText(c, letters[i], w * 0.5, 138 + i * 148, w * 0.72, 28);
     }
-  });
+  }, { isSignage: true });
   const stanzoVertMat = new THREE.MeshStandardMaterial({
     map: stanzoVertTex,
     emissive: '#ffffff',
@@ -921,19 +924,19 @@ export function build(ctx) {
     ];
 
     for (const td of tierOverheadDefs) {
-      const yCeil = td.yFloor + 5.18;
+      const yCeil = td.yFloor + 5.29; // Strictly >= floorY + 5.28m (29.29m / 35.29m, 6.5cm clear below ceiling slab!)
       const yValBot = td.yFloor + td.yBotOff;
       const yValTop = yCeil - 0.02;
       const valH = yValTop - yValBot;
       const yMid = yValBot + valH * 0.52;
 
       for (const arc of galleryArcs) {
-        // Warm golden-lit coffered showroom ceiling soffit (eliminates pitch-black ceiling boards!)
+        // Warm golden-lit coffered showroom ceiling cap strictly crowning our glazed gallery (rx+0.14..rx+2.55 -> 0 concourse ceiling overlap!)
         const soffitRing = buildEllipseSectorFloor(
           ov.rx + 0.14,
           ov.rz + 0.14,
-          ov.rx + 9.2,
-          ov.rz + 8.8,
+          ov.rx + 2.55,
+          ov.rz + 2.55,
           yCeil,
           arc.d0,
           arc.d1,
@@ -1121,7 +1124,7 @@ export function build(ctx) {
     const sgn = side === 'N' ? -1 : 1;
     const zFront = sgn * 22.64;
     const zBack = sgn * 24.85;
-    const h = 5.05;
+    const h = 4.96; // Strictly aligned with Contract #6 mallArchitecture.js storeH = 4.96m!
     const faceRotY = side === 'N' ? 0 : Math.PI;
 
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.2, h - 0.2), showroomWallMat);
@@ -1178,7 +1181,7 @@ export function build(ctx) {
     const cz = (zMin + zMax) * 0.5;
     const xFront = 172.22; // strictly behind walkXMax = 172.0 (r >= 34.2m!)
     const xBack = 174.45;
-    const h = 5.05;
+    const h = 4.96; // Strictly aligned with Contract #6 mallArchitecture.js storeH = 4.96m!
 
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.2, h - 0.2), showroomWallMat);
     back.position.set(xBack, yFloor + h * 0.5, cz);
@@ -1227,14 +1230,14 @@ export function build(ctx) {
     }
   }
 
-  // 5A. 3F OV301 XZQT Italian Designer Living (North left/right extended to x=108, East flagship & South right)
-  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 108.5, xMax: 131.5, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
+  // 5A. 3F OV301/OV302/OV303 Italian Designer Living (strictly inside real mallLayout.js spans, 0 spill into 3F-LEDGE!)
+  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 116.0, xMax: 131.5, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
   addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.6, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
   addFlushEastBay({ yFloor: Y3F, zMin: -21.5, zMax: 21.5, plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
   addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.6, side: 'S', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
 
-  // 5B. 4F OV401 CELLINI Contemporary Living (North left/right bays extended to x=108, r >= 23.5m!)
-  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 108.5, xMax: 131.5, side: 'N', plaqueMat: celliniMat });
+  // 5B. 4F OV401 CELLINI Contemporary Living (strictly inside real OV401 [120.44..173.04], 0 spill into EZ403-PREST!)
+  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 120.5, xMax: 131.5, side: 'N', plaqueMat: celliniMat });
   addFlushNorthSouthBay({ yFloor: Y4F, xMin: 144.5, xMax: 171.6, side: 'N', plaqueMat: celliniMat });
 
   // 5C. 4F–5F OV501 stanzo Collection (East Oval perimeter bay, r >= 34.2m!)
