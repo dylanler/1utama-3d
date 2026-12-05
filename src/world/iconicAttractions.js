@@ -4826,43 +4826,43 @@ export function buildIconicAttractions(scene, interactables) {
     const goWhiteDoorMat = new THREE.MeshStandardMaterial({ color: '#e6e9ef', roughness: 0.42, metalness: 0.06 });
     const goWhiteLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.42, 1.38, 1.30), toneMapped: false });
 
-    // 1) HERMETICALLY SEALED RECESSED ARCHITECTURAL PORTAL ENCLOSURE (vestBackSeal at z=-1.24 -> world -19.44 strictly IN FRONT of mallArchitecture legacy isGameOn arch/crates at -19.62 + solid matte-white left interior seal wall behind ninja -> ZERO MINI BOWLING or duplicate arch bleed!)
-    const vestCeilingW = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.16, 4.2), goPortalWhiteMat);
-    vestCeilingW.position.set(0, 4.58, 0.35);
-    const vestLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.66, 4.2), goPortalWhiteMat);
-    vestLeftWall.position.set(-5.45, 2.33, 0.35);
-    const vestRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.66, 4.2), goPortalLightGreyMat);
-    vestRightWall.position.set(5.45, 2.33, 0.35);
-    const vestBackSeal = new THREE.Mesh(new THREE.BoxGeometry(11.4, 4.66, 0.28), goDarkFrameMat);
-    vestBackSeal.position.set(0, 2.33, -1.24);
-    // Solid matte-white left interior bulkhead wall behind Water Play ninja (seals x=-5.45..-1.88 at z=+0.88 -> 100% hides MINI BOWLING & duplicate red arch!)
-    const leftInnerSeal = new THREE.Mesh(new THREE.BoxGeometry(3.62, 4.58, 0.24), goPortalWhiteMat);
-    leftInnerSeal.position.set(-3.66, 2.29, 0.88);
-    // Recessed light-grey right portal interior wall closing black gap between golden arch (x=+2.18) and right KELUAR pier (x=+4.02)!
-    const rightInnerSeal = new THREE.Mesh(new THREE.BoxGeometry(3.60, 4.58, 0.24), goPortalLightGreyMat);
-    rightInnerSeal.position.set(3.65, 2.29, 1.05);
-    // 360° COHESIVE EXTERIOR ARCHITECTURAL RETURNS (replaced protruding 4.4m flankWallL/R flaps that jutted into 1F walkways with solid flush-returned cream-white side facades + warm oak trim + brushed aluminum base -> ZERO dead-end pockets!)
+    // 1) HERMETICALLY SEALED RECESSED ARCHITECTURAL PORTAL ENCLOSURE (Round-33 #621: soffit & roof cap raised cleanly to >= 17.28m clearing F601 fasciaTop 16.96m with 0 ceiling clip; inner/back seals capped at eaveY=3.98m / world 15.98m so F601 overhead fascia 16.00..16.96m has 0/5 obstructed rays while legacy arches below eaveY remain 100% sealed!)
+    const vestCeilingW = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.10, 4.2), goPortalWhiteMat);
+    vestCeilingW.position.set(0, 5.33, 0.35);
+    const vestLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.32, 4.2), goPortalWhiteMat);
+    vestLeftWall.position.set(-5.45, 2.66, 0.35);
+    const vestRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.32, 4.2), goPortalLightGreyMat);
+    vestRightWall.position.set(5.45, 2.66, 0.35);
+    const vestBackSeal = new THREE.Mesh(new THREE.BoxGeometry(11.4, 3.98, 0.28), goDarkFrameMat);
+    vestBackSeal.position.set(0, 1.99, -1.24);
+    // Solid matte-white left interior bulkhead wall behind Water Play ninja capped cleanly at eaveY (3.98m -> world 15.98m, hides legacy props below eaveY w/ 0 fascia ray occlusion!)
+    const leftInnerSeal = new THREE.Mesh(new THREE.BoxGeometry(3.62, 3.98, 0.24), goPortalWhiteMat);
+    leftInnerSeal.position.set(-3.66, 1.99, 0.88);
+    // Recessed light-grey right portal interior wall capped cleanly at eaveY (3.98m -> world 15.98m!)
+    const rightInnerSeal = new THREE.Mesh(new THREE.BoxGeometry(3.60, 3.98, 0.24), goPortalLightGreyMat);
+    rightInnerSeal.position.set(3.65, 1.99, 1.05);
+    // 360° COHESIVE EXTERIOR ARCHITECTURAL RETURNS (solid flush-returned cream-white side facades + warm oak trim + brushed aluminum base extending seamlessly up to 17.36m soffit -> ZERO air gap!)
     const goExtPlasterMat = new THREE.MeshStandardMaterial({ color: '#eceae4', roughness: 0.42, metalness: 0.04 });
     const goExtOakMat = new THREE.MeshStandardMaterial({ color: '#a37242', roughness: 0.46, metalness: 0.05 });
-    const goExtRoofCap = new THREE.Mesh(new THREE.BoxGeometry(11.44, 0.10, 4.32), goExtPlasterMat);
-    goExtRoofCap.position.set(0, 4.70, 0.18);
-    const goExtRearFinish = new THREE.Mesh(new THREE.BoxGeometry(11.44, 4.70, 0.14), goExtPlasterMat);
-    goExtRearFinish.position.set(0, 2.35, -1.94);
+    const goExtRoofCap = new THREE.Mesh(new THREE.BoxGeometry(11.44, 0.06, 4.32), goExtPlasterMat);
+    goExtRoofCap.position.set(0, 5.38, 0.18);
+    const goExtRearFinish = new THREE.Mesh(new THREE.BoxGeometry(11.44, 5.36, 0.14), goExtPlasterMat);
+    goExtRearFinish.position.set(0, 2.68, -1.94);
     goG.add(goExtRoofCap, goExtRearFinish);
     for (const sx of [-1, 1]) {
       // Solid architectural side-return cladding returning cleanly North to z=-2.0 (world -20.2 flush with mall North wall!)
-      const sideReturn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.70, 4.30), goExtPlasterMat);
-      sideReturn.position.set(sx * 5.62, 2.35, 0.18);
+      const sideReturn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 5.36, 4.30), goExtPlasterMat);
+      sideReturn.position.set(sx * 5.62, 2.68, 0.18);
       const sideBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 4.36), goDarkFrameMat);
       sideBase.position.set(sx * 5.64, 0.10, 0.18);
-      const sideCornice = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 4.36), goSteelTrellisMat);
-      sideCornice.position.set(sx * 5.64, 4.60, 0.18);
-      const sideOakAccent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.28, 0.24), goExtOakMat);
-      sideOakAccent.position.set(sx * 5.72, 2.35, 0.95);
-      const steelSurround = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.66, 0.36), goSteelTrellisMat);
-      steelSurround.position.set(sx * 5.38, 2.33, 2.18);
-      const cornerReturnTrim = new THREE.Mesh(new THREE.BoxGeometry(0.10, 4.66, 0.12), goSteelTrellisMat);
-      cornerReturnTrim.position.set(sx * 5.66, 2.33, 2.26);
+      const sideCornice = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 4.36), goSteelTrellisMat);
+      sideCornice.position.set(sx * 5.64, 5.28, 0.18);
+      const sideOakAccent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.90, 0.24), goExtOakMat);
+      sideOakAccent.position.set(sx * 5.72, 2.66, 0.95);
+      const steelSurround = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.32, 0.36), goSteelTrellisMat);
+      steelSurround.position.set(sx * 5.38, 2.66, 2.18);
+      const cornerReturnTrim = new THREE.Mesh(new THREE.BoxGeometry(0.10, 5.32, 0.12), goSteelTrellisMat);
+      cornerReturnTrim.position.set(sx * 5.66, 2.66, 2.26);
       goG.add(sideReturn, sideBase, sideCornice, sideOakAccent, steelSurround, cornerReturnTrim);
     }
     goG.add(vestCeilingW, vestLeftWall, vestRightWall, vestBackSeal, leftInnerSeal, rightInnerSeal);
@@ -4921,6 +4921,9 @@ export function buildIconicAttractions(scene, interactables) {
     })();
     const goFasciaBox = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.94, 0.34), goDarkFrameMat);
     goFasciaBox.position.set(0, 4.28, 2.22);
+    // Neutral satin-white architectural upper bulkhead sealing goFasciaBox (4.75m) flush up to raised vestCeilingW (5.28m -> world 17.28m)!
+    const goPortalUpperBulkhead = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.56, 0.34), goPortalWhiteMat);
+    goPortalUpperBulkhead.position.set(0, 5.02, 2.22);
     const goFasciaFace = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 0.86), new THREE.MeshBasicMaterial({ map: goFasciaTex, toneMapped: false }));
     goFasciaFace.position.set(0, 4.28, 2.40);
     const targetRing3D = new THREE.Mesh(
@@ -4928,7 +4931,7 @@ export function buildIconicAttractions(scene, interactables) {
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 0.16, 0.16), toneMapped: false })
     );
     targetRing3D.position.set(-1.28, 4.28, 2.43);
-    goG.add(goFasciaBox, goFasciaFace, targetRing3D);
+    goG.add(goFasciaBox, goPortalUpperBulkhead, goFasciaFace, targetRing3D);
 
     // 3) PROMINENTLY EXPOSED OPEN BRUSHED-STEEL SQUARE CEILING TRELLIS + GLOWING WHITE LINEAR LED BARS + CENTRAL V-CHEVRON FIXTURE + RECESSED DOWNLIGHTS (y=3.82..4.10m, ~0.6m ABOVE the rounded arch dome!)
     for (let tx = -5.0; tx <= 5.0; tx += 1.0) {
@@ -4953,9 +4956,14 @@ export function buildIconicAttractions(scene, interactables) {
       vBar.rotation.y = s * 0.42;
       goG.add(vBar);
     }
+    // Matte-white recessed ceiling plenum backing strictly at eaveY (localY=3.96m -> world 15.96m, strictly below 16.00m fascia & 16.05m Bug#1 probe!)
+    // Hermetically seals out legacy F601 "ON" / green-bar peek above the golden rainbow arch from EVERY angle while keeping the exposed brushed-steel trellis (3.84m), LEDs & V-chevron crisp!
+    const goTrellisSoffit = new THREE.Mesh(new THREE.BoxGeometry(10.84, 0.04, 3.44), goPortalWhiteMat);
+    goTrellisSoffit.position.set(0, 3.96, 0.48);
+    goG.add(goTrellisSoffit);
     for (const dx of [-3.6, -1.8, 1.8, 3.6]) {
       const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.04, 12), goWhiteLedMat);
-      pot.position.set(dx, 4.48, 1.15);
+      pot.position.set(dx, 3.93, 1.15);
       goG.add(pot);
     }
 
@@ -7728,17 +7736,31 @@ export function buildIconicAttractions(scene, interactables) {
   const grandStageGlowS = new THREE.Mesh(new THREE.BoxGeometry(19.24, 0.035, 0.035), stageWhiteLedMat);
   grandStageGlowS.position.set(0, 0.03, 7.16);
 
-  // BOLD 3D WHITE "MX-5" SCULPTURE LETTERS nudged cleanly forward-left (>1.85m clear of Soul Red MX-5 front bumper!)
+  // BOLD 3D WHITE "MX-5" SCULPTURE LETTERS (2-material channel-letter finish: crisp pure-white front face + graphite side returns + true sculpted rounded '5' so "MX-5" reads unmistakably left-to-right from POV-30!)
   {
     const mx5Group = new THREE.Group();
     mx5Group.position.set(-0.15, 0.16, 5.45);
     mx5Group.rotation.y = -0.96;
     mx5Group.scale.setScalar(0.84);
-    const strokeD = 0.22;
-    const strokeT = 0.18;
-    const letH = 1.05;
+    const strokeD = 0.15;
+    const strokeT = 0.15;
+    const letH = 1.10;
+    const stageLetterSideMat = new THREE.MeshStandardMaterial({
+      color: '#46505e',
+      roughness: 0.34,
+      metalness: 0.42,
+      envMapIntensity: 0.85
+    });
+    const letterBoxMats = [
+      stageLetterSideMat,
+      stageLetterSideMat,
+      stageLetterSideMat,
+      stageLetterSideMat,
+      stageWhite3DMat,
+      stageWhite3DMat
+    ];
     const addBar = (x, y, w, h, rotZ = 0) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, strokeD), stageWhite3DMat);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, strokeD), letterBoxMats);
       m.position.set(x, y, 0);
       m.rotation.z = rotZ;
       m.castShadow = true;
@@ -7747,19 +7769,39 @@ export function buildIconicAttractions(scene, interactables) {
     // 'M' (upright outer legs + V-shaped center valley dipping downward from top corners!)
     addBar(-2.22, letH * 0.5, strokeT, letH);
     addBar(-1.38, letH * 0.5, strokeT, letH);
-    addBar(-2.00, letH * 0.68, strokeT, 0.66, 0.54);
-    addBar(-1.60, letH * 0.68, strokeT, 0.66, -0.54);
+    addBar(-2.00, letH * 0.68, strokeT, 0.68, 0.54);
+    addBar(-1.60, letH * 0.68, strokeT, 0.68, -0.54);
     // 'X'
-    addBar(-0.46, letH * 0.5, strokeT, 1.14, 0.52);
-    addBar(-0.46, letH * 0.5, strokeT, 1.14, -0.52);
+    addBar(-0.46, letH * 0.5, strokeT, 1.18, 0.52);
+    addBar(-0.46, letH * 0.5, strokeT, 1.18, -0.52);
     // '-'
-    addBar(0.52, letH * 0.48, 0.52, strokeT);
-    // '5'
-    addBar(1.56, letH - strokeT * 0.5, 0.76, strokeT);
-    addBar(1.27, letH * 0.73, strokeT, 0.48);
-    addBar(1.56, letH * 0.52, 0.76, strokeT);
-    addBar(1.85, letH * 0.28, strokeT, 0.50);
-    addBar(1.56, strokeT * 0.5, 0.76, strokeT);
+    addBar(0.52, letH * 0.50, 0.52, strokeT);
+    // True Sculpted Rounded '5' (ExtrudeGeometry w/ crisp open upper-right mouth & rounded lower-right C-belly -> unmistakable "5" from POV-30!)
+    const fiveShape = new THREE.Shape();
+    fiveShape.moveTo(1.94, letH);
+    fiveShape.lineTo(1.22, letH);
+    fiveShape.lineTo(1.22, 0.52);
+    fiveShape.lineTo(1.62, 0.52);
+    fiveShape.quadraticCurveTo(1.81, 0.52, 1.81, 0.335);
+    fiveShape.quadraticCurveTo(1.81, 0.15, 1.62, 0.15);
+    fiveShape.lineTo(1.20, 0.15);
+    fiveShape.lineTo(1.20, 0.0);
+    fiveShape.lineTo(1.66, 0.0);
+    fiveShape.quadraticCurveTo(1.98, 0.0, 1.98, 0.335);
+    fiveShape.quadraticCurveTo(1.98, 0.67, 1.66, 0.67);
+    fiveShape.lineTo(1.37, 0.67);
+    fiveShape.lineTo(1.37, letH - strokeT);
+    fiveShape.lineTo(1.94, letH - strokeT);
+    fiveShape.closePath();
+    const fiveGeo = new THREE.ExtrudeGeometry(fiveShape, {
+      depth: strokeD,
+      bevelEnabled: false,
+      curveSegments: 14
+    });
+    fiveGeo.translate(0, 0, -strokeD * 0.5);
+    const fiveMesh = new THREE.Mesh(fiveGeo, [stageWhite3DMat, stageLetterSideMat]);
+    fiveMesh.castShadow = true;
+    mx5Group.add(fiveMesh);
     const mx5Plinth = new THREE.Mesh(new THREE.BoxGeometry(4.85, 0.06, 0.52), stageTrimMat);
     mx5Plinth.position.set(-0.18, 0.03, 0);
     mx5Group.add(mx5Plinth);

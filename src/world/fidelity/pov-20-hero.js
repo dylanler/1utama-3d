@@ -1,17 +1,21 @@
 // ============================================================================
-// FIDELITY HERO SCENE MODULE — POV-20 (GF PROMENADE: PUTIEN G213A & GONG CHA)
-// Round-32 Polish:
-//   - Raised GF Promenade gallery ceiling soffit from 11.14m -> 11.30m (>= 11.28m)
-//   - Removed all 3 straddling duplicate brand fascias (G213B, G213A, G215-G216)
-//     so mallArchitecture.js renders clean 1:1 Hi-DPI fascias across real lots;
-//     aligned Gong Cha counter/LCDs strictly inside G213B [-27.50..-22.50] and
-//     PUTIEN turquoise pier/standee/curved dining bay strictly inside G213A [-22.38..-12.78]
-//   - Applied shared fitFillText (<= 0.84*w) + signage anisotropy=8 tags!
+// FIDELITY HERO SCENE MODULE — POV-20 (GF PROMENADE: PUTIEN G213A, GONG CHA & JOHNNY'S)
+// Round-33 Phase 3 Full-Facade Hero Module:
+//   - Exports externalFullFacadeLots = ['G213A', 'G213B', 'G215-G216'] so
+//     mallArchitecture.js suppresses all legacy shells/fascias/mullions/blades
+//   - Restores R31-Final (9.0/8.7) beveled backlit PUTIEN (LOT G213A) + warm
+//     under-fascia LED flush to curved soffit, Gong cha light-oak timber valance
+//     & glowing red 貢茶, JOHNNY'S charcoal portal + neon-green steaming bowl
+//     extended cleanly to x=-3.86, smooth grey cylindrical top on turquoise 莆田
+//     pier, unclipped 蛏霸 standee, and curved warm-timber glass dining bay w/ pendants
+//   - Keeps Round-32 ceiling clearance (>= 11.30m >= floorY + 5.28m), shared
+//     leaf textFit.js fitFillText (0 raw fillText, 0 overflows) & isSignage=8x!
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
 
-export const externalShowcaseLots = ['G213B', 'G213A'];
+export const externalFullFacadeLots = ['G213A', 'G213B', 'G215-G216'];
+export const externalShowcaseLots = ['G213A', 'G213B', 'G215-G216'];
 
 function makeCanvasTexture(THREE, w, h, drawFn, { srgb = true, wrapS = null, wrapT = null, repeatX = 1, repeatY = 1, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
@@ -55,6 +59,117 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.lineTo(x, y + rad);
   ctx.quadraticCurveTo(x, y, x + rad, y);
   ctx.closePath();
+}
+
+// Crisp geometric 3D channel-letter shapes for "P U T I E N" (zero font fallback risk!)
+function createPutienLetterShape(THREE, ch, h = 0.74) {
+  const s = h * 0.178;
+  const shape = new THREE.Shape();
+
+  if (ch === 'I') {
+    const w = s * 1.04;
+    shape.moveTo(0, 0);
+    shape.lineTo(w, 0);
+    shape.lineTo(w, h);
+    shape.lineTo(0, h);
+    shape.closePath();
+    return { shape, width: w };
+  }
+
+  if (ch === 'T') {
+    const w = h * 0.68;
+    const xL = (w - s) * 0.5;
+    const xR = (w + s) * 0.5;
+    shape.moveTo(xL, 0);
+    shape.lineTo(xR, 0);
+    shape.lineTo(xR, h - s);
+    shape.lineTo(w, h - s);
+    shape.lineTo(w, h);
+    shape.lineTo(0, h);
+    shape.lineTo(0, h - s);
+    shape.lineTo(xL, h - s);
+    shape.closePath();
+    return { shape, width: w };
+  }
+
+  if (ch === 'E') {
+    const w = h * 0.58;
+    const midW = w * 0.86;
+    const midY0 = (h - s) * 0.5;
+    const midY1 = midY0 + s;
+    shape.moveTo(0, 0);
+    shape.lineTo(w, 0);
+    shape.lineTo(w, s);
+    shape.lineTo(s, s);
+    shape.lineTo(s, midY0);
+    shape.lineTo(midW, midY0);
+    shape.lineTo(midW, midY1);
+    shape.lineTo(s, midY1);
+    shape.lineTo(s, h - s);
+    shape.lineTo(w, h - s);
+    shape.lineTo(w, h);
+    shape.lineTo(0, h);
+    shape.closePath();
+    return { shape, width: w };
+  }
+
+  if (ch === 'N') {
+    const w = h * 0.68;
+    const diagShift = s * 1.08;
+    shape.moveTo(0, 0);
+    shape.lineTo(s, 0);
+    shape.lineTo(s, h - diagShift * 1.38);
+    shape.lineTo(w - s, 0);
+    shape.lineTo(w, 0);
+    shape.lineTo(w, h);
+    shape.lineTo(w - s, h);
+    shape.lineTo(w - s, diagShift * 1.38);
+    shape.lineTo(s, h);
+    shape.lineTo(0, h);
+    shape.closePath();
+    return { shape, width: w };
+  }
+
+  if (ch === 'U') {
+    const w = h * 0.68;
+    const rOut = w * 0.5;
+    const rIn = rOut - s;
+    const cy = rOut;
+    shape.moveTo(0, h);
+    shape.lineTo(0, cy);
+    shape.absarc(rOut, cy, rOut, Math.PI, 0, false);
+    shape.lineTo(w, h);
+    shape.lineTo(w - s, h);
+    shape.lineTo(w - s, cy);
+    shape.absarc(rOut, cy, rIn, 0, Math.PI, true);
+    shape.lineTo(s, h);
+    shape.closePath();
+    return { shape, width: w };
+  }
+
+  // 'P'
+  const w = h * 0.62;
+  const bowlBottom = h * 0.42;
+  const rOut = (h - bowlBottom) * 0.5;
+  const cy = bowlBottom + rOut;
+  const flatX = w - rOut;
+  shape.moveTo(0, 0);
+  shape.lineTo(s, 0);
+  shape.lineTo(s, bowlBottom);
+  shape.lineTo(flatX, bowlBottom);
+  shape.absarc(flatX, cy, rOut, -Math.PI * 0.5, Math.PI * 0.5, false);
+  shape.lineTo(0, h);
+  shape.closePath();
+
+  const rIn = Math.max(0.03, rOut - s);
+  const hole = new THREE.Path();
+  hole.moveTo(s, bowlBottom + s);
+  hole.lineTo(flatX, bowlBottom + s);
+  hole.absarc(flatX, cy, rIn, -Math.PI * 0.5, Math.PI * 0.5, false);
+  hole.lineTo(s, h - s);
+  hole.closePath();
+  shape.holes.push(hole);
+  return { shape, width: w };
 }
 
 export function build(ctx) {
@@ -109,7 +224,7 @@ export function build(ctx) {
   // High-res troweled architectural concrete-plaster matte-grey pier texture w/ warm top bounce & base AO fade
   const matteGreyPierTex = makeCanvasTexture(THREE, 512, 1024, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0.00, '#b5b2ac'); // warm soft light wash from PUTIEN under-fascia LED!
+    g.addColorStop(0.00, '#b5b2ac');
     g.addColorStop(0.14, '#9c9fa4');
     g.addColorStop(0.55, '#8f949a');
     g.addColorStop(0.90, '#7d8289');
@@ -117,7 +232,6 @@ export function build(ctx) {
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
 
-    // Subtle horizontal edge lighting to round beveled architectural stone pier
     const hShade = c.createLinearGradient(0, 0, w, 0);
     hShade.addColorStop(0.00, 'rgba(20,24,28,0.22)');
     hShade.addColorStop(0.10, 'rgba(255,255,255,0.08)');
@@ -127,7 +241,6 @@ export function build(ctx) {
     c.fillStyle = hShade;
     c.fillRect(0, 0, w, h);
 
-    // Soft Venetian/mineral plaster mottling clouds
     for (let i = 0; i < 42; i++) {
       const cx = ((i * 113 + 37) % w);
       const cy = ((i * 227 + 61) % h);
@@ -140,7 +253,6 @@ export function build(ctx) {
       c.fillRect(cx - r, cy - r, r * 2, r * 2);
     }
 
-    // Fine mineral speckle & 3 crisp architectural plaster reveal joints
     c.fillStyle = 'rgba(255,255,255,0.035)';
     for (let i = 0; i < 1100; i++) {
       c.fillRect((i * 89) % w, (i * 173) % h, 2, 2);
@@ -274,8 +386,37 @@ export function build(ctx) {
   });
 
   // ==========================================================================
-  // 2. PROCEDURAL HIGH-RES CANVAS2D TEXTURES (ALL { willReadFrequently: true })
+  // 2. PROCEDURAL HIGH-RES CANVAS2D TEXTURES (ALL fitFillText + isSignage 8x)
   // ==========================================================================
+
+  // 2A. PUTIEN Beveled Matte Dark-Charcoal Fascia Texture w/ CRISP UNCROPPED "LOT G213A" left tag
+  const putienFasciaTex = makeCanvasTexture(THREE, 1024, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0.0, '#363b42');
+    g.addColorStop(0.58, '#2b2f36');
+    g.addColorStop(0.88, '#24282e');
+    g.addColorStop(1.0, '#302d28');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(0,0,0,0.28)';
+    for (let sx = 128; sx < w; sx += 128) {
+      c.fillRect(sx, 0, 2, h);
+    }
+    c.fillStyle = 'rgba(0,0,0,0.48)';
+    c.fillRect(0, h - 22, w, 4);
+    c.fillStyle = 'rgba(255,244,218,0.14)';
+    c.fillRect(0, h - 18, w, 2);
+    c.fillStyle = '#dfe4ec';
+    c.font = '800 28px "Montserrat", "Inter", "Segoe UI", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    fitFillText(c, 'LOT G213A', 22, h - 46, 220);
+  }, { isSignage: true });
+  const putienFasciaFrontMat = new THREE.MeshStandardMaterial({
+    map: putienFasciaTex,
+    roughness: 0.48,
+    metalness: 0.22
+  });
 
   // 2B. HERO TURQUOISE-TEAL (#1797a8) PIER CALLIGRAPHY TEXTURE + SELECTIVE GOLD EMISSIVE MAP
   function drawPutienTealPier(c, w, h, emissiveOnly) {
@@ -299,7 +440,6 @@ export function build(ctx) {
       c.fillRect(0, 0, w, h);
     }
 
-    // Luminous Gold-Yellow Vertical Chinese Calligraphy "莆田"
     c.save();
     c.textAlign = 'center';
     c.textBaseline = 'middle';
@@ -624,7 +764,7 @@ export function build(ctx) {
     roughness: 0.32
   });
 
-  // 2F. PUTIEN Editorial Culinary Lightbox (replaces cartoon sky ovals w/ moody studio Fujian banquet photography!)
+  // 2F. PUTIEN Editorial Culinary Lightbox (512x320)
   const putienGalleryTex = makeCanvasTexture(THREE, 512, 320, (c, w, h) => {
     const bg = c.createRadialGradient(w * 0.45, h * 0.48, 24, w * 0.5, h * 0.5, w * 0.65);
     bg.addColorStop(0, '#3a2b20');
@@ -633,21 +773,18 @@ export function build(ctx) {
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
 
-    // Warm tabletop bokeh highlight & brushed dark slate surface
     const tableG = c.createLinearGradient(0, h * 0.58, 0, h);
     tableG.addColorStop(0, '#2e2219');
     tableG.addColorStop(1, '#1a120d');
     c.fillStyle = tableG;
     c.fillRect(0, h * 0.58, w, h * 0.42);
 
-    // Subtle warm Michelin studio rim glow behind centerpiece porcelain bowl
     const halo = c.createRadialGradient(w * 0.36, h * 0.52, 10, w * 0.36, h * 0.52, 130);
     halo.addColorStop(0, 'rgba(253, 224, 148, 0.36)');
     halo.addColorStop(1, 'rgba(253, 224, 148, 0)');
     c.fillStyle = halo;
     c.fillRect(0, 0, w, h);
 
-    // Centerpiece ceramic bowl of golden Putian Lor Mee & seafood
     c.fillStyle = 'rgba(0,0,0,0.45)';
     c.beginPath();
     c.ellipse(186, 226, 98, 26, 0, 0, Math.PI * 2);
@@ -669,7 +806,7 @@ export function build(ctx) {
     c.beginPath();
     c.ellipse(186, 182, 86, 28, 0, 0, Math.PI * 2);
     c.fill();
-    // Prawn & clam accents inside bowl
+
     c.fillStyle = '#ea580c';
     c.beginPath();
     c.ellipse(156, 180, 18, 9, -0.3, 0, Math.PI * 2);
@@ -679,7 +816,6 @@ export function build(ctx) {
     c.fillRect(178, 174, 16, 6);
     c.fillRect(194, 184, 12, 5);
 
-    // Delicate rising warm steam wisps
     c.strokeStyle = 'rgba(255, 248, 232, 0.24)';
     c.lineWidth = 4;
     c.lineCap = 'round';
@@ -690,7 +826,6 @@ export function build(ctx) {
       c.stroke();
     }
 
-    // Editorial gold typography right panel (strictly fitted inside gold border w/ >= 8% margin!)
     c.textAlign = 'left';
     c.fillStyle = '#fde68a';
     c.font = '700 38px "STKaiti", "KaiTi", "Noto Serif SC", serif';
@@ -711,7 +846,6 @@ export function build(ctx) {
     c.font = '700 14px "Inter", sans-serif';
     fitFillText(c, '★  EST. 2000', 310, 254, 108);
 
-    // Thin brushed gold inner frame
     c.strokeStyle = 'rgba(207, 168, 92, 0.55)';
     c.lineWidth = 3;
     c.strokeRect(10, 10, w - 20, h - 20);
@@ -748,6 +882,60 @@ export function build(ctx) {
     map: putienWoodPanelTex,
     roughness: 0.44,
     metalness: 0.05
+  });
+
+  // 2H. GONG CHA Hero Transom Fascia ("Gong cha" crisp white + glowing crimson-red "貢茶", full G213B span -27.50..-21.85!)
+  function drawGongChaSign(c, w, h, emissiveOnly) {
+    c.fillStyle = emissiveOnly ? '#000000' : '#181a1e';
+    c.fillRect(0, 0, w, h);
+    if (!emissiveOnly) {
+      const gl = c.createLinearGradient(0, 0, 0, h);
+      gl.addColorStop(0, '#242830');
+      gl.addColorStop(0.5, '#17191e');
+      gl.addColorStop(1, '#111317');
+      c.fillStyle = gl;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(255,255,255,0.07)';
+      c.fillRect(0, 0, w, 10);
+      c.fillStyle = '#0c0d10';
+      c.fillRect(Math.round(w * 0.56), 0, 6, h);
+      c.fillStyle = '#b4bcc6';
+      c.font = '700 17px "Inter", sans-serif';
+      c.textAlign = 'right';
+      fitFillText(c, 'LOT G213B', w - 82, 28, 160);
+    }
+
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    const textY = h * 0.56;
+
+    // White glowing serif "Gong cha" positioned cleanly in POV-20 left 20% AND inside >= 8% margin
+    c.save();
+    c.shadowColor = 'rgba(255, 255, 255, 0.90)';
+    c.shadowBlur = emissiveOnly ? 22 : 10;
+    c.fillStyle = '#ffffff';
+    c.font = '700 56px "Georgia", "Times New Roman", "Noto Serif", serif';
+    fitFillText(c, 'Gong cha', w * 0.625, textY, 200);
+    c.restore();
+
+    // Glowing Crimson-Red Traditional "貢茶" strictly <= w * 0.92 (<= 942px on 1024px!)
+    c.save();
+    c.shadowColor = 'rgba(239, 35, 60, 0.98)';
+    c.shadowBlur = emissiveOnly ? 26 : 14;
+    c.fillStyle = emissiveOnly ? '#ff2a44' : '#e6192e';
+    c.font = '900 52px "STKaiti", "KaiTi", "Noto Serif SC", "Microsoft YaHei", serif';
+    fitFillText(c, '貢茶', w * 0.830, textY + 2, 92);
+    c.restore();
+  }
+  const gongChaSignColorTex = makeCanvasTexture(THREE, 1024, 256, (c, w, h) => drawGongChaSign(c, w, h, false), { isSignage: true });
+  const gongChaSignEmissiveTex = makeCanvasTexture(THREE, 1024, 256, (c, w, h) => drawGongChaSign(c, w, h, true), { isSignage: true });
+  const gongChaSignMat = new THREE.MeshStandardMaterial({
+    map: gongChaSignColorTex,
+    emissive: '#ffffff',
+    emissiveMap: gongChaSignEmissiveTex,
+    emissiveIntensity: 1.52,
+    roughness: 0.22,
+    metalness: 0.14
   });
 
   // 2I. GONG CHA Vibrant Glowing Magenta LCD Menu Screen (512x320)
@@ -900,6 +1088,106 @@ export function build(ctx) {
     metalness: 0.04
   });
 
+  // 2L. JOHNNY'S Emerald Fascia with Bold Glowing White "JOHNNY'S" Letters (512x160)
+  function drawJohnnysFascia(c, w, h, emissiveOnly) {
+    c.fillStyle = emissiveOnly ? '#021509' : '#136b36';
+    c.fillRect(0, 0, w, h);
+    if (!emissiveOnly) {
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#198243');
+      g.addColorStop(0.6, '#136b36');
+      g.addColorStop(1, '#0d5027');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    }
+    c.save();
+    c.shadowColor = 'rgba(255,255,255,0.92)';
+    c.shadowBlur = emissiveOnly ? 18 : 8;
+    c.fillStyle = '#ffffff';
+    c.font = '900 84px "Montserrat", "Arial Black", "Inter", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, "JOHNNY'S", w * 0.5, h * 0.54, w * 0.82);
+    c.restore();
+  }
+  const johnnySignTex = makeCanvasTexture(THREE, 512, 160, (c, w, h) => drawJohnnysFascia(c, w, h, false), { isSignage: true });
+  const johnnySignEmissiveTex = makeCanvasTexture(THREE, 512, 160, (c, w, h) => drawJohnnysFascia(c, w, h, true), { isSignage: true });
+  const johnnySignMat = new THREE.MeshStandardMaterial({
+    map: johnnySignTex,
+    emissive: '#ffffff',
+    emissiveMap: johnnySignEmissiveTex,
+    emissiveIntensity: 1.54,
+    roughness: 0.26,
+    metalness: 0.08
+  });
+
+  // 2M. JOHNNY'S Glowing Neon-Green Steaming-Bowl Icon on Darker Portal Surround (256x256)
+  function drawJohnnysBowl(c, w, h, emissiveOnly) {
+    c.fillStyle = emissiveOnly ? '#000000' : '#1b1f24';
+    c.fillRect(0, 0, w, h);
+    c.save();
+    c.strokeStyle = emissiveOnly ? '#4ade80' : '#22c55e';
+    c.lineWidth = 11;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.shadowColor = '#22c55e';
+    c.shadowBlur = emissiveOnly ? 28 : 16;
+
+    c.beginPath();
+    c.moveTo(42, 128);
+    c.lineTo(214, 128);
+    c.stroke();
+    c.beginPath();
+    c.arc(128, 128, 80, 0.06 * Math.PI, 0.94 * Math.PI);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(92, 214);
+    c.lineTo(164, 214);
+    c.stroke();
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(148, 122);
+    c.lineTo(222, 66);
+    c.moveTo(168, 122);
+    c.lineTo(230, 86);
+    c.stroke();
+    c.lineWidth = 7;
+    for (const sx of [86, 118, 148]) {
+      c.beginPath();
+      c.moveTo(sx, 106);
+      c.bezierCurveTo(sx - 12, 86, sx + 12, 70, sx, 46);
+      c.stroke();
+    }
+    c.restore();
+  }
+  const johnnyBowlTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => drawJohnnysBowl(c, w, h, false), { isSignage: true });
+  const johnnyBowlEmissiveTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => drawJohnnysBowl(c, w, h, true), { isSignage: true });
+  const johnnyBowlMat = new THREE.MeshStandardMaterial({
+    map: johnnyBowlTex,
+    emissive: '#4ade80',
+    emissiveMap: johnnyBowlEmissiveTex,
+    emissiveIntensity: 1.78,
+    roughness: 0.24
+  });
+
+  // 2N. JOHNNY'S Dark Lintel "G215-G216" Crisp Tag (256x64)
+  const johnnyLotTex = makeCanvasTexture(THREE, 256, 64, (c, w, h) => {
+    c.fillStyle = '#1b1f24';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#e5e7eb';
+    c.font = '700 28px "Montserrat", "Inter", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, 'G215–G216', w * 0.5, h * 0.52, w * 0.84);
+  }, { isSignage: true });
+  const johnnyLotMat = new THREE.MeshStandardMaterial({
+    map: johnnyLotTex,
+    emissive: '#ffffff',
+    emissiveMap: johnnyLotTex,
+    emissiveIntensity: 0.42,
+    roughness: 0.42
+  });
+
   // 2O. Crisp White Egg-Crate Return Grille Texture for Promenade Ceiling (256x256)
   const eggCrateTex = makeCanvasTexture(THREE, 256, 256, (c, w, h) => {
     c.fillStyle = '#c8cbd0';
@@ -964,7 +1252,7 @@ export function build(ctx) {
     depthWrite: false
   });
 
-  // 2R. Soft Warm Under-Fascia Emissive Glow Halo Gradient (soft downward wash onto cream soffit & pier!)
+  // 2R. Soft Warm Under-Fascia Emissive Glow Halo Gradient
   const warmGlowWashTex = makeCanvasTexture(THREE, 256, 64, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, 'rgba(255, 240, 198, 0.82)');
@@ -987,7 +1275,6 @@ export function build(ctx) {
     c.fillRect(0, 0, w, h);
     c.fillStyle = '#1797a8';
     c.fillRect(6, 6, w - 12, 22);
-    c.fillStyle = '#fde68a';
     for (let r = 0; r < 3; r++) {
       for (let col = 0; col < 3; col++) {
         c.fillStyle = (r + col) % 2 === 0 ? '#1e3a5f' : '#254a73';
@@ -1005,15 +1292,16 @@ export function build(ctx) {
 
   // ==========================================================================
   // 3. BRIGHT WHITE PROMENADE GALLERY CEILING SOFFIT (y = floorY + 5.30 = 11.30m >= 11.28m!)
+  //    Spans seamlessly across all 3 owned lots (x ∈ [-27.50 .. -3.86]) with ZERO louvers!
   // ==========================================================================
   {
     const ceilY = floorY + 5.30;
-    addStatic(new THREE.BoxGeometry(19.6, 0.08, 3.25), whitePlasterMat, -16.8, ceilY + 0.04, -8.10);
+    addStatic(new THREE.BoxGeometry(23.70, 0.08, 3.85), whitePlasterMat, -15.68, ceilY + 0.04, -7.88);
     addStatic(new THREE.PlaneGeometry(1.55, 1.05), eggCrateMat, -17.4, ceilY - 0.004, -7.86, Math.PI / 2, 0, 0);
     const dlRingGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.016, 16);
     const dlLensGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.020, 14);
     for (const [dx, dz] of [
-      [-23.2, -7.45], [-20.4, -7.35], [-14.2, -7.35], [-11.0, -7.55], [-15.8, -7.60], [-19.0, -7.60]
+      [-23.2, -7.45], [-20.4, -7.35], [-14.2, -7.35], [-11.0, -7.55], [-15.8, -7.60], [-19.0, -7.60], [-7.4, -7.55]
     ]) {
       addStatic(dlRingGeo, brushedSilverMat, dx, ceilY - 0.006, dz);
       addStatic(dlLensGeo, warmUnderLedMat, dx, ceilY - 0.009, dz);
@@ -1023,111 +1311,173 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 4. LEFT — GONG CHA 貢茶 INTERIOR COUNTER & DIGITAL MENUS
-  //    Strictly inside real lot G213B (x ∈ [-27.50 .. -22.50], y <= eaveY 9.65m)!
-  //    Straddling duplicate valance/transom fascia REMOVED so mallArchitecture.js
-  //    renders G213B's Hi-DPI fascia 1:1 with ZERO straddling into PUTIEN!
+  // 4. LEFT — GONG CHA 貢茶 (x ∈ [-27.50 .. -21.85]) + BEVELED MATTE-GREY DIVIDING PIER
   // ==========================================================================
   {
-    const gcMinX = -27.20;
-    const gcMaxX = -22.70;
-    const gcW = gcMaxX - gcMinX; // 4.50m
-    const gcCX = (gcMinX + gcMaxX) * 0.5; // -24.95
+    const gcMinX = -27.50;
+    const gcMaxX = -21.85;
+    const gcW = gcMaxX - gcMinX; // 5.65m (seals cleanly to West Promenade end -27.50!)
+    const gcCX = (gcMinX + gcMaxX) * 0.5; // -24.675
 
-    // Subtle warm under-eave task LED strip tucked inside G213B doorway (strictly below eaveY!)
-    addStatic(new THREE.BoxGeometry(gcW - 0.26, 0.036, 0.08), warmUnderLedMat, gcCX, floorY + 3.42, -9.40);
+    // 4A. Warm Light-Oak Vertical Timber-Slat Valance + flush plaster crown meeting 11.30m ceiling
+    addStatic(new THREE.BoxGeometry(gcW, 0.22, 1.04), whitePlasterMat, gcCX, floorY + 5.21, -8.92);
+    addStatic(new THREE.BoxGeometry(gcW, 0.92, 1.02), charcoalDeepMat, gcCX, floorY + 4.68, -8.92);
+    const slatCount = 46;
+    const slatGeo = new THREE.BoxGeometry(0.064, 0.90, 0.072);
+    for (let i = 0; i < slatCount; i++) {
+      const sx = gcMinX + 0.08 + (i / (slatCount - 1)) * (gcW - 0.16);
+      addStatic(slatGeo, i % 3 === 0 ? lightOakAltMat : lightOakSlatMat, sx, floorY + 4.68, -8.37);
+    }
+    addStatic(new THREE.BoxGeometry(gcW, 0.05, 1.06), charcoalDeepMat, gcCX, floorY + 4.21, -8.88);
 
-    // 4C. Recessed Barista Backwall, Bright Task-Lit White Tile Wall & Right Cup-Storage Shelf Wall
-    addStatic(new THREE.BoxGeometry(gcW, 3.44, 0.18), charcoalDeepMat, gcCX, floorY + 1.72, -10.18);
-    addStatic(new THREE.PlaneGeometry(gcW - 0.72, 1.72), whiteTileTrimMat, gcCX - 0.28, floorY + 1.94, -10.085);
-    // Stainless overhead prep shelf w/ glowing warm under-shelf task LED bar + syrup bottles & tea canisters!
-    addStatic(new THREE.BoxGeometry(2.85, 0.05, 0.30), brushedSilverMat, -24.75, floorY + 1.88, -9.94);
-    addStatic(new THREE.BoxGeometry(2.75, 0.025, 0.045), warmUnderLedMat, -24.75, floorY + 1.845, -9.84);
+    // 4B. Dark-Charcoal Transom Sign Band ("Gong cha" + glowing crimson-red "貢茶", zFront = -8.35)
+    // Full 5.65m charcoal housing seals to -27.50 while 3.56×0.90m (3.96:1) logo plane centers cleanly at x=-23.66 (POV-20 left!)
+    addStatic(new THREE.BoxGeometry(gcW, 0.96, 1.32), charcoalDeepMat, gcCX, floorY + 3.72, -9.01);
+    addStatic(new THREE.PlaneGeometry(3.56, 0.90), gongChaSignMat, -23.66, floorY + 3.72, -8.346);
+    addStatic(new THREE.BoxGeometry(gcW, 0.06, 0.12), charcoalDeepMat, gcCX, floorY + 3.24, -8.38);
+    addStatic(new THREE.BoxGeometry(gcW - 0.26, 0.036, 0.08), warmUnderLedMat, gcCX, floorY + 3.22, -8.76);
+    addStatic(new THREE.BoxGeometry(gcW - 0.50, 0.032, 0.06), warmCoveGlowMat, gcCX, floorY + 3.22, -9.35);
+
+    // 4C. Recessed Barista Backwall, Bright Task-Lit White Tile Wall & Side Return Walls (sealing West -27.50 cleanly!)
+    addStatic(new THREE.BoxGeometry(gcW, 3.24, 0.18), charcoalDeepMat, gcCX, floorY + 1.62, -9.96);
+    addStatic(new THREE.BoxGeometry(0.32, 3.24, 1.48), charcoalDeepMat, gcMinX + 0.16, floorY + 1.62, -9.30);
+    addStatic(new THREE.PlaneGeometry(gcW - 1.12, 1.72), whiteTileTrimMat, gcCX - 0.10, floorY + 1.94, -9.865);
+    addStatic(new THREE.BoxGeometry(2.85, 0.05, 0.30), brushedSilverMat, -23.85, floorY + 1.88, -9.72);
+    addStatic(new THREE.BoxGeometry(2.75, 0.025, 0.045), warmUnderLedMat, -23.85, floorY + 1.845, -9.62);
     const canisterGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.22, 10);
     for (let k = 0; k < 6; k++) {
-      addStatic(canisterGeo, k % 2 === 0 ? brushedSilverMat : redWelcomeMat, -25.75 + k * 0.34, floorY + 2.02, -9.92);
+      addStatic(canisterGeo, k % 2 === 0 ? brushedSilverMat : redWelcomeMat, -24.85 + k * 0.34, floorY + 2.02, -9.70);
     }
 
-    // Right-side dark shelf return wall tucked inside G213B (x <= -22.70) w/ neat cup stacks
-    addStatic(new THREE.BoxGeometry(0.56, 3.44, 1.05), charcoalDeepMat, -23.02, floorY + 1.72, -9.82);
+    addStatic(new THREE.BoxGeometry(0.66, 3.26, 1.18), charcoalDeepMat, -22.18, floorY + 1.63, -9.62);
     const cupStackGeo = new THREE.CylinderGeometry(0.045, 0.038, 0.28, 10);
     for (let s = 0; s < 3; s++) {
-      addStatic(new THREE.BoxGeometry(0.48, 0.035, 0.26), brushedSilverMat, -23.04, floorY + 1.38 + s * 0.42, -9.52);
+      addStatic(new THREE.BoxGeometry(0.56, 0.035, 0.28), brushedSilverMat, -22.22, floorY + 1.38 + s * 0.42, -9.28);
       for (let cIdx = -1; cIdx <= 1; cIdx++) {
-        addStatic(cupStackGeo, whiteQuartzMat, -23.04 + cIdx * 0.13, floorY + 1.54 + s * 0.42, -9.50);
+        addStatic(cupStackGeo, whiteQuartzMat, -22.22 + cIdx * 0.14, floorY + 1.54 + s * 0.42, -9.26);
       }
     }
 
-    // 4D. Vibrant Glowing Magenta & Cyan LCD Digital Menu Screens (strictly inside G213B!)
-    addStatic(new THREE.BoxGeometry(1.12, 0.94, 0.07), charcoalDeepMat, -25.18, floorY + 2.60, -9.68, 0.08, 0, 0);
-    addStatic(new THREE.PlaneGeometry(1.06, 0.88), gongChaMagentaMat, -25.18, floorY + 2.60, -9.64, 0.08, 0, 0);
-    addStatic(new THREE.BoxGeometry(1.10, 0.94, 0.07), charcoalDeepMat, -24.02, floorY + 2.60, -9.68, 0.08, 0, 0);
-    addStatic(new THREE.PlaneGeometry(1.04, 0.88), gongChaCyanMat, -24.02, floorY + 2.60, -9.64, 0.08, 0, 0);
+    // 4D. Vibrant Glowing Magenta & Cyan LCD Digital Menu Screens (y = 8.12 .. 9.08, z = -9.42)
+    addStatic(new THREE.BoxGeometry(1.12, 0.94, 0.07), charcoalDeepMat, -23.93, floorY + 2.60, -9.46, 0.08, 0, 0);
+    addStatic(new THREE.PlaneGeometry(1.06, 0.88), gongChaMagentaMat, -23.93, floorY + 2.60, -9.42, 0.08, 0, 0);
+    addStatic(new THREE.BoxGeometry(1.10, 0.94, 0.07), charcoalDeepMat, -22.78, floorY + 2.60, -9.46, 0.08, 0, 0);
+    addStatic(new THREE.PlaneGeometry(1.04, 0.88), gongChaCyanMat, -22.78, floorY + 2.60, -9.42, 0.08, 0, 0);
+    addStatic(new THREE.BoxGeometry(0.46, 0.84, 0.07), charcoalDeepMat, -22.06, floorY + 2.58, -9.44, 0.08, 0, 0);
 
     // 4E. Light Natural-Wood Order Counter DRESSED w/ Tea-Shakers, Brew Urns, POS, Cup Stacks & Acrylic Shield
-    const ctrW = 3.28;
-    const ctrX = -25.02;
-    addStatic(new THREE.BoxGeometry(ctrW - 0.04, 0.12, 0.62), charcoalDeepMat, ctrX, floorY + 0.06, -9.74);
-    addStatic(new THREE.BoxGeometry(ctrW, 0.92, 0.68), gongChaWoodMat, ctrX, floorY + 0.58, -9.72);
-    addStatic(new THREE.BoxGeometry(ctrW + 0.08, 0.065, 0.76), whiteQuartzMat, ctrX, floorY + 1.07, -9.70);
+    const ctrW = 3.85;
+    const ctrX = -24.44;
+    addStatic(new THREE.BoxGeometry(ctrW - 0.04, 0.12, 0.62), charcoalDeepMat, ctrX, floorY + 0.06, -9.52);
+    addStatic(new THREE.BoxGeometry(ctrW, 0.92, 0.68), gongChaWoodMat, ctrX, floorY + 0.58, -9.50);
+    addStatic(new THREE.BoxGeometry(ctrW + 0.08, 0.065, 0.76), whiteQuartzMat, ctrX, floorY + 1.07, -9.48);
 
-    // Brushed-stainless double-head bubble-tea shaker machine (left counter)
-    addStatic(new THREE.BoxGeometry(0.48, 0.44, 0.36), brushedSilverMat, -25.54, floorY + 1.32, -9.74);
-    addStatic(new THREE.CylinderGeometry(0.06, 0.055, 0.24, 10), charcoalDeepMat, -25.64, floorY + 1.44, -9.58);
-    addStatic(new THREE.CylinderGeometry(0.06, 0.055, 0.24, 10), charcoalDeepMat, -25.44, floorY + 1.44, -9.58);
-    // Twin thermal stainless brewed-tea urn barrels w/ black lids & tap spigots
+    addStatic(new THREE.BoxGeometry(0.48, 0.44, 0.36), brushedSilverMat, -24.68, floorY + 1.32, -9.52);
+    addStatic(new THREE.CylinderGeometry(0.06, 0.055, 0.24, 10), charcoalDeepMat, -24.78, floorY + 1.44, -9.36);
+    addStatic(new THREE.CylinderGeometry(0.06, 0.055, 0.24, 10), charcoalDeepMat, -24.58, floorY + 1.44, -9.36);
     const urnGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.46, 12);
     const urnLidGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.05, 12);
-    for (const ux of [-24.98, -24.68]) {
-      addStatic(urnGeo, brushedSilverMat, ux, floorY + 1.33, -9.80);
-      addStatic(urnLidGeo, charcoalDeepMat, ux, floorY + 1.58, -9.80);
-      addStatic(new THREE.BoxGeometry(0.03, 0.05, 0.09), charcoalDeepMat, ux, floorY + 1.24, -9.66);
+    for (const ux of [-24.12, -23.82]) {
+      addStatic(urnGeo, brushedSilverMat, ux, floorY + 1.33, -9.58);
+      addStatic(urnLidGeo, charcoalDeepMat, ux, floorY + 1.58, -9.58);
+      addStatic(new THREE.BoxGeometry(0.03, 0.05, 0.09), charcoalDeepMat, ux, floorY + 1.24, -9.44);
     }
-    // Dual POS touchscreen terminal w/ glowing screen + QR payment stand
-    addStatic(new THREE.BoxGeometry(0.08, 0.16, 0.08), charcoalDeepMat, -24.22, floorY + 1.16, -9.62);
-    addStatic(new THREE.BoxGeometry(0.34, 0.24, 0.045), charcoalDeepMat, -24.22, floorY + 1.28, -9.58, -0.32, 0, 0);
-    addStatic(new THREE.PlaneGeometry(0.30, 0.20), posScreenMat, -24.22, floorY + 1.28, -9.554, -0.32, 0, 0);
-    addStatic(new THREE.BoxGeometry(0.12, 0.16, 0.04), whiteQuartzMat, -23.92, floorY + 1.18, -9.46, -0.22, 0, 0);
-    // Tall neat bubble-tea cup stacks & crimson-banded acrylic cup/straw caddy (right counter)
-    addStatic(new THREE.BoxGeometry(0.38, 0.22, 0.28), charcoalDeepMat, -23.60, floorY + 1.21, -9.70);
+    addStatic(new THREE.BoxGeometry(0.08, 0.16, 0.08), charcoalDeepMat, -23.36, floorY + 1.16, -9.40);
+    addStatic(new THREE.BoxGeometry(0.34, 0.24, 0.045), charcoalDeepMat, -23.36, floorY + 1.28, -9.36, -0.32, 0, 0);
+    addStatic(new THREE.PlaneGeometry(0.30, 0.20), posScreenMat, -23.36, floorY + 1.28, -9.334, -0.32, 0, 0);
+    addStatic(new THREE.BoxGeometry(0.12, 0.16, 0.04), whiteQuartzMat, -23.06, floorY + 1.18, -9.24, -0.22, 0, 0);
+    addStatic(new THREE.BoxGeometry(0.38, 0.22, 0.28), charcoalDeepMat, -22.74, floorY + 1.21, -9.48);
     for (let cs = 0; cs < 3; cs++) {
-      addStatic(cupStackGeo, whiteQuartzMat, -23.70 + cs * 0.10, floorY + 1.38 + (cs % 2) * 0.04, -9.70);
+      addStatic(cupStackGeo, whiteQuartzMat, -22.84 + cs * 0.10, floorY + 1.38 + (cs % 2) * 0.04, -9.48);
     }
-    // Sleek clear acrylic pickup sneeze guard w/ stainless corner clips
-    addStatic(new THREE.BoxGeometry(0.84, 0.36, 0.025), clearCurvedGlassMat, -24.94, floorY + 1.28, -9.38);
-    addStatic(new THREE.BoxGeometry(0.03, 0.36, 0.03), brushedSilverMat, -25.36, floorY + 1.28, -9.38);
-    addStatic(new THREE.BoxGeometry(0.03, 0.36, 0.03), brushedSilverMat, -24.52, floorY + 1.28, -9.38);
-    // Interior tiled floor behind counter
-    addStatic(new THREE.BoxGeometry(gcW, 0.03, 0.90), whiteTileTrimMat, gcCX, floorY + 0.015, -9.77);
+    addStatic(new THREE.BoxGeometry(0.84, 0.36, 0.025), clearCurvedGlassMat, -24.08, floorY + 1.28, -9.16);
+    addStatic(new THREE.BoxGeometry(0.03, 0.36, 0.03), brushedSilverMat, -24.50, floorY + 1.28, -9.16);
+    addStatic(new THREE.BoxGeometry(0.03, 0.36, 0.03), brushedSilverMat, -23.66, floorY + 1.28, -9.16);
+    addStatic(new THREE.BoxGeometry(gcW, 0.03, 0.90), whiteTileTrimMat, gcCX, floorY + 0.015, -9.55);
 
-    // 4F. BEVELED MATTE-GREY DIVIDING PIER aligned squarely on G213B/G213A demising line (x = -22.44),
-    //     capped cleanly at eaveY (floorY + 3.65m) so it NEVER pierces overhead store fascias!
-    const pierX = -22.44;
-    const pierW = 0.56;
-    const pierD = 1.12;
-    addStatic(new THREE.BoxGeometry(pierW - 0.06, 3.54, pierD), matteGreyPierMat, pierX, floorY + 1.84, -9.56);
-    addStatic(new THREE.BoxGeometry(pierW, 3.54, pierD - 0.06), matteGreyPierMat, pierX, floorY + 1.84, -9.58);
-    const chamferGeo = new THREE.BoxGeometry(0.048, 3.54, 0.048);
-    addStatic(chamferGeo, matteGreyBevelMat, pierX - pierW * 0.45, floorY + 1.84, -9.02, 0, Math.PI / 4, 0);
-    addStatic(chamferGeo, matteGreyBevelMat, pierX + pierW * 0.45, floorY + 1.84, -9.02, 0, Math.PI / 4, 0);
-    addStatic(new THREE.BoxGeometry(pierW - 0.04, 0.08, pierD - 0.04), charcoalDeepMat, pierX, floorY + 0.04, -9.56);
-    addStatic(new THREE.BoxGeometry(pierW + 0.02, 0.06, pierD + 0.02), charcoalDeepMat, pierX, floorY + 3.64, -9.56);
+    // 4F. BEVELED & MICRO-PLASTER TEXTURED MATTE-GREY DIVIDING PIER (x ∈ [-21.85 .. -21.12], z = -10.35 .. -8.34)
+    const pierX = -21.485;
+    const pierW = 0.73;
+    const pierD = 2.00;
+    addStatic(new THREE.BoxGeometry(pierW - 0.08, 3.84, pierD), matteGreyPierMat, pierX, floorY + 2.00, -9.34);
+    addStatic(new THREE.BoxGeometry(pierW, 3.84, pierD - 0.08), matteGreyPierMat, pierX, floorY + 2.00, -9.38);
+    const chamferGeo = new THREE.BoxGeometry(0.058, 3.84, 0.058);
+    addStatic(chamferGeo, matteGreyBevelMat, -21.81, floorY + 2.00, -8.38, 0, Math.PI / 4, 0);
+    addStatic(chamferGeo, matteGreyBevelMat, -21.16, floorY + 2.00, -8.38, 0, Math.PI / 4, 0);
+    addStatic(new THREE.BoxGeometry(pierW - 0.04, 0.09, 1.94), charcoalDeepMat, pierX, floorY + 0.045, -9.35);
+    addStatic(new THREE.BoxGeometry(pierW - 0.04, 0.08, 1.94), charcoalDeepMat, pierX, floorY + 3.92, -9.35);
+    addStatic(new THREE.BoxGeometry(0.05, 3.84, 0.96), whiteTileTrimMat, -21.86, floorY + 2.00, -8.84);
   }
 
   // ==========================================================================
-  // 5. CENTER — PUTIEN (REAL LOT G213A: x ∈ [-22.38 .. -12.78]):
-  //    TURQUOISE CALLIGRAPHY PIER, CURVED GLASS BAY & DRESSED DINING INTERIOR
-  //    Straddling duplicate overhead fascia & 3D letters REMOVED so G213A's
-  //    single Hi-DPI fascia from mallArchitecture.js shines unobstructed!
+  // 5. CENTER — PUTIEN (LOT G213A): CHAMFERED DARK FASCIA, 3D WHITE LETTERS,
+  //    WARM BLOOM LED WASH, TURQUOISE PIER, CURVED GLASS BAY & DRESSED INTERIOR
   // ==========================================================================
   {
-    // 5D. HERO RICH VIBRANT TURQUOISE-TEAL (#1797a8) CLAD FEATURE PIER + FLUSH GREY CYLINDER TOP
-    // Strictly inside G213A (x ∈ [-14.91..-13.59]) & capped cleanly below eaveY (<= floorY + 3.68m)!
+    const fMinX = -21.85;
+    const fMaxX = -13.05;
+    const fW = fMaxX - fMinX; // 8.80m
+    const fCX = (fMinX + fMaxX) * 0.5; // -17.45
+    const fH = 1.235;
+    const fCY = floorY + 3.90 + fH * 0.5; // 10.5175
+
+    // Flush white upper plaster crown sealing fascia top (11.135) cleanly to raised 11.30m ceiling!
+    addStatic(new THREE.BoxGeometry(fW + 0.60, 0.22, 2.08), whitePlasterMat, fCX + 0.30, floorY + 5.21, -9.26);
+
+    // Main dark-charcoal fascia bulkhead + crisp right-angled miter chamfer
+    addStatic(new THREE.BoxGeometry(fW, fH, 2.08), charcoalFasciaMat, fCX, fCY, -9.26);
+    addStatic(new THREE.PlaneGeometry(fW, fH), putienFasciaFrontMat, fCX, fCY, -8.216);
+    addStatic(new THREE.BoxGeometry(fW + 0.04, 0.040, 0.14), charcoalDeepMat, fCX, floorY + 3.91, -8.21);
+    addStatic(new THREE.BoxGeometry(fW + 0.04, 0.045, 0.10), charcoalDeepMat, fCX, floorY + 5.12, -8.21);
+
+    const chamfShape = new THREE.Shape();
+    chamfShape.moveTo(-13.05, 8.22);
+    chamfShape.lineTo(-12.48, 9.18);
+    chamfShape.lineTo(-12.48, 10.30);
+    chamfShape.lineTo(-13.05, 10.30);
+    chamfShape.closePath();
+    const chamfGeo = new THREE.ExtrudeGeometry(chamfShape, { depth: fH, bevelEnabled: false });
+    chamfGeo.rotateX(-Math.PI / 2);
+    addStatic(chamfGeo, charcoalFasciaMat, 0, floorY + 3.90, 0);
+
+    // 5B. Continuous Glowing Warm-White Recessed Under-Fascia LED Strip + Soft Warm Soffit Glow Wash
+    addStatic(new THREE.BoxGeometry(fW - 0.04, 0.045, 0.10), warmUnderLedMat, fCX, floorY + 3.882, -8.28);
+    const chLen = Math.hypot(0.55, 0.88);
+    const chYaw = -Math.atan2(0.88, 0.55);
+    addStatic(new THREE.BoxGeometry(chLen, 0.045, 0.09), warmUnderLedMat, -12.775, floorY + 3.882, -8.72, 0, chYaw, 0);
+    addStatic(new THREE.PlaneGeometry(fW - 0.10, 0.42), warmGlowWashMat, fCX, floorY + 3.68, -8.30);
+
+    // 5C. Bold 3D Extruded Backlit Pure-White Channel Letters "P U T I E N"
+    const letterHeight = 0.74;
+    const letterChars = ['P', 'U', 'T', 'I', 'E', 'N'];
+    const letterSpacing = 0.42;
+    const extrudeOpts = {
+      depth: 0.072,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.006,
+      bevelSegments: 1,
+      curveSegments: 10
+    };
+    const letterMats = [pureWhiteSignGlowMat, charcoalDeepMat];
+    let curX = -20.82;
+    for (const ch of letterChars) {
+      const { shape, width } = createPutienLetterShape(THREE, ch, letterHeight);
+      const geo = new THREE.ExtrudeGeometry(shape, extrudeOpts);
+      const mesh = new THREE.Mesh(geo, letterMats);
+      mesh.position.set(curX, floorY + 4.24, -8.214);
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      group.add(mesh);
+      curX += width + letterSpacing;
+    }
+
+    // 5D. HERO RICH VIBRANT TURQUOISE-TEAL (#1797a8) CLAD FEATURE PIER + SMOOTH FLUSH GREY CYLINDER TOP
     const px = -14.25;
     const pz = -8.93;
-    const pw = 1.32; // x ∈ [-14.91 .. -13.59]
-    const pd = 1.28; // z ∈ [-9.57 .. -8.29]
-    const tealH = 3.44; // y ∈ [6.03 .. 9.47]
+    const pw = 1.32;
+    const pd = 1.28;
+    const tealH = 3.50;
 
     addStatic(new THREE.BoxGeometry(pw - 0.04, 0.04, pd - 0.04), charcoalDeepMat, px, floorY + 0.02, pz);
     addStatic(
@@ -1140,11 +1490,13 @@ export function build(ctx) {
     for (const sx of [-pw * 0.5 - 0.008, pw * 0.5 + 0.008]) {
       addStatic(new THREE.BoxGeometry(0.024, tealH + 0.02, 0.045), bronzeTrimMat, px + sx, floorY + 0.03 + tealH * 0.5, pz + pd * 0.5 - 0.01);
     }
-    addStatic(new THREE.BoxGeometry(pw + 0.03, 0.035, pd + 0.03), bronzeTrimMat, px, floorY + 3.485, pz);
-    addStatic(new THREE.CylinderGeometry(0.624, 0.624, 0.18, 22), greyColumnDrumMat, -14.25, floorY + 3.59, -8.95);
-    addStatic(new THREE.CylinderGeometry(0.640, 0.640, 0.03, 22), charcoalDeepMat, -14.25, floorY + 3.67, -8.95);
+    addStatic(new THREE.BoxGeometry(pw + 0.03, 0.035, pd + 0.03), bronzeTrimMat, px, floorY + 3.545, pz);
 
-    // 5E. SLIM BRUSHED-SILVER MENU STAND (Left of Turquoise Pier, x = -15.13, z = -9.22 — strictly inside G213A!)
+    // Smooth Matte-Grey Cylindrical Column Top terminating 100% FLUSH into y=9.75 soffit (zero chunky gold/blue cap!)
+    addStatic(new THREE.CylinderGeometry(0.624, 0.624, 0.24, 22), greyColumnDrumMat, -14.25, floorY + 3.65, -8.95);
+    addStatic(new THREE.CylinderGeometry(0.640, 0.640, 0.035, 22), charcoalDeepMat, -14.25, floorY + 3.745, -8.95);
+
+    // 5E. SLIM BRUSHED-SILVER MENU STAND (Left of Turquoise Pier, x = -15.13, z = -9.22)
     const mx = -15.13;
     const mz = -9.22;
     addStatic(new THREE.BoxGeometry(0.56, 0.055, 0.44), brushedSilverMat, mx, floorY + 0.028, mz - 0.02);
@@ -1152,14 +1504,14 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(0.68, 0.56, 0.12), brushedSilverMat, mx, floorY + 1.22, mz + 0.02, -0.45, 0, 0);
     addStatic(new THREE.PlaneGeometry(0.60, 0.48), putienMenuCardMat, mx, floorY + 1.255, mz + 0.082, -0.45, 0, 0);
 
-    // 5F. WARM-WOOD PROMO STANDEE STRICTLY INSIDE G213A (x = -13.22, spans [-13.70..-12.74] — zero straddle into JOHNNY'S!)
-    const sxP = -13.22;
-    const szP = -8.76;
-    const swP = 0.88;
-    const sdP = 0.44;
+    // 5F. WARM-WOOD PROMO STANDEE (+0.35m right of pier at x = -12.68, z = -8.72 — 100% unclipped!)
+    const sxP = -12.68;
+    const szP = -8.72;
+    const swP = 0.96;
+    const sdP = 0.46;
     addStatic(new THREE.BoxGeometry(swP - 0.06, 0.08, sdP - 0.06), charcoalDeepMat, sxP, floorY + 0.04, szP);
     addStatic(new THREE.BoxGeometry(swP - 0.04, 1.04, sdP - 0.04), darkWalnutMat, sxP, floorY + 0.60, szP);
-    const pSlatGeo = new THREE.BoxGeometry(0.038, 1.04, 0.030);
+    const pSlatGeo = new THREE.BoxGeometry(0.040, 1.04, 0.030);
     for (let i = 0; i < 15; i++) {
       const slX = sxP - swP * 0.48 + (i / 14) * (swP * 0.96);
       addStatic(pSlatGeo, i % 2 === 0 ? lightOakSlatMat : lightOakAltMat, slX, floorY + 0.60, szP + sdP * 0.5 - 0.01);
@@ -1171,27 +1523,28 @@ export function build(ctx) {
       addStatic(pSideSlatGeo, lightOakSlatMat, sxP - swP * 0.5 + 0.01, floorY + 0.60, slZ);
     }
     addStatic(new THREE.BoxGeometry(swP + 0.04, 0.05, sdP + 0.04), lightOakSlatMat, sxP, floorY + 1.135, szP);
-    addStatic(new THREE.BoxGeometry(0.70, 0.84, 0.025), whiteQuartzMat, sxP, floorY + 0.62, szP + sdP * 0.5 + 0.012);
-    addStatic(new THREE.PlaneGeometry(0.66, 0.80), promoGridMat, sxP, floorY + 0.62, szP + sdP * 0.5 + 0.027);
+    addStatic(new THREE.BoxGeometry(0.74, 0.84, 0.025), whiteQuartzMat, sxP, floorY + 0.62, szP + sdP * 0.5 + 0.012);
+    addStatic(new THREE.PlaneGeometry(0.70, 0.80), promoGridMat, sxP, floorY + 0.62, szP + sdP * 0.5 + 0.027);
 
     const cutShape = new THREE.Shape();
-    cutShape.moveTo(-0.42, 0);
-    cutShape.lineTo(0.42, 0);
-    cutShape.lineTo(0.42, 0.64);
-    cutShape.quadraticCurveTo(0.40, 0.84, 0.20, 0.84);
-    cutShape.quadraticCurveTo(0, 0.90, -0.20, 0.84);
-    cutShape.quadraticCurveTo(-0.40, 0.84, -0.42, 0.64);
+    cutShape.moveTo(-0.46, 0);
+    cutShape.lineTo(0.46, 0);
+    cutShape.lineTo(0.46, 0.64);
+    cutShape.quadraticCurveTo(0.44, 0.84, 0.22, 0.84);
+    cutShape.quadraticCurveTo(0, 0.90, -0.22, 0.84);
+    cutShape.quadraticCurveTo(-0.44, 0.84, -0.46, 0.64);
     cutShape.closePath();
     const cutGeo = new THREE.ExtrudeGeometry(cutShape, { depth: 0.052, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 8 });
     addStatic(cutGeo, lightOakSlatMat, sxP, floorY + 1.15, szP - 0.028);
-    addStatic(new THREE.PlaneGeometry(0.80, 0.78), promoTopMat, sxP, floorY + 1.56, szP + 0.034);
+    addStatic(new THREE.PlaneGeometry(0.88, 0.80), promoTopMat, sxP, floorY + 1.56, szP + 0.034);
 
-    // 5G. FULL-HEIGHT CURVED WARM-TIMBER MULLIONED GLASS DINING BAY STRICTLY INSIDE G213A (x ∈ [-13.62 .. -12.82]!)
+    // 5G. FULL-HEIGHT CURVED WARM-TIMBER MULLIONED GLASS DINING BAY (x ∈ [-13.62 .. -12.16])
     const curvePts = [
-      [-13.62, -9.12],
-      [-13.34, -9.04],
-      [-13.06, -9.12],
-      [-12.82, -9.42]
+      [-13.62, -9.04],
+      [-13.24, -8.88],
+      [-12.82, -8.90],
+      [-12.46, -9.08],
+      [-12.16, -9.42]
     ];
     const glassH = 3.12;
     const glassBaseY = floorY + 0.14;
@@ -1215,20 +1568,24 @@ export function build(ctx) {
       addStatic(mullionGeo, warmHoneyTeakMat, mxC, floorY + 1.64, mzC);
     }
 
-    // Bright Warmly Lit Curved Dining Room Backdrop strictly inside G213A (x ∈ [-13.65..-12.85])
-    addStatic(new THREE.BoxGeometry(0.84, 3.24, 0.14), warmCreamSoftGlowMat, -13.25, floorY + 1.62, -9.92);
-    addStatic(new THREE.BoxGeometry(0.82, 1.32, 0.06), putienWoodPanelMat, -13.25, floorY + 0.66, -9.83);
-    addStatic(new THREE.BoxGeometry(0.76, 0.05, 0.08), warmCoveGlowMat, -13.25, floorY + 3.08, -9.78);
+    addStatic(new THREE.BoxGeometry(1.16, 0.58, 1.24), warmCreamPlasterMat, -13.06, floorY + 3.53, -8.99);
+    addStatic(new THREE.BoxGeometry(1.18, 0.09, 0.14), warmHoneyTeakMat, -13.06, floorY + 3.26, -8.40);
+    addStatic(new THREE.BoxGeometry(1.12, 0.04, 0.06), warmCoveGlowMat, -13.06, floorY + 3.22, -8.52);
+
+    addStatic(new THREE.BoxGeometry(1.70, 3.24, 0.14), warmCreamSoftGlowMat, -12.90, floorY + 1.62, -9.88);
+    addStatic(new THREE.BoxGeometry(1.68, 1.32, 0.06), putienWoodPanelMat, -12.90, floorY + 0.66, -9.79);
+    addStatic(new THREE.BoxGeometry(1.62, 0.05, 0.08), warmCoveGlowMat, -12.90, floorY + 3.08, -9.74);
 
     // 5H. CURVED WARM-LIT BACKLIT COVE CEILING, DRESSED PUTIEN DINING HALL & HANGING LANTERN PENDANTS
-    // Strictly inside G213A (x ∈ [-22.12 .. -12.92], y <= floorY + 3.66m < eaveY)!
+    // Flush outer warm-cream soffit anchoring PUTIEN fascia cleanly to curved cove & grey cylinder!
+    addStatic(new THREE.BoxGeometry(8.85, 0.16, 1.65), warmCreamPlasterMat, -16.88, floorY + 3.83, -9.075);
     const coveArcPts = [
-      [-21.40, -9.15],
-      [-20.10, -9.32],
-      [-18.85, -9.45],
-      [-17.50, -9.50],
-      [-16.15, -9.42],
-      [-14.95, -9.22]
+      [-21.12, -8.85],
+      [-20.10, -9.12],
+      [-18.85, -9.32],
+      [-17.50, -9.38],
+      [-16.15, -9.30],
+      [-14.95, -9.06]
     ];
     for (let i = 0; i < coveArcPts.length - 1; i++) {
       const [x1, z1] = coveArcPts[i];
@@ -1237,31 +1594,30 @@ export function build(ctx) {
       const midX = (x1 + x2) * 0.5;
       const midZ = (z1 + z2) * 0.5;
       const segYaw = -Math.atan2(z2 - z1, x2 - x1);
-      addStatic(new THREE.BoxGeometry(segLen + 0.08, 0.56, 0.24), warmCreamPlasterMat, midX, floorY + 3.36, midZ, 0, segYaw, 0);
+      addStatic(new THREE.BoxGeometry(segLen + 0.08, 0.68, 0.24), warmCreamPlasterMat, midX, floorY + 3.40, midZ, 0, segYaw, 0);
       addStatic(new THREE.BoxGeometry(segLen + 0.06, 0.055, 0.10), warmCoveGlowMat, midX, floorY + 3.06, midZ + 0.08, 0, segYaw, 0);
     }
-    addStatic(new THREE.BoxGeometry(8.90, 0.58, 1.12), warmCreamPlasterMat, -17.50, floorY + 3.36, -9.85);
-    addStatic(new THREE.BoxGeometry(8.90, 0.42, 1.78), warmCreamSoftGlowMat, -17.50, floorY + 2.78, -10.68);
-    addStatic(new THREE.BoxGeometry(6.30, 0.055, 0.09), warmCoveGlowMat, -18.05, floorY + 2.58, -9.82);
+    addStatic(new THREE.BoxGeometry(8.95, 0.72, 1.12), warmCreamPlasterMat, -16.75, floorY + 3.42, -9.75);
+    addStatic(new THREE.BoxGeometry(8.95, 0.42, 1.78), warmCreamSoftGlowMat, -16.75, floorY + 2.78, -10.68);
+    addStatic(new THREE.BoxGeometry(6.30, 0.055, 0.09), warmCoveGlowMat, -17.95, floorY + 2.58, -9.82);
 
-    // Warm pin-spot architectural downlights across curved foyer & dining ceiling
     const intDlGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.02, 12);
     for (const [lx, lz, ly] of [
-      [-20.1, -9.55, floorY + 3.05], [-18.3, -9.65, floorY + 3.05], [-16.5, -9.60, floorY + 3.05],
+      [-20.1, -9.42, floorY + 3.05], [-18.3, -9.55, floorY + 3.05], [-16.5, -9.50, floorY + 3.05],
       [-19.2, -10.35, floorY + 2.56], [-17.4, -10.35, floorY + 2.56], [-15.8, -10.35, floorY + 2.56],
-      [-13.30, -9.45, floorY + 3.16]
+      [-13.0, -9.38, floorY + 3.16], [-12.45, -9.48, floorY + 3.16]
     ]) {
       addStatic(intDlGeo, warmUnderLedMat, lx, ly, lz);
     }
 
-    // Hanging Woven-Bronze & Frosted-Glass Lantern Pendants (strictly inside G213A!)
     const cordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.56, 6);
     const lanternGlassGeo = new THREE.CylinderGeometry(0.115, 0.095, 0.25, 12);
     const lanternCapGeo = new THREE.CylinderGeometry(0.08, 0.125, 0.05, 12);
     const lanternRingGeo = new THREE.TorusGeometry(0.126, 0.012, 6, 14);
     const lanternSpots = [
-      [-13.42, floorY + 2.56, -9.42],
-      [-13.06, floorY + 2.66, -9.46],
+      [-13.26, floorY + 2.56, -9.32],
+      [-12.82, floorY + 2.66, -9.30],
+      [-12.38, floorY + 2.52, -9.46],
       [-18.85, floorY + 2.16, -10.65],
       [-17.45, floorY + 2.22, -10.75],
       [-16.15, floorY + 2.16, -10.65]
@@ -1274,33 +1630,29 @@ export function build(ctx) {
       addStatic(lanternRingGeo, bronzeTrimMat, lx, ly + 0.06, lz, Math.PI / 2, 0, 0);
     }
 
-    // LEFT WARM-WOOD ARCHITECTURAL FEATURE WALL (strictly inside G213A!)
-    addStatic(new THREE.BoxGeometry(2.14, 3.04, 0.68), putienWoodPanelMat, -20.55, floorY + 1.52, -9.96);
-    addStatic(new THREE.BoxGeometry(2.14, 0.42, 0.72), warmCreamPlasterMat, -20.55, floorY + 2.84, -9.94);
-    addStatic(new THREE.BoxGeometry(2.06, 0.04, 0.05), warmCoveGlowMat, -20.55, floorY + 2.62, -9.59);
-    addStatic(new THREE.BoxGeometry(1.36, 0.88, 0.055), brushedBrassMat, -20.50, floorY + 1.82, -9.61);
-    addStatic(new THREE.PlaneGeometry(1.28, 0.80), putienGalleryMat, -20.50, floorY + 1.82, -9.578);
-    addStatic(new THREE.BoxGeometry(2.14, 0.10, 0.70), darkWalnutMat, -20.55, floorY + 0.05, -9.96);
+    addStatic(new THREE.BoxGeometry(2.14, 3.04, 0.68), putienWoodPanelMat, -20.07, floorY + 1.52, -9.92);
+    addStatic(new THREE.BoxGeometry(2.14, 0.42, 0.72), warmCreamPlasterMat, -20.07, floorY + 2.84, -9.90);
+    addStatic(new THREE.BoxGeometry(2.06, 0.04, 0.05), warmCoveGlowMat, -20.07, floorY + 2.62, -9.55);
+    addStatic(new THREE.BoxGeometry(1.36, 0.88, 0.055), brushedBrassMat, -20.02, floorY + 1.82, -9.57);
+    addStatic(new THREE.PlaneGeometry(1.28, 0.80), putienGalleryMat, -20.02, floorY + 1.82, -9.538);
+    addStatic(new THREE.BoxGeometry(2.14, 0.10, 0.70), darkWalnutMat, -20.07, floorY + 0.05, -9.92);
     for (let s = 0; s < 3; s++) {
-      addStatic(new THREE.BoxGeometry(0.065, 3.02, 0.11), warmHoneyTeakMat, -21.50 + s * 0.19, floorY + 1.51, -9.52);
+      addStatic(new THREE.BoxGeometry(0.065, 3.02, 0.11), warmHoneyTeakMat, -21.02 + s * 0.19, floorY + 1.51, -9.48);
     }
 
-    // Warm-Oak Architectural Interior Column cleanly sheathing interior stile (-15.78, -10.00)
     addStatic(new THREE.BoxGeometry(0.24, 2.98, 0.24), putienWoodPanelMat, -15.78, floorY + 1.49, -10.00);
     addStatic(new THREE.BoxGeometry(0.28, 0.08, 0.28), brushedBrassMat, -15.78, floorY + 0.04, -10.00);
 
-    // Main Warm Cream-and-Wood Open Dining Hall Floor & Panelized Rear Wall (strictly inside G213A!)
-    addStatic(new THREE.BoxGeometry(7.20, 0.032, 2.15), gongChaWoodMat, -17.58, floorY + 0.016, -10.45);
-    addStatic(new THREE.BoxGeometry(6.80, 2.86, 0.14), warmCreamPlasterMat, -17.58, floorY + 1.43, -11.42);
-    addStatic(new THREE.BoxGeometry(6.60, 1.38, 0.08), putienWoodPanelMat, -17.58, floorY + 0.69, -11.34);
-    addStatic(new THREE.BoxGeometry(6.62, 0.06, 0.11), brushedBrassMat, -17.58, floorY + 1.39, -11.33);
-    addStatic(new THREE.BoxGeometry(6.40, 0.06, 0.08), warmCoveGlowMat, -17.58, floorY + 2.54, -11.32);
-    for (const ax of [-18.45, -16.85]) {
+    addStatic(new THREE.BoxGeometry(7.20, 0.032, 2.15), gongChaWoodMat, -17.55, floorY + 0.016, -10.45);
+    addStatic(new THREE.BoxGeometry(6.80, 2.86, 0.14), warmCreamPlasterMat, -17.45, floorY + 1.43, -11.42);
+    addStatic(new THREE.BoxGeometry(6.60, 1.38, 0.08), putienWoodPanelMat, -17.45, floorY + 0.69, -11.34);
+    addStatic(new THREE.BoxGeometry(6.62, 0.06, 0.11), brushedBrassMat, -17.45, floorY + 1.39, -11.33);
+    addStatic(new THREE.BoxGeometry(6.40, 0.06, 0.08), warmCoveGlowMat, -17.45, floorY + 2.54, -11.32);
+    for (const ax of [-18.35, -16.75]) {
       addStatic(new THREE.BoxGeometry(1.18, 0.72, 0.04), warmTimberMullionMat, ax, floorY + 1.98, -11.34);
       addStatic(new THREE.PlaneGeometry(1.10, 0.64), putienGalleryMat, ax, floorY + 1.98, -11.315);
     }
 
-    // DRESSED HERO WARM-WALNUT & CREAM-MARBLE RECEPTION DESK (strictly inside G213A!)
     const rxD = -16.10;
     const rzD = -9.96;
     const rwD = 2.42;
@@ -1320,7 +1672,6 @@ export function build(ctx) {
     addStatic(new THREE.CylinderGeometry(0.045, 0.06, 0.18, 10), putienTealSideMat, rxD - 0.18, floorY + 1.29, rzD - 0.12);
     addStatic(new THREE.SphereGeometry(0.08, 8, 6), foliageGreenMat, rxD - 0.18, floorY + 1.43, rzD - 0.12);
 
-    // REAL SCULPTED DINING TABLES & GROUNDED 4-LEG CHAIRS (strictly inside G213A!)
     const tblTopGeo = new THREE.CylinderGeometry(0.50, 0.50, 0.05, 16);
     const tblLegGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.72, 10);
     const tblBaseGeo = new THREE.CylinderGeometry(0.26, 0.28, 0.04, 12);
@@ -1328,7 +1679,7 @@ export function build(ctx) {
     const chairBackGeo = new THREE.BoxGeometry(0.40, 0.42, 0.05);
     const chairLegGeo = new THREE.CylinderGeometry(0.018, 0.015, 0.44, 6);
     const bowlGeo = new THREE.CylinderGeometry(0.085, 0.055, 0.055, 10);
-    for (const [tx, tz] of [[-18.35, -10.65], [-17.15, -10.82]]) {
+    for (const [tx, tz] of [[-18.35, -10.65], [-17.15, -10.82], [-12.90, -9.42]]) {
       addStatic(tblTopGeo, lightOakSlatMat, tx, floorY + 0.76, tz);
       addStatic(tblLegGeo, darkWalnutMat, tx, floorY + 0.39, tz);
       addStatic(tblBaseGeo, darkWalnutMat, tx, floorY + 0.04, tz);
@@ -1347,6 +1698,60 @@ export function build(ctx) {
   }
 
   // ==========================================================================
+  // 6. RIGHT — JOHNNY'S (REAL LOT G215-G216: x ∈ [-12.14 .. -3.86]):
+  //    UNCROPPED "JOHNNY'S", DARK CHARCOAL PORTAL & GLOWING NEON-GREEN BOWL
+  //    Spans cleanly East to -3.86 meeting G212 LAVENDER (-3.74) w/ ZERO gap!
+  // ==========================================================================
+  {
+    const jMinX = -12.14;
+    const jMaxX = -3.86;
+    const jW = jMaxX - jMinX; // 8.28m
+    const jCX = (jMinX + jMaxX) * 0.5; // -8.00
+
+    // 6A. Clean Bright-White Plaster Upper Bulkhead sealing flush up to 11.30m ceiling
+    addStatic(new THREE.BoxGeometry(jW, 0.64, 0.92), whitePlasterMat, jCX, floorY + 5.00, -9.70);
+
+    // 6B. Stepped Emerald/Forest-Green Fascia (y = 9.60 .. 10.68, zFront = -9.24)
+    addStatic(new THREE.BoxGeometry(jW, 1.08, 1.02), johnnyGreenMat, jCX, floorY + 4.14, -9.75);
+    // Bold glowing white "JOHNNY'S" channel lettering in POV-20 right 25% + balanced East-half lockup for 360° walkers!
+    addStatic(new THREE.PlaneGeometry(1.92, 0.60), johnnySignMat, -10.56, floorY + 4.22, -9.234);
+    addStatic(new THREE.PlaneGeometry(2.10, 0.62), johnnySignMat, -6.10, floorY + 4.22, -9.234);
+    addStatic(new THREE.BoxGeometry(jW, 0.045, 0.08), charcoalDeepMat, jCX, floorY + 4.68, -9.24);
+    addStatic(new THREE.BoxGeometry(jW, 0.055, 0.12), charcoalDeepMat, jCX, floorY + 3.60, -9.24);
+
+    // 6C. Darker Matte-Charcoal Portal Surround (y = 6.00 .. 9.60, zFront = -9.24)
+    addStatic(new THREE.BoxGeometry(0.56, 3.60, 0.96), charcoalDeepMat, -11.86, floorY + 1.80, -9.72);
+    addStatic(new THREE.BoxGeometry(jW, 0.42, 0.96), charcoalDeepMat, jCX, floorY + 3.39, -9.72);
+    addStatic(new THREE.PlaneGeometry(0.60, 0.16), johnnyLotMat, -11.66, floorY + 3.38, -9.234);
+
+    // Dark feature pier mounting the GLOWING NEON-GREEN STEAMING-BOWL ICON + East framing pier at -4.11
+    addStatic(new THREE.BoxGeometry(0.68, 3.18, 0.96), charcoalDeepMat, -10.10, floorY + 1.59, -9.72);
+    addStatic(new THREE.PlaneGeometry(0.54, 0.54), johnnyBowlMat, -10.12, floorY + 2.40, -9.232);
+    addStatic(new THREE.BoxGeometry(0.50, 3.18, 0.96), charcoalDeepMat, -4.11, floorY + 1.59, -9.72);
+
+    // 6D. Recessed Warm-Lit Johnny's Restaurant Interior across full G215-G216 lot
+    addStatic(new THREE.BoxGeometry(7.70, 0.10, 2.30), charcoalFasciaMat, -8.00, floorY + 3.16, -10.50);
+    addStatic(new THREE.BoxGeometry(6.80, 0.44, 0.12), johnnyGreenMat, -8.00, floorY + 2.45, -11.20);
+    addStatic(new THREE.BoxGeometry(6.40, 0.05, 0.08), warmCoveGlowMat, -8.00, floorY + 2.20, -11.16);
+    addStatic(new THREE.BoxGeometry(7.65, 3.15, 0.14), warmCreamPlasterMat, -8.00, floorY + 1.58, -11.58);
+    addStatic(new THREE.BoxGeometry(7.70, 0.04, 2.30), gongChaWoodMat, -8.00, floorY + 0.02, -10.50);
+    for (const dx of [-11.00, -8.40, -5.80]) {
+      addStatic(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), warmUnderLedMat, dx, floorY + 3.08, -9.90);
+      addStatic(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), warmUnderLedMat, dx, floorY + 3.08, -10.75);
+    }
+    addStatic(new THREE.BoxGeometry(0.42, 1.06, 0.32), darkWalnutMat, -10.64, floorY + 0.54, -9.75);
+    addStatic(new THREE.BoxGeometry(0.50, 0.04, 0.38), lightOakSlatMat, -10.64, floorY + 1.08, -9.75);
+    addStatic(new THREE.BoxGeometry(1.06, 0.018, 0.64), redWelcomeMat, -11.00, floorY + 0.036, -9.62);
+    // East-bay dining booth seating so 360° walkers passing G215-G216 see a rich lived-in restaurant
+    for (const bx of [-8.20, -5.90]) {
+      addStatic(new THREE.BoxGeometry(1.20, 0.06, 0.72), lightOakSlatMat, bx, floorY + 0.74, -10.35);
+      addStatic(new THREE.BoxGeometry(0.14, 0.72, 0.14), charcoalDeepMat, bx, floorY + 0.37, -10.35);
+      addStatic(new THREE.BoxGeometry(1.24, 0.44, 0.46), johnnyGreenMat, bx, floorY + 0.24, -10.95);
+      addStatic(new THREE.BoxGeometry(1.24, 0.54, 0.12), johnnyGreenMat, bx, floorY + 0.68, -11.14);
+    }
+  }
+
+  // ==========================================================================
   // 7. WARM-IVORY MIRROR-GLOSS MARBLE FLOOR POLISH GLAZE & CRISP CONTACT AO SHADOWS
   //    Sits cleanly above y = floorY + 0.022 planar Reflector (zero Z-fighting, preserves live reflections!)
   // ==========================================================================
@@ -1360,23 +1765,24 @@ export function build(ctx) {
       opacity: 0.16,
       depthWrite: false
     });
-    const floorGlaze = new THREE.Mesh(new THREE.PlaneGeometry(21.0, 5.8), floorGlazeMat);
+    const floorGlaze = new THREE.Mesh(new THREE.PlaneGeometry(23.5, 5.8), floorGlazeMat);
     floorGlaze.rotation.set(-Math.PI / 2, 0, 0);
-    floorGlaze.position.set(-16.8, floorY + 0.026, -6.55);
+    floorGlaze.position.set(-15.7, floorY + 0.026, -6.55);
     floorGlaze.renderOrder = 1;
     floorGlaze.userData.noMerge = true;
     floorGlaze.castShadow = false;
     floorGlaze.receiveShadow = false;
     group.add(floorGlaze);
 
-    // Batched single-draw-call AO contact-shadow pads (y = floorY + 0.030, renderOrder = 4)
     const aoPads = [
       [-14.25, -8.86, 1.88, 1.76], // Turquoise-teal PUTIEN hero pier
       [-15.13, -9.20, 0.92, 0.78], // Slim brushed-silver menu stand
-      [-13.22, -8.74, 1.32, 0.88], // Warm-wood 蛏霸 promo standee (strictly inside G213A!)
-      [-22.44, -9.35, 0.96, 1.38], // Beveled matte-grey dividing pier on G213B/G213A boundary
-      [-25.02, -9.50, 3.68, 0.96], // Gong cha natural-wood counter toe-kick (strictly inside G213B!)
-      [-13.25, -9.20, 1.10, 0.72]  // PUTIEN curved timber-mullioned glass bay sill
+      [-12.68, -8.70, 1.44, 0.92], // Warm-wood 蛏霸 promo standee
+      [-21.48, -8.92, 1.24, 1.68], // Beveled matte-grey dividing pier
+      [-24.44, -9.28, 4.10, 0.96], // Gong cha natural-wood counter toe-kick
+      [-12.90, -9.06, 1.85, 0.76], // PUTIEN curved timber-mullioned glass bay sill
+      [-11.86, -9.34, 0.96, 0.88], // Johnny's left dark portal pier
+      [-10.10, -9.34, 1.05, 0.88]  // Johnny's right dark portal pier
     ];
     const aoPos = [];
     const aoNorm = [];

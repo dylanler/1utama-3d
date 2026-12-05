@@ -557,8 +557,8 @@ export const fasciaPainters = {
     return true;
   },
 
-  // 2F POP MART (S333): Vivid hot-pink #ec1878 with tonal pink heart/star graphics + glowing white POP MART
-  S333(ctx, w, h, store, prof, ctxE) {
+  // 2F POP MART (S333): Vivid hot-pink #ec1878 with tonal pink heart/star graphics + glowing white POP MART (corrX-aware!)
+  S333(ctx, w, h, store, prof, ctxE, corrX = 1) {
     const grad = ctx.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0, '#e1136e');
     grad.addColorStop(0.5, '#ec1878');
@@ -574,18 +574,21 @@ export const fasciaPainters = {
       ctx.fill();
     }
 
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
     const draw = (c, col) => {
       c.save();
+      c.translate(w * 0.5, h * 0.53);
+      c.scale(sx, 1);
       c.fillStyle = col;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.font = '900 104px "Inter", "Helvetica Neue", Arial, sans-serif';
-      c.fillText('POP MART', w * 0.5, h * 0.53);
+      c.font = '900 100px "Inter", "Helvetica Neue", Arial, sans-serif';
+      fitFillText(c, 'POP MART', 0, 0, Math.min(w / sx * 0.84, 680));
       c.restore();
     };
     draw(ctx, '#ffffff');
     if (ctxE) {
-      ctxE.fillStyle = 'rgba(236, 24, 120, 0.35)';
+      ctxE.fillStyle = 'rgba(236, 24, 120, 0.44)';
       ctxE.fillRect(0, 0, w, h);
       draw(ctxE, '#ffffff');
     }
@@ -593,27 +596,159 @@ export const fasciaPainters = {
     return true;
   },
 
-  // 2F MR. D.I.Y. (S319): Matte jet-black fascia + bold glowing yellow MR.D.I.Y. + red hammer icon
-  S319(ctx, w, h, store, prof, ctxE) {
+  // 2F MR. D.I.Y. (S319): Matte jet-black fascia + bold glowing yellow MR.D.I.Y. + red hammer icon (corrX-aware!)
+  S319(ctx, w, h, store, prof, ctxE, corrX = 1) {
     ctx.fillStyle = '#111114';
     ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, h - 6, w, 6);
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
     const draw = (c, yellow, red) => {
       c.save();
+      c.translate(w * 0.5, h * 0.52);
+      c.scale(sx, 1);
       // Red hammer badge on left
       c.fillStyle = red;
-      c.fillRect(w * 0.19, h * 0.28, 68, 22);
-      c.fillRect(w * 0.22, h * 0.48, 18, 46);
+      c.fillRect(-310, -44, 68, 22);
+      c.fillRect(-284, -22, 18, 52);
       // Yellow MR.D.I.Y.
       c.fillStyle = yellow;
       c.textAlign = 'left';
       c.textBaseline = 'middle';
-      c.font = '900 100px "Inter", "Arial Black", sans-serif';
-      c.fillText('MR.D.I.Y.', w * 0.28, h * 0.52);
+      c.font = '900 94px "Inter", "Arial Black", sans-serif';
+      fitFillText(c, 'MR.D.I.Y.', -218, 0, 520);
       c.restore();
     };
     draw(ctx, '#facc15', '#dc2626');
     if (ctxE) draw(ctxE, '#fde047', '#ef4444');
     paintLotTag(ctx, w, h, 'S319', 'ALWAYS LOW PRICES');
+    return true;
+  },
+
+  // 1F Oval North BREO (F338A): Sleek charcoal-slate architectural fascia + glowing pure-white lowercase breo (POV-30!)
+  F338A(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1e2430');
+    g.addColorStop(1, '#11151d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, h - 5, w, 5);
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
+    const draw = (c, fg) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.50);
+      c.scale(sx, 1);
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '700 98px "Jost", "Inter", "Helvetica Neue", sans-serif';
+      fitFillText(c, 'breo', 0, 0, Math.min(w / sx * 0.80, 520));
+      c.restore();
+    };
+    draw(ctx, '#ffffff');
+    if (ctxE) {
+      ctxE.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctxE.fillRect(0, h - 5, w, 5);
+      draw(ctxE, '#f0f9ff');
+    }
+    paintLotTag(ctx, w, h, 'F338A', 'SMART MASSAGERS');
+    return true;
+  },
+
+  // 1F Oval North SELECTIV' (F339A): Matte-obsidian luxury perfumery fascia + glowing champagne-white SELECTIV' (POV-30!)
+  F339A(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#191620');
+    g.addColorStop(1, '#0e0c12');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(0, h - 5, w, 5);
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
+    const draw = (c, fg) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.50);
+      c.scale(sx, 1);
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '700 76px "Playfair Display", Georgia, serif';
+      fitFillText(c, "S E L E C T I V '", 0, 0, Math.min(w / sx * 0.84, 620));
+      c.restore();
+    };
+    draw(ctx, '#fef9e7');
+    if (ctxE) {
+      ctxE.fillStyle = 'rgba(212, 175, 55, 0.45)';
+      ctxE.fillRect(0, h - 5, w, 5);
+      draw(ctxE, '#ffffff');
+    }
+    paintLotTag(ctx, w, h, 'F339A', 'FINE PERFUMERY');
+    return true;
+  },
+
+  // 2F Oval North HONOR (S332): Glowing deep sapphire-azure architectural fascia + bright white geometric HONOR (POV-31!)
+  S332(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#0a2257');
+    g.addColorStop(0.5, '#0f3885');
+    g.addColorStop(1, '#081b44');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, h - 7, w, 7);
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
+    const draw = (c, fg) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.50);
+      c.scale(sx, 1);
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '800 84px "Montserrat", "Inter", sans-serif';
+      fitFillText(c, 'H O N O R', 0, 0, Math.min(w / sx * 0.84, 600));
+      c.restore();
+    };
+    draw(ctx, '#ffffff');
+    if (ctxE) {
+      ctxE.fillStyle = 'rgba(14, 116, 214, 0.45)';
+      ctxE.fillRect(0, 0, w, h);
+      ctxE.fillStyle = '#38bdf8';
+      ctxE.fillRect(0, h - 7, w, 7);
+      draw(ctxE, '#ffffff');
+    }
+    paintLotTag(ctx, w, h, 'S332', 'MAGIC FLAGSHIP');
+    return true;
+  },
+
+  // 2F Oval North REMAX (S332A): Sleek dark-navy tech gallery fascia + glowing cyan-white REMAX (POV-31!)
+  S332A(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#131d33');
+    g.addColorStop(1, '#090f1d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, h - 6, w, 6);
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
+    const draw = (c, fg) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.50);
+      c.scale(sx, 1);
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 84px "Montserrat", "Inter", sans-serif';
+      fitFillText(c, 'REMAX', 0, 0, Math.min(w / sx * 0.82, 540));
+      c.restore();
+    };
+    draw(ctx, '#e0f2fe');
+    if (ctxE) {
+      ctxE.fillStyle = '#38bdf8';
+      ctxE.fillRect(0, h - 6, w, 6);
+      draw(ctxE, '#67e8f9');
+    }
+    paintLotTag(ctx, w, h, 'S332A', 'MOBILE TECH & AUDIO');
     return true;
   },
 
@@ -779,6 +914,66 @@ export const backwallPainters = {
       ctx.fillStyle = '#10b981';
       ctx.fillRect(x + 52, 256, 26, 36);
     }
+    return true;
+  },
+
+  // 2F HONOR interior backwall (S332): Illuminated azure flagship tech gallery
+  S332(ctx, w, h) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#0c275e');
+    g.addColorStop(0.65, '#133a82');
+    g.addColorStop(1, '#1e293b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 0, w, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 34px "Montserrat", "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'HONOR  •  MAGIC SERIES FLAGSHIP', w * 0.5, 48, w * 0.84);
+    for (let i = 0; i < 4; i++) {
+      const bx = 56 + i * 236;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(bx, 108, 198, 260);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 108, 198, 260);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(bx + 24, 146, 150, 150);
+    }
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(40, 396, w - 80, 96);
+    return true;
+  },
+
+  // 2F REMAX interior backwall (S332A): Bright cyan-and-white mobile-tech accessory gallery
+  S332A(ctx, w, h) {
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, 74);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 72, w, 6);
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = '800 32px "Montserrat", "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'REMAX  •  AUDIO  •  POWER  •  SMART TECH', w * 0.5, 38, w * 0.84);
+    for (let col = 0; col < 6; col++) {
+      const bx = 42 + col * 158;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx, 102, 138, 274);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 102, 138, 274);
+      for (let r = 0; r < 4; r++) {
+        ctx.fillStyle = r % 2 === 0 ? '#0284c7' : '#334155';
+        ctx.fillRect(bx + 16, 122 + r * 62, 106, 36);
+      }
+    }
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(40, 396, w - 80, 96);
     return true;
   },
 

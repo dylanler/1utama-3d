@@ -13,12 +13,11 @@
 //      Dark-Anodized Glazed Transom Fascia Valances (`y >= floorY + 3.40m` ->
 //      full 3.4m walking headroom underneath, ZERO corridor obstruction!) with
 //      glowing `C E L L I N I` & `XZQT` plaques + suspended designer globes!
-//   4. Strictly Flush Perimeter-Recessed Luxury Furniture Showrooms (|z|>=22.6
-//      or x>=172.2, r>=23.5m -> ZERO walkway cells!) on 3F OV301 XZQT,
-//      4F OV401 CELLINI & 4F OV501 stanzo, complete w/ sculpted 3D Italian
-//      leather sofas, marble coffee/dining tables, brass floor lamps & SALE!
-//   5. Clean Vertical Dark-Fluted LED Column Wraps Strictly Concentric with
+//   4. Clean Vertical Dark-Fluted LED Column Wraps Strictly Concentric with
 //      ALL 8 Real Collided Oval Columns (cx=138, cz=0, rx=20.4, rz=13.7) on 4F!
+//   Note: Perimeter 3F/4F Oval anchor storefronts (OV301, OV302, OV303, OV401,
+//      OV501, EZ502, EZ503) render cleanly 1:1 from mallArchitecture.js (Hi-DPI
+//      2048x256 fascias & furniture interiors -> 0 fascia ray blocks, 0 overlays!).
 // ZERO east-wall curtain, ZERO mid-walkway shell, ZERO UR wall cells, ZERO pop-in!
 // ============================================================================
 
@@ -94,11 +93,6 @@ export function build(ctx) {
     roughness: 0.24,
     metalness: 0.85
   });
-  const brushedBrassMat = new THREE.MeshStandardMaterial({
-    color: '#d4af52',
-    roughness: 0.26,
-    metalness: 0.84
-  });
   const catwalkGreyMat = new THREE.MeshStandardMaterial({
     color: '#5a616e',
     roughness: 0.46,
@@ -150,12 +144,6 @@ export function build(ctx) {
     transparent: true,
     opacity: 0.28,
     depthWrite: false,
-    side: THREE.DoubleSide
-  });
-  const soffitShadowMat = new THREE.MeshStandardMaterial({
-    color: '#1c2028',
-    roughness: 0.72,
-    metalness: 0.18,
     side: THREE.DoubleSide
   });
 
@@ -295,13 +283,6 @@ export function build(ctx) {
     metalness: 0.14,
     side: THREE.DoubleSide
   });
-
-  // Sculpted luxury furniture interior materials
-  const walnutFloorMat = new THREE.MeshStandardMaterial({ color: '#4c3828', roughness: 0.46, metalness: 0.05 });
-  const sofaCognacMat = new THREE.MeshStandardMaterial({ color: '#9c5228', roughness: 0.54, metalness: 0.05 });
-  const sofaCreamMat = new THREE.MeshStandardMaterial({ color: '#e6dfd3', roughness: 0.68, metalness: 0.02 });
-  const sofaCharcoalMat = new THREE.MeshStandardMaterial({ color: '#262b34', roughness: 0.66, metalness: 0.05 });
-  const marbleTopMat = new THREE.MeshStandardMaterial({ color: '#f3efe8', roughness: 0.22, metalness: 0.06 });
 
   // ==========================================================================
   // PROCEDURAL HIGH-RES TEXTURES
@@ -515,53 +496,6 @@ export function build(ctx) {
     emissiveIntensity: 0.68,
     roughness: 0.50,
     metalness: 0.05,
-    side: THREE.DoubleSide
-  });
-
-  // 8. Bright Warm-Lit Luxury Furniture Showroom Backwall Wash (1024x512)
-  const showroomWallTex = makeCanvasTex(1024, 512, (c, w, h) => {
-    const bg = c.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0.0, '#4a3b2c');
-    bg.addColorStop(0.24, '#8d7456');
-    bg.addColorStop(0.68, '#b99c74');
-    bg.addColorStop(1.0, '#46382a');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, w, h);
-
-    for (let x = 0; x < w; x += 256) {
-      c.fillStyle = '#3a291b';
-      c.fillRect(x, 0, 44, h);
-      for (let s = 4; s < 42; s += 9) {
-        c.fillStyle = '#5c432d';
-        c.fillRect(x + s, 0, 3, h);
-      }
-      const sp = c.createRadialGradient(x + 150, 95, 12, x + 150, 195, 165);
-      sp.addColorStop(0.0, 'rgba(255, 244, 212, 0.96)');
-      sp.addColorStop(0.50, 'rgba(224, 182, 122, 0.55)');
-      sp.addColorStop(1.0, 'rgba(60, 46, 34, 0.0)');
-      c.fillStyle = sp;
-      c.fillRect(x + 44, 0, 212, h);
-
-      c.fillStyle = '#1a1612';
-      c.fillRect(x + 98, 124, 108, 148);
-      const art = c.createLinearGradient(x + 104, 130, x + 200, 266);
-      art.addColorStop(0.0, '#efe1c6');
-      art.addColorStop(0.5, '#b88d58');
-      art.addColorStop(1.0, '#3e3024');
-      c.fillStyle = art;
-      c.fillRect(x + 104, 130, 96, 136);
-
-      c.fillStyle = 'rgba(255, 232, 182, 0.65)';
-      c.fillRect(x + 52, h - 22, 196, 6);
-    }
-  }, { repeatX: 2, repeatY: 1 });
-  const showroomWallMat = new THREE.MeshStandardMaterial({
-    map: showroomWallTex,
-    emissive: '#ffe4b5',
-    emissiveMap: showroomWallTex,
-    emissiveIntensity: 0.72,
-    roughness: 0.48,
-    metalness: 0.06,
     side: THREE.DoubleSide
   });
 
@@ -1086,165 +1020,7 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 5. STRICTLY FLUSH PERIMETER-RECESSED LUXURY FURNITURE SHOWROOMS (r >= 23.5m)
-  //    Every mesh sits strictly at |z| >= 22.60 (North/South, clear of
-  //    x=132.4..143.6 oval-rim escalators!) or x >= 172.20 (East) -> ZERO
-  //    walkway cells across all 7 floors, complete w/ sculpted 3D furniture!
-  // ==========================================================================
-  function addRecessedFurnitureVignette(x, yFloor, z, rotY, variant = 0) {
-    const fg = new THREE.Group();
-    fg.position.set(x, yFloor, z);
-    fg.rotation.set(0, rotY, 0);
-
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.36, 1.7), walnutFloorMat);
-    plinth.position.set(0, 0.18, 0);
-    fg.add(plinth);
-    const py = 0.36;
-
-    const sofaMat = variant === 0 ? sofaCognacMat : variant === 1 ? sofaCreamMat : sofaCharcoalMat;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.40, 0.84), sofaMat);
-    base.position.set(0, py + 0.20, -0.26);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.70, 0.22), sofaMat);
-    back.position.set(0, py + 0.68, -0.58);
-    const cTop = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.56), marbleTopMat);
-    cTop.position.set(0.12, py + 0.42, 0.44);
-    const cBase = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.36, 0.38), brushedBrassMat);
-    cBase.position.set(0.12, py + 0.20, 0.44);
-    const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 1.95, 4, 1, true), brushedBrassMat);
-    lPole.position.set(1.36, py + 0.98, -0.24);
-    const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.32, 0.38, 6, 1, true), warmDownlightMat);
-    lShade.position.set(1.36, py + 2.02, -0.24);
-    fg.add(base, back, cTop, cBase, lPole, lShade);
-    staticStage.add(fg);
-  }
-
-  function addFlushNorthSouthBay({ yFloor, xMin, xMax, side, plaqueMat, bannerMat = null, withFurniture = true }) {
-    const w = xMax - xMin;
-    const cx = (xMin + xMax) * 0.5;
-    const sgn = side === 'N' ? -1 : 1;
-    const zFront = sgn * 22.64;
-    const zBack = sgn * 24.85;
-    const h = 4.96; // Strictly aligned with Contract #6 mallArchitecture.js storeH = 4.96m!
-    const faceRotY = side === 'N' ? 0 : Math.PI;
-
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.2, h - 0.2), showroomWallMat);
-    back.position.set(cx, yFloor + h * 0.5, zBack);
-    back.rotation.set(0, faceRotY, 0);
-    staticStage.add(back);
-
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.15), showroomGlassMat);
-    glass.position.set(cx, yFloor + h * 0.5, zFront + sgn * 0.06);
-    glass.rotation.set(0, faceRotY, 0);
-    staticStage.add(glass);
-
-    const header = new THREE.Mesh(new THREE.BoxGeometry(w, 0.92, 0.22), darkAnodizedMat);
-    header.position.set(cx, yFloor + h - 0.46, zFront + sgn * 0.11);
-    const botSill = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, 0.20), darkAnodizedMat);
-    botSill.position.set(cx, yFloor + 0.07, zFront + sgn * 0.10);
-    staticStage.add(header, botSill);
-
-    const bays = Math.max(2, Math.round(w / 4.4));
-    for (let m = 0; m <= bays; m++) {
-      const mx = xMin + (m / bays) * w;
-      const mul = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, 0.14), darkAnodizedMat);
-      mul.position.set(mx, yFloor + h * 0.5, zFront + sgn * 0.07);
-      staticStage.add(mul);
-    }
-
-    if (plaqueMat) {
-      const plaqueW = Math.min(4.8, w * 0.48);
-      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(plaqueW, 0.80), plaqueMat);
-      plaque.position.set(cx, yFloor + h - 0.46, zFront - sgn * 0.015);
-      plaque.rotation.set(0, faceRotY, 0);
-      staticStage.add(plaque);
-    }
-
-    if (bannerMat && w >= 10.0) {
-      const bx = xMin + ((Math.floor(bays * 0.5) + 0.5) / bays) * w;
-      const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 3.45), bannerMat);
-      banner.position.set(bx, yFloor + 2.15, zFront + sgn * 0.24);
-      banner.rotation.set(0, faceRotY, 0);
-      staticStage.add(banner);
-    }
-
-    if (withFurniture) {
-      const vigCount = w >= 20 ? 2 : 1;
-      for (let v = 0; v < vigCount; v++) {
-        const vx = xMin + ((v + 0.5) / vigCount) * w;
-        addRecessedFurnitureVignette(vx, yFloor, zFront + sgn * 1.15, faceRotY, (v + (yFloor > 28 ? 1 : 0)) % 3);
-      }
-    }
-  }
-
-  function addFlushEastBay({ yFloor, zMin, zMax, plaqueMat, bannerMat = null }) {
-    const w = zMax - zMin;
-    const cz = (zMin + zMax) * 0.5;
-    const xFront = 172.22; // strictly behind walkXMax = 172.0 (r >= 34.2m!)
-    const xBack = 174.45;
-    const h = 4.96; // Strictly aligned with Contract #6 mallArchitecture.js storeH = 4.96m!
-
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.2, h - 0.2), showroomWallMat);
-    back.position.set(xBack, yFloor + h * 0.5, cz);
-    back.rotation.set(0, -Math.PI / 2, 0);
-    staticStage.add(back);
-
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.15), showroomGlassMat);
-    glass.position.set(xFront + 0.06, yFloor + h * 0.5, cz);
-    glass.rotation.set(0, -Math.PI / 2, 0);
-    staticStage.add(glass);
-
-    const header = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.92, w), darkAnodizedMat);
-    header.position.set(xFront + 0.11, yFloor + h - 0.46, cz);
-    const botSill = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.14, w), darkAnodizedMat);
-    botSill.position.set(xFront + 0.10, yFloor + 0.07, cz);
-    staticStage.add(header, botSill);
-
-    const bays = Math.max(4, Math.round(w / 4.8));
-    for (let m = 0; m <= bays; m++) {
-      const mz = zMin + (m / bays) * w;
-      const mul = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.09), darkAnodizedMat);
-      mul.position.set(xFront + 0.07, yFloor + h * 0.5, mz);
-      staticStage.add(mul);
-    }
-
-    if (plaqueMat) {
-      for (const pz of [cz - w * 0.24, cz + w * 0.24]) {
-        const plaque = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.84), plaqueMat);
-        plaque.position.set(xFront - 0.015, yFloor + h - 0.46, pz);
-        plaque.rotation.set(0, -Math.PI / 2, 0);
-        staticStage.add(plaque);
-      }
-    }
-
-    if (bannerMat) {
-      for (const bz of [cz - 6.8, cz + 6.8]) {
-        const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 3.45), bannerMat);
-        banner.position.set(xFront + 0.24, yFloor + 2.15, bz);
-        banner.rotation.set(0, -Math.PI / 2, 0);
-        staticStage.add(banner);
-      }
-    }
-
-    for (const [vz, vIdx] of [[-12.0, 0], [0.0, 1], [12.0, 2]]) {
-      addRecessedFurnitureVignette(xFront + 1.15, yFloor, vz, -Math.PI / 2, vIdx);
-    }
-  }
-
-  // 5A. 3F OV301/OV302/OV303 Italian Designer Living (strictly inside real mallLayout.js spans, 0 spill into 3F-LEDGE!)
-  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 116.0, xMax: 131.5, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
-  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.6, side: 'N', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
-  addFlushEastBay({ yFloor: Y3F, zMin: -21.5, zMax: 21.5, plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
-  addFlushNorthSouthBay({ yFloor: Y3F, xMin: 144.5, xMax: 171.6, side: 'S', plaqueMat: xzqtPlaqueMat, bannerMat: xzqtSaleMat });
-
-  // 5B. 4F OV401 CELLINI Contemporary Living (strictly inside real OV401 [120.44..173.04], 0 spill into EZ403-PREST!)
-  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 120.5, xMax: 131.5, side: 'N', plaqueMat: celliniMat });
-  addFlushNorthSouthBay({ yFloor: Y4F, xMin: 144.5, xMax: 171.6, side: 'N', plaqueMat: celliniMat });
-
-  // 5C. 4F–5F OV501 stanzo Collection (East Oval perimeter bay, r >= 34.2m!)
-  addFlushEastBay({ yFloor: Y4F, zMin: -21.5, zMax: 21.5, plaqueMat: stanzoHeaderMat, bannerMat: stanzoVertMat });
-
-  // ==========================================================================
-  // INTERNAL PURE-THREE STATIC GEOMETRY BATCHER (~20 draw calls, <10k tris!)
+  // INTERNAL PURE-THREE STATIC GEOMETRY BATCHER (~20 draw calls, <8k tris!)
   // ==========================================================================
   staticStage.updateMatrixWorld(true);
   const matBuckets = new Map();

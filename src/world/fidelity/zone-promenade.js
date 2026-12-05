@@ -143,19 +143,50 @@ export function build(ctx) {
       addMesh(new THREE.BoxGeometry(13.5, 0.05, 0.16), warmLedMat, -22.2, lgLowCeilY - 0.08, side * 5.15);
     }
 
-    // Continuous linear white LED cove strips + TRANSVERSE (crosswise) dark-metal shopfront soffit slats across LG, G, 1F, 2F Promenade (>= floorY + 5.285m!)
+    // Continuous linear white LED cove strips + TRANSVERSE (crosswise) dark-metal shopfront soffit slats
+    // (Aligned strictly clear of hero smooth-plaster ceilings in POV-20 GF North, POV-21 1F LED line & POV-22 2F plaster!)
     const ledStripGeo = new THREE.BoxGeometry(38.0, 0.07, 0.14);
     const louverBackGeo = new THREE.BoxGeometry(38.0, 0.06, 2.75);
     const transSlatGeo = new THREE.BoxGeometry(0.08, 0.09, 2.65);
+    const gfNorthEastBackGeo = new THREE.BoxGeometry(14.8, 0.06, 2.75);
+    const f1EastLedGeo = new THREE.BoxGeometry(14.2, 0.05, 0.12);
+    const f1EastBackGeo = new THREE.BoxGeometry(14.2, 0.06, 1.92);
+    const f1EastSlatGeo = new THREE.BoxGeometry(0.08, 0.09, 1.86);
+
     for (const [fIdxP, floorCeilY] of [[0, 5.45], [1, 11.45], [2, 17.45], [3, ceilY]]) {
       for (const side of [-1, 1]) {
-        if (fIdxP > 0) {
+        if (fIdxP === 0) {
+          // LG Promenade (POV-19 PASS): keep full N/S dark louvers untouched
+          addMesh(louverBackGeo, matteBlackMat, -8.0, floorCeilY - 0.05, side * 8.25);
+          for (let sx = -26.8; sx <= 10.6; sx += 0.44) {
+            addMesh(transSlatGeo, darkLouverMat, sx, floorCeilY - 0.12, side * 8.25);
+          }
+        } else if (fIdxP === 1) {
+          // GF Promenade (POV-20): keep smooth white plaster & egg-crate bay 100% clear on North x ∈ [-28..-3.8]!
           addMesh(ledStripGeo, coolLedMat, -8.0, floorCeilY - 0.10, side * 4.95);
-        }
-        addMesh(louverBackGeo, matteBlackMat, -8.0, floorCeilY - 0.05, side * 8.25);
-        // Transverse dark-metal louvers running crosswise (along Z) every 0.44m along X (matches POV-21 & POV-22!)
-        for (let sx = -26.8; sx <= 10.6; sx += 0.44) {
-          addMesh(transSlatGeo, darkLouverMat, sx, floorCeilY - 0.12, side * 8.25);
+          if (side === -1) {
+            addMesh(gfNorthEastBackGeo, matteBlackMat, 3.6, floorCeilY - 0.05, side * 8.25);
+            for (let sx = -3.6; sx <= 10.6; sx += 0.44) {
+              addMesh(transSlatGeo, darkLouverMat, sx, floorCeilY - 0.12, side * 8.25);
+            }
+          } else {
+            addMesh(louverBackGeo, matteBlackMat, -8.0, floorCeilY - 0.05, side * 8.25);
+            for (let sx = -26.8; sx <= 10.6; sx += 0.44) {
+              addMesh(transSlatGeo, darkLouverMat, sx, floorCeilY - 0.12, side * 8.25);
+            }
+          }
+        } else if (fIdxP === 2) {
+          // 1F Promenade (POV-21): pov-21-hero.js owns x ∈ [-27.2..-3.4]; clip East continuation strictly outside |z| >= 7.73 (past ±7.65 LED strip!)
+          addMesh(f1EastLedGeo, coolLedMat, 3.9, floorCeilY - 0.11, side * 7.65);
+          addMesh(f1EastBackGeo, matteBlackMat, 3.9, floorCeilY - 0.05, side * 8.66);
+          for (let sx = -3.0; sx <= 10.6; sx += 0.44) {
+            addMesh(f1EastSlatGeo, darkLouverMat, sx, floorCeilY - 0.12, side * 8.66);
+          }
+        } else if (fIdxP === 3) {
+          // 2F Promenade (POV-22): real 2F Promenade has smooth plaster soffit + downlights (ZERO dark louver bars!)
+          if (side === 1) {
+            addMesh(ledStripGeo, coolLedMat, -8.0, floorCeilY - 0.10, side * 4.95);
+          }
         }
       }
     }
@@ -357,74 +388,8 @@ export function build(ctx) {
   }
 
   // --- GF PROMENADE (y = 6.0) ---
-  // 8E. PUTIEN 莆田 (G213A, North x=-22.7, z=-9.55) — Prominent Luminous Turquoise-Blue Vertical Calligraphy Pillar + Geometric Wave Plinth beside Gong cha & JOHNNY'S (POV-20!)
-  {
-    const putienBrightMat = new THREE.MeshStandardMaterial({
-      color: '#4ea8c4',
-      emissive: '#1e5b72',
-      emissiveIntensity: 0.28,
-      roughness: 0.34,
-      metalness: 0.08
-    });
-    const putienCalligTex = makeCanvasTexture(THREE, 256, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#52b0cc';
-      ctx.fillRect(0, 0, w, h);
-      // Subtle turquoise architectural framing border
-      ctx.strokeStyle = '#e0f7fa';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(10, 10, w - 20, h - 20);
-      // Crisp vertical 莆田 calligraphy + PUTIEN emblem
-      ctx.fillStyle = '#0f2836';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '900 108px "Noto Serif SC", "Songti SC", serif';
-      fitFillText(ctx, '莆', w * 0.5, 130, w * 0.78);
-      fitFillText(ctx, '田', w * 0.5, 255, w * 0.78);
-      // Red traditional Michelin chop seal
-      ctx.fillStyle = '#b91c1c';
-      ctx.fillRect(w * 0.5 + 48, 286, 34, 34);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 16px "Inter", sans-serif';
-      fitFillText(ctx, '味', w * 0.5 + 65, 304, 28);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 34px "Montserrat", "Inter", sans-serif';
-      fitFillText(ctx, 'PUTIEN', w * 0.5, 372, w * 0.80);
-      // White Fujian ocean wave graphic bands along lower plinth zone
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 7;
-      for (let wy = 420; wy <= 475; wy += 24) {
-        ctx.beginPath();
-        for (let wx = 18; wx <= w - 18; wx += 10) {
-          const yOff = Math.sin((wx / w) * Math.PI * 4) * 6;
-          if (wx === 18) ctx.moveTo(wx, wy + yOff);
-          else ctx.lineTo(wx, wy + yOff);
-        }
-        ctx.stroke();
-      }
-    }, 'prom-putien-turquoise-pillar-v2');
-    const putienVertMat = new THREE.MeshStandardMaterial({
-      map: putienCalligTex,
-      emissive: '#e0f7fa',
-      emissiveMap: putienCalligTex,
-      emissiveIntensity: 0.34,
-      roughness: 0.30
-    });
-    // Prominent freestanding turquoise feature pillar right at PUTIEN's front-right threshold (synced to G213A x=-17.58 [-22.38..-12.78], capped cleanly under eaveY = 10.00m!)
-    const pxP = -14.25;
-    const pzP = -8.95;
-    addMesh(new THREE.BoxGeometry(0.92, 3.88, 0.82), putienBrightMat, pxP, 7.94, pzP);
-    addMesh(new THREE.PlaneGeometry(0.86, 3.06), putienVertMat, pxP, 8.14, pzP + 0.415);
-    addMesh(new THREE.PlaneGeometry(0.76, 3.06), putienVertMat, pxP - 0.465, 8.14, pzP, 0, -Math.PI / 2, 0);
-    // Crisp white sculpted geometric wave plinth + brushed gold crown trim (top = 9.95m < eaveY = 10.00m!)
-    addMesh(new THREE.BoxGeometry(1.02, 0.58, 0.92), whitePlasterMat, pxP, 6.29, pzP);
-    addMesh(new THREE.BoxGeometry(0.98, 0.08, 0.88), goldTrimMat, pxP, 9.91, pzP);
-
-    // Subtle warm timber slat framing accent on PUTIEN archway (top = 9.93m < eaveY = 10.00m!)
-    const slatGeo = new THREE.BoxGeometry(0.08, 0.90, 0.16);
-    for (let s = 0; s < 8; s++) {
-      addMesh(slatGeo, warmOakMat, -19.2 + s * 0.24, 9.48, -9.45);
-    }
-  }
+  // (Purged duplicate 8E chunky PUTIEN block pillar & f=8 stubby archway slats per #647/#648 —
+  //  pov-20-hero.js exclusively owns G213A PUTIEN w/ smooth grey cylindrical pillar cap & beveled fascia!)
 
   // 8F. Lavender Bakery (G212, North x=-0.04 [-3.74..+3.66], z=-9.55) — Flanking foliage planters
   {
@@ -452,11 +417,7 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(0.10, 0.08, 0.45), chromeMat, 4.15, 8.42, -9.58);
   }
 
-  // 8H. Restoran Johnny's (G215-G216, North x=-8.26 [-12.66..-3.86], z=-9.58) — Forest-green bulkhead trim strictly below eaveY = 10.00m
-  {
-    addMesh(new THREE.BoxGeometry(8.8, 0.24, 0.38), forestGreenMat, -8.26, 9.84, -9.58);
-    addMesh(new THREE.BoxGeometry(8.8, 0.08, 0.42), limeGlowMat, -8.26, 9.68, -9.56);
-  }
+  // (Purged duplicate 8H Restoran Johnny's bulkhead trim per #647/#648 — pov-20-hero.js owns G215-G216 JOHNNY'S cleanly!)
 
   // 8I. Robataya Izakaya (G203A-G206 east edge, South x=+7.2, z=+9.55) — Golden oak slats + 5 red-orange chōchin lanterns!
   {

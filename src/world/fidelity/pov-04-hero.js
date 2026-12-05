@@ -23,6 +23,7 @@
 import { fitFillText } from '../../graphics/textFit.js';
 
 export const externalShowcaseLots = ['G627'];
+export const externalFullFacadeLots = ['G627'];
 
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
@@ -472,15 +473,13 @@ export function build(ctx) {
       4.66,
       0.76
     );
-    addMesh(mixueG, new THREE.BoxGeometry(lotW, 0.055, 0.30), redLedStripMat, 0, 4.988, 0.78);
+    addMesh(mixueG, new THREE.BoxGeometry(lotW, 0.036, 0.30), redLedStripMat, 0, 4.972, 0.78);
     addMesh(mixueG, new THREE.BoxGeometry(lotW - 0.08, 0.036, 0.10), coolWhiteLedMat, 0, 4.34, 0.84);
-    // Seamless white gypsum bulkhead closing gap strictly ABOVE 10.96m fascia (5.02..5.28m -> worldY = 11.02..11.28m!)
-    addMesh(mixueG, new THREE.BoxGeometry(lotW, 0.26, 0.28), whiteCeilMat, 0, 5.15, 0.76);
 
     // --- 3B. EAST (Camera-Left) Crimson Feature Wall + Upright Glowing White Circular Neon Sign ---
-    // localX ∈ [-4.68, -2.20] -> worldX ∈ [-169.38, -166.90], localZ = +0.46..+0.68 (worldZ = 19.52..19.74)
+    // localX ∈ [-4.68, -2.20] -> worldX ∈ [-169.38, -166.90]; crimson panel cleanly offset +2.0cm proud of pilaster (ZERO Z-fighting!)
     addMesh(mixueG, new THREE.BoxGeometry(2.48, 4.36, 0.24), pilasterGreyMat, -3.44, 2.18, 0.50);
-    addMesh(mixueG, new THREE.BoxGeometry(1.62, 4.22, 0.06), mixueCrimsonWallMat, -3.44, 2.25, 0.64);
+    addMesh(mixueG, new THREE.BoxGeometry(1.62, 4.22, 0.05), mixueCrimsonWallMat, -3.44, 2.25, 0.665);
     addMesh(mixueG, new THREE.BoxGeometry(2.50, 0.15, 0.28), darkSkirtMat, -3.44, 0.075, 0.51);
 
     neonTex = makeCanvasTex(512, 512, (g, w, h) => {
@@ -559,9 +558,9 @@ export function build(ctx) {
       transparent: true,
       roughness: 0.2
     });
-    // Prominent upright glowing white circular neon sign on East (camera-left!) crimson wall
-    addMesh(mixueG, new THREE.PlaneGeometry(1.24, 1.24), neonSignMat, -3.44, 2.28, 0.70, 0, 0, 0, { noMerge: true, renderOrder: 3 });
-    addMesh(mixueG, new THREE.TorusGeometry(0.52, 0.016, 6, 22), coolWhiteLedMat, -3.44, 2.28, 0.685);
+    // Prominent upright glowing white circular neon sign cleanly proud (+3cm) of crimson wall (localZ = 0.690 -> ZERO Z-fighting!)
+    addMesh(mixueG, new THREE.PlaneGeometry(1.24, 1.24), neonSignMat, -3.44, 2.28, 0.720, 0, 0, 0, { noMerge: true, renderOrder: 3 });
+    addMesh(mixueG, new THREE.TorusGeometry(0.52, 0.016, 6, 22), coolWhiteLedMat, -3.44, 2.28, 0.706);
 
     // Sculpted Far-Left Snow King Ice Cream Cone Standee ("POPULAR IN 12 COUNTRIES WORLDWIDE")
     // Tucked flush against East grey pilaster at worldX = -167.22, worldZ = 19.12 (sx = 3.5%, 0 walkway block!)
@@ -829,11 +828,11 @@ export function build(ctx) {
     }
 
     // --- 4B. Real 360°-Walkable Load-Bearing Square White Column (-168.80, 17.00) ---
-    // Footprint: x ∈ [-169.21, -168.39], z ∈ [16.59, 17.41], rises straight into white canopy (y=5.28m!)
+    // Footprint: x ∈ [-169.21, -168.39], z ∈ [16.59, 17.41], rises flush into white canopy (y = 4.98m -> worldY = 10.98m!)
     const colX = -168.80;
     const colZ = 17.00;
     const colW = 0.82;
-    const colH = 5.26;
+    const colH = 4.97;
     const colFaceTex = makeCanvasTex(128, 512, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0.0, '#d5d0c6');
@@ -1175,26 +1174,27 @@ export function build(ctx) {
     }
 
     // --- 4E. Overhead Flat White Recessed Downlit Drop-Ceiling Canopy + Double-Sided Red LED Return Fascia & 3 Cyan Menu TVs ---
-    // Flat white canopy spans strictly inside G627 (x ∈ [-176.26, -166.90], z ∈ [13.80, 20.06], y = 5.28..5.38m >= floorY + 5.28m!)
+    // Flush white canopy at y = 4.98..5.22m (worldY = 10.98..11.22m): strictly ABOVE storeH = 4.96m (0 clips!) AND strictly BELOW
+    // mallArchitecture.js mixueCeil (5.26m) so 100% visible across Mixue + camera foreground (x ∈ [-176.26, -162.80], z ∈ [13.80, 20.06])!
     addMesh(
       root,
-      new THREE.BoxGeometry(9.36, 0.10, 6.26),
+      new THREE.BoxGeometry(13.46, 0.24, 6.26),
       [whiteCeilLipMat, whiteCeilLipMat, whiteCeilMat, whiteCeilMat, whiteCeilLipMat, whiteCeilLipMat],
-      -171.58,
-      5.33,
+      -169.53,
+      5.10,
       16.93
     );
     const bezelGeo = new THREE.CylinderGeometry(0.095, 0.105, 0.02, 10);
     const bulbGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.024, 10);
-    for (const dx of [-175.1, -172.7, -170.3, -167.9]) {
+    for (const dx of [-175.1, -172.7, -170.3, -167.9, -165.4]) {
       for (const dz of [14.7, 16.9, 18.9]) {
-        addMesh(root, bezelGeo, pilasterGreyMat, dx, 5.276, dz);
-        addMesh(root, bulbGeo, warmLedMat, dx, 5.272, dz);
+        addMesh(root, bezelGeo, pilasterGreyMat, dx, 4.974, dz);
+        addMesh(root, bulbGeo, warmLedMat, dx, 4.970, dz);
       }
     }
 
     // Double-Sided Overhead Glossy Red LED Mixue Canopy Return Fascia (x = -172.50, z ∈ [13.82, 19.44], y = 4.36..4.96m)
-    // Plus crisp white bulkhead apron strictly ABOVE 10.96m (5.02..5.28m) seamlessly meeting the 5.28m canopy!
+    // Seated 100% FLUSH beneath the 4.98m white drop-ceiling canopy (ZERO floating white strip above!)
     addMesh(
       root,
       new THREE.BoxGeometry(0.26, 0.60, 5.62),
@@ -1203,8 +1203,7 @@ export function build(ctx) {
       4.66,
       16.63
     );
-    addMesh(root, new THREE.BoxGeometry(0.26, 0.26, 5.62), whiteCeilMat, -172.50, 5.15, 16.63);
-    addMesh(root, new THREE.BoxGeometry(0.29, 0.055, 5.64), redLedStripMat, -172.50, 4.988, 16.63);
+    addMesh(root, new THREE.BoxGeometry(0.29, 0.036, 5.64), redLedStripMat, -172.50, 4.972, 16.63);
     addMesh(root, new THREE.BoxGeometry(0.10, 0.036, 5.54), coolWhiteLedMat, -172.42, 4.34, 16.63);
 
     // 3 Angled Glowing Cyan-Blue Digital Menu TVs suspended beneath the overhead canopy fascia (y = 3.42m -> 3.10m headroom!)
@@ -1552,7 +1551,7 @@ export function build(ctx) {
     const flowRiderStuccoMat = new THREE.MeshStandardMaterial({ map: stuccoTex, roughness: 0.56, metalness: 0.03 });
 
     const peW = 10.70; // x = -180.50 .. -169.80 (exact FlowRider South rim!)
-    const peH = 5.34;
+    const peH = 4.86;
     const peCx = -175.15;
     const peCz = 6.45; // z = 6.25 .. 6.65
     addMesh(
@@ -1567,16 +1566,20 @@ export function build(ctx) {
     // Floor contact AO strip along South concourse side of Pasar Eatai
     addMesh(root, new THREE.PlaneGeometry(peW, 0.54), wallAoMat, peCx, 0.025, 6.92, -Math.PI / 2, 0, 0, { noMerge: true, renderOrder: 4 });
 
-    // 6 Recessed warm ceiling wall-wash downlight pucks grazing Pasar Eatai from overhead (y = 5.32)
+    // 6 Recessed warm ceiling wall-wash downlight pucks grazing Pasar Eatai from overhead (y = 4.80)
     const spotPuckGeo = new THREE.CylinderGeometry(0.056, 0.062, 0.026, 10);
     for (let s = 0; s < 6; s++) {
       const sx = -180.50 + (0.09 + s * 0.165) * peW;
-      addMesh(root, spotPuckGeo, warmLedMat, sx, 5.32, 6.84);
+      addMesh(root, spotPuckGeo, warmLedMat, sx, 4.80, 6.84);
     }
   }
 
   // =========================================================================
-  // 6. COHESIVE 1UE TRANSVERSE LINEAR ACOUSTIC BAFFLE CEILING (y >= 5.28m — 0 CLIPPED SIGNS!)
+  // 6. COHESIVE 1UE TRANSVERSE LINEAR ACOUSTIC BAFFLE CEILING
+  //    - 6A South Concourse (z ∈ [6.50, 13.82] — 6m clear of all storefronts!):
+  //      Dark plenum at y=4.86m (strictly BELOW bare southDuct y=4.90 & mixueCeil y=5.26!),
+  //      brushed-grey & multi-color transverse baffles + 3 glowing warm linear LED strips!
+  //    - 6B North Concourse (z ∈ [-19.2, -12.0]): strictly >= 5.28m (0 clipped North stores!)
   // =========================================================================
   {
     const greyBaffleMat = new THREE.MeshStandardMaterial({ color: '#9499a0', roughness: 0.30, metalness: 0.58 });
@@ -1590,26 +1593,27 @@ export function build(ctx) {
       greyBaffleMat
     ];
 
-    // 6A. South Concourse Dark Acoustic Plenum + Transverse Baffles + 3 Warm Linear LED Strips (all >= floorY + 5.28m!)
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.04, 7.36), darkPlenumMat, -168.3, 5.365, 10.16);
+    // 6A. South Concourse Dark Acoustic Plenum + Transverse Baffles + 3 Warm Linear LED Strips
+    // Plenum at y=4.86m (4.83..4.89m) cleanly conceals bare galvanized southDuct (y=4.90..5.50) & mixueCeil (5.26m)!
+    addMesh(root, new THREE.BoxGeometry(25.8, 0.06, 7.36), darkPlenumMat, -168.3, 4.86, 10.16);
 
-    const sInnerBladeGeo = new THREE.BoxGeometry(0.064, 0.09, 3.58);
-    const sOuterBladeGeo = new THREE.BoxGeometry(0.064, 0.09, 3.52);
+    const sInnerBladeGeo = new THREE.BoxGeometry(0.064, 0.22, 3.58);
+    const sOuterBladeGeo = new THREE.BoxGeometry(0.064, 0.22, 3.52);
     let sIdx = 0;
     for (let bx = -181.0; bx <= -155.6; bx += 0.54) {
       // Inner concourse half (adjacent to Mixue white canopy edge): sleek brushed-grey transverse slats
-      addMesh(root, sInnerBladeGeo, sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 5.33, 11.96);
+      addMesh(root, sInnerBladeGeo, sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 4.70, 11.96);
       // Outer Pasar Eatai half (z = 6.60..10.12): vibrant signature 1UE multi-color + grey transverse slats
       const outerMat = sIdx % 2 === 0
         ? colorBaffleMats[Math.floor(sIdx / 2) % colorBaffleMats.length]
         : (sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat);
-      addMesh(root, sOuterBladeGeo, outerMat, bx, 5.33, 8.36);
+      addMesh(root, sOuterBladeGeo, outerMat, bx, 4.70, 8.36);
       sIdx++;
     }
-    // 3 Continuous Glowing Warm Linear LED Diffuser Strips slicing lengthwise between the baffles (>= 5.28m!)
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.024, 0.10), amberStripLedMat, -168.3, 5.292, 7.45);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.024, 0.10), amberStripLedMat, -168.3, 5.292, 9.88);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.024, 0.10), warmLedMat, -168.3, 5.292, 12.15);
+    // 3 Continuous Glowing Warm Linear LED Diffuser Strips slicing lengthwise between the baffles
+    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), amberStripLedMat, -168.3, 4.58, 7.45);
+    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), amberStripLedMat, -168.3, 4.58, 9.88);
+    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), warmLedMat, -168.3, 4.58, 12.15);
 
     // 6B. North Concourse Matching Transverse Baffles flowing seamlessly into Old Wing (x=-182.0..-132.6, z=-19.2..-12.0, >= 5.28m!)
     const northBladeGeo = new THREE.BoxGeometry(0.068, 0.10, 4.2);

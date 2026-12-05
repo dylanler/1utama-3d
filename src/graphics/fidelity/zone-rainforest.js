@@ -391,29 +391,38 @@ export const fasciaPainters = {
     return true;
   },
 
-  // GF G342-G343 MADAM KWAN'S — verified video 01:31:15 & 01:33:51 (deep forest-green + lime-yellow serif)
-  'G342-G343'(ctx, w, h, _store, _prof, ctxE) {
-    ctx.fillStyle = '#1b4332';
+  // GF G342-G343 MADAM KWAN'S — verified video 01:31:15 & 01:33:51 (rich emerald-green + lime-gold serif, corrX-aware!)
+  'G342-G343'(ctx, w, h, _store, _prof, ctxE, corrX = 1) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#166534');
+    g.addColorStop(0.5, '#14532d');
+    g.addColorStop(1, '#0f3d23');
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    // Glowing circular heritage crest on left
-    const cx = w * 0.16;
-    const cy = h * 0.50;
-    ctx.strokeStyle = '#d9f99d';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, h * 0.25, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.font = `italic 700 ${Math.round(h * 0.42)}px Georgia, "Times New Roman", serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#d9f99d';
-    ctx.fillText("Madam Kwan's", w * 0.54, h * 0.48);
+    ctx.fillStyle = '#a3e635';
+    ctx.fillRect(0, h - 6, w, 6);
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
+    const paint = (c, fg, ring) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.50);
+      c.scale(sx, 1);
+      c.strokeStyle = ring;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(-252, 0, 34, 0, Math.PI * 2);
+      c.stroke();
+      c.font = `italic 700 ${Math.round(h * 0.39)}px Georgia, "Times New Roman", serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = fg;
+      fitFillText(c, "Madam Kwan's", 30, 2, 480);
+      c.restore();
+    };
+    paint(ctx, '#ecfccb', '#bef264');
     if (ctxE) {
-      ctxE.font = ctx.font;
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillStyle = '#d9f99d';
-      ctxE.fillText("Madam Kwan's", w * 0.54, h * 0.48);
+      ctxE.fillStyle = 'rgba(22, 101, 52, 0.42)';
+      ctxE.fillRect(0, 0, w, h);
+      paint(ctxE, '#d9f99d', '#a3e635');
     }
     drawLotBadge(ctx, w, h, 'LOT G342-G343');
     return true;

@@ -20,6 +20,7 @@
 import { fitFillText } from '../../graphics/textFit.js';
 
 export const externalShowcaseLots = ['F217B'];
+export const externalFullFacadeLots = ['F217B'];
 
 function makeTexture(THREE, w, h, drawFn, repeatX = 1, repeatY = 1, isSignage = false) {
   if (typeof document === 'undefined') {
@@ -250,6 +251,27 @@ export function build(ctx) {
     c.font = '900 104px "Montserrat", "Impact", "Arial Narrow", sans-serif';
     fitFillText(c, 'TANGOO', w * 0.5, h * 0.51, w * 0.82);
     c.restore();
+  }, 1, 1, true);
+
+  // 4B. Minimalist Architectural Matte-Cream 'T A N G O O' Upper Fascia Plaque (1024x224 -> 4.57:1 matches 4.0x0.86m!)
+  const tangooUpperFasciaTex = makeTexture(THREE, 1024, 224, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#ece8e0');
+    g.addColorStop(0.5, '#e4dfd6');
+    g.addColorStop(1, '#dad4ca');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+
+    c.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    c.fillRect(0, 0, w, 5);
+    c.fillStyle = 'rgba(120, 114, 104, 0.30)';
+    c.fillRect(0, h - 6, w, 6);
+
+    c.fillStyle = '#181a1f';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '800 92px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(c, 'T A N G O O', w * 0.5, h * 0.52, w * 0.72);
   }, 1, 1, true);
 
   // 5. Bright Off-White Painted Boutique Brick Wall with Warm Track-Spotlight Scallops (512x512)
@@ -601,6 +623,7 @@ export function build(ctx) {
   const prom1FSignEastMat = new THREE.MeshStandardMaterial({ map: prom1FSignEastTex, emissive: '#d6ecfb', emissiveMap: prom1FSignEastTex, emissiveIntensity: 0.36, roughness: 0.24, metalness: 0.08 });
   const prom1FSignWestMat = new THREE.MeshStandardMaterial({ map: prom1FSignWestTex, emissive: '#d6ecfb', emissiveMap: prom1FSignWestTex, emissiveIntensity: 0.36, roughness: 0.24, metalness: 0.08 });
   const tangooSignMat = new THREE.MeshStandardMaterial({ map: tangooSignTex, emissive: '#fffef8', emissiveMap: tangooSignTex, emissiveIntensity: 0.72, roughness: 0.18, metalness: 0.12 });
+  const tangooUpperFasciaMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: tangooUpperFasciaTex, roughness: 0.42, metalness: 0.04 });
   const whiteBrickMat = new THREE.MeshStandardMaterial({ color: '#dad4c8', map: whiteBrickTex, emissive: '#f5ebd8', emissiveMap: whiteBrickTex, emissiveIntensity: 0.08, roughness: 0.56, metalness: 0.02 });
   const vitrineBackdropMat = new THREE.MeshStandardMaterial({ color: '#dcd6ca', map: vitrineBackdropTex, emissive: '#f5ecd8', emissiveMap: vitrineBackdropTex, emissiveIntensity: 0.10, roughness: 0.48, metalness: 0.02 });
   const boutiqueFloorMat = new THREE.MeshStandardMaterial({ color: '#d8d0c4', roughness: 0.22, metalness: 0.04 });
@@ -716,45 +739,94 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // LAYER 3: REAL PERIMETER 'TANGOO' FASHION BOUTIQUE VITRINE & OPEN ENTRANCE
-  //          Strictly inside real lot F217B (x ∈ [-17.78..-8.18], z <= -9.22,
-  //          eaveH = 3.66m < eaveY) — ZERO straddling into F216 CLARKS!
+  // LAYER 3: FULL-FACADE 'TANGOO' FASHION BOUTIQUE (externalFullFacadeLots)
+  //          Dynamically aligned 1:1 to live F217B bounds ([-12.92 .. -3.32],
+  //          w = 9.60m) — East half = foreground-right open brick entrance,
+  //          West half = frameless glass vitrine, sealed full-height to 17.35m!
+  //          ZERO straddling into F216 CLARKS West or F217A RIP CURL East!
   // ==========================================================================
   {
-    const eaveH = 3.66;
+    const tangooStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.lot === 'F217B' && s.floor === 2)
+      : null;
+    const lotCx = tangooStore ? tangooStore.x : -8.12;
+    const lotW = tangooStore ? tangooStore.width : 9.60;
+    const lotXMin = lotCx - lotW * 0.5; // -12.92
+    const lotXMax = lotCx + lotW * 0.5; // -3.32
+    const sealXMin = lotXMin - 0.05;    // -12.97 (seals midpoint of 0.12m gap cleanly)
+    const sealXMax = lotXMax + 0.05;    // -3.27
+    const sealW = sealXMax - sealXMin;  // 9.70
+    const sealCx = (sealXMin + sealXMax) * 0.5;
 
-    // Glossy matte-black backlit 'TANGOO' blade overhead strictly inside F217B (x = -8.48, z = -8.94)
+    const eaveH = 3.66;
+    const fullH = 5.36; // Seals flush into raised 17.35m soffit (ZERO gap above fascia!)
+    const upperH = fullH - eaveH; // 1.70m
+
+    // Partition pier dividing East open entrance bay (foreground-right) from West glass vitrine
+    const divX = lotXMax - 4.65; // -7.97 (matches R31-Final -7.98 hero blade anchor!)
+    const eastInnerXMax = sealXMax - 0.30; // -3.57
+    const eastInnerXMin = divX + 0.21;     // -7.76
+    const eastBayW = eastInnerXMax - eastInnerXMin; // 4.19
+    const eastBayCx = (eastInnerXMin + eastInnerXMax) * 0.5; // -5.665
+
+    const westInnerXMax = divX - 0.21;     // -8.18
+    const westInnerXMin = sealXMin + 0.30; // -12.67
+    const westBayW = westInnerXMax - westInnerXMin; // 4.49
+    const westBayCx = (westInnerXMin + westInnerXMax) * 0.5; // -10.425
+
+    // 1. Light-tight full-height structural back wall + upper warm-white plaster fascia surround
+    addM(new THREE.BoxGeometry(sealW, fullH, 0.10), whiteSoffitMat, sealCx, y1F + fullH * 0.5, -10.22);
+    addM(new THREE.BoxGeometry(sealW, upperH, 0.96), whiteSoffitMat, sealCx, y1F + eaveH + upperH * 0.5, -9.74);
+    addM(new THREE.BoxGeometry(sealW, 0.045, 0.08), revealSilverMat, sealCx, y1F + eaveH + 0.02, -9.24);
+    addM(new THREE.BoxGeometry(sealW, 0.045, 0.08), revealSilverMat, sealCx, y1F + fullH - 0.06, -9.24);
+
+    // Crisp minimalist front-facing 'T A N G O O' upper fascia plaques (1:1 aspect ratio, zero stretch!)
+    addM(new THREE.PlaneGeometry(3.85, 0.84), tangooUpperFasciaMat, eastBayCx, y1F + eaveH + 0.78, -9.245);
+    addM(new THREE.PlaneGeometry(3.85, 0.84), tangooUpperFasciaMat, westBayCx, y1F + eaveH + 0.78, -9.245);
+
+    // 2. Full-height framing piers (East end, Middle partition, West end — sealing 100% of lot perimeter!)
+    addM(new THREE.BoxGeometry(0.32, eaveH, 0.96), whiteSoffitMat, sealXMax - 0.16, y1F + eaveH * 0.5, -9.74);
+    addM(new THREE.BoxGeometry(0.05, eaveH, 0.12), revealSilverMat, eastInnerXMax, y1F + eaveH * 0.5, -9.26);
+
+    addM(new THREE.BoxGeometry(0.42, eaveH, 0.96), whiteSoffitMat, divX, y1F + eaveH * 0.5, -9.74);
+    addM(new THREE.BoxGeometry(0.05, eaveH, 0.14), revealSilverMat, eastInnerXMin, y1F + eaveH * 0.5, -9.26);
+
+    addM(new THREE.BoxGeometry(0.32, eaveH, 0.96), whiteSoffitMat, sealXMin + 0.16, y1F + eaveH * 0.5, -9.74);
+    addM(new THREE.BoxGeometry(0.05, eaveH, 0.12), revealSilverMat, westInnerXMin, y1F + eaveH * 0.5, -9.26);
+
+    // 3. Glossy matte-black backlit 'TANGOO' projecting blade overhead at divX (x = -7.97, z = -8.90)
     const lbMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.16, 0.56, 1.02),
       [tangooSignMat, tangooSignMat, matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat]
     );
-    lbMesh.position.set(-8.48, y1F + 3.34, -8.94);
+    lbMesh.position.set(divX, y1F + 3.55, -8.90);
     lbMesh.castShadow = false;
     lbMesh.receiveShadow = false;
     root.add(lbMesh);
-    addM(new THREE.BoxGeometry(0.10, 0.12, 0.36), matteBlackMat, -8.48, y1F + 3.34, -9.52);
+    addM(new THREE.BoxGeometry(0.10, 0.12, 0.36), matteBlackMat, divX, y1F + 3.55, -9.48);
 
-    // Clean matte-white perimeter piers strictly inside F217B ([-17.64 .. -8.32])
-    addM(new THREE.BoxGeometry(0.32, eaveH, 0.72), whiteSoffitMat, -8.46, y1F + eaveH * 0.5, -9.62);
-    addM(new THREE.BoxGeometry(0.05, eaveH, 0.14), revealSilverMat, -8.62, y1F + eaveH * 0.5, -9.26);
+    // 4. Bright off-white painted brick East open entrance bay + boutique floor & ceiling troughs
+    addM(new THREE.PlaneGeometry(0.92, eaveH), whiteBrickMat, eastInnerXMin + 0.015, y1F + eaveH * 0.5, -9.70, 0, Math.PI / 2, 0);
+    addM(new THREE.PlaneGeometry(0.92, eaveH), whiteBrickMat, eastInnerXMax - 0.015, y1F + eaveH * 0.5, -9.70, 0, -Math.PI / 2, 0);
+    addM(new THREE.BoxGeometry(eastBayW + 0.06, eaveH, 0.08), whiteBrickMat, eastBayCx, y1F + eaveH * 0.5, -10.12);
 
-    addM(new THREE.PlaneGeometry(0.72, eaveH), whiteBrickMat, -8.64, y1F + eaveH * 0.5, -9.56, 0, -Math.PI / 2, 0);
-    addM(new THREE.BoxGeometry(3.12, eaveH, 0.08), whiteBrickMat, -10.16, y1F + eaveH * 0.5, -9.88);
-    addM(new THREE.BoxGeometry(9.20, 0.048, 0.82), boutiqueFloorMat, -12.98, y1F + 0.034, -9.56);
-    addM(new THREE.BoxGeometry(9.20, 0.08, 0.86), whiteSoffitMat, -12.98, y1F + eaveH - 0.04, -9.56);
+    addM(new THREE.BoxGeometry(sealW - 0.10, 0.048, 0.94), boutiqueFloorMat, sealCx, y1F + 0.034, -9.68);
+    addM(new THREE.BoxGeometry(sealW - 0.10, 0.08, 0.94), whiteSoffitMat, sealCx, y1F + eaveH - 0.04, -9.68);
 
-    addM(new THREE.BoxGeometry(2.90, 0.036, 0.12), warmTroughGlowMat, -10.16, y1F + eaveH - 0.09, -9.52);
-    addM(new THREE.BoxGeometry(5.20, 0.036, 0.12), warmTroughGlowMat, -14.65, y1F + eaveH - 0.09, -9.50);
+    addM(new THREE.BoxGeometry(eastBayW - 0.30, 0.036, 0.14), warmTroughGlowMat, eastBayCx, y1F + eaveH - 0.09, -9.54);
+    addM(new THREE.BoxGeometry(westBayW - 0.30, 0.036, 0.12), warmTroughGlowMat, westBayCx, y1F + eaveH - 0.09, -9.52);
 
-    addM(new THREE.BoxGeometry(2.65, 0.038, 0.042), matteBlackMat, -10.10, y1F + eaveH - 0.14, -9.45);
+    // Track spotlight bar inside East open entrance bay
+    addM(new THREE.BoxGeometry(3.15, 0.038, 0.042), matteBlackMat, eastBayCx - 0.20, y1F + eaveH - 0.14, -9.45);
     const spotCanGeo = new THREE.CylinderGeometry(0.038, 0.042, 0.14, 8);
     const spotLensGeo = new THREE.CylinderGeometry(0.033, 0.033, 0.014, 8);
-    for (const [sx, tiltX] of [[-11.18, 0.36], [-10.62, 0.42], [-10.08, 0.40], [-9.52, 0.38], [-8.95, 0.35]]) {
+    for (const [dOff, tiltX] of [[0.78, 0.36], [1.34, 0.42], [1.88, 0.40], [2.44, 0.38], [3.00, 0.35]]) {
+      const sx = divX + dOff;
       addM(spotCanGeo, matteBlackMat, sx, y1F + eaveH - 0.23, -9.45, tiltX, 0, 0.18);
       addM(spotLensGeo, linearLedGlowMat, sx, y1F + eaveH - 0.29, -9.48, tiltX, 0, 0.18);
     }
 
-    // Sculpted LatheGeometry High-Fashion Mannequins
+    // 5. Sculpted LatheGeometry High-Fashion Mannequins
     const gownLatheGeo = new THREE.LatheGeometry([
       new THREE.Vector2(0.24, 0.00), new THREE.Vector2(0.22, 0.24), new THREE.Vector2(0.18, 0.50),
       new THREE.Vector2(0.155, 0.72), new THREE.Vector2(0.105, 0.90), new THREE.Vector2(0.145, 1.08),
@@ -830,13 +902,16 @@ export function build(ctx) {
       }
     }
 
-    buildSculptedMannequin({ x: -8.98, z: -9.26, rotY: 1.12, style: 'hat-tripod' });
-    buildSculptedMannequin({ x: -9.46, z: -9.46, rotY: 1.32, style: 'black-gown' });
-    addM(new THREE.BoxGeometry(0.24, 0.22, 0.11), taupeBagMat, -9.22, y1F + 0.17, -9.34, 0, 0.92, 0);
-    buildSculptedMannequin({ x: -12.35, z: -9.56, rotY: 0.42, style: 'glass-handbag' });
-    buildSculptedMannequin({ x: -14.15, z: -9.58, rotY: 0.28, style: 'ivory-resort' });
+    // Foreground-right East open entrance mannequins + designer handbag
+    buildSculptedMannequin({ x: divX + 1.15, z: -9.26, rotY: 1.12, style: 'hat-tripod' });
+    buildSculptedMannequin({ x: divX + 0.72, z: -9.48, rotY: 1.32, style: 'black-gown' });
+    addM(new THREE.BoxGeometry(0.24, 0.22, 0.11), taupeBagMat, divX + 0.95, y1F + 0.17, -9.36, 0, 0.92, 0);
 
-    // Sculpted 3D Draped Resort-Dress Rack (strictly inside F217B!)
+    // West frameless glass vitrine mannequins
+    buildSculptedMannequin({ x: divX - 1.28, z: -9.58, rotY: 0.42, style: 'glass-handbag' });
+    buildSculptedMannequin({ x: divX - 2.95, z: -9.60, rotY: 0.28, style: 'ivory-resort' });
+
+    // Sculpted 3D Draped Resort-Dress Rack inside East open entrance (foreground-right!)
     const hangDressGeo = new THREE.LatheGeometry([
       new THREE.Vector2(0.155, 0.00), new THREE.Vector2(0.132, 0.34), new THREE.Vector2(0.095, 0.68),
       new THREE.Vector2(0.105, 0.94), new THREE.Vector2(0.032, 1.02)
@@ -844,7 +919,7 @@ export function build(ctx) {
     const hangerGeo = new THREE.TorusGeometry(0.024, 0.004, 4, 8, Math.PI);
     {
       const rg = new THREE.Group();
-      rg.position.set(-10.55, y1F + 0.058, -9.64);
+      rg.position.set(divX + 1.62, y1F + 0.058, -9.74);
       root.add(rg);
       const rLen = 1.56;
       const postGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.52, 6, 1, true);
@@ -863,12 +938,12 @@ export function build(ctx) {
       }
     }
 
-    addM(new THREE.BoxGeometry(3.05, 0.10, 0.22), whiteSoffitMat, -10.16, y1F + eaveH - 0.05, -9.26);
+    addM(new THREE.BoxGeometry(eastBayW, 0.10, 0.24), whiteSoffitMat, eastBayCx, y1F + eaveH - 0.05, -9.26);
 
-    // Floral vase display in glass window corner (strictly inside F217B!)
+    // Floral vase display in lower-left glass window corner (strictly inside West vitrine!)
     {
-      const fx = -15.35;
-      const fz = -9.48;
+      const fx = westInnerXMin + 0.56; // -12.11
+      const fz = -9.50;
       addM(new THREE.BoxGeometry(0.38, 0.32, 0.32), boutiqueFloorMat, fx, y1F + 0.21, fz);
       const bloomMats = ['#f472b6', '#fb923c', '#facc15', '#3b7a46'].map(
         (hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.56 })
@@ -881,18 +956,15 @@ export function build(ctx) {
       }
     }
 
-    // Frameless tempered glass showcase wall + bright illuminated interior backdrop (strictly inside F217B!)
+    // 6. Frameless tempered glass showcase wall + illuminated interior backdrop (West half of F217B!)
     {
       const gZ = -9.22;
-      addM(new THREE.BoxGeometry(5.85, eaveH, 0.06), vitrineBackdropMat, -14.62, y1F + eaveH * 0.5, -9.88);
-      addM(new THREE.BoxGeometry(0.32, eaveH, 0.72), whiteSoffitMat, -17.52, y1F + eaveH * 0.5, -9.62);
+      addM(new THREE.BoxGeometry(westBayW + 0.08, eaveH, 0.06), vitrineBackdropMat, westBayCx, y1F + eaveH * 0.5, -10.10);
 
-      const gW = 5.65;
-      const gCx = -14.55;
-      addM(new THREE.BoxGeometry(gW, 0.052, 0.055), revealSilverMat, gCx, y1F + 0.046, gZ);
-      addM(new THREE.BoxGeometry(gW, 0.072, 0.072), revealSilverMat, gCx, y1F + eaveH - 0.04, gZ);
-      addM(new THREE.BoxGeometry(gW - 0.04, eaveH - 0.12, 0.020), vitrineGlassMat, gCx, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
-      for (const jx of [-13.15, -15.45]) {
+      addM(new THREE.BoxGeometry(westBayW, 0.052, 0.055), revealSilverMat, westBayCx, y1F + 0.046, gZ);
+      addM(new THREE.BoxGeometry(westBayW, 0.072, 0.072), revealSilverMat, westBayCx, y1F + eaveH - 0.04, gZ);
+      addM(new THREE.BoxGeometry(westBayW - 0.04, eaveH - 0.12, 0.020), vitrineGlassMat, westBayCx, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
+      for (const jx of [westBayCx - westBayW * 0.18, westBayCx + westBayW * 0.18]) {
         addM(new THREE.BoxGeometry(0.012, eaveH - 0.12, 0.026), glassEdgeMat, jx, y1F + eaveH * 0.5, gZ, 0, 0, 0, root, 2);
       }
     }
@@ -901,30 +973,31 @@ export function build(ctx) {
   // ==========================================================================
   // LAYER 4: SYMMETRICAL 360° TRANSVERSE DARK-METAL LOUVERED CEILING SOFFITS +
   //          CONTINUOUS GLOWING LINEAR LED CHANNELS + WHITE PLASTER SOFFIT
-  //          Raised cleanly to >= y1F + 5.28m (17.28m) — ZERO clipped 1F signs!
+  //          Strictly >= y1F + 5.28m (17.28m) AND louvers strictly outside
+  //          |z| >= 7.80 (8.5cm clear of ±7.65 glowing linear LED strip!)
   // ==========================================================================
   {
     const xMin = -27.2;
-    const xMax = -3.4;
+    const xMax = -3.12;
     const spanX = xMax - xMin;
     const midX = (xMin + xMax) * 0.5;
-    const soffitY = y1F + 5.34;
+    const soffitY = y1F + 5.35;
 
-    const plenumGeo = new THREE.BoxGeometry(spanX, 0.06, 1.98);
-    const finGeo = new THREE.BoxGeometry(0.048, 0.06, 1.92);
-    const ledHousingGeo = new THREE.BoxGeometry(spanX, 0.05, 0.13);
-    const ledBarGeo = new THREE.BoxGeometry(spanX, 0.024, 0.085);
-    const walkSoffitGeo = new THREE.BoxGeometry(spanX, 0.08, 3.28);
+    const plenumGeo = new THREE.BoxGeometry(spanX, 0.06, 1.88);
+    const finGeo = new THREE.BoxGeometry(0.048, 0.07, 1.84);
+    const ledHousingGeo = new THREE.BoxGeometry(spanX, 0.055, 0.13);
+    const ledBarGeo = new THREE.BoxGeometry(spanX, 0.028, 0.085);
+    const walkSoffitGeo = new THREE.BoxGeometry(spanX, 0.08, 3.34);
     const troughGeo = new THREE.BoxGeometry(spanX, 0.04, 0.72);
 
     for (const side of [-1, 1]) {
-      addM(plenumGeo, darkPlenumMat, midX, soffitY + 0.02, side * 8.65);
+      addM(plenumGeo, darkPlenumMat, midX, soffitY + 0.03, side * 8.74);
       for (let fx = xMin + 0.12; fx <= xMax - 0.10; fx += 0.36) {
-        addM(finGeo, darkLouverFinMat, fx, soffitY - 0.03, side * 8.66);
+        addM(finGeo, darkLouverFinMat, fx, soffitY - 0.035, side * 8.74);
       }
-      addM(ledHousingGeo, matteBlackMat, midX, soffitY - 0.015, side * 7.65);
-      addM(ledBarGeo, linearLedGlowMat, midX, soffitY - 0.045, side * 7.65);
-      addM(walkSoffitGeo, whiteSoffitMat, midX, soffitY + 0.01, side * 5.95);
+      addM(ledHousingGeo, matteBlackMat, midX, soffitY - 0.025, side * 7.65);
+      addM(ledBarGeo, linearLedGlowMat, midX, soffitY - 0.052, side * 7.65);
+      addM(walkSoffitGeo, whiteSoffitMat, midX, soffitY + 0.01, side * 5.93);
       addM(troughGeo, warmTroughGlowMat, midX, soffitY - 0.03, side * 3.95);
     }
     addM(new THREE.BoxGeometry(spanX, 0.62, 0.10), whiteSoffitMat, midX, soffitY + 0.30, -3.55);

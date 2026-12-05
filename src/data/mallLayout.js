@@ -705,14 +705,14 @@ export const STORES = [
     { lot: 'G327B', name: 'BRAUN BÜFFEL', sub: 'German Heritage Fine Leather Goods (#408)', w: 6.0, bg: '#1f1c19', fg: '#f8f5ef', ac: '#d4af37', st: 'luxury' },
     { lot: 'G328', name: 'LANCÔME', sub: 'French Haute Skincare • Adjacent to YSL Beauty', w: 8.0, bg: '#111111', fg: '#ffffff', ac: '#ec4899', st: 'beauty' },
     { lot: 'G329', name: 'YSL BEAUTY', sub: 'Yves Saint Laurent Couture Cosmetics & Fragrance', w: 8.0, bg: '#111111', fg: '#ffffff', ac: '#d4af37', st: 'beauty' },
-    { lot: 'G330', name: 'CHANEL', sub: 'GF Oval Haute Parfumerie & Beauté • Gloss-Black Portal', w: 10.8, bg: '#09090b', fg: '#ffffff', ac: '#fbbf24', st: 'luxury' },
-    { lot: 'G332-G336', name: 'MARKS & SPENCER', sub: 'M&S Pasar Raya G-332-336 • British Fashion & Food Hall (#394)', w: 15.6, bg: '#18181b', fg: '#ffffff', ac: '#d4af37', st: 'luxury' },
-    { lot: 'G340', name: 'ALDO', sub: 'Montreal Contemporary Footwear & Leather Goods (#390)', w: 6.0, bg: '#111216', fg: '#ffffff', ac: '#e4e4e7', st: 'luxury' },
-    { lot: 'G341B2', name: 'LAMY', sub: 'Heidelberg Fine Fountain Pens & Writing Design (#390)', w: 5.2, bg: '#f4f4f6', fg: '#111827', ac: '#dc2626', st: 'tech' },
-    { lot: 'G341B1', name: 'MAYBANK', sub: 'Premier Banking Branch & ATM Lounge • The Oval (#390)', w: 6.0, bg: '#facc15', fg: '#111827', ac: '#eab308', st: 'transit' },
-    { lot: 'G342-G343', name: 'MADAM KWAN’S', sub: 'Iconic Malaysian Nasi Bojari • Next to Maybank Oval (#390)', w: 9.2, bg: '#1b4332', fg: '#d9f99d', ac: '#a3e635', st: 'dining' },
-    { lot: 'G345-G347', name: 'L’OCCITANE', sub: 'Provence Botanical Skincare • Opposite WAY 曜 (#398)', w: 6.4, bg: '#eab308', fg: '#ffffff', ac: '#facc15', st: 'beauty' },
-    { lot: 'G319', name: 'ZARA', sub: 'Woman • Man • Kids • Adjacent to Parkson Elite', w: 14.8, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' }
+    { lot: 'G319', name: 'ZARA', sub: 'Woman • Man • Kids • GF LUXE G North Flagship', w: 17.6, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' },
+    { lot: 'G330', name: 'CHANEL', sub: 'GF Oval Haute Parfumerie & Beauté • Gloss-Black Portal (POV-27)', w: 7.0, bg: '#09090b', fg: '#ffffff', ac: '#fbbf24', st: 'luxury' },
+    { lot: 'G332-G336', name: 'MARKS & SPENCER', sub: 'M&S Pasar Raya G-332-336 • British Fashion & Food Hall (POV-27)', w: 12.28, bg: '#18181b', fg: '#ffffff', ac: '#d4af37', st: 'luxury' },
+    { lot: 'G340', name: 'ALDO', sub: 'Montreal Contemporary Footwear & Leather Goods (POV-27)', w: 6.12, bg: '#111216', fg: '#ffffff', ac: '#e4e4e7', st: 'luxury' },
+    { lot: 'G341B2', name: 'LAMY', sub: 'Heidelberg Fine Fountain Pens & Writing Design (#390)', w: 4.6, bg: '#f4f4f6', fg: '#111827', ac: '#dc2626', st: 'tech' },
+    { lot: 'G345-G347', name: 'L’OCCITANE', sub: 'Provence Botanical Skincare • Opposite WAY 曜 (#398)', w: 5.6, bg: '#eab308', fg: '#ffffff', ac: '#facc15', st: 'beauty' },
+    { lot: 'G341B1', name: 'MAYBANK', sub: 'Premier Banking Branch & ATM Lounge • The Oval (#390)', w: 10.2, bg: '#facc15', fg: '#111827', ac: '#eab308', st: 'transit' },
+    { lot: 'G342-G343', name: 'MADAM KWAN’S', sub: 'Iconic Malaysian Nasi Bojari • Next to Maybank Oval (#390)', w: 10.6, bg: '#1b4332', fg: '#d9f99d', ac: '#a3e635', st: 'dining' }
   ]),
   // South: Astons -> HSBC Amanah -> Din Tai Fung -> Polo -> BritishIndia -> Aesop -> Coach -> [Valet Portal] -> Michael Kors -> Tudor -> Naelofar -> Lululemon -> Puras -> Denza -> Fred Perry -> TSL -> Geox -> WAY 曜 -> Come True Cafe!
   ...strip(1, 'LUXE G', 'S', 23.2, 13.8, [
@@ -773,10 +773,12 @@ export const STORES = [
     { lot: 'F111', name: 'CHEETAH', sub: 'Casual Menswear & Active Lifestyle', w: 5.4, bg: '#111827', fg: '#f8fafc', ac: '#f59e0b', st: 'fashion' },
     { lot: 'F113', name: 'WACOAL', sub: 'Japanese Precision Fit Intimate Apparel • Butik Wacoal F-113 (#254)', w: 5.08, bg: '#831843', fg: '#fce7f3', ac: '#f472b6', st: 'fashion' },
     { lot: 'F116A-F117', name: 'NICHII', sub: 'Modern Malaysian Ladies Fashion', w: 10.6, bg: '#ede6da', fg: '#18181b', ac: '#b4944e', st: 'fashion' },
-    { lot: 'F118', name: 'BRANDS OUTLET (BO)', sub: 'Bright Orange-Red Casual Streetwear Megastore', w: 18.8, bg: '#ea580c', fg: '#ffffff', ac: '#fef08a', st: 'fashion' },
-    { lot: 'F120', name: 'VINCCI', sub: 'Minimalist Ivory Footwear & Handbags Flagship', w: 13.4, bg: '#f4efe6', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
-    { lot: 'F121', name: 'CHRISTY NG', sub: 'Bespoke Designer Totes & Footwear Studio', w: 6.74, bg: '#f7f2eb', fg: '#231b15', ac: '#b4944e', st: 'luxury' },
-    { lot: 'F123', name: 'FELANCY', sub: 'Contemporary Intimate Lingerie Boutique', w: 6.74, bg: '#f5e8ed', fg: '#6b1d3a', ac: '#db2777', st: 'fashion' }
+    { lot: 'F118', name: 'BRANDS OUTLET (BO)', sub: 'Bright Orange-Red Casual Streetwear Megastore', w: 11.4, bg: '#ea580c', fg: '#ffffff', ac: '#fef08a', st: 'fashion' },
+    { lot: 'F119', name: 'VINCCI', sub: 'Minimalist Ivory Footwear & Handbags Flagship • Beside Brands Outlet', w: 8.4, bg: '#f4efe6', fg: '#1c1814', ac: '#b4944e', st: 'luxury' },
+    { lot: 'F120', name: 'AEON', sub: '1F Old Wing Department Store North Portal • Carrara Marble & Menswear (POV-16)', w: 9.0, bg: '#831843', fg: '#ffffff', ac: '#f472b6', st: 'anchor' },
+    { lot: 'F121', name: 'AEON', sub: '1F Old Wing Department Store North Portal • Luggage & Fashion (POV-16)', w: 7.4, bg: '#831843', fg: '#ffffff', ac: '#f472b6', st: 'anchor' },
+    { lot: 'F122', name: 'CHRISTY NG', sub: 'Bespoke Designer Totes & Footwear Studio', w: 4.66, bg: '#f7f2eb', fg: '#231b15', ac: '#b4944e', st: 'luxury' },
+    { lot: 'F123', name: 'FELANCY', sub: 'Contemporary Intimate Lingerie Boutique', w: 4.58, bg: '#f5e8ed', fg: '#6b1d3a', ac: '#db2777', st: 'fashion' }
   ]),
   ...strip(2, 'Old Wing', 'S', 22.2, -125.2, [
     { lot: 'F140A', name: 'MELVITA', sub: 'French Organic Argan Oil & Botanical Apothecary', w: 6.04, bg: '#f8f0dc', fg: '#14532d', ac: '#d97706', st: 'beauty' },
@@ -800,8 +802,8 @@ export const STORES = [
   ...strip(2, '1F Promenade', 'N', -10.2, -27.5, [
     { lot: 'F202', name: 'CU MART', sub: 'South Korean Convenience Store • K-Corn Dogs', w: 4.74, bg: '#581c87', fg: '#bef264', ac: '#a3e635', st: 'supermarket' },
     { lot: 'F203', name: 'VANZO', sub: 'Healthy Gentleman Series Car & Home Fragrances', w: 4.74, bg: '#141519', fg: '#fde68a', ac: '#d4af37', st: 'beauty' },
-    { lot: 'F217B', name: 'TANGOO', sub: 'Contemporary Glass-Walled Fashion Boutique & Dressed Mannequins (POV-21)', w: 9.6, bg: '#f8f5ef', fg: '#18181b', ac: '#18181b', st: 'fashion' },
     { lot: 'F216', name: 'CLARKS', sub: 'British Heritage Comfort Footwear', w: 4.74, bg: '#292524', fg: '#f5f5f4', ac: '#fbbf24', st: 'fashion' },
+    { lot: 'F217B', name: 'TANGOO', sub: 'Contemporary Glass-Walled Fashion Boutique & Dressed Mannequins (POV-21)', w: 9.6, bg: '#f8f5ef', fg: '#18181b', ac: '#18181b', st: 'fashion' },
     { lot: 'F217A', name: 'RIP CURL', sub: 'Surfwear • Wetsuits & Boardshorts', w: 4.74, bg: '#0e7490', fg: '#ffffff', ac: '#38bdf8', st: 'sports' },
     { lot: 'F220A', name: 'ECESIS', sub: 'Garmin Smartwatches & Active Horology', w: 4.74, bg: '#1e293b', fg: '#f8fafc', ac: '#94a3b8', st: 'luxury' },
     { lot: 'F220B', name: 'TIMEKEEPER', sub: 'Contemporary Dress Watches & Eyewear', w: 4.74, bg: '#27201c', fg: '#fde68a', ac: '#d4af37', st: 'luxury' }
@@ -829,10 +831,11 @@ export const STORES = [
     { lot: 'F318', name: 'G2000', sub: 'Modern Office Attire & Sharp Workwear', w: 5.94, bg: '#18181b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' },
     { lot: 'F328', name: 'SHU UEMURA', sub: 'Tokyo Make-Up Artistry Atelier • Oval Entry', w: 11.2, bg: '#14171f', fg: '#ffffff', ac: '#f472b6', st: 'beauty' },
     { lot: 'F330', name: 'SOMETIME', sub: 'Malaysian Designer Handbags & Leather Co-Creations', w: 7.24, bg: '#f5efe6', fg: '#181512', ac: '#b4944e', st: 'luxury' },
-    { lot: 'F331', name: 'PADINI CONCEPT STORE', sub: 'Seed • Padini Authentics • Vincci (Oval Arc)', w: 13.04, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' },
-    { lot: 'F333A', name: 'SAMSONITE', sub: 'Luxury Polycarbonate Travel Luggage • Oval', w: 6.74, bg: '#0c1e3a', fg: '#ffffff', ac: '#38bdf8', st: 'luxury' },
-    { lot: 'F334', name: 'SUPERGA', sub: 'Italian Heritage Canvas Sneakers (#335)', w: 6.74, bg: '#f4f4f5', fg: '#1e293b', ac: '#2563eb', st: 'sports' },
-    { lot: 'F319', name: 'DECATHLON', sub: 'Giant Blue LED Wall • Directly Adjacent to Parkson Elite!', w: 26.8, bg: '#1d4ed8', fg: '#ffffff', ac: '#60a5fa', st: 'sports' }
+    { lot: 'F319', name: 'DECATHLON', sub: 'Giant Blue LED Wall • 1F Oval North Sports Megastore', w: 18.0, bg: '#1d4ed8', fg: '#ffffff', ac: '#60a5fa', st: 'sports' },
+    { lot: 'F333A', name: 'SAMSONITE', sub: 'Luxury Polycarbonate Travel Luggage • Oval', w: 7.4, bg: '#0c1e3a', fg: '#ffffff', ac: '#38bdf8', st: 'luxury' },
+    { lot: 'F334', name: 'SUPERGA', sub: 'Italian Heritage Canvas Sneakers (#335)', w: 7.2, bg: '#f4f4f5', fg: '#1e293b', ac: '#2563eb', st: 'sports' },
+    { lot: 'F338A', name: 'BREO', sub: 'Smart Portable Head, Eye & Neck Massagers • 1F Oval North (#390)', w: 10.0, bg: '#1e293b', fg: '#f8fafc', ac: '#38bdf8', st: 'tech' },
+    { lot: 'F339A', name: "SELECTIV'", sub: 'Luxury Niche Perfumery & Fragrance Gallery • 1F Oval North (#390)', w: 10.6, bg: '#1c1917', fg: '#fde68a', ac: '#c9a66b', st: 'beauty' }
   ]),
   // 1F South: Verified #199, #304–#305, #312–#318, #334 (POV-28 framing: XIXILI vitrine -> Nando's -> Starbucks!)
   ...strip(2, 'New Wing 1F', 'S', 23.2, 13.8, [
@@ -845,8 +848,7 @@ export const STORES = [
     { lot: 'F349-F350', name: 'XIXILI', sub: 'Malaysian Designer Lingerie • Highstreet South (POV-28)', w: 10.6, bg: '#4c0519', fg: '#fce7f3', ac: '#f472b6', st: 'fashion' },
     { lot: 'F353', name: 'LA SENZA', sub: 'Contemporary Intimates & Loungewear', w: 10.2, bg: '#4c0519', fg: '#ffffff', ac: '#fb7185', st: 'fashion' },
     { lot: 'F343-F343A', name: 'VICTORIA’S SECRET', sub: 'Fine Fragrances & Lingerie Flagship', w: 12.2, bg: '#831843', fg: '#fce7f3', ac: '#f472b6', st: 'beauty' },
-    { lot: 'F338A', name: 'BREO', sub: 'Smart Portable Head, Eye & Neck Massagers (Oval)', w: 6.14, bg: '#1e293b', fg: '#f8fafc', ac: '#38bdf8', st: 'tech' },
-    { lot: 'F339A', name: 'SELECTIV', sub: 'Luxury Niche Perfumery & Fragrance Gallery', w: 6.14, bg: '#1c1917', fg: '#fde68a', ac: '#c9a66b', st: 'beauty' },
+    { lot: 'F331', name: 'PADINI CONCEPT STORE', sub: 'Seed • Padini Authentics • Vincci (1F Oval South)', w: 12.4, bg: '#09090b', fg: '#ffffff', ac: '#e4e4e7', st: 'fashion' },
     { lot: 'F335', name: 'WAH CHAN GOLDSMITH', sub: '916 Fine Gold & Diamond Boutique • Oval', w: 11.4, bg: '#451a03', fg: '#fde047', ac: '#eab308', st: 'luxury' },
     { lot: 'F336', name: 'CHEEVIT CHEEVA', sub: 'Chiang Mai Bingsu Café • Adjacent to TanYu', w: 11.4, bg: '#ede6da', fg: '#231b15', ac: '#b4944e', st: 'kopitiam' },
     { lot: 'F337-F338', name: 'TANYU GRILLED FISH 探鱼', sub: 'Chongqing Charcoal Grilled Fish • Oval Alcove', w: 12.4, bg: '#7f1d1d', fg: '#fde047', ac: '#ef4444', st: 'dining' },
@@ -892,8 +894,7 @@ export const STORES = [
     { lot: 'S108A', name: 'LE CREUSET', sub: 'French Enamelled Cast Iron Cookware Boutique', w: 5.19, bg: '#c2410c', fg: '#ffffff', ac: '#fdba74', st: 'kitchenware' },
     { lot: 'S108B', name: 'DREAME', sub: 'Smart Robot Vacuums & Haircare Flagship', w: 5.19, bg: '#14171f', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
     { lot: 'S116', name: 'POPULAR BOOKSTORE', sub: 'Fiction • Manga • Stationery • Gadgets', w: 18.2, bg: '#b91c1c', fg: '#ffffff', ac: '#fca5a5', st: 'books' },
-    { lot: 'S120A1', name: 'BEAUMEDICA', sub: 'Clinical Wellness & Skin Rejuvenation Atelier', w: 5.64, bg: '#f0e9df', fg: '#231b15', ac: '#c9a66b', st: 'beauty' },
-    { lot: 'S120A2', name: 'HONEYPOT', sub: 'Boutique Waxing & Botanical Skin Studio', w: 5.64, bg: '#fdf2f8', fg: '#831843', ac: '#ec4899', st: 'beauty' },
+    { lot: 'S120A', name: 'WONDERMAMA', sub: 'Malaysian Fusion Dining • Cyan Neon Wall • 2F Old Wing Centre Court (POV-17)', w: 11.4, bg: '#0f172a', fg: '#67e8f9', ac: '#22d3ee', st: 'dining' },
     { lot: 'S122', name: 'FEI FAN HOTPOT', sub: 'Hong Kong Artisan Hotpot Buffet', w: 13.6, bg: '#7f1d1d', fg: '#fde047', ac: '#f59e0b', st: 'dining' }
   ]),
   ...strip(3, 'Old Wing', 'S', 22.2, -125.2, [
@@ -903,7 +904,8 @@ export const STORES = [
     { lot: 'S139B', name: 'LI-NING', sub: 'Championship Badminton & Performance Athletics', w: 5.24, bg: '#991b1b', fg: '#ffffff', ac: '#ef4444', st: 'sports' },
     { lot: 'S134', name: 'WINTER TIME', sub: 'Cold-Weather Travel Apparel & Luggage • 2F Centre Court (#083)', w: 4.74, bg: '#1e3a8a', fg: '#ffffff', ac: '#60a5fa', st: 'fashion' },
     { lot: 'S135', name: 'MOTHERCARE', sub: 'Baby Strollers, Nursery & Maternity', w: 4.74, bg: '#0e7490', fg: '#ffffff', ac: '#38bdf8', st: 'toys' },
-    { lot: 'S131', name: 'WONDERMAMA', sub: 'Malaysian Fusion Dining • Cyan Neon Wall', w: 11.6, bg: '#0f172a', fg: '#67e8f9', ac: '#22d3ee', st: 'dining' },
+    { lot: 'S131A', name: 'BEAUMEDICA', sub: 'Clinical Wellness & Skin Rejuvenation Atelier', w: 5.74, bg: '#f0e9df', fg: '#231b15', ac: '#c9a66b', st: 'beauty' },
+    { lot: 'S131B', name: 'HONEYPOT', sub: 'Boutique Waxing & Botanical Skin Studio', w: 5.74, bg: '#fdf2f8', fg: '#831843', ac: '#ec4899', st: 'beauty' },
     { lot: 'S129', name: 'HOKKAIDO SUSHI 北海道寿司', sub: 'Wood-Slat Japanese Sushi & Lantern Dining', w: 12.6, bg: '#451a03', fg: '#fde68a', ac: '#f59e0b', st: 'japanese' },
     { lot: 'S126A1', name: 'SOXWORLD', sub: 'Performance Hosiery & Patterned Socks', w: 7.34, bg: '#881337', fg: '#ffffff', ac: '#fb7185', st: 'fashion' },
     { lot: 'S126A2', name: 'THE NAIL SHOP', sub: 'Japanese Gel Manicure & Spa Nail Atelier', w: 7.34, bg: '#f6eef0', fg: '#5c232c', ac: '#e198b0', st: 'beauty' }
@@ -911,11 +913,11 @@ export const STORES = [
 
   // 2F Promenade Bridge (2025 Walkthrough Verified #026–#032, #140–#145)
   ...strip(3, '2F Promenade', 'N', -10.2, -27.5, [
-    { lot: 'S202C', name: 'TRAPO', sub: 'Precision Automotive Car Mats & Accessories', w: 4.74, bg: '#1d4ed8', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
-    { lot: 'S202D', name: 'INSIDE SCOOP', sub: 'Malaysian Artisanal Musang King & Valrhona Ice Cream', w: 4.74, bg: '#facc15', fg: '#18181b', ac: '#f59e0b', st: 'bakery' },
-    { lot: 'S211', name: 'SHINS', sub: 'International Beauty, Haircare & Fragrance Store', w: 4.74, bg: '#be185d', fg: '#ffffff', ac: '#fbcfe8', st: 'beauty' },
-    { lot: 'S212', name: 'RES|TOE|RUN', sub: 'Curated Comfort Footwear & Lifestyle Sneakers', w: 4.74, bg: '#b91c1c', fg: '#ffffff', ac: '#fef08a', st: 'sports' },
-    { lot: 'S213A1', name: 'HYPERGEAR', sub: 'Waterproof Adventure Dry Bags & Travel Packs', w: 4.74, bg: '#111827', fg: '#ffffff', ac: '#38bdf8', st: 'sports' },
+    { lot: 'S202C', name: 'TRAPO', sub: 'Precision Automotive Car Mats & Accessories', w: 4.2, bg: '#1d4ed8', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
+    { lot: 'S202D', name: 'INSIDE SCOOP', sub: 'Malaysian Artisanal Musang King & Valrhona Ice Cream', w: 4.2, bg: '#facc15', fg: '#18181b', ac: '#f59e0b', st: 'bakery' },
+    { lot: 'S210', name: 'SHINS', sub: 'International Beauty, Haircare & Fragrance Store', w: 4.2, bg: '#be185d', fg: '#ffffff', ac: '#fbcfe8', st: 'beauty' },
+    { lot: 'S211', name: 'HYPERGEAR', sub: 'Waterproof Adventure Dry Bags & Travel Packs (West of Res|Toe|Run)', w: 4.96, bg: '#1d4ed8', fg: '#ffffff', ac: '#38bdf8', st: 'sports' },
+    { lot: 'S212', name: 'RES|TOE|RUN', sub: 'Curated Comfort Footwear & Lifestyle Sneakers (POV-22 Foreground)', w: 6.14, bg: '#881337', fg: '#ffffff', ac: '#fef08a', st: 'sports' },
     { lot: 'S213A2', name: 'ITSU', sub: 'Japanese Ergonomic Massage Chairs & Wellness', w: 4.74, bg: '#27201c', fg: '#fde68a', ac: '#d4af37', st: 'furniture' },
     { lot: 'S216A', name: 'CELEBRITY FITNESS', sub: 'Pusat Gimnasium S-216A • Star-Lit Fitness Megaclub', w: 5.40, bg: '#18181b', fg: '#ffffff', ac: '#ef4444', st: 'gym' },
     { lot: 'S216B', name: 'KIPLING', sub: 'Belgian Crinkle-Nylon Live Light Travel Bags', w: 4.08, bg: '#f4efe6', fg: '#18181b', ac: '#e11d48', st: 'fashion' }
@@ -942,10 +944,10 @@ export const STORES = [
     { lot: 'S310B', name: 'CUCKOO', sub: 'Smart Water Purifiers & Napure A Series Mattresses', w: 10.4, bg: '#7f1d1d', fg: '#ffffff', ac: '#ef4444', st: 'tech' },
     { lot: 'S310A', name: 'CHILI’S GRILL & BAR', sub: 'Sizzling Fajitas & American Grill', w: 11.4, bg: '#7f1d1d', fg: '#fef3c7', ac: '#ef4444', st: 'dining' },
     { lot: 'S312', name: 'PHỞ VIETZ', sub: 'Authentic Saigon Beef Pho & Iced Drip Coffee', w: 9.6, bg: '#1c1917', fg: '#fde047', ac: '#eab308', st: 'dining' },
-    { lot: 'S313', name: 'CILI KAMPUNG', sub: 'Rattan-Weave Langkawi Masak Lemak Cili Api', w: 10.4, bg: '#2b2019', fg: '#fde68a', ac: '#f59e0b', st: 'dining' },
-    { lot: 'S313A', name: 'DRAGON-I', sub: 'Xiao Long Bao & La Mian • Facing Sushi Zanmai', w: 11.2, bg: '#7f1d1d', fg: '#fde68a', ac: '#ef4444', st: 'dining' },
-    { lot: 'S317A', name: 'GETHÁ', sub: '100% Natural Latex Mattresses & Sleep Sanctuary', w: 4.94, bg: '#1e3a8a', fg: '#ffffff', ac: '#93c5fd', st: 'furniture' },
-    { lot: 'S317B', name: 'SOTHYS PARIS', sub: 'French Haute Institute Skincare & Facial Spa', w: 4.94, bg: '#f4efe6', fg: '#231b15', ac: '#c9a66b', st: 'beauty' },
+    { lot: 'S317A', name: 'GETHÁ', sub: '100% Natural Latex Mattresses & Sleep Sanctuary', w: 3.6, bg: '#1e3a8a', fg: '#ffffff', ac: '#93c5fd', st: 'furniture' },
+    { lot: 'S332', name: 'HONOR', sub: 'Magic Flagship Store • 2F Oval North (#334)', w: 9.2, bg: '#0c1f4a', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
+    { lot: 'S332A', name: 'REMAX', sub: 'Smart Mobile Audio, Power Banks & Tech Accessories • 2F Oval North (#334)', w: 8.2, bg: '#0f172a', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
+    { lot: 'S333', name: 'POP MART', sub: 'Hot-Pink Labubu • Molly • Skullpanda Flagship • 2F Oval North (#334)', w: 10.48, bg: '#ec1878', fg: '#ffffff', ac: '#f472b6', st: 'toys' },
     { lot: 'S319', name: 'MR. D.I.Y.', sub: 'Hardware • Home Improvement • Beside Home’s Harmony & Parkson!', w: 11.4, bg: '#0b0c10', fg: '#facc15', ac: '#dc2626', st: 'books' },
     { lot: 'S319A', name: 'HOME’S HARMONY', sub: 'Luxury Bedding • Towels & Living • Beside Parkson Elite (Map L2!)', w: 7.3, bg: '#ede6da', fg: '#1c1814', ac: '#b4944e', st: 'furniture' }
   ]),
@@ -959,8 +961,8 @@ export const STORES = [
     { lot: 'S345A', name: 'PUMA', sub: 'Nitro Running & Motorsport Streetwear Flagship', w: 5.44, bg: '#09090b', fg: '#ffffff', ac: '#dc2626', st: 'sports' },
     { lot: 'S345B', name: 'GUESS KIDS', sub: 'California Denim & Junior Fashion Boutique', w: 5.44, bg: '#f4f4f6', fg: '#18181b', ac: '#dc2626', st: 'fashion' },
     { lot: 'S335A', name: 'KAISON', sub: 'Warm Taupe-Wood Home Décor & Florals (#163!)', w: 10.2, bg: '#9c856b', fg: '#ffffff', ac: '#e8dcc8', st: 'furniture' },
-    { lot: 'S332A1', name: 'REMAX', sub: 'Smart Mobile Audio, Power Banks & Tech Accessories (#334)', w: 5.24, bg: '#1e293b', fg: '#ffffff', ac: '#38bdf8', st: 'tech' },
-    { lot: 'S333', name: 'POP MART', sub: 'Hot-Pink Labubu • Molly • Skullpanda Flagship (#165, #334)', w: 13.6, bg: '#ec1878', fg: '#ffffff', ac: '#f472b6', st: 'toys' },
+    { lot: 'S313', name: 'CILI KAMPUNG', sub: 'Rattan-Weave Langkawi Masak Lemak Cili Api • 2F Oval South', w: 9.42, bg: '#2b2019', fg: '#fde68a', ac: '#f59e0b', st: 'dining' },
+    { lot: 'S313A', name: 'DRAGON-I', sub: 'Xiao Long Bao & La Mian • 2F Oval South', w: 9.42, bg: '#7f1d1d', fg: '#fde68a', ac: '#ef4444', st: 'dining' },
     { lot: 'S332A2', name: 'VICTORIA FACELIFT', sub: 'UK Non-Invasive Facial Lifting & Skin Sanctuary (#193)', w: 5.24, bg: '#f5efe6', fg: '#231b15', ac: '#c9a66b', st: 'beauty' },
     { lot: 'S320A', name: 'JUNIOR LOOKBOOK', sub: 'Luxury Designer Kids Fashion Boutique', w: 5.24, bg: '#f4efe6', fg: '#181512', ac: '#b4944e', st: 'fashion' },
     { lot: 'S330A', name: 'TOP TOY', sub: 'Global Trendy Blind Boxes & Dream Toy Land', w: 5.64, bg: '#7dd3fc', fg: '#0f172a', ac: '#ec4899', st: 'toys' },
@@ -968,7 +970,7 @@ export const STORES = [
     { lot: 'S330B', name: 'SIAM OASIS', sub: 'Traditional Thai Herbal Reflexology & Massage', w: 5.24, bg: '#2b2019', fg: '#fde68a', ac: '#d4af37', st: 'beauty' },
     { lot: 'S322A', name: 'HOBILITY', sub: 'Japanese Anime Figures, Gundam & Hobby Kits', w: 5.24, bg: '#312e81', fg: '#f5d0fe', ac: '#c084fc', st: 'toys' },
     { lot: 'S322B', name: 'TREEHOUSE', sub: 'Boutique Kids Lifestyle & Colour Culture Studio', w: 5.24, bg: '#14532d', fg: '#fef9c3', ac: '#4ade80', st: 'toys' },
-    { lot: 'S328', name: 'HONOR', sub: 'Magic Flagship Store • Immediately Adjacent to Sensory Pod (#184)', w: 5.88, bg: '#111827', fg: '#ffffff', ac: '#60a5fa', st: 'tech' }
+    { lot: 'S317B', name: 'SOTHYS PARIS', sub: 'French Haute Institute Skincare & Facial Spa • 2F Oval South', w: 5.88, bg: '#f4efe6', fg: '#231b15', ac: '#c9a66b', st: 'beauty' }
   ]),
   { id: 's308b-starship-galactica', name: 'STARSHIP GALACTICA', subtitle: 'Multi-Level Cosmic Indoor Playground • Opposite Machines & Cuckoo (2F Highstreet)', lot: 'S308B', floor: 3, wing: 'Highstreet', x: 85.5, z: 3.4, width: 11.2, side: 'N', brandBg: '#1e1b4b', brandFg: '#67e8f9', accent: '#38bdf8', style: 'arcade', directoryOnly: true, teleport: { x: 96.5, z: 12.5, yaw: 0.72 } },
   // 2F Oval `SENSORY POD` & `BABY ROOM` + ONECARD Concierge occupy remaining 2F Oval South span cleanly (x=151.7..172.6)!

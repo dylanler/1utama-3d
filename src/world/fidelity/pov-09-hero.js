@@ -21,6 +21,8 @@
 
 import { fitFillText } from '../../graphics/textFit.js';
 
+export const externalShowcaseLots = ['S611'];
+
 function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -1122,7 +1124,7 @@ export function build(ctx) {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
       g.fillStyle = '#e11d74'; g.fillRect(36, 78, 170, 220);
-      g.fillStyle = '#fdf2f8'; g.font = '900 32px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('ARCADE', 121, 148);
+      g.fillStyle = '#fdf2f8'; g.font = '900 32px Arial, sans-serif'; g.textAlign = 'center'; fitFillText(g, 'ARCADE', 121, 148, 150, 12);
       g.fillStyle = '#facc15'; g.fillRect(58, 178, 126, 20);
       g.fillStyle = '#38bdf8'; g.fillRect(58, 212, 126, 20);
       g.fillStyle = '#fde68a'; g.fillRect(46, 326, 150, 126);

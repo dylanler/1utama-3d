@@ -566,33 +566,37 @@ export const fasciaPainters = {
     return true;
   },
 
-  // 2F S131 WONDERMAMA — Warm natural-oak slats + dark charcoal inset panel + glowing white-cyan WONDERMAMA
-  'S131': (ctx, w, h, _store, _prof, ctxE) => {
+  // 2F S120A WONDERMAMA — Warm natural-oak slats + dark charcoal inset panel + glowing white-cyan WONDERMAMA (POV-17!)
+  'S120A': (ctx, w, h, _store, _prof, ctxE, corrX = 1) => {
     ctx.fillStyle = '#b49263';
     ctx.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 18) {
       ctx.fillStyle = 'rgba(60, 40, 20, 0.22)';
       ctx.fillRect(x, 0, 5, h);
     }
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
     // Dark charcoal recessed signboard in center
-    const sw = Math.min(540, w * 0.68);
+    const sw = Math.min(540, w * 0.72);
     ctx.fillStyle = '#1c1917';
-    ctx.fillRect(w * 0.5 - sw * 0.5, 36, sw, h - 64);
+    ctx.fillRect(w * 0.5 - sw * 0.5, 32, sw, h - 60);
 
-    ctx.font = '800 68px "Inter", Arial, sans-serif';
-    ctx.fillStyle = '#e0f2fe';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('WONDERMAMA', w * 0.5, h * 0.52);
+    const drawText = (c, fg) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.51);
+      c.scale(sx, 1);
+      c.font = '800 68px "Inter", Arial, sans-serif';
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      fitFillText(c, 'WONDERMAMA', 0, 0, Math.min(sw / sx * 0.86, 520));
+      c.restore();
+    };
+    drawText(ctx, '#67e8f9');
 
     if (ctxE) {
-      ctxE.font = '800 68px "Inter", Arial, sans-serif';
-      ctxE.fillStyle = '#bae6fd';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('WONDERMAMA', w * 0.5, h * 0.52);
+      drawText(ctxE, '#67e8f9');
     }
-    drawMicroLotLabel(ctx, 'LOT S131 • RESTORAN', 20, 10, '#fef3c7');
+    drawMicroLotLabel(ctx, 'LOT S120A • RESTORAN', 20, 10, '#fef3c7');
     return true;
   },
 

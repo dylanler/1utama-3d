@@ -1,6 +1,7 @@
 // ============================================================================
-// POV-18 HERO MODULE — 3F OLD WING TGV CINEMAS MAYBANK IMAX NEON FOYER (R31)
+// POV-18 HERO MODULE — 3F OLD WING TGV CINEMAS MAYBANK IMAX NEON FOYER (R33)
 // 100% 360-DEGREE COHESIVE REAL-MALL ARCHITECTURE + >= 9.0/9.0 POV-18 FIDELITY:
+//   - Declared owner of EZ101-IMAX (externalShowcaseLots = ['EZ101-IMAX']).
 //   - Zero black cuboid boxes, zero hanging plenum skirts, zero dead ends!
 //   - Wide open 360-degree walkable 3F Old Wing North concourse around AND
 //     between the twin curved brushed-chrome & crimson-trimmed frosted-white
@@ -17,23 +18,34 @@
 //     0.72 -> razor-sharp jet-black 'Maybank' text, zero specular glare!) +
 //     dark-red '3' (Cinema/Toilet) pilaster cleanly separated on West pier.
 //   - Full-height flush dark-bronze coffered laser-cut filigree ceiling
-//     (y = fy + 4.68m, opaque destination-out over #060405 plenum) stepping
-//     into pure-crimson-washed foyer soffit (y = fy + 4.80m) + glossy dark
+//     (y = fy + 5.28m >= fy + 5.28m clearance contract!) stepping into
+//     pure-crimson-washed foyer soffit (y = fy + 5.34m) + glossy dark
 //     obsidian-charcoal & antique-bronze striped floor (y = fy + 0.036).
 // ============================================================================
+
+import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
+
+export const externalShowcaseLots = ['EZ101-IMAX'];
 
 function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
   const {
     repeatX = 1,
     repeatY = 1,
     linear = false,
-    clamp = true
+    clamp = true,
+    isSignage = false
   } = opts;
 
   if (typeof document === 'undefined' || !document.createElement) {
     const data = new Uint8Array([160, 18, 28, 255]);
     const fallback = new THREE.DataTexture(data, 1, 1);
     if (!linear && THREE.SRGBColorSpace) fallback.colorSpace = THREE.SRGBColorSpace;
+    if (isSignage) {
+      fallback.userData = { ...(fallback.userData || {}), isSignage: true };
+      fallback.wrapS = THREE.ClampToEdgeWrapping;
+      fallback.wrapT = THREE.ClampToEdgeWrapping;
+      fallback.anisotropy = 8;
+    }
     fallback.needsUpdate = true;
     return fallback;
   }
@@ -46,14 +58,21 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
 
   const tex = new THREE.CanvasTexture(canvas);
   if (!linear && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
-  if (repeatX !== 1 || repeatY !== 1 || !clamp) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-  } else {
+  if (isSignage) {
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+  } else {
+    tex.anisotropy = 2;
+    if (repeatX !== 1 || repeatY !== 1 || !clamp) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    } else {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+    }
   }
   tex.needsUpdate = true;
   return tex;
@@ -202,11 +221,11 @@ function drawTgvBrand2D(g, ox, oy, bw, bh, opts = {}) {
       g.strokeStyle = strokeStyle;
       g.lineWidth = lineWidth;
       g.lineJoin = 'round';
-      g.strokeText('Cinemas', cx, cy, bw * 0.62);
+      fitStrokeText(g, 'Cinemas', cx, cy, bw * 0.62);
     }
     if (fillStyle) {
       g.fillStyle = fillStyle;
-      g.fillText('Cinemas', cx, cy, bw * 0.62);
+      fitFillText(g, 'Cinemas', cx, cy, bw * 0.62);
     }
     g.restore();
   }
@@ -223,11 +242,11 @@ function drawTgvBrand2D(g, ox, oy, bw, bh, opts = {}) {
     if (strokeStyle && lineWidth > 0) {
       g.strokeStyle = strokeStyle;
       g.lineWidth = Math.max(2, lineWidth * 0.36);
-      g.strokeText('PAWAGAM', ux, uy, bw * 0.145);
+      fitStrokeText(g, 'PAWAGAM', ux, uy, bw * 0.145);
     }
     if (fillStyle) {
       g.fillStyle = fillStyle;
-      g.fillText('PAWAGAM', ux, uy, bw * 0.145);
+      fitFillText(g, 'PAWAGAM', ux, uy, bw * 0.145);
     }
     g.restore();
   }
@@ -421,9 +440,9 @@ export function build(ctx) {
   const fluteCenterZ = -21.06; // front edge -21.01
   const logoCenterX = -105.65;
   const logoCenterY = fy + 2.52;
-  const soffitY = fy + 4.80;
-  const laserCeilY = fy + 4.68;
-  const fasciaZ = -18.75;
+  const soffitY = fy + 5.34;
+  const laserCeilY = fy + 5.28;
+  const fasciaZ = -19.75;
   const floorY = fy + 0.036;
 
   const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) => {
@@ -494,7 +513,7 @@ export function build(ctx) {
   //    BRUSHED ANTIQUE-BRONZE BASEBOARD & FINISHED SIDE RETURN PILASTERS
   // ==========================================================================
   {
-    const wallH = 4.78;
+    const wallH = 5.34;
     const logoU = (logoCenterX - (wallCenterX - wallW * 0.5)) / wallW;
     const imaxU = (-112.55 - (wallCenterX - wallW * 0.5)) / wallW;
 
@@ -647,7 +666,7 @@ export function build(ctx) {
       })
     };
 
-    const fluteH = 4.40;
+    const fluteH = 4.96;
     const fluteGeo = new THREE.CylinderGeometry(0.095, 0.095, fluteH, 8, 1, true);
     fluteGeo.scale(1.0, 1.0, 0.52);
 
@@ -708,7 +727,7 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(wallW, 0.34, 0.14), bronzeBaseMat, wallCenterX, fy + 0.036 + 0.17, -21.08);
     addMesh(new THREE.BoxGeometry(wallW, 0.026, 0.15), darkCharcoalMat, wallCenterX, fy + 0.382, -21.08);
 
-    // Beveled Architectural Ceiling Bulkhead Rib on Right (strictly overhead y >= fy + 4.36m!)
+    // Beveled Architectural Ceiling Bulkhead Rib on Right (strictly overhead y >= fy + 4.98m > storeH 4.96m!)
     const bulkheadSideTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
       const bg = g.createLinearGradient(0, h, w, 0);
       bg.addColorStop(0.0, '#b8283c');
@@ -728,9 +747,9 @@ export function build(ctx) {
     });
     const beamShape = new THREE.Shape();
     beamShape.moveTo(0, 0);
+    beamShape.lineTo(1.25, 0.28);
     beamShape.lineTo(1.25, 0.36);
-    beamShape.lineTo(1.25, 0.44);
-    beamShape.lineTo(0, 0.44);
+    beamShape.lineTo(0, 0.36);
     beamShape.closePath();
     const beamGeo = new THREE.ExtrudeGeometry(beamShape, {
       depth: 0.32,
@@ -739,10 +758,10 @@ export function build(ctx) {
       bevelSize: 0.014,
       bevelSegments: 2
     });
-    normalizePlanarUVs(beamGeo, -0.02, 1.27, -0.02, 0.46);
+    normalizePlanarUVs(beamGeo, -0.02, 1.27, -0.02, 0.38);
     const beamMesh = new THREE.Mesh(beamGeo, [beamSideMat, darkBronzeTrimMat]);
     beamMesh.rotation.set(0, -Math.PI / 2, 0);
-    beamMesh.position.set(-100.6, fy + 4.36, -21.12);
+    beamMesh.position.set(-100.6, fy + 4.98, -21.12);
     beamMesh.castShadow = false;
     beamMesh.receiveShadow = false;
     group.add(beamMesh);
@@ -815,7 +834,7 @@ export function build(ctx) {
         starScale: 1.03
       });
       g.restore();
-    });
+    }, { isSignage: true });
 
     tgvHaloMat = new THREE.MeshStandardMaterial({
       map: haloTex,
@@ -898,14 +917,14 @@ export function build(ctx) {
       const cSize = Math.round(h * 0.252);
       g.font = `400 ${cSize}px "Plus Jakarta Sans", "Montserrat", "Segoe UI", Arial, sans-serif`;
       g.fillStyle = '#36040a';
-      g.fillText('Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
+      fitFillText(g, 'Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
 
       g.textBaseline = 'middle';
       const pSize = Math.round(h * 0.078);
       g.font = `500 ${pSize}px "Oswald", "Montserrat", Arial, sans-serif`;
       g.fillStyle = '#2d0409';
-      g.fillText('PAWAGAM', w * 0.042, h * (1.0 - 0.858), w * 0.145);
-    });
+      fitFillText(g, 'PAWAGAM', w * 0.042, h * (1.0 - 0.858), w * 0.145);
+    }, { isSignage: true });
     const textGlowBackTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       g.textAlign = 'left';
@@ -915,10 +934,10 @@ export function build(ctx) {
       g.strokeStyle = '#ff1c34';
       g.lineWidth = 11;
       g.lineJoin = 'round';
-      g.strokeText('Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
+      fitStrokeText(g, 'Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
       g.fillStyle = '#ffc0c8';
-      g.fillText('Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
-    });
+      fitFillText(g, 'Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
+    }, { isSignage: true });
 
     const textBackGlowMat = new THREE.MeshBasicMaterial({
       map: textGlowBackTex,
@@ -955,14 +974,14 @@ export function build(ctx) {
 
   // ==========================================================================
   // 3. COHESIVE FULL-HEIGHT OVERHEAD LASER-CUT FILIGREE CEILING COFFER
-  //    (y = fy + 4.68m) STEPPING INTO SMOOTH CRIMSON-WASHED SOFFIT (y = fy + 4.80m)
+  //    (y = fy + 5.28m) STEPPING INTO SMOOTH CRIMSON-WASHED SOFFIT (y = fy + 5.34m)
   // ==========================================================================
   {
     const ceilW = 21.0;
     const ceilCenterX = -105.2;
 
-    const soffitDepth = 2.80;
-    const soffitZ = -20.15;
+    const soffitDepth = 1.80;
+    const soffitZ = -20.65;
     const soffitAlbedoTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
       const base = g.createLinearGradient(0, 0, w, 0);
       base.addColorStop(0.0, '#6a625e');
@@ -1019,10 +1038,10 @@ export function build(ctx) {
       toneMapped: false
     });
     for (const [px, pz] of [
-      [-111.4, -20.1],
-      [-107.6, -19.9],
-      [-103.2, -19.9],
-      [-98.6, -20.1]
+      [-111.4, -20.55],
+      [-107.6, -20.42],
+      [-103.2, -20.42],
+      [-98.6, -20.55]
     ]) {
       addMesh(pinBezelGeo, pinBezelMat, px, soffitY - 0.005, pz);
       addMesh(pinCoreGeo, pinCoreMat, px, soffitY - 0.007, pz);
@@ -1031,24 +1050,24 @@ export function build(ctx) {
     const sprStemGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.046, 6);
     const sprCapGeo = new THREE.CylinderGeometry(0.018, 0.014, 0.008, 8);
     for (const [sx, sz] of [
-      [-109.2, -19.5],
-      [-105.4, -19.5],
-      [-101.4, -19.5]
+      [-109.2, -20.12],
+      [-105.4, -20.12],
+      [-101.4, -20.12]
     ]) {
       addMesh(sprStemGeo, mirrorChromeMat, sx, soffitY - 0.024, sz);
       addMesh(sprCapGeo, mirrorChromeMat, sx, soffitY - 0.048, sz);
     }
 
-    const laserDepth = 7.30;
+    const laserDepth = 8.30;
     const laserCenterZ = fasciaZ + laserDepth * 0.5;
     const laserPlenumMat = new THREE.MeshBasicMaterial({ color: '#060405' });
-    addMesh(new THREE.PlaneGeometry(ceilW, laserDepth), laserPlenumMat, ceilCenterX, laserCeilY + 0.11, laserCenterZ, Math.PI / 2, 0, 0);
+    addMesh(new THREE.PlaneGeometry(ceilW, laserDepth), laserPlenumMat, ceilCenterX, laserCeilY + 0.08, laserCenterZ, Math.PI / 2, 0, 0);
 
-    // 4-sided brushed dark-bronze ceiling coffer cornice (14cm slim flush architectural tray!)
-    addMesh(new THREE.BoxGeometry(ceilW + 0.16, 0.14, 0.14), darkBronzeTrimMat, ceilCenterX, fy + 4.74, fasciaZ);
-    addMesh(new THREE.BoxGeometry(ceilW + 0.16, 0.14, 0.14), darkBronzeTrimMat, ceilCenterX, fy + 4.74, -11.45);
-    addMesh(new THREE.BoxGeometry(0.14, 0.14, laserDepth + 0.14), darkBronzeTrimMat, ceilCenterX - ceilW * 0.5, fy + 4.74, laserCenterZ);
-    addMesh(new THREE.BoxGeometry(0.14, 0.14, laserDepth + 0.14), darkBronzeTrimMat, ceilCenterX + ceilW * 0.5, fy + 4.74, laserCenterZ);
+    // 4-sided brushed dark-bronze ceiling coffer cornice (8cm slim flush architectural tray, bottom >= fy + 5.28m!)
+    addMesh(new THREE.BoxGeometry(ceilW + 0.16, 0.08, 0.14), darkBronzeTrimMat, ceilCenterX, fy + 5.32, fasciaZ);
+    addMesh(new THREE.BoxGeometry(ceilW + 0.16, 0.08, 0.14), darkBronzeTrimMat, ceilCenterX, fy + 5.32, -11.45);
+    addMesh(new THREE.BoxGeometry(0.14, 0.08, laserDepth + 0.14), darkBronzeTrimMat, ceilCenterX - ceilW * 0.5, fy + 5.32, laserCenterZ);
+    addMesh(new THREE.BoxGeometry(0.14, 0.08, laserDepth + 0.14), darkBronzeTrimMat, ceilCenterX + ceilW * 0.5, fy + 5.32, laserCenterZ);
 
     const makeFiligreePanelTex = (baseHex, highlightHex, crimsonTintAlpha) =>
       makeCanvasTex(
@@ -1241,7 +1260,7 @@ export function build(ctx) {
       g.textAlign = 'left';
       g.textBaseline = 'middle';
       g.font = '900 132px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
-      g.fillText('Maybank', 194, splitY * 0.52, w - 235);
+      fitFillText(g, 'Maybank', 194, splitY * 0.52, w - 235);
 
       g.fillStyle = '#07080d';
       g.fillRect(0, splitY - 3, w, 10);
@@ -1267,12 +1286,12 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '900 134px "Montserrat", "Inter", Arial, sans-serif';
-      g.fillText('I M A X', w * 0.50, splitY + (h - splitY) * 0.54, w - 120);
+      fitFillText(g, 'I M A X', w * 0.50, splitY + (h - splitY) * 0.54, w - 120);
       g.restore();
 
       g.fillStyle = '#38bdf8';
       g.fillRect(28, h - 16, w - 56, 4);
-    });
+    }, { isSignage: true });
 
     // Matte backlit diffuser (roughness: 0.78, metalness: 0.0, envMapIntensity: 0.12) eliminates specular glare over 'Maybank'!
     const imaxFaceMat = new THREE.MeshStandardMaterial({
@@ -1311,15 +1330,15 @@ export function build(ctx) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '700 142px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
-      g.fillText('3', w * 0.5, 112);
+      fitFillText(g, '3', w * 0.5, 112, w - 48);
 
       g.fillStyle = 'rgba(225, 188, 152, 0.55)';
       g.fillRect(42, 188, w - 84, 3);
 
       g.fillStyle = '#e8d8ca';
       g.font = '600 34px "Plus Jakarta Sans", Arial, sans-serif';
-      g.fillText('Cinema', w * 0.5, 228);
-      g.fillText('Toilet', w * 0.5, 272);
+      fitFillText(g, 'Cinema', w * 0.5, 228, w - 40);
+      fitFillText(g, 'Toilet', w * 0.5, 272, w - 40);
 
       g.fillStyle = '#d4b8a6';
       g.fillRect(w * 0.5 - 38, 308, 30, 20);
@@ -1332,7 +1351,7 @@ export function build(ctx) {
       g.fill();
       g.fillRect(w * 0.5 + 10, 318, 8, 12);
       g.fillRect(w * 0.5 + 26, 318, 8, 12);
-    });
+    }, { isSignage: true });
 
     const totemFaceMat = new THREE.MeshStandardMaterial({
       map: totemTex,
@@ -1443,7 +1462,7 @@ export function build(ctx) {
           });
           g.restore();
         }
-      });
+      }, { isSignage: true });
 
     const leftGlassTex = makeBalustradeTexture(true);
     const rightGlassTex = makeBalustradeTexture(false);

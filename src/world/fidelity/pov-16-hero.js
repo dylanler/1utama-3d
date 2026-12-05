@@ -1,25 +1,56 @@
 // ============================================================================
-// POV-16 HERO MODULE — 1F Old Wing Boost Juice Bars & Luxury Fragrance Island
-// Round-32 360° Cohesion & Zero-Straddle Repair:
+// POV-16 HERO MODULE — 1F Old Wing AEON Department Store & Boost Juice Bars
+// Round-33 Phase 3 Full-Facade Convergence (externalFullFacadeLots=['F120','F121']):
 //  - Locked Cam: floor 2 (1F, y=12.0), (-38.5, 13.68, -16.2), yaw=1.5, pitch=0.01
-//  - REMOVED straddling fake North AEON overlay pasted over F120 VINCCI &
-//    F121 CHRISTY NG AND removed fake VINCCI overlay over F118 BRANDS OUTLET
-//    so every real perimeter lot (F118, F120, F121, F125 AEON) renders cleanly
-//    1:1 from mallLayout.js + mallArchitecture.js!
+//  - RIGHT: Wide-open canonical 1F AEON Department Store portal owning F120+F121
+//    (fBm veined Carrara marble piers, brushed-bronze BUSINESS HOURS plaque,
+//    honey-oak crown at storeH=4.96, blush-cream fascia, bold 3D glowing magenta
+//    AEON channel letters, clear acrylic EAS gates & deep sunlit 3D luggage &
+//    menswear sales floor; ZERO overlap with shifted native VINCCI / CHRISTY NG!).
 //  - ISLANDS (100% 360°-finished, strictly North of z = -10.55 under solid 2F slab):
 //    * Near-left luxury fragrance showcase kiosk (-41.60, -12.44) w/ 4-sided editorial
 //      lightboxes, crystal perfume flacons & 4-sided cantilevered track-light gantry.
 //    * Vibrant lime-green BOOST JUICE BARS island kiosk (-48.15, -11.98) wrapping real
-//      col (-49.0, -11.3) w/ 4-sided fascias & counters, tropical fruit pillar, 4 vivid
-//      menu TVs, glass sneeze guards & blenders (7.8m N, 3.75m E, 100% open W & S!).
-//  - CEILING: Mounted flush on real 17.395m mallArchitecture.js structural slab
-//    (y >= 17.32m >= floorY + 5.28m, ZERO dropped plaster bay or duplicate egg-crate
-//    overlap w/ zone-oldwing-1f-3f.js!): 4 beveled transverse recessed fluorescent
-//    troughs & 15 feathered recessed pot downlights.
-//  - SIGNAGE: 100% fitFillText (maxW <= 0.84*w) + isSignage anisotropy=8 contract.
+//      col (-49.0, -11.3) w/ flush satin-white ceiling collar swallowing base capital!
+//  - CEILING: Smooth warm-white plaster soffit bay strictly at y = 17.34m (>= 17.28m,
+//    stopping South of z=-20.46 so ZERO duplicate egg-crate!) concealing base tan
+//    ceiling / perpendicular light strips, w/ 4 transverse troughs & 15 pot lights.
+//  - SIGNAGE: 100% fitFillText (../../graphics/textFit.js) + isSignage anisotropy=8.
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+
+export const externalShowcaseLots = ['F120', 'F121'];
+export const externalFullFacadeLots = ['F120', 'F121'];
+
+function hash2(ix, iy) {
+  const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+function smoothNoise(x, y) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy);
+  const b = hash2(ix + 1, iy);
+  const c = hash2(ix, iy + 1);
+  const d = hash2(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+function fbm(x, y) {
+  let val = 0;
+  let amp = 0.52;
+  let freq = 1.0;
+  for (let i = 0; i < 4; i++) {
+    val += amp * smoothNoise(x * freq, y * freq);
+    freq *= 2.08;
+    amp *= 0.48;
+  }
+  return val;
+}
 
 function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false } = {}) {
   if (typeof document === 'undefined') {
@@ -59,7 +90,18 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = 
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const fy = FLOORS && FLOORS[2] ? FLOORS[2].y : 12.0;
-  const ceilY = fy + 5.39; // Flush to real 17.395m structural slab (>= floorY + 5.28m, 0 clipped signs!)
+  const ceilY = fy + 5.34; // Smooth matte plaster soffit at 17.34m (>= 17.28m, 38cm above storeH=4.96!)
+
+  // Sync AEON 1F North Portal X-bounds dynamically to canonical F120+F121 lots in ctx.STORES (exact canonical -55.88..-39.36!)
+  let aeonXMin = -55.88;
+  let aeonXMax = -39.36;
+  if (Array.isArray(ctx.STORES)) {
+    const aeonLots = ctx.STORES.filter((s) => s.floor === 2 && (s.lot === 'F120' || s.lot === 'F121'));
+    if (aeonLots.length > 0) {
+      aeonXMin = Math.min(...aeonLots.map((s) => s.x - s.width * 0.5));
+      aeonXMax = Math.max(...aeonLots.map((s) => s.x + s.width * 0.5));
+    }
+  }
 
   const heroGroup = new THREE.Group();
   heroGroup.name = 'POV16_AEON_BoostJuice_Hero';
@@ -654,13 +696,287 @@ export function build(ctx) {
     g.fillRect(0, 0, w, h);
   }, { alpha: true });
 
+  // 1J. Photorealistic Fine-Grain Veined Carrara Marble Texture (256x256 fBm synthesis)
+  const marblePierTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
+    if (typeof g.createImageData === 'function') {
+      const img = g.createImageData(w, h);
+      const data = img.data;
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          const u = px / w;
+          const v = py / h;
+          const turb1 = fbm(u * 5.2 + 1.3, v * 5.2 + 2.7);
+          const turb2 = fbm(u * 10.5 + turb1 * 2.1, v * 10.5 + turb1 * 1.7);
+          const cloud = fbm(u * 3.0 + 7.4, v * 2.8 + 4.1);
+          const band1 = Math.abs(Math.sin((u * 3.6 + v * 2.1 + turb1 * 2.55) * Math.PI));
+          const veinPrimary = Math.pow(1.0 - band1, 7.5);
+          const band2 = Math.abs(Math.sin((u * 7.8 - v * 3.4 + turb2 * 2.8) * Math.PI));
+          const veinFine = Math.pow(1.0 - band2, 13.0) * 0.65;
+          const smoke = Math.max(0, cloud - 0.38) * 0.42;
+          const darkAmt = Math.min(0.46, veinPrimary * 0.34 + veinFine * 0.24 + smoke * 0.28);
+          const grain = (hash2(px * 0.9, py * 0.9) - 0.5) * 4.0;
+          const idx = (py * w + px) * 4;
+          data[idx] = Math.max(0, Math.min(255, 237 - darkAmt * 98 + grain));
+          data[idx + 1] = Math.max(0, Math.min(255, 235 - darkAmt * 94 + grain));
+          data[idx + 2] = Math.max(0, Math.min(255, 231 - darkAmt * 86 + grain));
+          data[idx + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+    } else {
+      g.fillStyle = '#e4e2de';
+      g.fillRect(0, 0, w, h);
+    }
+    for (let y = 64; y < h; y += 64) {
+      g.fillStyle = 'rgba(82, 80, 78, 0.36)';
+      g.fillRect(0, y, w, 1.5);
+      g.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      g.fillRect(0, y + 1.5, w, 1);
+    }
+    const topAO = g.createLinearGradient(0, 0, 0, 18);
+    topAO.addColorStop(0, 'rgba(30,28,26,0.16)');
+    topAO.addColorStop(1, 'rgba(30,28,26,0)');
+    g.fillStyle = topAO;
+    g.fillRect(0, 0, w, 18);
+  }, { repeatX: 1, repeatY: 2 });
+
+  // 1K. AEON BUSINESS HOURS Brushed-Bronze Plaque Texture (512x512 — fitFillText & isSignage!)
+  const bizHoursTex = makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+    g.fillStyle = '#e2e0dc';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(130, 134, 140, 0.08)';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#262320';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 36px "Inter", Arial, sans-serif';
+    fitFillText(g, 'BUSINESS HOURS', w * 0.5, 64, Math.floor(w * 0.82));
+
+    const pGrad = g.createLinearGradient(36, 102, w - 36, 350);
+    pGrad.addColorStop(0, '#272422');
+    pGrad.addColorStop(0.5, '#1c1917');
+    pGrad.addColorStop(1, '#141210');
+    g.fillStyle = pGrad;
+    g.fillRect(36, 102, w - 72, 248);
+    g.strokeStyle = '#c8bca6';
+    g.lineWidth = 4;
+    g.strokeRect(46, 112, w - 92, 228);
+
+    const innerMax = w - 124;
+    g.fillStyle = '#f5f2eb';
+    g.font = '700 22px "Inter", Arial, sans-serif';
+    fitFillText(g, 'SUNDAY – THURSDAY', w * 0.5, 158, innerMax);
+    g.fillStyle = '#fde68a';
+    g.font = '800 31px "Inter", Arial, sans-serif';
+    fitFillText(g, '10:00 AM – 10:00 PM', w * 0.5, 198, innerMax);
+
+    g.fillStyle = 'rgba(255,255,255,0.22)';
+    g.fillRect(96, 228, w - 192, 2);
+
+    g.fillStyle = '#f5f2eb';
+    g.font = '700 22px "Inter", Arial, sans-serif';
+    fitFillText(g, 'FRIDAY, SATURDAY & EVE OF P.H.', w * 0.5, 266, innerMax);
+    g.fillStyle = '#fde68a';
+    g.font = '800 31px "Inter", Arial, sans-serif';
+    fitFillText(g, '10:00 AM – 10:30 PM', w * 0.5, 306, innerMax);
+
+    g.fillStyle = '#57534e';
+    g.font = '900 42px "Inter", Arial, sans-serif';
+    fitFillText(g, 'ÆON', w * 0.5, 420, Math.floor(w * 0.80));
+    g.font = '600 17px "Inter", Arial, sans-serif';
+    g.fillStyle = '#78716c';
+    fitFillText(g, '1 UTAMA SHOPPING CENTRE • LEVEL 1', w * 0.5, 462, Math.floor(w * 0.82));
+  }, { isSignage: true });
+
+  // 1L. Vertically Ribbed Polycarbonate Suitcase Texture (256x256)
+  const makeSuitcaseTex = (baseHex, hiHex, darkHex) => makeCanvasTex(THREE, 256, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0.0, hiHex);
+    gr.addColorStop(0.45, baseHex);
+    gr.addColorStop(1.0, darkHex);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    for (let x = 22; x < w - 18; x += 24) {
+      g.fillStyle = 'rgba(255,255,255,0.16)';
+      g.fillRect(x, 18, 5, h - 36);
+      g.fillStyle = 'rgba(0,0,0,0.28)';
+      g.fillRect(x + 6, 18, 4, h - 36);
+    }
+    g.strokeStyle = 'rgba(0,0,0,0.34)';
+    g.lineWidth = 8;
+    g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#d4d8de';
+    g.fillRect(w * 0.36, 44, w * 0.28, 16);
+    g.fillStyle = '#1e293b';
+    g.fillRect(w * 0.40, 49, w * 0.20, 6);
+  });
+
+  // 1M. Sunlit AEON Department Store Interior Depth Panorama (1024x512 — fitFillText!)
+  const aeonInteriorTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.0, '#f4ecde');
+    bg.addColorStop(0.20, '#efe5d4');
+    bg.addColorStop(0.65, '#dfd3be');
+    bg.addColorStop(1.0, '#c9baa2');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    for (let lx = 84; lx < w; lx += 168) {
+      const lg = g.createRadialGradient(lx, 36, 4, lx, 36, 62);
+      lg.addColorStop(0, 'rgba(255, 252, 238, 0.95)');
+      lg.addColorStop(0.45, 'rgba(255, 244, 214, 0.40)');
+      lg.addColorStop(1, 'rgba(255, 240, 200, 0)');
+      g.fillStyle = lg;
+      g.fillRect(lx - 62, 0, 124, 96);
+    }
+
+    const bayLabels = ['LUGGAGE', 'TRAVEL GEAR', 'SAMSONITE', 'MENSWEAR', 'LEATHER', 'CASUAL'];
+    const caseCols = ['#1e2530', '#2b3445', '#5a232e', '#6f7782', '#3c3631', '#1f2937'];
+    for (let bay = 0; bay < 6; bay++) {
+      const bx = 22 + bay * 166;
+      const bw = 152;
+      const nGrad = g.createLinearGradient(bx, 76, bx, 428);
+      nGrad.addColorStop(0, '#f9f3e8');
+      nGrad.addColorStop(0.55, '#eee5d5');
+      nGrad.addColorStop(1, '#d8ccba');
+      g.fillStyle = nGrad;
+      g.fillRect(bx, 76, bw, 352);
+
+      g.fillStyle = '#3d352e';
+      g.fillRect(bx, 76, 5, 352);
+      g.fillRect(bx + bw - 5, 76, 5, 352);
+
+      g.fillStyle = bay % 2 === 0 ? '#272320' : '#4a2538';
+      g.fillRect(bx + 6, 82, bw - 12, 26);
+      g.fillStyle = '#f8f4ec';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '700 12px "Inter", Arial, sans-serif';
+      fitFillText(g, bayLabels[bay], bx + bw * 0.5, 95, bw - 26);
+
+      for (let row = 0; row < 3; row++) {
+        const sy = 128 + row * 98;
+        const wash = g.createLinearGradient(bx, sy, bx, sy + 28);
+        wash.addColorStop(0, 'rgba(255, 246, 218, 0.72)');
+        wash.addColorStop(1, 'rgba(255, 246, 218, 0)');
+        g.fillStyle = wash;
+        g.fillRect(bx + 6, sy, bw - 12, 28);
+        g.fillStyle = '#b99364';
+        g.fillRect(bx + 5, sy + 82, bw - 10, 7);
+        g.fillStyle = 'rgba(30, 22, 16, 0.16)';
+        g.fillRect(bx + 5, sy + 89, bw - 10, 5);
+        for (let s = 0; s < 3; s++) {
+          const sx = bx + 14 + s * 43;
+          const sw = 32;
+          const sh = 54 + ((bay + row + s) % 2) * 10;
+          const cy = sy + 82 - sh;
+          g.fillStyle = caseCols[(bay * 2 + row + s) % caseCols.length];
+          g.fillRect(sx, cy, sw, sh);
+          g.fillStyle = 'rgba(255,255,255,0.16)';
+          g.fillRect(sx + 5, cy + 5, 3, sh - 10);
+          g.fillRect(sx + 15, cy + 5, 2, sh - 10);
+          g.fillStyle = '#94a3b8';
+          g.fillRect(sx + 9, cy - 5, 14, 5);
+        }
+      }
+    }
+    g.fillStyle = '#d6cab6';
+    g.fillRect(0, 428, w, 84);
+    const flAO = g.createLinearGradient(0, 428, 0, 456);
+    flAO.addColorStop(0, 'rgba(28, 22, 18, 0.25)');
+    flAO.addColorStop(1, 'rgba(28, 22, 18, 0)');
+    g.fillStyle = flAO;
+    g.fillRect(0, 428, w, 28);
+  });
+
+  // 1N. Illuminated AEON Promo Stand Texture (256x512 — fitFillText & isSignage!)
+  const aeonPromoTex = makeCanvasTex(THREE, 256, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#f9f5ee');
+    gr.addColorStop(0.5, '#f2e8df');
+    gr.addColorStop(1, '#e7d8cc');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#b41b72';
+    g.fillRect(0, 0, w, 78);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const maxW = Math.floor(w * 0.82);
+    g.font = '900 40px "Inter", Arial, sans-serif';
+    fitFillText(g, 'ÆON', w * 0.5, 40, maxW);
+    g.fillStyle = '#292524';
+    g.font = '800 22px "Inter", Arial, sans-serif';
+    fitFillText(g, 'TRAVEL &', w * 0.5, 148, maxW);
+    fitFillText(g, 'LUGGAGE FAIR', w * 0.5, 180, maxW);
+    g.fillStyle = '#b41b72';
+    g.font = '800 32px "Inter", Arial, sans-serif';
+    fitFillText(g, 'UP TO 30% OFF', w * 0.5, 248, maxW);
+    g.fillStyle = '#57534e';
+    g.font = '600 16px "Inter", Arial, sans-serif';
+    fitFillText(g, 'LEVEL 1 • OLD WING', w * 0.5, 456, maxW);
+  }, { isSignage: true });
+
   // ==========================================================================
   // 2. CALIBRATED PBR MATERIALS (ZERO transmissive/high-cost glass shaders!)
   // ==========================================================================
   const M = {
+    marblePier: new THREE.MeshStandardMaterial({ map: marblePierTex, roughness: 0.22, metalness: 0.05 }),
+    bizHours: new THREE.MeshStandardMaterial({ map: bizHoursTex, roughness: 0.28, metalness: 0.14 }),
     darkPlinth: new THREE.MeshStandardMaterial({ color: '#272422', roughness: 0.36, metalness: 0.28 }),
+    honeyOak: new THREE.MeshStandardMaterial({ color: '#c49660', roughness: 0.44, metalness: 0.04 }),
+    darkOak: new THREE.MeshStandardMaterial({ color: '#3b2c22', roughness: 0.46, metalness: 0.08 }),
+    blushJamb: new THREE.MeshStandardMaterial({
+      color: '#e3c7bc',
+      emissive: '#d6b2a6',
+      emissiveIntensity: 0.10,
+      roughness: 0.34,
+      metalness: 0.04
+    }),
     bronzeTrim: new THREE.MeshStandardMaterial({ color: '#221e1c', roughness: 0.32, metalness: 0.56 }),
+    aeonPinkSide: new THREE.MeshStandardMaterial({
+      color: '#b41670',
+      emissive: '#94115a',
+      emissiveIntensity: 0.32,
+      roughness: 0.26,
+      metalness: 0.16
+    }),
+    aeonPinkGlow: new THREE.MeshStandardMaterial({
+      color: '#ff90d2',
+      emissive: '#ec1c92',
+      emissiveIntensity: 1.52,
+      roughness: 0.16,
+      metalness: 0.05
+    }),
+    aeonHaloGlow: new THREE.MeshBasicMaterial({
+      color: '#f472b6',
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false
+    }),
+    aeonIntBack: new THREE.MeshStandardMaterial({
+      map: aeonInteriorTex,
+      emissive: '#fff4de',
+      emissiveMap: aeonInteriorTex,
+      emissiveIntensity: 0.38,
+      roughness: 0.46
+    }),
+    aeonPromo: new THREE.MeshStandardMaterial({
+      map: aeonPromoTex,
+      emissive: '#fff5e6',
+      emissiveMap: aeonPromoTex,
+      emissiveIntensity: 0.30,
+      roughness: 0.32
+    }),
+    aeonFloor: new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 0.26, metalness: 0.05 }),
     satinWhite: new THREE.MeshStandardMaterial({ color: '#f3efe8', roughness: 0.36, metalness: 0.06 }),
+    plasterCeil: new THREE.MeshStandardMaterial({
+      color: '#eae4db',
+      emissive: '#e2dbd0',
+      emissiveIntensity: 0.15,
+      roughness: 0.80,
+      metalness: 0.02
+    }),
     plasterCoveBevel: new THREE.MeshStandardMaterial({
       color: '#d8d0c4',
       emissive: '#d2c9bc',
@@ -687,6 +1003,7 @@ export function build(ctx) {
       roughness: 0.14
     }),
     brushedSilver: new THREE.MeshStandardMaterial({ color: '#c8cdd3', roughness: 0.22, metalness: 0.86 }),
+    easBaseGrey: new THREE.MeshStandardMaterial({ color: '#a8adb4', roughness: 0.30, metalness: 0.38 }),
     easClearAcrylic: new THREE.MeshStandardMaterial({
       color: '#e0f2fa',
       roughness: 0.06,
@@ -696,6 +1013,7 @@ export function build(ctx) {
       depthWrite: false
     }),
     matteBlack: new THREE.MeshStandardMaterial({ color: '#15171b', roughness: 0.36, metalness: 0.38 }),
+    charcoalSteel: new THREE.MeshStandardMaterial({ color: '#262930', roughness: 0.38, metalness: 0.50 }),
     ledWhiteBar: new THREE.MeshStandardMaterial({
       color: '#ffffff',
       emissive: '#ffffff',
@@ -801,14 +1119,236 @@ export function build(ctx) {
     }),
     smoothieOrange: new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.32 }),
     smoothiePink: new THREE.MeshStandardMaterial({ color: '#ec4899', roughness: 0.32 }),
-    smoothieGreen: new THREE.MeshStandardMaterial({ color: '#84cc16', roughness: 0.32 })
+    smoothieGreen: new THREE.MeshStandardMaterial({ color: '#84cc16', roughness: 0.32 }),
+    luggageMats: [
+      new THREE.MeshStandardMaterial({ map: makeSuitcaseTex('#1c222d', '#333d4f', '#0d1016'), roughness: 0.24, metalness: 0.34 }),
+      new THREE.MeshStandardMaterial({ map: makeSuitcaseTex('#1e3252', '#355382', '#101d32'), roughness: 0.22, metalness: 0.32 }),
+      new THREE.MeshStandardMaterial({ map: makeSuitcaseTex('#6e1d30', '#963048', '#420f1c'), roughness: 0.24, metalness: 0.28 }),
+      new THREE.MeshStandardMaterial({ map: makeSuitcaseTex('#9ca3af', '#cfd5dc', '#6b7280'), roughness: 0.20, metalness: 0.64 }),
+      new THREE.MeshStandardMaterial({ map: makeSuitcaseTex('#786858', '#9e8d7c', '#4e4236'), roughness: 0.26, metalness: 0.36 })
+    ],
+    garmentMats: [
+      new THREE.MeshStandardMaterial({ color: '#f1ede6', roughness: 0.72 }),
+      new THREE.MeshStandardMaterial({ color: '#263854', roughness: 0.70 }),
+      new THREE.MeshStandardMaterial({ color: '#8b4634', roughness: 0.72 }),
+      new THREE.MeshStandardMaterial({ color: '#425243', roughness: 0.72 }),
+      new THREE.MeshStandardMaterial({ color: '#c4b196', roughness: 0.70 })
+    ]
   };
 
   // ==========================================================================
-  // 3. NEAR-LEFT 360°-FINISHED LUXURY FRAGRANCE & ACCESSORY KIOSK
+  // 3. ZONE 1: CANONICAL 1F AEON DEPARTMENT STORE PORTAL (Owns F120 + F121!)
+  //    Aligned 1:1 with canonical F120+F121 footprint [aeonXMin..aeonXMax],
+  //    strictly recessed z <= -21.48 -> ZERO overlap with shifted VINCCI / CHRISTY NG!
+  // ==========================================================================
+  {
+    const zFront = -21.48;
+    const zBack = -24.10;
+    const portalH = 3.60;
+    const storeTop = 4.96; // matches mallArchitecture.js storeH = 4.96!
+    const pierD = 1.48;
+    const pierCz = zFront - pierD * 0.5; // -22.22 -> spans -22.96..-21.48
+    const aeonW = aeonXMax - aeonXMin;
+    const aeonCx = (aeonXMin + aeonXMax) * 0.5;
+
+    // 3A. Near-Right Veined Carrara Marble Pier (x = -43.55..aeonXMax, seals flush to F123!)
+    const rPierMin = -43.55;
+    const rPierMax = Math.max(-40.65, aeonXMax);
+    const rPierW = rPierMax - rPierMin;
+    const rPierCx = (rPierMin + rPierMax) * 0.5;
+    addMesh(new THREE.BoxGeometry(rPierW, storeTop - 0.16, pierD), M.marblePier, rPierCx, fy + 0.16 + (storeTop - 0.16) * 0.5, pierCz);
+    addMesh(new THREE.BoxGeometry(rPierW + 0.02, 0.16, pierD + 0.02), M.darkPlinth, rPierCx, fy + 0.08, pierCz);
+    addMesh(new THREE.BoxGeometry(0.11, portalH, pierD - 0.04), M.honeyOak, -43.57, fy + portalH * 0.5, pierCz);
+    // Crisp brushed-bronze BUSINESS HOURS plaque centered cleanly inside right Carrara marble pier (sx=92..97%!)
+    addMesh(new THREE.BoxGeometry(0.58, 0.54, 0.024), M.bizHours, -43.10, fy + 1.56, zFront + 0.016);
+
+    // 3B. Middle Pier: Pale Blush-Cream Inner Jamb + Veined Carrara Marble Pier (x = -49.55..-47.52)
+    addMesh(new THREE.BoxGeometry(0.78, 4.46, pierD), M.blushJamb, -47.92, fy + 2.23, pierCz);
+    addMesh(new THREE.BoxGeometry(0.80, 0.14, pierD + 0.02), M.darkPlinth, -47.92, fy + 0.07, pierCz);
+    addMesh(new THREE.BoxGeometry(0.055, 4.48, 0.065), M.bronzeTrim, -47.53, fy + 2.24, zFront + 0.005);
+    addMesh(new THREE.BoxGeometry(1.22, storeTop - 0.16, pierD + 0.02), M.marblePier, -48.94, fy + 0.16 + (storeTop - 0.16) * 0.5, pierCz);
+    addMesh(new THREE.BoxGeometry(1.24, 0.16, pierD + 0.04), M.darkPlinth, -48.94, fy + 0.08, pierCz);
+
+    // 3C. Far-West AEON Carrara Marble End Pier (aeonXMin..-54.75, seals flush to shifted VINCCI!)
+    const wPierMin = Math.min(-55.55, aeonXMin);
+    const wPierMax = -54.75;
+    const wPierW = wPierMax - wPierMin;
+    const wPierCx = (wPierMin + wPierMax) * 0.5;
+    addMesh(new THREE.BoxGeometry(wPierW, storeTop - 0.16, pierD + 0.02), M.marblePier, wPierCx, fy + 0.16 + (storeTop - 0.16) * 0.5, pierCz);
+    addMesh(new THREE.BoxGeometry(wPierW + 0.02, 0.16, pierD + 0.04), M.darkPlinth, wPierCx, fy + 0.08, pierCz);
+
+    // 3D. Continuous AEON Upper Transom Bulkhead, Pale Blush Fascia, Honey-Oak Crown (top=4.96) & Slab Bulkhead (4.96..5.40)
+    const fasciaFront = -21.22;
+    const fasciaD = 1.74;
+    const fasciaCz = fasciaFront - fasciaD * 0.5;
+    addMesh(new THREE.BoxGeometry(aeonW, 1.16, fasciaD), M.blushJamb, aeonCx, fy + 4.20, fasciaCz);
+    addMesh(new THREE.BoxGeometry(aeonW + 0.04, 0.18, fasciaD + 0.04), M.honeyOak, aeonCx, fy + 4.87, fasciaCz); // top = fy + 4.96!
+    // Neutral plaster upper bulkhead sealing 4.96..5.40 cleanly up into 17.40m slab (ZERO gap & ZERO clipped signs!)
+    addMesh(new THREE.BoxGeometry(aeonW + 0.04, 0.44, 0.24), M.plasterCeil, aeonCx, fy + 5.18, zFront - 0.12);
+    // Warm bronze + honey-oak lintel trim underlining the blush fascia
+    addMesh(new THREE.BoxGeometry(11.30, 0.055, 0.22), M.bronzeTrim, -49.15, fy + portalH, zFront - 0.02);
+    addMesh(new THREE.BoxGeometry(11.30, 0.035, 0.18), M.honeyOak, -49.15, fy + portalH + 0.045, fasciaFront - 0.08);
+    // Warm recessed under-lintel wash LED strips along Bay 1 & Bay 2
+    addMesh(new THREE.BoxGeometry(3.85, 0.03, 0.10), M.troughLedGlow, -45.55, fy + portalH - 0.025, zFront - 0.28);
+    addMesh(new THREE.BoxGeometry(5.05, 0.03, 0.10), M.troughLedGlow, -52.15, fy + portalH - 0.025, zFront - 0.28);
+
+    // 3E. BOLD 3D SCULPTED GLOWING MAGENTA-PINK "AEON" CHANNEL LETTERS
+    {
+      const lz = fasciaFront + 0.065;
+      const ly = fy + 4.24;
+      const d = 0.090;
+      const t = 0.090;
+      const lh = 0.52;
+
+      addMesh(new THREE.PlaneGeometry(2.42, 0.70), M.aeonHaloGlow, -45.52, ly, fasciaFront + 0.010);
+
+      const addStroke = (w, h, x, y, rz = 0) => {
+        addMesh(new THREE.BoxGeometry(w, h, d), M.aeonPinkSide, x, y, lz - 0.014, 0, 0, rz);
+        addMesh(new THREE.BoxGeometry(w - 0.012, h - 0.012, 0.018), M.aeonPinkGlow, x, y, lz + d * 0.5 - 0.008, 0, 0, rz);
+      };
+
+      const ax = -46.35;
+      addStroke(t, lh * 1.04, ax - 0.105, ly, -0.30);
+      addStroke(t, lh * 1.04, ax + 0.105, ly, 0.30);
+      addStroke(0.27, t * 0.85, ax, ly - 0.065, 0);
+
+      const ex = -45.80;
+      addStroke(t, lh, ex - 0.135, ly, 0);
+      addStroke(0.31, t * 0.86, ex + 0.01, ly + lh * 0.5 - t * 0.43, 0);
+      addStroke(0.26, t * 0.80, ex - 0.01, ly + 0.01, 0);
+      addStroke(0.31, t * 0.86, ex + 0.01, ly - lh * 0.5 + t * 0.43, 0);
+
+      const ox = -45.24;
+      addMesh(new THREE.TorusGeometry(0.198, 0.050, 6, 16), M.aeonPinkSide, ox, ly, lz - 0.01);
+      addMesh(new THREE.TorusGeometry(0.198, 0.040, 6, 16), M.aeonPinkGlow, ox, ly, lz + 0.030);
+
+      const nx = -44.68;
+      addStroke(t, lh, nx - 0.145, ly, 0);
+      addStroke(t, lh, nx + 0.145, ly, 0);
+      addStroke(t * 0.90, lh * 1.08, nx, ly, 0.54);
+    }
+
+    // 3F. ULTRA-SLEEK CLEAR ACRYLIC CHROME-FRAMED EAS SECURITY GATES strictly inside threshold (z = -21.66)
+    const easBaseGeo = new THREE.BoxGeometry(0.11, 0.26, 0.46);
+    const easStripeGeo = new THREE.BoxGeometry(0.116, 0.055, 0.468);
+    const easStileGeo = new THREE.BoxGeometry(0.024, 1.24, 0.030);
+    const easGlassGeo = new THREE.BoxGeometry(0.016, 1.20, 0.40);
+    const easCapGeo = new THREE.BoxGeometry(0.030, 0.026, 0.45);
+
+    const addSleekEasGate = (gx, gz) => {
+      addMesh(easBaseGeo, M.easBaseGrey, gx, fy + 0.13, gz);
+      addMesh(easStripeGeo, M.darkPlinth, gx, fy + 0.13, gz);
+      addMesh(easGlassGeo, M.easClearAcrylic, gx, fy + 0.88, gz);
+      addMesh(easStileGeo, M.brushedSilver, gx, fy + 0.88, gz - 0.205);
+      addMesh(easStileGeo, M.brushedSilver, gx, fy + 0.88, gz + 0.205);
+      addMesh(easCapGeo, M.brushedSilver, gx, fy + 1.50, gz);
+      addContactShadow(gx, gz, 0.34, 0.62);
+    };
+
+    for (const gx of [-44.22, -45.08, -45.94, -46.80]) {
+      addSleekEasGate(gx, -21.66);
+    }
+    for (const gx of [-50.85, -52.20, -53.55]) {
+      addSleekEasGate(gx, -21.66);
+    }
+
+    addMesh(new THREE.BoxGeometry(3.92, 0.004, 0.05), M.darkPlinth, -45.55, fy + 0.028, zFront - 0.06);
+    addMesh(new THREE.BoxGeometry(5.20, 0.004, 0.05), M.darkPlinth, -52.15, fy + 0.028, zFront - 0.06);
+
+    // 3G. Deep Warmly Lit 3D AEON Sales Floor Interior (Bay 1 & Bay 2, z = -21.52..-24.10)
+    const intD = zFront - zBack; // 2.62m
+    const intCz = (zFront + zBack) * 0.5;
+    addMesh(new THREE.BoxGeometry(3.96, 0.006, intD), M.aeonFloor, -45.55, fy + 0.028, intCz);
+    addMesh(new THREE.BoxGeometry(5.25, 0.006, intD), M.aeonFloor, -52.15, fy + 0.028, intCz);
+    addMesh(new THREE.BoxGeometry(12.6, 0.06, intD + 0.04), M.satinWhite, -49.15, fy + portalH + 0.01, intCz);
+    // Clean enclosing side walls behind West & East marble piers
+    addMesh(new THREE.BoxGeometry(0.16, portalH, intD + 0.1), M.satinWhite, -54.82, fy + portalH * 0.5, intCz);
+    addMesh(new THREE.BoxGeometry(0.16, portalH, intD + 0.1), M.satinWhite, -43.48, fy + portalH * 0.5, intCz);
+
+    const intPotHaloGeo = new THREE.PlaneGeometry(0.55, 0.55);
+    const intPotLensGeo = new THREE.CircleGeometry(0.085, 12);
+    for (const lx of [-44.3, -45.6, -46.9, -50.6, -52.1, -53.6]) {
+      addMesh(intPotHaloGeo, M.potHaloMat, lx, fy + portalH - 0.018, intCz, Math.PI / 2, 0, 0);
+      addMesh(intPotLensGeo, M.potLightGlow, lx, fy + portalH - 0.022, intCz, Math.PI / 2, 0, 0);
+    }
+
+    addMesh(new THREE.PlaneGeometry(11.6, portalH), M.aeonIntBack, -49.15, fy + portalH * 0.5, zBack);
+
+    const shelfGeo = new THREE.BoxGeometry(3.80, 0.045, 0.36);
+    const shelfLedGeo = new THREE.BoxGeometry(3.72, 0.018, 0.036);
+    const wheelGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.025, 6);
+    const rodGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.14, 6);
+    const gripGeo = new THREE.BoxGeometry(0.11, 0.022, 0.022);
+
+    const addRidgedSuitcase = (sx, sy, sz, w, h, d, mat, ry = 0) => {
+      const sg = new THREE.Group();
+      sg.position.set(sx, sy, sz);
+      if (ry) sg.rotation.set(0, ry, 0);
+      for (const wx of [-w * 0.36, w * 0.36]) {
+        for (const wz of [-d * 0.32, d * 0.32]) {
+          addMesh(wheelGeo, M.matteBlack, wx, 0.022, wz, 0, 0, Math.PI / 2, sg);
+        }
+      }
+      addMesh(new THREE.BoxGeometry(w, h, d), mat, 0, 0.04 + h * 0.5, 0, 0, 0, 0, sg);
+      addMesh(new THREE.BoxGeometry(w + 0.008, h + 0.006, 0.022), M.brushedSilver, 0, 0.04 + h * 0.5, 0, 0, 0, 0, sg);
+      addMesh(rodGeo, M.brushedSilver, -0.048, 0.04 + h + 0.06, 0, 0, 0, 0, sg);
+      addMesh(rodGeo, M.brushedSilver, 0.048, 0.04 + h + 0.06, 0, 0, 0, 0, sg);
+      addMesh(gripGeo, M.matteBlack, 0, 0.04 + h + 0.13, 0, 0, 0, 0, sg);
+      heroGroup.add(sg);
+    };
+
+    for (let tier = 0; tier < 2; tier++) {
+      const sy = fy + 0.78 + tier * 0.92;
+      addMesh(shelfGeo, M.honeyOak, -45.55, sy, zBack + 0.24);
+      addMesh(shelfLedGeo, M.troughLedGlow, -45.55, sy - 0.028, zBack + 0.38);
+      for (let ci = 0; ci < 5; ci++) {
+        const sx = -47.00 + ci * 0.72;
+        const sm = M.luggageMats[(tier * 2 + ci) % M.luggageMats.length];
+        const isLarge = (tier + ci) % 2 === 0;
+        addRidgedSuitcase(
+          sx, sy + 0.022, zBack + 0.26,
+          isLarge ? 0.34 : 0.28,
+          isLarge ? 0.50 : 0.40,
+          isLarge ? 0.20 : 0.17,
+          sm,
+          (ci % 3 - 1) * 0.16
+        );
+      }
+    }
+
+    {
+      const gx = -45.55, gz = -22.85;
+      addMesh(new THREE.BoxGeometry(1.18, 0.68, 0.56), M.darkOak, gx, fy + 0.34, gz);
+      addMesh(new THREE.BoxGeometry(1.22, 0.04, 0.60), M.satinWhite, gx, fy + 0.70, gz);
+      addMesh(new THREE.BoxGeometry(0.18, 0.94, 0.54), M.darkOak, gx, fy + 1.19, gz);
+      addMesh(new THREE.BoxGeometry(0.20, 0.04, 0.56), M.brushedSilver, gx, fy + 1.66, gz);
+      addRidgedSuitcase(gx - 0.36, fy + 0.72, gz, 0.32, 0.46, 0.19, M.luggageMats[0], 0.20);
+      addRidgedSuitcase(gx + 0.36, fy + 0.72, gz, 0.32, 0.46, 0.19, M.luggageMats[2], -0.18);
+      addContactShadow(gx, gz, 1.48, 0.82);
+    }
+
+    addMesh(new THREE.BoxGeometry(0.24, 1.68, 0.56), M.charcoalSteel, -43.82, fy + 0.84, -22.55);
+    addMesh(new THREE.PlaneGeometry(0.50, 1.56), M.aeonPromo, -43.95, fy + 0.84, -22.55, 0, -Math.PI / 2, 0);
+
+    const addApparelRack = (rx, rz, len = 1.6) => {
+      addMesh(new THREE.BoxGeometry(len, 0.036, 0.036), M.brushedSilver, rx, fy + 1.48, rz);
+      addMesh(new THREE.BoxGeometry(0.036, 1.48, 0.036), M.brushedSilver, rx - len * 0.48, fy + 0.74, rz);
+      addMesh(new THREE.BoxGeometry(0.036, 1.48, 0.036), M.brushedSilver, rx + len * 0.48, fy + 0.74, rz);
+      addMesh(new THREE.BoxGeometry(len, 0.036, 0.44), M.darkPlinth, rx, fy + 0.045, rz);
+      const gGeo = new THREE.BoxGeometry(0.09, 0.64, 0.34);
+      const count = Math.floor((len - 0.24) / 0.19);
+      for (let gi = 0; gi < count; gi++) {
+        const gx = rx - (count - 1) * 0.095 + gi * 0.19;
+        addMesh(gGeo, M.garmentMats[gi % M.garmentMats.length], gx, fy + 1.12, rz);
+      }
+    };
+    addApparelRack(-46.85, -23.10, 1.25);
+    addApparelRack(-51.85, -23.15, 2.25);
+  }
+
+  // ==========================================================================
+  // 4. ZONE 2: NEAR-LEFT 360°-FINISHED LUXURY FRAGRANCE & ACCESSORY KIOSK
   //    x = -42.55..-40.65, z = -13.48..-11.40 (strictly under solid 2F slab!)
-  //    (Round-32: deleted straddling North AEON over F120/F121 & VINCCI over F118
-  //     so real F118 BRANDS OUTLET, F120 VINCCI & F121 CHRISTY NG render cleanly!)
   // ==========================================================================
   {
     const kx = -41.60, kz = -12.44;
@@ -944,13 +1484,16 @@ export function build(ctx) {
     addMesh(new THREE.PlaneGeometry(canW - 0.64, canH - 0.06), M.boostFascia, canCx, canY, czMax + 0.012);
 
     // 5B. Painterly Shaded Fruit-Graphic Wrapped Structural Column + Sleek Brushed-Chrome Cylindrical Column Above Roof!
-    //     Replaces giant plain white cube monolith w/ authentic Old Wing cylindrical brushed-chrome column & ceiling bezel!
+    //     Flush satin-white plaster ceiling capital drum swallows mallArchitecture's instCapitals (r=0.694) cleanly!
     const pilX = -49.00, pilZ = -11.30;
     addMesh(new THREE.BoxGeometry(1.38, 1.94, 1.40), M.boostPillar, pilX, fy + 2.00, pilZ);
     const upperColH = ceilY - (fy + 3.38) + 0.02;
-    addMesh(new THREE.CylinderGeometry(0.56, 0.56, upperColH, 24), M.warmChromeCol, pilX, fy + 3.38 + upperColH * 0.5, pilZ);
+    addMesh(new THREE.CylinderGeometry(0.585, 0.585, upperColH, 24), M.warmChromeCol, pilX, fy + 3.38 + upperColH * 0.5, pilZ);
     addMesh(new THREE.CylinderGeometry(0.64, 0.68, 0.08, 24), M.bronzeTrim, pilX, fy + 3.41, pilZ);
-    addMesh(new THREE.TorusGeometry(0.60, 0.036, 8, 24), M.brushedSilver, pilX, ceilY - 0.015, pilZ, Math.PI / 2, 0, 0);
+    // Flush stepped satin-white ceiling collar seating Boost's column seamlessly into the 17.34m plaster soffit!
+    const capH = (ceilY + 0.02) - (fy + 5.04);
+    addMesh(new THREE.CylinderGeometry(0.73, 0.71, capH, 24), M.plasterCeil, pilX, fy + 5.04 + capH * 0.5, pilZ);
+    addMesh(new THREE.TorusGeometry(0.71, 0.018, 8, 24), M.brushedSilver, pilX, fy + 5.04, pilZ, Math.PI / 2, 0, 0);
     addMesh(new THREE.BoxGeometry(0.28, 1.92, 0.28), M.boostLimeDeep, -49.68, fy + 2.00, -12.95);
     addMesh(new THREE.BoxGeometry(0.24, 1.92, 0.24), M.boostLimeDeep, -46.62, fy + 2.00, -10.90);
 
@@ -1072,29 +1615,44 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 7. FLUSH TRANSVERSE RECESSED FLUORESCENT TROUGHS & FEATHERED POT LIGHTS
-  //    Mounted cleanly on real 17.395m mallArchitecture.js ceiling slab (y >= 17.32m
-  //    >= floorY + 5.28m; removed redundant 20m plaster slab & egg-crate duplicate!)
+  // 7. SMOOTH MATTE WARM-WHITE PLASTER CEILING BAY (y = 17.34m >= 17.28m,
+  //    concealing base tan ceiling & perpendicular light strips at sx=55..60%
+  //    while stopping strictly South of z=-20.46 egg-crate strip!),
+  //    4 BEVELED TRANSVERSE FLUORESCENT TROUGHS & 15 FEATHERED POT DOWNLIGHTS
   // ==========================================================================
   {
-    // 7A. 4 Iconic ELONGATED TRANSVERSE RECESSED LINEAR FLUORESCENT LIGHT TROUGHS (along Z!)
+    // 7A. Smooth Matte Warm-White Plaster Ceiling Bay (x=-56.5..-36.5, z=-20.46..-10.55)
+    //     Underside y = 17.34m (>= floorY + 5.28m, 0 clipped store signs!) + closed 6cm risers into 17.40m slab!
+    const bayW = 20.0, bayCx = -46.50;
+    const bayZMin = -20.46, bayZMax = -10.55;
+    const bayD = bayZMax - bayZMin;
+    const bayCz = (bayZMin + bayZMax) * 0.5;
+    const riserH = 0.065;
+    const riserY = ceilY + riserH * 0.5;
+
+    addMesh(new THREE.BoxGeometry(bayW, 0.04, bayD), M.plasterCeil, bayCx, ceilY + 0.02, bayCz);
+    addMesh(new THREE.BoxGeometry(bayW + 0.04, riserH, 0.06), M.plasterCeil, bayCx, riserY, bayZMax - 0.03);
+    addMesh(new THREE.BoxGeometry(0.06, riserH, bayD), M.plasterCeil, bayCx - bayW * 0.5 + 0.03, riserY, bayCz);
+    addMesh(new THREE.BoxGeometry(0.06, riserH, bayD), M.plasterCeil, bayCx + bayW * 0.5 - 0.03, riserY, bayCz);
+
+    // 7B. 4 Iconic ELONGATED TRANSVERSE RECESSED LINEAR FLUORESCENT LIGHT TROUGHS (along Z!)
     const troughXs = [-44.35, -47.75, -51.15, -54.15];
     const trZ = -15.40;
     const trLen = 7.40;
     const trW = 0.62;
-    const trFrameEdgeGeo = new THREE.BoxGeometry(0.055, 0.068, trLen + 0.11);
-    const trEndCapGeo = new THREE.BoxGeometry(trW + 0.11, 0.068, 0.055);
+    const trFrameEdgeGeo = new THREE.BoxGeometry(0.055, 0.048, trLen + 0.11);
+    const trEndCapGeo = new THREE.BoxGeometry(trW + 0.11, 0.048, 0.055);
     const trLensGeo = new THREE.PlaneGeometry(trW, trLen);
 
     for (const tx of troughXs) {
-      addMesh(trFrameEdgeGeo, M.plasterCoveBevel, tx - trW * 0.5 - 0.028, ceilY - 0.034, trZ); // 17.322..17.390m!
-      addMesh(trFrameEdgeGeo, M.plasterCoveBevel, tx + trW * 0.5 + 0.028, ceilY - 0.034, trZ);
-      addMesh(trEndCapGeo, M.plasterCoveBevel, tx, ceilY - 0.034, trZ - trLen * 0.5 - 0.028);
-      addMesh(trEndCapGeo, M.plasterCoveBevel, tx, ceilY - 0.034, trZ + trLen * 0.5 + 0.028);
-      addMesh(trLensGeo, M.troughLedGlow, tx, ceilY - 0.014, trZ, Math.PI / 2, 0, 0);
+      addMesh(trFrameEdgeGeo, M.plasterCoveBevel, tx - trW * 0.5 - 0.028, ceilY - 0.018, trZ); // bottom = 17.298m >= 17.28m!
+      addMesh(trFrameEdgeGeo, M.plasterCoveBevel, tx + trW * 0.5 + 0.028, ceilY - 0.018, trZ);
+      addMesh(trEndCapGeo, M.plasterCoveBevel, tx, ceilY - 0.018, trZ - trLen * 0.5 - 0.028);
+      addMesh(trEndCapGeo, M.plasterCoveBevel, tx, ceilY - 0.018, trZ + trLen * 0.5 + 0.028);
+      addMesh(trLensGeo, M.troughLedGlow, tx, ceilY - 0.008, trZ, Math.PI / 2, 0, 0);
     }
 
-    // 7B. Soft Feathered Recessed Circular Pot-Light Downlights + Subtle Silver Escutcheons
+    // 7C. Soft Feathered Recessed Circular Pot-Light Downlights + Subtle Silver Escutcheons
     const potHaloGeo = new THREE.PlaneGeometry(0.56, 0.56);
     const potLensGeo = new THREE.CircleGeometry(0.088, 12);
     const microSprGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.008, 6);

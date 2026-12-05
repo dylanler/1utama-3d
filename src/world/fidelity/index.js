@@ -28,6 +28,23 @@ export function getFidelityExternalShowcaseLots() {
   return Array.from(lots);
 }
 
+export function getExternalFullFacadeLots() {
+  const lots = new Set();
+  for (const [path, mod] of orderedModules) {
+    if (!mod || !Array.isArray(mod.externalFullFacadeLots)) continue;
+    try {
+      for (const lot of mod.externalFullFacadeLots) {
+        if (typeof lot === 'string' && lot.length > 0) {
+          lots.add(lot);
+        }
+      }
+    } catch (err) {
+      console.warn(`[Fidelity:world] Failed reading externalFullFacadeLots from ${path}:`, err);
+    }
+  }
+  return lots;
+}
+
 const WING_KEYS = ['ue', 'old', 'rainforest', 'oval'];
 const WING_X_BOUNDS = {
   ue: { xMin: -198, xMax: -122 },
@@ -154,7 +171,7 @@ export function buildWorldFidelityModules(ctx) {
     for (let i = 0; i < TEX_SLOTS.length; i++) {
       const t = mat[TEX_SLOTS[i]];
       if (t) {
-        if (t.anisotropy > 2) t.anisotropy = 2;
+        if (!t.userData?.isSignage && t.anisotropy > 2) t.anisotropy = 2;
         if (i >= 2) hasUnsupportedMaps = true;
       }
     }

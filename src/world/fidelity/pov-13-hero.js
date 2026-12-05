@@ -1020,7 +1020,7 @@ export function build(ctx) {
     const colZ = -11.3;
     const shaftR = 0.668;
     const wrapR = 0.678;
-    const shaftH = 5.38; // floorY (6.0) .. real Old Wing GF ceiling slab (11.40)
+    const shaftH = 5.34; // floorY (6.0) .. matte-white plaster corridor soffit (11.34)
     const wrapH = 2.68; // y = 6.30 .. 8.98
 
     const wrapTex = createCentreCourtWrapTexture(THREE, wrapR, wrapH);
@@ -1666,26 +1666,31 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 6. OLD WING NORTH CORRIDOR CEILING FIXTURES (y >= 11.28m, ZERO 117-CELL SLAB OVERLAP!)
-  //    Mounts flush onto mallArchitecture.js real Old Wing GF slab (11.40m) —
-  //    redundant 48m x 10.92m flat white duplicate ceiling box removed cleanly!
+  // 6. CRISP MATTE-WHITE OLD WING NORTH CORRIDOR PLASTER SOFFIT (y = 11.34m)
+  //    5.5cm cleanly BELOW mallArchitecture.js tan slab (11.395m -> occludes base
+  //    tan ceiling, spotlights & troffers!) AND 38cm ABOVE storeH=4.96m (0 clips!)
   // ==========================================================================
   {
-    const ceilY = floorY + 5.38; // 11.38 (flush 2cm under 11.40m slab, >= 11.28m!)
+    const ceilY = floorY + 5.34; // 11.34m
+
+    // Continuous matte-white plaster corridor soffit (y = 11.34..11.38m, 1.5cm clear of 11.395m slab!)
+    const mainCeil = new THREE.Mesh(new THREE.BoxGeometry(48.0, 0.04, 10.92), whiteCeilMat);
+    mainCeil.position.set(-74.0, ceilY + 0.02, -15.98);
+    group.add(mainCeil);
 
     // Crisp Architectural Stepped Diagonal Cove + Continuous Glowing Pure-White LED Strip above Left Escalator Entry (>= 11.28m!)
-    const coveP0 = new THREE.Vector3(-73.4, ceilY - 0.045, -10.52);
-    const coveP1 = new THREE.Vector3(-79.6, ceilY - 0.045, -19.20);
+    const coveP0 = new THREE.Vector3(-73.4, ceilY - 0.03, -10.52);
+    const coveP1 = new THREE.Vector3(-79.6, ceilY - 0.03, -19.20);
     const coveVec = coveP1.clone().sub(coveP0);
     const coveLen = coveVec.length();
     const coveMid = coveP0.clone().add(coveP1).multiplyScalar(0.5);
     const coveYaw = Math.atan2(coveVec.x, coveVec.z);
 
-    const coveStepBeam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, coveLen), whiteCeilMat);
-    coveStepBeam.position.set(coveMid.x - 0.20, ceilY - 0.045, coveMid.z);
+    const coveStepBeam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.06, coveLen), whiteCeilMat);
+    coveStepBeam.position.set(coveMid.x - 0.20, ceilY - 0.03, coveMid.z);
     coveStepBeam.rotation.set(0, coveYaw, 0);
-    const coveLedStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, coveLen - 0.2), pureWhiteLedMat);
-    coveLedStrip.position.set(coveMid.x + 0.02, ceilY - 0.06, coveMid.z);
+    const coveLedStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, coveLen - 0.2), pureWhiteLedMat);
+    coveLedStrip.position.set(coveMid.x + 0.02, ceilY - 0.042, coveMid.z);
     coveLedStrip.rotation.set(0, coveYaw, 0);
     group.add(coveStepBeam, coveLedStrip);
 

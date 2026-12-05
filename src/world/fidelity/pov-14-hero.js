@@ -1500,7 +1500,7 @@ export function build(ctx) {
   const zBack = 23.78;
 
   const realCeilY = fy + 5.395; // 11.395m actual Old Wing GF ceiling slab underside
-  const cofferY = fy + 5.380;   // 11.380m ceiling fixture mount plane (flush 1.5cm below 11.395m slab, >= 11.28m!)
+  const cofferY = fy + 5.340;   // 11.340m matte-white plaster corridor soffit (5.5cm below tan slab, 38cm above storeH=4.96!)
   const fasciaTopY = fy + 5.34;
   const eaveY = fy + 4.06;
   const fasciaH = fasciaTopY - eaveY;
@@ -2297,12 +2297,34 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 4. CEILING FIXTURES (ZERO 70-CELL COFFER OVERLAP!), RAISED EGG-CRATE GRILLE (>= 11.28m),
-  //    ALIGNED TROFFERS & 360° LEVEL G SIGN ON REAL 11.40m OLD WING SLAB
+  // 4. MATTE-WHITE PLASTER CORRIDOR SOFFIT (y = 11.34m -> ZERO T-STRIP / TAN SLAB BLEED!),
+  //    EGG-CRATE GRILLE (11.31m >= 11.28m), ALIGNED TROFFERS & 360° LEVEL G SIGN
   // ==========================================================================
   {
-    // 4A. Redundant 37.8m x 6.30m duplicate ceiling coffer removed cleanly so mallArchitecture.js
-    //     owns the single Old Wing GF ceiling slab at 11.40m (ZERO 70-cell overlap!).
+    // 4A. Matte-White Gallery Plaster Soffit over Sephora Aisle (x in [-124.8, -87.0], z in [13.82, 20.12])
+    //     Cleanly 5.5cm below 11.395m tan slab & 38cm above storeH=4.96m (0 clipped stores, 0 T-strip/spotlight bleed!)
+    const cofXMin = -124.8;
+    const cofXMax = -87.0;
+    const cofW = cofXMax - cofXMin; // 37.8m
+    const cofCx = (cofXMin + cofXMax) * 0.5;
+    const cofZMin = 13.82;
+    const cofZMax = 20.12;
+    const cofD = cofZMax - cofZMin; // 6.30m
+    const cofCz = (cofZMin + cofZMax) * 0.5; // 16.97
+
+    const cofPlane = new THREE.Mesh(new THREE.PlaneGeometry(cofW, cofD), whitePlasterMat);
+    cofPlane.rotation.set(Math.PI * 0.5, 0, 0);
+    cofPlane.position.set(cofCx, cofferY, cofCz);
+    group.add(cofPlane);
+
+    // Neat 5.5cm vertical architectural reveal trim capping North/East/West edges cleanly up into realCeilY (11.395m)
+    const revH = realCeilY - cofferY; // 0.055m
+    const revCy = cofferY + revH * 0.5;
+    addBox(cofW, revH, 0.04, whitePlasterMat, cofCx, revCy, cofZMin);
+    const revWest = addBox(0.04, revH, cofD, whitePlasterMat, cofXMin, revCy, cofCz);
+    revWest.userData.noMerge = true;
+    addBox(0.04, revH, cofD, whitePlasterMat, cofXMax, revCy, cofCz);
+
     // 4B. Continuous Recessed White Aluminum Egg-Crate Ventilation Grille along Sephora (z in [20.10, 21.58], y = 11.31m >= 11.28m!)
     const grilleW = 1.48;
     const zGrilleFront = 20.10;

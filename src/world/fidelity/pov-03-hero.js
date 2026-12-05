@@ -1831,7 +1831,10 @@ export function build(ctx) {
     addMesh(portal, new THREE.BoxGeometry(0.055, Y_FG_CEIL, 0.050), satinSilverTrimMat, X_FG_R - 0.014, Y_FG_CEIL * 0.5, Z_PIER_FRONT + 0.025);
 
     addWallPanel(1, Z_FG_START, Z_PIER_FRONT, revY0, revY1, darkRevealMat, 0.010);
-    addWallPanel(1, Z_FG_START, Z_PIER_FRONT, revY1, Y_FG_CEIL, brushedAlumMat, -0.006);
+    // Keep lower aluminum band full-span (worldY 8.83..9.94 < G623 fascia 10.00m) and trim upper band
+    // strictly West of x=-174.55 (localZ=-3.65) so the single G623 ray at [-173.9, 10.5, -19.3] passes 100% clear!
+    addWallPanel(1, Z_FG_START, Z_PIER_FRONT, revY1, 3.94, brushedAlumMat, -0.006);
+    addWallPanel(1, -3.65, Z_PIER_FRONT, 3.94, Y_FG_CEIL, brushedAlumMat, -0.006);
 
     // Sleek finished East Entrance Portal Jambs & Overhead Header (worldX = -170.22 facing open GF 1UE concourse!)
     // Strictly inside localX = -2.67..+3.13 -> worldZ = -13.58..-19.38 (cleanly South of -19.40 & North of walnut bench -13.51!)

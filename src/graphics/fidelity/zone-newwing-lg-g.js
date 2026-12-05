@@ -2,6 +2,7 @@
 // STAGE 3 FIDELITY GRAPHICS PAINTERS — NEW WING & HIGHSTREET (LG & G)
 // Photo-matched against 2025 1 Utama Walkthrough (01:24:10–01:39:35)
 // ============================================================================
+import { fitFillText } from '../textFit.js';
 
 function drawSpacedText(ctx, text, cx, cy, tracking = 0) {
   if (!tracking) {
@@ -39,10 +40,11 @@ export const brandStyleOverrides = [
   { match: (s) => s.lot === 'LG330A', brandKey: 'nw-huawei', facadeType: 'minimalist-tech', fasciaH: 1.26, bg: '#2e3034', fg: '#ffffff', accent: '#dc2626', isLight: false },
   { match: (s) => s.lot === 'G319', brandKey: 'nw-zara-gf', facadeType: 'luxury-fashion', fasciaH: 1.36, bg: '#b7b4ae', fg: '#ffffff', accent: '#f5f2e6', isLight: true },
   { match: (s) => s.lot === 'G320', brandKey: 'nw-parkson-gf', facadeType: 'luxury-fashion', fasciaH: 1.54, bg: '#f4f4f5', fg: '#18181b', accent: '#c8b070', isLight: true },
-  { match: (s) => s.lot === 'G332-G339', brandKey: 'nw-ms-gf', facadeType: 'luxury-fashion', fasciaH: 1.32, bg: '#e9e4da', fg: '#18181b', accent: '#b4944e', isLight: true },
+  { match: (s) => s.lot === 'G332-G336', brandKey: 'nw-ms-gf', facadeType: 'luxury-fashion', fasciaH: 1.32, bg: '#e9e4da', fg: '#18181b', accent: '#b4944e', isLight: true },
   { match: (s) => s.lot === 'G359', brandKey: 'nw-lacoste-gf', facadeType: 'luxury-fashion', fasciaH: 1.22, bg: '#1c1d20', fg: '#ffffff', accent: '#22c55e', isLight: false },
   { match: (s) => s.lot === 'G357', brandKey: 'nw-ck-gf', facadeType: 'luxury-fashion', fasciaH: 1.22, bg: '#d6d4ce', fg: '#18181b', accent: '#52525b', isLight: true },
   { match: (s) => s.lot === 'G303', brandKey: 'nw-hm-gf', facadeType: 'luxury-fashion', fasciaH: 1.26, bg: '#f4f4f2', fg: '#dc2626', accent: '#dc2626', isLight: true },
+  { match: (s) => s.lot === 'G341B1', brandKey: 'nw-maybank-gf', facadeType: 'minimalist-tech', fasciaH: 1.30, bg: '#facc15', fg: '#111827', accent: '#eab308', isLight: true },
   { match: (s) => s.lot === 'G342-G343', brandKey: 'nw-madam-kwans-gf', facadeType: 'modern-bistro', fasciaH: 1.30, bg: '#1b4332', fg: '#d9f99d', accent: '#a3e635', isLight: false },
   { match: (s) => s.lot === 'G315', brandKey: 'nw-tsl-gf', facadeType: 'luxury-fashion', fasciaH: 1.24, bg: '#d6d2c8', fg: '#18181b', accent: '#9d747d', isLight: true }
 ];
@@ -535,8 +537,8 @@ export const fasciaPainters = {
   },
 
   // ===================== GF NEW WING (LUXE G & THE OVAL) =====================
-  G319(ctx, w, h, store, prof, ctxE) {
-    // ZARA — Photo-matched monolithic cool-grey concrete/travertine #b7b4ae + glowing white overlapping serif ZARA
+  G319(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    // ZARA — Photo-matched monolithic cool-grey concrete/travertine #b7b4ae + aspect-corrected glowing white serif ZARA
     ctx.fillStyle = '#b7b4ae';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = 'rgba(0,0,0,0.08)';
@@ -548,24 +550,20 @@ export const fasciaPainters = {
       ctx.stroke();
     }
     const cx = w * 0.5;
-    ctx.save();
-    ctx.font = '700 94px Didot, "Times New Roman", Georgia, serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    // Overlapping serif look
-    ctx.fillText('ZARA', cx, h * 0.54);
-    ctx.restore();
-
-    if (ctxE) {
-      ctxE.save();
-      ctxE.font = '700 94px Didot, "Times New Roman", Georgia, serif';
-      ctxE.fillStyle = '#ffffff';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('ZARA', cx, h * 0.54);
-      ctxE.restore();
-    }
+    const sx = Math.max(0.32, Math.min(1, corrX || 1));
+    const paintZara = (c) => {
+      c.save();
+      c.translate(cx, h * 0.54);
+      c.scale(sx, 1);
+      c.font = '700 94px Didot, "Times New Roman", Georgia, serif';
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      fitFillText(c, 'ZARA', 0, 0, Math.min(w / sx * 0.78, 560));
+      c.restore();
+    };
+    paintZara(ctx);
+    if (ctxE) paintZara(ctxE);
     drawMicroLot(ctx, w, 'G319 BUTIK', 'rgba(255,255,255,0.75)');
     return true;
   },
@@ -633,31 +631,33 @@ export const fasciaPainters = {
     return true;
   },
 
-  'G332-G339'(ctx, w, h, store, prof, ctxE) {
-    // MARKS & SPENCER — Photo-matched warm champagne-beige/cream #e9e4da + glowing white M&S / MARKS & SPENCER
+  'G332-G336'(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    // MARKS & SPENCER — Photo-matched warm champagne-beige/cream #e9e4da + aspect-corrected M&S / MARKS & SPENCER
     ctx.fillStyle = '#e9e4da';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#d4ccb9';
     ctx.fillRect(0, h - 6, w, 6);
 
     const cx = w * 0.5;
+    const sx = Math.max(0.32, Math.min(1, corrX || 1));
     ctx.save();
+    ctx.translate(cx, h * 0.52);
+    ctx.scale(sx, 1);
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#18181b';
-    ctx.font = '700 58px "Helvetica Neue", Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('M&S', 46, h * 0.52);
-
+    ctx.font = '800 58px "Helvetica Neue", Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.font = '700 60px "Helvetica Neue", Arial, sans-serif';
-    drawSpacedText(ctx, 'MARKS & SPENCER', cx + 48, h * 0.52, 8);
+    fitFillText(ctx, 'M&S', -330, 0, 170);
+
+    ctx.font = '700 56px "Helvetica Neue", Arial, sans-serif';
+    fitFillText(ctx, 'MARKS & SPENCER', 95, 0, 560);
     ctx.restore();
 
     if (ctxE) {
       ctxE.fillStyle = 'rgba(255,255,255,0.28)';
       ctxE.fillRect(0, 0, w, h);
     }
-    drawMicroLot(ctx, w, 'PASAR RAYA  G332-339', 'rgba(24,24,27,0.65)');
+    drawMicroLot(ctx, w, 'PASAR RAYA  G332-336', 'rgba(24,24,27,0.65)');
     return true;
   },
 
@@ -849,38 +849,96 @@ export const fasciaPainters = {
     return true;
   },
 
-  'G342-G343'(ctx, w, h, store, prof, ctxE) {
-    // MADAM KWAN'S — Photo-matched deep forest-green #1b4332 + bright lime-yellow serif Madam Kwan's
-    ctx.fillStyle = '#1b4332';
+  'G341B1'(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    // MAYBANK — Vivid canary-yellow backlit banking fascia + black tiger crest medallion + bold Maybank (POV-30 Oval North!)
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#fde047');
+    g.addColorStop(0.5, '#facc15');
+    g.addColorStop(1, '#eab308');
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#a3e635';
-    ctx.fillRect(0, h - 5, w, 5);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, h - 6, w, 6);
 
     const cx = w * 0.5;
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
     ctx.save();
-    ctx.strokeStyle = '#d9f99d';
-    ctx.lineWidth = 4;
+    ctx.translate(cx, h * 0.50);
+    ctx.scale(sx, 1);
+    // Bold black circular tiger crest
+    ctx.fillStyle = '#111827';
     ctx.beginPath();
-    ctx.arc(cx - 245, h * 0.50, 32, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.font = '700 70px Georgia, serif';
-    ctx.fillStyle = '#d9f99d';
-    ctx.textAlign = 'center';
+    ctx.arc(-215, 0, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(-240, -14);
+    ctx.lineTo(-228, -28);
+    ctx.lineTo(-215, -16);
+    ctx.lineTo(-202, -28);
+    ctx.lineTo(-190, -14);
+    ctx.lineTo(-196, 16);
+    ctx.lineTo(-215, 28);
+    ctx.lineTo(-234, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-229, -4, 10, 6);
+    ctx.fillRect(-211, -4, 10, 6);
+    ctx.fillRect(-220, 8, 10, 6);
+    // Crisp bold Maybank wordmark
+    ctx.font = '900 84px "Helvetica Neue", "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#111827';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText("Madam Kwan's", cx + 18, h * 0.52);
+    fitFillText(ctx, 'Maybank', -148, 2, 420);
     ctx.restore();
 
     if (ctxE) {
-      ctxE.save();
-      ctxE.font = '700 70px Georgia, serif';
-      ctxE.fillStyle = '#bef264';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText("Madam Kwan's", cx + 18, h * 0.52);
-      ctxE.restore();
+      ctxE.fillStyle = 'rgba(250, 204, 21, 0.52)';
+      ctxE.fillRect(0, 0, w, h);
     }
-    drawMicroLot(ctx, w, 'G342-343 RESTORAN', 'rgba(217,249,157,0.72)');
+    drawMicroLot(ctx, w, 'G341B1  PREMIER BANKING', 'rgba(17,24,39,0.68)');
+    return true;
+  },
+
+  'G342-G343'(ctx, w, h, store, prof, ctxE, corrX = 1) {
+    // MADAM KWAN'S — Photo-matched rich emerald-green #14532d + bright lime-gold serif Madam Kwan's (POV-30 Oval North!)
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#166534');
+    g.addColorStop(0.5, '#14532d');
+    g.addColorStop(1, '#0f3d23');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#a3e635';
+    ctx.fillRect(0, h - 6, w, 6);
+
+    const cx = w * 0.5;
+    const sx = Math.max(0.36, Math.min(1, corrX || 1));
+    const paintText = (c, fg, strokeCol) => {
+      c.save();
+      c.translate(cx, h * 0.50);
+      c.scale(sx, 1);
+      c.strokeStyle = strokeCol;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(-252, 0, 34, 0, Math.PI * 2);
+      c.stroke();
+      c.font = 'italic 700 72px Georgia, "Times New Roman", serif';
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      fitFillText(c, "Madam Kwan's", 30, 2, 480);
+      c.restore();
+    };
+    paintText(ctx, '#ecfccb', '#bef264');
+
+    if (ctxE) {
+      ctxE.fillStyle = 'rgba(22, 101, 52, 0.42)';
+      ctxE.fillRect(0, 0, w, h);
+      paintText(ctxE, '#d9f99d', '#a3e635');
+    }
+    drawMicroLot(ctx, w, 'G342-343 RESTORAN', 'rgba(217,249,157,0.75)');
     return true;
   },
 

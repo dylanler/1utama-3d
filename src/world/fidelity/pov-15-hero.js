@@ -21,6 +21,7 @@
 import { fitFillText } from '../../graphics/textFit.js';
 
 export const externalShowcaseLots = ['F140B'];
+export const externalFullFacadeLots = ['F140B'];
 
 function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor = true, isSignage = false } = {}) {
   if (typeof document === 'undefined') {
@@ -1136,17 +1137,29 @@ export function build(ctx) {
   hoogaG.rotation.set(0, Math.PI, 0);
   group.add(hoogaG);
 
-  const storeW = 5.96;
+  const storeW = 6.04;
   const innerW = 5.42;
   const eaveY = 3.95;
   const fasciaTop = 4.96; // aligns flush with mallArchitecture.js storeH = 4.96!
   const fasciaH = fasciaTop - eaveY;
 
   // --- 3A. Dark-Walnut Horizontal Timber Fascia + Glowing 3D 'H O O G A' + Bright Warm Cove LED ---
+  //     (Full self-contained shell for externalFullFacadeLots=['F140B'] — ZERO front glass mullions!)
   {
-    addMesh(new THREE.BoxGeometry(storeW, fasciaH, 0.05), walnutFasciaMat, 0, eaveY + fasciaH * 0.5, 0.555, 0, 0, 0, hoogaG);
-    addMesh(new THREE.BoxGeometry(storeW, 0.026, 0.07), matteBlackSteelMat, 0, fasciaTop - 0.013, 0.555, 0, 0, 0, hoogaG);
-    addMesh(new THREE.BoxGeometry(storeW, 0.032, 0.07), matteBlackSteelMat, 0, eaveY + 0.016, 0.555, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(storeW, fasciaH, 0.08), walnutFasciaMat, 0, eaveY + fasciaH * 0.5, 0.54, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(storeW, 0.026, 0.09), matteBlackSteelMat, 0, fasciaTop - 0.013, 0.55, 0, 0, 0, hoogaG);
+    addMesh(new THREE.BoxGeometry(storeW, 0.032, 0.09), matteBlackSteelMat, 0, eaveY + 0.016, 0.55, 0, 0, 0, hoogaG);
+
+    // Self-contained neutral plaster upper bulkhead sealing fasciaTop (4.96m) cleanly up to 5.40m ceiling slab
+    addMesh(new THREE.BoxGeometry(storeW, 0.44, 0.14), drywallCeilMat, 0, fasciaTop + 0.22, 0.48, 0, 0, 0, hoogaG);
+
+    // Slim flush matte-black front framing piers flanking HOOGA's 100% open 5.42m frameless portal (ZERO center mullions!)
+    const pierW = (storeW - innerW) * 0.5;
+    for (const side of [-1, 1]) {
+      const px = side * (innerW * 0.5 + pierW * 0.5);
+      addMesh(new THREE.BoxGeometry(pierW, eaveY, 0.58), matteBlackSteelMat, px, eaveY * 0.5, 0.27, 0, 0, 0, hoogaG);
+      addMesh(new THREE.BoxGeometry(0.12, eaveY, 2.86), darkSideWallMat, side * (innerW * 0.5 + 0.06), eaveY * 0.5, -1.43, 0, 0, 0, hoogaG);
+    }
 
     // CRISP BRIGHT WARM LINEAR FASCIA COVE LED STRIP sitting directly between HOOGA walnut fascia & flush egg-crate grille!
     addMesh(new THREE.BoxGeometry(storeW + 0.04, 0.088, 0.16), warmCoveLedMat, 0, fasciaTop + 0.038, 0.63, 0, 0, 0, hoogaG);

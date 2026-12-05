@@ -1,23 +1,28 @@
 // ============================================================================
-// POV-17 AAA HERO MODULE — 2F OLD WING CENTRE COURT 3-STORY ATRIUM (ROUND-32)
-// 360°-Cohesive Real Mall Architecture (Zero Stage Walls / Zero Straddling Overlays):
+// POV-17 AAA HERO MODULE — 2F OLD WING CENTRE COURT 3-STORY ATRIUM (ROUND-33)
+// 360°-Cohesive Real Mall Architecture (externalFullFacadeLots=['S120A']):
 //  1. Centered Jewel-Tone Cathedral Stained-Glass Compass-Rose Oculus (1024x1024,
 //     oculusZ = 0.00) & Symmetric Turquoise Arched Glass Gable (archZ = [-5.4..+5.4])
-//  2. Centered Double-Sided Photographic 1024x2048 'Treetop Adventure' Rope-Course
-//     Atrium Banner (bz = 0.00, lifted to y >= 19.85m — 100% clear of POV-16!)
-//  3. Overhead 3F Grey Square-Cutout Atrium Fascia (>= 23.28m), High Clerestory,
+//  2. Double-Sided Photographic 1024x2048 'Treetop Adventure' Rope-Course
+//     Atrium Banner (bz = -1.45, minY = 20.80m -> 100% clear of BOTH centered
+//     oculus rim in POV-17 AND 1F ceiling sightline in POV-16!)
+//  3. Canonical 2F North 'WONDERMAMA' Flagship owning unified lot S120A
+//     (x = -54.78..-43.38, glowing cyan sign at storeH=4.96 + warm wood dining room,
+//     ZERO center pilaster, ZERO low soffit < 23.28m!)
+//  4. Overhead 3F Grey Square-Cutout Atrium Fascia (>= 23.28m), High Clerestory,
 //     1F/2F Balcony Ribbons (>= floorY + 5.28m), 6 Matte-Black 3-Head Under-Slab
-//     Track Spotlight Rigs & Curved White 3F Escalator Drum Cladding (>= 23.28m)
-//     around real ow-dn-3 landing w/ overhead glowing 'Wi Fi' header
-//  4. Open-Sided Dark-Steel Pergola 1F Atrium Cafe Island (NE & East rims,
-//     16 warm milk-glass globe pendants, compact walnut bar tucked at void rim,
-//     8 oak bistro tables & seated patrons — full 360° walkway clear!)
-//  5. Varnished-Oak + Dark Diamond-Lattice Void-Rim Balustrades, Smooth
-//     Mirror-Brushed Stainless Chrome Columns (1F & 2F) & 2F South Troughs (>= 23.28m)
-//  (Round-32: removed fake WONDERMAMA over S120A1/S120A2 & floating AEON STYLE box!)
+//     Track Spotlight Rigs, Curved White 3F Escalator Drum Cladding (>= 23.28m)
+//     w/ overhead glowing 'Wi Fi' header, & Flush East Bulkhead 'AEON STYLE • LIVING'
+//     anchor fascia mounted cleanly onto real x=-28.0 East portal beam (0 floating!)
+//  5. Open-Sided Dark-Steel Pergola 1F Atrium Cafe Island, Varnished-Oak + Dark
+//     Diamond-Lattice Void-Rim Balustrades, Smooth Chrome Columns (skipping 1F
+//     Boost column -49/-11.3!) & 2F South Troughs (>= 23.28m)
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+
+export const externalShowcaseLots = ['S120A'];
+export const externalFullFacadeLots = ['S120A'];
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -891,6 +896,91 @@ function createWifiPortalSignTex(THREE) {
   return finalizeTex(THREE, c, { isSignage: true });
 }
 
+function createWondermamaSignTex(THREE) {
+  const { c, g } = makeCanvas(1024, 256);
+  g.fillStyle = '#090e17';
+  g.fillRect(0, 0, 1024, 256);
+  g.fillStyle = '#0e7490';
+  g.fillRect(0, 238, 1024, 18);
+
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const maxW = Math.floor(1024 * 0.82);
+  g.font = '900 108px "Inter", Arial, sans-serif';
+  g.shadowColor = '#06b6d4';
+  g.shadowBlur = 24;
+  g.fillStyle = '#06b6d4';
+  fitFillText(g, 'WONDERMAMA', 512, 114, maxW);
+  g.shadowBlur = 8;
+  g.fillStyle = '#67e8f9';
+  fitFillText(g, 'WONDERMAMA', 512, 114, maxW);
+  g.shadowBlur = 0;
+
+  g.fillStyle = '#cbd5e1';
+  g.font = '700 30px "Inter", Arial, sans-serif';
+  fitFillText(g, 'MALAYSIAN FUSION DINING • OLD WING 2F', 512, 192, maxW);
+
+  return finalizeTex(THREE, c, { isSignage: true });
+}
+
+function createWondermamaInteriorTex(THREE) {
+  const { c, g } = makeCanvas(512, 256);
+  const bg = g.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0.0, '#4f2f18');
+  bg.addColorStop(0.5, '#683f20');
+  bg.addColorStop(1.0, '#362012');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 512, 256);
+
+  for (let x = 0; x < 512; x += 24) {
+    g.fillStyle = x % 48 === 0 ? 'rgba(255,214,158,0.12)' : 'rgba(24,12,6,0.22)';
+    g.fillRect(x, 0, 10, 256);
+  }
+  for (const lx of [84, 200, 316, 432]) {
+    const gr = g.createRadialGradient(lx, 64, 10, lx, 110, 110);
+    gr.addColorStop(0.0, 'rgba(255,232,175,0.68)');
+    gr.addColorStop(0.5, 'rgba(245,190,112,0.26)');
+    gr.addColorStop(1.0, 'rgba(245,190,112,0)');
+    g.fillStyle = gr;
+    g.fillRect(lx - 110, 0, 220, 220);
+  }
+  g.fillStyle = '#0e4c5c';
+  g.fillRect(190, 56, 132, 74);
+  g.strokeStyle = '#67e8f9';
+  g.lineWidth = 3;
+  g.strokeRect(190, 56, 132, 74);
+  g.fillStyle = '#fef3c7';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '800 18px "Inter", Arial, sans-serif';
+  fitFillText(g, 'NASI LEMAK • LAKSA', 256, 94, 110);
+
+  g.fillStyle = '#2d1a0e';
+  g.fillRect(0, 168, 512, 88);
+  g.fillStyle = '#a86f3e';
+  g.fillRect(0, 164, 512, 6);
+  return finalizeTex(THREE, c, { isSignage: true });
+}
+
+function createAeonStyleFasciaTex(THREE) {
+  const { c, g } = makeCanvas(1024, 192);
+  const bg = g.createLinearGradient(0, 0, 0, 192);
+  bg.addColorStop(0.0, '#b91c1c');
+  bg.addColorStop(0.5, '#991b1b');
+  bg.addColorStop(1.0, '#7f1d1d');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 1024, 192);
+  g.fillStyle = '#f8fafc';
+  g.fillRect(0, 0, 1024, 10);
+  g.fillRect(0, 182, 1024, 10);
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '900 72px "Inter", Arial, sans-serif';
+  fitFillText(g, 'AEON STYLE  •  LIVING', 512, 98, Math.floor(1024 * 0.82));
+  return finalizeTex(THREE, c, { isSignage: true });
+}
+
 function createContactShadowTex(THREE) {
   const { c, g } = makeCanvas(128, 128);
   const gr = g.createRadialGradient(64, 64, 8, 64, 64, 62);
@@ -1005,6 +1095,11 @@ export function build(ctx) {
     roughness: 0.22,
     metalness: 0.06
   });
+  const foliageMat = new THREE.MeshStandardMaterial({
+    color: '#2a6434',
+    roughness: 0.70,
+    metalness: 0.02
+  });
   const clearGlassMat = new THREE.MeshStandardMaterial({
     color: '#cbe8f2',
     roughness: 0.08,
@@ -1102,6 +1197,33 @@ export function build(ctx) {
     emissiveMap: wifiTex,
     emissiveIntensity: 1.15,
     roughness: 0.20
+  });
+
+  const wondermamaTex = createWondermamaSignTex(THREE);
+  const wondermamaMat = new THREE.MeshStandardMaterial({
+    map: wondermamaTex,
+    emissive: '#ffffff',
+    emissiveMap: wondermamaTex,
+    emissiveIntensity: 1.24,
+    roughness: 0.22
+  });
+
+  const wondermamaIntTex = createWondermamaInteriorTex(THREE);
+  const wondermamaIntMat = new THREE.MeshStandardMaterial({
+    map: wondermamaIntTex,
+    emissive: '#ffdca4',
+    emissiveMap: wondermamaIntTex,
+    emissiveIntensity: 0.42,
+    roughness: 0.56
+  });
+
+  const aeonStyleTex = createAeonStyleFasciaTex(THREE);
+  const aeonStyleMat = new THREE.MeshStandardMaterial({
+    map: aeonStyleTex,
+    emissive: '#ffe0e0',
+    emissiveMap: aeonStyleTex,
+    emissiveIntensity: 0.54,
+    roughness: 0.30
   });
 
   const contactShadowTex = createContactShadowTex(THREE);
@@ -1263,14 +1385,18 @@ export function build(ctx) {
 
   // ==========================================================================
   // SECTION 2: HERO WIDE DOUBLE-SIDED VERTICAL PHOTOGRAPHIC 'TREETOP ADVENTURE'
-  //            ROPE-COURSE BANNER (Strictly centered on vault centerline bz = 0.00!)
+  //            ROPE-COURSE BANNER
+  //            - bz = -1.45, bw = 5.15 -> right edge sx=46.2% clears centered
+  //              (z=0.00) stained-glass oculus outer ring (sx=47.1%) by 100%!
+  //            - by = 26.20, bh = 10.8 -> minY = 20.80m (botClamp = 20.68m > 20.52m)
+  //              so ZERO peek beneath 1F ceiling into POV-16!
   // ==========================================================================
   {
     const bx = -60.5;
-    const bz = 0.0;
-    const bw = 5.35;
-    const bh = 11.4; // lifted bottom to y=19.85m (>= 19.8m) so ZERO peek into POV-16!
-    const by = 25.55;
+    const bz = -1.45;
+    const bw = 5.15;
+    const bh = 10.8;
+    const by = 26.20;
 
     const bannerMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.10, bh, bw),
@@ -1417,10 +1543,85 @@ export function build(ctx) {
     addBoldSpotlightRig(-50.86, y2F - 0.96, -4.4, Math.PI / 2, -1);
     addBoldSpotlightRig(-50.86, y2F - 0.96, 5.4, Math.PI / 2, -1);
 
-    // 3D. CURVED WHITE 3F ESCALATOR DRUM CLADDING AROUND REAL ow-dn-3 LANDING (x=-46.2, z=5.4)
-    //     + OVERHEAD GLOWING 'Wi Fi' PORTAL HEADER (y=22.05m, 100% open walk-under!)
-    //     (Round-32: deleted fake North WONDERMAMA over S120A1/S120A2 & floating AEON STYLE box;
-    //      raised drum soffit bottom cleanly to 23.28m >= y2F + 5.28m!)
+    // 3D-A. CANONICAL 2F NORTH 'WONDERMAMA' FLAGSHIP (Owns unified lot S120A: x ∈ [-54.78, -43.38]!)
+    //       Full self-contained shell (externalFullFacadeLots=['S120A']) -> ZERO center pilaster,
+    //       storeH=4.96 aligned fascia + clean 4.96..5.40 slab bulkhead (ZERO low soffit < 23.28m)!
+    {
+      let wmXMin = -54.78;
+      let wmXMax = -43.38;
+      if (Array.isArray(ctx.STORES)) {
+        const s120a = ctx.STORES.find((s) => s.floor === 3 && s.lot === 'S120A');
+        if (s120a) {
+          wmXMin = s120a.x - s120a.width * 0.5;
+          wmXMax = s120a.x + s120a.width * 0.5;
+        }
+      }
+      const wx = (wmXMin + wmXMax) * 0.5;
+      const wW = wmXMax - wmXMin;
+      const fasciaFrontZ = -21.64; // flush with North storefront line (strictly behind walkZ = -21.4!)
+
+      // Neutral ivory plaster bulkhead sealing storeH=4.96 up to 23.40m slab (flush vertical plane, 0 low soffit!)
+      const wmBulkhead = new THREE.Mesh(new THREE.BoxGeometry(wW, 0.44, 0.14), whitePlasterMat);
+      wmBulkhead.position.set(wx, y2F + 5.18, fasciaFrontZ - 0.16);
+      addTo(midLevelHero, wmBulkhead);
+
+      // Sleek backlit cyan-on-obsidian WONDERMAMA fascia strictly within y = y2F + 3.64 .. 4.96!
+      const wmFascia = new THREE.Mesh(
+        new THREE.BoxGeometry(wW, 1.32, 0.24),
+        [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, wondermamaMat, matteBlackMat]
+      );
+      wmFascia.position.set(wx, y2F + 4.30, fasciaFrontZ - 0.12);
+      addTo(midLevelHero, wmFascia);
+
+      // Flush dark timber & botanical greenery perimeter framing piers (strictly at outer lot edges, ZERO center pier!)
+      for (const px of [wmXMin + 0.30, wmXMax - 0.30]) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.56, 3.64, 0.38), matteBlackMat);
+        pier.position.set(px, y2F + 1.82, -22.14);
+        const ivy = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.04, 0.14), foliageMat);
+        ivy.position.set(px, y2F + 1.82, -21.92);
+        addTo(midLevelHero, pier);
+        addTo(midLevelHero, ivy);
+      }
+
+      // Recessed warm wood-slat Malaysian fusion dining room inside S120A (z = -25.44..-22.20, enclosed sides!)
+      const wmBackWall = new THREE.Mesh(
+        new THREE.BoxGeometry(wW - 0.64, 3.62, 0.10),
+        [warmWalnutMat, warmWalnutMat, warmWalnutMat, warmWalnutMat, wondermamaIntMat, warmWalnutMat]
+      );
+      wmBackWall.position.set(wx, y2F + 1.81, -25.44);
+      const wmIntFloor = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.64, 0.04, 3.24), warmWalnutMat);
+      wmIntFloor.position.set(wx, y2F + 0.06, -23.86);
+      const wmIntCeil = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.64, 0.06, 3.24), warmWalnutMat);
+      wmIntCeil.position.set(wx, y2F + 3.61, -23.86);
+      for (const sx of [wmXMin + 0.14, wmXMax - 0.14]) {
+        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.64, 3.28), warmWalnutMat);
+        sideWall.position.set(sx, y2F + 1.82, -23.84);
+        addTo(midLevelHero, sideWall);
+      }
+      addTo(midLevelHero, wmBackWall);
+      addTo(midLevelHero, wmIntFloor);
+      addTo(midLevelHero, wmIntCeil);
+
+      // Warm hanging dining globe pendants & oak dining tables strictly inside recessed Wondermama room
+      const wmGlobeGeo = new THREE.IcosahedronGeometry(0.14, 0);
+      const wmTblGeo = new THREE.BoxGeometry(1.15, 0.05, 0.74);
+      const wmPedGeo = new THREE.CylinderGeometry(0.05, 0.07, 0.72, 6);
+      for (const gx of [-3.6, -1.2, 1.2, 3.6]) {
+        const gb = new THREE.Mesh(wmGlobeGeo, warmGlobeMat);
+        gb.position.set(wx + gx, y2F + 2.66, -23.25);
+        const tbl = new THREE.Mesh(wmTblGeo, cafeOakMat);
+        tbl.position.set(wx + gx, y2F + 0.76, -23.25);
+        const ped = new THREE.Mesh(wmPedGeo, matteBlackMat);
+        ped.position.set(wx + gx, y2F + 0.38, -23.25);
+        addTo(midLevelHero, gb);
+        addTo(midLevelHero, tbl);
+        addTo(midLevelHero, ped);
+      }
+    }
+
+    // 3D-B. CURVED WHITE 3F ESCALATOR DRUM CLADDING AROUND REAL ow-dn-3 LANDING (x=-46.2, z=5.4)
+    //       + OVERHEAD GLOWING 'Wi Fi' PORTAL HEADER (y=22.05m, 100% open walk-under!)
+    //       + FLUSH EAST PORTAL BULKHEAD 'AEON STYLE • LIVING' FASCIA ON REAL x=-28.0 BEAM!
     {
       const escZ = 5.4; // exact z of real ow-dn-3 (2F->3F) escalator in mallLayout.js!
       const drumX = -46.2;
@@ -1508,6 +1709,17 @@ export function build(ctx) {
         stalk.position.set(-47.4, stalkBot + stalkLen * 0.5, escZ + wz);
         addTo(midLevelHero, stalk);
       }
+
+      // Real East 2F Portal 'AEON STYLE • LIVING' Anchor Fascia mounted FLUSH onto West face of real x=-28.0 structural beam!
+      // - Top y=23.38m seals flush into 23.40m ceiling slab (4.44m clear headroom underneath, ZERO floating gap!)
+      // - West (-X) face shows crimson AEON STYLE • LIVING directly beneath the oculus (sx=53..62%);
+      //   East (+X) face is clean white plaster flush against jBeam so ZERO floating box appears from 2F Promenade!
+      const aeonFascia = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.94, 9.2),
+        [brightWhiteTrimMat, aeonStyleMat, brightWhiteTrimMat, brightWhiteTrimMat, brightWhiteTrimMat, brightWhiteTrimMat]
+      );
+      aeonFascia.position.set(-28.36, y2F + 4.91, -3.0);
+      addTo(midLevelHero, aeonFascia);
     }
   }
 
@@ -1795,6 +2007,8 @@ export function build(ctx) {
     for (const cx of [-65, -49]) {
       for (const cz of [-11.3, 11.3]) {
         for (const fy of [y1F, y2F]) {
+          // 1F (-49, -11.3) is wrapped by Boost Juice's fruit column & flush white ceiling collar in pov-16-hero.js!
+          if (cx === -49 && cz === -11.3 && fy === y1F) continue;
           const chromeShaft = new THREE.Mesh(colFullChromeGeo, mirrorChromeShaftMat);
           chromeShaft.position.set(cx, fy + 2.68, cz);
           const wrap = new THREE.Mesh(colWrapGeo, diamondWrapMat);

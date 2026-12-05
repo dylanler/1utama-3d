@@ -135,7 +135,7 @@ export const brandStyleOverrides = [
     facadeType: 'sports-flagship',
     materialStyle: 'restoerun-terracotta',
     displayTitle: 'Res|Toe|Run',
-    subTag: 'KEDAI KASUT • SHINS BEAUTY',
+    subTag: 'KEDAI KASUT • FOOTWEAR BOUTIQUE',
     bg: '#f4f4f5',
     bg2: '#e4e4e7',
     fg: '#18181b',
@@ -143,12 +143,12 @@ export const brandStyleOverrides = [
     isLight: true
   },
   {
-    match: 'S213A',
+    match: 'S213A2',
     brandKey: 'pr-itsu',
     facadeType: 'luxury-fashion',
     materialStyle: 'itsu-white',
     displayTitle: 'ITSU 御手',
-    subTag: 'WELLNESS • HYPERGEAR',
+    subTag: 'JAPANESE MASSAGE CHAIRS & WELLNESS',
     bg: '#f4f4f5',
     bg2: '#e5e7eb',
     fg: '#111827',
@@ -457,24 +457,60 @@ export const fasciaPainters = {
     return true;
   },
 
-  S212: (ctx, w, h, store, prof, ctxE) => {
+  S211: (ctx, w, h, store, prof, ctxE, corrX = 1) => {
+    // Photo-matched POV-22 West neighbor: Royal-blue backlit HYPERGEAR fascia w/ crisp white lettering
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1d4ed8');
+    g.addColorStop(0.55, '#1e40af');
+    g.addColorStop(1, '#172554');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, h - 8, w, 8);
+    const sx = Math.max(0.42, Math.min(1, corrX || 1));
+    const draw = (c, fg) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.50);
+      c.scale(sx, 1);
+      c.fillStyle = fg;
+      c.font = '900 72px "Montserrat", "Inter", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      fitFillText(c, 'HYPERGEAR', 0, 0, Math.min(w / sx * 0.84, 520));
+      c.restore();
+    };
+    draw(ctx, '#ffffff');
+    drawLotMicroTag(ctx, w, 'LOT S211 • DRY BAGS', 'rgba(224,242,254,0.75)');
+    if (ctxE) {
+      ctxE.fillStyle = 'rgba(29, 78, 216, 0.42)';
+      ctxE.fillRect(0, 0, w, h);
+      draw(ctxE, '#ffffff');
+    }
+    return true;
+  },
+
+  S212: (ctx, w, h, store, prof, ctxE, corrX = 1) => {
     // Photo-matched 00:06:36: Crisp white fascia with bold terracotta-red Res|Toe|Run center plaque
     ctx.fillStyle = '#f4f4f5';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#b94130';
-    ctx.fillRect(w * 0.22, 18, w * 0.56, h - 36);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 76px "Montserrat", "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Res|Toe|Run', w * 0.5, h * 0.52);
-    drawLotMicroTag(ctx, w, 'LOT S211 • KEDAI KASUT', 'rgba(24,24,27,0.55)');
+    ctx.fillStyle = '#881337';
+    ctx.fillRect(w * 0.18, 18, w * 0.64, h - 36);
+    const sx = Math.max(0.42, Math.min(1, corrX || 1));
+    const draw = (c, fg) => {
+      c.save();
+      c.translate(w * 0.5, h * 0.52);
+      c.scale(sx, 1);
+      c.fillStyle = fg;
+      c.font = '800 74px "Montserrat", "Inter", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      fitFillText(c, 'Res|Toe|Run', 0, 0, Math.min(w * 0.58 / sx, 460));
+      c.restore();
+    };
+    draw(ctx, '#ffffff');
+    drawLotMicroTag(ctx, w, 'LOT S212 • KEDAI KASUT', 'rgba(24,24,27,0.55)');
     if (ctxE) {
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = '800 76px "Montserrat", "Inter", sans-serif';
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('Res|Toe|Run', w * 0.5, h * 0.52);
+      draw(ctxE, '#ffffff');
     }
     return true;
   },

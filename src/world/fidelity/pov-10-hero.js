@@ -9,6 +9,8 @@
 
 import { fitFillText } from '../../graphics/textFit.js';
 
+export const externalShowcaseLots = ['T602'];
+
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const y3F = FLOORS && FLOORS[4] ? FLOORS[4].y : 24.0;

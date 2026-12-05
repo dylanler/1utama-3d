@@ -77,7 +77,7 @@ import { buildVFXSystem } from './graphics/vfxSystem.js';
 import { buildMallArchitecture, batchStaticMeshesByMaterial } from './world/mallArchitecture.js';
 import { buildTraversalSystems } from './world/traversalSystems.js';
 import { buildIconicAttractions } from './world/iconicAttractions.js';
-import { buildWorldFidelityModules } from './world/fidelity/index.js';
+import { buildWorldFidelityModules, getExternalFullFacadeLots } from './world/fidelity/index.js';
 import { buildCrowdSystem } from './world/crowdSystem.js';
 import { preloadRealisticHumans } from './world/humanRig.js';
 import { PlayerController } from './systems/playerController.js';
@@ -4212,7 +4212,10 @@ async function launchWorld(opts = {}) {
     setBootProgress(24, 'Building 7-level mall architecture & 300+ storefronts...');
     await yieldFrame();
     let stageT0 = performance.now();
-    architecture = buildMallArchitecture(scene, interactables);
+    const rawFullFacadeLots = getExternalFullFacadeLots();
+    const externalFullFacadeLots =
+      rawFullFacadeLots instanceof Set ? rawFullFacadeLots : new Set(rawFullFacadeLots || []);
+    architecture = buildMallArchitecture(scene, interactables, { externalFullFacadeLots });
     configurePlanarReflectors(architecture.root);
     freezeStaticMatrices(architecture.root);
     bootStages.archMs = Math.round(performance.now() - stageT0);

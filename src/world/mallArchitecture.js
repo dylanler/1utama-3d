@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { collapseStaticMeshes } from './batchUtils.js';
-import { getFidelityExternalShowcaseLots } from './fidelity/index.js';
+import { getFidelityExternalShowcaseLots, getExternalFullFacadeLots } from './fidelity/index.js';
 import { createSculptedHumanRig } from './humanRig.js';
 import {
   FLOORS,
@@ -417,10 +417,13 @@ function createIndoorPalm(scale = 1.0) {
   return g;
 }
 
-export function buildMallArchitecture(scene, interactables) {
+export function buildMallArchitecture(scene, interactables, opts = {}) {
   const root = new THREE.Group();
   root.name = 'MallArchitecture';
   scene.add(root);
+  const rawFullFacadeLots = opts?.externalFullFacadeLots ?? getExternalFullFacadeLots();
+  const externalFullFacadeLots =
+    rawFullFacadeLots instanceof Set ? rawFullFacadeLots : new Set(rawFullFacadeLots || []);
 
   // ==========================================================================
   // 1. RICH UE5 / PS5 WET-POLISHED MARBLE, COFFERED SOFFIT & BRONZE PBR MATERIALS
@@ -3047,9 +3050,10 @@ export function buildMallArchitecture(scene, interactables) {
             root.add(deckMesh);
 
             addFloorReflector(fIdx, dShape, y, '#e6dccb');
-            const deckCeil = new THREE.Mesh(new THREE.ShapeGeometry(dShape), ceilCoolMat);
+            // Use PlaneGeometry positioned at (dCx, ..., dCz) so downward-facing soffit stays cleanly under the NORTH cantilevered deck (z = -13.4..-9.45) instead of Z-mirroring onto the South Oval void over POV-31!
+            const deckCeil = new THREE.Mesh(new THREE.PlaneGeometry(dW, dD), ceilCoolMat);
             deckCeil.rotation.x = Math.PI / 2;
-            deckCeil.position.y = y - SLAB_THICKNESS - 0.025;
+            deckCeil.position.set(dCx, y - SLAB_THICKNESS - 0.025, dCz);
             markAtriumShell(deckCeil);
             root.add(deckCeil);
 
@@ -4856,6 +4860,29 @@ export function buildMallArchitecture(scene, interactables) {
     ) continue;
     const floor = FLOORS[store.floor];
     if (!floor) continue;
+    // Round-33 Contract #1: When a hero fidelity module owns the ENTIRE storefront (shell, fascia, mullions, trim & blade),
+    // skip building any legacy mallArchitecture storefront geometry while keeping floor/ceiling slabs & [E] visit interactivity!
+    if (
+      externalFullFacadeLots.has(store.lot) ||
+      externalFullFacadeLots.has(`${floor.index}:${store.lot}`)
+    ) {
+      let ix = store.x;
+      let iz = store.z;
+      if (store.side === 'N') iz += 3.2;
+      else if (store.side === 'S') iz -= 3.2;
+      else if (store.side === 'W') ix += 3.6;
+      else if (store.side === 'E') ix -= 3.6;
+      interactables.push({
+        id: `store-${store.id}`,
+        position: new THREE.Vector3(ix, floor.y + 1.35, iz),
+        radius: Math.max(4.8, Math.min(7.8, store.width * 0.42)),
+        priority: 1,
+        prompt: `[E] Visit ${store.name} (Lot ${store.lot}) — ${store.subtitle}`,
+        actionType: 'visit-store',
+        store
+      });
+      continue;
+    }
     const prof = getStoreBrandProfile(store);
     // Round-32 Bug #1 Global Clearance: standard storeH = 4.96m (4F = 5.20m) so ALL 360 fascias clear dropped corridor soffits (>= +5.28m),
     // with fasciaH capped to 0.96m (1.12m on 4F) preserving eaveY >= 4.00m walk-in portal clearance across every store & hero showcase!

@@ -11,6 +11,7 @@
 import { fitFillText } from '../../graphics/textFit.js';
 
 export const externalShowcaseLots = ['S212'];
+export const externalFullFacadeLots = ['S212'];
 
 function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
@@ -352,6 +353,59 @@ function createChizuModernMenuTexture(THREE) {
     ctx.fillStyle = '#0f766e';
     ctx.font = '700 22px "Inter", sans-serif';
     fitFillText(ctx, 'JAPANESE CHEESE TEA • ARTISAN TOAST', w * 0.5, h * 0.78, w * 0.84);
+  }, { isSignage: true });
+}
+
+function createResToeRunFasciaTexture(THREE) {
+  return makeCanvasTexture(THREE, 1024, 320, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#7d162c');
+    g.addColorStop(0.5, '#691023');
+    g.addColorStop(1, '#520b1a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 245, 240, 0.92)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 144px "Montserrat", "Inter", "Segoe UI", sans-serif';
+    fitFillText(ctx, 'Res', w * 0.20, h * 0.53, w * 0.24);
+    fitFillText(ctx, 'Toe', w * 0.505, h * 0.53, w * 0.24);
+    fitFillText(ctx, 'Run', w * 0.81, h * 0.53, w * 0.24);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(w * 0.352, h * 0.16, 10, h * 0.68);
+    ctx.fillRect(w * 0.658, h * 0.16, 10, h * 0.68);
+    ctx.restore();
+  }, { isSignage: true });
+}
+
+function createKedaiKasutPierTexture(THREE) {
+  return makeCanvasTexture(THREE, 512, 256, (ctx, w, h) => {
+    // Bright crisp architectural cream-white plaster pier w/ BOLD unmistakable 'KEDAI KASUT'!
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#f8f6f0');
+    g.addColorStop(1, '#efeae0');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle crisp hairline vertical molding groove on left border
+    ctx.fillStyle = 'rgba(90, 96, 106, 0.18)';
+    ctx.fillRect(10, 0, 4, h);
+
+    ctx.fillStyle = '#1f2630';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 74px "Montserrat", "Inter", "Segoe UI", sans-serif';
+    fitFillText(ctx, 'KEDAI', w * 0.54, h * 0.36, w * 0.74);
+    fitFillText(ctx, 'KASUT', w * 0.54, h * 0.69, w * 0.74);
   }, { isSignage: true });
 }
 
@@ -1105,6 +1159,17 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(0.68, 2.05, 0.14), matteBlackSteelMat, kWestX + 0.55, floorY + 1.14, kz + 0.55);
     addStatic(new THREE.PlaneGeometry(0.58, 1.35), scrMat1, kWestX + 0.55, floorY + 1.32, kz + 0.47, 0, Math.PI, 0);
 
+    // --- SLIM NEUTRAL WARM-CREAM ARCHITECTURAL PIER MASKING FAR-LEFT YELLOW STRIPES (sx = 0..8.8%) ---
+    // Calibrated at exact main.js fov=64°: spans x ∈ [-10.05 .. -7.85], z = +9.24..+9.64 (clear of walkway z<=9.0)
+    // Tucks cleanly behind left fluted column (-7.5, +4.1 -> sx=8.4..14.2%) while leaving GOOD2U main fascia (-12.98)
+    // and entrance (-17.78..-10.10) 100% open & visible behind SAMSUNG!
+    addStatic(new THREE.BoxGeometry(2.20, 5.26, 0.36), warmCreamWallMat, -8.95, floorY + 2.63, 9.44);
+    addStatic(new THREE.BoxGeometry(2.24, 0.14, 0.38), darkPlinthMat, -8.95, floorY + 0.07, 9.44);
+    addStatic(new THREE.BoxGeometry(2.24, 0.10, 0.38), soffitStepMat, -8.95, floorY + 3.45, 9.42);
+    for (const rx of [-9.65, -8.25]) {
+      addStatic(new THREE.BoxGeometry(0.05, 5.16, 0.38), soffitStepMat, rx, floorY + 2.62, 9.42);
+    }
+
     // --- REFINED MINIMALIST WRAP OVER LEGACY WOOD-STICK k-chizu (x=-17.0, z=6.3, sx=31..38%) ---
     // Cleanly encases the raw vertical wood sticks behind a sleek cream-plaster & warm-oak modern tea bar!
     const chizuTex = createChizuModernMenuTexture(THREE);
@@ -1292,32 +1357,103 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 6. REAL-LOT 'Res|Toe|Run' (S212: x ∈ [-12.92..-8.18]) 3D FOOTWEAR SHOWROOM
-  //    + RAISED WHITE STEPPED SOFFIT (>= 23.285m -> ZERO CLIPPED PROMENADE SIGNS!)
-  //    All 3 straddling duplicate fascias (c=-6.53, -12.39, -17.65) REMOVED so
-  //    S202D..S213A2 render 1:1 from mallLayout.js + mallArchitecture.js!
+  // 6. FULL-FACADE 'Res|Toe|Run' (S212: x ∈ [-9.46..-3.32], w=6.14m) HERO
+  //    FOOTWEAR BOUTIQUE + RAISED WHITE STEPPED SOFFIT (>= 23.285m -> ZERO
+  //    CLIPPED PROMENADE SIGNS, ZERO STRADDLING INTO S211 HYPERGEAR OR S213A2 ITSU!)
   // ==========================================================================
   {
-    // --- 6A. BRIGHTLY LIT LUMINOUS PURE-WHITE 'Res|Toe|Run' INTERIOR (STRICTLY INSIDE S212!) ---
-    // Lot S212 spans x ∈ [-12.92 .. -8.18] (inner party walls at -12.63 .. -8.47), z <= -9.82.
-    addStatic(new THREE.PlaneGeometry(3.36, 3.44), luminousWhiteWallMat, -12.54, floorY + 1.72, -11.50, 0, Math.PI / 2, 0);
-    addStatic(new THREE.PlaneGeometry(4.02, 3.44), luminousWhiteWallMat, -10.55, floorY + 1.72, -13.18);
-    addStatic(new THREE.PlaneGeometry(3.36, 3.44), luminousWhiteWallMat, -8.56, floorY + 1.72, -11.50, 0, -Math.PI / 2, 0);
+    const rtrStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.lot === 'S212' && s.floor === 3)
+      : null;
+    const lotCx = rtrStore ? rtrStore.x : -6.39;
+    const lotW = rtrStore ? rtrStore.width : 6.14;
+    const lotXMin = lotCx - lotW * 0.5; // -9.46
+    const lotXMax = lotCx + lotW * 0.5; // -3.32
+    const sealXMin = lotXMin - 0.05;    // -9.51 (7cm clear of S211 -9.58)
+    const sealXMax = lotXMax + 0.05;    // -3.27 (7cm clear of S213A2 -3.20)
+    const sealW = sealXMax - sealXMin;  // 6.24
+    const sealCx = (sealXMin + sealXMax) * 0.5; // -6.39
+
+    const pierW = Math.min(2.06, sealW * 0.34);
+    const eastPierW = 0.59;
+    const westOpenX = sealXMin + pierW;      // -7.45
+    const eastOpenX = sealXMax - eastPierW;  // -3.86
+    const openW = eastOpenX - westOpenX;     // 3.59
+    const openCx = (westOpenX + eastOpenX) * 0.5; // -5.655
+    const westPierCx = sealXMin + pierW * 0.5;    // -8.48
+    const eastPierCx = sealXMax - eastPierW * 0.5; // -3.565
+
+    // --- 6A. WARM-WHITE 'KEDAI KASUT' ARCHITECTURAL PIER & FULL-HEIGHT PORTAL SURROUND ---
+    const kedaiTex = createKedaiKasutPierTexture(THREE);
+    const kedaiMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      map: kedaiTex,
+      roughness: 0.40,
+      metalness: 0.03
+    });
+
+    // Upper full-width warm-white plaster fascia surround (y = floorY + 3.20 .. 5.34m -> FLUSH to 23.285m soffit!)
+    addStatic(new THREE.BoxGeometry(sealW, 2.14, 0.52), warmCreamWallMat, sealCx, floorY + 4.27, -9.44);
+    // Stepped crisp white architectural 'KEDAI KASUT' pier header proud at z=-9.03, unoccluded by burgundy signbox!
+    const hdrW = Math.min(1.88, pierW - 0.14);
+    const hdrCx = sealXMin + hdrW * 0.5 + 0.04;
+    addStatic(new THREE.BoxGeometry(hdrW, 2.12, 0.24), warmCreamWallMat, hdrCx, floorY + 4.26, -9.15);
+    addStatic(new THREE.PlaneGeometry(1.18, 0.84), kedaiMat, sealXMin + 0.67, floorY + 3.68, -9.02);
+
+    // Solid warm-white vertical West portal pier + dark plinth + stainless outlet plate + contact AO
+    addStatic(new THREE.BoxGeometry(pierW, 3.22, 0.64), warmCreamWallMat, westPierCx, floorY + 1.61, -9.50);
+    addStatic(new THREE.BoxGeometry(pierW + 0.03, 0.10, 0.66), darkPlinthMat, westPierCx, floorY + 0.05, -9.50);
+    addStatic(new THREE.BoxGeometry(0.02, 0.14, 0.10), brushedSteelMat, westOpenX + 0.01, floorY + 0.34, -9.32);
+    addAoStrip(westPierCx, -9.15, 0.34, pierW + 0.06, Math.PI / 2);
+
+    // Solid warm-white East framing pier + dark transom shadow reveal
+    addStatic(new THREE.BoxGeometry(eastPierW, 3.22, 0.64), warmCreamWallMat, eastPierCx, floorY + 1.61, -9.50);
+    addStatic(new THREE.BoxGeometry(eastPierW + 0.03, 0.10, 0.66), darkPlinthMat, eastPierCx, floorY + 0.05, -9.50);
+    addStatic(new THREE.BoxGeometry(openW + 0.04, 0.05, 0.46), darkPlinthMat, openCx, floorY + 3.20, -9.46);
+
+    // --- 6B. PROTRUDING DEEP BURGUNDY 3D BACKLIT 'Res|Toe|Run' FASCIA SIGNBOX ---
+    // Spans x ∈ [-7.64 .. -5.38] (w = 2.26m, front z = -8.88) — leaves 'KEDAI KASUT' 100% UNOCCLUDED!
+    const rtrFasciaTex = createResToeRunFasciaTexture(THREE);
+    const rtrFrontMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      map: rtrFasciaTex,
+      emissive: '#fff6f0',
+      emissiveMap: rtrFasciaTex,
+      emissiveIntensity: 0.82,
+      roughness: 0.26,
+      metalness: 0.08
+    });
+    const rtrSignW = 2.26;
+    const rtrSignCx = westOpenX + 0.94; // -6.51 (starts at -7.64, ends at -5.38)
+    const rtrSignMats = [burgundyMat, burgundyMat, burgundyMat, burgundyMat, rtrFrontMat, burgundyMat];
+    addStatic(new THREE.BoxGeometry(rtrSignW, 0.84, 0.26), rtrSignMats, rtrSignCx, floorY + 3.66, -9.01);
+    addStatic(new THREE.BoxGeometry(rtrSignW + 0.04, 0.04, 0.28), darkPlinthMat, rtrSignCx, floorY + 4.09, -9.01);
+    addStatic(new THREE.BoxGeometry(rtrSignW - 0.12, 0.025, 0.05), warmCoveWashMat, rtrSignCx, floorY + 3.23, -8.94);
+
+    // --- 6C. BRIGHTLY LIT LUMINOUS PURE-WHITE 'Res|Toe|Run' INTERIOR (100% LIGHT-TIGHT!) ---
+    // Outer full-height structural back wall + side party walls sealing S212 from every 360° angle
+    addStatic(new THREE.BoxGeometry(sealW, 5.36, 0.10), warmCreamWallMat, sealCx, floorY + 2.68, -13.26);
+    addStatic(new THREE.BoxGeometry(0.10, 5.36, 3.84), warmCreamWallMat, sealXMin + 0.05, floorY + 2.68, -11.34);
+    addStatic(new THREE.BoxGeometry(0.10, 5.36, 3.84), warmCreamWallMat, sealXMax - 0.05, floorY + 2.68, -11.34);
+
+    addStatic(new THREE.PlaneGeometry(3.84, 3.48), luminousWhiteWallMat, westOpenX, floorY + 1.74, -11.30, 0, Math.PI / 2, 0);
+    addStatic(new THREE.PlaneGeometry(openW + 0.04, 3.48), luminousWhiteWallMat, openCx, floorY + 1.74, -13.20);
+    addStatic(new THREE.PlaneGeometry(3.84, 3.48), luminousWhiteWallMat, eastOpenX, floorY + 1.74, -11.30, 0, -Math.PI / 2, 0);
     // Seamless raised pale-cream showroom floor strictly inside S212 (top = floorY + 0.115)
-    addStatic(new THREE.BoxGeometry(4.02, 0.04, 3.36), warmCreamWallMat, -10.55, floorY + 0.095, -11.50);
-    // Crisp beveled brushed-steel threshold strip at S212 portal line (z = -9.80)
-    addStatic(new THREE.BoxGeometry(3.98, 0.086, 0.14), brushedSteelMat, -10.55, floorY + 0.072, -9.80);
-    // Bright luminous pure-white showroom ceiling strictly below S212 fascia eave (y = 21.55m < 21.71m)
-    addStatic(new THREE.BoxGeometry(4.02, 0.08, 3.36), luminousWhiteWallMat, -10.55, floorY + 3.55, -11.50);
+    addStatic(new THREE.BoxGeometry(openW + 0.04, 0.04, 3.86), warmCreamWallMat, openCx, floorY + 0.095, -11.30);
+    // Crisp beveled brushed-steel threshold strip at S212 portal line (z = -9.38)
+    addStatic(new THREE.BoxGeometry(openW + 0.02, 0.086, 0.14), brushedSteelMat, openCx, floorY + 0.072, -9.38);
+    // Bright luminous pure-white showroom ceiling w/ soft warm recessed downlights
+    addStatic(new THREE.BoxGeometry(openW + 0.04, 0.08, 3.86), luminousWhiteWallMat, openCx, floorY + 3.58, -11.30);
     const intDlGeo = new THREE.PlaneGeometry(0.46, 0.46);
-    for (const dlx of [-11.85, -10.55, -9.25]) {
-      for (const dlz of [-10.25, -11.30, -12.35]) {
-        const m = addStatic(intDlGeo, softDownlightDecalMat, dlx, floorY + 3.502, dlz, Math.PI / 2, 0, 0);
+    for (const dlx of [openCx - 1.15, openCx, openCx + 1.15]) {
+      for (const dlz of [-9.95, -11.05, -12.15]) {
+        const m = addStatic(intDlGeo, softDownlightDecalMat, dlx, floorY + 3.532, dlz, Math.PI / 2, 0, 0);
         m.renderOrder = 2;
       }
     }
 
-    // --- 6B. TWIN FLOOR-TO-CEILING MATTE-BLACK STEEL SHOE DISPLAY BAYS (STRICTLY INSIDE S212!) ---
+    // --- 6D. FLOOR-TO-CEILING MATTE-BLACK STEEL SHOE DISPLAY BAYS (STRICTLY INSIDE S212!) ---
     const posterTex1 = createIndulgeStylePosterTexture(THREE);
     const posterTex2 = createLifestyleEditorialPosterTexture(THREE);
     const posterMat1 = new THREE.MeshStandardMaterial({
@@ -1370,12 +1506,12 @@ export function build(ctx) {
     }
 
     const shelfDepth = 0.34;
-    const shelfWallX = -12.52; // Proud of S212 West interior wall (-12.54)
-    const shelfX = shelfWallX + shelfDepth * 0.5; // -12.35
+    const shelfWallX = westOpenX + 0.02; // -7.43 (proud of luminous white West wall!)
+    const shelfX = shelfWallX + shelfDepth * 0.5; // -7.26
     const bayConfigs = [
-      { z0: -9.90, z1: -10.80, posterMat: posterMat1, hasPromo: true, seed: 0 },
-      { z0: -10.88, z1: -11.78, posterMat: posterMat2, hasPromo: false, seed: 5 },
-      { z0: -11.86, z1: -12.76, posterMat: posterMat1, hasPromo: false, seed: 2 }
+      { z0: -9.46, z1: -10.36, posterMat: posterMat1, hasPromo: true, seed: 0 },
+      { z0: -10.44, z1: -11.34, posterMat: posterMat2, hasPromo: false, seed: 5 },
+      { z0: -11.42, z1: -12.32, posterMat: posterMat1, hasPromo: false, seed: 2 }
     ];
 
     const postBarGeo = new THREE.BoxGeometry(0.036, 3.36, 0.036);
@@ -1442,12 +1578,12 @@ export function build(ctx) {
     }
 
     // Center showroom plinth table strictly inside S212
-    addStatic(new THREE.BoxGeometry(1.15, 0.80, 0.72), brightWhiteMat, -10.45, floorY + 0.515, -11.55);
-    addStatic(new THREE.BoxGeometry(1.19, 0.04, 0.76), matteBlackSteelMat, -10.45, floorY + 0.925, -11.55);
-    add3DSneaker(-10.65, floorY + 0.945, -11.55, 1, 0.4);
-    add3DSneaker(-10.25, floorY + 0.945, -11.55, 4, -0.3);
+    addStatic(new THREE.BoxGeometry(1.15, 0.80, 0.72), brightWhiteMat, openCx + 0.10, floorY + 0.515, -11.35);
+    addStatic(new THREE.BoxGeometry(1.19, 0.04, 0.76), matteBlackSteelMat, openCx + 0.10, floorY + 0.925, -11.35);
+    add3DSneaker(openCx - 0.10, floorY + 0.945, -11.35, 1, 0.4);
+    add3DSneaker(openCx + 0.30, floorY + 0.945, -11.35, 4, -0.3);
 
-    // --- 6C. RAISED WHITE STEPPED PLASTER CEILING SOFFIT (>= floorY + 5.285m = 23.285m!) ---
+    // --- 6E. RAISED WHITE STEPPED PLASTER CEILING SOFFIT (>= floorY + 5.285m = 23.285m!) ---
     // Clears ALL 2F Promenade storefront signs (S202C..S216A, top=22.96m) with 32.5cm headroom!
     addStatic(new THREE.BoxGeometry(31.5, 0.10, 4.30), plasterWhiteMat, -9.25, floorY + 5.335, -7.70);
     addStatic(new THREE.BoxGeometry(31.5, 0.08, 1.85), plasterWhiteMat, -9.25, floorY + 5.355, -4.62);
@@ -1463,10 +1599,12 @@ export function build(ctx) {
       [-9.35, floorY + 5.310, -5.18],
       [-12.60, floorY + 5.310, -5.18],
       [-16.00, floorY + 5.310, -5.18],
+      [-4.40, floorY + 5.280, -6.95],
       [-7.40, floorY + 5.280, -6.95],
       [-10.20, floorY + 5.280, -6.95],
       [-13.40, floorY + 5.280, -6.95],
       [-16.80, floorY + 5.280, -6.95],
+      [-4.40, floorY + 5.280, -8.55],
       [-6.80, floorY + 5.280, -8.55],
       [-9.40, floorY + 5.280, -8.55],
       [-12.40, floorY + 5.280, -8.55]
@@ -1552,8 +1690,12 @@ export function build(ctx) {
     skyLight.castShadow = false;
     lightGroup.add(skyLight);
 
+    const rtrStoreL = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.lot === 'S212' && s.floor === 3)
+      : null;
+    const rtrLightX = rtrStoreL ? rtrStoreL.x + 0.74 : -5.65;
     const rtrLight = new THREE.PointLight('#fff3dc', 1.6, 9.5, 1.6);
-    rtrLight.position.set(-10.55, floorY + 2.85, -10.85);
+    rtrLight.position.set(rtrLightX, floorY + 2.85, -10.85);
     rtrLight.castShadow = false;
     lightGroup.add(rtrLight);
 
