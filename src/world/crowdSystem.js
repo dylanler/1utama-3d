@@ -370,79 +370,82 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
 // Carefully routed clear of escalators, kiosks, structural columns, and voids!
 // ============================================================================
 const PATROL_ROUTES = [
-  // LG: 1UE E-Street, Old Wing, Promenade (clear of central escalators z=±1.35!), Rainforest, Highstreet, Oval
+  // LG: 1UE E-Street, Old Wing, Promenade (clear of central escalators z=±1.35 & palm bench (-4.2,5.8)!), Rainforest, Highstreet, Oval
   { floor: 0, x1: -168, z1: -7.2, x2: -136, z2: -7.2, count: 6 },
-  { floor: 0, x1: -166, z1: 7.8, x2: -136, z2: 7.8, count: 5 },
+  { floor: 0, x1: -158.5, z1: 7.4, x2: -136, z2: 7.4, count: 5 },
   { floor: 0, x1: -119, z1: -16.8, x2: -48, z2: -16.8, count: 10 },
   { floor: 0, x1: -118, z1: 16.8, x2: -48, z2: 16.8, count: 10 },
   { floor: 0, x1: -24, z1: -4.6, x2: 10, z2: -4.6, count: 4, narrow: true },
-  { floor: 0, x1: -24, z1: 4.6, x2: 10, z2: 4.6, count: 4, narrow: true },
+  { floor: 0, x1: -24, z1: 5.8, x2: -8, z2: 5.8, count: 2, narrow: true },
+  { floor: 0, x1: -0.5, z1: 5.8, x2: 10, z2: 5.8, count: 2, narrow: true },
   { floor: 0, x1: 64, z1: -14.8, x2: 101, z2: -14.8, count: 7 },
-  { floor: 0, x1: 64, z1: 14.2, x2: 101, z2: 14.2, count: 7 },
-  { floor: 0, x1: 118, z1: -17.2, x2: 156, z2: -17.2, count: 4 },
+  { floor: 0, x1: 64, z1: 12.8, x2: 101, z2: 12.8, count: 7 },
+  { floor: 0, x1: 118, z1: -18.2, x2: 156, z2: -18.2, count: 4 },
   { floor: 0, x1: 128, z1: 15.8, x2: 156, z2: 15.8, count: 6 },
 
-  // G: 1UE MRT Link & Mixue (strictly east of frVoid x=-169.15 & POV-03 MRT skywalk!), Old Wing, Promenade, Rainforest, GF Luxe, Oval
-  { floor: 1, x1: -152, z1: 1.8, x2: -136, z2: 1.8, count: 4, narrow: true },
-  { floor: 1, x1: -166.5, z1: -6.5, x2: -150, z2: -6.5, count: 4, narrow: true },
+  // G: 1UE MRT Link & Mixue (strictly clear of frVoid, Giant Chess, ue-dn & palms!), Old Wing, Promenade, Rainforest, GF Luxe, Oval
+  { floor: 1, x1: -152, z1: 4.2, x2: -136, z2: 4.2, count: 4, narrow: true },
+  { floor: 1, x1: -167.0, z1: -6.2, x2: -155.2, z2: -6.2, count: 4, narrow: true },
   { floor: 1, x1: -118, z1: -17.4, x2: -48, z2: -17.4, count: 10 },
   { floor: 1, x1: -118, z1: 17.6, x2: -100, z2: 17.6, count: 4, narrow: true },
   { floor: 1, x1: -76, z1: 17.6, x2: -48, z2: 17.6, count: 5 },
-  { floor: 1, x1: -24, z1: -6.8, x2: 10, z2: -6.8, count: 5 },
-  { floor: 1, x1: -24, z1: 6.8, x2: 10, z2: 6.8, count: 4 },
-  { floor: 1, x1: 23.0, z1: -0.4, x2: 37.2, z2: -0.4, count: 3 },
-  { floor: 1, x1: 36.8, z1: -10.5, x2: 36.8, z2: 10.5, count: 2 },
-  { floor: 1, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 8 },
+  { floor: 1, x1: -24, z1: -6.8, x2: 1.0, z2: -6.8, count: 5 },
+  { floor: 1, x1: -10.5, z1: 6.8, x2: 10, z2: 6.8, count: 4 },
+  { floor: 1, x1: 23.0, z1: -0.6, x2: 37.2, z2: -0.6, count: 3, narrow: true },
+  { floor: 1, x1: 37.2, z1: -10.5, x2: 37.2, z2: 10.5, count: 2, narrow: true },
+  { floor: 1, x1: 70, z1: -17.2, x2: 101, z2: -17.2, count: 8 },
   { floor: 1, x1: 120, z1: -17.0, x2: 157, z2: -17.0, count: 3 },
-  { floor: 1, x1: 64, z1: 15.6, x2: 73, z2: 15.6, count: 3, narrow: true },
-  { floor: 1, x1: 88, z1: 15.6, x2: 114, z2: 15.6, count: 5 },
-  { floor: 1, x1: 128, z1: 15.6, x2: 155, z2: 15.6, count: 5 },
+  { floor: 1, x1: 64, z1: 15.6, x2: 71.8, z2: 15.6, count: 3, narrow: true },
+  { floor: 1, x1: 88, z1: 16.0, x2: 101.5, z2: 16.0, count: 5 },
+  { floor: 1, x1: 128, z1: 16.8, x2: 155, z2: 16.8, count: 5 },
 
-  // 1F: District K / Rollerwa (strictly clear of frVoid x<=-167.2 & chessHole z>=6.2!), Old Wing, Promenade, Highstreet, Oval
+  // 1F: District K / Rollerwa (strictly clear of frVoid & chessHole!), Old Wing, Promenade, Highstreet, Oval
   { floor: 2, x1: -158.2, z1: -2.6, x2: -149.2, z2: -2.6, count: 3, narrow: true },
   { floor: 2, x1: -159.5, z1: 2.8, x2: -149.5, z2: 2.8, count: 3, narrow: true },
-  { floor: 2, x1: -118, z1: -18.2, x2: -64, z2: -18.2, count: 7 },
-  { floor: 2, x1: -96, z1: 15.8, x2: -48, z2: 15.8, count: 7 },
+  { floor: 2, x1: -118, z1: -18.8, x2: -64, z2: -18.8, count: 7 },
+  { floor: 2, x1: -96, z1: 18.8, x2: -60.5, z2: 18.8, count: 7 },
   { floor: 2, x1: -24, z1: -6.8, x2: -10, z2: -6.8, count: 3, narrow: true },
   { floor: 2, x1: 70, z1: -15.2, x2: 101, z2: -15.2, count: 6 },
   { floor: 2, x1: 120, z1: -17.8, x2: 156, z2: -17.8, count: 3 },
-  { floor: 2, x1: 70, z1: 16.4, x2: 154, z2: 16.4, count: 9 },
+  { floor: 2, x1: 70, z1: 17.8, x2: 101.5, z2: 17.8, count: 4 },
+  { floor: 2, x1: 130, z1: 18.2, x2: 155, z2: 18.2, count: 5 },
 
-  // 2F: Open 1UE concourse (strictly clear of frVoid & chessHole!), Old Wing, Promenade (clear of pv2/escWell!), 2F Rainbow Bridge, Highstreet, Oval
+  // 2F: Open 1UE concourse (strictly clear of frVoid & chessHole!), Old Wing, Promenade (clear of pv2/escWell & pokédots bench!), 2F Rainbow Bridge, Highstreet, Oval
   { floor: 3, x1: -163.5, z1: 2.4, x2: -150.5, z2: 2.4, count: 4, narrow: true },
-  { floor: 3, x1: -118, z1: -16.6, x2: -58, z2: -16.6, count: 7 },
-  { floor: 3, x1: -118, z1: 17.8, x2: -48, z2: 17.8, count: 8 },
-  { floor: 3, x1: -24, z1: -6.8, x2: 4, z2: -6.8, count: 4 },
-  { floor: 3, x1: 37.55, z1: -7.2, x2: 37.55, z2: -2.4, count: 1 },
-  { floor: 3, x1: 38.75, z1: 0.4, x2: 38.75, z2: 5.4, count: 1 },
-  { floor: 3, x1: 37.65, z1: 8.1, x2: 37.65, z2: 12.0, count: 1 },
+  { floor: 3, x1: -118, z1: -18.8, x2: -58, z2: -18.8, count: 7 },
+  { floor: 3, x1: -118, z1: 18.8, x2: -50, z2: 18.8, count: 8 },
+  { floor: 3, x1: -24, z1: -6.8, x2: 1.5, z2: -6.8, count: 4 },
+  { floor: 3, x1: 37.55, z1: -7.2, x2: 37.55, z2: -2.4, count: 1, narrow: true },
+  { floor: 3, x1: 38.75, z1: 0.4, x2: 38.75, z2: 5.4, count: 1, narrow: true },
+  { floor: 3, x1: 37.65, z1: 8.1, x2: 37.65, z2: 12.0, count: 1, narrow: true },
   { floor: 3, x1: 70, z1: -15.8, x2: 101, z2: -15.8, count: 6 },
-  { floor: 3, x1: 129, z1: -16.2, x2: 156, z2: -16.2, count: 3 },
-  { floor: 3, x1: 70, z1: 16.8, x2: 154, z2: 16.8, count: 9 },
+  { floor: 3, x1: 129, z1: -16.2, x2: 150.5, z2: -16.2, count: 3 },
+  { floor: 3, x1: 70, z1: 18.6, x2: 101.5, z2: 18.6, count: 4 },
+  { floor: 3, x1: 118, z1: 19.6, x2: 156, z2: 19.6, count: 5 },
 
-  // 3F: Open 1UE concourse (strictly clear of frVoid/VR/chessHole!), TGV IMAX, Promenade (strictly clear of pv3 skylight!), Ledge, continuous open 3F North Oval!
+  // 3F: Open 1UE concourse (strictly clear of frVoid/VR/chessHole!), TGV IMAX, Promenade (clear of pv3 skylight!), Ledge, continuous open 3F North Oval!
   { floor: 4, x1: -162.5, z1: 1.8, x2: -151.0, z2: 1.8, count: 3, narrow: true },
-  { floor: 4, x1: -102, z1: -15.8, x2: -88, z2: -15.8, count: 3, narrow: true },
-  { floor: 4, x1: -80, z1: -17.4, x2: -48, z2: -17.4, count: 5 },
-  { floor: 4, x1: -116, z1: 16.4, x2: -48, z2: 16.4, count: 6 },
+  { floor: 4, x1: -102, z1: -15.8, x2: -90.8, z2: -15.8, count: 3, narrow: true },
+  { floor: 4, x1: -70.5, z1: -17.0, x2: -48, z2: -17.0, count: 5 },
+  { floor: 4, x1: -116, z1: 18.8, x2: -48, z2: 18.8, count: 6 },
   // 3F Promenade: Strictly on solid N/S perimeter walkways clear of translucent 2F Promenade skylight glass (|z| <= 4.6)!
   { floor: 4, x1: -24, z1: -6.4, x2: 10, z2: -6.4, count: 3, narrow: true },
   { floor: 4, x1: -24, z1: 6.4, x2: 10, z2: 6.4, count: 2, narrow: true },
-  { floor: 4, x1: 22, z1: -18.4, x2: 54, z2: -18.4, count: 3 },
-  { floor: 4, x1: 70, z1: -16.2, x2: 101, z2: -16.2, count: 3 },
-  { floor: 4, x1: 118, z1: -16.6, x2: 158, z2: -16.6, count: 4 },
-  { floor: 4, x1: 70, z1: 16.0, x2: 101, z2: 16.0, count: 3 },
-  { floor: 4, x1: 117, z1: 16.0, x2: 156, z2: 16.0, count: 4 },
+  { floor: 4, x1: 22, z1: -18.4, x2: 45.5, z2: -18.4, count: 3 },
+  { floor: 4, x1: 70, z1: -17.4, x2: 99, z2: -17.4, count: 3 },
+  { floor: 4, x1: 118, z1: -16.6, x2: 151.5, z2: -16.6, count: 4 },
+  { floor: 4, x1: 79.5, z1: 16.0, x2: 101, z2: 16.0, count: 3 },
+  { floor: 4, x1: 118, z1: 20.0, x2: 156, z2: 20.0, count: 4 },
 
-  // 4F–5F Entertainment Zone: Strictly inside solid concourse walkways (clear of escalators, palm benches & Oval X-landings!)
+  // 4F–5F Entertainment Zone: Strictly inside solid concourse walkways (clear of escalators, vignettes, palm benches & Oval X-landings!)
   { floor: 5, x1: 22, z1: -18.0, x2: 101, z2: -18.0, count: 6 },
-  { floor: 5, x1: 118, z1: -15.8, x2: 156, z2: -15.8, count: 4 },
+  { floor: 5, x1: 118, z1: -15.8, x2: 150.5, z2: -15.8, count: 4, narrow: true },
   { floor: 5, x1: 24, z1: 16.8, x2: 101, z2: 16.8, count: 6 },
-  { floor: 5, x1: 118, z1: 16.2, x2: 156, z2: 16.2, count: 4 },
+  { floor: 5, x1: 118, z1: 20.0, x2: 156, z2: 20.0, count: 4 },
 
-  // UR Upper Roof: Secret Garden pergola & Oval Promenades
-  { floor: 6, x1: 23, z1: -16.8, x2: 43, z2: -16.8, count: 3 },
-  { floor: 6, x1: 26, z1: 16.8, x2: 48, z2: 16.8, count: 2 },
+  // UR Upper Roof: Secret Garden pergola (clear of botanical lecterns & arch posts!) & Oval Promenades
+  { floor: 6, x1: 26.5, z1: -16.8, x2: 43, z2: -16.8, count: 3, narrow: true },
+  { floor: 6, x1: 26, z1: 16.8, x2: 45.5, z2: 16.8, count: 2, narrow: true },
   { floor: 6, x1: 120, z1: 16.2, x2: 156, z2: 16.2, count: 4 }
 ];
 
@@ -473,10 +476,10 @@ const AMBIENT_VISITORS = [
   { floor: 1, x: 152.0, z: 16.5, rotY: 2.8, prefCulture: 'tudung_modest' },
   { floor: 1, x: 140.5, z: 17.2, rotY: -0.4, prefCulture: 'pj_smart_casual' },
   // G-03 Old Wing & G-08/G-09 GF Luxe Dior/Chanel/Coach shoppers (with couples!)
-  { floor: 1, x: -110.2, z: -1.6, rotY: Math.PI, prefCulture: 'tudung_modest' },
+  { floor: 1, x: -107.2, z: -1.6, rotY: Math.PI, prefCulture: 'tudung_modest' },
   { floor: 1, x: 43.0, z: -18.2, rotY: 2.8, prefCulture: 'office_bandar_utama' },
-  { floor: 1, x: 50.5, z: -17.5, rotY: -2.4, prefCulture: 'pj_smart_casual' },
-  { floor: 1, x: 56.0, z: -19.0, rotY: Math.PI, prefCulture: 'indian_festive' },
+  { floor: 1, x: 45.2, z: -18.8, rotY: -2.4, prefCulture: 'pj_smart_casual' },
+  { floor: 1, x: 56.0, z: -20.4, rotY: Math.PI, prefCulture: 'indian_festive' },
   { floor: 1, x: 76.5, z: -10.5, rotY: 0.6, prefCulture: 'tudung_modest' },
   { floor: 1, x: 70.5, z: 10.2, rotY: 2.5, prefCulture: 'malay_batik_kurta' },
   { floor: 1, x: 89.2, z: -9.5, rotY: -0.9, prefCulture: 'pj_smart_casual' },
@@ -491,14 +494,14 @@ const AMBIENT_VISITORS = [
   // 3F-01 1UE spectators cleanly in open east concourse (clear of frVoid, Hologate VR, PJPAC & chessHole!)
   { floor: 4, x: -154.0, z: -5.2, rotY: -1.1, prefCulture: 'pj_smart_casual' },
   { floor: 4, x: -154.5, z: 2.4, rotY: -2.0, prefCulture: 'tudung_modest' },
-  // LG-05 Old Wing AEON Supermarket & Bungkus Kaw Kaw shoppers
+  // LG-05 Old Wing AEON Supermarket & Bungkus Kaw Kaw shoppers (clear of shifted LG AEON promo island (-37.5,17.6)!)
   { floor: 0, x: -40.2, z: 15.2, rotY: Math.PI, prefCulture: 'tudung_modest' },
-  { floor: 0, x: -38.5, z: 18.2, rotY: 0.4, prefCulture: 'malay_batik_kurta' },
+  { floor: 0, x: -38.5, z: 19.6, rotY: 0.4, prefCulture: 'malay_batik_kurta' },
   { floor: 0, x: -44.0, z: 19.2, rotY: 1.3, prefCulture: 'indian_festive' },
-  { floor: 0, x: -33.5, z: 17.0, rotY: -1.6, prefCulture: 'pj_smart_casual' },
+  { floor: 0, x: -33.5, z: 16.4, rotY: -1.6, prefCulture: 'pj_smart_casual' },
   // G-07 Ground Floor Rainforest Koi Pond wooden boardwalk visitors (couple admiring Koi & waterfall!)
   { floor: 1, x: 30.8, z: -0.6, rotY: 0.95, yOff: 0.06, prefCulture: 'tudung_modest' },
-  { floor: 1, x: 34.4, z: 1.2, rotY: 1.35, yOff: 0.06, prefCulture: 'malay_batik_kurta' },
+  { floor: 1, x: 34.4, z: -0.2, rotY: 1.35, yOff: 0.06, prefCulture: 'malay_batik_kurta' },
   // LG-08 Rainforest Arapaima Aquarium admirers
   { floor: 0, x: 51.0, z: -8.5, rotY: -2.4, prefCulture: 'pj_smart_casual' },
   { floor: 0, x: 46.8, z: -9.6, rotY: Math.PI, prefCulture: 'tudung_modest' },

@@ -1462,35 +1462,38 @@ export function build(ctx) {
 
   // ==========================================================================
   // 5. REAL 360°-FINISHED GF->1F OLD WING CENTRE COURT ESCALATOR FLIGHT
-  //    - Ascends from GF floor (-74.2, 6.0, -15.2) up South-West cleanly into
-  //      the REAL OPEN 1F Centre Court void (-79.6, 12.0, -8.0, zClear=-9.98 > -10.5!)
-  //    - Connects cleanly onto real 1F North balcony (z=-10.5) via cantilevered
-  //      brushed-steel & tempered-glass 1F mezzanine landing deck!
+  //    - Ascends at authentic 28.8° pitch from GF North walkway (-73.70, 6.0, -13.80)
+  //      West-South-West cleanly up into a recessed white plaster ceiling well
+  //      inside the solid 1F North balcony soffit (-84.20, 11.34..11.92, -13.40)!
+  //    - 100% STRICTLY NORTH of 1F centreCourtVoid (maxZ <= -12.40 < -10.50 ->
+  //      0.0% void overhang!), >= 0.80m clear North of column (-82.0, -11.3),
+  //      and every sloped layer cleanly clipped strictly below 1F walkable tiles
+  //      (maxY <= 11.94m < 12.00m -> ZERO 1F floor poke-through or floating deck!).
   //    - Dual-sided crimson 'ANTA SUPERSTORE' side wraps, tempered glass
-  //      balustrades, brushed-silver underside soffit, 22 aluminum step treads,
+  //      balustrades, brushed-silver underside soffit, ribbed aluminum treads,
   //      yellow AWAS caution decal & 3 tidy landing stanchions!
-  //    - Leaves 5.4m+ unobstructed North walkway (clear of z=-17.4 NPCs!),
-  //      8.8m East, 17m+ West & 18.5m South — 100% open 360° walk-around!
+  //    - Leaves 7.5m+ unobstructed North walkway (2.75m clear of z=-17.4 NPCs!)
   // ==========================================================================
   {
     const escGrp = new THREE.Group();
     escGrp.name = 'POV13_CentreCourt_GF_1F_Escalator';
-    // Keep visible across GF and 1F so players riding/viewing from 1F balcony see full escalator!
     escGrp.userData.noMerge = true;
 
-    const pToe = new THREE.Vector3(-74.20, floorY + 0.22, -14.10);
-    const pTop = new THREE.Vector3(-79.40, floor1FY - 0.06, -7.20);
-    const dx = pToe.x - pTop.x; // +5.20
-    const dz = pToe.z - pTop.z; // -6.90
-    const horizLen = Math.hypot(dx, dz); // 8.64m
-    const dy = pTop.y - pToe.y; // 5.72m
-    const slopeLen = Math.hypot(horizLen, dy); // 10.36m
-    const slopeAng = Math.atan2(dy, horizLen); // 0.585 rad (33.5°)
+    const pToe = new THREE.Vector3(-73.70, floorY + 0.22, -13.80);
+    const pTop = new THREE.Vector3(-84.20, floor1FY, -13.40);
+    const dx = pToe.x - pTop.x; // +10.50
+    const dz = pToe.z - pTop.z; // -0.40
+    const horizLen = Math.hypot(dx, dz); // 10.51m
+    const dy = pTop.y - pToe.y; // 5.78m
+    const slopeLen = Math.hypot(horizLen, dy); // 11.99m
+    const slopeAng = Math.atan2(dy, horizLen); // 0.503 rad (28.8°)
+    const sinA = Math.sin(slopeAng);
+    const cosA = Math.cos(slopeAng);
     const escYaw = Math.atan2(-dz, dx); // rotates local +X along horizontal (pTop -> pToe)
     const escW = 1.56;
     const halfW = escW * 0.5;
 
-    // Local frame anchored at horizontal midpoint (pTop -> pToe = +X; right/East POV-13 side = +Z)
+    // Local frame anchored at horizontal midpoint (pTop -> pToe = +X; South POV-13 facing side = +Z)
     const flightRig = new THREE.Group();
     const midX = (pTop.x + pToe.x) * 0.5;
     const midY = (pTop.y + pToe.y) * 0.5;
@@ -1498,20 +1501,38 @@ export function build(ctx) {
     flightRig.position.set(midX, 0, midZ);
     flightRig.rotation.set(0, escYaw, 0);
 
+    // Clip every sloped element cleanly inside the 1F ceiling slab (y <= yCap < 12.00m)
+    // so zero handrail/glass/truss pokes above 1F walkable tiles while trussSoffit meets mainCeil flush!
+    const clipSlopeBar = (yOff, barH, yCap = 11.90, sBotExtra = 0.0) => {
+      const sBot = slopeLen * 0.5 + sBotExtra;
+      const sTopMin = -slopeLen * 0.5;
+      const sTopReq = (midY + yOff + (barH * 0.5) * cosA - yCap) / sinA;
+      const sTop = Math.max(sTopMin, sTopReq);
+      const len = Math.max(0.5, sBot - sTop);
+      const sMid = (sBot + sTop) * 0.5;
+      return {
+        len,
+        lx: sMid * cosA,
+        ly: midY + yOff - sMid * sinA
+      };
+    };
+
     // Core structural truss + sleek brushed-stainless architectural underside soffit (360° cohesive!)
-    const trussCore = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.84, escW - 0.06), darkMetalMat);
-    trussCore.position.set(0, midY - 0.18, 0);
+    const coreBar = clipSlopeBar(-0.18, 0.84, 11.90);
+    const trussCore = new THREE.Mesh(new THREE.BoxGeometry(coreBar.len, 0.84, escW - 0.06), darkMetalMat);
+    trussCore.position.set(coreBar.lx, coreBar.ly, 0);
     trussCore.rotation.set(0, 0, -slopeAng);
 
-    const trussSoffit = new THREE.Mesh(new THREE.BoxGeometry(slopeLen + 0.08, 0.07, escW + 0.04), brushedSteelMat);
-    trussSoffit.position.set(0, midY - 0.62, 0);
+    const soffitBar = clipSlopeBar(-0.62, 0.07, 11.42, 0.04);
+    const trussSoffit = new THREE.Mesh(new THREE.BoxGeometry(soffitBar.len, 0.07, escW + 0.04), brushedSteelMat);
+    trussSoffit.position.set(soffitBar.lx, soffitBar.ly, 0);
     trussSoffit.rotation.set(0, 0, -slopeAng);
     flightRig.add(trussCore, trussSoffit);
 
     // Dual-sided metric-calibrated crimson 'ANTA SUPERSTORE' side wraps (BOTH +Z & -Z sides finished 360°!)
-    const antaLen = slopeLen + 0.08;
+    const antaBar = clipSlopeBar(-0.16, 0.90, 11.88, 0.04);
     const antaH = 0.90;
-    const antaTex = createAntaWrapTexture(THREE, antaLen, antaH);
+    const antaTex = createAntaWrapTexture(THREE, antaBar.len, antaH);
     const antaMat = new THREE.MeshStandardMaterial({
       map: antaTex,
       emissive: '#38080a',
@@ -1520,30 +1541,31 @@ export function build(ctx) {
       roughness: 0.28,
       metalness: 0.10
     });
-    const antaPanelGeo = new THREE.BoxGeometry(antaLen, antaH, 0.055);
+    const antaPanelGeo = new THREE.BoxGeometry(antaBar.len, antaH, 0.055);
     const antaMats = [darkMetalMat, darkMetalMat, brushedSteelMat, darkMetalMat, antaMat, antaMat];
     for (const zSide of [-1, 1]) {
       const panel = new THREE.Mesh(antaPanelGeo, antaMats);
-      panel.position.set(0, midY - 0.16, zSide * (halfW + 0.015));
+      panel.position.set(antaBar.lx, antaBar.ly, zSide * (halfW + 0.015));
       panel.rotation.set(0, 0, -slopeAng);
       flightRig.add(panel);
     }
 
-    // 22 Stepped Brushed-Aluminum Ribbed Escalator Treads
+    // Stepped Brushed-Aluminum Ribbed Escalator Treads (clipped cleanly strictly below 1F floor y = 12.00m!)
     const treadTex = createEscalatorTreadTexture(THREE);
     const treadMat = new THREE.MeshStandardMaterial({ map: treadTex, roughness: 0.42, metalness: 0.65 });
     const stepGeo = new THREE.BoxGeometry(0.42, 0.20, escW - 0.22);
-    const numSteps = 22;
+    const numSteps = 26;
     for (let i = 0; i < numSteps; i++) {
       const t = (i + 0.5) / numSteps;
       const sx = -horizLen * 0.5 + t * horizLen;
       const sy = pTop.y - 0.12 - t * dy;
+      if (sy + 0.10 > 11.88) continue;
       const step = new THREE.Mesh(stepGeo, treadMat);
       step.position.set(sx, sy, 0);
       flightRig.add(step);
     }
 
-    // Horizontal Lower Landing Deck + Brushed Stainless Comb Plate (zMin >= -15.65 -> 100% clear of z=-17.4 NPC lane!)
+    // Horizontal Lower Landing Deck + Brushed Stainless Comb Plate (minZ >= -14.65 -> 2.75m clear of z=-17.4 NPC lane!)
     const toeLocalX = horizLen * 0.5;
     const landLen = 1.15;
     const landDeck = new THREE.Mesh(new THREE.BoxGeometry(landLen, 0.22, escW + 0.04), brushedSteelMat);
@@ -1555,12 +1577,15 @@ export function build(ctx) {
     toePlinth.position.set(toeLocalX - 0.72, floorY + 0.29, 0);
     flightRig.add(landDeck, combPlate, toePlinth);
 
-    // Dual Frameless Tempered Glass Balustrades + Brushed Steel Shoes + Matte-Black Moving Handrails & Curved Newels
-    const glassSlopeGeo = new THREE.BoxGeometry(slopeLen, 0.90, 0.026);
+    // Dual Frameless Tempered Glass Balustrades + Brushed Steel Shoes + Matte-Black Moving Handrails & Lower Newels
+    const gBar = clipSlopeBar(0.62, 0.90, 11.90);
+    const sBar = clipSlopeBar(0.20, 0.11, 11.90);
+    const rBar = clipSlopeBar(1.09, 0.08, 11.92, 0.03);
+    const glassSlopeGeo = new THREE.BoxGeometry(gBar.len, 0.90, 0.026);
     const glassFlatGeo = new THREE.BoxGeometry(1.02, 0.88, 0.026);
-    const shoeSlopeGeo = new THREE.BoxGeometry(slopeLen, 0.11, 0.082);
+    const shoeSlopeGeo = new THREE.BoxGeometry(sBar.len, 0.11, 0.082);
     const shoeFlatGeo = new THREE.BoxGeometry(1.06, 0.13, 0.082);
-    const railSlopeGeo = new THREE.BoxGeometry(slopeLen + 0.06, 0.08, 0.090);
+    const railSlopeGeo = new THREE.BoxGeometry(rBar.len, 0.08, 0.090);
     const railFlatGeo = new THREE.BoxGeometry(1.02, 0.08, 0.090);
     const newelCurveGeo = new THREE.TorusGeometry(0.32, 0.042, 6, 10, Math.PI);
     const newelHousingGeo = new THREE.BoxGeometry(0.32, 0.68, 0.11);
@@ -1568,13 +1593,13 @@ export function build(ctx) {
     for (const zSide of [-1, 1]) {
       const bz = zSide * (halfW - 0.03);
       const gSlope = new THREE.Mesh(glassSlopeGeo, escalatorGlassMat);
-      gSlope.position.set(0, midY + 0.62, bz);
+      gSlope.position.set(gBar.lx, gBar.ly, bz);
       gSlope.rotation.set(0, 0, -slopeAng);
       const sSlope = new THREE.Mesh(shoeSlopeGeo, brushedSteelMat);
-      sSlope.position.set(0, midY + 0.20, bz);
+      sSlope.position.set(sBar.lx, sBar.ly, bz);
       sSlope.rotation.set(0, 0, -slopeAng);
       const rSlope = new THREE.Mesh(railSlopeGeo, handrailRubberMat);
-      rSlope.position.set(0, midY + 1.09, bz);
+      rSlope.position.set(rBar.lx, rBar.ly, bz);
       rSlope.rotation.set(0, 0, -slopeAng);
 
       // Lower landing balustrades & curved newels
@@ -1590,19 +1615,7 @@ export function build(ctx) {
       const newelBox = new THREE.Mesh(newelHousingGeo, brushedSteelMat);
       newelBox.position.set(toeLocalX + 0.92, floorY + 0.38, bz);
 
-      // Upper 1F landing balustrades & curved newels
-      const topLocalX = -horizLen * 0.5;
-      const gTopFlat = new THREE.Mesh(glassFlatGeo, escalatorGlassMat);
-      gTopFlat.position.set(topLocalX - 0.48, floor1FY + 0.56, bz);
-      const sTopFlat = new THREE.Mesh(shoeFlatGeo, brushedSteelMat);
-      sTopFlat.position.set(topLocalX - 0.48, floor1FY + 0.16, bz);
-      const rTopFlat = new THREE.Mesh(railFlatGeo, handrailRubberMat);
-      rTopFlat.position.set(topLocalX - 0.46, floor1FY + 1.02, bz);
-      const topNewel = new THREE.Mesh(newelCurveGeo, handrailRubberMat);
-      topNewel.position.set(topLocalX - 0.94, floor1FY + 0.68, bz);
-      topNewel.rotation.set(0, 0, Math.PI / 2);
-
-      flightRig.add(gSlope, sSlope, rSlope, gFlat, sFlat, rFlat, newelCurve, newelBox, gTopFlat, sTopFlat, rTopFlat, topNewel);
+      flightRig.add(gSlope, sSlope, rSlope, gFlat, sFlat, rFlat, newelCurve, newelBox);
     }
 
     // Authentic Yellow-and-Black Malaysian Escalator Safety Caution Decal (solid 2-sided box!)
@@ -1615,30 +1628,34 @@ export function build(ctx) {
     cautionPlate.position.set(toeLocalX + 0.42, floorY + 0.52, halfW + 0.025);
     flightRig.add(cautionPlate);
 
+    // Sleek Recessed Plaster Ceiling-Well Throat Collar at y = 11.29..11.34m (strictly offscreen left of POV-13,
+    // strictly North of z=-10.50 & column (-82,-11.3), cleanly framing the escalator entry into 1F soffit with 0 Z-fighting!)
+    const wellCX = -4.25; // local X around world x ≈ -83.20 (spans x ≈ -84.50..-81.90, offscreen left sx < 0%)
+    const wellLen = 2.60;
+    const wellW = escW + 0.30;
+    const wellThroat = new THREE.Mesh(new THREE.BoxGeometry(wellLen - 0.18, 0.020, wellW - 0.18), darkMetalMat);
+    wellThroat.position.set(wellCX, floorY + 5.328, 0);
+    const wellTrimNSGeo = new THREE.BoxGeometry(wellLen, 0.048, 0.11);
+    const wellTrimEWGeo = new THREE.BoxGeometry(0.11, 0.048, wellW);
+    const wellN = new THREE.Mesh(wellTrimNSGeo, whiteCeilMat);
+    wellN.position.set(wellCX, floorY + 5.314, -wellW * 0.5 + 0.055);
+    const wellS = new THREE.Mesh(wellTrimNSGeo, whiteCeilMat);
+    wellS.position.set(wellCX, floorY + 5.314, wellW * 0.5 - 0.055);
+    const wellWEdge = new THREE.Mesh(wellTrimEWGeo, whiteCeilMat);
+    wellWEdge.position.set(wellCX - wellLen * 0.5 + 0.055, floorY + 5.314, 0);
+    const wellEEdge = new THREE.Mesh(wellTrimEWGeo, whiteCeilMat);
+    wellEEdge.position.set(wellCX + wellLen * 0.5 - 0.055, floorY + 5.314, 0);
+    flightRig.add(wellThroat, wellN, wellS, wellWEdge, wellEEdge);
+
     escGrp.add(flightRig);
 
-    // Cantilevered 1F Mezzanine Landing Deck connecting top of escalator cleanly onto real 1F North balcony (z=-10.5)!
-    const topDeck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 3.8), crispWhiteMat);
-    topDeck.position.set(-80.0, floor1FY - 0.21, -8.65);
-    const topDeckTrim = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.10, 3.86), brushedSteelMat);
-    topDeckTrim.position.set(-80.0, floor1FY - 0.03, -8.65);
-    const topDeckGlassW = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.02, 3.74), escalatorGlassMat);
-    topDeckGlassW.position.set(-81.35, floor1FY + 0.54, -8.65);
-    const topDeckRailW = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 3.78), lightOakMat);
-    topDeckRailW.position.set(-81.35, floor1FY + 1.08, -8.65);
-    const topDeckGlassS = new THREE.Mesh(new THREE.BoxGeometry(2.76, 1.02, 0.03), escalatorGlassMat);
-    topDeckGlassS.position.set(-80.0, floor1FY + 0.54, -6.78);
-    const topDeckRailS = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.06, 0.10), lightOakMat);
-    topDeckRailS.position.set(-80.0, floor1FY + 1.08, -6.78);
-    escGrp.add(topDeck, topDeckTrim, topDeckGlassW, topDeckRailW, topDeckGlassS, topDeckRailS);
-
     group.add(escGrp);
-    addContactShadow(-73.7, -14.3, 2.8, 2.2);
+    addContactShadow(-73.15, -13.80, 3.0, 2.0);
 
-    // 3 Slim Matte-Black Safety Stanchion Posts w/ Retractable Belt neatly flanking East toe side
+    // 3 Slim Matte-Black Safety Stanchion Posts w/ Retractable Belt neatly flanking South/East toe side
     const postCylGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.84, 6);
     const postBaseGeo = new THREE.CylinderGeometry(0.14, 0.15, 0.03, 10);
-    const stPts = [[-75.5, -12.0], [-74.3, -12.8], [-73.2, -13.6]];
+    const stPts = [[-75.8, -12.35], [-74.5, -12.40], [-73.2, -12.45]];
     for (const [sx, sz] of stPts) {
       const post = new THREE.Mesh(postCylGeo, darkMetalMat);
       post.position.set(sx, floorY + 0.44, sz);

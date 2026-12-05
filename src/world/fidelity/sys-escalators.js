@@ -984,15 +984,16 @@ export function build(ctx) {
         );
       }
 
-      // Promenade twin brushed-stainless waste & recycling bins beside outer landing (verified prom_1f.jpg, 00:37:15)
+      // Promenade twin brushed-stainless waste & recycling bins pulled cleanly clear of escalator entry beacons,
+      // mouth aprons (>= 2.5m approach) & fluted columns (-21.2, ±4.1) per #694/#696!
       if (isPromenade && ld.floorIdx >= 1 && ld.floorIdx <= 3 && ld.isBottom) {
         const binKey = `prom_bin_${ld.floorIdx}_${bank.z >= 0 ? 'S' : 'N'}`;
         if (!placedPromBins.has(binKey)) {
           placedPromBins.add(binKey);
           const outerZSign = bank.z >= 0 ? 1 : -1;
-          const baseZ = bank.z + outerZSign * (bank.width * 0.5 + 0.48);
+          const baseZ = bank.z + outerZSign * (bank.width * 0.5 + 1.55);
           for (let b = 0; b < 2; b++) {
-            const bx = ld.xPlate + (b === 0 ? -0.24 : 0.24);
+            const bx = ld.xPlate + ld.sign * 1.85 + (b === 0 ? -0.24 : 0.24);
             addMesh(group, binBodyGeo, brushedStainlessMat, bx, ld.y + 0.38, baseZ);
             addMesh(group, binRimGeo, charcoalMetalMat, bx, ld.y + 0.77, baseZ);
             addMesh(

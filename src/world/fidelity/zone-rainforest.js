@@ -1351,13 +1351,14 @@ export function build(ctx) {
         group.add(leg);
       }
     }
+    // Round-34 #696: Shifted 3F Rainforest Canopy standee x=33.2 -> 35.8 clear of fac-rf-overlook-s!
     const totemPost = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 1.15, 8), darkTealSteelMat);
-    totemPost.position.set(33.2, F3_Y + 0.58, 20.4);
+    totemPost.position.set(35.8, F3_Y + 0.58, 20.4);
     const totemBoard = new THREE.Mesh(
       new THREE.BoxGeometry(0.64, 0.64, 0.05),
       [darkTealSteelMat, darkTealSteelMat, darkTealSteelMat, darkTealSteelMat, darkTealSteelMat, new THREE.MeshBasicMaterial({ map: ecoSignTex })]
     );
-    totemBoard.position.set(33.2, F3_Y + 1.32, 20.4);
+    totemBoard.position.set(35.8, F3_Y + 1.32, 20.4);
     group.add(totemPost, totemBoard);
   }
 

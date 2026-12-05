@@ -10,8 +10,9 @@
 //  - ISLANDS (100% 360°-finished, strictly North of z = -10.55 under solid 2F slab):
 //    * Near-left luxury fragrance showcase kiosk (-41.60, -12.44) w/ 4-sided editorial
 //      lightboxes, crystal perfume flacons & 4-sided cantilevered track-light gantry.
-//    * Vibrant lime-green BOOST JUICE BARS island kiosk (-48.15, -11.98) wrapping real
-//      col (-49.0, -11.3) w/ flush satin-white ceiling collar swallowing base capital!
+//    * Vibrant lime-green BOOST JUICE BARS island kiosk (-48.10..-44.75, -13.40..-10.65)
+//      strictly East of real col (-49.0, -11.3) (0.00m column overlap, 0% void overhang,
+//      2.20m open aisle to Fragrance Kiosk) + flush white ceiling collar on (-49.0, -11.3)!
 //  - CEILING: Smooth warm-white plaster soffit bay strictly at y = 17.34m (>= 17.28m,
 //    stopping South of z=-20.46 so ZERO duplicate egg-crate!) concealing base tan
 //    ceiling / perpendicular light strips, w/ 4 transverse troughs & 15 pot lights.
@@ -1446,18 +1447,20 @@ export function build(ctx) {
 
   // ==========================================================================
   // 5. ZONE 3: 360°-FINISHED OPEN "BOOST JUICE BARS" ISLAND KIOSK
-  //    x = -50.00..-46.30, z = -13.40..-10.55 (wraps real column -49.0/-11.3 cleanly!)
-  //    100% UNDER SOLID 2F FLOOR SLAB (North of z=-10.5 & East of x=-50.0) ->
-  //    ZERO poke into 2F Centre Court void, ZERO onFloorChange pop-in, 360° walkable!
+  //    x = -48.10..-44.75, z = -13.40..-10.65 (strictly East of ow-cc-col--49-n
+  //    (-49.0, -11.3, r=0.64 -> maxX=-48.36): 0.00m column overlap, 2.20m open
+  //    pedestrian aisle to Fragrance Kiosk (-42.55), 0.15m North of void rim!)
+  //    100% UNDER SOLID 2F FLOOR SLAB -> ZERO poke into 2F Centre Court void,
+  //    ZERO onFloorChange pop-in, 360° walkable!
   // ==========================================================================
   {
     const canY = fy + 3.16;
     const canH = 0.44;
     const canR = 0.30;
-    const cxMin = -50.00, cxMax = -46.30;
-    const czMin = -13.40, czMax = -10.55;
-    const canW = cxMax - cxMin; // 3.70m
-    const canD = czMax - czMin; // 2.85m
+    const cxMin = -48.10, cxMax = -44.75;
+    const czMin = -13.40, czMax = -10.65;
+    const canW = cxMax - cxMin; // 3.35m
+    const canD = czMax - czMin; // 2.75m
     const canCx = (cxMin + cxMax) * 0.5;
     const canCz = (czMin + czMax) * 0.5;
 
@@ -1471,7 +1474,7 @@ export function build(ctx) {
     }
     addMesh(new THREE.BoxGeometry(canW - 0.36, 0.03, canD - 0.36), M.satinWhite, canCx, fy + 2.94, canCz);
     const canSpotGeo = new THREE.CircleGeometry(0.072, 10);
-    for (const dx of [-49.3, -48.1, -46.9]) {
+    for (const dx of [-47.50, -46.42, -45.35]) {
       for (const dz of [-12.75, -11.35]) {
         addMesh(canSpotGeo, M.potLightGlow, dx, fy + 2.92, dz, Math.PI / 2, 0, 0);
       }
@@ -1483,19 +1486,15 @@ export function build(ctx) {
     addMesh(new THREE.PlaneGeometry(canW - 0.64, canH - 0.06), M.boostFascia, canCx, canY, czMin - 0.012, 0, Math.PI, 0);
     addMesh(new THREE.PlaneGeometry(canW - 0.64, canH - 0.06), M.boostFascia, canCx, canY, czMax + 0.012);
 
-    // 5B. Painterly Shaded Fruit-Graphic Wrapped Structural Column + Sleek Brushed-Chrome Cylindrical Column Above Roof!
-    //     Flush satin-white plaster ceiling capital drum swallows mallArchitecture's instCapitals (r=0.694) cleanly!
-    const pilX = -49.00, pilZ = -11.30;
-    addMesh(new THREE.BoxGeometry(1.38, 1.94, 1.40), M.boostPillar, pilX, fy + 2.00, pilZ);
-    const upperColH = ceilY - (fy + 3.38) + 0.02;
-    addMesh(new THREE.CylinderGeometry(0.585, 0.585, upperColH, 24), M.warmChromeCol, pilX, fy + 3.38 + upperColH * 0.5, pilZ);
-    addMesh(new THREE.CylinderGeometry(0.64, 0.68, 0.08, 24), M.bronzeTrim, pilX, fy + 3.41, pilZ);
-    // Flush stepped satin-white ceiling collar seating Boost's column seamlessly into the 17.34m plaster soffit!
+    // 5B. Painterly Shaded Fruit-Graphic Interior Feature Pillar (centered strictly inside Boost, 0.54m+ East of col -49/-11.3!)
+    const pilX = -47.25, pilZ = -11.55;
+    addMesh(new THREE.BoxGeometry(1.14, 1.94, 1.14), M.boostPillar, pilX, fy + 2.00, pilZ);
+    addMesh(new THREE.BoxGeometry(0.24, 1.92, 0.24), M.boostLimeDeep, -47.85, fy + 2.00, -12.95);
+    addMesh(new THREE.BoxGeometry(0.24, 1.92, 0.24), M.boostLimeDeep, -45.05, fy + 2.00, -10.90);
+    // Flush stepped satin-white ceiling collar strictly at ceiling height (y=17.04..17.36m) seating real col (-49.0, -11.3) seamlessly into 17.34m plaster soffit!
     const capH = (ceilY + 0.02) - (fy + 5.04);
-    addMesh(new THREE.CylinderGeometry(0.73, 0.71, capH, 24), M.plasterCeil, pilX, fy + 5.04 + capH * 0.5, pilZ);
-    addMesh(new THREE.TorusGeometry(0.71, 0.018, 8, 24), M.brushedSilver, pilX, fy + 5.04, pilZ, Math.PI / 2, 0, 0);
-    addMesh(new THREE.BoxGeometry(0.28, 1.92, 0.28), M.boostLimeDeep, -49.68, fy + 2.00, -12.95);
-    addMesh(new THREE.BoxGeometry(0.24, 1.92, 0.24), M.boostLimeDeep, -46.62, fy + 2.00, -10.90);
+    addMesh(new THREE.CylinderGeometry(0.73, 0.71, capH, 24), M.plasterCeil, -49.00, fy + 5.04 + capH * 0.5, -11.30);
+    addMesh(new THREE.TorusGeometry(0.71, 0.018, 8, 24), M.brushedSilver, -49.00, fy + 5.04, -11.30, Math.PI / 2, 0, 0);
 
     // 5C. 4 TILTED CRISP COLORFUL BACKLIT DIGITAL MENU TVs
     {
@@ -1504,10 +1503,10 @@ export function build(ctx) {
       const tvPoleGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.42, 6);
 
       const tvSpecs = [
-        { x: -46.46, y: fy + 2.58, z: -12.88, ry: Math.PI * 0.5 + 0.28, rx: 0.24, mat: M.boostMenuA },
-        { x: -46.50, y: fy + 2.58, z: -12.14, ry: Math.PI * 0.5 + 0.28, rx: 0.24, mat: M.boostMenuB },
-        { x: -47.14, y: fy + 2.58, z: -13.26, ry: Math.PI - 0.62, rx: 0.24, mat: M.boostMenuB },
-        { x: -47.88, y: fy + 2.58, z: -13.26, ry: Math.PI - 0.62, rx: 0.24, mat: M.boostMenuA }
+        { x: -44.92, y: fy + 2.58, z: -12.86, ry: Math.PI * 0.5 + 0.28, rx: 0.24, mat: M.boostMenuA },
+        { x: -44.96, y: fy + 2.58, z: -12.12, ry: Math.PI * 0.5 + 0.28, rx: 0.24, mat: M.boostMenuB },
+        { x: -45.62, y: fy + 2.58, z: -13.26, ry: Math.PI - 0.62, rx: 0.24, mat: M.boostMenuB },
+        { x: -46.36, y: fy + 2.58, z: -13.26, ry: Math.PI - 0.62, rx: 0.24, mat: M.boostMenuA }
       ];
       for (const tv of tvSpecs) {
         const tvG = new THREE.Group();
@@ -1523,8 +1522,8 @@ export function build(ctx) {
       }
     }
 
-    // 5D. 360°-Finished Curved-Corner Vibrant Lime-Green Counter (x = -49.85..-46.48, z = -13.28..-10.65)
-    const cntXMin = -49.85, cntXMax = -46.48;
+    // 5D. 360°-Finished Curved-Corner Vibrant Lime-Green Counter (x = -48.00..-44.85, z = -13.28..-10.65)
+    const cntXMin = -48.00, cntXMax = -44.85;
     const cntZMin = -13.28, cntZMax = -10.65;
     const cntW = cntXMax - cntXMin;
     const cntD = cntZMax - cntZMin;
@@ -1532,7 +1531,7 @@ export function build(ctx) {
     const cntCz = (cntZMin + cntZMax) * 0.5;
     const cntR = 0.24;
 
-    addContactShadow(cntCx, -12.02, cntW + 0.44, cntD + 0.18);
+    addContactShadow(cntCx, -11.98, cntW + 0.24, cntD + 0.14);
     addMesh(new THREE.BoxGeometry(cntW - 0.10, 0.12, cntD - 0.10), M.darkPlinth, cntCx, fy + 0.06, cntCz);
 
     addMesh(new THREE.BoxGeometry(cntW - cntR * 2, 0.91, cntD), M.boostLime, cntCx, fy + 0.575, cntCz);
@@ -1573,21 +1572,21 @@ export function build(ctx) {
     const smoothieMats = [M.smoothieOrange, M.smoothiePink, M.smoothieGreen, M.smoothieOrange];
     for (let bi = 0; bi < 4; bi++) {
       const bz = -12.80 + bi * 0.52;
-      const bx = -47.18;
+      const bx = -45.62;
       addMesh(blendBaseGeo, M.matteBlack, bx, fy + 1.16, bz);
       addMesh(blendPitchGeo, smoothieMats[bi], bx, fy + 1.31, bz);
       addMesh(blendHoodGeo, M.easClearAcrylic, bx, fy + 1.28, bz);
     }
-    addMesh(new THREE.BoxGeometry(0.14, 0.18, 0.14), M.matteBlack, -46.72, fy + 1.17, -12.95);
-    addMesh(new THREE.BoxGeometry(0.28, 0.24, 0.04), M.matteBlack, -46.72, fy + 1.32, -12.95, -0.25, 0.6, 0);
-    addMesh(new THREE.BoxGeometry(0.42, 0.14, 0.62), M.easClearAcrylic, -46.72, fy + 1.15, -12.02);
+    addMesh(new THREE.BoxGeometry(0.14, 0.18, 0.14), M.matteBlack, -45.16, fy + 1.17, -12.95);
+    addMesh(new THREE.BoxGeometry(0.28, 0.24, 0.04), M.matteBlack, -45.16, fy + 1.32, -12.95, -0.25, 0.6, 0);
+    addMesh(new THREE.BoxGeometry(0.42, 0.14, 0.62), M.easClearAcrylic, -45.16, fy + 1.15, -12.02);
     const fruitGeo = new THREE.SphereGeometry(0.054, 7, 5);
     for (let fi = 0; fi < 6; fi++) {
-      addMesh(fruitGeo, smoothieMats[fi % 3], -46.76 + (fi % 2) * 0.10, fy + 1.17, -12.24 + Math.floor(fi / 2) * 0.18);
+      addMesh(fruitGeo, smoothieMats[fi % 3], -45.20 + (fi % 2) * 0.10, fy + 1.17, -12.24 + Math.floor(fi / 2) * 0.18);
     }
     const cupStackGeo = new THREE.CylinderGeometry(0.046, 0.035, 0.34, 8);
-    addMesh(cupStackGeo, M.boostLime, -47.78, fy + 1.25, -13.05);
-    addMesh(cupStackGeo, M.satinWhite, -47.95, fy + 1.25, -13.05);
+    addMesh(cupStackGeo, M.boostLime, -46.22, fy + 1.25, -13.05);
+    addMesh(cupStackGeo, M.satinWhite, -46.39, fy + 1.25, -13.05);
   }
 
   // ==========================================================================

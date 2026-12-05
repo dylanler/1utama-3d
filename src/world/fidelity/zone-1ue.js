@@ -95,12 +95,12 @@ export function build(ctx) {
   {
     const yGF = 6.0;
 
-    // Security / Concierge Podium Desk relocated East of NW MRT Pintu B Link Corridor (x>-169.8, beside YGF Malatang per #501!)
+    // Security / Concierge Podium Desk relocated cleanly to (-163.5, -14.5) clear of YGF Malatang doorway & MRT approach (Locked Contract #696!)
     const deskBase = new THREE.BoxGeometry(0.75, 1.02, 1.45);
     const deskTop = new THREE.BoxGeometry(0.84, 0.07, 1.54);
-    addMesh(group, deskBase, darkCharcoalMat, -166.5, yGF + 0.51, -18.2);
-    addMesh(group, deskTop, oakMat, -166.5, yGF + 1.05, -18.2);
-    addMesh(group, new THREE.CylinderGeometry(0.11, 0.11, 0.58, 10), new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.3 }), -165.4, yGF + 0.29, -18.2);
+    addMesh(group, deskBase, darkCharcoalMat, -163.5, yGF + 0.51, -14.5);
+    addMesh(group, deskTop, oakMat, -163.5, yGF + 1.05, -14.5);
+    addMesh(group, new THREE.CylinderGeometry(0.11, 0.11, 0.58, 10), new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.3 }), -162.4, yGF + 0.29, -14.5);
   }
 
   // =========================================================================
@@ -139,14 +139,14 @@ export function build(ctx) {
       addMesh(group, new THREE.BoxGeometry(0.88, 4.4, 0.88), ygfMat, -164.2, yGF + 2.2, -17.6);
     }
 
-    // 4C. POP MART ROBO SHOP — Relocated cleanly to (-163.5, -13.6) so Pasar Eatai mural dominates POV-04 right edge!
+    // 4C. POP MART ROBO SHOP — Pulled cleanly East to (-158.0..-154.2, -15.6) clear of MRT skywalk approach, Concierge Desk & G616 Spa!
     {
       const ribbonCols = ['#1e3a8a', '#0d9488', '#22c55e', '#facc15', '#f97316', '#ef4444', '#a855f7'];
       const ribbonMats = ribbonCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.34, metalness: 0.08 }));
       const slatGeo = new THREE.BoxGeometry(0.14, 3.3, 0.32);
       for (let i = 0; i < 12; i++) {
-        const rx = -166.0 + i * 0.38;
-        const rz = -14.0 + Math.sin(i * 0.65) * 0.28;
+        const rx = -158.0 + i * 0.34;
+        const rz = -15.6 + Math.sin(i * 0.65) * 0.24;
         addMesh(group, slatGeo, ribbonMats[i % ribbonMats.length], rx, yGF + 1.65, rz);
       }
       const helloTex = makeCanvasTex(THREE, 256, 128, (c, w, h) => {
@@ -161,10 +161,10 @@ export function build(ctx) {
         c.textBaseline = 'middle';
         fitFillText(c, 'hello!', w * 0.5, h * 0.52, w * 0.78);
       }, 1, 1, null, true);
-      addMesh(group, new THREE.BoxGeometry(1.5, 0.72, 0.14), new THREE.MeshBasicMaterial({ map: helloTex }), -163.8, yGF + 3.68, -14.0);
+      addMesh(group, new THREE.BoxGeometry(1.5, 0.72, 0.14), new THREE.MeshBasicMaterial({ map: helloTex }), -156.1, yGF + 3.68, -15.6);
     }
 
-    // 4D. PHOTOISM — Ivy & Warm Gold Fairy-Light Garland + Curved Pink/Blue LED Column (shifted clear of POV-05!)
+    // 4D. PHOTOISM — Overhead Ivy & Warm Gold Fairy-Light Garland (purged colliding LED column at (-160.2,-11.4) overlapping GF kiosk per #695/#696!)
     {
       const garlandGeo = new THREE.BoxGeometry(3.4, 0.22, 0.24);
       addMesh(group, garlandGeo, leafGreenMat, -162.0, yGF + 2.86, -11.5);
@@ -172,23 +172,6 @@ export function build(ctx) {
       for (let i = -4; i <= 4; i++) {
         addMesh(group, bulbGeo, warmFairyMat, -162.0 + i * 0.38, yGF + 2.74, -11.62);
       }
-      const ledColTex = makeCanvasTex(THREE, 256, 512, (c, w, h) => {
-        const g = c.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#ec4899');
-        g.addColorStop(0.5, '#6366f1');
-        g.addColorStop(1, '#38bdf8');
-        c.fillStyle = g;
-        c.fillRect(0, 0, w, h);
-        c.fillStyle = '#ffffff';
-        c.font = '900 34px Arial, sans-serif';
-        c.textAlign = 'center';
-        fitFillText(c, '1 UTAMA E', w * 0.5, 110, w * 0.84);
-        c.font = '800 28px Arial, sans-serif';
-        fitFillText(c, 'DISTRICT K', w * 0.5, 220, w * 0.84);
-        fitFillText(c, 'ROLLERWA', w * 0.5, 320, w * 0.84);
-        fitFillText(c, 'WINDLAB', w * 0.5, 410, w * 0.84);
-      }, 1, 1, null, true);
-      addMesh(group, new THREE.CylinderGeometry(0.46, 0.46, 4.2, 16), new THREE.MeshBasicMaterial({ map: ledColTex }), -160.2, yGF + 2.1, -11.4);
     }
 
     // 4E. MIL TOAST HOUSE (G613A-G613B, x=-139.1, z=-20.2) — Walnut Ribbed Bread Pillar, Pampas Planters & Stanchions (verified 02:04:15)
@@ -210,33 +193,7 @@ export function build(ctx) {
       }
     }
 
-    // 4F. WILFORD — Yellow/Black Striped Ramp & Mini Electric Supercars relocated cleanly to GF 1UE North bay
-    //     (-154.0, -17.9) clear of POV-05 South stairwell/Tai Er perimeter recess per #509!
-    {
-      const rampTex = makeCanvasTex(THREE, 256, 128, (c, w, h) => {
-        c.fillStyle = '#facc15';
-        c.fillRect(0, 0, w, h);
-        c.fillStyle = '#18181b';
-        for (let x = -h; x < w + h; x += 48) {
-          c.beginPath();
-          c.moveTo(x, h);
-          c.lineTo(x + 24, h);
-          c.lineTo(x + 24 + h, 0);
-          c.lineTo(x + h, 0);
-          c.closePath();
-          c.fill();
-        }
-      });
-      addMesh(group, new THREE.BoxGeometry(4.6, 0.24, 1.8), new THREE.MeshStandardMaterial({ map: rampTex, roughness: 0.4 }), -154.0, yGF + 0.12, -17.9);
-      const carBodyGeo = new THREE.BoxGeometry(1.25, 0.38, 0.68);
-      const carCabGeo = new THREE.BoxGeometry(0.65, 0.24, 0.56);
-      const carRedMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.22, metalness: 0.55 });
-      const carBlueMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.22, metalness: 0.55 });
-      addMesh(group, carBodyGeo, carRedMat, -155.2, yGF + 0.44, -17.9, 0, 0.22);
-      addMesh(group, carCabGeo, darkCharcoalMat, -155.2, yGF + 0.72, -17.9, 0, 0.22);
-      addMesh(group, carBodyGeo, carBlueMat, -152.7, yGF + 0.44, -17.9, 0, -0.25);
-      addMesh(group, carCabGeo, darkCharcoalMat, -152.7, yGF + 0.72, -17.9, 0, -0.25);
-    }
+    // (Purged illogical 4F WILFORD yellow/black hazard ramp & 2 toy supercars at (-154.0, -17.9) blocking G616 REHAT~REHAT SPA per #693/#696!)
 
     // 4G. BUSKING POINT (shifted East to (-135.5, 16.6) strictly East of POV-05 Tai Er x=-138 & South of Giant Chess z=15.2 per #509!)
     {
@@ -405,11 +362,11 @@ export function build(ctx) {
       }
     }
 
-    // 6C. 2F 1UE Pastel-Pink Park Benches (shifted West strictly clear of 2F Giant Chess void xMin=-148.5 & alcoveG at (-151.6,13.8)!)
+    // 6C. 2F 1UE Pastel-Pink Park Bench (purged colliding -161.5 bench piling into 2F WindLab per #695/#696; kept -156.5 clear!)
     {
       const seatGeo = new THREE.BoxGeometry(2.0, 0.10, 0.58);
       const legGeo = new THREE.BoxGeometry(0.08, 0.44, 0.54);
-      for (const bx of [-156.5, -161.5]) {
+      for (const bx of [-156.5]) {
         addMesh(group, seatGeo, pinkBenchMat, bx, y2F + 0.46, 13.6);
         addMesh(group, legGeo, whiteMat, bx - 0.82, y2F + 0.22, 13.6);
         addMesh(group, legGeo, whiteMat, bx + 0.82, y2F + 0.22, 13.6);

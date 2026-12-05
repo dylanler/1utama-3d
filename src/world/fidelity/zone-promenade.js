@@ -227,65 +227,17 @@ export function build(ctx) {
         }
       }
 
-      // Stainless twin recycling/trash bins at the east escalator landing (clear of expanded 2F pv2/escWell!)
-      const binZ = fIdx === 3 ? 3.45 : 2.65;
+      // Stainless twin recycling/trash bins pulled cleanly East of escalator entry beacons & fluted columns (>= 2.5m approach per #694/#696!)
+      const binZ = fIdx === 3 ? 3.85 : 3.25;
       for (const bz of [-binZ, binZ]) {
-        addMesh(binBodyGeo, chromeMat, -5.6, y + 0.39, bz);
-        addMesh(binRimGeo, matteBlackMat, -5.6, y + 0.78, bz, Math.PI / 2, 0, 0);
+        addMesh(binBodyGeo, chromeMat, -3.8, y + 0.39, bz);
+        addMesh(binRimGeo, matteBlackMat, -3.8, y + 0.78, bz, Math.PI / 2, 0, 0);
       }
     }
   }
 
-  // ==========================================================================
-  // 4. LG PROMENADE CONNECTOR: MATTE-GREY RAISED LINEAR RAMP PLANTER WALLS,
-  //    LUSH FOLIAGE & STAINLESS HANDRAILS (POV-19! Spurious pendant ring & harsh floor stripes removed!)
-  // ==========================================================================
-  {
-    const rampGreyMat = new THREE.MeshStandardMaterial({ color: '#7a8088', roughness: 0.56, metalness: 0.08 });
-    const rampCapMat = new THREE.MeshStandardMaterial({ color: '#c8ccd2', roughness: 0.42, metalness: 0.12 });
-    const rampSoilMat = new THREE.MeshStandardMaterial({ color: '#2b2218', roughness: 0.94 });
-    const foliageLightMat = new THREE.MeshStandardMaterial({ color: '#4c8e45', roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide });
-    const foliageLeafMat = new THREE.MeshStandardMaterial({ color: '#2b6637', roughness: 0.70, metalness: 0.02, side: THREE.DoubleSide });
-    const bladeGeo = new THREE.PlaneGeometry(0.18, 0.46);
-    const binBodyGeo = new THREE.CylinderGeometry(0.22, 0.20, 0.78, 12);
-    const binRimGeo = new THREE.TorusGeometry(0.21, 0.024, 8, 14);
-
-    // Dual matte-grey linear planter walls flanking the LG Promenade walkway connector (x = -26.0..-19.2, clear of escalators!)
-    for (const pz of [-2.4, 3.0]) {
-      const len = 6.8;
-      const cx = -22.6;
-      addMesh(new THREE.BoxGeometry(len, 0.72, 0.56), rampGreyMat, cx, 0.36, pz);
-      addMesh(new THREE.BoxGeometry(len + 0.08, 0.06, 0.62), rampCapMat, cx, 0.74, pz);
-      addMesh(new THREE.BoxGeometry(len - 0.14, 0.05, 0.42), rampSoilMat, cx, 0.75, pz);
-      // Brushed stainless steel handrail mounted along the walkway side of each linear planter wall
-      const railZ = pz + (pz < 0 ? 0.36 : -0.36);
-      addMesh(new THREE.CylinderGeometry(0.026, 0.026, len, 10), chromeMat, cx, 0.96, railZ, 0, 0, Math.PI / 2);
-      for (const sx of [cx - 2.9, cx - 1.0, cx + 1.0, cx + 2.9]) {
-        addMesh(new THREE.BoxGeometry(0.04, 0.04, 0.14), chromeMat, sx, 0.96, pz + (pz < 0 ? 0.29 : -0.29));
-        addMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 6), chromeMat, sx, 0.85, pz + (pz < 0 ? 0.24 : -0.24));
-      }
-      // Dense layered multi-blade leafy tropical plant tufts (replaces smooth green ball blobs!)
-      for (let i = 0; i < 14; i++) {
-        const fx = cx - len * 0.46 + (i / 13) * (len * 0.92);
-        for (let b = 0; b < 5; b++) {
-          const ang = (b / 5) * Math.PI * 2 + i * 0.55;
-          addMesh(
-            bladeGeo,
-            (i + b) % 2 === 0 ? foliageLeafMat : foliageLightMat,
-            fx + Math.cos(ang) * 0.08,
-            0.94 + (b % 2) * 0.05,
-            pz + Math.sin(ang) * 0.08,
-            0.34,
-            ang,
-            0.14
-          );
-        }
-      }
-    }
-    // Stainless cylindrical bin anchored cleanly beside the west entrance of the LG planter ramp (POV-19!)
-    addMesh(binBodyGeo, chromeMat, -26.35, 0.39, -2.4);
-    addMesh(binRimGeo, matteBlackMat, -26.35, 0.78, -2.4, Math.PI / 2, 0, 0);
-  }
+  // (Purged duplicate Section 4 LG Promenade linear planter walls & bin at (-22.6, -2.4/+3.0) per #693/#695/#696 —
+  //  pov-19-hero.js exclusively owns the LG Promenade linear planters & stainless recycling bin!)
 
   // ==========================================================================
   // 7. 1F PROMENADE ONECARD DIGITAL DIRECTORY TOTEM (01:14:57)
@@ -296,7 +248,7 @@ export function build(ctx) {
     const ty = 12.0;
     const tz = 3.6;
     addMesh(new THREE.BoxGeometry(0.86, 0.08, 0.56), chromeMat, tx, ty + 0.04, tz);
-    addMesh(new THREE.BoxGeometry(0.74, 1.98, 0.24), matteBlackMat, tx, ty + 1.06, tz);
+    addMesh(new THREE.BoxGeometry(0.74, 2.06, 0.24), matteBlackMat, tx, ty + 1.03, tz);
 
     const screenTex = makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
       c.fillStyle = '#0f172a';
@@ -515,20 +467,22 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(3.4, 0.14, 0.06), goldTrimMat, lx, ly + 0.88, lz + 1.04);
   }
 
-  // 8P. pokédots. (k-pokedots at x=9.6, y=18.0, z=-6.4) — Potted ficus foliage & dark-wood slatted bench (2f_02.jpg!)
+  // 8P. pokédots. (k-pokedots at x=9.6, y=18.0, z=-6.4) — Potted ficus & dark-wood slatted bench shifted cleanly West to (4.8, -6.57) clear of kiosk (#695/#696!)
   {
     const px = 9.6;
     const py = 18.0;
     const pz = -6.4;
-    // Wooden slatted bench tucked along the north-west edge of pokédots pavilion
-    addMesh(new THREE.BoxGeometry(1.55, 0.08, 0.44), darkWalnutMat, px - 2.15, py + 0.44, pz + 0.35);
-    addMesh(new THREE.BoxGeometry(1.55, 0.42, 0.07), darkWalnutMat, px - 2.15, py + 0.68, pz + 0.15);
-    addMesh(new THREE.BoxGeometry(0.08, 0.44, 0.40), darkWalnutMat, px - 2.82, py + 0.22, pz + 0.35);
-    addMesh(new THREE.BoxGeometry(0.08, 0.44, 0.40), darkWalnutMat, px - 1.48, py + 0.22, pz + 0.35);
+    const bx = 4.8;
+    const bz = -6.57;
+    // Wooden slatted bench cleanly clear West of k-pokedots pavilion
+    addMesh(new THREE.BoxGeometry(1.55, 0.08, 0.44), darkWalnutMat, bx, py + 0.44, bz);
+    addMesh(new THREE.BoxGeometry(1.55, 0.42, 0.07), darkWalnutMat, bx, py + 0.68, bz - 0.20);
+    addMesh(new THREE.BoxGeometry(0.08, 0.44, 0.40), darkWalnutMat, bx - 0.67, py + 0.22, bz);
+    addMesh(new THREE.BoxGeometry(0.08, 0.44, 0.40), darkWalnutMat, bx + 0.67, py + 0.22, bz);
     // Lush potted ficus planter beside the bench
-    addMesh(new THREE.CylinderGeometry(0.28, 0.22, 0.56, 10), planterWhiteMat, px - 2.95, py + 0.28, pz - 0.45);
-    addMesh(new THREE.SphereGeometry(0.46, 10, 8), foliageMat, px - 2.95, py + 0.96, pz - 0.45);
-    // Crisp hot-pink accent plinth strip
+    addMesh(new THREE.CylinderGeometry(0.28, 0.22, 0.56, 10), planterWhiteMat, bx - 1.08, py + 0.28, bz);
+    addMesh(new THREE.SphereGeometry(0.46, 10, 8), foliageMat, bx - 1.08, py + 0.96, bz);
+    // Crisp hot-pink accent plinth strip under k-pokedots
     addMesh(new THREE.BoxGeometry(3.6, 0.12, 2.3), pinkWallMat, px, py + 0.06, pz);
   }
 

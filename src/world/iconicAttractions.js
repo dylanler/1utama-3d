@@ -1907,12 +1907,13 @@ export function buildIconicAttractions(scene, interactables) {
   {
     const benchRingWhiteMat = new THREE.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.46, metalness: 0.04 });
     const benchSoilMat = new THREE.MeshStandardMaterial({ color: '#3b2d22', roughness: 0.94 });
+    // Round-34 #696 Locked Contract: 0 escalator comb blocks (5.5m clear West of rf-up-1/2), 0 column hits (6.0m clear West of luxeg-col-52.5-15.8), 0 pov-23 overlap!
     const ringBenchSpots = [
-      { x: 28.5, y: GF_Y, z: -14.8 },
-      { x: 47.5, y: GF_Y, z: -14.8 },
-      { x: 52.0, y: GF_Y, z: 14.8 },
+      { x: 25.5, y: GF_Y, z: -15.2 },
+      { x: 42.5, y: GF_Y, z: -14.8 },
+      { x: 46.5, y: GF_Y, z: 14.8 },
       { x: 29.0, y: 12.0, z: -15.2 },
-      { x: 47.5, y: 12.0, z: -15.2 }
+      { x: 42.5, y: 12.0, z: -15.2 }
     ];
     for (let bi = 0; bi < ringBenchSpots.length; bi++) {
       const sp = ringBenchSpots[bi];
@@ -2600,13 +2601,34 @@ export function buildIconicAttractions(scene, interactables) {
     const sgExtBronzeMat = new THREE.MeshStandardMaterial({ color: '#c4a66e', roughness: 0.28, metalness: 0.72, envMapIntensity: 1.15 });
     const sgExtPlinthMat = new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.52, metalness: 0.28 });
 
-    // Compact elevated sci-fi playland deck seated cleanly inside 2F bay (bright warm soffit underneath so 1F below stays bright!)
+    // Compact elevated sci-fi playland deck seated on a full-depth 0.58m architectural mezzanine sub-deck + flush South walk-in bridge apron & 3 heavy brushed-steel North structural box-girders anchored solidly into BOTH South (z=+6.2) & North (z=-6.2) 2F Highstreet floor slabs (Round-34 #695/#696 — 100% structurally grounded across the Highstreet void while preserving POV-29 9.0/8.7!)
     const sgDeck = new THREE.Mesh(
       new THREE.BoxGeometry(11.1, 0.18, 5.4),
       [sgExtPlinthMat, sgExtPlinthMat, sgHullDarkSteelMat, sgSoffitWhiteMat, sgExtPlinthMat, sgExtPlinthMat]
     );
     sgDeck.position.set(0, 0.09, 0.2);
-    sg.add(sgDeck);
+    const sgSubDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(11.20, 0.56, 5.48),
+      [sgExtMarbleMat, sgExtMarbleMat, sgExtPlinthMat, sgSoffitWhiteMat, sgExtMarbleMat, sgExtMarbleMat]
+    );
+    sgSubDeck.position.set(0, -0.29, 0.2);
+    const sgSubTrim = new THREE.Mesh(new THREE.BoxGeometry(11.26, 0.06, 5.54), sgExtBronzeMat);
+    sgSubTrim.position.set(0, -0.56, 0.2);
+    // Flush cantilevered South walk-in entry bridge apron bridging localZ=+2.85..+5.35 cleanly INTO solid 2F South Highstreet slab (z=+6.2, top y=-0.012 -> zero Z-fight!)
+    const sgSouthBridge = new THREE.Mesh(
+      new THREE.BoxGeometry(11.10, 0.56, 2.52),
+      [sgExtMarbleMat, sgExtMarbleMat, sgExtMarbleMat, sgSoffitWhiteMat, sgExtMarbleMat, sgExtMarbleMat]
+    );
+    sgSouthBridge.position.set(0, -0.292, 4.10);
+    for (const bx of [-4.2, 0.0, 4.2]) {
+      // Heavy brushed-steel structural I-girder beams tying Starship mezzanine deck solidly North into solid 2F North slab (z=-6.2)!
+      const northGirder = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 5.70), sgHullSatinSteelMat);
+      northGirder.position.set(bx, -0.31, -5.25);
+      const girderFlangeBot = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 5.72), sgExtBronzeMat);
+      girderFlangeBot.position.set(bx, -0.56, -5.25);
+      sg.add(northGirder, girderFlangeBot);
+    }
+    sg.add(sgDeck, sgSubDeck, sgSubTrim, sgSouthBridge);
 
     // Inner dark-indigo sci-fi arcade cavity walls & ceiling flush at y_local = 5.72 (world 23.72m < 24.0m!)
     const innerBackWall = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.64, 0.16), sgArenaDarkMat);
@@ -9441,8 +9463,10 @@ export function buildIconicAttractions(scene, interactables) {
       includePalms: !isNarrowStrip && !isFrontRightBed,
       stepX: isNarrowStrip ? 0.95 : 1.15
     });
-    for (let st = 0; st < Math.max(3, Math.floor(bed.w / 3.2)); st++) {
-      const sx = bed.x - bed.w * 0.36 + st * 2.8;
+    const stoneCount = Math.max(2, Math.floor(bed.w / 3.2));
+    for (let st = 0; st < stoneCount; st++) {
+      const frac = stoneCount === 1 ? 0 : st / (stoneCount - 1) - 0.5;
+      const sx = bed.x + frac * (bed.w * 0.64);
       const stone = new THREE.Mesh(createOrganicBoulderGeo(0.32 + (st % 2) * 0.12, (bIdx + 1) * 7 + st), botMats.mossKarst);
       stone.scale.set(1.25, 0.58, 1.05);
       stone.position.set(sx, 0.44, bed.z + (bed.z < -13 ? bed.d * 0.30 : -bed.d * 0.30));
@@ -9786,23 +9810,26 @@ export function buildIconicAttractions(scene, interactables) {
     const innerGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.14, 16), new THREE.MeshBasicMaterial({ color: '#fef08a' }));
     innerGlow.position.set(0, 0.56, 0);
 
-    // Slatted Garden Benches, Warm Path Bollards & 2 Articulated Visitors admiring the Conservatory!
-    for (const bz of [-4.2, 4.2]) {
+    // Slatted Garden Benches, Warm Path Bollards & 2 Articulated Visitors admiring the Conservatory — ALL strictly on 100% solid UR concrete (voidPct=0%) & clear of zone-upper-ez-ur (52.5, -15.5) (Round-34 #695/#696)!
+    for (const [bx, bz, rot] of [[0.0, -6.9, 0.0], [7.2, -0.4, Math.PI / 2]]) {
       const gb = createSlattedBench(2.3, woodPergolaMat, archMetalMat);
-      gb.position.set(-7.2, 0, bz);
-      gb.rotation.y = bz < 0 ? 0.3 : -0.3;
+      gb.position.set(bx, 0, bz);
+      gb.rotation.y = rot;
+      consGroup.add(gb);
+    }
+    for (const [blx, blz] of [[-5.4, -2.0], [-5.4, 1.2]]) {
       const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.75, 8), archMetalMat);
-      bol.position.set(-5.8, 0.375, bz * 0.65);
+      bol.position.set(blx, 0.375, blz);
       const bolLamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), fairyBulbMat);
-      bolLamp.position.set(-5.8, 0.78, bz * 0.65);
-      consGroup.add(gb, bol, bolLamp);
+      bolLamp.position.set(blx, 0.78, blz);
+      consGroup.add(bol, bolLamp);
     }
     const cVis1 = createArticulatedPerson({ shirt: '#0ea5e9', pants: '#1e293b' });
-    cVis1.position.set(-7.5, 0, -1.6);
+    cVis1.position.set(-6.2, 0, -1.6);
     cVis1.rotation.y = Math.PI * 0.42;
     const cVis2 = createArticulatedPerson({ shirt: '#f43f5e', pants: '#334155' });
-    cVis2.position.set(-6.8, 0, 2.1);
-    cVis2.rotation.y = Math.PI * 0.62;
+    cVis2.position.set(-5.6, 0, 0.6);
+    cVis2.rotation.y = Math.PI * 0.56;
     consGroup.add(plinth, innerSoil, geoDome, wireDome, lintel, entryGlass, entrySign, innerGlow, cVis1, cVis2);
 
     for (let ip = 0; ip < 7; ip++) {

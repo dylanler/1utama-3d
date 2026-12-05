@@ -434,15 +434,16 @@ export function build(ctx) {
   //    straight ceiling sticks, orphan floating column skirt tubes & duplicate signs!
   // ============================================================================
 
-  // 1B. Oval 1F & 2F Curved Bench-Planters tucked cleanly against balustrade rim
+  // 1B. Oval 1F & 2F Curved Bench-Planters on solid floor (>= 0.55m outside balustrade, 0% void overhang,
+  //     >= 2.0m clear of Oval ring columns & >= 4.5m clear of West/East oval-x escalator landings — Round-34 #696!)
   const ovalBenchGeo = new THREE.BoxGeometry(3.2, 0.44, 0.82);
   const ovalBenchSlatGeo = new THREE.BoxGeometry(2.8, 0.06, 0.44);
 
   for (const floorY of [Y1F, Y2F]) {
-    const benchAngles = [Math.PI * 0.62, Math.PI * 0.85, Math.PI * 1.18, Math.PI * 1.38];
+    const benchAngles = [Math.PI * 0.60, Math.PI * 0.78, Math.PI * 1.22];
     for (const ang of benchAngles) {
-      const bx = ov.cx + Math.cos(ang) * (ov.rx + 1.05);
-      const bz = ov.cz + Math.sin(ang) * (ov.rz + 1.05);
+      const bx = ov.cx + Math.cos(ang) * (ov.rx + 1.85);
+      const bz = ov.cz + Math.sin(ang) * (ov.rz + 1.85);
       const bGroup = new THREE.Group();
       bGroup.position.set(bx, floorY, bz);
       bGroup.rotation.y = -ang + Math.PI * 0.5;

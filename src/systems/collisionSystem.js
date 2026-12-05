@@ -1054,10 +1054,10 @@ function buildCollisionRegistry() {
     addCyl(3, cx, cz, 0.42, 'columns', `rf-2f-col-${i}`);
   }
 
-  // 3E. LUXE G Brushed-Titanium Columns (f=1)
+  // 3E. LUXE G Brushed-Titanium Columns (f=1; omitted [52.5, -15.8] per Round-34 Contract so rf-up-1/2 have 0 mid-flight impalement!)
   for (const [cx, cz, r] of [
     [20.5, -15.8, 0.58], [20.5, 15.8, 0.58],
-    [52.5, -15.8, 0.58], [52.5, 15.8, 0.58],
+    [52.5, 15.8, 0.58],
     [162.8, -11.6, 0.58], [162.8, 11.6, 0.58],
     [70.2, -6.8, 0.675], [70.2, 6.8, 0.675],
     [85.0, -6.8, 0.675], [85.0, 6.8, 0.675],
@@ -1086,10 +1086,9 @@ function buildCollisionRegistry() {
     }
   }
 
-  // 3H. Fidelity Zone Columns & Portal Piers
+  // 3H. Fidelity Zone Columns & Portal Piers (purged phantom gf-1ue-led-col per Round-34 Audit #695!)
   addCyl(0, 18.6, -15.4, 0.65, 'columns', 'lg-s25-col');
   addBox(1, -164.2, -17.6, 0.92, 0.92, 'columns', 'gf-1ue-pier');
-  addCyl(1, -157.4, 7.6, 0.48, 'columns', 'gf-1ue-led-col');
   addCyl(1, -144.8, -17.6, 0.50, 'columns', 'gf-miltoast-pillar');
   // Relocated HAPPY MEMORIES pillar (zone-1ue.js:362 -> (-155.4, -5.6), #580 §7; stale 2f-pjpac-col-n/s & 2f-parkson-pier purged!)
   addBox(3, -155.4, -5.6, 0.76, 0.76, 'columns', '2f-1ue-pier');
@@ -1145,11 +1144,19 @@ function buildCollisionRegistry() {
 
     if (k.id === 'k-luxe-pop') {
       // Exact multi-pavilion split so shoppers can walk cleanly around Tom Ford, Bell & Ross, Tudor & pebbles!
+      // (Round-34 #702: tudorG relocated from (+5.4,-2.6) -> (-2.4,-1.4) = world (106.1,-14.9), 8.76m clear of nw-up-0!)
       addBox(k.floor, k.x - 2.4, k.z + 3.1, 4.2 + m2, 3.0 + m2, 'kiosks', 'k-luxe-tomford');
       addCyl(k.floor, k.x + 2.4, k.z, 2.22 + KIOSK_OVERHANG, 'kiosks', 'k-luxe-bellross');
-      addBox(k.floor, k.x + 5.4, k.z - 2.6, 1.28 + m2, 1.28 + m2, 'kiosks', 'k-luxe-tudor');
+      addBox(k.floor, k.x - 2.4, k.z - 1.4, 1.28 + m2, 1.28 + m2, 'kiosks', 'k-luxe-tudor');
       addEllipse(k.floor, k.x - 0.4, k.z + 2.35, 1.0 + KIOSK_OVERHANG, 0.66 + KIOSK_OVERHANG, 'kiosks', 'k-luxe-pebble-s');
       addEllipse(k.floor, k.x - 0.4, k.z - 2.35, 1.0 + KIOSK_OVERHANG, 0.66 + KIOSK_OVERHANG, 'kiosks', 'k-luxe-pebble-n');
+      continue;
+    }
+
+    if (k.id === 'k-boost') {
+      // Synced 1:1 to pov-16-hero.js (#704: shifted East of ow-cc-col--49-n to x∈[-48.04,-44.81], z∈[-13.32,-10.61],
+      // South edge sealed flush to centre-court-void z=-10.50; lovebox at -51.55 purged!)
+      addAABB(k.floor, -48.10, -44.75, -13.45, -10.50, 'kiosks', 'k-boost');
       continue;
     }
 
@@ -1161,9 +1168,6 @@ function buildCollisionRegistry() {
         addEllipse(k.floor, k.x, k.z, spec.rx + KIOSK_OVERHANG, spec.rz + KIOSK_OVERHANG, 'kiosks', k.id);
       } else {
         addBox(k.floor, k.x, k.z, spec.w + m2, spec.d + m2, 'kiosks', k.id);
-      }
-      if (k.id === 'k-boost') {
-        addBox(k.floor, k.x - 2.55, k.z + 0.45, 0.92 + m2, 0.92 + m2, 'kiosks', 'k-boost-lovebox');
       }
     } else {
       // Generic branded mall kiosk (mallArchitecture.js:10665: base 3.8×2.0, counter top 3.92×2.12 + 0.15m overhang)
@@ -1200,22 +1204,22 @@ function buildCollisionRegistry() {
   // ==========================================================================
   // 5. CONCOURSE FURNITURE: 46 PALM PLANTER-BENCHES, TOTEMS, LECTERNS, VIGNETTES
   // ==========================================================================
-  // 5A. All 44 Round Palm Planter-Benches (synced 1:1 to mallArchitecture.js:12189-12202, exact r = 1.68m!)
+  // 5A. All 44 Round Palm Planter-Benches (synced 1:1 to mallArchitecture.js:12620 & Round-34 Locked Contract, exact r = 1.68m!)
   const palmBenches = [
     // LG (9)
     [0, -162.5, 9.5], [0, -152.0, 3.5], [0, -114, -7.5], [0, -45, 15.8], [0, -4.2, 5.8],
     [0, 64, -3.0], [0, 112, -5.0], [0, 123.5, -14.2], [0, 120.5, 15.8],
-    // G (9 — synced: (-168.5,8.5)->(-157.5,-12.5) clear of POV-04; (-74,-15.5) removed!)
+    // G (9 — Round-34: (119.5,16.5)->(124.5,17.0) clear of nw-dn-0 & "TAKE BACK THE TAP"!)
     [1, -161.5, 11.8], [1, -157.5, -12.5], [1, -152.5, -5.8], [1, -64, 13.8],
-    [1, -14.4, 5.6], [1, 74, -13.0], [1, 96, 12.5], [1, 114, -10.5], [1, 119.5, 16.5],
-    // 1F (6)
-    [2, -153.5, 5.5], [2, -74, -15.5], [2, -74, 15.5], [2, 86, 13.5], [2, 114, 10.5], [2, 125.5, 16.5],
-    // 2F (7 — synced: (-14.4,-5.6) removed!)
-    [3, -153.5, -5.5], [3, -74, -15.5], [3, -74, 15.5], [3, 74, 14.5],
+    [1, -14.4, 5.6], [1, 74, -13.0], [1, 96, 12.5], [1, 114, -10.5], [1, 124.5, 17.0],
+    // 1F (6 — Round-34: (114.0,10.5)->(116.5,9.8) clear of k-aveda-1f!)
+    [2, -153.5, 5.5], [2, -74, -15.5], [2, -74, 15.5], [2, 86, 13.5], [2, 116.5, 9.8], [2, 125.5, 16.5],
+    // 2F (7 — Round-34: (-153.5,-5.5)->(-150.5,-5.5) clear of 2f-1ue-pier!)
+    [3, -150.5, -5.5], [3, -74, -15.5], [3, -74, 15.5], [3, 74, 14.5],
     [3, 85, -10.5], [3, 114, 10.5], [3, 142, 16.2],
-    // 3F (8 — synced: (-157.5,9.8)->(-136.5,12.2)!)
-    [4, -136.5, 12.2], [4, -152, -10.5], [4, -74, -15.5], [4, -74, 15.5], [4, 58.5, -14.5],
-    [4, 84, 10.5], [4, 125.5, 16.5], [4, 142, 16.2],
+    // 3F (8 — Round-34: (58.5,-14.5)->(65.5,-14.5) off rf-up-3 comb; (125.5,16.5)->(126.5,16.8)!)
+    [4, -136.5, 12.2], [4, -152, -10.5], [4, -74, -15.5], [4, -74, 15.5], [4, 65.5, -14.5],
+    [4, 84, 10.5], [4, 126.5, 16.8], [4, 142, 16.2],
     // 4F (5)
     [5, 64, -1.5], [5, 76, 10.5], [5, 102, 0], [5, 130, 16.8], [5, 129, -18.8]
   ];
@@ -1239,51 +1243,179 @@ function buildCollisionRegistry() {
     addOBB(f, x, z, 1.12, 0.42, rotY, 'furniture', `core-dir-totem-${i}`);
   }
 
-  // 5C. Fidelity Digital Directory Totems, ONECARD Cube Totems & LUXE G Mirrored-Chrome Ad Totems
+  // 5C. Fidelity Digital Directory Totems, ONECARD Cube Totems, Ad Totems, Lecterns & Pylons (Round-34 synced 1:1!)
   const fidelityTotems = [
-    // sys-booths-kiosks.js
+    // sys-booths-kiosks.js (Round-34: fid-totem-2f-ow moved (-33.5,19.2)->(-38.5,18.2) clear of Surau/Restroom!)
     [0, 22.5, 5.2, Math.PI * 0.35, 0.94, 0.52, 'fid-totem-lg-rf'],
-    [3, -33.5, 19.2, Math.PI, 0.94, 0.52, 'fid-totem-2f-ow'],
-    [4, 118.0, 15.5, Math.PI, 0.94, 0.52, 'fid-totem-3f-ov'],
+    [3, -38.5, 18.2, Math.PI, 0.94, 0.52, 'fid-totem-2f-ow'],
+    [4, 120.2, 15.5, Math.PI, 0.94, 0.52, 'fid-totem-3f-ov'],
     [5, 92.5, -12.0, 0, 0.94, 0.52, 'fid-totem-4f-hs'],
-    // zone-newwing-lg-g.js LG Shop & Unbox totem
+    // zone-newwing-lg-g.js LG Shop & Unbox totem + GF "TAKE BACK THE TAP" standee
     [0, 71.2, 15.2, 0, 0.94, 0.36, 'lg-shop-unbox-totem'],
-    // sys-signage-wayfinding.js ONECARD cube totems
-    // (1F Promenade directory booth (-23.5, -5.8) relocated into wall recess per #175/#181 POV-21 — zero ghost wall!)
-    [1, -178.5, -6.5, 0.4, 1.12, 0.58, 'onecard-totem-g-1ue'],
-    [3, -124.5, 14.5, -0.35, 1.12, 0.58, 'onecard-totem-2f-ow'],
+    [1, 119.5, 15.0, 0, 0.80, 0.24, 'gf-takeback-tap-standee'],
+    // sys-signage-wayfinding.js ONECARD cube totems (purged phantom onecard-totem-g-1ue; synced 2F LEGO, 1F ECESIS & GF 1UE #700!)
+    [1, -160.2, -13.8, 0, 0.96, 0.60, 'fid-totem-g-1ue'],
+    [3, -120.5, 11.8, -0.35, 1.12, 0.58, 'onecard-totem-2f-ow'],
+    [2, 6.8, -6.2, 0, 1.02, 0.54, 'onecard-totem-1f-pr'],
     [2, -46.5, 14.8, Math.PI, 1.12, 0.58, 'onecard-totem-1f-ow'],
     [3, 125.0, -16.8, 0, 1.12, 0.58, 'onecard-totem-2f-ov'],
-    // sys-signage-wayfinding.js LUXE G & Oval slim mirrored-chrome ad totems
-    [1, 73.5, -13.2, 0.12, 1.02, 0.44, 'luxeg-ad-totem-w'],
+    // sys-signage-wayfinding.js LUXE G & Oval slim mirrored-chrome ad totems (Round-34: luxeg-ad-totem-w 73.5->79.5!)
+    [1, 79.5, -13.2, 0.12, 1.02, 0.44, 'luxeg-ad-totem-w'],
     [1, 102.5, 13.2, Math.PI - 0.12, 1.02, 0.44, 'luxeg-ad-totem-e'],
     [2, 152.0, -15.5, -0.3, 1.02, 0.44, 'silver-totem-1f-ov'],
     [3, 138.0, 16.5, Math.PI, 1.02, 0.44, 'silver-totem-2f-ov'],
     [2, 85.0, 12.8, Math.PI, 1.02, 0.44, 'silver-totem-1f-hs'],
     [3, -46.0, -14.8, 0, 1.02, 0.44, 'silver-totem-2f-ow'],
+    // zone-newwing-oval-1f-2f.js 4 Oval Digital Totems (previously uncollided!)
+    [2, 115.5, -13.5, 0, 0.80, 0.48, 'oval-totem-1f-nw'],
+    [2, 151.0, 14.2, 0, 0.80, 0.52, 'oval-totem-1f-se'],
+    [3, 108.5, 15.6, 0, 0.80, 0.46, 'oval-totem-2f-sw'],
+    [3, 153.5, -15.6, 0, 0.80, 0.46, 'oval-totem-2f-ne'],
+    // zone-oldwing-lg-g.js relocated GF Old Wing floor pylons (Round-34: (-46.8,±5.4)->(-50.5,±9.2), (-108.6,0)->(-104.5,0)!)
+    [1, -50.5, -9.2, 0, 0.42, 0.42, 'gf-ow-pylon-n'],
+    [1, -50.5, 9.2, 0, 0.42, 0.42, 'gf-ow-pylon-s'],
+    [1, -104.5, 0.0, 0, 0.42, 0.42, 'gf-ow-pylon-w'],
     // Poster stands
     [2, 153.6, -15.0, -0.3, 0.94, 0.48, 'poster-stand-1f-ov'],
     [2, -48.2, 14.8, Math.PI, 0.94, 0.48, 'poster-stand-1f-ow'],
-    // 1F Highstreet 4 Sloped Matte-Black Touchscreen Lecterns
+    // 1F Highstreet 3 Sloped Matte-Black Touchscreen Lecterns (purged phantom hs-lectern-sw removed in sys-signage-wayfinding.js:783!)
     [2, 75.0, -8.6, 0, 0.78, 0.64, 'hs-lectern-nw'],
     [2, 92.5, -8.6, 0, 0.78, 0.64, 'hs-lectern-ne'],
-    [2, 75.0, 8.6, Math.PI, 0.78, 0.64, 'hs-lectern-sw'],
     [2, 92.5, 8.6, Math.PI, 0.78, 0.64, 'hs-lectern-se']
   ];
   for (const [f, x, z, rotY, w, d, tag] of fidelityTotems) {
     addOBB(f, x, z, w, d, rotY, 'furniture', tag);
   }
 
-  // 5D. Fidelity Bench-Planter Islands (sys-booths-kiosks.js)
-  addBox(2, 134.0, 14.4, 4.4, 1.02, 'furniture', 'bench-planter-1f-ov-w');
+  // 5D. Fidelity Bench-Planter Islands, Oval Rim Planter-Benches, Rainforest Tree-Well Palms & Concourse Seating/Bins (Round-34 100% Solid-Mass Parity!)
+  // (Purged duplicate bench-planter-1f-ov-w (134.0, 14.4) deleted in sys-booths-kiosks.js per #706 R34-P2B!)
   addBox(2, 144.0, 14.4, 4.4, 1.02, 'furniture', 'bench-planter-1f-ov-e');
   addBox(3, -82.0, -14.8, 4.2, 1.02, 'furniture', 'bench-planter-2f-ow');
-  addBox(4, 124.0, 15.5, 4.2, 1.02, 'furniture', 'bench-planter-3f-ov');
+  // (Purged bench-planter-3f-ov (124.0, 15.5) deleted in sys-booths-kiosks.js:297!)
   addBox(5, 96.0, -12.0, 4.2, 1.02, 'furniture', 'bench-planter-4f-hs');
 
-  // 5E. AEON LG Promo Island, Jaya Grocer Produce Crates, Cinema Foyers, Celebrity Fitness & Furniture Vignettes
-  addBox(0, -37.5, 19.6, 3.35, 1.50, 'furniture', 'lg-aeon-promo-island');
-  addBox(0, -34.2, 20.0, 1.75, 0.92, 'furniture', 'lg-aeon-trolleys');
+  // Relocated 1F & 2F Oval Rim Curved Bench-Planters (zone-newwing-oval-1f-2f.js:441-460, ang∈[0.60π,0.78π,1.22π], rOffset=+1.85m!)
+  // Outward seating face (+Z local) matches rendered walnut bench to the millimeter; back side extends 0.68m radially inward
+  // to seal the unusable behind-foliage gap against the Oval glass balustrade (0 trapped micro-pockets -> baseIslands = 1!).
+  for (const f of [2, 3]) {
+    const ovBenchAngles = [Math.PI * 0.60, Math.PI * 0.78, Math.PI * 1.22];
+    for (let i = 0; i < ovBenchAngles.length; i++) {
+      const ang = ovBenchAngles[i];
+      const bx = BOUNDS.ovalVoid.cx + Math.cos(ang) * (BOUNDS.ovalVoid.rx + 1.51);
+      const bz = BOUNDS.ovalVoid.cz + Math.sin(ang) * (BOUNDS.ovalVoid.rz + 1.51);
+      addOBB(f, bx, bz, 3.24, 1.54, -ang + Math.PI * 0.5, 'furniture', `oval-rim-bench-f${f}-${i}`);
+    }
+  }
+
+  // Relocated GF & 1F Rainforest Concrete Tree-Well Palm Planters (iconicAttractions.js:1911-1915, r=1.42m!)
+  addCyl(1, 25.5, -15.2, 1.42, 'furniture', 'rf-gf-palm-nw');
+  addCyl(1, 42.5, -14.8, 1.42, 'furniture', 'rf-gf-palm-ne');
+  addCyl(1, 46.5, 14.8, 1.42, 'furniture', 'rf-gf-palm-se');
+  addCyl(2, 29.0, -15.2, 1.42, 'furniture', 'rf-1f-palm-nw');
+  addCyl(2, 42.5, -15.2, 1.42, 'furniture', 'rf-1f-palm-ne');
+
+  // LG Promenade Dual Linear Planter-Benches (pov-19-hero.js:1052, East end trimmed to -19.70 -> 3.2m clear apron to pr-up/dn-0!)
+  addAABB(0, -26.55, -19.70, -2.78, -1.94, 'furniture', 'lg-promenade-planter-n');
+  addAABB(0, -26.10, -19.70, 2.54, 3.38, 'furniture', 'lg-promenade-planter-s');
+
+  // LG..3F 1UE Olive-Marble Lift Lobby Cheek Housings (sys-elevators.js:1061 — keeps lift doorway z∈[13.11,15.84] 100% open!)
+  for (let f = 0; f <= 4; f++) {
+    addAABB(f, -179.90, -176.90, 11.53, 13.11, 'attractions', `1ue-lift-housing-n-f${f}`);
+    addAABB(f, -179.90, -176.90, 15.84, 17.47, 'attractions', `1ue-lift-housing-s-f${f}`);
+  }
+
+  // GF Concourse Retained Props: Craft Tables, 1UE Concierge/PopMart/Benches, Rainforest Accent & Recycling Bins
+  addOBB(1, -87.5, -7.8, 3.25, 1.35, 0.18, 'furniture', 'gf-craft-table-n');
+  addOBB(1, -85.5, 8.2, 3.25, 1.35, Math.PI - 0.18, 'furniture', 'gf-craft-table-s');
+  addBox(1, -163.1, -14.5, 1.85, 1.50, 'furniture', 'gf-1ue-concierge-desk');
+  addBox(1, -156.1, -15.6, 3.85, 0.36, 'furniture', 'gf-1ue-popmart-slats');
+  addBox(1, -161.5, -8.2, 2.20, 0.62, 'furniture', 'gf-1ue-bench-w');
+  addBox(1, -158.0, -8.2, 2.20, 0.62, 'furniture', 'gf-1ue-bench-e');
+  addBox(1, -169.0, -11.0, 2.15, 0.55, 'furniture', 'gf-sys-indoor-bench-w');
+  addBox(1, 18.4, -6.2, 1.30, 0.83, 'furniture', 'gf-rf-west-planter');
+  addBox(1, -172.07, 14.52, 0.55, 0.61, 'furniture', 'gf-mixue-standee');
+  addBox(1, -168.45, 18.13, 0.52, 0.48, 'furniture', 'gf-mixue-bin');
+  // GF POV-13 Centre Court Hero Escalator lower low-headroom truss (<=2.15m), toe landing & 3 stanchions (pov-13-hero.js #703!)
+  addAABB(1, -78.30, -72.30, -14.68, -12.32, 'escalators', 'gf-pov13-hero-escalator');
+  // sys-escalators.js Promenade West twin stainless waste/recycling bins on G & 1F (pulled clear to x=-18.91, z=±3.625 per #700!)
+  for (const f of [1, 2]) {
+    addBox(f, -18.91, -3.625, 0.86, 0.38, 'furniture', `pr-west-twin-bin-n-f${f}`);
+    addBox(f, -18.91, 3.625, 0.86, 0.38, 'furniture', `pr-west-twin-bin-s-f${f}`);
+  }
+  for (const [bx, bz, tag] of [
+    [-115.2, -13.2, 'gf-bin-ow-nw'], [-33.2, 11.4, 'gf-bin-ow-se'],
+    [70.2, -11.4, 'gf-bin-hs-nw'], [99.8, 11.4, 'gf-bin-hs-se']
+  ]) {
+    addBox(1, bx, bz, 0.86, 0.38, 'furniture', tag);
+  }
+
+  // 1F Concourse Retained Props: 1UE Benches/Planter, Rainforest Palm Benches, Old Wing Seating/Kiosk & Bins
+  addBox(2, -169.5, 13.8, 2.10, 0.58, 'furniture', '1f-1ue-bench-w');
+  addBox(2, -162.5, 13.8, 2.10, 0.58, 'furniture', '1f-1ue-bench-m');
+  addBox(2, -157.8, 13.8, 2.10, 0.58, 'furniture', '1f-1ue-bench-e');
+  addBox(2, -160.15, 13.8, 0.92, 0.87, 'furniture', '1f-1ue-planter');
+  addBox(2, 21.8, 15.6, 2.60, 0.96, 'furniture', '1f-rf-palm-bench-w');
+  addBox(2, 28.4, 15.6, 2.60, 0.96, 'furniture', '1f-rf-palm-bench-e');
+  addBox(2, -41.60, -12.44, 1.94, 2.12, 'kiosks', '1f-pov16-fragrance-kiosk');
+  // 1F Atrium Café consolidated onto 1F North Balcony Rim (pov-17-hero.js #704: x∈[-63.46,-55.74], z∈[-12.83,-10.61]; flush to void -10.50!)
+  addAABB(2, -63.48, -55.72, -12.85, -10.50, 'furniture', '1f-pov17-atrium-cafe');
+  addBox(2, -53.8, 19.18, 4.90, 2.45, 'furniture', '1f-ow-seating-island');
+  // Mission Q reception desk flush against 1ue-ow-shoulder-s (seals unreachable 0.6m dead-end behind k-farmfresh + column!)
+  addAABB(2, -132.22, -131.20, 9.60, 13.80, 'furniture', '1f-ow-link-counter');
+  addBox(2, -113.8, 14.2, 1.20, 1.20, 'furniture', '1f-ow-west-pillar');
+  addBox(2, -112.1, 18.55, 1.48, 1.48, 'furniture', '1f-pov15-feature-stand');
+  addBox(2, 99.8, -11.4, 0.86, 0.38, 'furniture', '1f-bin-hs-ne');
+  addCyl(2, -3.8, -3.25, 0.24, 'furniture', '1f-pr-bin-n');
+  addCyl(2, -3.8, 3.25, 0.24, 'furniture', '1f-pr-bin-s');
+
+  // 2F Concourse Retained Props: sys-indoor Benches/Planters, 1UE Booth/Benches, Promenade Relocated Bench, Bins & Old Wing Seating
+  for (const [bx, bz, tag] of [
+    [-103.5, -12.63, '2f-indoor-bench-ow-nw'], [-103.5, 12.63, '2f-indoor-bench-ow-sw'],
+    [-89.5, -12.63, '2f-indoor-bench-ow-n2'], [-57.5, 12.63, '2f-indoor-bench-ow-se'],
+    [-159.6, 13.63, '2f-indoor-bench-1ue-s']
+  ]) {
+    addBox(3, bx, bz, 2.15, 0.55, 'furniture', tag);
+  }
+  for (const [px, pz, w, d, tag] of [
+    [-101.95, -12.6, 0.76, 0.76, '2f-indoor-planter-nw'], [-101.95, 12.6, 0.76, 0.76, '2f-indoor-planter-sw'],
+    [-87.95, -12.6, 0.76, 0.76, '2f-indoor-planter-n2'], [-55.95, 12.6, 0.76, 0.76, '2f-indoor-planter-se'],
+    [-41.0, -14.78, 1.75, 0.65, '2f-indoor-planter-ow-ne1'], [-34.5, -14.78, 1.75, 0.65, '2f-indoor-planter-ow-ne2'],
+    [-34.5, 14.82, 1.75, 0.65, '2f-indoor-planter-ow-se2'], [-172.0, 13.62, 1.75, 0.65, '2f-indoor-planter-1ue-sw']
+  ]) {
+    addBox(3, px, pz, w, d, 'furniture', tag);
+  }
+  addBox(3, -160.0, -4.2, 2.50, 2.50, 'kiosks', '2f-1ue-central-booth');
+  addBox(3, -135.4, -6.85, 3.65, 0.70, 'furniture', '2f-1ue-kidspark-bench');
+  addBox(3, -156.5, 13.6, 2.00, 0.58, 'furniture', '2f-1ue-south-bench');
+  addBox(3, 4.35, -6.57, 2.80, 1.44, 'furniture', '2f-pr-pokedots-bench');
+  addBox(3, 68.5, -11.7, 0.88, 0.40, 'furniture', '2f-hs-twin-bin-nw');
+  addBox(3, 102.0, 11.7, 0.88, 0.40, 'furniture', '2f-hs-twin-bin-se');
+  addBox(3, 70.2, -11.4, 0.86, 0.38, 'furniture', '2f-sign-bin-hs-nw');
+  addCyl(3, -3.8, -3.85, 0.24, 'furniture', '2f-pr-bin-n');
+  addCyl(3, -3.8, 3.85, 0.24, 'furniture', '2f-pr-bin-s');
+  addBox(3, -124.6, -13.2, 1.20, 2.40, 'furniture', '2f-ow-link-counter');
+  addBox(3, -37.5, -12.99, 3.66, 0.96, 'furniture', '2f-ow-seating-pods');
+
+  // 3F Concourse Retained Props: Purple Gallery Benches, Old Wing Linear Bench-Planter, Highstreet Display/Benches & POV-17/18 Props
+  for (const [bx, tag] of [
+    [-155.3, '3f-gallery-bench-1'], [-158.7, '3f-gallery-bench-2'],
+    [-173.8, '3f-gallery-bench-3'], [-177.1, '3f-gallery-bench-4']
+  ]) {
+    addBox(4, bx, -18.42, 1.32, 0.68, 'furniture', tag);
+  }
+  addBox(4, -114.5, 3.15, 7.20, 0.54, 'furniture', '3f-ow-linear-planter-bench');
+  addBox(4, 67.54, 20.6, 6.93, 1.32, 'furniture', '3f-hs-south-display');
+  addBox(4, 80.0, -14.9, 2.60, 0.78, 'furniture', '3f-hs-bench-w');
+  addBox(4, 92.0, -14.9, 2.60, 0.78, 'furniture', '3f-hs-bench-e');
+  addBox(4, -47.15, 5.4, 1.95, 3.86, 'furniture', '3f-pov17-counter');
+  addBox(4, -107.64, -15.5, 1.94, 0.38, 'furniture', '3f-pov18-stand-w');
+  addBox(4, -104.03, -15.49, 2.16, 0.41, 'furniture', '3f-pov18-stand-e');
+  addBox(4, -103.23, -15.78, 0.84, 0.80, 'furniture', '3f-pov18-planter');
+  addBox(4, -160.85, 19.07, 2.10, 0.56, 'furniture', '3f-1ue-south-counter');
+
+  // 5E. AEON LG Promo Island, Jaya Grocer Produce Crates, Cinema Foyers, Celebrity Fitness & Furniture Vignettes (Round-34 synced 1:1!)
+  addBox(0, -37.5, 17.6, 3.35, 1.50, 'furniture', 'lg-aeon-promo-island');
+  addBox(0, -34.2, 18.0, 1.75, 0.92, 'furniture', 'lg-aeon-trolleys');
   for (const cz of [-11.5, -6.5, 6.5, 11.5]) {
     addBox(0, 171.55, cz, 1.25, 2.30, 'furniture', `lg-jayagrocer-crate-${cz}`);
   }
@@ -1295,22 +1427,21 @@ function buildCollisionRegistry() {
   addBox(4, -79.4, -19.6, 7.5, 0.32, 'furniture', '3f-tgv-stanchions');
   addBox(5, 49.5, -20.4, 3.7, 0.56, 'furniture', '4f-gsc-ekiosks');
   addBox(5, 60.6, -19.8, 7.5, 0.32, 'furniture', '4f-gsc-stanchions');
-  // Luxury Furniture Showroom Vignettes (3F XZQT, 4F Cellini, 4F Stanzo)
-  addBox(4, 152.5, -20.5, 3.4, 2.1, 'furniture', '3f-xzqt-vignette');
-  addBox(5, 146.0, -21.2, 3.4, 2.1, 'furniture', '4f-cellini-vignette');
-  addBox(5, 170.5, -4.5, 2.1, 3.4, 'furniture', '4f-stanzo-vignette');
+  // Luxury Furniture Showroom Vignettes (synced 1:1 to mallArchitecture.js:12595-12599: 3F OV302, 4F OV401 Cellini, 4F OV501 Stanzo!)
+  addBox(4, 155.5, -17.6, 3.4, 2.1, 'furniture', '3f-xzqt-vignette');
+  addBox(5, 154.5, -17.6, 3.4, 2.1, 'furniture', '4f-cellini-vignette');
+  addBox(5, 167.2, -9.5, 2.1, 3.4, 'furniture', '4f-stanzo-vignette');
 
   // ==========================================================================
   // 6. ICONIC ATTRACTIONS (ALL 7 FLOORS)
   // ==========================================================================
-  // 6A. LG (Floor 0): FlowRider Wave Pool, Arapaima Aquarium, Oval Ferrari Turntable, E-Street Tables
+  // 6A. LG (Floor 0): FlowRider Wave Pool, Arapaima Aquarium, Oval Ferrari Turntable (purged phantom lg-estreet-table-1/2!)
   addAABB(0, -182.4, -171.65, -7.85, 7.85, 'attractions', 'lg-flowrider-wavepool');
   addBox(0, -167.6, 5.6, 1.2, 0.9, 'attractions', 'lg-flowrider-surfboards');
   addCyl(0, 46.5, -4.5, 3.22, 'attractions', 'lg-arapaima-aquarium');
   addCyl(0, 138.0, 0.0, 7.35, 'attractions', 'lg-oval-ferrari-plinth');
   addCyl(0, 132.4, 5.4, 0.50, 'attractions', 'lg-oval-ferrari-lectern');
-  addCyl(0, -160.5, -6.2, 0.92, 'attractions', 'lg-estreet-table-1');
-  addCyl(0, -156.5, -6.2, 0.92, 'attractions', 'lg-estreet-table-2');
+  addBox(0, 130.4, 5.4, 0.74, 0.67, 'attractions', 'lg-oval-ferrari-stand-w');
 
   // 6B. Ground Floor (Floor 1): Centre Court Pavilion Stage, Old Wing Sephora Island, LUXE G Valet Returns, Giant Chess, Rainforest Waterfall Cliff & Treetop Hut, 1UE Props
   addCyl(1, -74.0, 0.0, 9.55, 'attractions', 'gf-centre-court-pavilion');
@@ -1319,11 +1450,13 @@ function buildCollisionRegistry() {
   // Recessed GF LUXE G Valet side-return walls (COACH West & MICHAEL KORS East, #496 — eliminates G npc#54 brush & keeps wide 9.6m South concourse open!)
   addAABB(1, 72.9, 74.6, 15.6, 22.6, 'walls', 'gf-luxe-valet-coach-return');
   addAABB(1, 84.4, 86.1, 15.6, 22.6, 'walls', 'gf-luxe-valet-mk-return');
-  addAABB(1, -142.4, -135.6, 7.55, 15.10, 'attractions', 'gf-giant-chess-enclosure');
+  // Synced 1:1 with BOTH GiantChessCourtyard_GF (iconicAttractions.js:2991 at (-149.6, 9.4)) & POV-05 hero chess rail ([-142.5..-135.5, 7.4..15.2])!
+  addAABB(1, -152.78, -146.42, 6.20, 12.60, 'attractions', 'gf-giant-chess-enclosure');
+  addAABB(1, -142.52, -135.48, 7.43, 15.22, 'attractions', 'gf-pov05-chess-enclosure');
   addOBB(1, 46.5, 8.2, 10.8, 2.6, 0.78, 'attractions', 'gf-rainforest-waterfall-cliff');
   addOBB(1, 20.6, -10.8, 2.8, 1.15, 0.65, 'attractions', 'gf-treetop-checkin');
   addCyl(1, 27.8, -1.68, 0.32, 'attractions', 'gf-koi-feeder');
-  addBox(1, -154.0, -17.9, 4.7, 1.9, 'attractions', 'gf-wilford-ramp-cars');
+  // (Purged gf-wilford-ramp-cars deleted in zone-1ue.js:213-239 clear of G616 REHAT~REHAT SPA!)
   addBox(1, -135.5, 16.6, 2.5, 0.85, 'attractions', 'gf-busking-point');
   // GF 1UE Mixue square column + flush Snow King alcove (POV-04, #513 — walkable 360° around!)
   addAABB(1, -169.22, -168.38, 15.42, 17.42, 'attractions', 'gf-mixue-snowking-col');
@@ -1375,6 +1508,7 @@ function buildCollisionRegistry() {
   }
   addCyl(3, -151.6, 13.8, 1.80, 'attractions', '2f-courtyard-banquette');
   addCyl(3, -140.5, -32.55, 0.85, 'attractions', '2f-saranghae-fingerheart');
+  addBox(3, -140.5, -30.74, 2.52, 0.74, 'furniture', '2f-saranghae-bench');
   for (const sx of [-3.65, 3.65]) {
     for (const sz of [-2.65, 2.35]) {
       addCyl(3, -140.5 + sx, -32.2 + sz, 0.46, 'attractions', `2f-saranghae-planter-${sx}-${sz}`);
@@ -1385,11 +1519,12 @@ function buildCollisionRegistry() {
   // (Per #165, 3F-LEDGE Art Gallery partitions/pedestals sit strictly inside behind 3F North storefront z = -22.4!)
   // 3F 1UE PJPAC Stage 1 Theatre 4-sided volume (#496/#497 — leaves 6.45m North purple gallery z∈[-19.45,-13.0], 22m South concourse & open E/W links; 3F-02 at (-159,-2.5) stays clear!)
   addAABB(4, -180.0, -155.0, -13.0, -3.0, 'attractions', '3f-pjpac-theatre');
-  addAABB(4, -173.2, -165.8, -6.2, 1.2, 'attractions', '3f-hologate-vr-arena');
-  addBox(4, -164.1, -4.3, 1.45, 3.35, 'attractions', '3f-hologate-checkin');
-  addBox(4, -164.1, -0.1, 0.65, 1.35, 'attractions', '3f-hologate-tv');
-  addBox(4, -161.7, 2.7, 2.2, 0.72, 'attractions', '3f-hologate-bench-s');
-  addBox(4, -163.3, -8.7, 2.2, 0.72, 'attractions', '3f-hologate-bench-n');
+  // 3F 1UE T601 Hologate VR Arena Pod + Relocated Check-in Desk + TV Pedestal + 2 South Lounge Benches (synced 1:1 to mallArchitecture.js:12430-12460 #702!)
+  addAABB(4, -142.60, -135.40, -14.60, -7.40, 'attractions', '3f-hologate-vr-arena');
+  addAABB(4, -135.42, -133.85, -12.50, -9.50, 'attractions', '3f-hologate-checkin');
+  addBox(4, -134.4, -8.6, 0.44, 1.72, 'attractions', '3f-hologate-tv');
+  addBox(4, -136.8, -6.0, 2.60, 0.82, 'attractions', '3f-hologate-bench-e');
+  addBox(4, -141.2, -6.0, 2.60, 0.82, 'attractions', '3f-hologate-bench-w');
   // 3F SKYWALKER Terrace North Feature Wall & Planters
   addBox(4, -167.5, -35.15, 6.2, 0.52, 'attractions', '3f-skywalker-sphere-wall');
   addCyl(4, -167.5 - 3.75, -34.75, 0.46, 'attractions', '3f-skywalker-planter-w');
@@ -1450,6 +1585,38 @@ function buildCollisionRegistry() {
   }
   addBox(6, 128.5, 23.1, 6.4, 1.6, 'attractions', 'ur-sunset-lounge-bar');
   addCyl(6, 166.0, -12.0, 0.45, 'attractions', 'ur-kl-viewfinder');
+  // UR Rooftop Solid-Mass Pavilions, Cabanas, Barstools, Goalposts, Benches & Planters (Round-34 Physics Parity!)
+  addBox(6, 171.19, -8.26, 3.84, 3.84, 'attractions', 'ur-east-pavilion-n');
+  addBox(6, 171.19, 8.14, 3.84, 3.84, 'attractions', 'ur-east-pavilion-s');
+  addBox(6, 167.65, -8.2, 0.74, 3.40, 'furniture', 'ur-east-bench-n');
+  addBox(6, 167.65, 8.2, 0.74, 3.40, 'furniture', 'ur-east-bench-s');
+  addBox(6, 173.69, 3.2, 0.40, 2.20, 'furniture', 'ur-east-bar-s');
+  for (const bz of [12.9, 16.5, 20.1]) {
+    addBox(6, 97.2, bz, 0.75, 0.64, 'attractions', `ur-baseball-machine-${bz}`);
+  }
+  addBox(6, 64.18, 6.36, 2.07, 2.09, 'furniture', 'ur-lotus-bench-n');
+  addBox(6, 64.18, 18.86, 2.07, 2.09, 'furniture', 'ur-lotus-bench-s');
+  addBox(6, 31.3, -26.55, 3.00, 0.74, 'furniture', 'ur-garden-north-bench');
+  // Relocated UR Conservatory solid-concrete benches (iconicAttractions.js #699: (59.0,-18.9) & (66.2,-12.4)!)
+  addBox(6, 59.0, -18.9, 2.30, 0.85, 'furniture', 'ur-cons-bench-n');
+  addBox(6, 66.2, -12.4, 0.85, 2.30, 'furniture', 'ur-cons-bench-e');
+  addBox(6, 77.83, -12.0, 1.21, 3.32, 'attractions', 'ur-futsal-goal-w');
+  addBox(6, 100.17, -12.0, 1.21, 3.32, 'attractions', 'ur-futsal-goal-e');
+  for (const cx of [136.8, 142.0, 147.2]) {
+    addBox(6, cx, 22.91, 2.60, 1.06, 'furniture', `ur-sunset-cabana-${cx}`);
+    addCyl(6, cx, 21.15, 0.46, 'furniture', `ur-sunset-umbrella-${cx}`);
+  }
+  for (const sx of [125.8, 127.6, 129.4, 131.2]) {
+    addCyl(6, sx, 21.65, 0.24, 'furniture', `ur-barstool-${sx}`);
+  }
+  for (const [px, pz, w, d, tag] of [
+    [24.5, -15.5, 0.87, 0.70, 'ur-fid-planter-nw'],
+    [38.0, -18.5, 0.76, 0.44, 'ur-fid-planter-n'],
+    [52.5, -15.5, 0.88, 0.75, 'ur-fid-planter-ne'],
+    [48.0, 16.5, 0.76, 0.44, 'ur-fid-planter-s']
+  ]) {
+    addBox(6, px, pz, w, d, 'furniture', tag);
+  }
 
   return floors;
 }

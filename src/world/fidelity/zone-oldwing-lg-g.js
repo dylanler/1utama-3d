@@ -220,18 +220,20 @@ export function build(ctx) {
       topCap.position.set(-30.2, 1.54, gz);
       group.add(gate, topCap);
     }
+    // Tucked neatly beside LG125A West/East doorway jambs (7.4m unobstructed central supermarket entrance!)
     const crateGeo = new THREE.BoxGeometry(1.15, 0.72, 0.78);
     const fruitCols = ['#ef4444', '#f97316', '#22c55e', '#facc15'];
     const fruitGeo = new THREE.SphereGeometry(0.13, 8, 6);
-    for (let i = 0; i < 4; i++) {
-      const cx = -42.5 + i * 2.4;
+    const crateXs = [-44.2, -42.8, -34.3, -32.9];
+    for (let i = 0; i < crateXs.length; i++) {
+      const cx = crateXs[i];
       const crate = new THREE.Mesh(crateGeo, warmOakMat);
-      crate.position.set(cx, 0.36, 21.15);
+      crate.position.set(cx, 0.36, 21.45);
       group.add(crate);
       const fMat = new THREE.MeshStandardMaterial({ color: fruitCols[i], roughness: 0.45 });
       for (let f = -1; f <= 1; f++) {
         const fruit = new THREE.Mesh(fruitGeo, fMat);
-        fruit.position.set(cx + f * 0.28, 0.78, 21.15);
+        fruit.position.set(cx + f * 0.28, 0.78, 21.45);
         group.add(fruit);
       }
     }
@@ -432,8 +434,9 @@ export function build(ctx) {
       c.fillText('OLD WING', w * 0.5, 214);
     });
     const pylonFaceMat = new THREE.MeshStandardMaterial({ map: pylonTex, roughness: 0.35 });
+    // Relocated cleanly clear of GF Old Wing AEON & West escalator entry aprons (Locked Contract #696!)
     const pylonGeo = new THREE.BoxGeometry(0.42, 1.42, 0.16);
-    for (const [px, pz] of [[-46.8, -5.4], [-46.8, 5.4], [-108.6, 0.0]]) {
+    for (const [px, pz] of [[-50.5, -9.2], [-50.5, 9.2], [-104.5, 0.0]]) {
       const pylon = new THREE.Mesh(pylonGeo, [darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, pylonFaceMat, pylonFaceMat]);
       pylon.position.set(px, 6.0 + 0.71, pz);
       pylon.rotation.y = Math.PI / 2;
@@ -473,10 +476,10 @@ export function build(ctx) {
       roughness: 0.18
     });
     const totem = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 2.05, 0.88),
+      new THREE.BoxGeometry(0.18, 2.10, 0.88),
       [totemScreenMat, totemScreenMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat]
     );
-    totem.position.set(-48.0, 6.0 + 1.08, 0.0);
+    totem.position.set(-48.0, 6.0 + 1.05, 0.0);
     const totemBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 1.02), chromeMat);
     totemBase.position.set(-48.0, 6.0 + 0.05, 0.0);
     group.add(totem, totemBase);

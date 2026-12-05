@@ -14,9 +14,10 @@
 //     Track Spotlight Rigs, Curved White 3F Escalator Drum Cladding (>= 23.28m)
 //     w/ overhead glowing 'Wi Fi' header, & Flush East Bulkhead 'AEON STYLE • LIVING'
 //     anchor fascia mounted cleanly onto real x=-28.0 East portal beam (0 floating!)
-//  5. Open-Sided Dark-Steel Pergola 1F Atrium Cafe Island, Varnished-Oak + Dark
-//     Diamond-Lattice Void-Rim Balustrades, Smooth Chrome Columns (skipping 1F
-//     Boost column -49/-11.3!) & 2F South Troughs (>= 23.28m)
+//  5. Open-Sided Dark-Steel Pergola 1F North-Rim Atrium Cafe (x=-63.4..-55.8,
+//     z=-12.8..-10.68 -> 100% clear of ow-up/dn-2 East escalator aprons, 0% void
+//     overhang, clear of k-boost teleport!), Varnished-Oak + Dark Diamond-Lattice
+//     Void-Rim Balustrades, Smooth Chrome Columns & 2F South Troughs (>= 23.28m)
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
@@ -1724,94 +1725,80 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // SECTION 4: OPEN-SIDED DARK-STEEL PERGOLA 1F ATRIUM CAFE ISLAND (y = 12..15.4)
-  //            NE Wing (x=-58.4..-50.8, z=-12.8..-10.65, clear of Boost Juice!)
-  //            + East Wing (x=-49.8..-46.9, z=-8.6..+2.0, 3.8m+ clear East!)
+  // SECTION 4: OPEN-SIDED DARK-STEEL PERGOLA 1F ATRIUM CAFE (y = 12..15.4)
+  //            Consolidated strictly onto 1F North Balcony Rim:
+  //              x = -63.40..-55.80, z = -12.76..-10.68
+  //            - 100% CLEAR of ow-up-2 / ow-dn-2 East escalator aprons (>=10.2m!)
+  //            - 0.0% overhang over centreCourtVoid (maxZ = -10.64 < -10.50)
+  //            - >=0.90m clear of col (-65,-11.3), >=1.54m clear of k-boost
+  //              teleport (-54.2,-11.3), >=7.9m unobstructed North walkway!
   //            Sleek open-sided steel pergola + ice-blue top LED rim, compact
-  //            waist-high walnut/marble bar tucked at void rim, 16 glowing
-  //            frosted milk-glass globe pendants, 8 oak bistro tables & seated
+  //            waist-high walnut/marble espresso bar, 10 glowing frosted
+  //            milk-glass globe pendants, 4 warm-oak bistro tables & seated
   //            patrons — ZERO enclosing walls, FULL 360° walkway clearance!
   // ==========================================================================
   {
     const canopyY = y1F + 3.24; // 15.24m (3.24m clear headroom!)
     const soffitY1F = y2F - 0.58; // 17.42m
 
-    // 4A. Open-Sided Matte-Black Steel Pergola Frame (NE Wing + East Wing — ZERO solid enclosing walls!)
+    // 4A. Open-Sided Matte-Black Steel Pergola Frame (North Balcony Rim — ZERO East escalator obstruction!)
     const postGeoC = new THREE.BoxGeometry(0.11, 3.20, 0.11);
-    for (const px of [-58.2, -54.6, -51.0]) {
-      for (const pz of [-12.75, -10.72]) {
+    const crossBeamGeoC = new THREE.BoxGeometry(0.12, 0.18, 2.04);
+    for (const px of [-63.4, -59.6, -55.8]) {
+      for (const pz of [-12.76, -10.72]) {
         const post = new THREE.Mesh(postGeoC, matteBlackMat);
         post.position.set(px, y1F + 1.62, pz);
         addTo(midLevelHero, post);
       }
+      const tieBeam = new THREE.Mesh(crossBeamGeoC, matteBlackMat);
+      tieBeam.position.set(px, canopyY, -11.74);
+      addTo(midLevelHero, tieBeam);
     }
-    const neBeamF = new THREE.Mesh(new THREE.BoxGeometry(7.36, 0.22, 0.14), matteBlackMat);
-    neBeamF.position.set(-54.6, canopyY, -10.72);
-    const neBeamB = new THREE.Mesh(new THREE.BoxGeometry(7.36, 0.22, 0.14), matteBlackMat);
-    neBeamB.position.set(-54.6, canopyY, -12.75);
-    const neTopLed = new THREE.Mesh(new THREE.BoxGeometry(7.36, 0.09, 0.06), coolLedStripMat);
-    neTopLed.position.set(-54.6, canopyY + 0.11, -10.64);
+    const neBeamF = new THREE.Mesh(new THREE.BoxGeometry(7.72, 0.22, 0.14), matteBlackMat);
+    neBeamF.position.set(-59.6, canopyY, -10.72);
+    const neBeamB = new THREE.Mesh(new THREE.BoxGeometry(7.72, 0.22, 0.14), matteBlackMat);
+    neBeamB.position.set(-59.6, canopyY, -12.76);
+    const neTopLed = new THREE.Mesh(new THREE.BoxGeometry(7.72, 0.09, 0.06), coolLedStripMat);
+    neTopLed.position.set(-59.6, canopyY + 0.11, -10.64);
     addTo(midLevelHero, neBeamF);
     addTo(midLevelHero, neBeamB);
     addTo(midLevelHero, neTopLed);
 
-    for (const px of [-49.65, -47.05]) {
-      for (const pz of [-8.4, -3.2, 2.0]) {
-        const post = new THREE.Mesh(postGeoC, matteBlackMat);
-        post.position.set(px, y1F + 1.62, pz);
-        addTo(midLevelHero, post);
-      }
-      const eBeam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 10.56), matteBlackMat);
-      eBeam.position.set(px, canopyY, -3.2);
-      addTo(midLevelHero, eBeam);
-    }
-    const eastTopLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 10.52), coolLedStripMat);
-    eastTopLed.position.set(-49.72, canopyY + 0.11, -3.2);
-    addTo(midLevelHero, eastTopLed);
-
-    // Compact Waist-High Open Espresso Bar Counter strictly hugging NE void rim (h = 1.02m, z = -11.06, 360° walnut finish!)
-    const neCounter = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.96, 0.56), warmWalnutMat);
-    neCounter.position.set(-54.6, y1F + 0.48, -11.06);
-    const neMarble = new THREE.Mesh(new THREE.BoxGeometry(4.72, 0.06, 0.68), creamMarbleMat);
-    neMarble.position.set(-54.6, y1F + 0.99, -11.06);
-    const neToeLed = new THREE.Mesh(new THREE.BoxGeometry(4.48, 0.045, 0.60), warmLinearCeilMat);
-    neToeLed.position.set(-54.6, y1F + 0.08, -11.06);
+    // Compact Waist-High Open Espresso Bar Counter strictly hugging North void rim (h = 1.02m, z = -11.06, 360° walnut finish!)
+    const neCounter = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.96, 0.56), warmWalnutMat);
+    neCounter.position.set(-59.6, y1F + 0.48, -11.06);
+    const neMarble = new THREE.Mesh(new THREE.BoxGeometry(4.92, 0.06, 0.68), creamMarbleMat);
+    neMarble.position.set(-59.6, y1F + 0.99, -11.06);
+    const neToeLed = new THREE.Mesh(new THREE.BoxGeometry(4.68, 0.045, 0.60), warmLinearCeilMat);
+    neToeLed.position.set(-59.6, y1F + 0.08, -11.06);
     const esp1 = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.40, 0.38), chromeMat);
-    esp1.position.set(-55.7, y1F + 1.22, -11.06);
+    esp1.position.set(-60.8, y1F + 1.22, -11.06);
     const vit1 = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.44, 0.48), clearGlassMat);
-    vit1.position.set(-53.7, y1F + 1.24, -11.06);
+    vit1.position.set(-58.6, y1F + 1.24, -11.06);
     const vitLed1 = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.035, 0.36), warmLinearCeilMat);
-    vitLed1.position.set(-53.7, y1F + 1.44, -11.06);
+    vitLed1.position.set(-58.6, y1F + 1.44, -11.06);
     addTo(midLevelHero, neCounter);
     addTo(midLevelHero, neMarble);
     addTo(midLevelHero, neToeLed);
     addTo(midLevelHero, esp1);
     addTo(midLevelHero, vit1);
     addTo(midLevelHero, vitLed1);
-    addContactShadow(midLevelHero, -54.6, y1F, -11.06, 5.2, 1.1);
+    addContactShadow(midLevelHero, -59.6, y1F, -11.06, 5.0, 0.88);
 
-    // 4B. 16 Bold Warm Glowing Frosted Milk-Glass Globe Pendant Lights across NE & East Pergola!
+    // 4B. 10 Bold Warm Glowing Frosted Milk-Glass Globe Pendant Lights across North-Rim Pergola!
     const globeGeo = new THREE.IcosahedronGeometry(0.18, 0);
     const cordGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.0, 4, 1, true);
     const pendantSpots = [
-      // NE pergola pendants (sx ~ 30..40%)
-      [-57.4, y1F + 2.54, -11.6],
-      [-56.0, y1F + 2.72, -11.6],
-      [-54.6, y1F + 2.50, -11.6],
-      [-53.2, y1F + 2.68, -11.6],
-      [-51.8, y1F + 2.54, -11.6],
-      // East pergola pendants (sx ~ 42..55%)
-      [-48.95, y1F + 2.66, -7.6],
-      [-48.10, y1F + 2.86, -6.6],
-      [-48.95, y1F + 2.52, -5.6],
-      [-48.10, y1F + 2.78, -4.6],
-      [-48.95, y1F + 2.60, -3.6],
-      [-48.10, y1F + 2.84, -2.6],
-      [-48.95, y1F + 2.54, -1.6],
-      [-48.10, y1F + 2.76, -0.6],
-      [-48.95, y1F + 2.62, 0.4],
-      [-48.10, y1F + 2.82, 1.2],
-      [-48.95, y1F + 2.56, 1.9]
+      [-62.8, y1F + 2.54, -11.32],
+      [-62.0, y1F + 2.72, -12.06],
+      [-61.2, y1F + 2.50, -11.32],
+      [-60.4, y1F + 2.70, -12.06],
+      [-59.6, y1F + 2.52, -11.32],
+      [-58.8, y1F + 2.74, -12.06],
+      [-58.0, y1F + 2.50, -11.32],
+      [-57.2, y1F + 2.68, -12.06],
+      [-56.4, y1F + 2.54, -11.32],
+      [-56.1, y1F + 2.72, -12.06]
     ];
 
     for (const [gx, gy, gz] of pendantSpots) {
@@ -1826,7 +1813,8 @@ export function build(ctx) {
       addTo(midLevelHero, globe);
     }
 
-    // 4C. 8 Open Sculpted Warm-Oak Bistro Tables, Chairs & Cozy Seated Cafe Patrons
+    // 4C. 4 Open Sculpted Warm-Oak Bistro Tables, Chairs & Cozy Seated Cafe Patrons
+    //     Chairs oriented East/West along table axis so 100% of seating stays strictly inside pergola footprint!
     const tblTopGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.045, 8);
     const tblLegGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.70, 5, 1, true);
     const tblBaseGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.035, 6);
@@ -1867,16 +1855,10 @@ export function build(ctx) {
     }
 
     const tablePositions = [
-      // NE pergola open seating tables (clear of walkway!)
-      [-57.1, -11.9],
-      [-52.0, -11.9],
-      // East pergola open seating terrace tables (3.8m+ clear East aisle!)
-      [-48.45, -7.2],
-      [-48.45, -5.4],
-      [-48.45, -3.6],
-      [-48.45, -1.8],
-      [-48.45, 0.0],
-      [-48.45, 1.5]
+      [-62.45, -12.06],
+      [-60.55, -12.06],
+      [-58.65, -12.06],
+      [-56.75, -12.06]
     ];
     tablePositions.forEach(([tx, tz], idx) => {
       const top = new THREE.Mesh(tblTopGeo, cafeOakMat);
@@ -1894,10 +1876,10 @@ export function build(ctx) {
       addContactShadow(midLevelHero, tx, y1F, tz, 1.05, 1.05);
 
       for (const side of [-1, 1]) {
-        const cz = tz + side * 0.56;
+        const cxPos = tx + side * 0.54;
         const ch = new THREE.Group();
-        ch.position.set(tx, y1F, cz);
-        ch.rotation.y = side > 0 ? Math.PI : 0;
+        ch.position.set(cxPos, y1F, tz);
+        ch.rotation.y = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
         const seat = new THREE.Mesh(chairSeatGeo, matteBlackMat);
         seat.position.set(0, 0.44, 0);
         const back = new THREE.Mesh(chairBackGeo, matteBlackMat);
@@ -1909,9 +1891,9 @@ export function build(ctx) {
       }
 
       // Cozy seated diners (top y = y1F + 1.11m < 1.15m torso wall slice!)
-      addSeatedDiner(tx, y1F, tz - 0.54, 0.12, idx);
+      addSeatedDiner(tx - 0.52, y1F, tz, Math.PI * 0.5 - 0.12, idx);
       if (idx % 2 === 1) {
-        addSeatedDiner(tx, y1F, tz + 0.54, Math.PI - 0.14, idx + 2);
+        addSeatedDiner(tx + 0.52, y1F, tz, -Math.PI * 0.5 + 0.14, idx + 2);
       }
     });
   }
@@ -2007,8 +1989,9 @@ export function build(ctx) {
     for (const cx of [-65, -49]) {
       for (const cz of [-11.3, 11.3]) {
         for (const fy of [y1F, y2F]) {
-          // 1F (-49, -11.3) is wrapped by Boost Juice's fruit column & flush white ceiling collar in pov-16-hero.js!
-          if (cx === -49 && cz === -11.3 && fy === y1F) continue;
+          // 1F (-49, -11.3) now stands cleanly free West of shifted Boost Juice (pov-16-hero.js);
+          // omit ONLY its dark ceilSkirt on 1F so it seats seamlessly into pov-16's flush white plaster ceiling collar!
+          const isBoost1FCol = (cx === -49 && cz === -11.3 && fy === y1F);
           const chromeShaft = new THREE.Mesh(colFullChromeGeo, mirrorChromeShaftMat);
           chromeShaft.position.set(cx, fy + 2.68, cz);
           const wrap = new THREE.Mesh(colWrapGeo, diamondWrapMat);
@@ -2019,14 +2002,16 @@ export function build(ctx) {
           botR.position.set(cx, fy + 1.06, cz);
           const baseSkirt = new THREE.Mesh(colPlinthRingGeo, darkSteelMat);
           baseSkirt.position.set(cx, fy + 0.08, cz);
-          const ceilSkirt = new THREE.Mesh(colPlinthRingGeo, darkSteelMat);
-          ceilSkirt.position.set(cx, fy + 5.24, cz);
           addTo(midLevelHero, chromeShaft);
           addTo(midLevelHero, wrap);
           addTo(midLevelHero, topR);
           addTo(midLevelHero, botR);
           addTo(midLevelHero, baseSkirt);
-          addTo(midLevelHero, ceilSkirt);
+          if (!isBoost1FCol) {
+            const ceilSkirt = new THREE.Mesh(colPlinthRingGeo, darkSteelMat);
+            ceilSkirt.position.set(cx, fy + 5.24, cz);
+            addTo(midLevelHero, ceilSkirt);
+          }
         }
       }
     }

@@ -3876,10 +3876,10 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
       }
     };
 
-    // Central LUXE G (x = 70.2, 85.0, 99.8, z = ±6.8) + West LUXE G flanking Rainforest (x = 20.5, 52.5, z = ±15.8) + East Oval/Denza/Parkson (x = 162.8, z = ±11.6)!
+    // Central LUXE G (x = 70.2, 85.0, 99.8, z = ±6.8) + West LUXE G flanking Rainforest (x = 20.5, z = ±15.8; x = 52.5 South only — [52.5, -15.8] removed per R34 #694 so rf-up-0/1/2 have 0 mid-flight column impalement!) + East Oval/Denza/Parkson (x = 162.8, z = ±11.6)!
     for (const [lx, lz, r] of [
       [20.5, -15.8, 0.48], [20.5, 15.8, 0.48],
-      [52.5, -15.8, 0.48], [52.5, 15.8, 0.48],
+      [52.5, 15.8, 0.48],
       [70.2, -6.8, 0.575], [70.2, 6.8, 0.575],
       [85.0, -6.8, 0.575], [85.0, 6.8, 0.575],
       [99.8, -6.8, 0.575], [99.8, 6.8, 0.575],
@@ -11405,9 +11405,9 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
       }
       brG.add(brBase, brRoof, brSign, ampPlaque);
 
-      // Adjacent TUDOR Matte-Black & Crimson Shield Totem (staggered clear of Bell & Ross + crisp 4-sided branding!)
+      // Adjacent TUDOR Matte-Black & Crimson Shield Totem (relocated West to world (106.1, -14.9) cleanly clear of nw-up-0 upper mouth x=114.5, z=-17.4 & Bell & Ross!)
       const tudorG = new THREE.Group();
-      tudorG.position.set(5.4, 0, -2.6);
+      tudorG.position.set(-2.4, 0, -1.4);
       const tSignMat = new THREE.MeshBasicMaterial({ map: createSignBoardTexture('TUDOR', 'BORN TO DARE • GENÈVE', '#0b0c10', '#ffffff', '#dc2626', 384, 192) });
       const tPyl = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.55, 1.22), obsidianGlossMat);
       tPyl.position.y = 1.275;
@@ -12009,16 +12009,18 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
       kg.add(ogBase);
       const chairMat = new THREE.MeshStandardMaterial({ color: '#1e1b22', roughness: 0.32, metalness: 0.22 });
       for (const [cx, trimMat] of [[-1.55, jayaRedPortalMat], [0, mrDiyYellowMat], [1.55, brassGoldMat]]) {
+        const chairPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.24, 1.08), chairMat);
+        chairPlinth.position.set(cx, 0.12, 0.55);
         const seat = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.46, 1.05), chairMat);
         seat.position.set(cx, 0.42, 0.55);
         const back = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.92, 0.26), chairMat);
         back.position.set(cx, 0.98, 0.08);
         back.rotation.x = -0.26;
-        const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 1.18), trimMat);
-        sideL.position.set(cx - 0.46, 0.58, 0.52);
+        const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 1.18), trimMat);
+        sideL.position.set(cx - 0.46, 0.48, 0.52);
         const sideR = sideL.clone();
         sideR.position.x = cx + 0.46;
-        kg.add(seat, back, sideL, sideR);
+        kg.add(chairPlinth, seat, back, sideL, sideR);
       }
       kg.add(carpet, lbPillar);
       addStaff(2.35, 0.35, '#991b1b');
@@ -12425,31 +12427,31 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
       visor.position.set(vx, 1.74, vz + 0.06);
       vrG.add(rig.group, visor);
     });
-    // Staffed Hologate VR Check-In Counter + Dual Live Spectator Screens on front-right flank (3F-01!)
-    const vrDesk = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.04, 3.2), new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.38 }));
-    vrDesk.position.set(5.4, 0.52, -1.8);
-    const vrDeskTop = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.09, 3.32), counterMarbleMat);
-    vrDeskTop.position.set(5.4, 1.08, -1.8);
+    // Staffed Hologate VR Check-In Counter relocated cleanly to world (-134.4, -11.0) (>=12m clear of fac-1ue-3f-link & 0.58m clear East of vrPad!)
+    const vrDesk = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.04, 2.8), new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.38 }));
+    vrDesk.position.set(4.6, 0.52, 0.0);
+    const vrDeskTop = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.09, 2.92), counterMarbleMat);
+    vrDeskTop.position.set(4.6, 1.08, 0.0);
     const vrDeskSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.8, 0.66),
+      new THREE.PlaneGeometry(2.5, 0.66),
       new THREE.MeshBasicMaterial({ map: createSignBoardTexture('VR CHECK-IN & SCORES', 'HOLOGATE • NEXTGEN T601', '#0f172a', '#67e8f9', '#ec4899') })
     );
     vrDeskSign.rotation.y = Math.PI / 2;
-    vrDeskSign.position.set(6.05, 0.56, -1.8);
+    vrDeskSign.position.set(5.04, 0.56, 0.0);
     const vrStaffRig = createSculptedHumanRig(325, { allowBag: false, idlePose: true, shirtHex: '#db2777' });
-    vrStaffRig.group.position.set(4.5, 0, -1.8);
+    vrStaffRig.group.position.set(4.0, 0.0, 0.0);
     vrStaffRig.group.rotation.y = Math.PI / 2;
     // Live Spectator Scoreboard TV Pedestal!
     const tvPole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.05, 1.65), darkFasciaTrimMat);
-    tvPole.position.set(5.4, 1.025, 2.4);
+    tvPole.position.set(4.6, 1.025, 2.4);
     const tvScr = new THREE.Mesh(
       new THREE.PlaneGeometry(1.45, 0.88),
       new THREE.MeshBasicMaterial({ map: createSignBoardTexture('LIVE VR LEADERBOARD', 'TEAM ALPHA 9,420 • NEXTGEN', '#09090b', '#38bdf8', '#f472b6') })
     );
     tvScr.rotation.y = Math.PI / 2;
-    tvScr.position.set(5.51, 1.48, 2.4);
-    // Foreground upholstered lounge benches framing the VR plaza
-    for (const [bx, bz] of [[7.8, 5.2], [6.2, -6.2]]) {
+    tvScr.position.set(4.71, 1.48, 2.4);
+    // Foreground upholstered lounge benches framing South flank of VR plaza (100% clear of fac-1ue-3f-link & escalators!)
+    for (const [bx, bz] of [[2.2, 5.0], [-2.2, 5.0]]) {
       const lb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.46, 0.82), leatherBenchMat);
       lb.position.set(bx, 0.23, bz);
       const lBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.72), darkFasciaTrimMat);
@@ -12488,10 +12490,10 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     root.add(linkG);
   }
 
-  // LG126 AEON SUPERMARKET TROLLEY BAY, PRODUCE PROMO DISPLAY & WELCOME PORTAL (LG-05 Real2Sim Polish!)
+  // LG126 AEON SUPERMARKET TROLLEY BAY & PRODUCE PROMO DISPLAY (shifted 4.6m clear North of LG125A doorway + trolleys seated flush on floor!)
   {
     const aeonG = new THREE.Group();
-    aeonG.position.set(-37.5, 0.0, 19.6);
+    aeonG.position.set(-37.5, 0.0, 17.6);
     const promoIsland = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.85, 1.4), new THREE.MeshStandardMaterial({ color: '#9d174d', roughness: 0.42 }));
     promoIsland.position.set(0, 0.425, 0);
     const pCols = ['#22c55e', '#facc15', '#ef4444', '#f97316'];
@@ -12500,10 +12502,10 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
       crate.position.set(-1.05 + i * 0.70, 0.98, 0);
       aeonG.add(crate);
     }
-    // Neat row of metallic shopping trolleys beside AEON entrance!
+    // Neat row of metallic shopping trolleys seated flush on LG slab (minY = 0.00 -> ZERO 0.20m floating!)
     for (let t = 0; t < 4; t++) {
       const cart = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.82), new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.7, roughness: 0.3, wireframe: true }));
-      cart.position.set(2.8 + t * 0.34, 0.56, 0.4);
+      cart.position.set(2.8 + t * 0.34, 0.36, 0.4);
       aeonG.add(cart);
     }
     aeonG.add(promoIsland);
@@ -12589,11 +12591,11 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     });
   }
 
-  // 3D Luxury Furniture Showroom Feature Vignettes (3F XZQT OV301, 4F Cellini OV401, 4F Stanzo OV501 — 100% clear of oval-rim escalators!)
+  // 3D Luxury Furniture Showroom Feature Vignettes (3F OV302, 4F OV401 Cellini, 4F OV501 Stanzo — >=4.2m clear of store doors, lift lobbies, columns & oval-x landings!)
   const furnDisplays = [
-    { f: 4, x: 152.5, z: -20.5, rotY: 0, sofaCol: '#d6d3d1', accent: '#f59e0b' },
-    { f: 5, x: 146, z: -21.2, rotY: 0, sofaCol: '#9a3412', accent: '#38bdf8' },
-    { f: 5, x: 170.5, z: -4.5, rotY: -Math.PI / 2, sofaCol: '#334155', accent: '#eab308' }
+    { f: 4, x: 155.5, z: -17.6, rotY: 0, sofaCol: '#d6d3d1', accent: '#f59e0b' },
+    { f: 5, x: 154.5, z: -17.6, rotY: 0, sofaCol: '#9a3412', accent: '#38bdf8' },
+    { f: 5, x: 167.2, z: -9.5, rotY: -Math.PI / 2, sofaCol: '#334155', accent: '#eab308' }
   ];
   for (const fd of furnDisplays) {
     const fy = FLOORS[fd.f].y;
@@ -12603,7 +12605,7 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     const rug = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.04, 2.8), new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.9 }));
     rug.position.y = 0.02;
     const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 0.95), new THREE.MeshStandardMaterial({ color: fd.sofaCol, roughness: 0.55 }));
-    sofaBase.position.set(0, 0.28, -0.45);
+    sofaBase.position.set(0, 0.26, -0.45);
     const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.65, 0.24), new THREE.MeshStandardMaterial({ color: fd.sofaCol, roughness: 0.55 }));
     sofaBack.position.set(0, 0.68, -0.82);
     const table = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.36, 0.72), counterMarbleMat);
@@ -12620,14 +12622,14 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
   const benchSpots = [
     // LG (Relocated Promenade (-20,-4.8)->(-4.2,5.8) cleanly clear of POV-19 linear planter ramp!)
     { f: 0, x: -162.5, z: 9.5 }, { f: 0, x: -152.0, z: 3.5 }, { f: 0, x: -114, z: -7.5 }, { f: 0, x: -45, z: 15.8 }, { f: 0, x: -4.2, z: 5.8 }, { f: 0, x: 64, z: -3.0 }, { f: 0, x: 112, z: -5.0 }, { f: 0, x: 123.5, z: -14.2 }, { f: 0, x: 120.5, z: 15.8 },
-    // G (Relocated (-168.5, 8.5)->(-157.5, -12.5) clear of POV-04; removed (-74, -15.5) clipping POV-13 ANTA escalator!)
-    { f: 1, x: -161.5, z: 11.8 }, { f: 1, x: -157.5, z: -12.5 }, { f: 1, x: -152.5, z: -5.8 }, { f: 1, x: -64, z: 13.8 }, { f: 1, x: -14.4, z: 5.6 }, { f: 1, x: 74, z: -13.0 }, { f: 1, x: 96, z: 12.5 }, { f: 1, x: 114, z: -10.5 }, { f: 1, x: 119.5, z: 16.5 },
-    // 1F (Kept 100% clear of 1UE escalators, 1F-02 lens & oval-rim escalator landing!)
-    { f: 2, x: -153.5, z: 5.5 }, { f: 2, x: -74, z: -15.5 }, { f: 2, x: -74, z: 15.5 }, { f: 2, x: 86, z: 13.5 }, { f: 2, x: 114, z: 10.5 }, { f: 2, x: 125.5, z: 16.5 },
-    // 2F (Removed mid-2F Promenade circular planter bench (-14.4, -5.6) clipping NPCs in POV-22!)
-    { f: 3, x: -153.5, z: -5.5 }, { f: 3, x: -74, z: -15.5 }, { f: 3, x: -74, z: 15.5 }, { f: 3, x: 74, z: 14.5 }, { f: 3, x: 85, z: -10.5 }, { f: 3, x: 114, z: 10.5 }, { f: 3, x: 142, z: 16.2 },
-    // 3F (Relocated (-157.5, 9.8)->(-136.5, 12.2) cleanly clear of POV-10 PJPAC Purple Arched Tunnel sightline!)
-    { f: 4, x: -136.5, z: 12.2 }, { f: 4, x: -152, z: -10.5 }, { f: 4, x: -74, z: -15.5 }, { f: 4, x: -74, z: 15.5 }, { f: 4, x: 58.5, z: -14.5 }, { f: 4, x: 84, z: 10.5 }, { f: 4, x: 125.5, z: 16.5 }, { f: 4, x: 142, z: 16.2 },
+    // G (R34 Contract: (119.5,16.5)->(124.5,17.0) 10m clear of nw-dn-0 & 5m clear of "TAKE BACK THE TAP"!)
+    { f: 1, x: -161.5, z: 11.8 }, { f: 1, x: -157.5, z: -12.5 }, { f: 1, x: -152.5, z: -5.8 }, { f: 1, x: -64, z: 13.8 }, { f: 1, x: -14.4, z: 5.6 }, { f: 1, x: 74, z: -13.0 }, { f: 1, x: 96, z: 12.5 }, { f: 1, x: 114, z: -10.5 }, { f: 1, x: 124.5, z: 17.0 },
+    // 1F (R34 Contract: (114.0,10.5)->(116.5,9.8) 4.2m clear of k-aveda-1f!)
+    { f: 2, x: -153.5, z: 5.5 }, { f: 2, x: -74, z: -15.5 }, { f: 2, x: -74, z: 15.5 }, { f: 2, x: 86, z: 13.5 }, { f: 2, x: 116.5, z: 9.8 }, { f: 2, x: 125.5, z: 16.5 },
+    // 2F (R34 Contract: (-153.5,-5.5)->(-150.5,-5.5) 4.9m clear of 2f-1ue-pier!)
+    { f: 3, x: -150.5, z: -5.5 }, { f: 3, x: -74, z: -15.5 }, { f: 3, x: -74, z: 15.5 }, { f: 3, x: 74, z: 14.5 }, { f: 3, x: 85, z: -10.5 }, { f: 3, x: 114, z: 10.5 }, { f: 3, x: 142, z: 16.2 },
+    // 3F (R34 Contract: (58.5,-14.5)->(65.5,-14.5) clear of rf-up-3 comb; (125.5,16.5)->(126.5,16.8)!)
+    { f: 4, x: -136.5, z: 12.2 }, { f: 4, x: -152, z: -10.5 }, { f: 4, x: -74, z: -15.5 }, { f: 4, x: -74, z: 15.5 }, { f: 4, x: 65.5, z: -14.5 }, { f: 4, x: 84, z: 10.5 }, { f: 4, x: 126.5, z: 16.8 }, { f: 4, x: 142, z: 16.2 },
     // 4F–5F Entertainment Zone & Oval
     { f: 5, x: 64, z: -1.5 }, { f: 5, x: 76, z: 10.5 }, { f: 5, x: 102, z: 0 }, { f: 5, x: 130, z: 16.8 }, { f: 5, x: 129, z: -18.8 }
   ];

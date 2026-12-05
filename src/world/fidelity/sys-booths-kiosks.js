@@ -119,7 +119,7 @@ export function build(ctx) {
     tg.rotation.y = rotY;
     const bodyMat = isWhite ? M.glossWhite : M.matteBlack;
     tg.add(mesh(new THREE.BoxGeometry(0.86, 0.08, 0.48), M.brushedSteel, 0, 0.04, 0));
-    tg.add(mesh(new THREE.BoxGeometry(0.76, 2.08, 0.16), bodyMat, 0, 1.12, 0));
+    tg.add(mesh(new THREE.BoxGeometry(0.76, 2.16, 0.16), bodyMat, 0, 1.08, 0));
     const scrTex = makeTex(`kiosk-totem:${title}:${sub}`, 256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
       gr.addColorStop(0, '#0f172a');
@@ -247,8 +247,8 @@ export function build(ctx) {
     // (Purged legacy hollow 15) bjG Boost Juice wrap at (-58.5, -15.5) — pov-16-hero.js owns AAA Boost Juice
     //  exclusively and @arch-fixer skipped k-boost in #383 so POV-17's 1F balcony stays 100% clean!)
 
-    // 18) 1F Oval Ring — Matte-White Bench-Planter Islands along Oval Balustrade
-    addBenchPlanter(2, 134.0, 14.4, 0, 3.2, M.darkWalnut);
+    // 18) 1F Oval Ring — Matte-White Bench-Planter Island along Oval Balustrade
+    // (Removed West duplicate at (134.0, 14.4) overlapping 1F Oval rim bench 0.60π (131.40, 13.93) per #701/#706!)
     addBenchPlanter(2, 144.0, 14.4, 0, 3.2, M.darkWalnut);
   }
 
@@ -263,7 +263,8 @@ export function build(ctx) {
     //  & unverified Egg Waffle stall (-168,10.5): canonical single-owner kiosks k-restngo-2f (-37.5,-14.8),
     //  k-champignon-2f (-86.5,+15.2) & k-december-kidspark (-135.4,-8.6) live in mallArchitecture.js
     //  with flush architectural trim in zone-oldwing-1f-3f.js & zone-1ue.js!)
-    addDigitalTotem(3, -33.5, 20.3, Math.PI, true, '2F DIRECTORY', 'OLD WING • 1ST AVE LINK');
+    // Relocated clear of 2F Old Wing Surau / Restroom entrance (Locked Contract #696!)
+    addDigitalTotem(3, -38.5, 18.2, Math.PI, true, '2F DIRECTORY', 'OLD WING • 1ST AVE LINK');
 
     // 25) 2F Oval South — AmBank Red ATM Booth & Red-Orange Hourglass Lounge
     const amG = new THREE.Group();
@@ -294,8 +295,9 @@ export function build(ctx) {
   // FLOOR 4 — 3F (y = 24.0) & FLOOR 5 — 4F (y = 30.0)
   // ==========================================================================
   {
-    addBenchPlanter(4, 124.0, 15.5, 0, 3.0, M.darkWalnut);
-    addDigitalTotem(4, 118.0, 15.5, Math.PI, true, '3F DIRECTORY', 'TGV • NEXTGEN • THE LEDGE');
+    // (Deleted overlapping 3F Oval bench-planter at (124.0, 15.5) that collided with 3F Oval palm bench per #693/#695/#696!)
+    // Shifted 3F Highstreet directory totem cleanly East from (118.0, 15.5) -> (120.2, 15.5) (>5.7m clear of HS-3F-S escalator mouth & 6.4m West of palm bench!)
+    addDigitalTotem(4, 120.2, 15.5, Math.PI, true, '3F DIRECTORY', 'TGV • NEXTGEN • THE LEDGE');
 
     addBenchPlanter(5, 96.0, -12.0, 0, 3.0, M.darkWalnut);
     addDigitalTotem(5, 92.5, -12.0, 0, false, '4F ENTERTAINMENT', 'GSC • WANGSA BOWL • CAMP5');

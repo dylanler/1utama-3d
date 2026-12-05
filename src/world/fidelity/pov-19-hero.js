@@ -1045,12 +1045,13 @@ export function build(ctx) {
 
   // ==========================================================================
   // 2. TWO SYMMETRICAL 360°-FINISHED RAISED MATTE-GREY LINEAR PLANTER WALLS +
-  //    672 CURVED 3D TROPICAL BROADLEAF BLADES + BRUSHED STAINLESS HANDRAILS
-  //    Encases legacy zone-promenade.js planters cleanly (100% solid 360°!)
+  //    560 CURVED 3D TROPICAL BROADLEAF BLADES + BRUSHED STAINLESS HANDRAILS
+  //    Span x ∈ [-26.06 .. -19.70] (6.36m) -> full 3.20m unobstructed apron
+  //    before pr-up/dn-0 LG escalator mouths (xStart = -16.5)!
   // ==========================================================================
   {
     const pxMin = -26.06;
-    const pxMax = -18.20;
+    const pxMax = -19.70;
     const pLen = pxMax - pxMin;
     const pCx = (pxMin + pxMax) * 0.5;
     const pW = 0.84;
@@ -1113,14 +1114,14 @@ export function build(ctx) {
       addMesh(railReturnStubGeo, brushedSteelMat, backElbowX + 0.055, copingY + 0.045, railZ);
       addMesh(railFlangeGeo, brushedSteelMat, backElbowX + 0.055, copingY + 0.007, railZ);
 
-      for (let st = 0; st < 5; st++) {
-        const sx = pCx - railSpan * 0.42 + (st / 4) * (railSpan * 0.84);
+      for (let st = 0; st < 4; st++) {
+        const sx = pCx - railSpan * 0.42 + (st / 3) * (railSpan * 0.84);
         addMesh(railPostGeo, brushedSteelMat, sx, copingY + 0.078, railZ);
         addMesh(railFlangeGeo, brushedSteelMat, sx, copingY + 0.007, railZ);
       }
 
       // Dense, multi-layered dark-green 3D curved tropical broadleaf canopy tucked cleanly inside coping rims
-      const numClusters = 24;
+      const numClusters = 20;
       for (let ci = 0; ci < numClusters; ci++) {
         const t = ci / (numClusters - 1);
         const cx = pxMin + 0.24 + t * (pLen - 0.48);

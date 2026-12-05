@@ -834,7 +834,8 @@ export function build(ctx) {
       addMesh(new THREE.BoxGeometry(2.6, 1.55, 0.08), tealGlassMat, wx, UR_Y + 0.78, 28.9);
       addMesh(new THREE.BoxGeometry(2.68, 0.08, 0.14), bronzeArchMat, wx, UR_Y + 1.56, 28.9);
     }
-    for (const wz of [-0.5, 8.5]) {
+    // Round-34 #696: Shifted wz=-0.5 -> -5.5 so glass railing is 5m+ clear of UR rainforest-garden-lift exit doors (z=0.0)!
+    for (const wz of [-5.5, 8.5]) {
       addMesh(new THREE.BoxGeometry(0.08, 1.55, 2.6), tealGlassMat, 14.3, UR_Y + 0.78, wz);
       addMesh(new THREE.BoxGeometry(0.14, 0.08, 2.68), bronzeArchMat, 14.3, UR_Y + 1.56, wz);
     }

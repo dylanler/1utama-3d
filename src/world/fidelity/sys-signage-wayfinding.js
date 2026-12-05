@@ -678,20 +678,21 @@ export function build(ctx) {
   const redCubeMat = makeSignFaceMat(createOneCardCubeFaceTexture('red'), 0.45);
   const topperCubeMats = [goldCubeMat, redCubeMat, darkMetalMat, darkMetalMat, redCubeMat, goldCubeMat];
 
-  const totemBodyGeo = new THREE.BoxGeometry(0.92, 2.08, 0.22);
+  const totemBodyGeo = new THREE.BoxGeometry(0.92, 2.16, 0.22);
   const totemBaseGeo = new THREE.BoxGeometry(1.08, 0.08, 0.54);
   const totemScreenGeo = new THREE.PlaneGeometry(0.76, 1.42);
   const topperCubeGeo = new THREE.BoxGeometry(0.46, 0.46, 0.46);
-  const posterBodyGeo = new THREE.BoxGeometry(0.84, 1.72, 0.12);
+  const posterBodyGeo = new THREE.BoxGeometry(0.84, 1.80, 0.12);
   const posterFaceGeo = new THREE.PlaneGeometry(0.74, 1.38);
 
   // 6A. ONECARD Matte-Black Interactive Totems with 2-Sided Gold/Crimson Illuminated Topper Cube
   const oneCardTotems = [
-    // Relocated east of x=-166 (clear of open FlowRider courtyard POV-06 sx 84..99% per #382 & clear of POV-03/04/05!)
-    { x: -163.5, f: 1, z: -13.5, rotY: 0.4, label: '1 Utama E GF MRT ONECARD Directory' },
-    { x: -124.5, f: 3, z: 14.5, rotY: -0.35, label: '2F Old Wing West ONECARD Directory' },
-    // Relocated cleanly OUT of POV-21 (-25.8,-5.8) sightline to clear East Promenade wall recess!
-    { x: 2.4, f: 2, z: -8.6, rotY: 0, label: '1F Promenade ONECARD Directory' },
+    // Relocated east of x=-166 (clear of FlowRider POV-06, POV-03/04/05, relocated GF concierge (-163.5,-14.5) & k-photoism!)
+    { x: -160.2, f: 1, z: -13.8, rotY: 0.4, label: '1 Utama E GF MRT ONECARD Directory' },
+    // Relocated clear of S101B LEGO storefront (Locked Contract #696!)
+    { x: -120.5, f: 3, z: 11.8, rotY: -0.35, label: '2F Old Wing West ONECARD Directory' },
+    // Relocated clear of F220A ECESIS doorway, POV-21 sightline & 1F Promenade void (Locked Contract #696!)
+    { x: 6.8, f: 2, z: -6.2, rotY: 0, label: '1F Promenade ONECARD Directory' },
     { x: -46.5, f: 2, z: 14.8, rotY: Math.PI, label: '1F Old Wing Centre Court ONECARD Directory' },
     { x: 125.0, f: 3, z: -16.8, rotY: 0, label: '2F Oval North ONECARD Directory' }
   ];
@@ -705,7 +706,7 @@ export function build(ctx) {
     const base = new THREE.Mesh(totemBaseGeo, darkMetalMat);
     base.position.y = 0.04;
     const body = new THREE.Mesh(totemBodyGeo, darkMetalMat);
-    body.position.y = 1.12;
+    body.position.y = 1.08;
     const scrF = new THREE.Mesh(totemScreenGeo, oneCardScreenMat);
     scrF.position.set(0, 1.22, 0.115);
     const scrB = new THREE.Mesh(totemScreenGeo, oneCardScreenMat);
@@ -730,11 +731,12 @@ export function build(ctx) {
   }
 
   // 6B. Razor-Thin (10cm) Mirrored-Chrome Ad & Directory Totems (LUXE G + Oval + Highstreet)
-  const slimChromeBodyGeo = new THREE.BoxGeometry(0.85, 2.10, 0.10);
+  const slimChromeBodyGeo = new THREE.BoxGeometry(0.85, 2.16, 0.10);
   const slimChromeBaseGeo = new THREE.BoxGeometry(0.96, 0.06, 0.40);
   const slimChromeScreenGeo = new THREE.PlaneGeometry(0.75, 1.84);
   const silverTotems = [
-    { x: 73.5, f: 1, z: -13.2, rotY: 0.12, label: 'LUXE G West Mirrored-Chrome Ad Totem' },
+    // Relocated clear of G Highstreet palm bench (Locked Contract #696!)
+    { x: 79.5, f: 1, z: -13.2, rotY: 0.12, label: 'LUXE G West Mirrored-Chrome Ad Totem' },
     { x: 102.5, f: 1, z: 13.2, rotY: Math.PI - 0.12, label: 'LUXE G East Mirrored-Chrome Ad Totem' },
     { x: 152.0, f: 2, z: -15.5, rotY: -0.3, label: '1F Oval East Digital Directory' },
     { x: 138.0, f: 3, z: 16.5, rotY: Math.PI, label: '2F Oval South Digital Directory' },
@@ -751,7 +753,7 @@ export function build(ctx) {
     const base = new THREE.Mesh(slimChromeBaseGeo, mirrorChromeMat);
     base.position.y = 0.03;
     const body = new THREE.Mesh(slimChromeBodyGeo, mirrorChromeMat);
-    body.position.y = 1.11;
+    body.position.y = 1.08;
     const scrF = new THREE.Mesh(slimChromeScreenGeo, ovalSilverScreenMat);
     scrF.position.set(0, 1.12, 0.054);
     const scrB = new THREE.Mesh(slimChromeScreenGeo, ovalSilverScreenMat);
@@ -774,7 +776,7 @@ export function build(ctx) {
   {
     const lecternScreenMat = makeSignFaceMat(createHighstreetLecternTexture(), 0.52);
     const lecBaseGeo = new THREE.BoxGeometry(0.68, 0.06, 0.56);
-    const lecPedGeo = new THREE.BoxGeometry(0.32, 0.96, 0.24);
+    const lecPedGeo = new THREE.BoxGeometry(0.32, 1.00, 0.24);
     const lecHeadGeo = new THREE.BoxGeometry(0.74, 0.08, 0.54);
     const lecFaceGeo = new THREE.PlaneGeometry(0.64, 0.44);
     const hsLecterns = [
@@ -791,7 +793,7 @@ export function build(ctx) {
       const base = new THREE.Mesh(lecBaseGeo, darkMetalMat);
       base.position.y = 0.03;
       const ped = new THREE.Mesh(lecPedGeo, darkMetalMat);
-      ped.position.y = 0.52;
+      ped.position.y = 0.50;
       const head = new THREE.Mesh(lecHeadGeo, darkMetalMat);
       head.position.set(0, 1.04, 0.04);
       head.rotation.x = 0.58; // ~33 deg ergonomic reading slope
@@ -825,7 +827,7 @@ export function build(ctx) {
     base.scale.set(0.85, 1, 0.85);
     base.position.y = 0.04;
     const body = new THREE.Mesh(posterBodyGeo, chromeMat);
-    body.position.y = 0.94;
+    body.position.y = 0.90;
     const faceF = new THREE.Mesh(posterFaceGeo, ps.mat);
     faceF.position.set(0, 1.0, 0.064);
     const faceB = new THREE.Mesh(posterFaceGeo, ps.mat);

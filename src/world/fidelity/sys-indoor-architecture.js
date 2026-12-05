@@ -392,23 +392,23 @@ export function build(ctx) {
       group.add(bin);
     }
 
-    // E2. 2F Old Wing East Corridor — Paired Low Cream-White Rectangular Planters
-    for (const px of [-41.0, -34.5]) {
-      for (const pz of [-14.8, 14.8]) {
-        const box = new THREE.Mesh(rectPlanterGeo, creamPlanterMat);
-        box.position.set(px, ow2FY + 0.26, pz);
-        box.castShadow = false;
-        const soil = new THREE.Mesh(rectSoilGeo, soilMat);
-        soil.position.set(px, ow2FY + 0.50, pz);
-        soil.castShadow = false;
-        group.add(box, soil);
-        addFoliageTuftRow(px, ow2FY + 0.51, pz, 3, 1.15);
-      }
+    // E2. 2F Old Wing East Corridor — Low Cream-White Rectangular Planters (omitted (-41.0, 14.8) colliding w/ k-mynews2f per R34 #695!)
+    for (const [px, pz] of [[-41.0, -14.8], [-34.5, -14.8], [-34.5, 14.8]]) {
+      const box = new THREE.Mesh(rectPlanterGeo, creamPlanterMat);
+      box.position.set(px, ow2FY + 0.26, pz);
+      box.castShadow = false;
+      const soil = new THREE.Mesh(rectSoilGeo, soilMat);
+      soil.position.set(px, ow2FY + 0.50, pz);
+      soil.castShadow = false;
+      group.add(box, soil);
+      addFoliageTuftRow(px, ow2FY + 0.51, pz, 3, 1.15);
     }
 
-    // E3. 2F 1UE South Corridor — White Rectangular Planters + Pastel-Pink Park Benches
-    for (const ux of [-172.0, -162.0]) {
+    // E3. 2F 1UE South Corridor — Cleanly spaced planter (-172.0, 13.6) & pastel-pink park bench (-159.6, 13.6)
+    // (Removed colliding bench (-169.6, 13.6) & planter (-162.0, 13.6) overlapping relocated 2F WindLab per R34 #695!)
+    {
       const pz = 13.6;
+      const ux = -172.0;
       const box = new THREE.Mesh(rectPlanterGeo, creamPlanterMat);
       box.position.set(ux, ow2FY + 0.26, pz);
       box.castShadow = false;
@@ -417,14 +417,13 @@ export function build(ctx) {
       soil.castShadow = false;
       group.add(box, soil);
       addFoliageTuftRow(ux, ow2FY + 0.51, pz, 3, 1.10);
-      addSlattedBench(ux + 2.4, ow2FY, pz, Math.PI, pastelPinkWoodMat);
+      addSlattedBench(-159.6, ow2FY, pz, Math.PI, pastelPinkWoodMat);
     }
 
-    // E4. GF 1UE Central Hub — Paired Dark-Walnut Slatted Benches
+    // E4. GF 1UE Central Hub — Dark-Walnut Slatted Bench shifted to (-169.0, -11.0) clear of MRT skywalk
+    // (Removed (-158.0, -13.2) swallowed by mallArchitecture palm bench (-157.5, -12.5) per R34 #695!)
     const ueGFY = FLOORS[1].y;
-    for (const bx of [-169.0, -158.0]) {
-      addSlattedBench(bx, ueGFY, -13.2, 0, walnutWoodMat);
-    }
+    addSlattedBench(-169.0, ueGFY, -11.0, 0, walnutWoodMat);
   }
 
   return {
