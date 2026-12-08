@@ -626,67 +626,317 @@ export function build(ctx) {
     const volCz = (zN + zS) * 0.5;     // -9.55
     const volH = 5.36; // Seals cleanly flush into 2F ceiling soffit (y = 23.36)!
 
-    // ---- 2A. SOLID CORE & ROOF CAP (seals internal volume cleanly from all angles) ----
+    // ---- 2A. STRUCTURAL ENVELOPE + 3D NORTH SOFT-PLAY CAVITY & SOUTH RECESSED FLAGSHIP ATRIUM ----
     add(root, new THREE.BoxGeometry(volW, 0.16, volD), whiteWallMat, volCx, y2F + volH - 0.08, volCz);
-    // Recessed solid interior backing behind North glass bays (z = -11.40 -> leaves 1.20m real 3D glass depth!)
+
+    // Watertight enclosed side & core structural blocks carving TWO genuine 3D interior spaces inside [-180,-155]x[-12.6,-6.5]:
+    //   1) North Soft-Play Cavity: x in [-173.65, -159.35], z in [-12.56, -9.90] (2.66m deep, visible through North glass!)
+    //   2) South Flagship Reception Atrium: x in [-174.60, -162.40], z in [-9.55, -6.50] (3.05m deep, open to South concourse!)
+    add(root, new THREE.BoxGeometry(5.40, volH, 4.90), whiteWallMat, -177.30, y2F + volH * 0.5, -8.95);  // West solid block
+    add(root, new THREE.BoxGeometry(0.95, volH, 1.50), whiteWallMat, -174.125, y2F + volH * 0.5, -10.65); // West divider plug
+    add(root, new THREE.BoxGeometry(7.40, volH, 3.05), whiteWallMat, -158.70, y2F + volH * 0.5, -8.025); // East South solid block
+    add(root, new THREE.BoxGeometry(4.35, volH, 3.01), whiteWallMat, -157.175, y2F + volH * 0.5, -11.055); // East North block (behind 3D Lion Mural)
+    add(root, new THREE.BoxGeometry(15.35, volH, 0.35), whiteWallMat, -166.975, y2F + volH * 0.5, -9.725); // Central core divider
+
+    // Lit 3D interior soft-play cavity behind North glass partition (x = -173.65..-159.35, z = -12.56..-9.90)
     const ngInteriorTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0.0, '#181b24');
-      bg.addColorStop(0.38, '#262b38');
-      bg.addColorStop(0.72, '#363a48');
-      bg.addColorStop(1.0, '#585c66');
+      bg.addColorStop(0.0, '#1a1e28');
+      bg.addColorStop(0.42, '#272c3a');
+      bg.addColorStop(0.76, '#343947');
+      bg.addColorStop(1.0, '#4d525e');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
-      const glow1 = g.createRadialGradient(w * 0.28, h * 0.36, 12, w * 0.28, h * 0.36, 140);
-      glow1.addColorStop(0.0, 'rgba(236, 72, 153, 0.32)');
+      const glow1 = g.createRadialGradient(w * 0.28, h * 0.36, 12, w * 0.28, h * 0.36, 145);
+      glow1.addColorStop(0.0, 'rgba(236, 72, 153, 0.28)');
       glow1.addColorStop(1.0, 'rgba(236, 72, 153, 0.0)');
       g.fillStyle = glow1;
       g.fillRect(0, 0, w, h);
-      const glow2 = g.createRadialGradient(w * 0.72, h * 0.42, 12, w * 0.72, h * 0.42, 150);
-      glow2.addColorStop(0.0, 'rgba(56, 189, 248, 0.26)');
+      const glow2 = g.createRadialGradient(w * 0.72, h * 0.42, 12, w * 0.72, h * 0.42, 155);
+      glow2.addColorStop(0.0, 'rgba(56, 189, 248, 0.24)');
       glow2.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
       g.fillStyle = glow2;
       g.fillRect(0, 0, w, h);
-      g.fillStyle = 'rgba(18, 20, 26, 0.46)';
-      g.fillRect(w * 0.16, 0, 26, h);
-      g.fillRect(w * 0.56, 0, 26, h);
-      g.fillRect(w * 0.86, 0, 24, h);
-      g.fillStyle = 'rgba(220, 226, 236, 0.18)';
-      g.fillRect(0, h * 0.72, w, h * 0.28);
-    }, { repeatX: 3, repeatY: 1 });
+    }, { repeatX: 2, repeatY: 1 });
     const ngInteriorMat = new THREE.MeshStandardMaterial({ map: ngInteriorTex, roughness: 0.62 });
-    const ngIntFloorMat = new THREE.MeshStandardMaterial({ color: '#868990', roughness: 0.28, metalness: 0.08 });
-
-    // Solid enclosed tenant body spanning x = -180.0..-155.0, z = -11.40..-6.50
-    add(root, new THREE.BoxGeometry(volW, volH, 4.90), whiteWallMat, volCx, y2F + volH * 0.5, -8.95);
-    // Lit interior depth shadowbox behind North glass partition (x = -173.85..-155.15, z = -12.55..-11.40)
-    add(root, new THREE.BoxGeometry(18.7, 3.90, 0.12), ngInteriorMat, -164.5, y2F + 2.02, -11.42);
-    add(root, new THREE.BoxGeometry(18.7, 0.08, 1.16), ngIntFloorMat, -164.5, y2F + 0.04, -12.00);
-    add(root, new THREE.BoxGeometry(18.7, 0.12, 1.16), plenumDarkMat, -164.5, y2F + 3.96, -12.00);
+    const ngIntFloorMat = new THREE.MeshStandardMaterial({ color: '#5c626e', roughness: 0.32, metalness: 0.08 });
+    const cavW = 14.30;
+    const cavCx = -166.50;
+    add(root, new THREE.BoxGeometry(cavW, 3.92, 0.08), ngInteriorMat, cavCx, y2F + 2.02, -9.94);
+    add(root, new THREE.BoxGeometry(cavW, 0.08, 2.62), ngIntFloorMat, cavCx, y2F + 0.04, -11.25);
+    add(root, new THREE.BoxGeometry(cavW, 0.12, 2.62), plenumDarkMat, cavCx, y2F + 3.96, -11.25);
     const ngUpperRedLed = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.45, 0.18), toneMapped: false });
-    add(root, new THREE.BoxGeometry(18.0, 0.05, 0.08), ngUpperRedLed, -164.5, y2F + 3.60, -11.82);
-    add(root, new THREE.BoxGeometry(18.0, 0.06, 0.06), steelMat, -164.5, y2F + 0.90, -11.90);
+    add(root, new THREE.BoxGeometry(13.8, 0.05, 0.08), ngUpperRedLed, cavCx, y2F + 3.74, -11.90);
+
+    // ---- 2A-1. INTERIOR MULTI-LEVEL YELLOW/BLACK SOFT-PLAY CLIMBING CAGE, RED UPPER FRAME, BLUE SPIRAL SLIDE & ANGULAR ROCK-CLIMBING WALL ----
+    {
+      const spYellowMat = new THREE.MeshStandardMaterial({ color: '#eab308', emissive: '#713f12', emissiveIntensity: 0.14, roughness: 0.34, metalness: 0.08 });
+      const spBlackMat  = new THREE.MeshStandardMaterial({ color: '#181a20', roughness: 0.46, metalness: 0.24 });
+      const spRedMat    = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#7f1d1d', emissiveIntensity: 0.18, roughness: 0.30, metalness: 0.22 });
+      const spBlueMat   = new THREE.MeshStandardMaterial({ color: '#2563eb', emissive: '#1e3a8a', emissiveIntensity: 0.22, roughness: 0.22, metalness: 0.14 });
+      const spGreyRockMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.72, metalness: 0.06 });
+      const spLightRockMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.68, metalness: 0.06 });
+      const spSafetyCableMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', emissive: '#e2e8f0', emissiveIntensity: 0.22, roughness: 0.28, metalness: 0.22 });
+
+      // Multi-level Yellow & Black Soft-Play Climbing Cage (x = -165.4 .. -159.8, z = -11.75 .. -10.15)
+      const cagePostGeo = new THREE.CylinderGeometry(0.055, 0.055, 3.60, 8);
+      const cageBeamXGeo = new THREE.BoxGeometry(5.40, 0.12, 0.10);
+      const cageDeckGeo = new THREE.BoxGeometry(5.20, 0.10, 1.38);
+      for (const px of [-165.2, -163.4, -161.6, -159.8]) {
+        add(root, cagePostGeo, spBlackMat, px, y2F + 1.88, -11.68);
+        add(root, cagePostGeo, spBlackMat, px, y2F + 1.88, -10.28);
+      }
+      // Two play levels (yellow padded decks + black protective rails)
+      for (const ly of [1.26, 2.42]) {
+        add(root, cageDeckGeo, spYellowMat, -162.5, y2F + ly, -10.98);
+        add(root, cageBeamXGeo, spBlackMat, -162.5, y2F + ly + 0.56, -11.68);
+        add(root, cageBeamXGeo, spYellowMat, -162.5, y2F + ly + 0.06, -11.68);
+      }
+      // Subtle translucent safety netting across soft-play bays
+      const netTex = makeCanvasTexture(THREE, 128, 128, (g, w, h) => {
+        g.strokeStyle = 'rgba(20, 24, 32, 0.55)';
+        g.lineWidth = 4;
+        for (let i = -h; i < w + h; i += 24) {
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke();
+          g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke();
+        }
+      }, { repeatX: 4, repeatY: 2, alpha: true });
+      const netMat = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+      add(root, new THREE.PlaneGeometry(5.30, 2.30), netMat, -162.5, y2F + 1.82, -11.64, 0, Math.PI);
+
+      // Vivid Red Upper Structural Frame above the climbing cage (y2F + 2.45 .. 3.62)
+      add(root, new THREE.BoxGeometry(5.65, 0.16, 0.14), spRedMat, -162.5, y2F + 3.52, -11.68);
+      add(root, new THREE.BoxGeometry(5.65, 0.16, 0.14), spRedMat, -162.5, y2F + 3.52, -10.28);
+      const redCrossGeo = new THREE.BoxGeometry(0.12, 0.14, 1.52);
+      const redUpperPostGeo = new THREE.BoxGeometry(0.12, 1.12, 0.12);
+      for (const rx of [-165.2, -163.4, -161.6, -159.8]) {
+        add(root, redCrossGeo, spRedMat, rx, y2F + 3.52, -10.98);
+        add(root, redUpperPostGeo, spRedMat, rx, y2F + 3.00, -11.68);
+      }
+
+      // Glossy Blue Spiral Slide descending from upper deck (x = -165.85, z = -11.15, y = 2.45 -> 0.24)
+      const spiralPts = [];
+      const turns = 1.65;
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const ang = t * Math.PI * 2 * turns - 0.5;
+        const rad = 0.54;
+        spiralPts.push(new THREE.Vector3(
+          -165.85 + Math.cos(ang) * rad,
+          y2F + 2.44 - t * 2.16,
+          -11.12 + Math.sin(ang) * rad
+        ));
+      }
+      const spiralCurve = new THREE.CatmullRomCurve3(spiralPts);
+      add(root, new THREE.TubeGeometry(spiralCurve, 24, 0.26, 8, false), spBlueMat, 0, 0, 0);
+      add(root, new THREE.CylinderGeometry(0.11, 0.13, 2.65, 8), spBlackMat, -165.85, y2F + 1.40, -11.12);
+      add(root, new THREE.BoxGeometry(1.45, 0.12, 1.35), spYellowMat, -165.85, y2F + 0.14, -11.12); // landing crash mat
+
+      // Angular Yellow & Slate-Grey Geometric Rock-Climbing Wall (x = -173.3 .. -167.0, z = -10.55..-10.05)
+      const rockPanels = [
+        { x: -172.55, y: 1.98, z: -10.22, w: 1.45, h: 3.52, ry: 0.14, rx: 0.06, mat: spGreyRockMat },
+        { x: -171.22, y: 1.98, z: -10.36, w: 1.40, h: 3.52, ry: -0.16, rx: -0.05, mat: spYellowMat },
+        { x: -169.88, y: 1.98, z: -10.24, w: 1.42, h: 3.52, ry: 0.12, rx: 0.07, mat: spLightRockMat },
+        { x: -168.54, y: 1.98, z: -10.38, w: 1.40, h: 3.52, ry: -0.14, rx: -0.06, mat: spYellowMat },
+        { x: -167.42, y: 1.98, z: -10.22, w: 1.10, h: 3.52, ry: 0.10, rx: 0.05, mat: spGreyRockMat }
+      ];
+      for (const rp of rockPanels) {
+        add(root, new THREE.BoxGeometry(rp.w, rp.h, 0.18), rp.mat, rp.x, y2F + rp.y, rp.z, rp.rx, rp.ry, 0);
+      }
+      // Colorful climbing holds & padded floor crash mats
+      const holdGeo = new THREE.BoxGeometry(0.11, 0.08, 0.08);
+      const holdMats = [spRedMat, spBlueMat, spYellowMat, spBlackMat];
+      for (let hi = 0; hi < 24; hi++) {
+        const hx = -173.0 + (hi * 0.255);
+        const hy = y2F + 0.68 + ((hi * 37) % 28) * 0.10;
+        const hz = -10.44 - (hi % 2) * 0.08;
+        add(root, holdGeo, holdMats[hi % holdMats.length], hx, hy, hz);
+      }
+      add(root, new THREE.BoxGeometry(6.30, 0.18, 1.10), spBlackMat, -170.15, y2F + 0.17, -10.85);
+
+      // Vertical White Tensioned Safety Cables right behind the glass partition (z = -12.18, floor-to-ceiling!)
+      const safetyCableGeo = new THREE.CylinderGeometry(0.011, 0.011, 3.74, 5);
+      for (let cx = -159.70; cx >= -173.35; cx -= 0.45) {
+        add(root, safetyCableGeo, spSafetyCableMat, cx, y2F + 2.02, -12.18);
+      }
+    }
 
     // ---- 2B. NORTH PROMENADE FACE (z = -12.60, facing -Z into North PJPAC Promenade!) ----
-    // Matte-white header above recessed NextGen glass (x = -173.9..-155.0, y = 22.00..23.36)
+    // Matte-white header above recessed NextGen glass & 3D Lion Mural bay (x = -173.9..-155.0, y = 22.00..23.36)
     add(root, new THREE.BoxGeometry(19.0, 1.38, 1.24), whiteWallMat, -164.5, y2F + 4.68, -12.00);
-    // Dark anodized baseboard curb under glass
+    // Dark anodized baseboard curb under glass & mural
     add(root, new THREE.BoxGeometry(18.9, 0.14, 0.20), baseboardMat, -164.5, y2F + 0.07, zN + 0.06);
-    // East white corner return pier closing glass recess cleanly at x = -155.12
+    // East white corner return pier closing glass/mural recess cleanly at x = -155.14
     add(root, new THREE.BoxGeometry(0.28, volH, 1.24), whiteWallMat, -155.14, y2F + volH * 0.5, -12.00);
 
-    // Semi-transparent tinted glass sheet across the full NextGen North frontage
-    add(root, new THREE.PlaneGeometry(18.6, 3.84), nextGenGlassMat, -164.5, y2F + 2.02, zN + 0.08, 0, Math.PI);
+    // ---- 2B-1. PROMINENT 3D ROARING LION BREAKING THROUGH CONCRETE WALL MURAL (x = -159.30..-155.30, z = -12.56) ----
+    // ("YOU ARE STRONGER THAN YOU THINK / EMPOWER YOURSELF" along 2F NextGen East corridor — zero overlap with POV-09 hero speech bubbles!)
+    {
+      const lionMuralTex = makeCanvasTexture(THREE, 1024, 1024, (g, w, h) => {
+        // Raw architectural concrete wall base
+        const cg = g.createLinearGradient(0, 0, w, h);
+        cg.addColorStop(0.0, '#787b80');
+        cg.addColorStop(0.5, '#64676d');
+        cg.addColorStop(1.0, '#4f5258');
+        g.fillStyle = cg;
+        g.fillRect(0, 0, w, h);
+        // Formwork tie-holes & subtle concrete panel seams
+        g.strokeStyle = 'rgba(35, 38, 44, 0.28)';
+        g.lineWidth = 3;
+        g.strokeRect(18, 18, w - 36, h - 36);
+        for (let y = 256; y < h; y += 256) {
+          g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+        }
+        for (let i = 0; i < 420; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(18,20,24,0.065)';
+          g.fillRect((i * 89) % w, (i * 157) % h, 6, 4);
+        }
 
-    // Matte-black aluminum curtain-mullion grid across North glass (4 hero decal panes x = -170.3..-173.7 + clean East extension)
-    const ngVertXs = [-155.3, -157.8, -160.3, -162.8, -165.3, -167.8, -169.45, -170.30, -171.15, -172.00, -172.85, -173.70];
+        // Dramatic jagged shattered concrete breakthrough cavity in center
+        const cx = w * 0.50;
+        const cy = h * 0.50;
+        g.fillStyle = '#15181e';
+        g.beginPath();
+        const crackPts = [
+          [0.24, 0.28], [0.36, 0.18], [0.52, 0.16], [0.68, 0.21], [0.80, 0.34],
+          [0.84, 0.52], [0.76, 0.70], [0.62, 0.78], [0.40, 0.77], [0.24, 0.68], [0.18, 0.48]
+        ];
+        crackPts.forEach(([px, py], idx) => {
+          if (idx === 0) g.moveTo(w * px, h * py);
+          else g.lineTo(w * px, h * py);
+        });
+        g.closePath();
+        g.fill();
+        g.strokeStyle = '#d1d5db';
+        g.lineWidth = 10;
+        g.stroke();
+
+        // Radial concrete fracture cracks radiating outward
+        g.strokeStyle = '#1f232b';
+        g.lineWidth = 5;
+        const cracks = [
+          [0.24, 0.28, 0.10, 0.16], [0.68, 0.21, 0.84, 0.10], [0.84, 0.52, 0.95, 0.46],
+          [0.76, 0.70, 0.90, 0.82], [0.24, 0.68, 0.10, 0.78], [0.18, 0.48, 0.06, 0.52]
+        ];
+        for (const [x1, y1, x2, y2] of cracks) {
+          g.beginPath();
+          g.moveTo(w * x1, h * y1);
+          g.lineTo(w * ((x1 + x2) * 0.5 + 0.02), h * ((y1 + y2) * 0.5 - 0.02));
+          g.lineTo(w * x2, h * y2);
+          g.stroke();
+        }
+
+        // Sculptural 3D-shaded roaring lion mane & head emerging from shattered wall
+        const maneGrad = g.createRadialGradient(cx, cy - 10, 48, cx, cy, 290);
+        maneGrad.addColorStop(0.0, '#d97706');
+        maneGrad.addColorStop(0.45, '#92400e');
+        maneGrad.addColorStop(0.78, '#451a03');
+        maneGrad.addColorStop(1.0, 'rgba(20, 12, 8, 0.0)');
+        g.fillStyle = maneGrad;
+        g.beginPath();
+        for (let a = 0; a < 24; a++) {
+          const ang = (a / 24) * Math.PI * 2;
+          const r = a % 2 === 0 ? 278 : 214;
+          const lx = cx + Math.cos(ang) * r;
+          const ly = cy + Math.sin(ang) * r * 0.96;
+          if (a === 0) g.moveTo(lx, ly);
+          else g.lineTo(lx, ly);
+        }
+        g.closePath();
+        g.fill();
+
+        // Lion face silhouette & golden-ochre muzzle highlights
+        const faceGrad = g.createRadialGradient(cx, cy - 26, 20, cx, cy, 175);
+        faceGrad.addColorStop(0.0, '#f59e0b');
+        faceGrad.addColorStop(0.55, '#b45309');
+        faceGrad.addColorStop(1.0, '#5c2808');
+        g.fillStyle = faceGrad;
+        g.beginPath(); g.ellipse(cx, cy - 8, 152, 166, 0, 0, Math.PI * 2); g.fill();
+
+        // Fierce furrowed brows & glowing amber eyes
+        g.fillStyle = '#291204';
+        g.beginPath(); g.moveTo(cx - 108, cy - 68); g.lineTo(cx - 26, cy - 42); g.lineTo(cx - 98, cy - 24); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(cx + 108, cy - 68); g.lineTo(cx + 26, cy - 42); g.lineTo(cx + 98, cy - 24); g.closePath(); g.fill();
+        g.fillStyle = '#fde047';
+        g.beginPath(); g.ellipse(cx - 58, cy - 42, 20, 11, 0.18, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + 58, cy - 42, 20, 11, -0.18, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#111827';
+        g.beginPath(); g.arc(cx - 58, cy - 42, 7, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 58, cy - 42, 7, 0, Math.PI * 2); g.fill();
+
+        // Nose bridge & wide roaring open jaw with sharp ivory fangs
+        g.fillStyle = '#3b1c0a';
+        g.beginPath(); g.moveTo(cx - 34, cy - 8); g.lineTo(cx + 34, cy - 8); g.lineTo(cx, cy + 28); g.closePath(); g.fill();
+        g.fillStyle = '#18080a';
+        g.beginPath(); g.ellipse(cx, cy + 88, 78, 56, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#991b1b';
+        g.beginPath(); g.ellipse(cx, cy + 106, 54, 28, 0, 0, Math.PI * 2); g.fill();
+        // Upper & lower fangs
+        g.fillStyle = '#f8fafc';
+        for (const [fx, fy, dir] of [[-46, 46, 1], [46, 46, 1], [-38, 128, -1], [38, 128, -1]]) {
+          g.beginPath();
+          g.moveTo(cx + fx - 12, cy + fy);
+          g.lineTo(cx + fx + 12, cy + fy);
+          g.lineTo(cx + fx, cy + fy + dir * 32);
+          g.closePath();
+          g.fill();
+        }
+
+        // Bold crisp stenciled motivational typography above & below the breakthrough
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = 'rgba(15, 18, 24, 0.72)';
+        g.fillRect(54, 34, w - 108, 92);
+        g.fillStyle = '#f8fafc';
+        g.font = '900 44px "Arial Black", Arial, sans-serif';
+        fitFillText(g, 'YOU ARE STRONGER THAN YOU THINK', w * 0.5, 80, w * 0.84, 16);
+
+        g.fillStyle = '#facc15';
+        g.fillRect(154, h - 134, w - 308, 86);
+        g.fillStyle = '#111827';
+        g.font = '900 50px "Arial Black", Arial, sans-serif';
+        fitFillText(g, 'EMPOWER YOURSELF', w * 0.5, h - 91, (w - 308) * 0.86, 16);
+      }, { isSignage: true });
+
+      const lionMuralMat = new THREE.MeshStandardMaterial({
+        map: lionMuralTex,
+        emissive: '#ffffff',
+        emissiveMap: lionMuralTex,
+        emissiveIntensity: 0.14,
+        roughness: 0.56,
+        metalness: 0.06
+      });
+      const concreteShardMat = new THREE.MeshStandardMaterial({ color: '#6b6e75', roughness: 0.78, metalness: 0.04 });
+      // Main concrete mural face on North Promenade (x = -159.30..-155.30, facing -Z)
+      add(root, new THREE.PlaneGeometry(3.96, 3.82), lionMuralMat, -157.30, y2F + 2.02, zN - 0.01, 0, Math.PI);
+      // 3D fractured concrete relief shards jutting subtly from the wall edge (strictly 4..7cm proud -> zero obstruction!)
+      const shardSpecs = [
+        [-158.65, 2.75, 0.24, 0.42, 0.07, 0.18],
+        [-155.95, 2.68, 0.26, 0.46, 0.07, -0.22],
+        [-158.55, 1.32, 0.28, 0.36, 0.07, -0.15],
+        [-156.05, 1.28, 0.24, 0.38, 0.07, 0.20]
+      ];
+      for (const [sx, sy, sw, sh, sd, rz] of shardSpecs) {
+        add(root, new THREE.BoxGeometry(sw, sh, sd), concreteShardMat, sx, y2F + sy, zN - 0.035, 0, 0, rz);
+      }
+      // Matte-black architectural frame border separating Lion Mural bay from glazed soft-play frontage
+      add(root, new THREE.BoxGeometry(0.08, 3.86, 0.12), blackMullionMat, -155.30, y2F + 2.02, zN + 0.02);
+      add(root, new THREE.BoxGeometry(0.08, 3.86, 0.12), blackMullionMat, -159.30, y2F + 2.02, zN + 0.02);
+    }
+
+    // Semi-transparent tinted glass sheet across the glazed NextGen North frontage (x = -173.70 .. -159.30)
+    add(root, new THREE.PlaneGeometry(14.40, 3.84), nextGenGlassMat, -166.50, y2F + 2.02, zN + 0.08, 0, Math.PI);
+
+    // Matte-black aluminum curtain-mullion grid across glazed North frontage (4 hero decal panes x = -170.3..-173.7 + soft-play viewing bays)
+    const ngVertXs = [-160.3, -162.8, -165.3, -167.8, -169.45, -170.30, -171.15, -172.00, -172.85, -173.70];
     const ngVertGeo = new THREE.BoxGeometry(0.06, 3.86, 0.10);
     for (const mx of ngVertXs) {
       add(root, ngVertGeo, blackMullionMat, mx, y2F + 2.02, zN + 0.04);
     }
-    const ngHorizGeo = new THREE.BoxGeometry(18.6, 0.06, 0.10);
+    const ngHorizGeo = new THREE.BoxGeometry(14.40, 0.06, 0.10);
     for (const hy of [0.16, 1.10, 1.78, 3.06, 3.92]) {
-      add(root, ngHorizGeo, blackMullionMat, -164.5, y2F + hy, zN + 0.04);
+      add(root, ngHorizGeo, blackMullionMat, -166.50, y2F + hy, zN + 0.04);
     }
 
     // Translucent pastel olive/plum lower-mid tinted panes (y = 1.12..1.74)
@@ -834,72 +1084,408 @@ export function build(ctx) {
     // BoxGeometry face 5 is -Z (facing North into promenade!)
     add(root, new THREE.BoxGeometry(0.48, 0.18, 0.08), [baseboardMat, baseboardMat, baseboardMat, baseboardMat, baseboardMat, keluarGlowMat], -174.38, y2F + 2.64, zN - 0.04);
 
-    // ---- 2D. FINISHED SOUTH CONCOURSE FACADE (z = -6.50, facing +Z into wide-open 2F South 1UE concourse!) ----
-    const ngSouthSignTex = makeCanvasTexture(THREE, 1536, 256, (g, w, h) => {
-      g.fillStyle = '#f8fafc';
-      g.fillRect(0, 0, w, h);
-      const rCols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
-      for (let i = 0; i < rCols.length; i++) {
-        g.fillStyle = rCols[i];
-        g.fillRect(0, i * 10, w, 10);
+    // ---- 2D. 2F NEXTGEN FLAGSHIP ENTRANCE & RECEPTION ATRIUM (z = -9.55..-6.50, facing +Z South!) ----
+    // Recessed strictly inside [-180,-155]x[-12.6,-6.5] collider — zero concourse obstruction, 100% 4K-video matched!
+    {
+      const atrCx = -168.50;
+      const atrW = 12.20; // x = -174.60 .. -162.40
+      const atrD = 3.05;  // z = -9.55 .. -6.50
+
+      // 2D-1. Overhead South Atrium Header Bulkhead (y = y2F + 3.92 .. 5.36) & Recessed Dark Plenum Ceiling
+      add(root, new THREE.BoxGeometry(atrW, 1.44, atrD), whiteWallMat, atrCx, y2F + 4.64, -8.025);
+      add(root, new THREE.BoxGeometry(atrW, 0.10, atrD), plenumDarkMat, atrCx, y2F + 3.94, -8.025);
+      // Matte-dark rear backdrop wall behind reception desk (z = -9.53, facing +Z)
+      const atrBackWallMat = new THREE.MeshStandardMaterial({ color: '#1a1d24', roughness: 0.72, metalness: 0.12 });
+      add(root, new THREE.BoxGeometry(atrW, 3.92, 0.08), atrBackWallMat, atrCx, y2F + 1.98, -9.52);
+
+      // 2D-2. Dark Grey Glossy Epoxy Floor with Red / Yellow / Green Floor Racing Lanes (y2F + 0.022)
+      const epoxyFloorTex = makeCanvasTexture(THREE, 1024, 512, (g, w, h) => {
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0.0, '#272b33');
+        bg.addColorStop(0.5, '#323741');
+        bg.addColorStop(1.0, '#2a2f38');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+        // Subtle epoxy specular sheen streaks
+        g.fillStyle = 'rgba(255,255,255,0.04)';
+        for (let x = 0; x < w; x += 96) g.fillRect(x, 0, 28, h);
+        // 3 Parallel Racing Lanes (Red, Yellow, Green) running straight from South threshold to reception!
+        const lanes = [
+          { x: w * 0.34, col: '#dc2626', stripe: '#fca5a5' },
+          { x: w * 0.50, col: '#eab308', stripe: '#fef08a' },
+          { x: w * 0.66, col: '#16a34a', stripe: '#86efac' }
+        ];
+        const lw = 112;
+        for (const ln of lanes) {
+          g.fillStyle = ln.col;
+          g.fillRect(ln.x - lw * 0.5, h * 0.12, lw, h * 0.86);
+          g.strokeStyle = '#f8fafc';
+          g.lineWidth = 6;
+          g.strokeRect(ln.x - lw * 0.5, h * 0.12, lw, h * 0.86);
+          // Dashed center racing markers
+          g.fillStyle = ln.stripe;
+          for (let ry = h * 0.22; ry < h * 0.90; ry += 56) {
+            g.fillRect(ln.x - 6, ry, 12, 28);
+          }
+        }
+        // Crisp start/checkered threshold bar near South entrance
+        const sq = 22;
+        for (let cx = Math.floor(w * 0.28); cx < w * 0.72; cx += sq) {
+          g.fillStyle = ((cx / sq) | 0) % 2 === 0 ? '#f8fafc' : '#111827';
+          g.fillRect(cx, h * 0.88, sq, sq);
+        }
+      });
+      const epoxyFloorMat = new THREE.MeshStandardMaterial({ map: epoxyFloorTex, roughness: 0.16, metalness: 0.14 });
+      add(root, new THREE.PlaneGeometry(atrW, atrD - 0.06), epoxyFloorMat, atrCx, y2F + 0.022, -8.02, -Math.PI * 0.5);
+
+      // 2D-3. Warm Fairy-Light Icicle Curtains cascading behind Reception Desk (z = -9.42)
+      const fairyCurtainTex = makeCanvasTexture(THREE, 1024, 512, (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        // Horizontal warm header wire
+        g.strokeStyle = 'rgba(255, 232, 175, 0.55)';
+        g.lineWidth = 4;
+        g.beginPath(); g.moveTo(16, 18); g.lineTo(w - 16, 18); g.stroke();
+        // Staggered vertical icicle strands with glowing warm-gold fairy bulbs
+        const strandCount = 34;
+        for (let s = 0; s < strandCount; s++) {
+          const sx = 24 + (s / (strandCount - 1)) * (w - 48);
+          const strandH = h * (0.42 + ((s * 7) % 5) * 0.12);
+          g.strokeStyle = 'rgba(255, 224, 150, 0.32)';
+          g.lineWidth = 2;
+          g.beginPath(); g.moveTo(sx, 18); g.lineTo(sx, strandH); g.stroke();
+          for (let by = 36; by < strandH; by += 34) {
+            const halo = g.createRadialGradient(sx, by, 1, sx, by, 11);
+            halo.addColorStop(0.0, 'rgba(255, 250, 224, 1.0)');
+            halo.addColorStop(0.45, 'rgba(255, 210, 105, 0.72)');
+            halo.addColorStop(1.0, 'rgba(255, 180, 60, 0.0)');
+            g.fillStyle = halo;
+            g.beginPath(); g.arc(sx, by, 11, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#fffbeb';
+            g.beginPath(); g.arc(sx, by, 3.2, 0, Math.PI * 2); g.fill();
+          }
+        }
+      }, { alpha: true });
+      const fairyCurtainMat = new THREE.MeshBasicMaterial({
+        map: fairyCurtainTex,
+        color: new THREE.Color(1.45, 1.24, 0.82),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false
+      });
+      add(root, new THREE.PlaneGeometry(10.6, 3.65), fairyCurtainMat, atrCx, y2F + 2.04, -9.42);
+
+      // 2D-4. Stacked Neon-Outline 'NE+GEN' Logo (Glowing Pink '+') — mounted over Reception Desk & on South Fascia!
+      const makeNeGenNeonTex = (w, h, withSubtitle = false) => makeCanvasTexture(THREE, w, h, (g, cw, ch) => {
+        g.clearRect(0, 0, cw, ch);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        // Subtle dark backing plaque glow
+        const backGlow = g.createRadialGradient(cw * 0.5, ch * 0.48, 20, cw * 0.5, ch * 0.48, cw * 0.44);
+        backGlow.addColorStop(0.0, 'rgba(236, 72, 153, 0.24)');
+        backGlow.addColorStop(0.55, 'rgba(56, 189, 248, 0.14)');
+        backGlow.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+        g.fillStyle = backGlow;
+        g.fillRect(0, 0, cw, ch);
+
+        // Top row: neon-outline 'NE' (white/cyan tube) + glowing hot-pink '+'
+        const yTop = withSubtitle ? ch * 0.29 : ch * 0.33;
+        const yBot = withSubtitle ? ch * 0.62 : ch * 0.70;
+        const fs = withSubtitle ? 118 : 148;
+        g.lineJoin = 'round';
+
+        // 'NE' neon outline
+        g.font = `900 ${fs}px "Arial Black", "Trebuchet MS", Arial, sans-serif`;
+        g.shadowColor = '#38bdf8';
+        g.shadowBlur = 18;
+        g.strokeStyle = '#e0f2fe';
+        g.lineWidth = 8;
+        g.strokeText('NE', cw * 0.39, yTop);
+        g.shadowBlur = 6;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 3.5;
+        g.strokeText('NE', cw * 0.39, yTop);
+
+        // Glowing hot-pink '+' symbol beside 'NE'
+        const px = cw * 0.69;
+        const py = yTop - 4;
+        const pArm = fs * 0.34;
+        g.shadowColor = '#ec4899';
+        g.shadowBlur = 22;
+        g.strokeStyle = '#f472b6';
+        g.lineWidth = 18;
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(px - pArm, py); g.lineTo(px + pArm, py); g.stroke();
+        g.beginPath(); g.moveTo(px, py - pArm); g.lineTo(px, py + pArm); g.stroke();
+        g.strokeStyle = '#fdf2f8';
+        g.lineWidth = 7;
+        g.beginPath(); g.moveTo(px - pArm, py); g.lineTo(px + pArm, py); g.stroke();
+        g.beginPath(); g.moveTo(px, py - pArm); g.lineTo(px, py + pArm); g.stroke();
+
+        // Bottom row: neon-outline 'GEN'
+        g.shadowColor = '#38bdf8';
+        g.shadowBlur = 18;
+        g.strokeStyle = '#e0f2fe';
+        g.lineWidth = 8;
+        g.strokeText('GEN', cw * 0.50, yBot);
+        g.shadowBlur = 6;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 3.5;
+        g.strokeText('GEN', cw * 0.50, yBot);
+
+        if (withSubtitle) {
+          g.shadowBlur = 0;
+          g.fillStyle = '#fde047';
+          g.font = '800 30px Arial, sans-serif';
+          fitFillText(g, 'THEME PARK  •  S603–S610  •  LEVEL 2', cw * 0.50, ch * 0.88, cw * 0.84, 12);
+        }
+      }, { alpha: true, isSignage: true });
+
+      const neGenDeskMat = new THREE.MeshBasicMaterial({
+        map: makeNeGenNeonTex(768, 512, false),
+        color: new THREE.Color(1.45, 1.40, 1.48),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false
+      });
+      // Stacked NE+GEN neon sign mounted over the curved reception desk
+      add(root, new THREE.PlaneGeometry(2.60, 1.72), neGenDeskMat, atrCx, y2F + 2.86, -9.24);
+
+      // Matching South Fascia Dark Header Panel with Stacked NE+GEN Neon Logo (z = -6.46, facing +Z)
+      const neGenFasciaMat = new THREE.MeshBasicMaterial({
+        map: makeNeGenNeonTex(1024, 384, true),
+        color: new THREE.Color(1.38, 1.35, 1.42),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false
+      });
+      add(root, new THREE.BoxGeometry(10.8, 1.24, 0.10), cableTrayMat, atrCx, y2F + 4.58, zS + 0.04);
+      add(root, new THREE.PlaneGeometry(4.40, 1.18), neGenFasciaMat, atrCx, y2F + 4.58, zS + 0.10);
+
+      // 2D-5. Curved Ribbed-Concrete Reception Desk (x = -168.50, z = -8.55, arc curving smoothly toward +Z!)
+      const ribbedConcreteTex = makeCanvasTexture(THREE, 512, 256, (g, w, h) => {
+        g.fillStyle = '#8b8f96';
+        g.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x += 12) {
+          g.fillStyle = '#a3a7ae'; g.fillRect(x, 0, 5, h);
+          g.fillStyle = '#62666e'; g.fillRect(x + 6, 0, 4, h);
+        }
+        const vg = g.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0.0, 'rgba(255,255,255,0.16)');
+        vg.addColorStop(0.85, 'rgba(0,0,0,0.0)');
+        vg.addColorStop(1.0, 'rgba(0,0,0,0.34)');
+        g.fillStyle = vg;
+        g.fillRect(0, 0, w, h);
+      }, { repeatX: 3, repeatY: 1 });
+      const ribbedConcreteMat = new THREE.MeshStandardMaterial({ map: ribbedConcreteTex, roughness: 0.68, metalness: 0.06 });
+      const counterTopMat = new THREE.MeshStandardMaterial({ color: '#e7e2d8', roughness: 0.24, metalness: 0.08 });
+      const deskWarmLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.45, 0.72), toneMapped: false });
+
+      // Curved front arc (thetaStart = -0.35*PI, thetaLength = 0.70*PI -> bulges smoothly toward +Z South!)
+      const deskR = 2.05;
+      const deskCz = -9.65; // arc front reaches z = -7.60 (leaves 1.10m clear inside atrium for stanchions!)
+      add(root, new THREE.CylinderGeometry(deskR, deskR, 1.04, 16, 1, false, -Math.PI * 0.36, Math.PI * 0.72), ribbedConcreteMat, atrCx, y2F + 0.54, deskCz);
+      add(root, new THREE.CylinderGeometry(deskR + 0.06, deskR + 0.06, 0.07, 16, 1, false, -Math.PI * 0.37, Math.PI * 0.74), counterTopMat, atrCx, y2F + 1.08, deskCz);
+      add(root, new THREE.CylinderGeometry(deskR - 0.05, deskR - 0.05, 0.06, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.70), deskWarmLedMat, atrCx, y2F + 0.06, deskCz);
+
+      // 2D-6. Stainless-Steel Retractable Belt Stanchions over Epoxy Racing Lanes (z = -6.96, strictly inside z <= -6.50!)
+      const stBaseGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.04, 10);
+      const stPostGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.90, 8);
+      const stBeltMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.65 });
+      const stXs = [-171.10, -169.65, -167.35, -165.90];
+      for (const sx of stXs) {
+        add(root, stBaseGeo, steelMat, sx, y2F + 0.04, -6.96);
+        add(root, stPostGeo, steelMat, sx, y2F + 0.48, -6.96);
       }
-      g.fillStyle = '#1e1b4b';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = '900 96px "Trebuchet MS", Arial, sans-serif';
-      fitFillText(g, 'NEXT GEN', w * 0.5, h * 0.48, w * 0.80, 14);
-      g.fillStyle = '#ec4899';
-      g.font = '800 34px Arial, sans-serif';
-      fitFillText(g, 'FAMILY EDUTAINMENT THEME PARK  •  S603–S610  •  LEVEL 2', w * 0.5, h * 0.80, w * 0.80, 12);
-    }, { isSignage: true });
-    const ngSouthSignMat = new THREE.MeshStandardMaterial({
-      map: ngSouthSignTex,
-      emissive: '#ffffff',
-      emissiveMap: ngSouthSignTex,
-      emissiveIntensity: 0.48,
-      roughness: 0.28
-    });
-    add(root, new THREE.BoxGeometry(10.8, 1.12, 0.10), [whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat, ngSouthSignMat, whiteWallMat], volCx, y2F + 4.25, zS + 0.04);
-    add(root, new THREE.BoxGeometry(volW, 0.14, 0.08), baseboardMat, volCx, y2F + 0.07, zS + 0.03);
-    // Iconic 6-stripe NextGen rainbow vertical accent bands flanking the South storefront vitrines
-    const rbCols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
-    const rbMats = rbCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.30, metalness: 0.10 }));
-    const rbStripGeo = new THREE.BoxGeometry(0.14, 3.62, 0.06);
-    for (const bx of [-177.2, -158.6]) {
+      // Retractable belts connecting left pair & right pair (leaving wide central lane open toward reception!)
+      add(root, new THREE.BoxGeometry(1.45, 0.055, 0.012), stBeltMat, -170.375, y2F + 0.84, -6.96);
+      add(root, new THREE.BoxGeometry(1.45, 0.055, 0.012), stBeltMat, -166.625, y2F + 0.84, -6.96);
+
+      // 2D-7. Left 'MEMORY FACTORY' Backlit Lightbox on Matte-Black Wall (West South Wing x = -179.90..-174.65, z = -6.48)
+      const matteBlackWallMat = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.56, metalness: 0.18 });
+      add(root, new THREE.BoxGeometry(5.28, 3.92, 0.08), matteBlackWallMat, -177.28, y2F + 1.98, zS + 0.03);
+      const memFactoryTex = makeCanvasTexture(THREE, 768, 384, (g, w, h) => {
+        g.fillStyle = '#0c0e14';
+        g.fillRect(0, 0, w, h);
+        // Backlit glowing white/warm acrylic border frame
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 14;
+        g.strokeRect(20, 20, w - 40, h - 40);
+        g.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+        g.lineWidth = 4;
+        g.strokeRect(36, 36, w - 72, h - 72);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.shadowColor = 'rgba(255, 255, 255, 0.85)';
+        g.shadowBlur = 14;
+        g.fillStyle = '#ffffff';
+        g.font = '900 84px "Arial Black", Arial, sans-serif';
+        fitFillText(g, 'MEMORY', w * 0.5, h * 0.36, w * 0.80, 16);
+        fitFillText(g, 'FACTORY', w * 0.5, h * 0.66, w * 0.80, 16);
+      }, { isSignage: true });
+      const memFactoryMat = new THREE.MeshStandardMaterial({
+        map: memFactoryTex,
+        emissive: '#ffffff',
+        emissiveMap: memFactoryTex,
+        emissiveIntensity: 1.35,
+        roughness: 0.18
+      });
+      add(root, new THREE.BoxGeometry(3.20, 1.56, 0.10), [matteBlackWallMat, matteBlackWallMat, matteBlackWallMat, matteBlackWallMat, memFactoryMat, matteBlackWallMat], -177.30, y2F + 2.28, zS + 0.07);
+
+      // 2D-8. Left Concrete-Grey 'HAPPY MEMORIES IN THE MAKING' Column with Vertical Circuit-Pipe Graphic (x = -174.22, z = -6.86)
+      const happyColTex = makeCanvasTexture(THREE, 256, 768, (g, w, h) => {
+        // Raw concrete-grey architectural finish (NOT white polka dots!)
+        const cg = g.createLinearGradient(0, 0, w, h);
+        cg.addColorStop(0.0, '#8d9198');
+        cg.addColorStop(0.5, '#7e828a');
+        cg.addColorStop(1.0, '#6e727a');
+        g.fillStyle = cg;
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 240; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(20,24,30,0.06)';
+          g.fillRect((i * 43) % w, (i * 97) % h, 4, 4);
+        }
+        // Colorful Vertical Circuit-Pipe Graphic (interlocking pipes & right-angle junctions!)
+        const pipeSpecs = [
+          { x: 48, col: '#ec4899', y1: 48, y2: 430, jogX: 82, jogY: 220 },
+          { x: 102, col: '#38bdf8', y1: 32, y2: 460, jogX: 138, jogY: 310 },
+          { x: 158, col: '#facc15', y1: 68, y2: 420, jogX: 126, jogY: 165 },
+          { x: 204, col: '#22c55e', y1: 42, y2: 445, jogX: 174, jogY: 270 }
+        ];
+        g.lineWidth = 10;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        for (const p of pipeSpecs) {
+          g.strokeStyle = p.col;
+          g.beginPath();
+          g.moveTo(p.x, p.y1);
+          g.lineTo(p.x, p.jogY);
+          g.lineTo(p.jogX, p.jogY);
+          g.lineTo(p.jogX, p.y2);
+          g.stroke();
+          // Circuit junction nodes
+          g.fillStyle = '#f8fafc';
+          g.beginPath(); g.arc(p.x, p.y1, 9, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(p.jogX, p.y2, 9, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = p.col;
+          g.lineWidth = 4;
+          g.stroke();
+          g.lineWidth = 10;
+        }
+        // Crisp dark-charcoal & white typography panel
+        g.fillStyle = 'rgba(24, 27, 34, 0.72)';
+        g.fillRect(16, 494, w - 32, 210);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#ffffff';
+        g.font = '900 42px "Trebuchet MS", Arial, sans-serif';
+        fitFillText(g, 'HAPPY', w * 0.5, 542, w * 0.80, 14);
+        fitFillText(g, 'MEMORIES', w * 0.5, 594, w * 0.80, 14);
+        g.fillStyle = '#fde047';
+        g.font = '700 24px Arial, sans-serif';
+        fitFillText(g, 'IN THE MAKING', w * 0.5, 650, w * 0.80, 11);
+      }, { isSignage: true });
+      const happyColMat = new THREE.MeshStandardMaterial({ map: happyColTex, roughness: 0.62, metalness: 0.06 });
+      add(root, new THREE.BoxGeometry(0.76, 3.92, 0.72), happyColMat, -174.22, y2F + 1.98, -6.86);
+      add(root, new THREE.BoxGeometry(0.80, 0.14, 0.76), baseboardMat, -174.22, y2F + 0.07, -6.86);
+
+      // 2D-9. Right Concrete-Grey 'Little Moments' Column + Hanging Malaysian Flag (Jalur Gemilang) (x = -162.78, z = -6.86)
+      const littleMomentsTex = makeCanvasTexture(THREE, 256, 768, (g, w, h) => {
+        const cg = g.createLinearGradient(0, 0, w, h);
+        cg.addColorStop(0.0, '#8f939a');
+        cg.addColorStop(0.5, '#80848c');
+        cg.addColorStop(1.0, '#6f737b');
+        g.fillStyle = cg;
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = 'rgba(24, 27, 34, 0.68)';
+        g.fillRect(18, 250, w - 36, 178);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#fde68a';
+        g.font = 'italic 800 44px "Georgia", serif';
+        fitFillText(g, 'Little', w * 0.5, 308, w * 0.80, 14);
+        g.fillStyle = '#ffffff';
+        g.font = 'italic 800 42px "Georgia", serif';
+        fitFillText(g, 'Moments', w * 0.5, 368, w * 0.80, 14);
+      }, { isSignage: true });
+      const littleMomentsMat = new THREE.MeshStandardMaterial({ map: littleMomentsTex, roughness: 0.62, metalness: 0.06 });
+      add(root, new THREE.BoxGeometry(0.76, 3.92, 0.72), littleMomentsMat, -162.78, y2F + 1.98, -6.86);
+      add(root, new THREE.BoxGeometry(0.80, 0.14, 0.76), baseboardMat, -162.78, y2F + 0.07, -6.86);
+
+      // Hanging Malaysian Flag (Jalur Gemilang) mounted on right 'Little Moments' column (strictly inside z <= -6.50!)
+      const flagTex = makeCanvasTexture(THREE, 512, 256, (g, w, h) => {
+        // 14 alternating red & white horizontal stripes
+        const stripeH = h / 14;
+        for (let i = 0; i < 14; i++) {
+          g.fillStyle = i % 2 === 0 ? '#cc0001' : '#ffffff';
+          g.fillRect(0, i * stripeH, w, stripeH + 0.5);
+        }
+        // Navy blue canton spanning top 8 stripes
+        const cw = w * 0.50;
+        const ch = stripeH * 8;
+        g.fillStyle = '#010066';
+        g.fillRect(0, 0, cw, ch);
+        // Golden crescent moon
+        g.fillStyle = '#ffcc00';
+        g.beginPath(); g.arc(cw * 0.38, ch * 0.50, ch * 0.34, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#010066';
+        g.beginPath(); g.arc(cw * 0.45, ch * 0.50, ch * 0.28, 0, Math.PI * 2); g.fill();
+        // 14-point Golden Federal Star (Bintang Persekutuan)
+        g.fillStyle = '#ffcc00';
+        const sx = cw * 0.66;
+        const sy = ch * 0.50;
+        g.beginPath();
+        for (let p = 0; p < 28; p++) {
+          const ang = (p / 28) * Math.PI * 2 - Math.PI * 0.5;
+          const r = p % 2 === 0 ? ch * 0.24 : ch * 0.11;
+          const px = sx + Math.cos(ang) * r;
+          const py = sy + Math.sin(ang) * r;
+          if (p === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fill();
+      }, { isSignage: true });
+      const flagMat = new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.55, side: THREE.DoubleSide });
+      add(root, new THREE.CylinderGeometry(0.016, 0.016, 1.05, 6), steelMat, -163.16, y2F + 3.24, -6.68, 0, 0, 0.32);
+      add(root, new THREE.PlaneGeometry(0.92, 0.46), flagMat, -163.56, y2F + 3.12, -6.68, 0, 0, 0.04);
+
+      // 2D-10. East South Wing Rainbow Accent Stripes & Backlit Feature Vitrine (x = -162.40..-155.00, z = -6.50, clear of carousel/pillar!)
+      add(root, new THREE.BoxGeometry(7.40, 0.14, 0.08), baseboardMat, -158.70, y2F + 0.07, zS + 0.03);
+      add(root, new THREE.BoxGeometry(5.40, 0.14, 0.08), baseboardMat, -177.30, y2F + 0.07, zS + 0.03);
+      const rbCols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+      const rbMats = rbCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.30, metalness: 0.10 }));
+      const rbStripGeo = new THREE.BoxGeometry(0.14, 3.62, 0.06);
       for (let i = 0; i < 6; i++) {
-        add(root, rbStripGeo, rbMats[i], bx + i * 0.18, y2F + 1.92, zS + 0.03);
+        add(root, rbStripGeo, rbMats[i], -156.60 + i * 0.18, y2F + 1.92, zS + 0.03);
       }
-    }
-    // Backlit playful NextGen South vitrine display panels (1024x616 matches 4.36x2.62m 1.66:1 aspect ratio 1:1!)
-    const ngVitrineTex = makeCanvasTexture(THREE, 1024, 616, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, w, h);
-      gr.addColorStop(0, '#312e81');
-      gr.addColorStop(0.5, '#6d28d9');
-      gr.addColorStop(1, '#db2777');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#fde047';
-      g.lineWidth = 14;
-      g.strokeRect(36, 36, w - 72, h - 72);
-      g.fillStyle = '#ffffff';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = '900 74px "Trebuchet MS", Arial, sans-serif';
-      fitFillText(g, 'PLAY • CLIMB • PARTY', w * 0.5, h * 0.41, w * 0.78, 16);
-      g.fillStyle = '#fde047';
-      g.font = '700 34px Arial, sans-serif';
-      fitFillText(g, 'NINJA CHALLENGE • KIDS CAFE • PARTY ROOMS', w * 0.5, h * 0.65, w * 0.78, 14);
-    }, { isSignage: true });
-    const ngVitrineMat = new THREE.MeshStandardMaterial({
-      map: ngVitrineTex,
-      emissive: '#ffffff',
-      emissiveMap: ngVitrineTex,
-      emissiveIntensity: 0.65,
-      roughness: 0.20
-    });
-    for (const vx of [-171.6, -163.4]) {
-      add(root, new THREE.BoxGeometry(4.6, 2.85, 0.08), blackMullionMat, vx, y2F + 1.65, zS + 0.03);
-      add(root, new THREE.BoxGeometry(4.36, 2.62, 0.06), [blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, ngVitrineMat, blackMullionMat], vx, y2F + 1.65, zS + 0.06);
+      const ngVitrineTex = makeCanvasTexture(THREE, 1024, 616, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, w, h);
+        gr.addColorStop(0, '#312e81');
+        gr.addColorStop(0.5, '#6d28d9');
+        gr.addColorStop(1, '#db2777');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#fde047';
+        g.lineWidth = 14;
+        g.strokeRect(36, 36, w - 72, h - 72);
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = '900 74px "Trebuchet MS", Arial, sans-serif';
+        fitFillText(g, 'PLAY • CLIMB • PARTY', w * 0.5, h * 0.41, w * 0.78, 16);
+        g.fillStyle = '#fde047';
+        g.font = '700 34px Arial, sans-serif';
+        fitFillText(g, 'NINJA CHALLENGE • KIDS CAFE • PARTY ROOMS', w * 0.5, h * 0.65, w * 0.78, 14);
+      }, { isSignage: true });
+      const ngVitrineMat = new THREE.MeshStandardMaterial({
+        map: ngVitrineTex,
+        emissive: '#ffffff',
+        emissiveMap: ngVitrineTex,
+        emissiveIntensity: 0.65,
+        roughness: 0.20
+      });
+      add(root, new THREE.BoxGeometry(4.40, 2.85, 0.08), blackMullionMat, -159.55, y2F + 1.65, zS + 0.03);
+      add(root, new THREE.BoxGeometry(4.16, 2.62, 0.06), [blackMullionMat, blackMullionMat, blackMullionMat, blackMullionMat, ngVitrineMat, blackMullionMat], -159.55, y2F + 1.65, zS + 0.06);
     }
 
     // ---- 2E. FINISHED EAST FACADE (x = -155.0, facing +X toward walkers from Old Wing / Saranghae!) ----
