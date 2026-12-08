@@ -1,15 +1,16 @@
 // ============================================================================
 // FIDELITY HERO SCENE MODULE — POV-20 (GF PROMENADE: PUTIEN G213A, GONG CHA & JOHNNY'S)
-// Round-33 Phase 3 Full-Facade Hero Module:
+// Round-35 100% Photo-Matched Hero Module:
 //   - Exports externalFullFacadeLots = ['G213A', 'G213B', 'G215-G216'] so
 //     mallArchitecture.js suppresses all legacy shells/fascias/mullions/blades
-//   - Restores R31-Final (9.0/8.7) beveled backlit PUTIEN (LOT G213A) + warm
-//     under-fascia LED flush to curved soffit, Gong cha light-oak timber valance
-//     & glowing red 貢茶, JOHNNY'S charcoal portal + neon-green steaming bowl
-//     extended cleanly to x=-3.86, smooth grey cylindrical top on turquoise 莆田
-//     pier, unclipped 蛏霸 standee, and curved warm-timber glass dining bay w/ pendants
-//   - Keeps Round-32 ceiling clearance (>= 11.30m >= floorY + 5.28m), shared
-//     leaf textFit.js fitFillText (0 raw fillText, 0 overflows) & isSignage=8x!
+//   - Upgrades G213A PUTIEN (halo-lit charcoal fascia, Michelin crest on turquoise
+//     pier, distinct coastal heritage scroll, Spice Mum retail display niche,
+//     banquette & teapot in curved bay), G213B Gong cha (populated 3rd toppings
+//     LCD board, West transom seal & promo stand, counter plaque, cup sealer &
+//     pendants), and G215-G216 JOHNNY'S RESTAURANT (official lockup, Thai
+//     steamboat menu lightbox, East glazed dining bay, yuan-yang hotpots & pendants)
+//   - Preserves Round-34 invariants: ceiling >= 11.30m, 100% fitFillText,
+//     isSignage anisotropy=8 + ClampToEdgeWrapping, zero circulation obstructions
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
@@ -389,7 +390,7 @@ export function build(ctx) {
   // 2. PROCEDURAL HIGH-RES CANVAS2D TEXTURES (ALL fitFillText + isSignage 8x)
   // ==========================================================================
 
-  // 2A. PUTIEN Beveled Matte Dark-Charcoal Fascia Texture w/ CRISP UNCROPPED "LOT G213A" left tag
+  // 2A. PUTIEN Beveled Matte Dark-Charcoal Fascia Texture w/ Subtle Backlit Letter Halo & Crisp "LOT G213A" Tag
   const putienFasciaTex = makeCanvasTexture(THREE, 1024, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0.0, '#363b42');
@@ -402,6 +403,13 @@ export function build(ctx) {
     for (let sx = 128; sx < w; sx += 128) {
       c.fillRect(sx, 0, 2, h);
     }
+    // Soft warm-white backlit channel-letter halo wash behind "P U T I E N" span
+    const halo = c.createRadialGradient(w * 0.44, h * 0.44, 18, w * 0.44, h * 0.44, w * 0.36);
+    halo.addColorStop(0.0, 'rgba(255, 250, 232, 0.24)');
+    halo.addColorStop(0.55, 'rgba(255, 246, 218, 0.10)');
+    halo.addColorStop(1.0, 'rgba(255, 246, 218, 0.0)');
+    c.fillStyle = halo;
+    c.fillRect(0, 0, w, h);
     c.fillStyle = 'rgba(0,0,0,0.48)';
     c.fillRect(0, h - 22, w, 4);
     c.fillStyle = 'rgba(255,244,218,0.14)';
@@ -488,6 +496,15 @@ export function build(ctx) {
     c.fillStyle = emissiveOnly ? '#bae6fd' : '#e0f7fa';
     c.font = '600 26px "Microsoft YaHei", "Noto Sans SC", sans-serif';
     fitFillText(c, '福建菜  •  兴化美食', w * 0.5, h * 0.635, w * 0.84);
+
+    // Subtle Michelin One-Star gold crest above the white chevron wave band
+    c.strokeStyle = emissiveOnly ? 'rgba(253, 224, 71, 0.55)' : 'rgba(254, 240, 138, 0.72)';
+    c.lineWidth = 2.5;
+    roundRectPath(c, w * 0.14, h * 0.688, w * 0.72, 54, 27);
+    c.stroke();
+    c.fillStyle = emissiveOnly ? '#fde047' : '#fef3c7';
+    c.font = '700 20px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, '★  MICHELIN ONE-STAR  ★', w * 0.5, h * 0.715, w * 0.64);
     c.restore();
 
     const waveTop = Math.round(h * 0.805);
@@ -858,6 +875,66 @@ export function build(ctx) {
     roughness: 0.20
   });
 
+  // 2F2. PUTIEN Fujian Coastal Heritage Scroll Lightbox (512x320 — distinct second back-wall artwork)
+  const putienScrollTex = makeCanvasTexture(THREE, 512, 320, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#f7f1e3');
+    bg.addColorStop(0.55, '#ede2cc');
+    bg.addColorStop(1, '#dfd0b4');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    // Subtle teal coastal wave bands at bottom
+    c.fillStyle = 'rgba(23, 151, 168, 0.18)';
+    c.beginPath();
+    c.moveTo(0, h * 0.72);
+    c.bezierCurveTo(w * 0.28, h * 0.60, w * 0.62, h * 0.82, w, h * 0.68);
+    c.lineTo(w, h);
+    c.lineTo(0, h);
+    c.closePath();
+    c.fill();
+    c.fillStyle = 'rgba(15, 118, 134, 0.26)';
+    c.beginPath();
+    c.moveTo(0, h * 0.82);
+    c.bezierCurveTo(w * 0.35, h * 0.74, w * 0.70, h * 0.90, w, h * 0.80);
+    c.lineTo(w, h);
+    c.lineTo(0, h);
+    c.closePath();
+    c.fill();
+
+    // Vertical calligraphy header & red seal
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#135c68';
+    c.font = '700 44px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    fitFillText(c, '兴化古镇  •  百年味道', w * 0.5, 92, w * 0.82);
+
+    c.fillStyle = '#c82829';
+    roundRectPath(c, w * 0.5 - 24, 136, 48, 48, 6);
+    c.fill();
+    c.fillStyle = '#fffbeb';
+    c.font = '700 26px "KaiTi", "SimSun", serif';
+    fitFillText(c, '鲜', w * 0.5, 161, 36);
+
+    c.fillStyle = '#3b2416';
+    c.font = '700 20px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, '100% PURE FUJIAN INGREDIENTS', w * 0.5, 224, w * 0.80);
+    c.fillStyle = '#1797a8';
+    c.font = '600 15px "Inter", sans-serif';
+    fitFillText(c, 'FIRST HARVEST SEAWEED  •  DUO TOU CLAMS  •  MAZU MEE SUA', w * 0.5, 258, w * 0.84);
+
+    c.strokeStyle = 'rgba(147, 98, 54, 0.55)';
+    c.lineWidth = 4;
+    c.strokeRect(12, 12, w - 24, h - 24);
+  }, { isSignage: true });
+  const putienScrollMat = new THREE.MeshStandardMaterial({
+    map: putienScrollTex,
+    emissive: '#fff6e4',
+    emissiveMap: putienScrollTex,
+    emissiveIntensity: 0.52,
+    roughness: 0.24
+  });
+
   // 2G. PUTIEN Warm Fluted Wood Interior Paneling Texture (512x512)
   const putienWoodPanelTex = makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
     const bg = c.createLinearGradient(0, 0, 0, h);
@@ -936,6 +1013,54 @@ export function build(ctx) {
     emissiveIntensity: 1.52,
     roughness: 0.22,
     metalness: 0.14
+  });
+
+  // 2H2. GONG CHA West Transom Wing Emblem ("貢" Crimson Seal + "BREWING HAPPINESS", 512x256)
+  function drawGongChaWestSeal(c, w, h, emissiveOnly) {
+    c.fillStyle = emissiveOnly ? '#000000' : '#17191e';
+    c.fillRect(0, 0, w, h);
+    if (!emissiveOnly) {
+      const gl = c.createLinearGradient(0, 0, 0, h);
+      gl.addColorStop(0, '#242830');
+      gl.addColorStop(0.5, '#17191e');
+      gl.addColorStop(1, '#111317');
+      c.fillStyle = gl;
+      c.fillRect(0, 0, w, h);
+    }
+    const cx = 112;
+    const cy = h * 0.54;
+    c.save();
+    c.shadowColor = 'rgba(239, 35, 60, 0.92)';
+    c.shadowBlur = emissiveOnly ? 22 : 10;
+    c.fillStyle = emissiveOnly ? '#ff2a44' : '#dc2626';
+    c.beginPath();
+    c.arc(cx, cy, 58, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.font = '900 58px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, '貢', cx, cy + 3, 76);
+    c.restore();
+
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillStyle = emissiveOnly ? '#e2e8f0' : '#f8fafc';
+    c.font = '700 28px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'BREWING HAPPINESS', 194, cy - 16, w - 224);
+    c.fillStyle = emissiveOnly ? '#fda4af' : '#cbd5e1';
+    c.font = '600 18px "Inter", sans-serif';
+    fitFillText(c, 'FRESHLY BREWED  •  EST. 2006', 194, cy + 24, w - 224);
+  }
+  const gongChaSealTex = makeCanvasTexture(THREE, 512, 256, (c, w, h) => drawGongChaWestSeal(c, w, h, false), { isSignage: true });
+  const gongChaSealEmissiveTex = makeCanvasTexture(THREE, 512, 256, (c, w, h) => drawGongChaWestSeal(c, w, h, true), { isSignage: true });
+  const gongChaSealMat = new THREE.MeshStandardMaterial({
+    map: gongChaSealTex,
+    emissive: '#ffffff',
+    emissiveMap: gongChaSealEmissiveTex,
+    emissiveIntensity: 1.25,
+    roughness: 0.24,
+    metalness: 0.12
   });
 
   // 2I. GONG CHA Vibrant Glowing Magenta LCD Menu Screen (512x320)
@@ -1056,6 +1181,168 @@ export function build(ctx) {
     roughness: 0.14
   });
 
+  // 2J2. GONG CHA 3rd Overhead Vertical LCD Screen — Toppings & Sugar/Ice Customization (256x512)
+  const gongChaToppingsTex = makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#fff7ed');
+    bg.addColorStop(1, '#ffedd5');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#be123c';
+    c.fillRect(0, 0, w, 74);
+    c.fillStyle = '#ffffff';
+    c.font = '800 22px "Montserrat", "Inter", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, 'TOPPINGS', w * 0.5, 38, w * 0.84);
+
+    const tops = [
+      ['Pearl (Boba)', '+RM 2.00'],
+      ['Milk Foam', '+RM 2.50'],
+      ['White Pearl', '+RM 2.00'],
+      ['Pudding', '+RM 2.50'],
+      ['Aloe Vera', '+RM 2.50'],
+      ['Grass Jelly', '+RM 2.00']
+    ];
+    tops.forEach(([label, price], idx) => {
+      const y = 96 + idx * 48;
+      c.fillStyle = idx % 2 === 0 ? 'rgba(255,255,255,0.85)' : 'rgba(254,215,170,0.45)';
+      roundRectPath(c, 14, y, w - 28, 38, 8);
+      c.fill();
+      c.textAlign = 'left';
+      c.fillStyle = '#431407';
+      c.font = '700 15px "Inter", sans-serif';
+      fitFillText(c, label, 24, y + 19, 128);
+      c.textAlign = 'right';
+      c.fillStyle = '#be123c';
+      c.font = '800 14px "Inter", sans-serif';
+      fitFillText(c, price, w - 22, y + 19, 82);
+    });
+
+    c.fillStyle = '#1e293b';
+    roundRectPath(c, 14, 394, w - 28, 100, 10);
+    c.fill();
+    c.textAlign = 'center';
+    c.fillStyle = '#fde047';
+    c.font = '800 16px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'SUGAR & ICE', w * 0.5, 420, w * 0.80);
+    c.fillStyle = '#f8fafc';
+    c.font = '600 14px "Inter", sans-serif';
+    fitFillText(c, '100% • 70% • 50% • 30% • 0%', w * 0.5, 450, w * 0.84);
+    fitFillText(c, 'Normal • Less • No Ice', w * 0.5, 476, w * 0.84);
+  }, { isSignage: true });
+  const gongChaToppingsMat = new THREE.MeshStandardMaterial({
+    map: gongChaToppingsTex,
+    emissive: '#ffffff',
+    emissiveMap: gongChaToppingsTex,
+    emissiveIntensity: 1.24,
+    roughness: 0.16
+  });
+
+  // 2K2. GONG CHA Counter Front Directional Plaque ("ORDER HERE • PICK UP", 512x128)
+  const gongChaCounterPlaqueTex = makeCanvasTexture(THREE, 512, 128, (c, w, h) => {
+    c.fillStyle = '#1b1d22';
+    roundRectPath(c, 6, 6, w - 12, h - 12, 14);
+    c.fill();
+    c.strokeStyle = '#dc2626';
+    c.lineWidth = 4;
+    c.stroke();
+
+    c.fillStyle = '#dc2626';
+    c.beginPath();
+    c.arc(54, h * 0.5, 30, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.font = '900 30px "STKaiti", "KaiTi", serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, '貢', 54, h * 0.5 + 2, 40);
+
+    c.textAlign = 'left';
+    c.fillStyle = '#ffffff';
+    c.font = '800 28px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'ORDER HERE  •  PICK UP', 102, h * 0.42, w - 124);
+    c.fillStyle = '#fda4af';
+    c.font = '600 18px "Microsoft YaHei", "Inter", sans-serif';
+    fitFillText(c, '點餐區  •  FRESHLY BREWED TEA', 102, h * 0.74, w - 124);
+  }, { isSignage: true });
+  const gongChaCounterPlaqueMat = new THREE.MeshStandardMaterial({
+    map: gongChaCounterPlaqueTex,
+    emissive: '#fff5f5',
+    emissiveMap: gongChaCounterPlaqueTex,
+    emissiveIntensity: 0.42,
+    roughness: 0.28
+  });
+
+  // 2K3. GONG CHA Illuminated West Alcove Promo Poster ("BROWN SUGAR PEARL MILK TEA", 384x512)
+  const gongChaPosterTex = makeCanvasTexture(THREE, 384, 512, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#3b1d0f');
+    bg.addColorStop(0.55, '#6b3416');
+    bg.addColorStop(1, '#261108');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    c.fillStyle = '#dc2626';
+    roundRectPath(c, 32, 24, w - 64, 44, 22);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.font = '800 20px "Montserrat", "Inter", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, 'BEST SELLER  •  人氣推薦', w * 0.5, 46, w - 88);
+
+    c.fillStyle = '#fef3c7';
+    c.font = '900 32px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'BROWN SUGAR', w * 0.5, 108, w * 0.84);
+    c.fillStyle = '#fde047';
+    c.font = '800 26px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'PEARL MILK TEA', w * 0.5, 144, w * 0.84);
+
+    // Illustrated tiger-stripe boba cup
+    const cx = w * 0.5;
+    c.fillStyle = '#f5e6cc';
+    c.beginPath();
+    c.moveTo(cx - 56, 206);
+    c.lineTo(cx + 56, 206);
+    c.lineTo(cx + 42, 378);
+    c.lineTo(cx - 42, 378);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#78350f';
+    c.lineWidth = 8;
+    for (let s = 0; s < 4; s++) {
+      c.beginPath();
+      c.moveTo(cx - 44, 252 + s * 28);
+      c.bezierCurveTo(cx - 12, 266 + s * 28, cx + 16, 240 + s * 28, cx + 44, 258 + s * 28);
+      c.stroke();
+    }
+    c.fillStyle = '#1c1008';
+    for (let p = -26; p <= 26; p += 13) {
+      c.beginPath();
+      c.arc(cx + p, 362, 6, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = '#ffffff';
+    c.fillRect(cx - 58, 198, 116, 20);
+    c.fillStyle = '#dc2626';
+    c.fillRect(cx + 10, 158, 10, 56);
+
+    c.fillStyle = '#fde047';
+    c.font = '900 42px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'RM 12.90', w * 0.5, 434, w * 0.78);
+    c.fillStyle = '#fed7aa';
+    c.font = '600 16px "Inter", sans-serif';
+    fitFillText(c, 'Warm Brown Sugar Pearls • Fresh Milk', w * 0.5, 476, w * 0.86);
+  }, { isSignage: true });
+  const gongChaPosterMat = new THREE.MeshStandardMaterial({
+    map: gongChaPosterTex,
+    emissive: '#fff4e0',
+    emissiveMap: gongChaPosterTex,
+    emissiveIntensity: 0.68,
+    roughness: 0.22
+  });
+
   // 2K. GONG CHA Natural Light-Oak Wood Counter Planks (512x256)
   const gongChaWoodTex = makeCanvasTexture(THREE, 512, 256, (c, w, h) => {
     const bg = c.createLinearGradient(0, 0, 0, h);
@@ -1088,7 +1375,7 @@ export function build(ctx) {
     metalness: 0.04
   });
 
-  // 2L. JOHNNY'S Emerald Fascia with Bold Glowing White "JOHNNY'S" Letters (512x160)
+  // 2L. JOHNNY'S RESTAURANT Emerald Fascia with Bold Glowing White "JOHNNY'S" + "RESTAURANT" Lockup (1024x256)
   function drawJohnnysFascia(c, w, h, emissiveOnly) {
     c.fillStyle = emissiveOnly ? '#021509' : '#136b36';
     c.fillRect(0, 0, w, h);
@@ -1099,19 +1386,25 @@ export function build(ctx) {
       g.addColorStop(1, '#0d5027');
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(74, 222, 128, 0.22)';
+      c.fillRect(48, h - 18, w - 96, 4);
     }
     c.save();
     c.shadowColor = 'rgba(255,255,255,0.92)';
-    c.shadowBlur = emissiveOnly ? 18 : 8;
+    c.shadowBlur = emissiveOnly ? 24 : 10;
     c.fillStyle = '#ffffff';
-    c.font = '900 84px "Montserrat", "Arial Black", "Inter", sans-serif';
+    c.font = '900 124px "Montserrat", "Arial Black", "Inter", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    fitFillText(c, "JOHNNY'S", w * 0.5, h * 0.54, w * 0.82);
+    fitFillText(c, "JOHNNY'S", w * 0.5, h * 0.44, w * 0.84);
+    c.shadowBlur = emissiveOnly ? 14 : 6;
+    c.fillStyle = emissiveOnly ? '#bbf7d0' : '#dcfce7';
+    c.font = '700 38px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'R E S T A U R A N T', w * 0.5, h * 0.80, w * 0.68);
     c.restore();
   }
-  const johnnySignTex = makeCanvasTexture(THREE, 512, 160, (c, w, h) => drawJohnnysFascia(c, w, h, false), { isSignage: true });
-  const johnnySignEmissiveTex = makeCanvasTexture(THREE, 512, 160, (c, w, h) => drawJohnnysFascia(c, w, h, true), { isSignage: true });
+  const johnnySignTex = makeCanvasTexture(THREE, 1024, 256, (c, w, h) => drawJohnnysFascia(c, w, h, false), { isSignage: true });
+  const johnnySignEmissiveTex = makeCanvasTexture(THREE, 1024, 256, (c, w, h) => drawJohnnysFascia(c, w, h, true), { isSignage: true });
   const johnnySignMat = new THREE.MeshStandardMaterial({
     map: johnnySignTex,
     emissive: '#ffffff',
@@ -1186,6 +1479,126 @@ export function build(ctx) {
     emissiveMap: johnnyLotTex,
     emissiveIntensity: 0.42,
     roughness: 0.42
+  });
+
+  // 2N2. JOHNNY'S RESTAURANT Illuminated Thai Steamboat Menu Lightbox (512x640)
+  const johnnyMenuTex = makeCanvasTexture(THREE, 512, 640, (c, w, h) => {
+    c.fillStyle = '#141917';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#136b36';
+    c.fillRect(16, 16, w - 32, 96);
+    c.fillStyle = '#ffffff';
+    c.font = '900 38px "Montserrat", "Inter", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, "JOHNNY'S RESTAURANT", w * 0.5, 52, w - 64);
+    c.fillStyle = '#bbf7d0';
+    c.font = '700 18px "Inter", sans-serif';
+    fitFillText(c, 'THAI STEAMBOAT  •  SPECIALTY DISHES', w * 0.5, 90, w - 64);
+
+    const dishes = [
+      ['THAI STEAMBOAT SET', 'RM 46.90', '#dc2626', '#f59e0b'],
+      ['TOM YUM SEAFOOD', 'RM 24.90', '#ea580c', '#fbbf24'],
+      ['PINEAPPLE FRIED RICE', 'RM 19.90', '#ca8a04', '#fef08a'],
+      ['THAI GREEN CURRY', 'RM 22.50', '#15803d', '#86efac']
+    ];
+    dishes.forEach(([title, price, col, rim], idx) => {
+      const by = 132 + idx * 116;
+      c.fillStyle = '#1f2924';
+      roundRectPath(c, 20, by, w - 40, 102, 10);
+      c.fill();
+      c.strokeStyle = 'rgba(74, 222, 128, 0.35)';
+      c.lineWidth = 2;
+      c.stroke();
+
+      const cx = 78;
+      const cy = by + 51;
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.arc(cx, cy, 38, 0, Math.PI * 2);
+      c.fill();
+      const dg = c.createRadialGradient(cx - 6, cy - 6, 4, cx, cy, 30);
+      dg.addColorStop(0, rim);
+      dg.addColorStop(1, col);
+      c.fillStyle = dg;
+      c.beginPath();
+      c.arc(cx, cy, 30, 0, Math.PI * 2);
+      c.fill();
+
+      c.textAlign = 'left';
+      c.fillStyle = '#f8fafc';
+      c.font = '800 22px "Montserrat", "Inter", sans-serif';
+      fitFillText(c, title, 134, by + 38, 336);
+      c.fillStyle = '#4ade80';
+      c.font = '800 24px "Inter", sans-serif';
+      fitFillText(c, price, 134, by + 72, 200);
+    });
+
+    c.fillStyle = '#136b36';
+    roundRectPath(c, 48, 598, w - 96, 28, 6);
+    c.fill();
+    c.textAlign = 'center';
+    c.fillStyle = '#dcfce7';
+    c.font = '700 15px "Inter", sans-serif';
+    fitFillText(c, 'HALAL-CERTIFIED  •  DINE-IN & TAKEAWAY', w * 0.5, 613, w - 120);
+  }, { isSignage: true });
+  const johnnyMenuMat = new THREE.MeshStandardMaterial({
+    map: johnnyMenuTex,
+    emissive: '#e8fff0',
+    emissiveMap: johnnyMenuTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.20
+  });
+
+  // 2N3. JOHNNY'S Interior Back-Wall Culinary Artwork Lightbox (512x320)
+  const johnnyArtTex = makeCanvasTexture(THREE, 512, 320, (c, w, h) => {
+    const bg = c.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.65);
+    bg.addColorStop(0, '#1e402a');
+    bg.addColorStop(1, '#0d1f14');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    // Steaming hotpot graphic
+    c.fillStyle = '#cbd5e1';
+    c.beginPath();
+    c.arc(160, 168, 76, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#dc2626';
+    c.beginPath();
+    c.arc(160, 168, 66, Math.PI * 0.5, Math.PI * 1.5);
+    c.fill();
+    c.fillStyle = '#eab308';
+    c.beginPath();
+    c.arc(160, 168, 66, -Math.PI * 0.5, Math.PI * 0.5);
+    c.fill();
+    c.strokeStyle = '#e2e8f0';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(160, 102);
+    c.lineTo(160, 234);
+    c.stroke();
+
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#4ade80';
+    c.font = '800 32px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'AUTHENTIC', 262, 114, 224);
+    c.fillStyle = '#ffffff';
+    c.font = '900 34px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'STEAMBOAT', 262, 158, 224);
+    c.fillStyle = '#bbf7d0';
+    c.font = '600 18px "Inter", sans-serif';
+    fitFillText(c, 'Signature Homemade Sauce', 262, 204, 224);
+    c.strokeStyle = 'rgba(74, 222, 128, 0.45)';
+    c.lineWidth = 3;
+    c.strokeRect(12, 12, w - 24, h - 24);
+  }, { isSignage: true });
+  const johnnyArtMat = new THREE.MeshStandardMaterial({
+    map: johnnyArtTex,
+    emissive: '#e8fff0',
+    emissiveMap: johnnyArtTex,
+    emissiveIntensity: 0.56,
+    roughness: 0.24
   });
 
   // 2O. Crisp White Egg-Crate Return Grille Texture for Promenade Ceiling (256x256)
@@ -1297,11 +1710,14 @@ export function build(ctx) {
   {
     const ceilY = floorY + 5.30;
     addStatic(new THREE.BoxGeometry(23.70, 0.08, 3.85), whitePlasterMat, -15.68, ceilY + 0.04, -7.88);
-    addStatic(new THREE.PlaneGeometry(1.55, 1.05), eggCrateMat, -17.4, ceilY - 0.004, -7.86, Math.PI / 2, 0, 0);
+    const eggCrateGeo = new THREE.PlaneGeometry(1.55, 1.05);
+    addStatic(eggCrateGeo, eggCrateMat, -17.4, ceilY - 0.004, -7.86, Math.PI / 2, 0, 0);
+    addStatic(eggCrateGeo, eggCrateMat, -8.2, ceilY - 0.004, -7.86, Math.PI / 2, 0, 0);
     const dlRingGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.016, 16);
     const dlLensGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.020, 14);
     for (const [dx, dz] of [
-      [-23.2, -7.45], [-20.4, -7.35], [-14.2, -7.35], [-11.0, -7.55], [-15.8, -7.60], [-19.0, -7.60], [-7.4, -7.55]
+      [-26.2, -7.50], [-23.2, -7.45], [-20.4, -7.35], [-19.0, -7.60], [-15.8, -7.60],
+      [-14.2, -7.35], [-11.0, -7.55], [-7.4, -7.55], [-5.0, -7.50]
     ]) {
       addStatic(dlRingGeo, brushedSilverMat, dx, ceilY - 0.006, dz);
       addStatic(dlLensGeo, warmUnderLedMat, dx, ceilY - 0.009, dz);
@@ -1331,9 +1747,10 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(gcW, 0.05, 1.06), charcoalDeepMat, gcCX, floorY + 4.21, -8.88);
 
     // 4B. Dark-Charcoal Transom Sign Band ("Gong cha" + glowing crimson-red "貢茶", zFront = -8.35)
-    // Full 5.65m charcoal housing seals to -27.50 while 3.56×0.90m (3.96:1) logo plane centers cleanly at x=-23.66 (POV-20 left!)
+    // Full 5.65m charcoal housing seals to -27.50; primary 3.56×0.90m logo centers at x=-23.66 + West 貢 seal lockup at x=-26.45!
     addStatic(new THREE.BoxGeometry(gcW, 0.96, 1.32), charcoalDeepMat, gcCX, floorY + 3.72, -9.01);
     addStatic(new THREE.PlaneGeometry(3.56, 0.90), gongChaSignMat, -23.66, floorY + 3.72, -8.346);
+    addStatic(new THREE.PlaneGeometry(1.70, 0.86), gongChaSealMat, -26.45, floorY + 3.72, -8.346);
     addStatic(new THREE.BoxGeometry(gcW, 0.06, 0.12), charcoalDeepMat, gcCX, floorY + 3.24, -8.38);
     addStatic(new THREE.BoxGeometry(gcW - 0.26, 0.036, 0.08), warmUnderLedMat, gcCX, floorY + 3.22, -8.76);
     addStatic(new THREE.BoxGeometry(gcW - 0.50, 0.032, 0.06), warmCoveGlowMat, gcCX, floorY + 3.22, -9.35);
@@ -1349,28 +1766,66 @@ export function build(ctx) {
       addStatic(canisterGeo, k % 2 === 0 ? brushedSilverMat : redWelcomeMat, -24.85 + k * 0.34, floorY + 2.02, -9.70);
     }
 
-    addStatic(new THREE.BoxGeometry(0.66, 3.26, 1.18), charcoalDeepMat, -22.18, floorY + 1.63, -9.62);
+    // Shallow East barista pier (front z=-9.55) so the brushed-steel cup-stack shelves read clearly from the Promenade
+    addStatic(new THREE.BoxGeometry(0.66, 3.26, 0.50), charcoalDeepMat, -22.18, floorY + 1.63, -9.80);
     const cupStackGeo = new THREE.CylinderGeometry(0.045, 0.038, 0.28, 10);
-    for (let s = 0; s < 3; s++) {
-      addStatic(new THREE.BoxGeometry(0.56, 0.035, 0.28), brushedSilverMat, -22.22, floorY + 1.38 + s * 0.42, -9.28);
+    const cupShelfGeo = new THREE.BoxGeometry(0.56, 0.035, 0.28);
+    for (let s = 0; s < 2; s++) {
+      addStatic(cupShelfGeo, brushedSilverMat, -22.22, floorY + 1.38 + s * 0.42, -9.41);
       for (let cIdx = -1; cIdx <= 1; cIdx++) {
-        addStatic(cupStackGeo, whiteQuartzMat, -22.22 + cIdx * 0.14, floorY + 1.54 + s * 0.42, -9.26);
+        addStatic(cupStackGeo, whiteQuartzMat, -22.22 + cIdx * 0.14, floorY + 1.54 + s * 0.42, -9.39);
       }
     }
 
-    // 4D. Vibrant Glowing Magenta & Cyan LCD Digital Menu Screens (y = 8.12 .. 9.08, z = -9.42)
+    // 4D. Vibrant Glowing Magenta, Cyan & Toppings LCD Digital Menu Screens (y = 8.12 .. 9.08, z = -9.42)
+    //     suspended from the transom soffit (bottom y = floorY + 3.24) on slim brushed-steel hanger rods
     addStatic(new THREE.BoxGeometry(1.12, 0.94, 0.07), charcoalDeepMat, -23.93, floorY + 2.60, -9.46, 0.08, 0, 0);
     addStatic(new THREE.PlaneGeometry(1.06, 0.88), gongChaMagentaMat, -23.93, floorY + 2.60, -9.42, 0.08, 0, 0);
     addStatic(new THREE.BoxGeometry(1.10, 0.94, 0.07), charcoalDeepMat, -22.78, floorY + 2.60, -9.46, 0.08, 0, 0);
     addStatic(new THREE.PlaneGeometry(1.04, 0.88), gongChaCyanMat, -22.78, floorY + 2.60, -9.42, 0.08, 0, 0);
     addStatic(new THREE.BoxGeometry(0.46, 0.84, 0.07), charcoalDeepMat, -22.06, floorY + 2.58, -9.44, 0.08, 0, 0);
+    addStatic(new THREE.PlaneGeometry(0.40, 0.78), gongChaToppingsMat, -22.06, floorY + 2.58, -9.400, 0.08, 0, 0);
+    const hangerGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.22, 6);
+    for (const hx of [-24.33, -23.53, -23.18, -22.38, -22.16, -21.96]) {
+      addStatic(hangerGeo, brushedSilverMat, hx, floorY + 3.13, -9.44);
+    }
 
-    // 4E. Light Natural-Wood Order Counter DRESSED w/ Tea-Shakers, Brew Urns, POS, Cup Stacks & Acrylic Shield
+    // 4D2. Trio of Matte-Black Conical Counter Pendants w/ Warm Bulbs (West of the LCD boards, zero menu occlusion)
+    const gcCordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.34, 6);
+    const gcShadeGeo = new THREE.CylinderGeometry(0.045, 0.125, 0.14, 12);
+    const gcBulbGeo = new THREE.SphereGeometry(0.042, 8, 6);
+    for (const pxG of [-26.00, -25.35, -24.70]) {
+      addStatic(gcCordGeo, charcoalDeepMat, pxG, floorY + 3.04, -9.16);
+      addStatic(gcShadeGeo, charcoalDeepMat, pxG, floorY + 2.84, -9.16);
+      addStatic(gcBulbGeo, lanternBulbMat, pxG, floorY + 2.77, -9.16);
+    }
+
+    // 4E. Light Natural-Wood Order Counter DRESSED w/ Tea-Shakers, Cup Sealer, Brew Urns, POS, Cup Stacks & Plaque
     const ctrW = 3.85;
     const ctrX = -24.44;
     addStatic(new THREE.BoxGeometry(ctrW - 0.04, 0.12, 0.62), charcoalDeepMat, ctrX, floorY + 0.06, -9.52);
+    addStatic(new THREE.BoxGeometry(ctrW - 0.18, 0.03, 0.03), warmCoveGlowMat, ctrX, floorY + 0.10, -9.19);
     addStatic(new THREE.BoxGeometry(ctrW, 0.92, 0.68), gongChaWoodMat, ctrX, floorY + 0.58, -9.50);
+    addStatic(new THREE.PlaneGeometry(1.56, 0.36), gongChaCounterPlaqueMat, ctrX, floorY + 0.62, -9.155);
     addStatic(new THREE.BoxGeometry(ctrW + 0.08, 0.065, 0.76), whiteQuartzMat, ctrX, floorY + 1.07, -9.48);
+
+    // Stainless Cup-Sealing Machine + Pearl Warmer Pot + Pickup Tray w/ Ready Boba Cups (West end of counter)
+    addStatic(new THREE.BoxGeometry(0.32, 0.44, 0.34), brushedSilverMat, -25.68, floorY + 1.32, -9.54);
+    addStatic(new THREE.BoxGeometry(0.24, 0.16, 0.04), charcoalDeepMat, -25.68, floorY + 1.38, -9.36);
+    addStatic(new THREE.CylinderGeometry(0.13, 0.14, 0.24, 12), charcoalDeepMat, -25.20, floorY + 1.22, -9.54);
+    addStatic(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12), brushedSilverMat, -25.20, floorY + 1.35, -9.54);
+    addStatic(new THREE.BoxGeometry(0.38, 0.02, 0.26), brushedSilverMat, -26.05, floorY + 1.11, -9.34);
+    const bobaCupGeo = new THREE.CylinderGeometry(0.042, 0.032, 0.16, 10);
+    const strawGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.22, 6);
+    for (const bxC of [-26.13, -25.98]) {
+      addStatic(bobaCupGeo, warmCreamPlasterMat, bxC, floorY + 1.20, -9.34);
+      addStatic(strawGeo, redWelcomeMat, bxC + 0.01, floorY + 1.26, -9.34, 0, 0, -0.14);
+    }
+
+    // Illuminated West Alcove Standing Promo Board (recessed inside G213B behind the storefront line, zero corridor protrusion)
+    addStatic(new THREE.BoxGeometry(0.64, 0.05, 0.38), charcoalDeepMat, -26.78, floorY + 0.025, -9.42, 0, 0.12, 0);
+    addStatic(new THREE.BoxGeometry(0.60, 1.32, 0.06), lightOakSlatMat, -26.78, floorY + 0.72, -9.42, -0.06, 0.12, 0);
+    addStatic(new THREE.PlaneGeometry(0.54, 1.24), gongChaPosterMat, -26.776, floorY + 0.72, -9.386, -0.06, 0.12, 0);
 
     addStatic(new THREE.BoxGeometry(0.48, 0.44, 0.36), brushedSilverMat, -24.68, floorY + 1.32, -9.52);
     addStatic(new THREE.CylinderGeometry(0.06, 0.055, 0.24, 10), charcoalDeepMat, -24.78, floorY + 1.44, -9.36);
@@ -1635,6 +2090,13 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(2.06, 0.04, 0.05), warmCoveGlowMat, -20.07, floorY + 2.62, -9.55);
     addStatic(new THREE.BoxGeometry(1.36, 0.88, 0.055), brushedBrassMat, -20.02, floorY + 1.82, -9.57);
     addStatic(new THREE.PlaneGeometry(1.28, 0.80), putienGalleryMat, -20.02, floorY + 1.82, -9.538);
+    // Trio of gold-framed red Michelin award plaques below the gallery lightbox
+    const michelinPlaqueGeo = new THREE.BoxGeometry(0.24, 0.30, 0.024);
+    const michelinFaceGeo = new THREE.BoxGeometry(0.20, 0.26, 0.028);
+    for (let mp = -1; mp <= 1; mp++) {
+      addStatic(michelinPlaqueGeo, brushedBrassMat, -20.02 + mp * 0.34, floorY + 1.14, -9.57);
+      addStatic(michelinFaceGeo, redWelcomeMat, -20.02 + mp * 0.34, floorY + 1.14, -9.566);
+    }
     addStatic(new THREE.BoxGeometry(2.14, 0.10, 0.70), darkWalnutMat, -20.07, floorY + 0.05, -9.92);
     for (let s = 0; s < 3; s++) {
       addStatic(new THREE.BoxGeometry(0.065, 3.02, 0.11), warmHoneyTeakMat, -21.02 + s * 0.19, floorY + 1.51, -9.48);
@@ -1648,9 +2110,36 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(6.60, 1.38, 0.08), putienWoodPanelMat, -17.45, floorY + 0.69, -11.34);
     addStatic(new THREE.BoxGeometry(6.62, 0.06, 0.11), brushedBrassMat, -17.45, floorY + 1.39, -11.33);
     addStatic(new THREE.BoxGeometry(6.40, 0.06, 0.08), warmCoveGlowMat, -17.45, floorY + 2.54, -11.32);
-    for (const ax of [-18.35, -16.75]) {
-      addStatic(new THREE.BoxGeometry(1.18, 0.72, 0.04), warmTimberMullionMat, ax, floorY + 1.98, -11.34);
-      addStatic(new THREE.PlaneGeometry(1.10, 0.64), putienGalleryMat, ax, floorY + 1.98, -11.315);
+    const backFrameGeo = new THREE.BoxGeometry(1.18, 0.72, 0.04);
+    const backArtGeo = new THREE.PlaneGeometry(1.10, 0.64);
+    addStatic(backFrameGeo, warmTimberMullionMat, -18.35, floorY + 1.98, -11.34);
+    addStatic(backArtGeo, putienGalleryMat, -18.35, floorY + 1.98, -11.315);
+    addStatic(backFrameGeo, warmTimberMullionMat, -16.75, floorY + 1.98, -11.34);
+    addStatic(backArtGeo, putienScrollMat, -16.75, floorY + 1.98, -11.315);
+
+    // PUTIEN Backlit Open Retail Display Niche (Spice Mum chilli jars & First Harvest seaweed gift boxes)
+    {
+      const nX = -19.85;
+      addStatic(new THREE.BoxGeometry(1.20, 1.40, 0.04), darkWalnutMat, nX, floorY + 1.48, -11.30);
+      const nSideGeo = new THREE.BoxGeometry(0.05, 1.40, 0.30);
+      addStatic(nSideGeo, darkWalnutMat, nX - 0.625, floorY + 1.48, -11.14);
+      addStatic(nSideGeo, darkWalnutMat, nX + 0.625, floorY + 1.48, -11.14);
+      addStatic(new THREE.BoxGeometry(1.30, 0.05, 0.30), darkWalnutMat, nX, floorY + 2.205, -11.14);
+      addStatic(new THREE.BoxGeometry(1.14, 0.02, 0.03), warmCoveGlowMat, nX, floorY + 2.17, -11.05);
+      const shelfBoardGeo = new THREE.BoxGeometry(1.20, 0.035, 0.28);
+      const jarGeo = new THREE.CylinderGeometry(0.038, 0.040, 0.12, 8);
+      const giftBoxGeo = new THREE.BoxGeometry(0.14, 0.18, 0.10);
+      for (let sh = 0; sh < 3; sh++) {
+        const sy = floorY + 0.80 + sh * 0.44;
+        addStatic(shelfBoardGeo, lightOakSlatMat, nX, sy, -11.14);
+        for (let j = -2; j <= 2; j++) {
+          if (sh < 2) {
+            addStatic(jarGeo, j % 2 === 0 ? redWelcomeMat : brushedBrassMat, nX + j * 0.20, sy + 0.0775, -11.12);
+          } else if (j >= -1 && j <= 1) {
+            addStatic(giftBoxGeo, j === 0 ? putienTealSideMat : warmCreamPlasterMat, nX + j * 0.28, sy + 0.1075, -11.12);
+          }
+        }
+      }
     }
 
     const rxD = -16.10;
@@ -1670,11 +2159,16 @@ export function build(ctx) {
     addStatic(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 8), brushedBrassMat, rxD + 0.62, floorY + 1.36, rzD - 0.04);
     addStatic(new THREE.SphereGeometry(0.095, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), lanternBulbMat, rxD + 0.62, floorY + 1.46, rzD - 0.04);
     addStatic(new THREE.CylinderGeometry(0.045, 0.06, 0.18, 10), putienTealSideMat, rxD - 0.18, floorY + 1.29, rzD - 0.12);
-    addStatic(new THREE.SphereGeometry(0.08, 8, 6), foliageGreenMat, rxD - 0.18, floorY + 1.43, rzD - 0.12);
+    addStatic(new THREE.SphereGeometry(0.075, 8, 6), foliageGreenMat, rxD - 0.18, floorY + 1.41, rzD - 0.12);
+    const orchidPetalGeo = new THREE.SphereGeometry(0.026, 6, 6);
+    for (const [ox, oy] of [[-0.03, 0.10], [0.02, 0.15], [-0.01, 0.20]]) {
+      addStatic(orchidPetalGeo, whiteQuartzMat, rxD - 0.18 + ox, floorY + 1.40 + oy, rzD - 0.12);
+    }
 
     const tblTopGeo = new THREE.CylinderGeometry(0.50, 0.50, 0.05, 16);
     const tblLegGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.72, 10);
     const tblBaseGeo = new THREE.CylinderGeometry(0.26, 0.28, 0.04, 12);
+    const centerBowlGeo = new THREE.CylinderGeometry(0.14, 0.10, 0.06, 12);
     const chairSeatGeo = new THREE.BoxGeometry(0.40, 0.06, 0.40);
     const chairBackGeo = new THREE.BoxGeometry(0.40, 0.42, 0.05);
     const chairLegGeo = new THREE.CylinderGeometry(0.018, 0.015, 0.44, 6);
@@ -1683,7 +2177,7 @@ export function build(ctx) {
       addStatic(tblTopGeo, lightOakSlatMat, tx, floorY + 0.76, tz);
       addStatic(tblLegGeo, darkWalnutMat, tx, floorY + 0.39, tz);
       addStatic(tblBaseGeo, darkWalnutMat, tx, floorY + 0.04, tz);
-      addStatic(new THREE.CylinderGeometry(0.14, 0.10, 0.06, 12), whiteQuartzMat, tx, floorY + 0.815, tz);
+      addStatic(centerBowlGeo, whiteQuartzMat, tx, floorY + 0.815, tz);
       addStatic(bowlGeo, whiteQuartzMat, tx - 0.24, floorY + 0.81, tz + 0.12);
       addStatic(bowlGeo, whiteQuartzMat, tx + 0.24, floorY + 0.81, tz - 0.10);
       for (const side of [-1, 1]) {
@@ -1695,6 +2189,9 @@ export function build(ctx) {
         }
       }
     }
+    // Teal ceramic Fujian teapot accent on the curved glass-bay window table
+    addStatic(new THREE.SphereGeometry(0.068, 10, 8), putienTealSideMat, -12.70, floorY + 0.85, -9.20);
+    addStatic(new THREE.CylinderGeometry(0.032, 0.038, 0.04, 8), brushedBrassMat, -12.70, floorY + 0.92, -9.20);
   }
 
   // ==========================================================================
@@ -1714,40 +2211,85 @@ export function build(ctx) {
     // 6B. Stepped Emerald/Forest-Green Fascia (y = 9.60 .. 10.68, zFront = -9.24)
     addStatic(new THREE.BoxGeometry(jW, 1.08, 1.02), johnnyGreenMat, jCX, floorY + 4.14, -9.75);
     // Bold glowing white "JOHNNY'S" channel lettering in POV-20 right 25% + balanced East-half lockup for 360° walkers!
-    addStatic(new THREE.PlaneGeometry(1.92, 0.60), johnnySignMat, -10.56, floorY + 4.22, -9.234);
-    addStatic(new THREE.PlaneGeometry(2.10, 0.62), johnnySignMat, -6.10, floorY + 4.22, -9.234);
+    addStatic(new THREE.PlaneGeometry(2.40, 0.60), johnnySignMat, -10.56, floorY + 4.22, -9.234);
+    addStatic(new THREE.PlaneGeometry(2.48, 0.62), johnnySignMat, -6.10, floorY + 4.22, -9.234);
     addStatic(new THREE.BoxGeometry(jW, 0.045, 0.08), charcoalDeepMat, jCX, floorY + 4.68, -9.24);
     addStatic(new THREE.BoxGeometry(jW, 0.055, 0.12), charcoalDeepMat, jCX, floorY + 3.60, -9.24);
 
-    // 6C. Darker Matte-Charcoal Portal Surround (y = 6.00 .. 9.60, zFront = -9.24)
+    // 6C. Darker Matte-Charcoal Portal Surround (y = 6.00 .. 9.60, zFront = -9.24) + Warm Under-Lintel LED
     addStatic(new THREE.BoxGeometry(0.56, 3.60, 0.96), charcoalDeepMat, -11.86, floorY + 1.80, -9.72);
     addStatic(new THREE.BoxGeometry(jW, 0.42, 0.96), charcoalDeepMat, jCX, floorY + 3.39, -9.72);
+    addStatic(new THREE.BoxGeometry(jW - 0.24, 0.032, 0.07), warmUnderLedMat, jCX, floorY + 3.17, -9.28);
     addStatic(new THREE.PlaneGeometry(0.60, 0.16), johnnyLotMat, -11.66, floorY + 3.38, -9.234);
+
+    // Backlit Thai Steamboat Menu Lightbox flush-mounted on the West charcoal portal pier
+    addStatic(new THREE.BoxGeometry(0.50, 0.72, 0.04), brushedSilverMat, -11.86, floorY + 1.66, -9.24);
+    addStatic(new THREE.PlaneGeometry(0.46, 0.68), johnnyMenuMat, -11.86, floorY + 1.66, -9.216);
 
     // Dark feature pier mounting the GLOWING NEON-GREEN STEAMING-BOWL ICON + East framing pier at -4.11
     addStatic(new THREE.BoxGeometry(0.68, 3.18, 0.96), charcoalDeepMat, -10.10, floorY + 1.59, -9.72);
     addStatic(new THREE.PlaneGeometry(0.54, 0.54), johnnyBowlMat, -10.12, floorY + 2.40, -9.232);
     addStatic(new THREE.BoxGeometry(0.50, 3.18, 0.96), charcoalDeepMat, -4.11, floorY + 1.59, -9.72);
 
+    // East Dining Bay Half-Height Charcoal & Oak Partition + Clear Tempered Glass Screen (x ∈ [-9.76 .. -4.36])
+    // Keeps main entrance portal (x ∈ [-11.58 .. -10.44]) 100% open & unobstructed!
+    const partW = 5.40;
+    const partX = -7.06;
+    addStatic(new THREE.BoxGeometry(partW, 0.10, 0.22), charcoalDeepMat, partX, floorY + 0.05, -9.28);
+    addStatic(new THREE.BoxGeometry(partW, 0.88, 0.18), putienWoodPanelMat, partX, floorY + 0.54, -9.28);
+    addStatic(new THREE.BoxGeometry(partW + 0.04, 0.07, 0.24), charcoalDeepMat, partX, floorY + 1.01, -9.28);
+    addStatic(new THREE.PlaneGeometry(partW, 1.48), clearCurvedGlassMat, partX, floorY + 1.78, -9.28);
+    addStatic(new THREE.BoxGeometry(partW, 0.05, 0.06), charcoalDeepMat, partX, floorY + 2.52, -9.28);
+    const jMullionGeo = new THREE.BoxGeometry(0.055, 1.52, 0.065);
+    for (const jmx of [-8.86, -7.06, -5.26]) {
+      addStatic(jMullionGeo, charcoalDeepMat, jmx, floorY + 1.78, -9.28);
+    }
+
     // 6D. Recessed Warm-Lit Johnny's Restaurant Interior across full G215-G216 lot
     addStatic(new THREE.BoxGeometry(7.70, 0.10, 2.30), charcoalFasciaMat, -8.00, floorY + 3.16, -10.50);
     addStatic(new THREE.BoxGeometry(6.80, 0.44, 0.12), johnnyGreenMat, -8.00, floorY + 2.45, -11.20);
     addStatic(new THREE.BoxGeometry(6.40, 0.05, 0.08), warmCoveGlowMat, -8.00, floorY + 2.20, -11.16);
     addStatic(new THREE.BoxGeometry(7.65, 3.15, 0.14), warmCreamPlasterMat, -8.00, floorY + 1.58, -11.58);
+    addStatic(new THREE.BoxGeometry(7.40, 1.18, 0.06), putienWoodPanelMat, -8.00, floorY + 0.59, -11.49);
     addStatic(new THREE.BoxGeometry(7.70, 0.04, 2.30), gongChaWoodMat, -8.00, floorY + 0.02, -10.50);
+    const jDlGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10);
     for (const dx of [-11.00, -8.40, -5.80]) {
-      addStatic(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), warmUnderLedMat, dx, floorY + 3.08, -9.90);
-      addStatic(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), warmUnderLedMat, dx, floorY + 3.08, -10.75);
+      addStatic(jDlGeo, warmUnderLedMat, dx, floorY + 3.08, -9.90);
+      addStatic(jDlGeo, warmUnderLedMat, dx, floorY + 3.08, -10.75);
     }
+    // Host podium dressed w/ angled emerald menu binder
     addStatic(new THREE.BoxGeometry(0.42, 1.06, 0.32), darkWalnutMat, -10.64, floorY + 0.54, -9.75);
     addStatic(new THREE.BoxGeometry(0.50, 0.04, 0.38), lightOakSlatMat, -10.64, floorY + 1.08, -9.75);
+    addStatic(new THREE.BoxGeometry(0.32, 0.02, 0.24), johnnyGreenMat, -10.64, floorY + 1.115, -9.74, -0.22, 0, 0);
     addStatic(new THREE.BoxGeometry(1.06, 0.018, 0.64), redWelcomeMat, -11.00, floorY + 0.036, -9.62);
-    // East-bay dining booth seating so 360° walkers passing G215-G216 see a rich lived-in restaurant
+
+    // East-bay dining booths w/ tabletop steamboat hotpots, warm dome pendants & backlit Thai culinary art
+    const jTblTopGeo = new THREE.BoxGeometry(1.20, 0.06, 0.72);
+    const jTblLegGeo = new THREE.BoxGeometry(0.14, 0.72, 0.14);
+    const jBenchSeatGeo = new THREE.BoxGeometry(1.24, 0.44, 0.46);
+    const jBenchBackGeo = new THREE.BoxGeometry(1.24, 0.54, 0.12);
+    const jPotGeo = new THREE.CylinderGeometry(0.16, 0.15, 0.09, 14);
+    const jBrothGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.02, 12);
+    const jBowlGeo = new THREE.CylinderGeometry(0.065, 0.045, 0.045, 8);
+    const jCordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.92, 6);
+    const jShadeGeo = new THREE.CylinderGeometry(0.06, 0.18, 0.14, 12);
+    const jBulbGeo = new THREE.SphereGeometry(0.055, 8, 6);
+    const jArtFrameGeo = new THREE.BoxGeometry(1.16, 0.72, 0.04);
+    const jArtPlaneGeo = new THREE.PlaneGeometry(1.08, 0.64);
     for (const bx of [-8.20, -5.90]) {
-      addStatic(new THREE.BoxGeometry(1.20, 0.06, 0.72), lightOakSlatMat, bx, floorY + 0.74, -10.35);
-      addStatic(new THREE.BoxGeometry(0.14, 0.72, 0.14), charcoalDeepMat, bx, floorY + 0.37, -10.35);
-      addStatic(new THREE.BoxGeometry(1.24, 0.44, 0.46), johnnyGreenMat, bx, floorY + 0.24, -10.95);
-      addStatic(new THREE.BoxGeometry(1.24, 0.54, 0.12), johnnyGreenMat, bx, floorY + 0.68, -11.14);
+      addStatic(jTblTopGeo, lightOakSlatMat, bx, floorY + 0.74, -10.35);
+      addStatic(jTblLegGeo, charcoalDeepMat, bx, floorY + 0.37, -10.35);
+      addStatic(jBenchSeatGeo, johnnyGreenMat, bx, floorY + 0.24, -10.95);
+      addStatic(jBenchBackGeo, johnnyGreenMat, bx, floorY + 0.68, -11.14);
+      addStatic(jPotGeo, brushedSilverMat, bx, floorY + 0.815, -10.35);
+      addStatic(jBrothGeo, redWelcomeMat, bx, floorY + 0.845, -10.35);
+      addStatic(jBowlGeo, whiteQuartzMat, bx - 0.36, floorY + 0.7925, -10.22);
+      addStatic(jBowlGeo, whiteQuartzMat, bx + 0.36, floorY + 0.7925, -10.22);
+      addStatic(jCordGeo, charcoalDeepMat, bx, floorY + 2.66, -10.35);
+      addStatic(jShadeGeo, brushedBrassMat, bx, floorY + 2.16, -10.35);
+      addStatic(jBulbGeo, lanternBulbMat, bx, floorY + 2.09, -10.35);
+      addStatic(jArtFrameGeo, charcoalDeepMat, bx, floorY + 1.72, -11.49);
+      addStatic(jArtPlaneGeo, johnnyArtMat, bx, floorY + 1.72, -11.466);
     }
   }
 
@@ -1780,9 +2322,12 @@ export function build(ctx) {
       [-12.68, -8.70, 1.44, 0.92], // Warm-wood 蛏霸 promo standee
       [-21.48, -8.92, 1.24, 1.68], // Beveled matte-grey dividing pier
       [-24.44, -9.28, 4.10, 0.96], // Gong cha natural-wood counter toe-kick
+      [-26.78, -9.40, 0.88, 0.62], // Gong cha West promo board
       [-12.90, -9.06, 1.85, 0.76], // PUTIEN curved timber-mullioned glass bay sill
       [-11.86, -9.34, 0.96, 0.88], // Johnny's left dark portal pier
-      [-10.10, -9.34, 1.05, 0.88]  // Johnny's right dark portal pier
+      [-10.10, -9.34, 1.05, 0.88], // Johnny's center dark portal pier
+      [-7.06, -9.26, 5.55, 0.58],  // Johnny's East dining bay partition sill
+      [-4.11, -9.34, 0.86, 0.88]   // Johnny's East framing pier
     ];
     const aoPos = [];
     const aoNorm = [];
