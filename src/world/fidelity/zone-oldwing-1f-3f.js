@@ -129,15 +129,19 @@ export function build(ctx) {
   const satinWhiteMat = new THREE.MeshStandardMaterial({ color: '#f4f2ec', roughness: 0.38, metalness: 0.06 });
   const warmOakMat = new THREE.MeshStandardMaterial({ color: '#b48a5a', roughness: 0.52, metalness: 0.04 });
   const darkWalnutMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.55, metalness: 0.06 });
+  const espressoMat = new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.44, metalness: 0.08 });
+  const taupeStoneMat = new THREE.MeshStandardMaterial({ color: '#d8d0c4', roughness: 0.42, metalness: 0.04 });
+  const lightGreyStoolMat = new THREE.MeshStandardMaterial({ color: '#cfd3d8', roughness: 0.58, metalness: 0.04 });
   const charcoalMat = new THREE.MeshStandardMaterial({ color: '#222428', roughness: 0.42, metalness: 0.25 });
+  const floorInlayMat = new THREE.MeshStandardMaterial({ color: '#2a2d33', roughness: 0.24, metalness: 0.12 });
   const stainlessMat = new THREE.MeshStandardMaterial({ color: '#cfd4da', roughness: 0.22, metalness: 0.86 });
   const foliageMat = new THREE.MeshStandardMaterial({ color: '#2d6a36', roughness: 0.78, metalness: 0.02 });
   const mintLatticeMat = new THREE.MeshStandardMaterial({ color: '#a7d7c5', roughness: 0.46, metalness: 0.05 });
   const fireLineRedMat = new THREE.MeshBasicMaterial({ color: '#b91c1c' });
   const goldTrimMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.28, metalness: 0.78 });
   const maroonBladeMat = new THREE.MeshStandardMaterial({ color: '#7c2228', roughness: 0.38, metalness: 0.12 });
+  const crimsonMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.38, metalness: 0.10 });
   const magentaNeonMat = new THREE.MeshBasicMaterial({ color: '#e11d90' });
-  const yellowLegoMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.32, metalness: 0.08 });
   const clearGlassMat = new THREE.MeshStandardMaterial({
     color: '#e0f2fe',
     roughness: 0.12,
@@ -147,8 +151,7 @@ export function build(ctx) {
   });
   const warmLedMat = new THREE.MeshBasicMaterial({ color: '#fff3c4' });
   const blueLedMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
-  const redGlowMat = new THREE.MeshBasicMaterial({ color: '#ff521b' });
-  const purpleGlowMat = new THREE.MeshBasicMaterial({ color: '#a855f7' });
+  const goldenGlowMat = new THREE.MeshBasicMaterial({ color: '#fbbf24' });
 
   // ---- Shared Geometries ----
   const benchBaseGeo = new THREE.BoxGeometry(3.8, 0.44, 0.82);
@@ -431,58 +434,153 @@ export function build(ctx) {
       addStatic(neonQuoteMesh);
     }
 
-    // 2D. NYONYA COLORS (F131, x=-53.8, z=18.8) — Mint-green Peranakan lattice half-walls & cafe tables
-    for (const lx of [-56.2, -51.4]) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.96, 2.4), mintLatticeMat);
-      wall.position.set(lx, fy + 0.48, 19.2);
-      addStatic(wall);
-    }
-    const frontWall = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.96, 0.10), mintLatticeMat);
-    frontWall.position.set(-53.8, fy + 0.48, 18.0);
-    addStatic(frontWall);
-    for (const tx of [-55.0, -52.6]) {
-      const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12), warmOakMat);
-      tbl.position.set(tx, fy + 0.74, 19.2);
-      addStatic(tbl);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 0.72, 8), charcoalMat);
-      leg.position.set(tx, fy + 0.36, 19.2);
-      addStatic(leg);
+    // 2D. 1F OLD WING MELVITA (F141, x=-122.18, w=6.04 [-125.20..-119.16], z=22.2) — Dark Espresso Piers & Backlit Golden Honeycomb BEST SELLERS Column (vid-04 00:54:32)
+    {
+      const melPierGeo = new THREE.BoxGeometry(0.42, 3.60, 0.32);
+      for (const mx of [-124.95, -119.42]) {
+        addStaticAt(melPierGeo, espressoMat, mx, fy + 1.80, 22.02);
+        addStaticAt(new THREE.BoxGeometry(0.05, 3.45, 0.04), goldenGlowMat, mx, fy + 1.75, 21.84);
+      }
+      const melBestTex = makeCanvasTex(THREE, 256, 512, (c, cw, ch) => {
+        c.fillStyle = '#2b1d14';
+        c.fillRect(0, 0, cw, ch);
+        c.strokeStyle = '#fbbf24';
+        c.lineWidth = 4;
+        for (let r = 0; r < 5; r++) {
+          const hy = 110 + r * 78;
+          c.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i - Math.PI / 6;
+            const px = cw * 0.5 + Math.cos(a) * 38;
+            const py = hy + Math.sin(a) * 38;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fillStyle = 'rgba(251, 191, 36, 0.16)';
+          c.fill();
+          c.stroke();
+        }
+        c.fillStyle = '#fef3c7';
+        c.font = '800 28px "Inter", Arial, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        fitFillText(c, 'BEST SELLERS', cw * 0.5, 42, cw * 0.86);
+      }, { isSignage: true, key: 'ow_melvita_bestsellers' });
+      const melBestCol = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 2.55, 0.12),
+        [espressoMat, espressoMat, espressoMat, espressoMat, new THREE.MeshBasicMaterial({ map: melBestTex }), new THREE.MeshBasicMaterial({ map: melBestTex })]
+      );
+      melBestCol.position.set(-124.05, fy + 1.32, 22.65);
+      addStatic(melBestCol);
     }
 
-    // 2F. MISSION Q (F625, x=-130.8, z=15.0, side='E' facing West into 1UE) — aligned cleanly on F625 West threshold clear of F142 Neal's Yard!
-    const mqDesk = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.02, 2.4), charcoalMat);
-    mqDesk.position.set(-131.85, fy + 0.51, 12.6);
-    addStatic(mqDesk);
-    const mqScreenMat = new THREE.MeshBasicMaterial({
-      map: makeBannerTex(THREE, 256, 160, '#1e1b4b', '60:00', 'MISSION Q • BRIEFING', '#f43f5e', '#c084fc')
-    });
-    const mqScreen = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 1.55), [
-      mqScreenMat,
-      mqScreenMat,
-      charcoalMat,
-      charcoalMat,
-      charcoalMat,
-      charcoalMat
-    ]);
-    mqScreen.position.set(-131.55, fy + 1.85, 12.6);
-    addStatic(mqScreen);
-    const mqBladeMat = new THREE.MeshBasicMaterial({
-      map: makeBannerTex(THREE, 256, 96, '#18181b', 'MISSION Q', 'ESCAPE ROOM • F625', '#ffffff', '#a855f7')
-    });
-    const mqBlade = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.44, 0.10), [
-      charcoalMat,
-      charcoalMat,
-      charcoalMat,
-      charcoalMat,
-      mqBladeMat,
-      mqBladeMat
-    ]);
-    mqBlade.position.set(-132.15, fy + 3.68, 15.0);
-    addStatic(mqBlade);
-    missionQLaserMesh = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 6.2), purpleGlowMat);
-    missionQLaserMesh.position.set(-131.65, fy + 3.45, 15.0);
-    group.add(missionQLaserMesh);
-    animatedObjects.push(missionQLaserMesh);
+    // 2E. 1F VOIR (F131B, x=-51.53, w=4.69 [-53.88..-49.19], z=22.2) — Warm Taupe Stone Flanking Piers (vid-04 00:58:25)
+    //     + NYONYA COLORS Kiosk (FK106, x=-48.5, z=15.2) Mint-Green Peranakan Lattice Skirt
+    {
+      const voirPierGeo = new THREE.BoxGeometry(0.46, 3.60, 0.34);
+      for (const vx of [-53.62, -49.44]) {
+        addStaticAt(voirPierGeo, taupeStoneMat, vx, fy + 1.80, 21.92);
+      }
+      // Mint-green Peranakan lattice accents tucked flush around k-nyonya-colors-1f (x=-48.5, z=15.2)
+      addStaticAt(new THREE.BoxGeometry(3.8, 0.86, 0.08), mintLatticeMat, -48.5, fy + 0.43, 14.05);
+      addStaticAt(new THREE.BoxGeometry(3.8, 0.86, 0.08), mintLatticeMat, -48.5, fy + 0.43, 16.35);
+    }
+
+    // 2F. 1F OLD WING GLOSSY PORCELAIN FLOOR DARK-CHARCOAL ACCENT INLAY STRIPS (vid-04 00:54:32-01:00:22)
+    //     Strictly at y = fy + 0.008 (below Reflector & fire lines, zero z-fighting, zero obstruction!)
+    {
+      const inlayGeo = new THREE.PlaneGeometry(6.4, 0.22);
+      for (const iz of [-17.8, 17.8]) {
+        for (const ix of [-114.0, -96.0, -78.0, -60.0, -42.0]) {
+          const strip = new THREE.Mesh(inlayGeo, floorInlayMat);
+          strip.rotation.x = -Math.PI / 2;
+          strip.position.set(ix, fy + 0.008, iz);
+          addStatic(strip);
+        }
+      }
+    }
+
+    // 2G. 1F OLD WING CENTRE COURT COLUMN CRIMSON WRAPS + LOW LIGHT-GREY MODULAR SEATING STOOLS (vid-04 00:56:29, 00:59:23)
+    //     Wraps canonical mallArchitecture.js columns (r=0.52 at x=-99,-82,-65, z=±11.3) cleanly with r=0.545 open cylinders
+    {
+      const ccWrapTex = makeCanvasTex(THREE, 512, 256, (c, cw, ch) => {
+        c.fillStyle = '#991b1b';
+        c.fillRect(0, 0, cw, ch);
+        // Red-white diamond harlequin bands top & bottom
+        const drawBand = (by) => {
+          c.fillStyle = '#f8fafc';
+          c.fillRect(0, by, cw, 28);
+          c.fillStyle = '#b91c1c';
+          for (let dx = 0; dx < cw; dx += 28) {
+            c.beginPath();
+            c.moveTo(dx + 14, by);
+            c.lineTo(dx + 28, by + 14);
+            c.lineTo(dx + 14, by + 28);
+            c.lineTo(dx, by + 14);
+            c.closePath();
+            c.fill();
+          }
+        };
+        drawBand(0);
+        drawBand(ch - 28);
+        c.fillStyle = '#ffffff';
+        c.font = '900 42px "Inter", Arial, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        fitFillText(c, 'CENTRE COURT  •  1F', cw * 0.5, ch * 0.44, cw * 0.84);
+        c.font = '700 22px "Inter", Arial, sans-serif';
+        c.fillStyle = '#fecaca';
+        fitFillText(c, '1 UTAMA SHOPPING CENTRE', cw * 0.5, ch * 0.68, cw * 0.84);
+      }, { isSignage: true, key: 'ow_1f_cc_col_wrap' });
+      const ccWrapMat = new THREE.MeshStandardMaterial({ map: ccWrapTex, roughness: 0.34, metalness: 0.08 });
+      const ccWrapGeo = new THREE.CylinderGeometry(0.545, 0.545, 1.68, 20, 1, true);
+      for (const cx of [-99, -82, -65]) {
+        for (const cz of [-11.3, 11.3]) {
+          addStaticAt(ccWrapGeo, ccWrapMat, cx, fy + 2.45, cz);
+        }
+      }
+
+      // Low light-grey modular seating stools tucked neatly against 1F Centre Court atrium railings (clear of walkways & kiosks!)
+      const stoolGeo = new THREE.BoxGeometry(1.45, 0.42, 0.56);
+      const stoolPlinthGeo = new THREE.BoxGeometry(1.36, 0.08, 0.48);
+      for (const sz of [-11.25, 11.25]) {
+        for (const sx of [-90.5, -73.5]) {
+          addStaticAt(stoolGeo, lightGreyStoolMat, sx, fy + 0.25, sz);
+          addStaticAt(stoolPlinthGeo, charcoalMat, sx, fy + 0.04, sz);
+        }
+      }
+    }
+
+    // 2H. 1F OLD WING BRUSHED-SILVER SLANTED-BASE 'The SECRET GARDEN' EASEL (opposite F132-F133 SANS & SANS, vid-04 00:56:29)
+    //     + 'TAKE BACK THE TAP' AD STAND (near F130C1 Tokyo Secret, vid-04 00:55:30) — tucked cleanly flush beside South railing!
+    {
+      const sgEaselMat = new THREE.MeshBasicMaterial({
+        map: makeBannerTex(THREE, 256, 384, '#f4f7f2', 'The SECRET GARDEN', 'UPPER ROOF • 1 UTAMA', '#166534', '#86efac')
+      });
+      const tapStandMat = new THREE.MeshBasicMaterial({
+        map: makeBannerTex(THREE, 256, 384, '#0c4a6e', 'TAKE BACK THE TAP', '1 UTAMA SUSTAINABILITY', '#ffffff', '#38bdf8')
+      });
+      const easelGeo = new THREE.BoxGeometry(0.84, 1.48, 0.14);
+      const baseGeo = new THREE.BoxGeometry(0.92, 0.10, 0.44);
+      for (const [ex, ez, faceMat] of [
+        [-77.5, 11.45, sgEaselMat],
+        [-65.5, 11.45, tapStandMat]
+      ]) {
+        addStaticAt(baseGeo, stainlessMat, ex, fy + 0.05, ez);
+        const stand = new THREE.Mesh(easelGeo, [
+          stainlessMat,
+          stainlessMat,
+          stainlessMat,
+          stainlessMat,
+          faceMat,
+          faceMat
+        ]);
+        stand.position.set(ex, fy + 0.80, ez);
+        stand.rotation.x = -0.10;
+        addStatic(stand);
+      }
+    }
   }
 
   // ==========================================================================
@@ -574,11 +672,10 @@ export function build(ctx) {
     spideyBox.position.set(-118.4, fy + 1.55, 21.86);
     addStatic(spideyBox);
 
-    // 3E. WONDERMAMA (S131, x=-69.92, w=11.6 [-75.72..-64.12], z=22.2) — Faux-ivy botanical pilasters strictly inside S131 clear of S135 Mothercare!
-    for (const wx of [-75.3, -64.5]) {
-      const ivyPier = new THREE.Mesh(new THREE.BoxGeometry(0.68, 3.40, 0.34), foliageMat);
-      ivyPier.position.set(wx, fy + 1.70, 21.78);
-      addStatic(ivyPier);
+    // 3E. MONSTER CURRY & CAFE (S131, x=-72.85, w=5.74 [-75.72..-69.98], z=22.2) — Warm Dark-Walnut & Crimson Japanese Entrance Piers
+    for (const wx of [-75.42, -70.28]) {
+      addStaticAt(new THREE.BoxGeometry(0.48, 3.40, 0.34), darkWalnutMat, wx, fy + 1.70, 21.84);
+      addStaticAt(new THREE.BoxGeometry(0.50, 0.24, 0.36), crimsonMat, wx, fy + 3.22, 21.84);
     }
 
     // (Purged stale 3F protruding white LE CREUSET lcBox at x=-83.8 that impaled the S113B/S108A demising pilaster per #579/#580 —
@@ -620,40 +717,9 @@ export function build(ctx) {
     pastryGlass.position.set(-86.5, fy + 1.42, 14.62);
     addStatic(pastryGlass);
 
-    // 3J. REST N GO RELAXATION ZONE (single canonical lounge in front of k-restngo-2f at x=-37.5, z=-12.95 — clear of counter box!)
-    const rngCarpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.004, 1.45), charcoalMat);
-    rngCarpet.position.set(-37.5, fy + 0.008, -12.95);
-    addStatic(rngCarpet);
-    for (let c = 0; c < 4; c++) {
-      const mx = -39.0 + c * 1.0;
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.44, 0.88), darkWalnutMat);
-      seat.position.set(mx, fy + 0.24, -12.95);
-      addStatic(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.22), darkWalnutMat);
-      back.position.set(mx, fy + 0.68, -13.28);
-      back.rotation.x = -0.22;
-      addStatic(back);
-    }
-
-    // 3K. Silver-Framed "The SECRET GARDEN" Directory Easels tucked cleanly flush against perimeter bays (zero mid-corridor NPC phasing!)
-    const sgEaselMat = new THREE.MeshBasicMaterial({
-      map: makeBannerTex(THREE, 256, 384, '#f4f7f2', 'SECRET GARDEN', 'UPPER ROOF • 1 UTAMA', '#166534', '#86efac')
-    });
-    for (const [ex, ez] of [
-      [-96.0, 20.95],
-      [-62.0, -20.95]
-    ]) {
-      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.55, 0.16), [
-        stainlessMat,
-        stainlessMat,
-        stainlessMat,
-        stainlessMat,
-        sgEaselMat,
-        sgEaselMat
-      ]);
-      stand.position.set(ex, fy + 0.78, ez);
-      addStatic(stand);
-    }
+    // 3J. TGV CINEMAS 2F KIOSK (SK110, x=-102.5, z=-15.2) — Sleek matte-black & crimson cinema canopy overlay flush above kiosk header
+    addStaticAt(new THREE.BoxGeometry(4.2, 0.14, 2.25), charcoalMat, -102.5, fy + 3.09, -15.2);
+    addStaticAt(new THREE.BoxGeometry(4.26, 0.05, 2.30), crimsonMat, -102.5, fy + 3.00, -15.2);
   }
 
   // ==========================================================================

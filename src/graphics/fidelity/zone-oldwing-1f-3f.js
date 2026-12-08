@@ -186,6 +186,74 @@ export const brandStyleOverrides = [
     interiorKey: 'int-tech'
   },
   {
+    match: (s, u) => isOldWing1Fto3F(s) && u.includes('MELVITA'),
+    brandKey: 'ow-melvita',
+    facadeType: 'luxury-fashion',
+    fasciaH: 1.32,
+    materialStyle: 'melvita-espresso-honeycomb',
+    font: 'classicSerif',
+    weight: '700',
+    tracking: 8,
+    displayTitle: 'Melvita',
+    bg: '#2b1d14',
+    bg2: '#1c120b',
+    fg: '#ffffff',
+    accent: '#e5b84b',
+    isLight: false,
+    interiorKey: 'int-beauty-cosmetics'
+  },
+  {
+    match: (s, u) => isOldWing1Fto3F(s) && u.includes('MONSTER CURRY'),
+    brandKey: 'ow-monster-curry',
+    facadeType: 'modern-bistro',
+    fasciaH: 1.34,
+    materialStyle: 'monster-curry-crimson',
+    font: 'geometric',
+    weight: '800',
+    tracking: 6,
+    displayTitle: 'MONSTER CURRY & CAFE',
+    bg: '#7f1d1d',
+    bg2: '#5c1414',
+    fg: '#fef08a',
+    accent: '#f59e0b',
+    isLight: false,
+    interiorKey: 'int-bistro'
+  },
+  {
+    match: (s, u) => isOldWing1Fto3F(s) && (u.includes('U TWO') || u.includes('U-TWO')),
+    brandKey: 'ow-u-two',
+    facadeType: 'luxury-fashion',
+    fasciaH: 1.28,
+    materialStyle: 'utwo-beauty-ivory',
+    font: 'classicSerif',
+    weight: '700',
+    tracking: 8,
+    displayTitle: 'U TWO',
+    bg: '#f8f5f0',
+    bg2: '#ebe4d8',
+    fg: '#27201c',
+    accent: '#c9a66b',
+    isLight: true,
+    interiorKey: 'int-salon-spa'
+  },
+  {
+    match: (s, u) => isOldWing1Fto3F(s) && u.includes('VOIR'),
+    brandKey: 'ow-voir',
+    facadeType: 'luxury-fashion',
+    fasciaH: 1.28,
+    materialStyle: 'voir-taupe-stone',
+    font: 'classicSerif',
+    weight: '700',
+    tracking: 12,
+    displayTitle: 'VOIR',
+    bg: '#e8e2d8',
+    bg2: '#d6cec2',
+    fg: '#1c1814',
+    accent: '#8b6a44',
+    isLight: true,
+    interiorKey: 'int-fashion'
+  },
+  {
     match: (s, u) => isOldWing1Fto3F(s) && u.includes('MISSION Q'),
     brandKey: 'ow-mission-q',
     facadeType: 'entertainment-marquee',
@@ -629,77 +697,259 @@ export const fasciaPainters = {
     return true;
   },
 
-  // 2F S108 LE CREUSET • DREAME — Flame-red Le Creuset pill badge + matte black DREAME split
-  'S108': (ctx, w, h, _store, _prof, ctxE) => {
-    const split = w * 0.58;
-    ctx.fillStyle = '#b83d2c';
-    ctx.fillRect(0, 0, split, h);
-    // White pill lightbox
-    const pw = split * 0.72;
-    const ph = 78;
-    const px = (split - pw) * 0.5;
-    const py = (h - ph) * 0.5;
+  // 1F F141 MELVITA — Dark espresso-brown fascia, crisp white 3D lettering & glowing golden honeycomb hex outlines (vid-04 00:54:32)
+  'F141': (ctx, w, h, _store, _prof, ctxE) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#332217');
+    grad.addColorStop(0.5, '#2b1d14');
+    grad.addColorStop(1, '#1c120b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle golden honeycomb hexagon pattern flanking the central wordmark
+    const drawHex = (c, cx, cy, r) => {
+      c.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 6;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.stroke();
+    };
+    const hexCenters = [
+      [84, 58], [134, 88], [84, 118], [134, 146],
+      [w - 84, 58], [w - 134, 88], [w - 84, 118], [w - 134, 146]
+    ];
+    ctx.strokeStyle = '#e5b84b';
+    ctx.lineWidth = 3;
+    for (const [hx, hy] of hexCenters) drawHex(ctx, hx, hy, 26);
+
+    ctx.fillStyle = '#e5b84b';
+    ctx.fillRect(0, h - 7, w, 7);
+
+    ctx.font = '700 84px Georgia, "Times New Roman", serif';
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.roundRect(px, py, pw, ph, 38);
-    ctx.fill();
-    ctx.font = '800 44px "Inter", Arial, sans-serif';
-    ctx.fillStyle = '#1e293b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('LE CREUSET', split * 0.5, h * 0.51);
+    fitFillText(ctx, 'Melvita', w * 0.5, h * 0.44, w * 0.62);
 
-    // Right: Matte black DREAME
-    ctx.fillStyle = '#111111';
-    ctx.fillRect(split, 0, w - split, h);
-    ctx.font = '800 56px "Inter", Arial, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('DREAME', split + (w - split) * 0.5, h * 0.51);
+    ctx.font = '600 20px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#f3d47c';
+    fitFillText(ctx, 'PARIS  •  ORGANIC BOTANICAL BEAUTY', w * 0.5, h * 0.78, w * 0.66);
 
     if (ctxE) {
-      ctxE.fillStyle = '#f8fafc';
-      ctxE.beginPath();
-      ctxE.roundRect(px, py, pw, ph, 38);
-      ctxE.fill();
-      ctxE.fillStyle = '#1e293b';
-      ctxE.font = '800 44px "Inter", Arial, sans-serif';
+      ctxE.strokeStyle = '#fbbf24';
+      ctxE.lineWidth = 3;
+      for (const [hx, hy] of hexCenters) drawHex(ctxE, hx, hy, 26);
+      ctxE.fillStyle = '#fbbf24';
+      ctxE.fillRect(0, h - 7, w, 7);
+      ctxE.font = '700 84px Georgia, "Times New Roman", serif';
+      ctxE.fillStyle = '#ffffff';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('LE CREUSET', split * 0.5, h * 0.51);
-      ctxE.font = '800 56px "Inter", Arial, sans-serif';
-      ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('DREAME', split + (w - split) * 0.5, h * 0.51);
+      fitFillText(ctxE, 'Melvita', w * 0.5, h * 0.44, w * 0.62);
+    }
+    drawMicroLotLabel(ctx, 'LOT F141', 20, 10, '#f3d47c');
+    return true;
+  },
+  'ow-melvita': (ctx, w, h, store, prof, ctxE) => fasciaPainters['F141'](ctx, w, h, store, prof, ctxE),
+
+  // 1F F131B VOIR — Warm taupe travertine stone fascia + clean dark serif VOIR (vid-04 00:58:25)
+  'F131B': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#e8e2d8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#8b6a44';
+    ctx.fillRect(0, h - 8, w, 8);
+    ctx.font = '700 80px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = '#1c1814';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'V O I R', w * 0.5, h * 0.50, w * 0.78);
+    if (ctxE) {
+      ctxE.fillStyle = '#27201c';
+      ctxE.fillRect(0, 0, w, h);
+      ctxE.font = '700 80px Georgia, "Times New Roman", serif';
+      ctxE.fillStyle = '#f5efe6';
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'V O I R', w * 0.5, h * 0.50, w * 0.78);
+    }
+    drawMicroLotLabel(ctx, 'LOT F131B', 20, 10, '#57534e');
+    return true;
+  },
+
+  // 2F S131 MONSTER CURRY & CAFE — Deep crimson fascia + golden-yellow Japanese curry dining lettering
+  'S131': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, h - 9, w, 9);
+    ctx.font = '900 64px "Inter", "Arial Black", sans-serif';
+    ctx.fillStyle = '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'MONSTER CURRY & CAFE', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '700 20px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#fde68a';
+    fitFillText(ctx, 'JAPANESE DEMI-GLACE KATSU CURRY  •  LOT S131', w * 0.5, h * 0.78, w * 0.84);
+    if (ctxE) {
+      ctxE.font = '900 64px "Inter", "Arial Black", sans-serif';
+      ctxE.fillStyle = '#fef08a';
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'MONSTER CURRY & CAFE', w * 0.5, h * 0.44, w * 0.84);
     }
     return true;
   },
 
-  // 2F S126A THE NAIL SHOP • SOXWORLD — Terracotta-red left + Crisp white right
-  'S126A': (ctx, w, h, _store, _prof, ctxE) => {
-    const split = w * 0.48;
-    ctx.fillStyle = '#a83b32';
-    ctx.fillRect(0, 0, split, h);
-    ctx.font = '800 54px "Inter", Arial, sans-serif';
+  // 2F S113 U TWO — Refined ivory & champagne-gold Hair Care & Wig Beauty Studio fascia
+  'S113': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#f8f5f0';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#c9a66b';
+    ctx.fillRect(0, h - 8, w, 8);
+    ctx.font = '700 76px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = '#27201c';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'U TWO', w * 0.5, h * 0.44, w * 0.78);
+    ctx.font = '600 20px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#786246';
+    fitFillText(ctx, 'HAIR CARE  •  WIG & BEAUTY STUDIO', w * 0.5, h * 0.78, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#1c1917';
+      ctxE.fillRect(0, 0, w, h);
+      ctxE.font = '700 76px Georgia, "Times New Roman", serif';
+      ctxE.fillStyle = '#e7d5b4';
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'U TWO', w * 0.5, h * 0.44, w * 0.78);
+    }
+    drawMicroLotLabel(ctx, 'LOT S113', 20, 10, '#78716c');
+    return true;
+  },
+
+  // 2F S107 DREAME — Sleek matte-black fascia with crisp white DREAME
+  'S107': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#111114';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, h - 7, w, 7);
+    ctx.font = '800 74px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('THE NAIL SHOP', split * 0.5, h * 0.50);
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(split, 0, w - split, h);
-    ctx.font = '900 58px "Inter", Arial, sans-serif';
-    ctx.fillStyle = '#1e3a8a';
-    ctx.fillText('SOXWORLD', split + (w - split) * 0.5, h * 0.50);
-    drawMicroLotLabel(ctx, 'S126A KEDAI STOKING', split + 18, 10, '#64748b');
-
+    fitFillText(ctx, 'DREAME', w * 0.5, h * 0.48, w * 0.82);
     if (ctxE) {
-      ctxE.font = '800 54px "Inter", Arial, sans-serif';
+      ctxE.font = '800 74px "Inter", Arial, sans-serif';
       ctxE.fillStyle = '#ffffff';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('THE NAIL SHOP', split * 0.5, h * 0.50);
-      ctxE.fillStyle = '#2563eb';
-      ctxE.font = '900 58px "Inter", Arial, sans-serif';
-      ctxE.fillText('SOXWORLD', split + (w - split) * 0.5, h * 0.50);
+      fitFillText(ctxE, 'DREAME', w * 0.5, h * 0.48, w * 0.82);
+    }
+    drawMicroLotLabel(ctx, 'LOT S107', 20, 10, '#94a3b8');
+    return true;
+  },
+
+  // 2F S138 LI-NING — Crisp white fascia with bold italic red LI-NING
+  'S138': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, h - 8, w, 8);
+    ctx.font = 'italic 900 78px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#dc2626';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'LI-NING', w * 0.5, h * 0.50, w * 0.82);
+    if (ctxE) {
+      ctxE.fillStyle = '#18181b';
+      ctxE.fillRect(0, 0, w, h);
+      ctxE.font = 'italic 900 78px "Inter", Arial, sans-serif';
+      ctxE.fillStyle = '#ef4444';
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'LI-NING', w * 0.5, h * 0.50, w * 0.82);
+    }
+    drawMicroLotLabel(ctx, 'LOT S138', 20, 10, '#64748b');
+    return true;
+  },
+
+  // 2F S126 THE NAIL SHOP — Warm terracotta-rose fascia + crisp white THE NAIL SHOP
+  'S126': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#a83b32';
+    ctx.fillRect(0, 0, w, h);
+    ctx.font = '800 62px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'THE NAIL SHOP', w * 0.5, h * 0.50, w * 0.84);
+    if (ctxE) {
+      ctxE.font = '800 62px "Inter", Arial, sans-serif';
+      ctxE.fillStyle = '#ffffff';
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'THE NAIL SHOP', w * 0.5, h * 0.50, w * 0.84);
+    }
+    drawMicroLotLabel(ctx, 'LOT S126', 20, 10, '#fecaca');
+    return true;
+  },
+
+  // 2F S108 LE CREUSET — Flame-red fascia + crisp white pill lightbox
+  'S108': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#b83d2c';
+    ctx.fillRect(0, 0, w, h);
+    const pw = Math.min(w * 0.72, 540);
+    const ph = 84;
+    const px = (w - pw) * 0.5;
+    const py = (h - ph) * 0.5;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 40);
+    ctx.fill();
+    ctx.font = '800 50px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#1e293b';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'LE CREUSET', w * 0.5, h * 0.51, pw * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#f8fafc';
+      ctxE.beginPath();
+      ctxE.roundRect(px, py, pw, ph, 40);
+      ctxE.fill();
+      ctxE.fillStyle = '#1e293b';
+      ctxE.font = '800 50px "Inter", Arial, sans-serif';
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'LE CREUSET', w * 0.5, h * 0.51, pw * 0.84);
+    }
+    drawMicroLotLabel(ctx, 'LOT S108', 20, 10, '#fed7aa');
+    return true;
+  },
+
+  // 2F S126A SOXWORLD — Crisp white fascia + bold navy SOXWORLD
+  'S126A': (ctx, w, h, _store, _prof, ctxE) => {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(0, h - 8, w, 8);
+    ctx.font = '900 74px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#1e3a8a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'SOXWORLD', w * 0.5, h * 0.50, w * 0.84);
+    drawMicroLotLabel(ctx, 'LOT S126A • KEDAI STOKING', 20, 10, '#64748b');
+    if (ctxE) {
+      ctxE.fillStyle = '#18181b';
+      ctxE.fillRect(0, 0, w, h);
+      ctxE.fillStyle = '#3b82f6';
+      ctxE.font = '900 74px "Inter", Arial, sans-serif';
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'SOXWORLD', w * 0.5, h * 0.50, w * 0.84);
     }
     return true;
   },
@@ -739,8 +989,8 @@ export const fasciaPainters = {
     return true;
   },
 
-  // 1F F136 THE FACE SHOP • belif — Warm cream-gold fascia with delicate gold serif + belif box
-  'F136': (ctx, w, h, _store, _prof, ctxE) => {
+  // 1F F137A (also F136) THE FACE SHOP — Warm cream-gold fascia with delicate gold serif
+  'F137A': (ctx, w, h, _store, _prof, ctxE) => {
     ctx.fillStyle = '#f3ede0';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#c9a66b';
@@ -750,15 +1000,7 @@ export const fasciaPainters = {
     ctx.fillStyle = '#8c6b32';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('THE FACE SHOP', w * 0.42, h * 0.50);
-
-    // Clean black/white belif sub-badge on right
-    const bx = w * 0.74;
-    ctx.fillStyle = '#18181b';
-    ctx.fillRect(bx, 48, 160, 92);
-    ctx.font = '700 44px Georgia, serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('belif', bx + 80, 96);
+    fitFillText(ctx, 'THE FACE SHOP', w * 0.5, h * 0.50, w * 0.84);
 
     if (ctxE) {
       ctxE.fillStyle = '#18181b';
@@ -767,14 +1009,12 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#d4af37';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('THE FACE SHOP', w * 0.42, h * 0.50);
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = '700 44px Georgia, serif';
-      ctxE.fillText('belif', bx + 80, 96);
+      fitFillText(ctxE, 'THE FACE SHOP', w * 0.5, h * 0.50, w * 0.84);
     }
-    drawMicroLotLabel(ctx, 'LOT F136', 20, 10, '#92400e');
+    drawMicroLotLabel(ctx, 'LOT F137A', 20, 10, '#92400e');
     return true;
   },
+  'F136': (ctx, w, h, store, prof, ctxE) => fasciaPainters['F137A'](ctx, w, h, store, prof, ctxE),
 
   // 1F F118 BRANDS OUTLET — Vibrant glowing cove-lit orange fascia + crisp white BRANDS OUTLET
   'F118': (ctx, w, h, _store, _prof, ctxE) => {
@@ -841,6 +1081,68 @@ export const fasciaPainters = {
 // CUSTOM BACKWALL PAINTERS (1024 x 512 logical)
 // ============================================================================
 export const backwallPainters = {
+  // Melvita F141 — Dark espresso-brown walls + glowing golden honeycomb BEST SELLERS hex column (vid-04 00:54:32)
+  'F141': (ctx, w, h) => {
+    ctx.fillStyle = '#2b1d14';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1c120b';
+    ctx.fillRect(0, 0, w, 72);
+    ctx.fillStyle = '#e5b84b';
+    ctx.fillRect(0, 72, w, 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 36px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'Melvita  •  ORGANIC ARGAN OIL  •  BOTANICAL APOTHECARY', w * 0.5, 36, w * 0.84);
+
+    // Backlit golden honeycomb BEST SELLERS column on left
+    ctx.fillStyle = '#3a2719';
+    ctx.fillRect(46, 98, 220, 384);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 4;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 2; c++) {
+        const hx = 104 + c * 96 + (r % 2) * 18;
+        const hy = 152 + r * 82;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i - Math.PI / 6;
+          const px = hx + Math.cos(a) * 34;
+          const py = hy + Math.sin(a) * 34;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '800 22px "Inter", Arial, sans-serif';
+    fitFillText(ctx, 'BEST SELLERS', 156, 114, 196);
+
+    // Warm backlit botanical oil display shelving bays on right
+    for (let bay = 0; bay < 3; bay++) {
+      const bx = 310 + bay * 224;
+      ctx.fillStyle = '#382518';
+      ctx.fillRect(bx, 98, 196, 384);
+      for (let row = 0; row < 4; row++) {
+        const sy = 176 + row * 80;
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(bx + 10, sy - 6, 176, 4);
+        ctx.fillStyle = '#5c4028';
+        ctx.fillRect(bx + 8, sy, 180, 10);
+        for (let b = 0; b < 5; b++) {
+          ctx.fillStyle = b % 2 === 0 ? '#d97706' : '#fef3c7';
+          ctx.fillRect(bx + 20 + b * 32, sy - 42, 18, 40);
+        }
+      }
+    }
+    return true;
+  },
+  'ow-melvita': (ctx, w, h) => backwallPainters['F141'](ctx, w, h),
+
   // Nitori F101 — Japandi warm-white interior with shelving bays, bedding & teal accents
   'f101-nitori': (ctx, w, h) => {
     ctx.fillStyle = '#f5f2ec';
@@ -1032,18 +1334,102 @@ export const kioskSignPainters = {
     return true;
   },
 
-  // (Dead ghost kiosk k-uob-mytukar-2f purged in R32!)
-  'k-restngo-2f': (ctx, w, h) => {
-    ctx.fillStyle = '#4a3728';
+  // 1F Centre Court Official Kiosks
+  'k-maison-berger-1f': (ctx, w, h) => {
+    ctx.fillStyle = '#1e1b26';
     ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
     ctx.fillStyle = '#fef3c7';
-    ctx.font = '800 36px "Inter", Arial, sans-serif';
+    ctx.font = '700 36px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    fitFillText(ctx, 'REST N GO', w * 0.5, h * 0.42, w * 0.84);
-    ctx.font = '600 18px "Inter", Arial, sans-serif';
-    ctx.fillStyle = '#e7e5e4';
-    fitFillText(ctx, 'RELAXATION ZONE  •  TAKE A BREAK', w * 0.5, h * 0.76, w * 0.84);
+    fitFillText(ctx, 'MAISON BERGER PARIS', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '600 17px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#d4af37';
+    fitFillText(ctx, 'FRENCH FRAGRANCE LAMPS  •  LOT FK102', w * 0.5, h * 0.78, w * 0.84);
+    return true;
+  },
+
+  'k-hygr-1f': (ctx, w, h) => {
+    ctx.fillStyle = '#f5efe6';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#14532d';
+    ctx.font = '900 44px "Inter", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'HYGR', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '600 17px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#3f6212';
+    fitFillText(ctx, 'NATURAL BODY CARE  •  LOT FK103', w * 0.5, h * 0.76, w * 0.84);
+    return true;
+  },
+
+  'k-dolize-1f': (ctx, w, h) => {
+    ctx.fillStyle = '#fdf2f8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#db2777';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#831843';
+    ctx.font = 'italic 700 44px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'Dolize', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '600 17px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#be185d';
+    fitFillText(ctx, 'ARTISAN DESSERTS  •  LOT FK105', w * 0.5, h * 0.76, w * 0.84);
+    return true;
+  },
+
+  'k-nyonya-colors-1f': (ctx, w, h) => {
+    ctx.fillStyle = '#0f766e';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#a7f3d0';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '800 38px "Inter", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'NYONYA COLORS', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '600 17px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#a7f3d0';
+    fitFillText(ctx, 'TRADITIONAL KUIH & LAKSA  •  LOT FK106', w * 0.5, h * 0.78, w * 0.84);
+    return true;
+  },
+
+  'k-oiyo-1f': (ctx, w, h) => {
+    ctx.fillStyle = '#f4f0e8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#18181b';
+    ctx.font = '900 38px "Inter", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'OIYO BY MONTIGO', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '600 17px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#c2410c';
+    fitFillText(ctx, 'INSULATED TUMBLERS  •  LOT FK108', w * 0.5, h * 0.76, w * 0.84);
+    return true;
+  },
+
+  'k-tgv-2f': (ctx, w, h) => {
+    ctx.fillStyle = '#141418';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e11d48';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 40px "Inter", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'TGV CINEMAS', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '700 17px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#facc15';
+    fitFillText(ctx, 'EXPRESS TICKETING • 3F MAYBANK IMAX • SK110', w * 0.5, h * 0.76, w * 0.84);
     return true;
   },
 
