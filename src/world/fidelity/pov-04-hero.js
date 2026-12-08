@@ -342,33 +342,39 @@ export function build(ctx) {
       g.font = '800 34px "Inter", Arial, sans-serif';
       fitFillText(g, 'SINCE 1997 • ICE CREAM & TEA', w * 0.70, h * 0.56, w * 0.42);
     } else {
-      // Full South perimeter fascia (x=-166.9..-176.26)
+      // Full South perimeter fascia (x=-166.90..-176.26, lotW=9.36m -> u=0..1 maps to worldX=-166.90..-176.26).
+      // Perpendicular canopy return at x=-172.50 (±0.13m) meets fascia at u=0.584..0.612 (px=598..627).
+      // Keep East storefront bay strictly in px=48..568 and West service bay strictly in px=668..976 (0 text clipping, 0 CJK tofu!).
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(102, h * 0.56, 44, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(92, h * 0.55, 42, 0, Math.PI * 2); g.fill();
       if (!emissiveOnly) {
         g.fillStyle = '#c8121a';
-        g.beginPath(); g.arc(102, h * 0.56, 36, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(92, h * 0.55, 34, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#ffffff';
-        g.beginPath(); g.arc(102, h * 0.62, 19, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(102, h * 0.44, 13, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(92, h * 0.61, 18, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(92, h * 0.44, 12, 0, Math.PI * 2); g.fill();
       }
       g.fillStyle = '#ffffff';
       g.textAlign = 'left';
-      g.font = '900 44px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      fitFillText(g, '蜜雪冰城', 164, h * 0.56, 200);
+      g.font = '900 88px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE', 150, h * 0.56, 250);
       g.fillStyle = 'rgba(255,255,255,0.78)';
-      g.fillRect(384, h * 0.28, 4, h * 0.54);
+      g.fillRect(418, h * 0.27, 4, h * 0.54);
       g.fillStyle = '#ffffff';
-      g.font = '900 84px "Inter", "Segoe UI", Arial, sans-serif';
-      fitFillText(g, 'MIXUE', 408, h * 0.56, 260);
-      g.fillStyle = 'rgba(255,255,255,0.78)';
-      g.fillRect(686, h * 0.28, 4, h * 0.54);
-      g.fillStyle = '#ffffff';
-      g.font = '800 28px "Inter", Arial, sans-serif';
-      fitFillText(g, 'SINCE 1997', 710, h * 0.42, w * 0.92 - 710);
-      g.fillStyle = emissiveOnly ? '#ffeedd' : '#fff5e6';
       g.font = '800 26px "Inter", Arial, sans-serif';
-      fitFillText(g, 'ICE CREAM & TEA', 710, h * 0.69, w * 0.92 - 710);
+      fitFillText(g, 'SINCE 1997', 438, h * 0.42, 130);
+      g.fillStyle = emissiveOnly ? '#ffeedd' : '#fff5e6';
+      g.font = '800 23px "Inter", Arial, sans-serif';
+      fitFillText(g, 'ICE CREAM & TEA', 438, h * 0.68, 130);
+
+      // West bay (clear right of canopy return at px=627)
+      g.textAlign = 'center';
+      g.fillStyle = '#ffffff';
+      g.font = '900 44px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE  •  G627', 822, h * 0.43, 300);
+      g.fillStyle = emissiveOnly ? '#ffeedd' : '#fff5e6';
+      g.font = '800 24px "Inter", Arial, sans-serif';
+      fitFillText(g, 'ICE CREAM & TEA', 822, h * 0.70, 290);
     }
   }
 
@@ -894,11 +900,11 @@ export function build(ctx) {
 
     // --- 4C. Flush Satin Brushed-Stainless Arched Red Alcove + Sculpted Glossy 3D Snow King ---
     // Mounted ZERO-GAP FLUSH on column's North face (z=16.59), opening East (+X -> rotY = +Math.PI/2)!
-    // World bounds: x ∈ [-169.20, -168.58], z ∈ [15.43, 16.59]. Solid brushed-steel back on West (-X)!
+    // World bounds: x ∈ [-169.20, -168.40], z ∈ [15.43, 16.59] (flush w/ full 0.82m column depth!). Solid brushed-steel back on West (-X)!
     const alcW = 1.16;
     const alcOuterR = alcW * 0.5;
     const alcWallH = 1.88;
-    const alcDepth = 0.60;
+    const alcDepth = 0.80;
     const alcRimT = 0.085;
 
     const alcG = new THREE.Group();
@@ -990,7 +996,7 @@ export function build(ctx) {
       g.fillRect(0, 0, w, h);
     });
     const alcBackMat = new THREE.MeshStandardMaterial({ map: alcBackTex, emissive: '#4a060a', emissiveIntensity: 0.26, roughness: 0.28, metalness: 0.08 });
-    const backWallGeo = new THREE.ExtrudeGeometry(backWallShape, { depth: 0.12, bevelEnabled: false, curveSegments: 14 });
+    const backWallGeo = new THREE.ExtrudeGeometry(backWallShape, { depth: 0.04, bevelEnabled: false, curveSegments: 14 });
     const bwPos = backWallGeo.attributes.position;
     const bwUv = backWallGeo.attributes.uv;
     for (let i = 0; i < bwPos.count; i++) {
@@ -998,12 +1004,13 @@ export function build(ctx) {
     }
     bwUv.needsUpdate = true;
     addMesh(alcG, backWallGeo, alcBackMat, 0, 0, 0.03);
-    addMesh(alcG, new THREE.TorusGeometry(innerR - redLinerT - 0.015, 0.015, 6, 18, Math.PI), warmLedMat, 0, alcWallH, 0.30);
-    addContactShadow(root, colX - 0.04, 0.041, colZ - colW * 0.5 - alcOuterR, 1.35, 1.55);
+    addMesh(alcG, new THREE.TorusGeometry(innerR - redLinerT - 0.015, 0.015, 6, 18, Math.PI), warmLedMat, 0, alcWallH, 0.44);
+    addContactShadow(root, colX, 0.041, colZ - colW * 0.5 - alcOuterR, 1.45, 1.55);
 
     // ---- SCULPTED GLOSSY 3D SNOW KING STATUE & BRANDED DRUM BASE ----
+    // Seated at localZ=0.56 with max rear cape radius 0.435 -> all geometry stays strictly >= localZ=0.11 (4cm+ clear of crimson backwall at 0.07 & 8cm+ clear of stainless rear plate!)
     const skG = new THREE.Group();
-    skG.position.set(0, 0, 0.36);
+    skG.position.set(0, 0, 0.56);
     skG.rotation.set(0, 0.20, 0); // subtle cheerful 3/4 turn toward camera & open concourse!
     alcG.add(skG);
 
@@ -1017,18 +1024,18 @@ export function build(ctx) {
       g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,255,255,0.08)';
       g.fillRect(0, 14, w, 20);
-      g.fillStyle = 'rgba(255, 245, 236, 0.90)';
+      g.fillStyle = 'rgba(255, 245, 236, 0.94)';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '800 28px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      fitFillText(g, '蜜雪冰城', w * 0.5, h * 0.48, w * 0.80);
-      g.font = '700 14px "Inter", Arial, sans-serif';
-      g.fillStyle = 'rgba(255, 234, 214, 0.80)';
-      fitFillText(g, 'MIXUE  •  SINCE 1997', w * 0.5, h * 0.72, w * 0.80);
+      g.font = '900 38px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE', w * 0.5, h * 0.44, w * 0.78);
+      g.font = '700 15px "Inter", Arial, sans-serif';
+      g.fillStyle = 'rgba(255, 234, 214, 0.84)';
+      fitFillText(g, 'SINCE 1997  •  ICE CREAM & TEA', w * 0.5, h * 0.72, w * 0.82);
     }, { isSignage: true });
     const redDrumMat = new THREE.MeshStandardMaterial({ map: redDrumTex, roughness: 0.18, metalness: 0.12 });
-    addMesh(skG, new THREE.CylinderGeometry(0.41, 0.43, 0.42, 22), [redDrumMat, mixueGlossRedMat, darkSkirtMat], 0, 0.21, 0, 0, Math.PI, 0);
-    addMesh(skG, new THREE.CylinderGeometry(0.435, 0.445, 0.04, 18), darkSkirtMat, 0, 0.02, 0);
+    addMesh(skG, new THREE.CylinderGeometry(0.39, 0.41, 0.42, 22), [redDrumMat, mixueGlossRedMat, darkSkirtMat], 0, 0.21, 0, 0, Math.PI, 0);
+    addMesh(skG, new THREE.CylinderGeometry(0.415, 0.425, 0.04, 18), darkSkirtMat, 0, 0.02, 0);
 
     const whitePlinthTex = makeCanvasTex(512, 128, (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, 0, h);
@@ -1040,38 +1047,38 @@ export function build(ctx) {
       g.fillStyle = '#c4121b';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 32px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      fitFillText(g, '蜜雪冰城', w * 0.5, h * 0.55, w * 0.80);
+      g.font = '900 38px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE  •  SNOW KING', w * 0.5, h * 0.55, w * 0.80);
     }, { isSignage: true });
     const whitePlinthMat = new THREE.MeshStandardMaterial({ map: whitePlinthTex, roughness: 0.15, metalness: 0.04 });
-    addMesh(skG, new THREE.CylinderGeometry(0.425, 0.425, 0.15, 22), [whitePlinthMat, snowGlossMat, snowGlossMat], 0, 0.495, 0, 0, Math.PI, 0);
+    addMesh(skG, new THREE.CylinderGeometry(0.405, 0.405, 0.15, 22), [whitePlinthMat, snowGlossMat, snowGlossMat], 0, 0.495, 0, 0, Math.PI, 0);
 
     const bodyBaseY = 0.57;
     const snowProfile = [
       new THREE.Vector2(0.00, 0.00),
-      new THREE.Vector2(0.32, 0.01),
-      new THREE.Vector2(0.39, 0.11),
-      new THREE.Vector2(0.43, 0.25),
-      new THREE.Vector2(0.42, 0.41),
-      new THREE.Vector2(0.37, 0.55),
-      new THREE.Vector2(0.30, 0.66),
-      new THREE.Vector2(0.245, 0.74),
-      new THREE.Vector2(0.315, 0.84),
-      new THREE.Vector2(0.35, 0.97),
-      new THREE.Vector2(0.345, 1.10),
-      new THREE.Vector2(0.285, 1.22),
+      new THREE.Vector2(0.31, 0.01),
+      new THREE.Vector2(0.37, 0.11),
+      new THREE.Vector2(0.41, 0.25),
+      new THREE.Vector2(0.40, 0.41),
+      new THREE.Vector2(0.355, 0.55),
+      new THREE.Vector2(0.29, 0.66),
+      new THREE.Vector2(0.24, 0.74),
+      new THREE.Vector2(0.31, 0.84),
+      new THREE.Vector2(0.345, 0.97),
+      new THREE.Vector2(0.34, 1.10),
+      new THREE.Vector2(0.28, 1.22),
       new THREE.Vector2(0.18, 1.30),
       new THREE.Vector2(0.00, 1.33)
     ];
     addMesh(skG, new THREE.LatheGeometry(snowProfile, 22), snowGlossMat, 0, bodyBaseY, 0);
 
     const armGeo = new THREE.CapsuleGeometry(0.095, 0.14, 5, 10);
-    addMesh(skG, armGeo, snowGlossMat, -0.38, bodyBaseY + 0.53, 0.08, 0.16, 0, 0.72);
-    addMesh(skG, armGeo, snowGlossMat, 0.38, bodyBaseY + 0.53, 0.08, 0.16, 0, -0.72);
+    addMesh(skG, armGeo, snowGlossMat, -0.37, bodyBaseY + 0.53, 0.08, 0.16, 0, 0.72);
+    addMesh(skG, armGeo, snowGlossMat, 0.37, bodyBaseY + 0.53, 0.08, 0.16, 0, -0.72);
 
     // Iconic Mixue Snow King ice-cream cone scepter held cleanly in his right hand (strictly inside alcove bounds!)
     const scepterG = new THREE.Group();
-    scepterG.position.set(-0.42, bodyBaseY + 0.56, 0.14);
+    scepterG.position.set(-0.41, bodyBaseY + 0.56, 0.14);
     scepterG.rotation.set(0.08, 0, 0.16);
     skG.add(scepterG);
     addMesh(scepterG, new THREE.CylinderGeometry(0.018, 0.016, 0.64, 8), snowCapeMat, 0, 0.04, 0);
@@ -1080,16 +1087,16 @@ export function build(ctx) {
     addMesh(scepterG, new THREE.ConeGeometry(0.046, 0.09, 8), snowGlossMat, 0, 0.55, 0);
 
     const snowCapeDoubleMat = new THREE.MeshStandardMaterial({ color: '#b80f18', roughness: 0.20, metalness: 0.10, side: THREE.DoubleSide });
-    addMesh(skG, new THREE.TorusGeometry(0.255, 0.044, 8, 20), snowCapeMat, 0, bodyBaseY + 0.73, 0.0, Math.PI * 0.5, 0, 0);
+    addMesh(skG, new THREE.TorusGeometry(0.25, 0.042, 8, 20), snowCapeMat, 0, bodyBaseY + 0.73, 0.0, Math.PI * 0.5, 0, 0);
     const rearShoulderProfile = [
-      new THREE.Vector2(0.265, 0.73),
-      new THREE.Vector2(0.33, 0.67),
-      new THREE.Vector2(0.41, 0.57),
-      new THREE.Vector2(0.455, 0.42),
-      new THREE.Vector2(0.468, 0.22),
-      new THREE.Vector2(0.455, 0.02)
+      new THREE.Vector2(0.26, 0.73),
+      new THREE.Vector2(0.32, 0.67),
+      new THREE.Vector2(0.39, 0.57),
+      new THREE.Vector2(0.425, 0.42),
+      new THREE.Vector2(0.435, 0.22),
+      new THREE.Vector2(0.425, 0.02)
     ];
-    addMesh(skG, new THREE.LatheGeometry(rearShoulderProfile, 16, Math.PI * 0.48, Math.PI * 1.04), snowCapeDoubleMat, 0, bodyBaseY, -0.015);
+    addMesh(skG, new THREE.LatheGeometry(rearShoulderProfile, 16, Math.PI * 0.48, Math.PI * 1.04), snowCapeDoubleMat, 0, bodyBaseY, -0.010);
 
     const crownG = new THREE.Group();
     crownG.position.set(0, bodyBaseY + 1.28, -0.02);
@@ -1213,10 +1220,13 @@ export function build(ctx) {
       eg.rotation.set(0, Math.PI * 0.5 - 0.14, 0);
       root.add(eg);
       const legGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.56, 6);
-      addMesh(eg, legGeo, charcoalTrimMat, -0.22, 0.76, 0.06, 0.08, 0, -0.10);
-      addMesh(eg, legGeo, charcoalTrimMat, 0.22, 0.76, 0.06, 0.08, 0, 0.10);
-      addMesh(eg, legGeo, charcoalTrimMat, 0, 0.76, -0.22, -0.22, 0, 0);
-      addMesh(eg, new THREE.BoxGeometry(0.56, 0.84, 0.04), [charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, easelMat, charcoalTrimMat], 0, 1.16, 0.04, -0.08, 0, 0);
+      // Front legs tilt back (rx=-0.08) to apex while rear leg tilts forward (rx=+0.22) -> all 3 legs sit strictly behind poster!
+      addMesh(eg, legGeo, charcoalTrimMat, -0.14, 0.76, 0.05, -0.08, 0, -0.10);
+      addMesh(eg, legGeo, charcoalTrimMat, 0.14, 0.76, 0.05, -0.08, 0, 0.10);
+      addMesh(eg, legGeo, charcoalTrimMat, 0, 0.76, -0.18, 0.22, 0, 0);
+      // Horizontal easel ledge supporting bottom of poster cleanly in front of front legs
+      addMesh(eg, new THREE.BoxGeometry(0.56, 0.026, 0.05), charcoalTrimMat, 0, 0.71, 0.102, -0.08, 0, 0);
+      addMesh(eg, new THREE.BoxGeometry(0.56, 0.84, 0.04), [charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, easelMat, charcoalTrimMat], 0, 1.14, 0.072, -0.08, 0, 0);
       addContactShadow(root, -171.95, 0.041, 14.52, 0.78, 0.78);
     }
 
@@ -1686,17 +1696,19 @@ export function build(ctx) {
     const unitSlatGeo = new THREE.BoxGeometry(0.056, 1.0, 1.0);
 
     // 6A. South Concourse Dark Recessed Plenum + White Linear Acoustic Flanking Ceiling + S-Curving Wave
-    // Plenum at y=4.86m (4.83..4.89m) cleanly conceals bare galvanized southDuct (y=4.90..5.50) & mixueCeil (5.26m)!
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.06, 7.36), darkPlenumMat, -168.3, 4.86, 10.16);
+    // Strictly terminates at x=-164.2 (x ∈ [-181.2, -164.2], 17.0m wide) — 44cm clear of mallArchitecture.js baffles (x >= -163.75)
+    // and 6.2m clear of GF hanging wayfinding sign ('MRT Pintu B' / 'One World Hotel' at x=-158.0)!
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.06, 7.36), darkPlenumMat, -172.7, 4.86, 10.16);
     // Flanking white linear acoustic ceiling soffits framing the recessed S-curve wave channel
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.08, 1.06), whiteAcousticCeilMat, -168.3, 4.78, 7.03);
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.08, 1.06), whiteAcousticCeilMat, -168.3, 4.78, 13.29);
-    // Crisp brushed-aluminum reveal beads bordering the recessed wave trough
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.04, 0.04), brushedSteelMat, -168.3, 4.73, 7.56);
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.04, 0.04), brushedSteelMat, -168.3, 4.73, 12.76);
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.08, 1.06), whiteAcousticCeilMat, -172.7, 4.78, 7.03);
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.08, 1.06), whiteAcousticCeilMat, -172.7, 4.78, 13.29);
+    // Crisp brushed-aluminum reveal beads bordering the recessed wave trough + East termination trim at x=-164.2
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.04, 0.04), brushedSteelMat, -172.7, 4.73, 7.56);
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.04, 0.04), brushedSteelMat, -172.7, 4.73, 12.76);
+    addMesh(root, new THREE.BoxGeometry(0.06, 0.14, 7.36), brushedSteelMat, -164.2, 4.79, 10.16);
 
     let sIdx = 0;
-    for (let bx = -181.0; bx <= -155.6; bx += 0.42) {
+    for (let bx = -181.0; bx <= -164.2; bx += 0.42) {
       const phase = (bx + 181.0) * 0.22; // Matches mallArchitecture.js S-curve spatial frequency
       const waveCenterZ = 10.16 + Math.sin(phase) * 1.35;
       const waveHalfW = 2.02 + 0.36 * Math.cos((bx + 181.0) * 0.30);
@@ -1714,9 +1726,9 @@ export function build(ctx) {
       sIdx++;
     }
     // Recessed warm linear LED cove strips along the white acoustic channel margins + subtle center cove
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.032, 0.085), amberStripLedMat, -168.3, 4.715, 7.62);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.032, 0.085), warmLedMat, -168.3, 4.715, 12.70);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.028, 0.075), amberStripLedMat, -168.3, 4.82, 10.16);
+    addMesh(root, new THREE.BoxGeometry(16.8, 0.032, 0.085), amberStripLedMat, -172.6, 4.715, 7.62);
+    addMesh(root, new THREE.BoxGeometry(16.8, 0.032, 0.085), warmLedMat, -172.6, 4.715, 12.70);
+    addMesh(root, new THREE.BoxGeometry(16.8, 0.028, 0.075), amberStripLedMat, -172.6, 4.82, 10.16);
 
     // 6B. North Concourse Continuous S-Curving Multi-Color Wave Recessed into White Linear Acoustic Ceiling
     // Spans x = -182.0..-132.6 (running seamlessly past Mil Toast / Wilford corridor into Old Wing, strictly >= 5.28m!)
