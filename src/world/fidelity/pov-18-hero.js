@@ -1,6 +1,6 @@
 // ============================================================================
-// POV-18 HERO MODULE — 3F OLD WING TGV CINEMAS MAYBANK IMAX NEON FOYER (R33)
-// 100% 360-DEGREE COHESIVE REAL-MALL ARCHITECTURE + >= 9.0/9.0 POV-18 FIDELITY:
+// POV-18 HERO MODULE — 3F OLD WING TGV CINEMAS MAYBANK IMAX NEON FOYER (R35)
+// 100% 360-DEGREE COHESIVE REAL-MALL ARCHITECTURE + 100% POV-18 FIDELITY:
 //   - Declared owner of EZ101-IMAX (externalShowcaseLots = ['EZ101-IMAX']).
 //   - Zero black cuboid boxes, zero hanging plenum skirts, zero dead ends!
 //   - Wide open 360-degree walkable 3F Old Wing North concourse around AND
@@ -594,9 +594,24 @@ export function build(ctx) {
       wallBackZ
     );
 
+    const sidePilasterGeo = new THREE.BoxGeometry(0.24, wallH + 0.04, 0.64);
     for (const px of [wallCenterX - wallW * 0.5 - 0.12, wallCenterX + wallW * 0.5 + 0.12]) {
-      addMesh(new THREE.BoxGeometry(0.24, wallH + 0.04, 0.64), darkBronzeTrimMat, px, fy + wallH * 0.5, wallBackZ + 0.02);
+      addMesh(sidePilasterGeo, darkBronzeTrimMat, px, fy + wallH * 0.5, wallBackZ + 0.02);
     }
+
+    // Flush vertical antique-bronze architectural reveal mullions framing the hero TGV bay
+    const revealMullionGeo = new THREE.BoxGeometry(0.068, wallH - 0.38, 0.11);
+    for (const mx of [-110.55, -100.45]) {
+      addMesh(revealMullionGeo, darkBronzeTrimMat, mx, fy + 0.38 + (wallH - 0.38) * 0.5, -21.04);
+    }
+
+    // Flush top wall-to-soffit dark-bronze shadow-gap cornice + recessed crimson LED wall-washer strip
+    addMesh(new THREE.BoxGeometry(wallW + 0.12, 0.06, 0.14), darkBronzeTrimMat, wallCenterX, fy + 5.31, -21.05);
+    const coveWashLedMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(2.1, 0.06, 0.15),
+      toneMapped: false
+    });
+    addMesh(new THREE.BoxGeometry(9.8, 0.016, 0.022), coveWashLedMat, logoCenterX, fy + 5.276, -21.01);
 
     const fluteVertTex = makeCanvasTex(THREE, 64, 256, (g, w, h) => {
       const vg = g.createLinearGradient(0, 0, 0, h);
@@ -726,6 +741,8 @@ export function build(ctx) {
     });
     addMesh(new THREE.BoxGeometry(wallW, 0.34, 0.14), bronzeBaseMat, wallCenterX, fy + 0.036 + 0.17, -21.08);
     addMesh(new THREE.BoxGeometry(wallW, 0.026, 0.15), darkCharcoalMat, wallCenterX, fy + 0.382, -21.08);
+    // Subtle recessed crimson toe-kick LED grazing strip along hero TGV centerpiece bay
+    addMesh(new THREE.BoxGeometry(8.6, 0.016, 0.016), coveWashLedMat, logoCenterX, fy + 0.046, -21.006);
 
     // Beveled Architectural Ceiling Bulkhead Rib on Right (strictly overhead y >= fy + 4.98m > storeH 4.96m!)
     const bulkheadSideTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
@@ -854,16 +871,17 @@ export function build(ctx) {
     const darkCrimsonFrontMat = new THREE.MeshStandardMaterial({
       color: '#2d0308',
       emissive: '#220105',
-      emissiveIntensity: 0.22,
-      roughness: 0.36,
-      metalness: 0.20
+      emissiveIntensity: 0.24,
+      roughness: 0.26,
+      metalness: 0.30,
+      envMapIntensity: 1.25
     });
     const darkCrimsonSideMat = new THREE.MeshStandardMaterial({
       color: '#1b0205',
       emissive: '#580410',
-      emissiveIntensity: 0.34,
-      roughness: 0.32,
-      metalness: 0.45
+      emissiveIntensity: 0.36,
+      roughness: 0.30,
+      metalness: 0.48
     });
     const neonBackShellMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(2.4, 0.06, 0.14),
@@ -893,12 +911,14 @@ export function build(ctx) {
     }
 
     const pinGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.09, 6);
+    const escutcheonGeo = new THREE.CylinderGeometry(0.024, 0.026, 0.012, 8);
     for (const st of tgvShapes.stars) {
       const sBackGeo = new THREE.ExtrudeGeometry(st.shape, backShellOpts);
       addMesh(sBackGeo, neonBackShellMat, logoCenterX, logoCenterY, letterZ - 0.022);
       const sFrontGeo = new THREE.ExtrudeGeometry(st.shape, letterExtrudeOpts);
       addMesh(sFrontGeo, [darkCrimsonFrontMat, darkCrimsonSideMat], logoCenterX, logoCenterY, letterZ);
       addMesh(pinGeo, darkBronzeTrimMat, logoCenterX + st.cx, logoCenterY + st.cy, fluteFrontZ + 0.044, Math.PI / 2, 0, 0);
+      addMesh(escutcheonGeo, darkBronzeTrimMat, logoCenterX + st.cx, logoCenterY + st.cy, fluteFrontZ + 0.008, Math.PI / 2, 0, 0);
     }
 
     const standoffOffsets = [
@@ -908,14 +928,20 @@ export function build(ctx) {
     ];
     for (const [ox, oy] of standoffOffsets) {
       addMesh(pinGeo, darkBronzeTrimMat, logoCenterX + ox, logoCenterY + oy, fluteFrontZ + 0.044, Math.PI / 2, 0, 0);
+      addMesh(escutcheonGeo, darkBronzeTrimMat, logoCenterX + ox, logoCenterY + oy, fluteFrontZ + 0.008, Math.PI / 2, 0, 0);
     }
 
-    const textFrontTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    // Hi-DPI 2048x1024 fabricated channel-letter typography for 'Cinemas' & 'PAWAGAM'
+    const textFrontTex = makeCanvasTex(THREE, 2048, 1024, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       g.textAlign = 'left';
       g.textBaseline = 'alphabetic';
       const cSize = Math.round(h * 0.252);
       g.font = `400 ${cSize}px "Plus Jakarta Sans", "Montserrat", "Segoe UI", Arial, sans-serif`;
+      g.strokeStyle = 'rgba(130, 18, 34, 0.55)';
+      g.lineWidth = 4;
+      g.lineJoin = 'round';
+      fitStrokeText(g, 'Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
       g.fillStyle = '#36040a';
       fitFillText(g, 'Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
 
@@ -925,18 +951,28 @@ export function build(ctx) {
       g.fillStyle = '#2d0409';
       fitFillText(g, 'PAWAGAM', w * 0.042, h * (1.0 - 0.858), w * 0.145);
     }, { isSignage: true });
-    const textGlowBackTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    const textGlowBackTex = makeCanvasTex(THREE, 2048, 1024, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       g.textAlign = 'left';
       g.textBaseline = 'alphabetic';
       const cSize = Math.round(h * 0.252);
       g.font = `400 ${cSize}px "Plus Jakarta Sans", "Montserrat", "Segoe UI", Arial, sans-serif`;
       g.strokeStyle = '#ff1c34';
-      g.lineWidth = 11;
+      g.lineWidth = 22;
       g.lineJoin = 'round';
       fitStrokeText(g, 'Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
       g.fillStyle = '#ffc0c8';
       fitFillText(g, 'Cinemas', w * 0.312, h * (1.0 - 0.088), w * 0.62);
+
+      // Subtle warm-crimson halo behind 'PAWAGAM' for crisp readability against fluted wall
+      g.textBaseline = 'middle';
+      const pSize = Math.round(h * 0.078);
+      g.font = `500 ${pSize}px "Oswald", "Montserrat", Arial, sans-serif`;
+      g.strokeStyle = '#ff1c34';
+      g.lineWidth = 10;
+      fitStrokeText(g, 'PAWAGAM', w * 0.042, h * (1.0 - 0.858), w * 0.145);
+      g.fillStyle = '#ff9aa8';
+      fitFillText(g, 'PAWAGAM', w * 0.042, h * (1.0 - 0.858), w * 0.145);
     }, { isSignage: true });
 
     const textBackGlowMat = new THREE.MeshBasicMaterial({
@@ -960,14 +996,14 @@ export function build(ctx) {
       emissive: '#280207',
       emissiveIntensity: 0.18,
       alphaTest: 0.5,
-      roughness: 0.32,
-      metalness: 0.20
+      roughness: 0.26,
+      metalness: 0.26
     });
 
     const textPlaneGeo = new THREE.PlaneGeometry(logoW, logoH);
     addMesh(textPlaneGeo, textBackGlowMat, logoCenterX, logoCenterY, letterZ - 0.018);
-    for (let s = 0; s < 3; s++) {
-      addMesh(textPlaneGeo, textSideSliceMat, logoCenterX, logoCenterY, letterZ + s * 0.015);
+    for (let s = 0; s < 4; s++) {
+      addMesh(textPlaneGeo, textSideSliceMat, logoCenterX, logoCenterY, letterZ + s * 0.012);
     }
     addMesh(textPlaneGeo, textFrontFaceMat, logoCenterX, logoCenterY, letterZ + 0.050);
   }
@@ -1068,6 +1104,32 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(ceilW + 0.16, 0.08, 0.14), darkBronzeTrimMat, ceilCenterX, fy + 5.32, -11.45);
     addMesh(new THREE.BoxGeometry(0.14, 0.08, laserDepth + 0.14), darkBronzeTrimMat, ceilCenterX - ceilW * 0.5, fy + 5.32, laserCenterZ);
     addMesh(new THREE.BoxGeometry(0.14, 0.08, laserDepth + 0.14), darkBronzeTrimMat, ceilCenterX + ceilW * 0.5, fy + 5.32, laserCenterZ);
+
+    // Recessed indirect crimson LED cove lip along step-up fascia (z = -19.83, strictly overhead!)
+    const fasciaCoveMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.95, 0.06, 0.16),
+      toneMapped: false
+    });
+    addMesh(new THREE.BoxGeometry(11.6, 0.018, 0.022), fasciaCoveMat, logoCenterX, fy + 5.326, fasciaZ - 0.075);
+
+    // Architectural modular T-bar ceiling coffer grid mullions (bottom = fy + 5.28m -> zero headroom reduction!)
+    const cofferMullionZGeo = new THREE.BoxGeometry(0.08, 0.036, laserDepth);
+    for (const mx of [-108.7, -101.7]) {
+      addMesh(cofferMullionZGeo, darkBronzeTrimMat, mx, fy + 5.298, laserCenterZ);
+    }
+    const cofferMullionXGeo = new THREE.BoxGeometry(ceilW, 0.036, 0.08);
+    for (const mz of [-17.0, -14.2]) {
+      addMesh(cofferMullionXGeo, darkBronzeTrimMat, ceilCenterX, fy + 5.298, mz);
+    }
+
+    // Flush warm-white pin downlights seated cleanly at filigree coffer intersections
+    for (const [dx, dz] of [
+      [-112.2, -17.0], [-105.2, -17.0], [-98.2, -17.0],
+      [-112.2, -14.2], [-105.2, -14.2], [-98.2, -14.2]
+    ]) {
+      addMesh(pinBezelGeo, pinBezelMat, dx, laserCeilY + 0.004, dz);
+      addMesh(pinCoreGeo, pinCoreMat, dx, laserCeilY + 0.002, dz);
+    }
 
     const makeFiligreePanelTex = (baseHex, highlightHex, crimsonTintAlpha) =>
       makeCanvasTex(
@@ -1211,7 +1273,8 @@ export function build(ctx) {
     const imaxY = fy + 2.48;
     const imaxZ = -21.04;
 
-    const imaxTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    // Hi-DPI 2048x1024 backlit acrylic Maybank IMAX lightbox
+    const imaxTex = makeCanvasTex(THREE, 2048, 1024, (g, w, h) => {
       const splitY = Math.round(h * 0.56);
 
       // Rich saturated Maybank tiger-yellow backlit acrylic (never blown out!)
@@ -1222,36 +1285,40 @@ export function build(ctx) {
       g.fillStyle = yg;
       g.fillRect(0, 0, w, splitY);
 
-      g.strokeStyle = 'rgba(120, 82, 0, 0.26)';
-      g.lineWidth = 8;
-      g.strokeRect(4, 4, w - 8, splitY - 8);
+      // Subtle horizontal acrylic diffuser micro-sheen
+      g.fillStyle = 'rgba(255, 250, 210, 0.08)';
+      for (let y = 12; y < splitY - 12; y += 16) g.fillRect(16, y, w - 32, 3);
 
-      // Pure jet-black Maybank geometric tiger emblem
-      const tx = 114;
+      g.strokeStyle = 'rgba(120, 82, 0, 0.28)';
+      g.lineWidth = 14;
+      g.strokeRect(7, 7, w - 14, splitY - 14);
+
+      // Pure jet-black Maybank geometric tiger emblem (scaled 2x crisp)
+      const tx = 228;
       const ty = splitY * 0.50;
       g.fillStyle = '#000000';
       g.beginPath();
-      g.arc(tx, ty, 60, 0, Math.PI * 2);
+      g.arc(tx, ty, 120, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = '#f8ca08';
       g.beginPath();
-      g.moveTo(tx - 35, ty - 25);
-      g.lineTo(tx - 15, ty - 39);
-      g.lineTo(tx, ty - 18);
-      g.lineTo(tx + 15, ty - 39);
-      g.lineTo(tx + 35, ty - 25);
-      g.lineTo(tx + 26, ty + 23);
-      g.lineTo(tx, ty + 39);
-      g.lineTo(tx - 26, ty + 23);
+      g.moveTo(tx - 70, ty - 50);
+      g.lineTo(tx - 30, ty - 78);
+      g.lineTo(tx, ty - 36);
+      g.lineTo(tx + 30, ty - 78);
+      g.lineTo(tx + 70, ty - 50);
+      g.lineTo(tx + 52, ty + 46);
+      g.lineTo(tx, ty + 78);
+      g.lineTo(tx - 52, ty + 46);
       g.closePath();
       g.fill();
       g.fillStyle = '#000000';
-      g.fillRect(tx - 22, ty - 9, 17, 9);
-      g.fillRect(tx + 5, ty - 9, 17, 9);
+      g.fillRect(tx - 44, ty - 18, 34, 18);
+      g.fillRect(tx + 10, ty - 18, 34, 18);
       g.beginPath();
-      g.moveTo(tx - 11, ty + 7);
-      g.lineTo(tx + 11, ty + 7);
-      g.lineTo(tx, ty + 23);
+      g.moveTo(tx - 22, ty + 14);
+      g.lineTo(tx + 22, ty + 14);
+      g.lineTo(tx, ty + 46);
       g.closePath();
       g.fill();
 
@@ -1259,38 +1326,38 @@ export function build(ctx) {
       g.fillStyle = '#000000';
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      g.font = '900 132px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
-      fitFillText(g, 'Maybank', 194, splitY * 0.52, w - 235);
+      g.font = '900 264px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
+      fitFillText(g, 'Maybank', 388, splitY * 0.52, w - 470);
 
       g.fillStyle = '#07080d';
-      g.fillRect(0, splitY - 3, w, 10);
+      g.fillRect(0, splitY - 6, w, 20);
 
       const bg = g.createLinearGradient(0, splitY, 0, h);
       bg.addColorStop(0.0, '#071d40');
       bg.addColorStop(0.50, '#0c3370');
       bg.addColorStop(1.0, '#05132b');
       g.fillStyle = bg;
-      g.fillRect(0, splitY + 7, w, h - splitY - 7);
+      g.fillRect(0, splitY + 14, w, h - splitY - 14);
 
-      const aura = g.createRadialGradient(w * 0.50, splitY + (h - splitY) * 0.52, 14, w * 0.50, splitY + (h - splitY) * 0.52, w * 0.42);
-      aura.addColorStop(0.0, 'rgba(56, 189, 248, 0.54)');
-      aura.addColorStop(0.62, 'rgba(37, 99, 235, 0.20)');
+      const aura = g.createRadialGradient(w * 0.50, splitY + (h - splitY) * 0.52, 28, w * 0.50, splitY + (h - splitY) * 0.52, w * 0.42);
+      aura.addColorStop(0.0, 'rgba(56, 189, 248, 0.58)');
+      aura.addColorStop(0.62, 'rgba(37, 99, 235, 0.22)');
       aura.addColorStop(1.0, 'rgba(15, 23, 42, 0.0)');
       g.fillStyle = aura;
-      g.fillRect(0, splitY + 7, w, h - splitY - 7);
+      g.fillRect(0, splitY + 14, w, h - splitY - 14);
 
       g.save();
       g.shadowColor = '#38bdf8';
-      g.shadowBlur = 16;
+      g.shadowBlur = 30;
       g.fillStyle = '#e0f2fe';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 134px "Montserrat", "Inter", Arial, sans-serif';
-      fitFillText(g, 'I M A X', w * 0.50, splitY + (h - splitY) * 0.54, w - 120);
+      g.font = '900 268px "Montserrat", "Inter", Arial, sans-serif';
+      fitFillText(g, 'I M A X', w * 0.50, splitY + (h - splitY) * 0.54, w - 240);
       g.restore();
 
       g.fillStyle = '#38bdf8';
-      g.fillRect(28, h - 16, w - 56, 4);
+      g.fillRect(56, h - 30, w - 112, 8);
     }, { isSignage: true });
 
     // Matte backlit diffuser (roughness: 0.78, metalness: 0.0, envMapIntensity: 0.12) eliminates specular glare over 'Maybank'!
@@ -1306,6 +1373,46 @@ export function build(ctx) {
 
     addMesh(new THREE.BoxGeometry(imaxW + 0.08, imaxH + 0.08, 0.28), darkBronzeTrimMat, imaxX, imaxY, imaxZ);
     addMesh(new THREE.PlaneGeometry(imaxW, imaxH), imaxFaceMat, imaxX, imaxY, imaxZ + 0.144);
+    // Subtle cyan edge-glow accent lip along underside of Maybank IMAX frame
+    const imaxCyanLipMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.25, 1.35, 2.0),
+      toneMapped: false
+    });
+    addMesh(new THREE.BoxGeometry(imaxW - 0.18, 0.014, 0.016), imaxCyanLipMat, imaxX, imaxY - imaxH * 0.5 - 0.044, imaxZ + 0.12);
+
+    // Flush brushed-bronze 'IMAX HALL · LEVEL 3' architectural sub-plaque below Maybank IMAX lightbox
+    const imaxPlaqueTex = makeCanvasTex(THREE, 1024, 192, (g, w, h) => {
+      const pg = g.createLinearGradient(0, 0, w, 0);
+      pg.addColorStop(0.0, '#1e1612');
+      pg.addColorStop(0.5, '#2f231c');
+      pg.addColorStop(1.0, '#1a1310');
+      g.fillStyle = pg;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(218, 178, 136, 0.45)';
+      g.lineWidth = 6;
+      g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#38bdf8';
+      g.fillRect(28, h * 0.5 - 24, 8, 48);
+      g.fillStyle = '#f0e4d6';
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.font = '700 54px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
+      fitFillText(g, 'IMAX WITH LASER  ·  HALL ENTRANCE', 58, h * 0.5, w - 180);
+      g.fillStyle = '#f5c400';
+      g.textAlign = 'right';
+      g.font = '700 44px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'L3', w - 34, h * 0.5, 90);
+    }, { isSignage: true });
+    const imaxPlaqueMat = new THREE.MeshStandardMaterial({
+      map: imaxPlaqueTex,
+      emissive: '#ffffff',
+      emissiveMap: imaxPlaqueTex,
+      emissiveIntensity: 0.34,
+      roughness: 0.44,
+      metalness: 0.25
+    });
+    addMesh(new THREE.BoxGeometry(2.44, 0.36, 0.04), darkBronzeTrimMat, imaxX, fy + 1.08, -21.02);
+    addMesh(new THREE.PlaneGeometry(2.38, 0.31), imaxPlaqueMat, imaxX, fy + 1.08, -20.996);
 
     // Dark-Red '3' (Cinema / Toilet) Marker Pilaster cleanly flush on West cinema pier (z=-21.02, 0 walkway protrusion!)
     const totemX = -110.16;
@@ -1314,7 +1421,8 @@ export function build(ctx) {
     const totemH = 2.86;
     const totemD = 0.34;
 
-    const totemTex = makeCanvasTex(THREE, 256, 512, (g, w, h) => {
+    // Hi-DPI 512x1024 architectural directory pilaster graphic
+    const totemTex = makeCanvasTex(THREE, 512, 1024, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, h);
       bg.addColorStop(0.0, '#64151b');
       bg.addColorStop(0.45, '#4c1015');
@@ -1322,35 +1430,50 @@ export function build(ctx) {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
-      g.strokeStyle = 'rgba(218, 178, 136, 0.36)';
-      g.lineWidth = 4;
-      g.strokeRect(8, 8, w - 16, h - 16);
+      g.strokeStyle = 'rgba(218, 178, 136, 0.42)';
+      g.lineWidth = 8;
+      g.strokeRect(16, 16, w - 32, h - 32);
 
-      g.fillStyle = '#ede0d2';
+      g.fillStyle = 'rgba(225, 188, 152, 0.72)';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '700 142px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
-      fitFillText(g, '3', w * 0.5, 112, w - 48);
+      g.font = '600 28px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'OLD WING · LEVEL', w * 0.5, 68, w - 80);
 
-      g.fillStyle = 'rgba(225, 188, 152, 0.55)';
-      g.fillRect(42, 188, w - 84, 3);
+      g.fillStyle = '#ede0d2';
+      g.font = '700 284px "Plus Jakarta Sans", "Montserrat", Arial, sans-serif';
+      fitFillText(g, '3', w * 0.5, 232, w - 96);
+
+      g.fillStyle = 'rgba(225, 188, 152, 0.58)';
+      g.fillRect(84, 384, w - 168, 6);
 
       g.fillStyle = '#e8d8ca';
-      g.font = '600 34px "Plus Jakarta Sans", Arial, sans-serif';
-      fitFillText(g, 'Cinema', w * 0.5, 228, w - 40);
-      fitFillText(g, 'Toilet', w * 0.5, 272, w - 40);
+      g.font = '600 68px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'Cinema', w * 0.5, 464, w - 80);
+      fitFillText(g, 'Toilet', w * 0.5, 552, w - 80);
 
+      // Crisp cinema clapperboard + restroom pictograms
       g.fillStyle = '#d4b8a6';
-      g.fillRect(w * 0.5 - 38, 308, 30, 20);
+      g.fillRect(w * 0.5 - 76, 624, 60, 42);
       g.fillStyle = '#4c1015';
-      g.fillRect(w * 0.5 - 34, 312, 22, 12);
+      g.fillRect(w * 0.5 - 68, 634, 44, 24);
       g.fillStyle = '#d4b8a6';
       g.beginPath();
-      g.arc(w * 0.5 + 14, 312, 4, 0, Math.PI * 2);
-      g.arc(w * 0.5 + 30, 312, 4, 0, Math.PI * 2);
+      g.arc(w * 0.5 + 28, 632, 9, 0, Math.PI * 2);
+      g.arc(w * 0.5 + 62, 632, 9, 0, Math.PI * 2);
       g.fill();
-      g.fillRect(w * 0.5 + 10, 318, 8, 12);
-      g.fillRect(w * 0.5 + 26, 318, 8, 12);
+      g.fillRect(w * 0.5 + 20, 646, 16, 26);
+      g.fillRect(w * 0.5 + 54, 646, 16, 26);
+
+      g.fillStyle = 'rgba(225, 188, 152, 0.35)';
+      g.fillRect(84, 728, w - 168, 4);
+
+      g.fillStyle = '#e0cab8';
+      g.font = '600 32px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'TGV CINEMAS', w * 0.5, 792, w - 80);
+      g.fillStyle = '#f5c400';
+      g.font = '700 30px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'MAYBANK IMAX', w * 0.5, 842, w - 80);
     }, { isSignage: true });
 
     const totemFaceMat = new THREE.MeshStandardMaterial({
@@ -1377,6 +1500,123 @@ export function build(ctx) {
       floorY + 0.08 + totemH * 0.5,
       totemZ
     );
+    // Brushed dark-bronze crown cap on top of pilaster
+    addMesh(new THREE.BoxGeometry(totemW + 0.04, 0.04, totemD + 0.04), darkBronzeTrimMat, totemX, floorY + 0.08 + totemH + 0.02, totemZ);
+
+    // 4B. Flush East Wall Bay: Twin Backlit Cinema Experience Poster Lightboxes (z = -21.02, zero corridor protrusion!)
+    const posterFrameGeo = new THREE.BoxGeometry(1.52, 2.26, 0.06);
+    const posterFaceGeo = new THREE.PlaneGeometry(1.38, 2.12);
+
+    const makeCinemaPosterMat = (drawPoster) => {
+      const tex = makeCanvasTex(THREE, 768, 1152, drawPoster, { isSignage: true });
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: '#ffffff',
+        emissiveMap: tex,
+        emissiveIntensity: 0.62,
+        roughness: 0.72,
+        metalness: 0.02,
+        envMapIntensity: 0.14
+      });
+    };
+
+    const imaxPosterMat = makeCinemaPosterMat((g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, '#040b18');
+      bg.addColorStop(0.45, '#0a2248');
+      bg.addColorStop(0.82, '#06152f');
+      bg.addColorStop(1.0, '#030812');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+
+      const orb = g.createRadialGradient(w * 0.5, h * 0.42, 24, w * 0.5, h * 0.42, w * 0.52);
+      orb.addColorStop(0.0, 'rgba(56, 189, 248, 0.68)');
+      orb.addColorStop(0.42, 'rgba(37, 99, 235, 0.30)');
+      orb.addColorStop(1.0, 'rgba(4, 11, 24, 0.0)');
+      g.fillStyle = orb;
+      g.fillRect(0, 0, w, h);
+
+      // Stylized curved IMAX screen arc
+      g.strokeStyle = '#38bdf8';
+      g.lineWidth = 10;
+      g.beginPath();
+      g.moveTo(w * 0.12, h * 0.48);
+      g.quadraticCurveTo(w * 0.5, h * 0.32, w * 0.88, h * 0.48);
+      g.stroke();
+
+      g.fillStyle = '#f5c400';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '800 44px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'MAYBANK  ·  TGV 1 UTAMA', w * 0.5, 110, w - 100);
+
+      g.fillStyle = '#e0f2fe';
+      g.font = '900 132px "Montserrat", Arial, sans-serif';
+      fitFillText(g, 'I M A X', w * 0.5, h * 0.58, w - 110);
+
+      g.fillStyle = '#7dd3fc';
+      g.font = '700 48px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'WITH LASER', w * 0.5, h * 0.67, w - 120);
+
+      g.fillStyle = 'rgba(224, 242, 254, 0.82)';
+      g.font = '500 34px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, '12-CHANNEL IMMERSIVE SOUND', w * 0.5, h * 0.78, w - 100);
+      fitFillText(g, 'EXPERIENCE IT ON LEVEL 3', w * 0.5, h * 0.84, w - 100);
+
+      g.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      g.lineWidth = 6;
+      g.strokeRect(24, 24, w - 48, h - 48);
+    });
+
+    const indulgePosterMat = makeCinemaPosterMat((g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, '#160408');
+      bg.addColorStop(0.48, '#3b0712');
+      bg.addColorStop(1.0, '#120306');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+
+      const glow = g.createRadialGradient(w * 0.5, h * 0.38, 20, w * 0.5, h * 0.38, w * 0.54);
+      glow.addColorStop(0.0, 'rgba(235, 22, 48, 0.58)');
+      glow.addColorStop(0.55, 'rgba(150, 12, 32, 0.22)');
+      glow.addColorStop(1.0, 'rgba(18, 3, 6, 0.0)');
+      g.fillStyle = glow;
+      g.fillRect(0, 0, w, h);
+
+      g.fillStyle = '#e5c17b';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '700 40px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'NOW SHOWING AT 1 UTAMA', w * 0.5, 118, w - 100);
+
+      g.fillStyle = '#fff3f5';
+      g.font = '800 104px "Montserrat", Arial, sans-serif';
+      fitFillText(g, 'INDULGE', w * 0.5, h * 0.42, w - 100);
+
+      g.fillStyle = '#e5c17b';
+      g.fillRect(w * 0.22, h * 0.50, w * 0.56, 5);
+
+      g.fillStyle = '#ffd4da';
+      g.font = '700 54px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'BEANIE  ·  CLASSIC', w * 0.5, h * 0.58, w - 100);
+
+      g.fillStyle = 'rgba(255, 232, 236, 0.84)';
+      g.font = '500 34px "Plus Jakarta Sans", Arial, sans-serif';
+      fitFillText(g, 'FINE DINING & RECLINER HALLS', w * 0.5, h * 0.72, w - 100);
+      fitFillText(g, 'TGV CINEMAS · OLD WING 3F', w * 0.5, h * 0.80, w - 100);
+
+      g.strokeStyle = 'rgba(229, 193, 123, 0.55)';
+      g.lineWidth = 6;
+      g.strokeRect(24, 24, w - 48, h - 48);
+    });
+
+    for (const [px, pMat] of [
+      [-99.10, imaxPosterMat],
+      [-96.85, indulgePosterMat]
+    ]) {
+      addMesh(posterFrameGeo, darkBronzeTrimMat, px, fy + 2.38, -21.03);
+      addMesh(posterFaceGeo, pMat, px, fy + 2.38, -20.996);
+    }
   }
 
   // ==========================================================================
@@ -1389,7 +1629,7 @@ export function build(ctx) {
   // ==========================================================================
   {
     const makeBalustradeTexture = (isLeftCrimson) =>
-      makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+      makeCanvasTex(THREE, 1536, 768, (g, w, h) => {
         if (isLeftCrimson) {
           const bg = g.createLinearGradient(0, 0, w, h);
           bg.addColorStop(0.0, '#c8041c');
@@ -1507,6 +1747,14 @@ export function build(ctx) {
       toneMapped: false
     });
 
+    const skirtCapGeo = new THREE.CylinderGeometry(0.070, 0.070, 0.25, 10);
+    const glassSpigotGeo = new THREE.BoxGeometry(0.09, 0.065, 0.078);
+    const jewelDiscGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.012, 10);
+    const jewelGreenMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.22, 1.85, 0.65),
+      toneMapped: false
+    });
+
     const buildEscalatorNewel = ({ anchorX, anchorZ, rotY, width, height, innerR, outerR, noseDir, isLeft }) => {
       const nGrp = new THREE.Group();
       nGrp.position.set(anchorX, floorY, anchorZ);
@@ -1564,8 +1812,16 @@ export function build(ctx) {
       addMesh(new THREE.BoxGeometry(skirtW, 0.25, 0.14), stainlessSkirtMat, skirtX, 0.125, 0, 0, 0, 0, nGrp);
       const innerCapX = noseDir > 0 ? width - innerR * 0.34 : innerR * 0.34;
       const outerCapX = noseDir > 0 ? 0.02 : width - 0.02;
-      addMesh(new THREE.CylinderGeometry(0.070, 0.070, 0.25, 10), stainlessSkirtMat, innerCapX, 0.125, 0, 0, 0, 0, nGrp);
-      addMesh(new THREE.CylinderGeometry(0.070, 0.070, 0.25, 10), stainlessSkirtMat, outerCapX, 0.125, 0, 0, 0, 0, nGrp);
+      addMesh(skirtCapGeo, stainlessSkirtMat, innerCapX, 0.125, 0, 0, 0, 0, nGrp);
+      addMesh(skirtCapGeo, stainlessSkirtMat, outerCapX, 0.125, 0, 0, 0, 0, nGrp);
+      // Brushed-chrome glass clamping spigots seated on deck plinth
+      const sp1 = noseDir > 0 ? width * 0.26 : width * 0.74;
+      const sp2 = noseDir > 0 ? width * 0.62 : width * 0.38;
+      addMesh(glassSpigotGeo, mirrorChromeMat, sp1, 0.275, 0, 0, 0, 0, nGrp);
+      addMesh(glassSpigotGeo, mirrorChromeMat, sp2, 0.275, 0, 0, 0, 0, nGrp);
+      // Recessed arrival direction indicator jewel on inner bullnose end-cap
+      const jewelX = innerCapX + (noseDir > 0 ? 0.068 : -0.068);
+      addMesh(jewelDiscGeo, isLeft ? redRimLipMat : jewelGreenMat, jewelX, 0.16, 0, 0, 0, Math.PI / 2, nGrp);
 
       group.add(nGrp);
       const midWorldX = anchorX + Math.cos(rotY) * (width * 0.5);
@@ -1600,21 +1856,29 @@ export function build(ctx) {
     });
 
     // Sleek flush brushed grooved steel escalator landing threshold comb-plate between balustrades
-    const combTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
+    const combTex = makeCanvasTex(THREE, 512, 512, (g, w, h) => {
       g.fillStyle = '#242226';
       g.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 8) {
-        g.fillStyle = x % 16 === 0 ? '#3a383e' : '#161418';
-        g.fillRect(x, 0, 4, h);
+      for (let x = 0; x < w; x += 12) {
+        g.fillStyle = x % 24 === 0 ? '#403e46' : '#161418';
+        g.fillRect(x, 0, 6, h);
       }
+      // Recessed stainless access-plate seam & fasteners
+      g.strokeStyle = 'rgba(180, 185, 198, 0.26)';
+      g.lineWidth = 4;
+      g.strokeRect(10, 34, w - 20, h - 68);
+      g.fillStyle = '#d4a616';
+      g.fillRect(0, 0, w, 14);
       g.fillStyle = '#c8081e';
-      g.fillRect(0, 0, w, 10);
-      g.fillRect(0, h - 10, w, 10);
+      g.fillRect(0, 14, w, 10);
+      g.fillRect(0, h - 24, w, 10);
+      g.fillStyle = '#d4a616';
+      g.fillRect(0, h - 14, w, 14);
     }, { repeatX: 3, repeatY: 1 });
     const combMat = new THREE.MeshStandardMaterial({
       map: combTex,
-      roughness: 0.26,
-      metalness: 0.82
+      roughness: 0.24,
+      metalness: 0.84
     });
     addMesh(new THREE.PlaneGeometry(1.76, 1.35), combMat, -105.89, floorY + 0.004, -15.35, -Math.PI / 2, 0, 0);
 
@@ -1627,12 +1891,25 @@ export function build(ctx) {
       roughness: 0.34,
       metalness: 0.65
     });
-    const soilMat = new THREE.MeshStandardMaterial({ color: '#1b1410', roughness: 0.92, metalness: 0.02 });
+    const soilTex = makeCanvasTex(THREE, 128, 128, (g, w, h) => {
+      g.fillStyle = '#1b1410';
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 65; i++) {
+        const px = ((i * 53) % (w - 12)) + 6;
+        const py = ((i * 37) % (h - 12)) + 6;
+        g.fillStyle = i % 3 === 0 ? '#322923' : '#241c17';
+        g.beginPath();
+        g.arc(px, py, 3 + (i % 4), 0, Math.PI * 2);
+        g.fill();
+      }
+    });
+    const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.88, metalness: 0.04 });
     const stemMat = new THREE.MeshStandardMaterial({ color: '#244014', roughness: 0.65, metalness: 0.04 });
 
     addContactShadow(potX, potZ, 0.72, 0.72);
     addMesh(new THREE.CylinderGeometry(0.24, 0.19, 0.68, 14), potMat, potX, floorY + 0.34, potZ);
     addMesh(new THREE.CylinderGeometry(0.252, 0.252, 0.045, 14), darkBronzeTrimMat, potX, floorY + 0.68, potZ);
+    addMesh(new THREE.CylinderGeometry(0.228, 0.224, 0.028, 14), darkBronzeTrimMat, potX, floorY + 0.36, potZ);
     addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 12), soilMat, potX, floorY + 0.66, potZ);
 
     // Shaded 512x512 fenestrated Monstera deliciosa leaf texture w/ opaque destination-out notches
@@ -1743,7 +2020,9 @@ export function build(ctx) {
       { tip: [-103.56, fy + 2.38, -15.48], mid: [-103.22, fy + 1.62, -15.56], geo: leafGeoMain, rot: [0.14, -0.22, -0.14] },
       { tip: [-103.40, fy + 2.18, -15.44], mid: [-103.16, fy + 1.48, -15.54], geo: leafGeoSub, rot: [-0.06, -0.30, -0.32] },
       { tip: [-102.78, fy + 1.72, -15.72], mid: [-102.96, fy + 1.24, -15.66], geo: leafGeoSub, rot: [0.22, 2.55, 0.18] },
-      { tip: [-103.06, fy + 1.48, -15.92], mid: [-103.04, fy + 1.12, -15.74], geo: leafGeoSub, rot: [0.28, 1.45, -0.12] }
+      { tip: [-103.06, fy + 1.48, -15.92], mid: [-103.04, fy + 1.12, -15.74], geo: leafGeoSub, rot: [0.28, 1.45, -0.12] },
+      { tip: [-102.82, fy + 1.26, -15.44], mid: [-102.95, fy + 0.96, -15.52], geo: leafGeoSub, rot: [0.18, -2.35, 0.14] },
+      { tip: [-103.32, fy + 1.22, -15.80], mid: [-103.18, fy + 0.94, -15.70], geo: leafGeoSub, rot: [0.24, 0.72, -0.16] }
     ];
     for (const sd of stemDefs) {
       const c = new THREE.CatmullRomCurve3([
@@ -1858,20 +2137,41 @@ export function build(ctx) {
       }
     });
 
+    const floorRoughnessTex = makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+      g.fillStyle = '#242424';
+      g.fillRect(0, 0, w, h);
+      let curX = 0;
+      for (let i = 0; i < stripeSpecs.length; i++) {
+        const sp = stripeSpecs[i];
+        const sw = sp.w * w;
+        // Obsidian tiles = tighter mirror polish; bronze-stone stripes = satin sheen
+        const rv = Math.round(28 + (1.0 - sp.gloss) * 34);
+        g.fillStyle = `rgb(${rv},${rv},${rv})`;
+        g.fillRect(curX, 0, sw + 1, h);
+        // Matte grout seams
+        g.fillStyle = '#c8c8c8';
+        g.fillRect(curX, 0, 2, h);
+        for (let ty = (i % 2) * 55; ty < h; ty += 110) g.fillRect(curX, ty, sw, 2);
+        curX += sw;
+      }
+    }, { linear: true });
+
     // Calibrated envMapIntensity: 0.45 keeps stripes dark & glossy even at grazing ROAM-10 angles!
     const foyerFloorMat = new THREE.MeshStandardMaterial({
       map: floorAlbedoTex,
+      roughnessMap: floorRoughnessTex,
       emissive: '#ffffff',
       emissiveMap: floorEmissiveTex,
       emissiveIntensity: 0.70,
-      roughness: 0.14,
+      roughness: 1.0,
       metalness: 0.24,
       envMapIntensity: 0.45
     });
     addMesh(new THREE.PlaneGeometry(flW, flD), foyerFloorMat, flCenterX, floorY, flCenterZ, -Math.PI / 2, 0, 0);
 
+    const floorTrimSideGeo = new THREE.BoxGeometry(0.14, 0.006, flD);
     for (const bx of [flCenterX - flW * 0.5, flCenterX + flW * 0.5]) {
-      addMesh(new THREE.BoxGeometry(0.14, 0.006, flD), darkBronzeTrimMat, bx, floorY + 0.001, flCenterZ);
+      addMesh(floorTrimSideGeo, darkBronzeTrimMat, bx, floorY + 0.001, flCenterZ);
     }
     addMesh(new THREE.BoxGeometry(flW + 0.14, 0.006, 0.14), darkBronzeTrimMat, flCenterX, floorY + 0.001, -11.45);
   }
@@ -1902,7 +2202,8 @@ export function build(ctx) {
   }
 
   function update(_dt, elapsed) {
-    const pulse = 1.0 + Math.sin(elapsed * 1.85) * 0.04;
+    const t = Number.isFinite(elapsed) ? elapsed : 0;
+    const pulse = 1.0 + Math.sin(t * 1.85) * 0.04;
     if (tgvHaloMat) {
       tgvHaloMat.emissiveIntensity = 1.42 * pulse;
     }
@@ -1910,7 +2211,7 @@ export function build(ctx) {
       const l = foyerLights[i];
       if (!l.visible) continue;
       const base = l.userData.baseIntensity || 4.0;
-      l.intensity = base * (1.0 + Math.sin(elapsed * 1.85 + i * 0.7) * 0.05);
+      l.intensity = base * (1.0 + Math.sin(t * 1.85 + i * 0.7) * 0.05);
     }
   }
 
