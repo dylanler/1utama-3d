@@ -222,7 +222,7 @@ export function build(ctx) {
       });
       c.font = '700 14px "Inter", sans-serif';
       c.fillStyle = '#dcfce7';
-      fitFillText(c, 'MON – FRI SERIES PASS', w * 0.5, h - 22, w * 0.84);
+      fitFillText(c, 'LOT G363 • MON – FRI SERIES PASS', w * 0.5, h - 22, w * 0.84);
     }, null, true);
     const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide });
     for (const [bx, bz, rot] of [[19.2, -11.4, 0.58], [22.2, -11.8, 0.42]]) {
@@ -527,6 +527,166 @@ export function build(ctx) {
       slat.position.set(sx, F1_Y + 3.68 + waveY, 22.1);
       group.add(slat);
     }
+  }
+
+  // 3E. 1F Nando's (F351, vid-05 01:16:19) Photo-Matched Upgrades:
+  //     (a) Circular Matte-Black Barci Rooster Medallion on Concrete Pier (x=58.10, above menu box)
+  //     (b) Alternating Yellow-and-White Vertical Louvered Ceiling Fins Draped with Warm Fairy String Lights
+  //     (c) Wooden A-Frame Sidewalk Chalkboard cleanly inside F351 apron (zero walkway obstruction!)
+  {
+    // (a) Circular Matte-Black Medallion with Red Barci Rooster Emblem on Concrete Pier (x=58.10, z=22.08)
+    const barciTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
+      c.fillStyle = '#141314';
+      c.fillRect(0, 0, w, h);
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      c.strokeStyle = '#ef4444';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.arc(cx, cy, w * 0.44, 0, Math.PI * 2);
+      c.stroke();
+      // Stylized Barci rooster silhouette in bold Nando's crimson
+      c.fillStyle = '#ef4444';
+      // Body + tail sweep
+      c.beginPath();
+      c.ellipse(cx + 8, cy + 12, 46, 32, -0.25, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(cx + 34, cy - 4);
+      c.quadraticCurveTo(cx + 76, cy - 44, cx + 62, cy + 16);
+      c.quadraticCurveTo(cx + 50, cy + 28, cx + 28, cy + 18);
+      c.closePath();
+      c.fill();
+      // Neck + head + comb
+      c.beginPath();
+      c.ellipse(cx - 26, cy - 22, 18, 28, 0.25, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(cx - 34, cy - 44, 14, 0, Math.PI * 2);
+      c.fill();
+      // Beak (warm yellow)
+      c.fillStyle = '#facc15';
+      c.beginPath();
+      c.moveTo(cx - 46, cy - 46);
+      c.lineTo(cx - 64, cy - 40);
+      c.lineTo(cx - 46, cy - 34);
+      c.closePath();
+      c.fill();
+      // Signature Nando's yellow heart inside chest
+      c.fillStyle = '#facc15';
+      c.beginPath();
+      c.arc(cx - 4, cy + 6, 8, 0, Math.PI * 2);
+      c.arc(cx + 8, cy + 6, 8, 0, Math.PI * 2);
+      c.moveTo(cx - 12, cy + 9);
+      c.lineTo(cx + 2, cy + 24);
+      c.lineTo(cx + 16, cy + 9);
+      c.fill();
+      // Legs
+      c.strokeStyle = '#ef4444';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.moveTo(cx - 4, cy + 40);
+      c.lineTo(cx - 10, cy + 68);
+      c.moveTo(cx + 14, cy + 40);
+      c.lineTo(cx + 20, cy + 68);
+      c.stroke();
+    }, 'rf-nandos-barci-medallion', true);
+
+    const barciMedallion = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.46, 0.06, 24),
+      darkCharcoalMat
+    );
+    barciMedallion.rotation.x = Math.PI / 2;
+    barciMedallion.position.set(58.10, F1_Y + 3.55, 22.09);
+    const barciFace = new THREE.Mesh(
+      new THREE.CircleGeometry(0.44, 24),
+      new THREE.MeshBasicMaterial({ map: barciTex })
+    );
+    barciFace.rotation.y = Math.PI;
+    barciFace.position.set(58.10, F1_Y + 3.55, 22.055);
+    group.add(barciMedallion, barciFace);
+
+    // (b) Alternating Yellow-and-White Vertical Louvered Ceiling Fins + Warm Fairy String Lights
+    const nandoYellowFinMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.42, metalness: 0.06 });
+    const nandoWhiteFinMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.44, metalness: 0.04 });
+    const louverFinGeo = new THREE.BoxGeometry(0.045, 0.18, 1.48);
+    let finIdx = 0;
+    for (let sx = 59.53; sx <= 67.81; sx += 0.42) {
+      const fin = new THREE.Mesh(louverFinGeo, finIdx % 2 === 0 ? nandoYellowFinMat : nandoWhiteFinMat);
+      fin.position.set(sx, F1_Y + 2.86, 22.52);
+      group.add(fin);
+      finIdx++;
+    }
+    const fairyBulbGeo = new THREE.SphereGeometry(0.022, 6, 5);
+    for (const fz of [21.96, 22.48]) {
+      const pts = [];
+      for (let i = 0; i <= 16; i++) {
+        const t = i / 16;
+        const fx = 59.45 + t * 8.30;
+        const sag = Math.abs(Math.sin(t * Math.PI * 4)) * 0.09;
+        const fy = F1_Y + 2.75 - sag;
+        pts.push(new THREE.Vector3(fx, fy, fz));
+        if (i > 0 && i < 16) {
+          const bulb = new THREE.Mesh(fairyBulbGeo, warmFairyLedMat);
+          bulb.position.set(fx, fy - 0.015, fz);
+          group.add(bulb);
+        }
+      }
+      const strand = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.007, 4, false),
+        darkCharcoalMat
+      );
+      group.add(strand);
+    }
+
+    // (c) Wooden A-Frame Sidewalk Chalkboard cleanly inside F351 apron (x=57.58, z=21.62, resting on y=F1_Y)
+    const chalkTex = makeCanvasTex(THREE, 256, 384, (c, w, h) => {
+      c.fillStyle = '#1b1d1e';
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#facc15';
+      c.lineWidth = 6;
+      c.strokeRect(14, 14, w - 28, h - 28);
+      c.font = 'italic 900 38px Georgia, serif';
+      c.textAlign = 'center';
+      c.fillStyle = '#ef4444';
+      fitFillText(c, "Nando's", w * 0.5, 68, w * 0.80);
+      c.font = '800 22px "Inter", sans-serif';
+      c.fillStyle = '#facc15';
+      fitFillText(c, 'FLAME-GRILLED', w * 0.5, 126, w * 0.80);
+      fitFillText(c, 'PERi-PERi CHICKEN', w * 0.5, 158, w * 0.80);
+      c.fillStyle = '#e5e7eb';
+      c.fillRect(36, 184, w - 72, 3);
+      c.font = '700 20px "Inter", sans-serif';
+      c.fillStyle = '#ffffff';
+      fitFillText(c, '1/4 CHICKEN + 2 SIDES', w * 0.5, 228, w * 0.80);
+      c.font = '600 16px "Inter", sans-serif';
+      c.fillStyle = '#fca5a5';
+      fitFillText(c, 'EXTRA HOT • HOT • MEDIUM', w * 0.5, 268, w * 0.80);
+      fitFillText(c, 'LEMON & HERB • MILD', w * 0.5, 296, w * 0.80);
+      c.fillStyle = '#ef4444';
+      c.fillRect(32, h - 62, w - 64, 34);
+      c.font = '800 16px "Inter", sans-serif';
+      c.fillStyle = '#ffffff';
+      fitFillText(c, 'DINE-IN  •  LOT F351', w * 0.5, h - 39, w * 0.72);
+    }, 'rf-nandos-aframe-chalkboard', true);
+
+    const aFrameG = new THREE.Group();
+    aFrameG.position.set(57.58, F1_Y, 21.62);
+    aFrameG.rotation.y = Math.PI - 0.28;
+    const chalkFaceMat = new THREE.MeshBasicMaterial({ map: chalkTex });
+    const legBoardGeo = new THREE.BoxGeometry(0.56, 0.96, 0.045);
+    const facePlaneGeo = new THREE.PlaneGeometry(0.48, 0.76);
+    for (const s of [-1, 1]) {
+      const panel = new THREE.Mesh(legBoardGeo, warmWoodSlatMat);
+      panel.position.set(0, 0.466, s * 0.16);
+      panel.rotation.x = -s * 0.24;
+      const chalkFace = new THREE.Mesh(facePlaneGeo, chalkFaceMat);
+      chalkFace.position.set(0, 0.48, s * 0.19);
+      chalkFace.rotation.x = -s * 0.24;
+      if (s < 0) chalkFace.rotation.y = Math.PI;
+      aFrameG.add(panel, chalkFace);
+    }
+    group.add(aFrameG);
   }
 
   // ============================================================================
