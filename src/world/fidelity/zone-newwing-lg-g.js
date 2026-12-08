@@ -5,7 +5,7 @@
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
 
-export const externalShowcaseLots = ['G314'];
+export const externalShowcaseLots = ['G314', 'G318'];
 
 let _nwlgTexIdx = 0;
 function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, key = null, isSignage = false } = {}) {
@@ -511,12 +511,33 @@ export function build(ctx) {
     roughness: 0.30,
     metalness: 0.30
   });
+  // Green backlit 'KELUAR' exit sign texture mounted directly atop LUXE G champagne-bronze directional blades (f17!)
+  const keluarTex = makeCanvasTex(THREE, 256, 96, (c, w, h) => {
+    c.fillStyle = '#047857';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#d1fae5';
+    c.lineWidth = 6;
+    c.strokeRect(5, 5, w - 10, h - 10);
+    c.fillStyle = '#ffffff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '800 44px "Helvetica Neue", Arial, sans-serif';
+    fitFillText(c, 'KELUAR', w * 0.5, h * 0.52, w * 0.80);
+  }, { key: 'luxeg_keluar_top_sign_v1', isSignage: true });
+  const keluarMat = new THREE.MeshStandardMaterial({
+    map: keluarTex,
+    emissive: '#34d399',
+    emissiveMap: keluarTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.22
+  });
   const signRodGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.08, 8);
   // Valet hall LUXE G sign positioned cleanly at z=16.70, y=gfY+4.04 (3.73m headroom, 100% framed in POV-26
-  // & cleanly ahead of Island 2/3 centered 3-lamp pin-spot clusters -> ZERO clip!) + North LUXE G at (96,-15.2)
-  for (const [sx, sz, sy, sw, sh] of [
-    [79.5, 16.70, gfY + 4.04, 2.55, 0.62],
-    [96.0, -15.2, gfY + 4.36, 3.35, 0.80]
+  // & cleanly ahead of Island 2/3 centered 3-lamp pin-spot clusters -> ZERO clip!) + North LUXE G at (96,-15.2) & Parkson approach (156.5,-15.2)
+  for (const [sx, sz, sy, sw, sh, hasKeluar] of [
+    [79.5, 16.70, gfY + 4.04, 2.55, 0.62, false],
+    [96.0, -15.2, gfY + 4.36, 3.35, 0.80, true],
+    [156.5, -15.2, gfY + 4.36, 3.35, 0.80, true]
   ]) {
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(sw, sh, 0.08),
@@ -528,6 +549,14 @@ export function build(ctx) {
       const rod = new THREE.Mesh(signRodGeo, matteBlackMat);
       rod.position.set(sx + dx, sy + sh * 0.5 + 0.52, sz);
       addStatic(rod);
+    }
+    if (hasKeluar) {
+      const kSign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.22, 0.07),
+        [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, keluarMat, keluarMat]
+      );
+      kSign.position.set(sx, sy + sh * 0.5 + 0.13, sz);
+      addStatic(kSign);
     }
   }
 
@@ -1645,11 +1674,46 @@ export function build(ctx) {
     dirScreen.rotation.y = -Math.PI / 2;
     dirScreen.position.set(171.88, gfY + 1.36, -8.6);
     addStatic(dirFrame); addStatic(dirScreen);
+
+    // Interior GUERLAIN black-canopy beauty counter inside Parkson G320 open threshold (next to DIOR/SK-II, f17!)
+    const guerlainTex = makeCanvasTex(THREE, 256, 64, (c, w, h) => {
+      c.fillStyle = '#0d0e11';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#d4af37';
+      c.fillRect(0, h - 5, w, 5);
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '600 32px Georgia, "Times New Roman", serif';
+      fitFillText(c, 'G U E R L A I N', w * 0.5, h * 0.48, w * 0.84);
+    }, { key: 'parkson_guerlain_canopy_v1', isSignage: true });
+    const guerlainHeaderMat = new THREE.MeshStandardMaterial({
+      map: guerlainTex,
+      emissive: '#fffbeb',
+      emissiveMap: guerlainTex,
+      emissiveIntensity: 0.38,
+      roughness: 0.24
+    });
+    const gBase = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.96, 2.90), glossBlackMat);
+    gBase.position.set(174.8, gfY + 0.48, 4.2);
+    const gTop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.08, 2.98), brushedGoldMat);
+    gTop.position.set(174.8, gfY + 0.98, 4.2);
+    const gCanopy = new THREE.Mesh(
+      new THREE.BoxGeometry(1.30, 0.44, 3.10),
+      [matteBlackMat, guerlainHeaderMat, matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat]
+    );
+    gCanopy.position.set(174.8, gfY + 3.22, 4.2);
+    addStatic(gBase); addStatic(gTop); addStatic(gCanopy);
+    for (const dz of [-1.42, 1.42]) {
+      const gPost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.15, 0.08), matteBlackMat);
+      gPost.position.set(174.8, gfY + 2.04, 4.2 + dz);
+      addStatic(gPost);
+    }
   }
 
-  // 2H. DENZA Luxury EV Showroom (G314: dynamically synced strictly inside live G314 [125.20..133.00], 0 straddle on G314A Fred Perry / G315 TSL!)
+  // 2H. DENZA Luxury EV Showroom (G318 / G314: dynamically synced strictly inside live lot, 0 straddle on Fred Perry / TSL!)
   const storesGF = Array.isArray(ctx.STORES) ? ctx.STORES.filter((s) => s.floor === 1) : [];
-  const denzaStore = storesGF.find((s) => s.lot === 'G314' || /DENZA/i.test(s.name || ''));
+  const denzaStore = storesGF.find((s) => s.lot === 'G318' || s.lot === 'G314' || /DENZA/i.test(s.name || ''));
   const dzX = denzaStore ? denzaStore.x : 129.10;
   const dzW = denzaStore ? denzaStore.width : 7.8;
   const dzHalf = dzW * 0.5;
@@ -1685,13 +1749,13 @@ export function build(ctx) {
     backWall.rotation.y = Math.PI;
     addStatic(backWall);
 
-    // Showroom terrazzo floor pad strictly inside lot G314
+    // Showroom terrazzo floor pad strictly inside lot G318/G314
     const showFloor = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(4.2, dzW - 0.36), 5.2), matteWhiteMat);
     showFloor.rotation.x = -Math.PI / 2;
     showFloor.position.set(dzX, gfY + 0.010, 25.9);
     addStatic(showFloor);
 
-    // Frameless glass showroom portal mullions flanking open central bay strictly inside G314 & below eaveY!
+    // Frameless glass showroom portal mullions flanking open central bay strictly inside lot & below eaveY!
     const mOuter = dzHalf - 0.16;
     const mInner = Math.max(1.2, dzHalf - 1.95);
     for (const mx of [dzX - mOuter, dzX - mInner, dzX + mInner, dzX + mOuter]) {
@@ -1699,19 +1763,66 @@ export function build(ctx) {
       mul.position.set(mx, gfY + 1.92, 23.25);
       addStatic(mul);
     }
+    // Glowing circular white-ring / blue-droplet DENZA emblem medallions mounted on left & right front glass panes (b14!)
+    const denzaEmblemTex = makeCanvasTex(THREE, 128, 128, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 7;
+      c.beginPath();
+      c.arc(w * 0.5, h * 0.5, 48, 0, Math.PI * 2);
+      c.stroke();
+      const dg = c.createLinearGradient(0, 22, 0, 102);
+      dg.addColorStop(0, '#60a5fa');
+      dg.addColorStop(1, '#1d4ed8');
+      c.fillStyle = dg;
+      c.beginPath();
+      c.moveTo(w * 0.5, 24);
+      c.bezierCurveTo(w * 0.5 + 28, 56, w * 0.5 + 24, 92, w * 0.5, 100);
+      c.bezierCurveTo(w * 0.5 - 24, 92, w * 0.5 - 28, 56, w * 0.5, 24);
+      c.fill();
+      c.strokeStyle = '#e0f2fe';
+      c.lineWidth = 3;
+      c.stroke();
+    }, { key: 'denza_glass_medallion_v1', isSignage: true });
+    const denzaEmblemMat = new THREE.MeshStandardMaterial({
+      map: denzaEmblemTex,
+      emissive: '#93c5fd',
+      emissiveMap: denzaEmblemTex,
+      emissiveIntensity: 0.95,
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.18
+    });
     const paneW = Math.max(0.8, mOuter - mInner - 0.06);
     for (const gx of [dzX - (mOuter + mInner) * 0.5, dzX + (mOuter + mInner) * 0.5]) {
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, 3.80), glassVitrineMat);
       pane.position.set(gx, gfY + 1.92, 23.25);
       pane.rotation.y = Math.PI;
       addStatic(pane);
+      const med = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.68), denzaEmblemMat);
+      med.position.set(gx, gfY + 2.02, 23.20);
+      med.rotation.y = Math.PI;
+      addStatic(med);
+    }
+
+    // Overhead ceiling track spotlight rail inside DENZA showroom illuminating the D9 MPV (b14!)
+    const trackRail = new THREE.Mesh(new THREE.BoxGeometry(Math.max(3.8, dzW - 1.0), 0.06, 0.08), matteBlackMat);
+    trackRail.position.set(dzX, gfY + 3.74, 24.55);
+    addStatic(trackRail);
+    const spotBodyGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.16, 10);
+    for (let si = -1.5; si <= 1.5; si += 1.0) {
+      const sp = new THREE.Mesh(spotBodyGeo, matteBlackMat);
+      sp.position.set(dzX + si * 1.35, gfY + 3.63, 24.55);
+      sp.rotation.x = 0.42;
+      addStatic(sp);
     }
   }
 
   const denzaCar = new THREE.Group();
   denzaCar.position.set(dzX + 0.45, gfY, 25.5);
   denzaCar.rotation.y = Math.PI + 0.22; // angled toward GF Oval concourse!
-  const carPaintMat = new THREE.MeshPhysicalMaterial({ color: '#161c2e', roughness: 0.12, metalness: 0.55, clearcoat: 0.95 });
+  // Photo-matched silver-grey/gunmetal D9 MPV paint (b14!)
+  const carPaintMat = new THREE.MeshPhysicalMaterial({ color: '#7b8494', roughness: 0.14, metalness: 0.78, clearcoat: 0.95 });
   const carGlassMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.08, metalness: 0.25, clearcoat: 0.9 });
   const drlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 1.8 });
 
@@ -1758,8 +1869,8 @@ export function build(ctx) {
 
   // (Purged duplicate North-wall 2I CHANEL portrait pilaster beside Lacoste so POV-27 has zero screen-right duplicate!)
 
-  // 2J. LACOSTE GF (G359: dynamically synced strictly inside live G359 & capped below eaveY!)
-  const lacStore = storesGF.find((s) => s.lot === 'G359' || /LACOSTE/i.test(s.name || ''));
+  // 2J. LACOSTE GF (G351 / G359: dynamically synced strictly inside live lot & capped below eaveY!)
+  const lacStore = storesGF.find((s) => s.lot === 'G351' || s.lot === 'G359' || /LACOSTE/i.test(s.name || ''));
   const lacX = lacStore ? lacStore.x : 64.18;
   const lacW = lacStore ? lacStore.width : 10.2;
   const lacOff = Math.max(2.5, lacW * 0.5 - 0.36);
@@ -1771,6 +1882,307 @@ export function build(ctx) {
   const lacosteBeam = new THREE.Mesh(new THREE.BoxGeometry(Math.max(4.0, lacW - 0.30), 0.30, 0.34), warmOakMat);
   lacosteBeam.position.set(lacX, gfY + 3.72, -22.86);
   addStatic(lacosteBeam);
+
+  // ==========================================================================
+  // 2L. ROUND-35 LUXE G ARCHITECTURAL COHESION (b08–b14 / f12 / f17):
+  //     - Continuous recessed ceiling channel w/ square floating backlit gypsum
+  //       coffers (warm perimeter cove + centered twin recessed downlights) &
+  //       flanking linear AC slot diffusers across solid GF LUXE G galleries
+  //     - 4th ceiling-capital brushed-brass ring on all LUXE G / North Oval
+  //       columns + full brushed-pewter/4-ring/marble-plinth jackets on the 4
+  //       South/East Oval GF structural columns
+  //     - Thin continuous crimson/burgundy linear perimeter floor inlay stripe
+  //     - Sculpted white & metallic-bronze oval pebble seating pods + low grey
+  //       rectangular planters tucked beside columns (ZERO circulation block!)
+  //     - Matte-black open-frame architectural pop-up pavilion over GK3E kiosk
+  //     - Bespoke 3D hero portals/interiors for LANCÔME (G328), L'OCCITANE
+  //       (G345-G347), FURLA (G348-G349), LAMY (G341A) & FRED PERRY (G317)
+  // ==========================================================================
+  {
+    const ceilY = gfY + 5.33;
+    const luxeCoveMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.30, 0.98, 0.58),
+      toneMapped: false
+    });
+    const luxeDownlightMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.42, 1.36, 1.22),
+      toneMapped: false
+    });
+    const acSlotMat = new THREE.MeshStandardMaterial({ color: '#262b33', roughness: 0.45, metalness: 0.60 });
+
+    // 1. Square Floating Backlit Gypsum Coffers + Twin Recessed Downlights + Flanking Linear AC Slot Diffusers
+    const cofferGeo = new THREE.BoxGeometry(2.15, 0.11, 2.15);
+    const coveRimGeo = new THREE.BoxGeometry(2.26, 0.036, 2.26);
+    const twinLampGeo = new THREE.CircleGeometry(0.055, 10);
+    const cofferCoords = [
+      // North LUXE G gallery (z = -14.8, clear of pov-27-hero.js x=115.4..141.0, z=-18.8)
+      [64, -14.8], [70, -14.8], [76, -14.8], [82, -14.8], [88, -14.8], [94, -14.8], [100, -14.8], [106, -14.8],
+      // North-East Oval gallery (z = -18.8)
+      [146, -18.8], [152, -18.8], [158, -18.8], [164, -18.8],
+      // South LUXE G gallery (z = +14.8, clear of Valet Hall x=74..85)
+      [64, 14.8], [70, 14.8], [90, 14.8], [96, 14.8], [102, 14.8], [108, 14.8],
+      // South Oval gallery (z = +18.8)
+      [124, 18.8], [130, 18.8], [136, 18.8], [142, 18.8], [148, 18.8], [154, 18.8], [160, 18.8]
+    ];
+    for (const [cx, cz] of cofferCoords) {
+      const cof = new THREE.Mesh(cofferGeo, matteWhiteMat);
+      cof.position.set(cx, ceilY - 0.11, cz);
+      addStatic(cof);
+      const cove = new THREE.Mesh(coveRimGeo, luxeCoveMat);
+      cove.position.set(cx, ceilY - 0.035, cz);
+      addStatic(cove);
+      for (const dx of [-0.22, 0.22]) {
+        const lamp = new THREE.Mesh(twinLampGeo, luxeDownlightMat);
+        lamp.rotation.x = Math.PI / 2;
+        lamp.position.set(cx + dx, ceilY - 0.168, cz);
+        addStatic(lamp);
+      }
+    }
+    // Flanking continuous linear AC slot diffusers along the recessed coffer channels
+    for (const [ax, az, aw] of [
+      [85.0, -13.1, 46.0], [85.0, -16.5, 46.0],
+      [155.0, -17.1, 22.0], [155.0, -20.5, 22.0],
+      [99.0, 13.1, 22.0], [99.0, 16.5, 22.0],
+      [142.0, 17.1, 40.0], [142.0, 20.5, 40.0]
+    ]) {
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.024, 0.085), acSlotMat);
+      slot.position.set(ax, ceilY - 0.014, az);
+      addStatic(slot);
+    }
+
+    // 2. LUXE G / Oval Brushed Pewter Columns — 4th Ceiling-Capital Brass Ring + Omitted South/East Oval Columns
+    const pewterColMat = new THREE.MeshStandardMaterial({ color: '#6b6f76', roughness: 0.26, metalness: 0.82 });
+    const veinedPlinthMat = new THREE.MeshStandardMaterial({ color: '#edeae4', roughness: 0.22, metalness: 0.06 });
+    const capRingGeoLuxe = new THREE.CylinderGeometry(0.614, 0.614, 0.078, 16, 1, true);
+    const capRingGeoOval = new THREE.CylinderGeometry(0.628, 0.628, 0.078, 16, 1, true);
+    // Add 4th top ceiling-capital brass accent ring to existing 6 LUXE G columns + 4 North Oval columns
+    for (const [cx, cz] of [
+      [70.2, -6.8], [70.2, 6.8], [85.0, -6.8], [85.0, 6.8], [99.8, -6.8], [99.8, 6.8]
+    ]) {
+      const cap = new THREE.Mesh(capRingGeoLuxe, brushedGoldMat);
+      cap.position.set(cx, gfY + 5.18, cz);
+      addStatic(cap);
+    }
+    for (const colIdx of [5, 6, 7, 8]) {
+      const a = ((colIdx + 0.5) / 10) * Math.PI * 2;
+      const cap = new THREE.Mesh(capRingGeoOval, brushedGoldMat);
+      cap.position.set(138.0 + Math.cos(a) * 20.4, gfY + 5.18, Math.sin(a) * 13.7);
+      addStatic(cap);
+    }
+    // Wrap the 4 omitted South/East Oval GF structural columns (colIdx 1, 2, 3, 4) with pewter shaft, 4 brass rings & marble plinth
+    const seShaftGeo = new THREE.CylinderGeometry(0.622, 0.622, 4.96, 16, 1, true);
+    const sePlinthGeo = new THREE.CylinderGeometry(0.650, 0.658, 0.36, 16);
+    for (const colIdx of [1, 2, 3, 4]) {
+      const a = ((colIdx + 0.5) / 10) * Math.PI * 2;
+      const cx = 138.0 + Math.cos(a) * 20.4;
+      const cz = Math.sin(a) * 13.7;
+      const shaft = new THREE.Mesh(seShaftGeo, pewterColMat);
+      shaft.position.set(cx, gfY + 0.36 + 2.48, cz);
+      addStatic(shaft);
+      const plinth = new THREE.Mesh(sePlinthGeo, veinedPlinthMat);
+      plinth.position.set(cx, gfY + 0.18, cz);
+      addStatic(plinth);
+      for (const by of [1.22, 2.52, 3.82, 5.18]) {
+        const ring = new THREE.Mesh(capRingGeoOval, brushedGoldMat);
+        ring.position.set(cx, gfY + by, cz);
+        addStatic(ring);
+      }
+    }
+
+    // 3. Thin Continuous Crimson/Burgundy Linear Perimeter Floor Inlay Stripe along LUXE G Column Line (b12!)
+    const burgundyInlayMat = new THREE.MeshStandardMaterial({ color: '#6e1828', roughness: 0.18, metalness: 0.08 });
+    for (const [ix, iz, iw] of [
+      [86.0, -7.85, 48.0],
+      [86.0, 7.85, 48.0],
+      [137.0, 15.10, 46.0]
+    ]) {
+      const inlay = new THREE.Mesh(new THREE.PlaneGeometry(iw, 0.11), burgundyInlayMat);
+      inlay.rotation.x = -Math.PI / 2;
+      inlay.position.set(ix, gfY + 0.014, iz);
+      addStatic(inlay);
+    }
+
+    // 4. Sculpted White & Metallic-Bronze Oval Pebble Seating Pods + Low Grey Rectangular Planters (tucked beside columns!)
+    const bronzePodMat = new THREE.MeshStandardMaterial({ color: '#7a6348', roughness: 0.28, metalness: 0.72 });
+    const planterGreyMat = new THREE.MeshStandardMaterial({ color: '#71757c', roughness: 0.55, metalness: 0.08 });
+    const pebbleSeatGeo = new THREE.CylinderGeometry(0.68, 0.72, 0.42, 16);
+    const pebbleRimGeo = new THREE.CylinderGeometry(0.74, 0.76, 0.18, 16);
+    const planterBoxGeo = new THREE.BoxGeometry(1.16, 0.44, 0.46);
+    const bushGeo = new THREE.DodecahedronGeometry(0.24, 0);
+    for (const [px, pz, zDir] of [
+      [70.2, 8.65, 1],
+      [99.8, -8.65, -1]
+    ]) {
+      const seat = new THREE.Mesh(pebbleSeatGeo, glossWhiteMat);
+      seat.scale.set(1.25, 1, 0.72);
+      seat.position.set(px, gfY + 0.21, pz);
+      addStatic(seat);
+      const cradle = new THREE.Mesh(pebbleRimGeo, bronzePodMat);
+      cradle.scale.set(1.28, 1, 0.75);
+      cradle.position.set(px, gfY + 0.09, pz);
+      addStatic(cradle);
+      const planter = new THREE.Mesh(planterBoxGeo, planterGreyMat);
+      planter.position.set(px + 1.38, gfY + 0.22, pz - zDir * 0.12);
+      addStatic(planter);
+      for (const bx of [-0.32, 0, 0.32]) {
+        const bush = new THREE.Mesh(bushGeo, bx === 0 ? foliageLightMat : foliageMat);
+        bush.position.set(px + 1.38 + bx, gfY + 0.56, pz - zDir * 0.12);
+        addStatic(bush);
+      }
+    }
+
+    // 5. Sleek Matte-Black Open-Frame Architectural Pop-Up Pavilion framing GK3E Tom Ford Kiosk (x=108.5, z=-13.5)
+    {
+      const kx = 108.5;
+      const kz = -13.5;
+      const pw = 3.6;
+      const pd = 2.6;
+      const ph = 3.15;
+      const postGeo = new THREE.BoxGeometry(0.075, ph, 0.075);
+      for (const dx of [-pw * 0.5, pw * 0.5]) {
+        for (const dz of [-pd * 0.5, pd * 0.5]) {
+          const p = new THREE.Mesh(postGeo, matteBlackMat);
+          p.position.set(kx + dx, gfY + ph * 0.5, kz + dz);
+          addStatic(p);
+        }
+      }
+      for (const dz of [-pd * 0.5, pd * 0.5]) {
+        const beamX = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.08, 0.12, 0.08), matteBlackMat);
+        beamX.position.set(kx, gfY + ph, kz + dz);
+        addStatic(beamX);
+      }
+      for (const dx of [-pw * 0.5, pw * 0.5]) {
+        const beamZ = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, pd + 0.08), matteBlackMat);
+        beamZ.position.set(kx + dx, gfY + ph, kz);
+        addStatic(beamZ);
+      }
+      const pavLed = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.16, 0.03, 0.04), luxeCoveMat);
+      pavLed.position.set(kx, gfY + ph - 0.06, kz + pd * 0.5 - 0.04);
+      addStatic(pavLed);
+    }
+
+    // 6. LANCÔME (G328) Hero Interior: Angled Matte-Black Fascia Lip, Circular Backlit Ceiling Halo & Blue-Lit Perfume Tower (b12/f12!)
+    const lancomeStore = storesGF.find((s) => s.lot === 'G328' || /LANC[OÔ]ME/i.test(s.name || ''));
+    if (lancomeStore) {
+      const lx = lancomeStore.x;
+      const lw = lancomeStore.width;
+      const angledLip = new THREE.Mesh(new THREE.BoxGeometry(Math.max(4.0, lw - 0.2), 0.24, 0.34), matteBlackMat);
+      angledLip.position.set(lx, gfY + 3.74, -23.12);
+      angledLip.rotation.x = 0.22;
+      addStatic(angledLip);
+      const ceilHalo = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.065, 8, 24), coolLedMat);
+      ceilHalo.rotation.x = Math.PI / 2;
+      ceilHalo.position.set(lx, gfY + 3.58, -24.85);
+      addStatic(ceilHalo);
+      // Glowing blue-lit tiered acrylic perfume tower
+      const blueAcrylicMat = new THREE.MeshStandardMaterial({
+        color: '#38bdf8',
+        emissive: '#0ea5e9',
+        emissiveIntensity: 0.85,
+        roughness: 0.14,
+        transparent: true,
+        opacity: 0.82
+      });
+      for (let t = 0; t < 4; t++) {
+        const tierR = 0.56 - t * 0.08;
+        const tier = new THREE.Mesh(new THREE.CylinderGeometry(tierR, tierR + 0.02, 0.38, 12), blueAcrylicMat);
+        tier.position.set(lx + 1.45, gfY + 0.42 + t * 0.46, -24.45);
+        addStatic(tier);
+      }
+    }
+
+    // 7. L'OCCITANE (G345-G347) Hero Portal: Warm Greige-Taupe Stucco Piers & Twin Tall Brass-Framed Arched Windows (b10!)
+    const locStore = storesGF.find((s) => s.lot === 'G345-G347' || /OCCITANE/i.test(s.name || ''));
+    if (locStore) {
+      const ox = locStore.x;
+      const ow = locStore.width;
+      const stuccoMat = new THREE.MeshStandardMaterial({ color: '#b8aa96', roughness: 0.58, metalness: 0.04 });
+      const archGeo = new THREE.TorusGeometry(0.56, 0.042, 8, 16, Math.PI);
+      const off = Math.max(1.2, ow * 0.5 - 0.72);
+      for (const sx of [ox - off, ox + off]) {
+        const arch = new THREE.Mesh(archGeo, brushedGoldMat);
+        arch.position.set(sx, gfY + 2.55, -23.02);
+        addStatic(arch);
+        for (const dx of [-0.56, 0.56]) {
+          const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.55, 0.12), brushedGoldMat);
+          jamb.position.set(sx + dx, gfY + 1.275, -23.02);
+          addStatic(jamb);
+        }
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.42, 0.24), stuccoMat);
+        plinth.position.set(sx, gfY + 0.21, -23.02);
+        addStatic(plinth);
+      }
+    }
+
+    // 8. FURLA (G348-G349 / G327) Hero Interior: Tall Champagne-Brass Vertical Shelving Frames & Lit White Handbag Pedestals (b11!)
+    const furlaStore = storesGF.find((s) => s.lot === 'G348-G349' || s.lot === 'G327' || /FURLA/i.test(s.name || ''));
+    if (furlaStore) {
+      const fx = furlaStore.x;
+      const fw = furlaStore.width;
+      const fSpan = Math.max(1.4, fw * 0.5 - 0.85);
+      for (const sx of [fx - fSpan, fx + fSpan]) {
+        for (const dx of [-0.48, 0.48]) {
+          const upright = new THREE.Mesh(new THREE.BoxGeometry(0.045, 3.45, 0.045), brushedGoldMat);
+          upright.position.set(sx + dx, gfY + 1.725, -24.35);
+          addStatic(upright);
+        }
+        for (const sy of [0.85, 1.65, 2.45]) {
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.045, 0.42), glossWhiteMat);
+          shelf.position.set(sx, gfY + sy, -24.35);
+          addStatic(shelf);
+        }
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.78, 0.56), glossWhiteMat);
+        ped.position.set(sx, gfY + 0.39, -23.75);
+        addStatic(ped);
+      }
+    }
+
+    // 9. LAMY (G341A / G341B2) Hero Vitrine: Matte-White Architectural Portal & Illuminated Bright-White Pen Display Vitrines (b08!)
+    const lamyStore = storesGF.find((s) => s.lot === 'G341A' || s.lot === 'G341B2' || /LAMY/i.test(s.name || ''));
+    if (lamyStore) {
+      const mx = lamyStore.x;
+      const mw = lamyStore.width;
+      const mOff = Math.max(1.2, mw * 0.5 - 0.24);
+      for (const px of [mx - mOff, mx + mOff]) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.76, 0.28), matteWhiteMat);
+        pil.position.set(px, gfY + 1.88, -22.96);
+        addStatic(pil);
+      }
+      const vitrineBase = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.8, mw - 1.4), 0.92, 0.62), glossWhiteMat);
+      vitrineBase.position.set(mx, gfY + 0.46, -24.25);
+      const vitrineTop = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.75, mw - 1.45), 0.04, 0.58), coolLedMat);
+      vitrineTop.position.set(mx, gfY + 0.94, -24.25);
+      const vitrineGlass = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.8, mw - 1.4), 0.34, 0.62), glassVitrineMat);
+      vitrineGlass.position.set(mx, gfY + 1.12, -24.25);
+      addStatic(vitrineBase); addStatic(vitrineTop); addStatic(vitrineGlass);
+    }
+
+    // 10. FRED PERRY (G317 / G314A) Left Glass Pane White Laurel-Wreath Decal (b14!)
+    const fpStore = storesGF.find((s) => s.lot === 'G317' || s.lot === 'G314A' || /FRED\s*PERRY/i.test(s.name || ''));
+    if (fpStore) {
+      const laurelTex = makeCanvasTex(THREE, 128, 128, (c, w, h) => {
+        c.clearRect(0, 0, w, h);
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 6;
+        c.beginPath();
+        c.arc(w * 0.5, h * 0.52, 38, 0.32 * Math.PI, 1.38 * Math.PI);
+        c.stroke();
+        c.beginPath();
+        c.arc(w * 0.5, h * 0.52, 38, -0.38 * Math.PI, 0.68 * Math.PI);
+        c.stroke();
+      }, { key: 'fredperry_laurel_decal_v1', isSignage: true });
+      const laurelMat = new THREE.MeshBasicMaterial({
+        map: laurelTex,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false
+      });
+      const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), laurelMat);
+      decal.rotation.y = Math.PI;
+      decal.position.set(fpStore.x - fpStore.width * 0.5 + 0.95, gfY + 1.95, 23.16);
+      addStatic(decal);
+    }
+  }
 
   // 2K. Brushed-Steel "TAKE BACK THE TAP" Standee near Oval South (Frame 09, x=119.5, z=15.0)
   const tapTex = makeCanvasTex(THREE, 256, 384, (c, w, h) => {
