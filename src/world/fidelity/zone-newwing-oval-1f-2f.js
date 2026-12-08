@@ -258,6 +258,66 @@ function createDigitalTotemTex(THREE, accentHex, headline, sub) {
   }, { isSignage: true });
 }
 
+function createShop1UtamaWrapTex(THREE) {
+  return makeCanvasTex(THREE, 512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(0, 0, w, 18);
+    ctx.fillRect(0, h - 18, w, 18);
+    ctx.fillStyle = 'rgba(24,24,27,0.10)';
+    for (let x = 24; x < w; x += 64) {
+      ctx.beginPath();
+      ctx.arc(x, h * 0.5, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#18181b';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 44px "Inter", "Arial Black", sans-serif';
+    fitFillText(ctx, 'SHOP 1 UTAMA', w * 0.5, h * 0.34, w * 0.86);
+    ctx.font = '900 50px "Inter", "Arial Black", sans-serif';
+    fitFillText(ctx, 'ONLINE', w * 0.5, h * 0.58, w * 0.82);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(w * 0.22, h * 0.72, w * 0.56, 36);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 22px "Inter", Arial, sans-serif';
+    fitFillText(ctx, '1SHOP.COM.MY', w * 0.5, h * 0.79, w * 0.50);
+  }, { key: 'ov2f_shop1u_colwrap', isSignage: true });
+}
+
+function createDaisoChevronTex(THREE) {
+  return makeCanvasTex(THREE, 256, 512, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#c81d77');
+    g.addColorStop(1, '#9d145c');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const cy = 128 + i * 48;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.24, cy + 22);
+      ctx.lineTo(w * 0.50, cy - 16);
+      ctx.lineTo(w * 0.76, cy + 22);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 44px "Inter", Arial, sans-serif';
+    fitFillText(ctx, 'DAISO', w * 0.5, 332, w * 0.84);
+    ctx.font = '700 30px "Inter", Arial, sans-serif';
+    fitFillText(ctx, 'JAPAN', w * 0.5, 384, w * 0.78);
+    ctx.fillStyle = '#fbcfe8';
+    ctx.font = '600 18px "Inter", Arial, sans-serif';
+    fitFillText(ctx, '2F HIGHSTREET • S345B', w * 0.5, 448, w * 0.86);
+  }, { key: 'ov2f_daiso_pier', isSignage: true });
+}
+
 function createPerforatedDotTex(THREE) {
   return makeCanvasTex(THREE, 256, 128, (ctx, w, h) => {
     ctx.fillStyle = '#f5f5f4';
@@ -434,10 +494,12 @@ export function build(ctx) {
   //    straight ceiling sticks, orphan floating column skirt tubes & duplicate signs!
   // ============================================================================
 
-  // 1B. Oval 1F & 2F Curved Bench-Planters on solid floor (>= 0.55m outside balustrade, 0% void overhang,
+  // 1B. Oval 1F & 2F Curved Bench-Planters w/ Angled Dark-Walnut Slatted Backrests (0% void overhang,
   //     >= 2.0m clear of Oval ring columns & >= 4.5m clear of West/East oval-x escalator landings — Round-34 #696!)
   const ovalBenchGeo = new THREE.BoxGeometry(3.2, 0.44, 0.82);
   const ovalBenchSlatGeo = new THREE.BoxGeometry(2.8, 0.06, 0.44);
+  const ovalBackSlatGeo = new THREE.BoxGeometry(2.76, 0.09, 0.045);
+  const ovalBackPostGeo = new THREE.BoxGeometry(0.05, 0.46, 0.05);
 
   for (const floorY of [Y1F, Y2F]) {
     const benchAngles = [Math.PI * 0.60, Math.PI * 0.78, Math.PI * 1.22];
@@ -454,8 +516,21 @@ export function build(ctx) {
       const slats = new THREE.Mesh(ovalBenchSlatGeo, walnutMat);
       slats.position.set(0, 0.46, 0.16);
       bGroup.add(slats);
+      // Angled dark-walnut wooden-slat backrest + steel uprights
+      for (const px of [-1.15, 0, 1.15]) {
+        const post = new THREE.Mesh(ovalBackPostGeo, brushedSteelMat);
+        post.position.set(px, 0.66, -0.02);
+        post.rotation.x = -0.18;
+        bGroup.add(post);
+      }
+      for (let r = 0; r < 3; r++) {
+        const bSlat = new THREE.Mesh(ovalBackSlatGeo, walnutMat);
+        bSlat.position.set(0, 0.56 + r * 0.12, -0.01 - r * 0.022);
+        bSlat.rotation.x = -0.18;
+        bGroup.add(bSlat);
+      }
       for (const sx of [-0.95, 0, 0.95]) {
-        addLeafTuft(bGroup, sx, 0.62, -0.18, 0.92);
+        addLeafTuft(bGroup, sx, 0.62, -0.22, 0.92);
       }
       group.add(bGroup);
     }
@@ -463,6 +538,137 @@ export function build(ctx) {
       addTwinBins(68.5, floorY, -11.7);
       addTwinBins(102.0, floorY, 11.7);
     }
+  }
+
+  // 1C. 1F/2F Highstreet Concourse Dark-Walnut Slatted Benches w/ Angled Backrests Flanking Tapered White Square Fiddle-Leaf Fig Planters (vid-07!)
+  //     Centered cleanly between Highstreet rim columns (x=77.6, 92.4; z=±7.8), 1.5m outside balustrade & >= 3.2m clear of kiosks!
+  {
+    const hsSeatGeo = new THREE.BoxGeometry(1.90, 0.07, 0.48);
+    const hsLegGeo = new THREE.BoxGeometry(0.08, 0.42, 0.44);
+    const hsBackSlatGeo = new THREE.BoxGeometry(1.88, 0.085, 0.04);
+    const hsBackPostGeo = new THREE.BoxGeometry(0.045, 0.44, 0.045);
+    const hsPotGeo = new THREE.CylinderGeometry(0.36, 0.27, 0.62, 4);
+    const hsSoilGeo = new THREE.CylinderGeometry(0.31, 0.31, 0.04, 4);
+
+    for (const floorY of [Y1F, Y2F]) {
+      for (const bx of [77.6, 92.4]) {
+        for (const zSign of [-1, 1]) {
+          const ens = new THREE.Group();
+          ens.position.set(bx, floorY, zSign * 7.85);
+          // Face outward toward the concourse walkway (away from the central void)
+          if (zSign < 0) ens.rotation.y = Math.PI;
+
+          // Bench seat & dark steel legs
+          const seat = new THREE.Mesh(hsSeatGeo, walnutMat);
+          seat.position.set(0, 0.44, 0);
+          ens.add(seat);
+          for (const lx of [-0.78, 0.78]) {
+            const leg = new THREE.Mesh(hsLegGeo, darkCharcoalMat);
+            leg.position.set(lx, 0.21, 0);
+            ens.add(leg);
+          }
+          // Angled dark-walnut wooden-slat backrest
+          for (const px of [-0.72, 0, 0.72]) {
+            const post = new THREE.Mesh(hsBackPostGeo, darkCharcoalMat);
+            post.position.set(px, 0.64, -0.20);
+            post.rotation.x = -0.20;
+            ens.add(post);
+          }
+          for (let r = 0; r < 3; r++) {
+            const sl = new THREE.Mesh(hsBackSlatGeo, walnutMat);
+            sl.position.set(0, 0.56 + r * 0.115, -0.19 - r * 0.023);
+            sl.rotation.x = -0.20;
+            ens.add(sl);
+          }
+          // Flanking tapered white square fiddle-leaf fig planters
+          for (const px of [-1.32, 1.32]) {
+            const pot = new THREE.Mesh(hsPotGeo, satinWhiteMat);
+            pot.position.set(px, 0.31, 0);
+            pot.rotation.y = Math.PI * 0.25;
+            ens.add(pot);
+            const soil = new THREE.Mesh(hsSoilGeo, soilMulchMat);
+            soil.position.set(px, 0.61, 0);
+            soil.rotation.y = Math.PI * 0.25;
+            ens.add(soil);
+            addLeafTuft(ens, px, 0.80, 0, 0.96);
+          }
+          group.add(ens);
+        }
+      }
+    }
+  }
+
+  // 1D. 3-Tier Fluted Dusty-Rose/Berry Ombré Lower Column Collars (~1.55m high) on ALL 6 Highstreet Rim Columns (1F & 2F)
+  //     + 3-Tier Fluted Lime-Yellow Ombré Lower Column Collars on 1F Oval South Dining Alcove Columns (vid-07!)
+  {
+    const hsBandGeo = new THREE.CylinderGeometry(0.506, 0.506, 0.39, 20, 1, true);
+    const hsRibGeo = new THREE.BoxGeometry(0.036, 1.17, 0.028);
+    const hsCapGeo = new THREE.CylinderGeometry(0.520, 0.520, 0.036, 20);
+    const roseMats = [roseBandBotMat, roseBandMidMat, roseBandTopMat];
+
+    for (const floorY of [Y1F, Y2F]) {
+      for (const cx of [70.2, 85.0, 99.8]) {
+        for (const cz of [-6.8, 6.8]) {
+          for (let t = 0; t < 3; t++) {
+            const band = new THREE.Mesh(hsBandGeo, roseMats[t]);
+            band.position.set(cx, floorY + 0.575 + t * 0.39, cz);
+            addStatic(band);
+          }
+          for (let r = 0; r < 12; r++) {
+            const ang = (r / 12) * Math.PI * 2;
+            const rib = new THREE.Mesh(hsRibGeo, roseBandMidMat);
+            rib.position.set(cx + Math.cos(ang) * 0.512, floorY + 0.965, cz + Math.sin(ang) * 0.512);
+            rib.rotation.y = -ang;
+            addStatic(rib);
+          }
+          const cap = new THREE.Mesh(hsCapGeo, goldTrimMat);
+          cap.position.set(cx, floorY + 1.568, cz);
+          addStatic(cap);
+        }
+      }
+    }
+
+    // 1F Oval South Dining Alcove 3-Tier Fluted Lime-Yellow Column Collars (y = Y1F + 0.38..1.55m, cleanly below Tanyu wrap!)
+    const ovBandGeo = new THREE.CylinderGeometry(0.586, 0.586, 0.39, 20, 1, true);
+    const ovRibGeo = new THREE.BoxGeometry(0.040, 1.17, 0.030);
+    const ovCapGeo = new THREE.CylinderGeometry(0.600, 0.600, 0.036, 20);
+    const limeMats = [limeBandBotMat, limeBandMidMat, limeBandTopMat];
+
+    for (let i = 0; i < 10; i++) {
+      const a = ((i + 0.5) / 10) * Math.PI * 2;
+      if (Math.sin(a) <= 0.28) continue;
+      if (Math.abs(Math.sin(a)) < 0.36 && Math.cos(a) > 0) continue;
+      const cx = 138 + Math.cos(a) * 20.4;
+      const cz = Math.sin(a) * 13.7;
+      for (let t = 0; t < 3; t++) {
+        const band = new THREE.Mesh(ovBandGeo, limeMats[t]);
+        band.position.set(cx, Y1F + 0.575 + t * 0.39, cz);
+        addStatic(band);
+      }
+      for (let r = 0; r < 12; r++) {
+        const ang = (r / 12) * Math.PI * 2;
+        const rib = new THREE.Mesh(ovRibGeo, limeBandMidMat);
+        rib.position.set(cx + Math.cos(ang) * 0.592, Y1F + 0.965, cz + Math.sin(ang) * 0.592);
+        rib.rotation.y = -ang;
+        addStatic(rib);
+      }
+      const cap = new THREE.Mesh(ovCapGeo, goldTrimMat);
+      cap.position.set(cx, Y1F + 1.568, cz);
+      addStatic(cap);
+    }
+
+    // 1E. 2F Highstreet Yellow "SHOP 1 UTAMA ONLINE" Column Wrap beside myEureka on (99.8, 6.8) (vid-07!)
+    const shop1uTex = createShop1UtamaWrapTex(THREE);
+    const shop1uMat = new THREE.MeshStandardMaterial({
+      map: shop1uTex,
+      emissiveMap: shop1uTex,
+      emissive: '#ffffff',
+      emissiveIntensity: 0.22,
+      roughness: 0.35
+    });
+    const shop1uWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 2.85, 20, 1, true), shop1uMat);
+    shop1uWrap.position.set(99.8, Y2F + 3.12, 6.8);
+    addStatic(shop1uWrap);
   }
 
   // 1F. 1F Oval South Dining Alcove Signature (Honey-Gold Slatted Drop Ceiling — >= floorY + 5.28m clearance!)
@@ -565,7 +771,7 @@ export function build(ctx) {
     const p2Frame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.82, 0.96), darkCharcoalMat);
     p2Frame.position.set(171.96, Y2F + 1.48, -8.6);
     addStatic(p2Frame);
-    const p2Tex = createDigitalTotemTex(THREE, '#4338ca', 'PARKSON 2F', 'HOME & KIDS LIVING');
+    const p2Tex = createDigitalTotemTex(THREE, '#4338ca', 'PARKSON 2F', 'TOYS & HOMES');
     const p2Mat = new THREE.MeshStandardMaterial({ map: p2Tex, emissiveMap: p2Tex, emissive: '#ffffff', emissiveIntensity: 0.55 });
     const p2Scr = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.64), p2Mat);
     p2Scr.position.set(171.88, Y2F + 1.48, -8.6);
@@ -633,8 +839,8 @@ export function build(ctx) {
     }
     const p1ApparelMat = makeParksonDeptBackwallMat(
       'parkson_1f_apparel_backwall_r32',
-      'PARKSON Elite  •  APPAREL & MENSWEAR',
-      'TAILORING  •  CONTEMPORARY FASHION  •  LEVEL 1',
+      "PARKSON Elite  •  KIDS & MEN'S WEAR",
+      'TAILORING  •  KIDS FASHION  •  LEVEL 1',
       {
         top: '#dfd8cc', mid: '#cfc6b8', bot: '#9e9588',
         bay: '#ece6db', trim: '#b89b5e', shelf: '#6e5842',
@@ -644,7 +850,7 @@ export function build(ctx) {
     );
     const p2HomeMat = makeParksonDeptBackwallMat(
       'parkson_2f_home_backwall_r32',
-      'PARKSON Elite  •  HOME & KIDS LIVING',
+      'PARKSON Elite  •  TOYS & HOMES',
       'BEDDING  •  KITCHENWARE  •  TOYS & LIFESTYLE  •  LEVEL 2',
       {
         top: '#e7e2d8', mid: '#dad2c4', bot: '#afa596',
@@ -722,7 +928,7 @@ export function build(ctx) {
       return st ? { x: st.x, w: st.width } : { x: fallbackX, w: fallbackW };
     };
     const stXixili = find1F('F349-F350', /XIXILI/i, 73.70, 10.6);
-    const stShake = find1F('F352B', /SHAKE\s*SHACK/i, 48.53, 5.54);
+    const stShake = find1F('F352', /SHAKE\s*SHACK/i, 48.53, 5.54);
 
     const hsSoffitMinX = Math.min(stShake.x - stShake.w * 0.5, 45.8);
     const hsSoffitMaxX = Math.max(stXixili.x + stXixili.w * 0.5, 79.2);
@@ -819,7 +1025,7 @@ export function build(ctx) {
   // 2J. 2F NIKE (S306-S308: dynamically synced strictly inside live STORES lot, piers capped below eaveY!)
   {
     const nkStore = Array.isArray(ctx.STORES)
-      ? ctx.STORES.find((s) => s.floor === 3 && (s.lot === 'S306-S308' || /NIKE/i.test(s.name || '')))
+      ? ctx.STORES.find((s) => s.floor === 3 && (s.lot === 'S306-S307-S308' || s.lot === 'S306-S308' || /NIKE/i.test(s.name || '')))
       : null;
     const nkX = nkStore ? nkStore.x : 60.18;
     const nkHalfW = nkStore ? nkStore.width * 0.5 : 6.3;
@@ -857,6 +1063,42 @@ export function build(ctx) {
       const pane = new THREE.Mesh(gatePaneGeo, clearGlassMat);
       pane.position.set(gx, Y2F + 0.84, -22.65);
       addStatic(pane);
+    }
+  }
+
+  // 2L. 2F DAISO JAPAN (S345B — vid-07 verified): Glossy magenta-plum corner portal piers + glowing white 3-chevron emblem plaque!
+  {
+    const dsStore = Array.isArray(ctx.STORES)
+      ? ctx.STORES.find((s) => s.floor === 3 && (s.lot === 'S345B' || /DAISO/i.test(s.name || '')))
+      : null;
+    if (dsStore) {
+      const dsX = dsStore.x;
+      const dsOff = Math.max(1.8, dsStore.width * 0.5 - 0.44);
+      const daisoMagentaMat = new THREE.MeshStandardMaterial({
+        color: '#c81d77',
+        emissive: '#9d145c',
+        emissiveIntensity: 0.16,
+        roughness: 0.22,
+        metalness: 0.12
+      });
+      const dsPierGeo = new THREE.BoxGeometry(0.76, 3.84, 0.58);
+      const dsChevronTex = createDaisoChevronTex(THREE);
+      const dsChevronMat = new THREE.MeshStandardMaterial({
+        map: dsChevronTex,
+        emissiveMap: dsChevronTex,
+        emissive: '#ffffff',
+        emissiveIntensity: 0.52,
+        roughness: 0.20
+      });
+      const dsLeftPier = new THREE.Mesh(dsPierGeo, [
+        daisoMagentaMat, daisoMagentaMat, daisoMagentaMat, daisoMagentaMat, daisoMagentaMat, dsChevronMat
+      ]);
+      dsLeftPier.position.set(dsX - dsOff, Y2F + 1.92, 22.58);
+      addStatic(dsLeftPier);
+
+      const dsRightPier = new THREE.Mesh(dsPierGeo, daisoMagentaMat);
+      dsRightPier.position.set(dsX + dsOff, Y2F + 1.92, 22.58);
+      addStatic(dsRightPier);
     }
   }
 
