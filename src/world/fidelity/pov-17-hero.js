@@ -243,6 +243,26 @@ function createCompassRoseOculusTex(THREE) {
   g.lineWidth = 5;
   g.stroke();
 
+  // Fine burnished-gold inner filigree ring + cathedral glass light mottling
+  g.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.arc(cx, cy, 244, 0, Math.PI * 2);
+  g.stroke();
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    const rr = 290 + (i % 3) * 38;
+    const gx = cx + Math.cos(a) * rr;
+    const gy = cy + Math.sin(a) * rr;
+    const mot = g.createRadialGradient(gx, gy, 2, gx, gy, 26);
+    mot.addColorStop(0.0, 'rgba(255, 252, 230, 0.24)');
+    mot.addColorStop(1.0, 'rgba(255, 252, 230, 0.0)');
+    g.fillStyle = mot;
+    g.beginPath();
+    g.arc(gx, gy, 26, 0, Math.PI * 2);
+    g.fill();
+  }
+
   // Heavy black structural lead cames + deep recessed outer AO shadow ring
   g.strokeStyle = '#090d14';
   g.lineWidth = 11;
@@ -813,18 +833,24 @@ function createVarnishedOakTex(THREE) {
 }
 
 function createDiamondColumnWrapTex(THREE) {
-  const { c, g } = makeCanvas(512, 512);
-  g.fillStyle = '#a42a20';
-  g.fillRect(0, 0, 512, 512);
+  const { c, g } = makeCanvas(1024, 1024);
+  const bgGrad = g.createLinearGradient(0, 0, 1024, 0);
+  bgGrad.addColorStop(0.0, '#8f1d18');
+  bgGrad.addColorStop(0.25, '#ab261e');
+  bgGrad.addColorStop(0.50, '#b92b22');
+  bgGrad.addColorStop(0.75, '#ab261e');
+  bgGrad.addColorStop(1.0, '#8f1d18');
+  g.fillStyle = bgGrad;
+  g.fillRect(0, 0, 1024, 1024);
 
   const drawDiamondBand = (yStart) => {
-    const d = 26;
+    const d = 52;
     const rows = 4;
-    g.fillStyle = '#f2efe9';
-    g.fillRect(0, yStart, 512, rows * d);
-    g.fillStyle = '#aa231a';
+    g.fillStyle = '#f5f2eb';
+    g.fillRect(0, yStart, 1024, rows * d);
+    g.fillStyle = '#a81f18';
     for (let r = 0; r < rows; r++) {
-      for (let col = -1; col <= Math.ceil(512 / d) + 1; col++) {
+      for (let col = -1; col <= Math.ceil(1024 / d) + 1; col++) {
         const x = col * d + (r % 2) * (d * 0.5);
         const y = yStart + r * d + d * 0.5;
         g.beginPath();
@@ -836,26 +862,35 @@ function createDiamondColumnWrapTex(THREE) {
         g.fill();
       }
     }
-    g.fillStyle = '#caa232';
-    g.fillRect(0, yStart, 512, 3);
-    g.fillRect(0, yStart + rows * d - 3, 512, 3);
+    g.fillStyle = '#d4af37';
+    g.fillRect(0, yStart, 1024, 7);
+    g.fillRect(0, yStart + rows * d - 7, 1024, 7);
   };
-  drawDiamondBand(6);
-  drawDiamondBand(512 - 6 - 104);
+  drawDiamondBand(12);
+  drawDiamondBand(1024 - 12 - 208);
 
-  g.fillStyle = 'rgba(246, 244, 240, 0.88)';
+  // Subtle vertical architectural flute stripes flanking the Centre Court crest
+  g.fillStyle = 'rgba(248, 245, 238, 0.88)';
   for (let i = 0; i < 4; i++) {
-    g.fillRect(58 + i * 16, 178, 8, 156);
-    g.fillRect(398 + i * 16, 178, 8, 156);
+    g.fillRect(108 + i * 32, 344, 14, 336);
+    g.fillRect(796 + i * 32, 344, 14, 336);
   }
-  g.fillStyle = '#f8fafc';
+  g.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+  g.lineWidth = 4;
+  traceRoundRect(g, 254, 340, 516, 344, 24);
+  g.stroke();
+
+  g.fillStyle = '#ffffff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = '800 32px "Inter", Arial, sans-serif';
-  fitFillText(g, 'CENTRE COURT', 256, 232, 260);
+  g.font = '900 66px "Inter", Arial, sans-serif';
+  fitFillText(g, 'CENTRE COURT', 512, 468, 464);
   g.fillStyle = '#fde68a';
-  g.font = '700 20px "Inter", Arial, sans-serif';
-  fitFillText(g, '1 UTAMA • OLD WING', 256, 278, 260);
+  g.font = '800 36px "Inter", Arial, sans-serif';
+  fitFillText(g, '1 UTAMA  •  OLD WING', 512, 558, 464);
+  g.fillStyle = 'rgba(255, 255, 255, 0.78)';
+  g.font = '700 24px "Inter", Arial, sans-serif';
+  fitFillText(g, 'ATRIUM CONCOURSE', 512, 622, 420);
 
   return finalizeTex(THREE, c, { repeatX: 2, repeatY: 1, anisotropy: 8 });
 }
@@ -873,7 +908,7 @@ function createWifiPortalSignTex(THREE) {
   g.stroke();
 
   g.save();
-  g.translate(114, 120);
+  g.translate(112, 114);
   g.fillStyle = '#dc2626';
   g.beginPath();
   g.arc(0, 8, 12, 0, Math.PI * 2);
@@ -891,23 +926,50 @@ function createWifiPortalSignTex(THREE) {
   g.fillStyle = '#090d14';
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.font = '900 98px "Inter", Arial, sans-serif';
-  fitFillText(g, 'Wi Fi', 190, 98, 282);
+  g.font = '900 90px "Inter", Arial, sans-serif';
+  fitFillText(g, 'Wi Fi', 190, 86, 282);
+  g.fillStyle = '#475569';
+  g.font = '800 20px "Inter", Arial, sans-serif';
+  fitFillText(g, 'FREE HIGH-SPEED • 1 UTAMA', 192, 142, 276);
 
   return finalizeTex(THREE, c, { isSignage: true });
 }
 
 function createWondermamaSignTex(THREE) {
   const { c, g } = makeCanvas(1024, 256);
-  g.fillStyle = '#090e17';
+  // Warm natural-oak vertical-slat flanking fascia framing an obsidian recessed signboard
+  const oakBg = g.createLinearGradient(0, 0, 0, 256);
+  oakBg.addColorStop(0.0, '#b8905c');
+  oakBg.addColorStop(0.5, '#9d7545');
+  oakBg.addColorStop(1.0, '#78552e');
+  g.fillStyle = oakBg;
   g.fillRect(0, 0, 1024, 256);
-  g.fillStyle = '#0e7490';
-  g.fillRect(0, 238, 1024, 18);
+  for (let x = 0; x < 1024; x += 20) {
+    g.fillStyle = 'rgba(38, 22, 10, 0.28)';
+    g.fillRect(x, 0, 5, 256);
+  }
+
+  // Recessed matte-obsidian central plaque with crisp cyan-teal edge trim
+  g.fillStyle = '#090e17';
+  traceRoundRect(g, 92, 18, 840, 220, 14);
+  g.fill();
+  g.strokeStyle = '#0e7490';
+  g.lineWidth = 6;
+  g.stroke();
+  g.fillStyle = '#0891b2';
+  g.fillRect(108, 222, 808, 10);
+
+  // Subtle top-left lot identifier
+  g.fillStyle = '#fef3c7';
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.font = '700 18px "Inter", Arial, sans-serif';
+  fitFillText(g, 'LOT S120A • LEVEL 2', 120, 44, 240);
 
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const maxW = Math.floor(1024 * 0.82);
-  g.font = '900 108px "Inter", Arial, sans-serif';
+  const maxW = Math.floor(840 * 0.84);
+  g.font = '900 104px "Inter", Arial, sans-serif';
   g.shadowColor = '#06b6d4';
   g.shadowBlur = 24;
   g.fillStyle = '#06b6d4';
@@ -918,68 +980,196 @@ function createWondermamaSignTex(THREE) {
   g.shadowBlur = 0;
 
   g.fillStyle = '#cbd5e1';
-  g.font = '700 30px "Inter", Arial, sans-serif';
-  fitFillText(g, 'MALAYSIAN FUSION DINING • OLD WING 2F', 512, 192, maxW);
+  g.font = '700 26px "Inter", Arial, sans-serif';
+  fitFillText(g, 'MODERN MALAYSIAN DINING  •  EST. 2012', 512, 190, maxW);
 
   return finalizeTex(THREE, c, { isSignage: true });
 }
 
 function createWondermamaInteriorTex(THREE) {
-  const { c, g } = makeCanvas(512, 256);
-  const bg = g.createLinearGradient(0, 0, 0, 256);
-  bg.addColorStop(0.0, '#4f2f18');
-  bg.addColorStop(0.5, '#683f20');
-  bg.addColorStop(1.0, '#362012');
+  const { c, g } = makeCanvas(1024, 512);
+  const bg = g.createLinearGradient(0, 0, 0, 512);
+  bg.addColorStop(0.0, '#462814');
+  bg.addColorStop(0.52, '#623a1e');
+  bg.addColorStop(1.0, '#2c190d');
   g.fillStyle = bg;
-  g.fillRect(0, 0, 512, 256);
+  g.fillRect(0, 0, 1024, 512);
 
-  for (let x = 0; x < 512; x += 24) {
-    g.fillStyle = x % 48 === 0 ? 'rgba(255,214,158,0.12)' : 'rgba(24,12,6,0.22)';
-    g.fillRect(x, 0, 10, 256);
+  // Warm vertical teak slats across upper dining wall
+  for (let x = 0; x < 1024; x += 28) {
+    g.fillStyle = x % 56 === 0 ? 'rgba(255,214,158,0.11)' : 'rgba(20,10,4,0.26)';
+    g.fillRect(x, 0, 12, 336);
   }
-  for (const lx of [84, 200, 316, 432]) {
-    const gr = g.createRadialGradient(lx, 64, 10, lx, 110, 110);
-    gr.addColorStop(0.0, 'rgba(255,232,175,0.68)');
-    gr.addColorStop(0.5, 'rgba(245,190,112,0.26)');
+
+  // Warm overhead pendant light cones
+  for (const lx of [168, 398, 628, 858]) {
+    const gr = g.createRadialGradient(lx, 110, 16, lx, 195, 210);
+    gr.addColorStop(0.0, 'rgba(255,234,178,0.62)');
+    gr.addColorStop(0.5, 'rgba(245,190,112,0.22)');
     gr.addColorStop(1.0, 'rgba(245,190,112,0)');
     g.fillStyle = gr;
-    g.fillRect(lx - 110, 0, 220, 220);
+    g.fillRect(lx - 210, 0, 420, 410);
   }
-  g.fillStyle = '#0e4c5c';
-  g.fillRect(190, 56, 132, 74);
+
+  // Center glowing cyan neon feature wall plaque ("Eat • Drink • Celebrate")
+  g.fillStyle = '#0c2734';
+  traceRoundRect(g, 356, 86, 312, 152, 14);
+  g.fill();
   g.strokeStyle = '#67e8f9';
-  g.lineWidth = 3;
-  g.strokeRect(190, 56, 132, 74);
-  g.fillStyle = '#fef3c7';
+  g.lineWidth = 5;
+  g.stroke();
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = '800 18px "Inter", Arial, sans-serif';
-  fitFillText(g, 'NASI LEMAK • LAKSA', 256, 94, 110);
+  g.shadowColor = '#22d3ee';
+  g.shadowBlur = 16;
+  g.fillStyle = '#a5f3fc';
+  g.font = '800 34px Georgia, serif';
+  fitFillText(g, 'Eat • Drink • Celebrate', 512, 138, 276);
+  g.shadowBlur = 0;
+  g.fillStyle = '#fef3c7';
+  g.font = '700 22px "Inter", Arial, sans-serif';
+  fitFillText(g, 'NASI LEMAK • NYONYA LAKSA', 512, 196, 276);
 
-  g.fillStyle = '#2d1a0e';
-  g.fillRect(0, 168, 512, 88);
-  g.fillStyle = '#a86f3e';
-  g.fillRect(0, 164, 512, 6);
+  // Flanking framed Malaysian heritage dish posters
+  const posters = [
+    { x: 108, title: 'NASI LEMAK', sub: 'AYAM BEREMPAH', accent: '#f59e0b' },
+    { x: 736, title: 'CURRY LAKSA', sub: 'SIGNATURE BROTH', accent: '#ef4444' }
+  ];
+  for (const p of posters) {
+    g.fillStyle = '#18181b';
+    g.fillRect(p.x, 96, 180, 138);
+    g.strokeStyle = '#d4af37';
+    g.lineWidth = 4;
+    g.strokeRect(p.x, 96, 180, 138);
+    g.fillStyle = p.accent;
+    g.beginPath();
+    g.arc(p.x + 90, 150, 34, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fffbeb';
+    g.beginPath();
+    g.arc(p.x + 90, 150, 24, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fef3c7';
+    g.font = '800 18px "Inter", Arial, sans-serif';
+    fitFillText(g, p.title, p.x + 90, 202, 156);
+    g.fillStyle = '#cbd5e1';
+    g.font = '600 13px "Inter", Arial, sans-serif';
+    fitFillText(g, p.sub, p.x + 90, 222, 156);
+  }
+
+  // Peranakan teal-and-cream diamond ceramic tile wainscot dado along lower wall
+  g.fillStyle = '#155e75';
+  g.fillRect(0, 336, 1024, 176);
+  const tile = 32;
+  for (let ty = 342; ty < 512; ty += tile) {
+    for (let tx = 0; tx < 1024; tx += tile) {
+      g.fillStyle = ((tx / tile + Math.floor((ty - 342) / tile)) % 2 === 0) ? '#0e7490' : '#164e63';
+      g.fillRect(tx, ty, tile - 2, tile - 2);
+      g.fillStyle = 'rgba(254, 243, 199, 0.36)';
+      g.beginPath();
+      g.moveTo(tx + tile * 0.5, ty + 6);
+      g.lineTo(tx + tile - 6, ty + tile * 0.5);
+      g.lineTo(tx + tile * 0.5, ty + tile - 6);
+      g.lineTo(tx + 6, ty + tile * 0.5);
+      g.closePath();
+      g.fill();
+    }
+  }
+  g.fillStyle = '#b47b44';
+  g.fillRect(0, 330, 1024, 10);
+  return finalizeTex(THREE, c, { isSignage: true });
+}
+
+function createWondermamaMenuTex(THREE) {
+  const { c, g } = makeCanvas(256, 384);
+  g.fillStyle = '#111827';
+  g.fillRect(0, 0, 256, 384);
+  g.strokeStyle = '#22d3ee';
+  g.lineWidth = 6;
+  g.strokeRect(10, 10, 236, 364);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#67e8f9';
+  g.font = '900 26px "Inter", Arial, sans-serif';
+  fitFillText(g, 'WONDERMAMA', 128, 52, 200);
+  g.fillStyle = '#fde68a';
+  g.font = '700 18px "Inter", Arial, sans-serif';
+  fitFillText(g, 'ALL-DAY MENU', 128, 86, 200);
+  g.fillStyle = '#334155';
+  g.fillRect(36, 106, 184, 2);
+  const items = [
+    'Nasi Lemak Ayam',
+    'Nyonya Curry Laksa',
+    'Mee Siam Istimewa',
+    'Char Kuey Teow',
+    'Cendol Gula Melaka',
+    'Kopi O Kaw'
+  ];
+  g.fillStyle = '#f1f5f9';
+  g.font = '600 18px "Inter", Arial, sans-serif';
+  items.forEach((item, idx) => {
+    fitFillText(g, item, 128, 142 + idx * 36, 200);
+  });
   return finalizeTex(THREE, c, { isSignage: true });
 }
 
 function createAeonStyleFasciaTex(THREE) {
-  const { c, g } = makeCanvas(1024, 192);
-  const bg = g.createLinearGradient(0, 0, 0, 192);
-  bg.addColorStop(0.0, '#b91c1c');
-  bg.addColorStop(0.5, '#991b1b');
-  bg.addColorStop(1.0, '#7f1d1d');
+  const { c, g } = makeCanvas(1024, 256);
+  const bg = g.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0.0, '#a3164a');
+  bg.addColorStop(0.5, '#881337');
+  bg.addColorStop(1.0, '#6b0f2b');
   g.fillStyle = bg;
-  g.fillRect(0, 0, 1024, 192);
+  g.fillRect(0, 0, 1024, 256);
   g.fillStyle = '#f8fafc';
-  g.fillRect(0, 0, 1024, 10);
-  g.fillRect(0, 182, 1024, 10);
+  g.fillRect(0, 0, 1024, 12);
+  g.fillRect(0, 244, 1024, 12);
+  g.fillStyle = '#fbcfe8';
+  g.fillRect(88, 28, 848, 3);
+  g.fillRect(88, 224, 848, 3);
   g.fillStyle = '#ffffff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = '900 72px "Inter", Arial, sans-serif';
-  fitFillText(g, 'AEON STYLE  •  LIVING', 512, 98, Math.floor(1024 * 0.82));
+  g.font = '900 84px "Inter", Arial, sans-serif';
+  fitFillText(g, 'AEON  STYLE  •  LIVING', 512, 108, Math.floor(1024 * 0.82));
+  g.fillStyle = '#fce7f3';
+  g.font = '700 32px "Inter", Arial, sans-serif';
+  fitFillText(g, 'HOME  •  TABLEWARE  •  KIDS WORLD  •  LEVEL 2', 512, 184, Math.floor(1024 * 0.80));
   return finalizeTex(THREE, c, { isSignage: true });
+}
+
+function createAtriumCafeSignTex(THREE) {
+  const { c, g } = makeCanvas(1024, 160);
+  g.fillStyle = '#111419';
+  g.fillRect(0, 0, 1024, 160);
+  g.strokeStyle = '#7dd3fc';
+  g.lineWidth = 4;
+  g.strokeRect(10, 10, 1004, 140);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#f8fafc';
+  g.font = '800 54px "Inter", Arial, sans-serif';
+  fitFillText(g, 'ATRIUM ESPRESSO BAR', 512, 62, 860);
+  g.fillStyle = '#fde68a';
+  g.font = '700 28px "Inter", Arial, sans-serif';
+  fitFillText(g, 'ARTISAN COFFEE  •  FRENCH PASTRIES  •  1F CENTRE COURT', 512, 118, 860);
+  return finalizeTex(THREE, c, { isSignage: true });
+}
+
+function createFlutedWalnutTex(THREE) {
+  const { c, g } = makeCanvas(512, 128);
+  g.fillStyle = '#4a2f1d';
+  g.fillRect(0, 0, 512, 128);
+  for (let x = 0; x < 512; x += 16) {
+    const slat = g.createLinearGradient(x, 0, x + 16, 0);
+    slat.addColorStop(0.0, '#2a180d');
+    slat.addColorStop(0.28, '#5e3c24');
+    slat.addColorStop(0.62, '#6d472c');
+    slat.addColorStop(1.0, '#22130a');
+    g.fillStyle = slat;
+    g.fillRect(x, 0, 16, 128);
+  }
+  return finalizeTex(THREE, c, { repeatX: 4, repeatY: 1 });
 }
 
 function createContactShadowTex(THREE) {
@@ -1221,10 +1411,54 @@ export function build(ctx) {
   const aeonStyleTex = createAeonStyleFasciaTex(THREE);
   const aeonStyleMat = new THREE.MeshStandardMaterial({
     map: aeonStyleTex,
-    emissive: '#ffe0e0',
+    emissive: '#ffe0e8',
     emissiveMap: aeonStyleTex,
-    emissiveIntensity: 0.54,
-    roughness: 0.30
+    emissiveIntensity: 0.56,
+    roughness: 0.28
+  });
+
+  const wondermamaMenuTex = createWondermamaMenuTex(THREE);
+  const wondermamaMenuMat = new THREE.MeshStandardMaterial({
+    map: wondermamaMenuTex,
+    emissive: '#e0f7ff',
+    emissiveMap: wondermamaMenuTex,
+    emissiveIntensity: 0.52,
+    roughness: 0.26
+  });
+
+  const atriumCafeSignTex = createAtriumCafeSignTex(THREE);
+  const atriumCafeSignMat = new THREE.MeshStandardMaterial({
+    map: atriumCafeSignTex,
+    emissive: '#fffbeb',
+    emissiveMap: atriumCafeSignTex,
+    emissiveIntensity: 0.62,
+    roughness: 0.26
+  });
+
+  const flutedWalnutTex = createFlutedWalnutTex(THREE);
+  const flutedWalnutMat = new THREE.MeshStandardMaterial({
+    map: flutedWalnutTex,
+    color: '#6b472d',
+    roughness: 0.44,
+    metalness: 0.06
+  });
+
+  const brassAccentMat = new THREE.MeshStandardMaterial({
+    color: '#c8a14a',
+    roughness: 0.24,
+    metalness: 0.84
+  });
+
+  const pastryGoldMat = new THREE.MeshStandardMaterial({
+    color: '#c98838',
+    roughness: 0.58,
+    metalness: 0.04
+  });
+
+  const charcoalFloorInlayMat = new THREE.MeshStandardMaterial({
+    color: '#2b3038',
+    roughness: 0.28,
+    metalness: 0.12
   });
 
   const contactShadowTex = createContactShadowTex(THREE);
@@ -1369,7 +1603,7 @@ export function build(ctx) {
     oculusDarkLip.position.set(-50.74, oculusY, oculusZ);
     addTo(atriumUnclipped, oculusDarkLip);
 
-    // Bright overhead vault interior structural arch ribs
+    // Bright overhead vault interior structural arch ribs + longitudinal skylight purlins
     for (const rx of [-72.0, -65.5, -59.0, -53.2]) {
       const ribPts = [];
       for (let k = 0; k <= 10; k++) {
@@ -1381,6 +1615,12 @@ export function build(ctx) {
         brightWhiteTrimMat
       );
       addTo(atriumUnclipped, rib);
+    }
+    const purlinGeo = new THREE.BoxGeometry(21.6, 0.12, 0.14);
+    for (const pz of [-5.4, 0.0, 5.4]) {
+      const purlin = new THREE.Mesh(purlinGeo, brightWhiteTrimMat);
+      purlin.position.set(-61.2, vaultY(pz) - 0.14, pz);
+      addTo(atriumUnclipped, purlin);
     }
   }
 
@@ -1414,6 +1654,7 @@ export function build(ctx) {
     addTo(atriumUnclipped, topClamp);
     addTo(atriumUnclipped, botClamp);
 
+    const anchorPlateGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.05, 8);
     for (const dz of [-bw * 0.38, bw * 0.38]) {
       const cableZ = bz + dz;
       const topY = vaultY(cableZ) - 0.05;
@@ -1421,7 +1662,10 @@ export function build(ctx) {
       const len = Math.max(0.4, topY - botY);
       const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len, 5, 1, true), chromeMat);
       wire.position.set(bx, botY + len * 0.5, cableZ);
+      const anchorPlate = new THREE.Mesh(anchorPlateGeo, chromeMat);
+      anchorPlate.position.set(bx, topY - 0.02, cableZ);
       addTo(atriumUnclipped, wire);
+      addTo(atriumUnclipped, anchorPlate);
     }
   }
 
@@ -1440,9 +1684,12 @@ export function build(ctx) {
     const fasciaCX = -64.5;
     const lowMold = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.12, 0.20), brightWhiteTrimMat);
     lowMold.position.set(fasciaCX, y3F - 0.66, northRimZ); // bottom = 23.28m (>= 2F + 5.28m!)
+    const lowCoveLed = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen - 0.4, 0.035, 0.045), warmLinearCeilMat);
+    lowCoveLed.position.set(fasciaCX, y3F - 0.69, northRimZ + 0.09);
     const topMold = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.14, 0.20), brightWhiteTrimMat);
     topMold.position.set(fasciaCX, y3F + 1.38, northRimZ);
     addTo(midLevelHero, lowMold);
+    addTo(midLevelHero, lowCoveLed);
     addTo(midLevelHero, topMold);
 
     const botGrey = new THREE.Mesh(new THREE.BoxGeometry(fasciaLen, 0.52, 0.18), coolGreyFasciaMat);
@@ -1498,10 +1745,16 @@ export function build(ctx) {
     for (const fy of [y1F, y2F]) {
       const nRibbon = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.72, 0.18), brightWhiteTrimMat);
       nRibbon.position.set(-64.5, fy - 0.36, northRimZ);
+      const nReveal = new THREE.Mesh(new THREE.BoxGeometry(30.0, 0.055, 0.03), deepSlateRecessMat);
+      nReveal.position.set(-64.5, fy - 0.56, northRimZ + 0.095);
       addTo(midLevelHero, nRibbon);
+      addTo(midLevelHero, nReveal);
       const eRibbon = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 21.2), brightWhiteTrimMat);
       eRibbon.position.set(-50.28, fy - 0.36, 0.0);
+      const eReveal = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.055, 21.2), deepSlateRecessMat);
+      eReveal.position.set(-50.375, fy - 0.56, 0.0);
       addTo(midLevelHero, eRibbon);
+      addTo(midLevelHero, eReveal);
     }
 
     const trackBarGeo = new THREE.BoxGeometry(2.75, 0.105, 0.095);
@@ -1603,20 +1856,89 @@ export function build(ctx) {
       addTo(midLevelHero, wmIntFloor);
       addTo(midLevelHero, wmIntCeil);
 
-      // Warm hanging dining globe pendants & oak dining tables strictly inside recessed Wondermama room
+      // Flanking glazed shopfront window bays w/ interior low oak planters (leaving generous ~6.8m open center entrance!)
+      const sideBayW = 2.05;
+      for (const side of [-1, 1]) {
+        const bayCx = side < 0 ? wmXMin + 0.58 + sideBayW * 0.5 : wmXMax - 0.58 - sideBayW * 0.5;
+        const innerPostX = side < 0 ? wmXMin + 0.58 + sideBayW : wmXMax - 0.58 - sideBayW;
+        const mullionPost = new THREE.Mesh(new THREE.BoxGeometry(0.07, 3.62, 0.08), darkSteelMat);
+        mullionPost.position.set(innerPostX, y2F + 1.81, -21.96);
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(sideBayW, 0.07, 0.08), darkSteelMat);
+        topRail.position.set(bayCx, y2F + 3.58, -21.96);
+        const botRail = new THREE.Mesh(new THREE.BoxGeometry(sideBayW, 0.10, 0.08), darkSteelMat);
+        botRail.position.set(bayCx, y2F + 0.08, -21.96);
+        const glassPane = new THREE.Mesh(new THREE.BoxGeometry(sideBayW - 0.06, 3.44, 0.02), clearGlassMat);
+        glassPane.position.set(bayCx, y2F + 1.82, -21.96);
+        const planterBox = new THREE.Mesh(new THREE.BoxGeometry(sideBayW - 0.24, 0.44, 0.34), warmWalnutMat);
+        planterBox.position.set(bayCx, y2F + 0.26, -22.24);
+        const planterGreens = new THREE.Mesh(new THREE.BoxGeometry(sideBayW - 0.34, 0.28, 0.26), foliageMat);
+        planterGreens.position.set(bayCx, y2F + 0.56, -22.24);
+        addTo(midLevelHero, mullionPost);
+        addTo(midLevelHero, topRail);
+        addTo(midLevelHero, botRail);
+        addTo(midLevelHero, glassPane);
+        addTo(midLevelHero, planterBox);
+        addTo(midLevelHero, planterGreens);
+      }
+
+      // Recessed host reception podium & glowing menu stand strictly inside entrance alcove (z = -22.38 < -21.64!)
+      const hostX = wmXMin + 3.05;
+      const hostBase = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.04, 0.48), flutedWalnutMat);
+      hostBase.position.set(hostX, y2F + 0.54, -22.42);
+      const hostTop = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.05, 0.54), brassAccentMat);
+      hostTop.position.set(hostX, y2F + 1.08, -22.42);
+      const hostMenu = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.68), wondermamaMenuMat);
+      hostMenu.position.set(hostX, y2F + 0.62, -22.17);
+      addTo(midLevelHero, hostBase);
+      addTo(midLevelHero, hostTop);
+      addTo(midLevelHero, hostMenu);
+
+      // Warm hanging dining globe pendants (w/ suspension cords + brass shades to wmIntCeil!), oak tables & tucked chairs
+      const wmCordGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.88, 4, 1, true);
+      const wmShadeGeo = new THREE.CylinderGeometry(0.05, 0.20, 0.14, 8, 1, true);
       const wmGlobeGeo = new THREE.IcosahedronGeometry(0.14, 0);
       const wmTblGeo = new THREE.BoxGeometry(1.15, 0.05, 0.74);
       const wmPedGeo = new THREE.CylinderGeometry(0.05, 0.07, 0.72, 6);
+      const wmPlateGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.02, 8);
+      const wmChairSeatGeo = new THREE.BoxGeometry(0.38, 0.045, 0.36);
+      const wmChairBackGeo = new THREE.BoxGeometry(0.38, 0.36, 0.045);
+      const wmChairLegGeo = new THREE.BoxGeometry(0.30, 0.42, 0.05);
       for (const gx of [-3.6, -1.2, 1.2, 3.6]) {
+        const cord = new THREE.Mesh(wmCordGeo, matteBlackMat);
+        cord.position.set(wx + gx, y2F + 3.16, -23.25);
+        const shade = new THREE.Mesh(wmShadeGeo, brassAccentMat);
+        shade.position.set(wx + gx, y2F + 2.75, -23.25);
         const gb = new THREE.Mesh(wmGlobeGeo, warmGlobeMat);
         gb.position.set(wx + gx, y2F + 2.66, -23.25);
         const tbl = new THREE.Mesh(wmTblGeo, cafeOakMat);
         tbl.position.set(wx + gx, y2F + 0.76, -23.25);
         const ped = new THREE.Mesh(wmPedGeo, matteBlackMat);
         ped.position.set(wx + gx, y2F + 0.38, -23.25);
+        const plateL = new THREE.Mesh(wmPlateGeo, brightWhiteTrimMat);
+        plateL.position.set(wx + gx - 0.28, y2F + 0.80, -23.25);
+        const plateR = new THREE.Mesh(wmPlateGeo, brightWhiteTrimMat);
+        plateR.position.set(wx + gx + 0.28, y2F + 0.80, -23.25);
+        addTo(midLevelHero, cord);
+        addTo(midLevelHero, shade);
         addTo(midLevelHero, gb);
         addTo(midLevelHero, tbl);
         addTo(midLevelHero, ped);
+        addTo(midLevelHero, plateL);
+        addTo(midLevelHero, plateR);
+
+        for (const chSide of [-1, 1]) {
+          const chG = new THREE.Group();
+          chG.position.set(wx + gx + chSide * 0.62, y2F + 0.04, -23.25);
+          chG.rotation.y = chSide > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+          const seat = new THREE.Mesh(wmChairSeatGeo, warmWalnutMat);
+          seat.position.set(0, 0.44, 0);
+          const back = new THREE.Mesh(wmChairBackGeo, warmWalnutMat);
+          back.position.set(0, 0.63, -0.16);
+          const leg = new THREE.Mesh(wmChairLegGeo, matteBlackMat);
+          leg.position.set(0, 0.21, 0);
+          chG.add(seat, back, leg);
+          addTo(midLevelHero, chG);
+        }
       }
     }
 
@@ -1649,6 +1971,16 @@ export function build(ctx) {
       drumCap.rotation.x = Math.PI / 2;
       drumCap.position.set(drumX, y3F - 0.72, escZ); // 23.28m >= y2F + 5.28m!
       addTo(midLevelHero, drumCap);
+
+      // Subtle warm recessed LED halo arc tucked flush beneath curved 3F drum rim
+      const drumLedArc = new THREE.Mesh(
+        new THREE.TorusGeometry(drumR - 0.08, 0.022, 4, 14, Math.PI),
+        warmLinearCeilMat
+      );
+      drumLedArc.rotation.x = Math.PI / 2;
+      drumLedArc.rotation.z = Math.PI * 0.5;
+      drumLedArc.position.set(drumX, y3F - 0.725, escZ);
+      addTo(midLevelHero, drumLedArc);
 
       // 3 crisp architectural shadow grooves wrapping curved white drum
       const grooveGeo = new THREE.TorusGeometry(drumR + 0.018, 0.024, 4, 14, Math.PI);
@@ -1720,7 +2052,10 @@ export function build(ctx) {
         [brightWhiteTrimMat, aeonStyleMat, brightWhiteTrimMat, brightWhiteTrimMat, brightWhiteTrimMat, brightWhiteTrimMat]
       );
       aeonFascia.position.set(-28.36, y2F + 4.91, -3.0);
+      const aeonTrimBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 9.24), chromeMat);
+      aeonTrimBar.position.set(-28.36, y2F + 4.43, -3.0);
       addTo(midLevelHero, aeonFascia);
+      addTo(midLevelHero, aeonTrimBar);
     }
   }
 
@@ -1764,8 +2099,24 @@ export function build(ctx) {
     addTo(midLevelHero, neBeamB);
     addTo(midLevelHero, neTopLed);
 
-    // Compact Waist-High Open Espresso Bar Counter strictly hugging North void rim (h = 1.02m, z = -11.06, 360° walnut finish!)
-    const neCounter = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.96, 0.56), warmWalnutMat);
+    // Open matte-black architectural steel louver rafters across pergola canopy (visible from 2F POV-17!)
+    const louverGeo = new THREE.BoxGeometry(0.055, 0.11, 1.98);
+    for (let lx = -62.75; lx <= -56.45; lx += 0.78) {
+      const louver = new THREE.Mesh(louverGeo, matteBlackMat);
+      louver.position.set(lx, canopyY + 0.02, -11.74);
+      addTo(midLevelHero, louver);
+    }
+
+    // Sleek Hi-DPI Atrium Espresso Bar header plaque flush on front steel beam (z = -10.64, 0% void overhang!)
+    const cafeSign = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.44, 0.04),
+      [matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat, atriumCafeSignMat, atriumCafeSignMat]
+    );
+    cafeSign.position.set(-59.6, canopyY - 0.14, -10.64);
+    addTo(midLevelHero, cafeSign);
+
+    // Compact Waist-High Open Espresso Bar Counter strictly hugging North void rim (h = 1.02m, z = -11.06, 360° fluted walnut finish!)
+    const neCounter = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.96, 0.56), flutedWalnutMat);
     neCounter.position.set(-59.6, y1F + 0.48, -11.06);
     const neMarble = new THREE.Mesh(new THREE.BoxGeometry(4.92, 0.06, 0.68), creamMarbleMat);
     neMarble.position.set(-59.6, y1F + 0.99, -11.06);
@@ -1773,14 +2124,30 @@ export function build(ctx) {
     neToeLed.position.set(-59.6, y1F + 0.08, -11.06);
     const esp1 = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.40, 0.38), chromeMat);
     esp1.position.set(-60.8, y1F + 1.22, -11.06);
+    const grinder = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.34, 8), matteBlackMat);
+    grinder.position.set(-61.48, y1F + 1.19, -11.06);
+    const posStand = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.10), matteBlackMat);
+    posStand.position.set(-59.82, y1F + 1.14, -11.06);
     const vit1 = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.44, 0.48), clearGlassMat);
     vit1.position.set(-58.6, y1F + 1.24, -11.06);
     const vitLed1 = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.035, 0.36), warmLinearCeilMat);
     vitLed1.position.set(-58.6, y1F + 1.44, -11.06);
+    const pastryTrayGeo = new THREE.BoxGeometry(0.32, 0.025, 0.26);
+    const pastryItemGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.07, 6);
+    for (const pxOff of [-0.42, 0.0, 0.42]) {
+      const tray = new THREE.Mesh(pastryTrayGeo, brightWhiteTrimMat);
+      tray.position.set(-58.6 + pxOff, y1F + 1.04, -11.06);
+      const pastry = new THREE.Mesh(pastryItemGeo, pastryGoldMat);
+      pastry.position.set(-58.6 + pxOff, y1F + 1.09, -11.06);
+      addTo(midLevelHero, tray);
+      addTo(midLevelHero, pastry);
+    }
     addTo(midLevelHero, neCounter);
     addTo(midLevelHero, neMarble);
     addTo(midLevelHero, neToeLed);
     addTo(midLevelHero, esp1);
+    addTo(midLevelHero, grinder);
+    addTo(midLevelHero, posStand);
     addTo(midLevelHero, vit1);
     addTo(midLevelHero, vitLed1);
     addContactShadow(midLevelHero, -59.6, y1F, -11.06, 5.0, 0.88);
@@ -2018,16 +2385,34 @@ export function build(ctx) {
 
     // Calibrated Right Foreground 2F South Soffit Recessed Linear Ceiling Light Troughs (>= 23.28m!)
     const troughHousingGeo = new THREE.BoxGeometry(5.8, 0.07, 0.62);
+    const troughBezelGeo = new THREE.BoxGeometry(5.68, 0.024, 0.50);
     const troughGlowGeo = new THREE.PlaneGeometry(5.55, 0.42);
     for (const tz of [12.35, 15.25]) {
       for (const tx of [-74.5, -67.2, -59.9, -52.6]) {
         const housing = new THREE.Mesh(troughHousingGeo, brightWhiteTrimMat);
         housing.position.set(tx, y2F + 5.345, tz); // 23.31..23.38m (strictly >= 23.28m & < 23.395m slab!)
+        const bezel = new THREE.Mesh(troughBezelGeo, deepSlateRecessMat);
+        bezel.position.set(tx, y2F + 5.318, tz);
         const glow = new THREE.Mesh(troughGlowGeo, warmLinearCeilMat);
         glow.rotation.x = Math.PI / 2;
-        glow.position.set(tx, y2F + 5.305, tz);
+        glow.position.set(tx, y2F + 5.304, tz);
         addTo(midLevelHero, housing);
+        addTo(midLevelHero, bezel);
         addTo(midLevelHero, glow);
+      }
+    }
+
+    // Periodic Dark-Charcoal Rectangular Floor Accent Inlay Strips along 1F & 2F Old Wing Centre Court walkways
+    // (Strictly at floorY + 0.011 < Reflector y + 0.022 so glossy porcelain reflections mirror storefronts cleanly!)
+    const floorInlayGeo = new THREE.PlaneGeometry(3.4, 0.28);
+    for (const fy of [y1F, y2F]) {
+      for (const iz of [-14.2, 14.2]) {
+        for (const ix of [-74.8, -69.6, -64.4, -59.2, -54.0]) {
+          const inlay = new THREE.Mesh(floorInlayGeo, charcoalFloorInlayMat);
+          inlay.rotation.x = -Math.PI / 2;
+          inlay.position.set(ix, fy + 0.011, iz);
+          addTo(midLevelHero, inlay);
+        }
       }
     }
   }
