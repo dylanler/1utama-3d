@@ -1,6 +1,8 @@
 // Stage 3 Fidelity Graphics Registry — Old Wing Lower Ground (LG) & Ground Floor (G)
 // Photo-matched brand profiles, backlit emissive fascia signs, interior backwalls, and kiosk signs.
 
+import { fitFillText } from '../textFit.js';
+
 function drawMicroLot(ctx, w, h, lot, category, color = 'rgba(248,250,252,0.72)') {
   ctx.save();
   ctx.fillStyle = color;
@@ -8,24 +10,30 @@ function drawMicroLot(ctx, w, h, lot, category, color = 'rgba(248,250,252,0.72)'
   ctx.textBaseline = 'top';
   if (category) {
     ctx.textAlign = 'left';
-    ctx.fillText(category, 28, 16);
+    fitFillText(ctx, category, 28, 16, w * 0.44);
   }
   if (lot) {
     ctx.textAlign = 'right';
-    ctx.fillText(lot, w - 28, 16);
+    fitFillText(ctx, lot, w - 28, 16, w * 0.42);
   }
   ctx.restore();
 }
 
-function drawSpacedText(ctx, text, cx, cy, tracking = 0) {
+function drawSpacedText(ctx, text, cx, cy, tracking = 0, maxW = null) {
   if (!tracking) {
     ctx.textAlign = 'center';
-    ctx.fillText(text, cx, cy);
+    if (maxW) fitFillText(ctx, text, cx, cy, maxW);
+    else ctx.fillText(text, cx, cy);
     return;
   }
   const chars = [...text];
   const widths = chars.map((ch) => ctx.measureText(ch).width);
   const totalW = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
+  if (maxW && totalW > maxW) {
+    ctx.textAlign = 'center';
+    fitFillText(ctx, text, cx, cy, maxW);
+    return;
+  }
   let x = cx - totalW * 0.5;
   ctx.textAlign = 'left';
   for (let i = 0; i < chars.length; i++) {
@@ -34,9 +42,8 @@ function drawSpacedText(ctx, text, cx, cy, tracking = 0) {
   }
 }
 
-import { fitFillText } from '../textFit.js';
-
 export const brandStyleOverrides = [
+  // === GF OLD WING ===
   {
     match: (store) => store && store.lot === 'G102',
     brandKey: 'ow-g102-uniqlo',
@@ -58,6 +65,16 @@ export const brandStyleOverrides = [
     fasciaH: 1.28
   },
   {
+    match: (store) => store && store.lot === 'G106',
+    brandKey: 'ow-g106-watatime',
+    bg: '#1f293b',
+    bg2: '#141b28',
+    fg: '#d4af37',
+    accent: '#d4af37',
+    isLight: false,
+    fasciaH: 1.28
+  },
+  {
     match: (store) => store && store.lot === 'G108-G109',
     brandKey: 'ow-g108-cotton-on',
     bg: '#9b2c2c',
@@ -68,54 +85,44 @@ export const brandStyleOverrides = [
     fasciaH: 1.30
   },
   {
-    match: (store) => store && store.lot === 'G126',
-    brandKey: 'ow-g126-tomei',
-    bg: '#b8bbc0',
-    bg2: '#a4a8ae',
-    fg: '#ffffff',
-    accent: '#f8fafc',
+    match: (store) => store && store.lot === 'G110',
+    brandKey: 'ow-g110-lovebonito',
+    bg: '#f6efe8',
+    bg2: '#ece1d6',
+    fg: '#2b241d',
+    accent: '#c89b72',
     isLight: true,
-    fasciaH: 1.28
+    fasciaH: 1.26
   },
   {
-    match: (store) => store && store.lot === 'G135',
-    brandKey: 'ow-g135-muji',
-    bg: '#5e363a',
-    bg2: '#4b2a2e',
+    match: (store) => store && store.lot === 'G116-G117A',
+    brandKey: 'ow-g116-haidilao',
+    bg: '#991b1b',
+    bg2: '#7f1d1d',
     fg: '#ffffff',
-    accent: '#f5f5f4',
+    accent: '#f87171',
     isLight: false,
-    fasciaH: 1.28
+    fasciaH: 1.34
   },
   {
-    match: (store) => store && store.lot === 'G117-G119',
-    brandKey: 'ow-g117-skechers-footlocker',
-    bg: '#1c2448',
-    bg2: '#181a1f',
+    match: (store) => store && store.lot === 'G117-G118-G119',
+    brandKey: 'ow-g117-skechers',
+    bg: '#1e32a8',
+    bg2: '#16257d',
     fg: '#ffffff',
-    accent: '#2b44e0',
-    isLight: false,
-    fasciaH: 1.36
-  },
-  {
-    match: (store) => store && store.lot === 'G139C',
-    brandKey: 'ow-g139c-sephora',
-    bg: '#161618',
-    bg2: '#0f0f11',
-    fg: '#ffffff',
-    accent: '#ffffff',
+    accent: '#3b82f6',
     isLight: false,
     fasciaH: 1.36
   },
   {
-    match: (store) => store && store.lot === 'G139A',
-    brandKey: 'ow-g139a-mac-guardian',
-    bg: '#141416',
-    bg2: '#ea580c',
+    match: (store) => store && store.lot === 'G120-G121-G122',
+    brandKey: 'ow-g120-footlocker',
+    bg: '#1c1e22',
+    bg2: '#121316',
     fg: '#ffffff',
-    accent: '#f97316',
+    accent: '#e84c22',
     isLight: false,
-    fasciaH: 1.30
+    fasciaH: 1.36
   },
   {
     match: (store) => store && (store.lot === 'G125' || store.lot === 'LG125' || store.lot === 'LG125A' || store.lot === 'LG125B'),
@@ -128,25 +135,117 @@ export const brandStyleOverrides = [
     fasciaH: 1.42
   },
   {
-    match: (store) => store && store.lot === 'G106',
-    brandKey: 'ow-g106-watatime-patchi',
-    bg: '#111114',
-    bg2: '#263042',
+    match: (store) => store && store.lot === 'G126',
+    brandKey: 'ow-g126-tomei',
+    bg: '#b8bbc0',
+    bg2: '#a4a8ae',
     fg: '#ffffff',
+    accent: '#f8fafc',
+    isLight: true,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'G127',
+    brandKey: 'ow-g127-opulence',
+    bg: '#16161a',
+    bg2: '#0f0f12',
+    fg: '#f8fafc',
     accent: '#d4af37',
     isLight: false,
     fasciaH: 1.28
   },
   {
-    match: (store) => store && store.lot === 'G128',
-    brandKey: 'ow-g128-cong-gigi',
-    bg: '#2b3a29',
-    bg2: '#16213e',
-    fg: '#f0e48c',
+    match: (store) => store && store.lot === 'G129',
+    brandKey: 'ow-g129-sacoor',
+    bg: '#1c212b',
+    bg2: '#141820',
+    fg: '#ffffff',
+    accent: '#3b82f6',
+    isLight: false,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'G129A',
+    brandKey: 'ow-g129a-gigi',
+    bg: '#0f172a',
+    bg2: '#090f1d',
+    fg: '#38bdf8',
     accent: '#38bdf8',
     isLight: false,
     fasciaH: 1.26
   },
+  {
+    match: (store) => store && store.lot === 'G130',
+    brandKey: 'ow-g130-charleskeith',
+    bg: '#e5e2dc',
+    bg2: '#d6d2ca',
+    fg: '#18181b',
+    accent: '#52525b',
+    isLight: true,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'G130A',
+    brandKey: 'ow-g130a-congcaphe',
+    bg: '#2b3a29',
+    bg2: '#1f2b1e',
+    fg: '#f0e48c',
+    accent: '#dc2626',
+    isLight: false,
+    fasciaH: 1.26
+  },
+  {
+    match: (store) => store && store.lot === 'G135',
+    brandKey: 'ow-g135-muji',
+    bg: '#5e363a',
+    bg2: '#4b2a2e',
+    fg: '#ffffff',
+    accent: '#f5f5f4',
+    isLight: false,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'G138',
+    brandKey: 'ow-g138-loveco',
+    bg: '#f5efe7',
+    bg2: '#eae0d4',
+    fg: '#231b15',
+    accent: '#c8a64c',
+    isLight: true,
+    fasciaH: 1.26
+  },
+  {
+    match: (store) => store && store.lot === 'G139C',
+    brandKey: 'ow-g139c-sephora',
+    bg: '#161618',
+    bg2: '#0f0f11',
+    fg: '#ffffff',
+    accent: '#ffffff',
+    isLight: false,
+    fasciaH: 1.36
+  },
+  {
+    match: (store) => store && store.lot === 'G142',
+    brandKey: 'ow-g142-mac',
+    bg: '#111113',
+    bg2: '#09090b',
+    fg: '#ffffff',
+    accent: '#f43f5e',
+    isLight: false,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'G143A',
+    brandKey: 'ow-g143a-guardian',
+    bg: '#ea580c',
+    bg2: '#6d28d9',
+    fg: '#ffffff',
+    accent: '#fde047',
+    isLight: false,
+    fasciaH: 1.28
+  },
+
+  // === LG OLD WING ===
   {
     match: (store) => store && store.lot === 'LG101',
     brandKey: 'ow-lg101-allit',
@@ -158,44 +257,14 @@ export const brandStyleOverrides = [
     fasciaH: 1.38
   },
   {
-    match: (store) => store && store.lot === 'LG109A',
-    brandKey: 'ow-lg109a-maybank',
-    bg: '#facc15',
-    bg2: '#eab308',
-    fg: '#111827',
-    accent: '#111827',
-    isLight: true,
-    fasciaH: 1.30
-  },
-  {
-    match: (store) => store && store.lot === 'LG110',
-    brandKey: 'ow-lg110-cimb',
-    bg: '#be123c',
-    bg2: '#9f1239',
+    match: (store) => store && store.lot === 'LG102',
+    brandKey: 'ow-lg102-senq',
+    bg: '#991b1b',
+    bg2: '#7f1d1d',
     fg: '#ffffff',
-    accent: '#fecdd3',
+    accent: '#facc15',
     isLight: false,
-    fasciaH: 1.30
-  },
-  {
-    match: (store) => store && store.lot === 'LG116',
-    brandKey: 'ow-lg116-foodstreet',
-    bg: '#6c2714',
-    bg2: '#4a190c',
-    fg: '#fef3c7',
-    accent: '#fb923c',
-    isLight: false,
-    fasciaH: 1.36
-  },
-  {
-    match: (store) => store && store.lot === 'LG103B',
-    brandKey: 'ow-lg103b-euyansang',
-    bg: '#5c181e',
-    bg2: '#3f0f14',
-    fg: '#fde68a',
-    accent: '#eab308',
-    isLight: false,
-    fasciaH: 1.28
+    fasciaH: 1.34
   },
   {
     match: (store) => store && store.lot === 'LG103',
@@ -208,30 +277,90 @@ export const brandStyleOverrides = [
     fasciaH: 1.28
   },
   {
-    match: (store) => store && store.lot === 'LG120',
-    brandKey: 'ow-lg120-guardian',
-    bg: '#ea580c',
-    bg2: '#c2410c',
+    match: (store) => store && store.lot === 'LG103B',
+    brandKey: 'ow-lg103b-euyansang',
+    bg: '#5c181e',
+    bg2: '#3f0f14',
+    fg: '#fde68a',
+    accent: '#eab308',
+    isLight: false,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'LG107',
+    brandKey: 'ow-lg107-sweetflorist',
+    bg: '#fdf2f8',
+    bg2: '#fce7f3',
+    fg: '#831843',
+    accent: '#ec4899',
+    isLight: true,
+    fasciaH: 1.26
+  },
+  {
+    match: (store) => store && store.lot === 'LG109A5',
+    brandKey: 'ow-lg109a5-cimb-atm',
+    bg: '#be123c',
+    bg2: '#9f1239',
     fg: '#ffffff',
-    accent: '#1d4ed8',
+    accent: '#fecdd3',
+    isLight: false,
+    fasciaH: 1.30
+  },
+  {
+    match: (store) => store && store.lot === 'LG110',
+    brandKey: 'ow-lg110-minitcobbler',
+    bg: '#2c1e16',
+    bg2: '#1f140f',
+    fg: '#fde68a',
+    accent: '#d97706',
+    isLight: false,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'LG116',
+    brandKey: 'ow-lg116-kohyang',
+    bg: '#5c2414',
+    bg2: '#3d160b',
+    fg: '#fef3c7',
+    accent: '#f59e0b',
+    isLight: false,
+    fasciaH: 1.36
+  },
+  {
+    match: (store) => store && store.lot === 'LG117',
+    brandKey: 'ow-lg117-iloveyoo',
+    bg: '#f59e0b',
+    bg2: '#d97706',
+    fg: '#1c1917',
+    accent: '#dc2626',
+    isLight: true,
+    fasciaH: 1.28
+  },
+  {
+    match: (store) => store && store.lot === 'LG120',
+    brandKey: 'ow-lg120-magbit',
+    bg: '#1e293b',
+    bg2: '#0f172a',
+    fg: '#f8fafc',
+    accent: '#f472b6',
     isLight: false,
     fasciaH: 1.28
   },
   {
     match: (store) => store && store.lot === 'LG121',
-    brandKey: 'ow-lg121-caring',
-    bg: '#f8fafc',
-    bg2: '#ecfdf5',
-    fg: '#15803d',
-    accent: '#22c55e',
-    isLight: true,
+    brandKey: 'ow-lg121-aknoodles',
+    bg: '#7f1d1d',
+    bg2: '#5c1414',
+    fg: '#fef3c7',
+    accent: '#f59e0b',
+    isLight: false,
     fasciaH: 1.28
   },
   {
     match: (store) => store && store.lot === 'LG122',
-    brandKey: 'ow-lg122-laboheme',
-    bg: '#2c221e',
-    bg2: '#1f1714',
+    brandKey: 'ow-lg122-samtai',
+    bg: '#2c1e16',
+    bg2: '#1c130e',
     fg: '#fde68a',
     accent: '#d97706',
     isLight: false,
@@ -239,7 +368,7 @@ export const brandStyleOverrides = [
   },
   {
     match: (store) => store && store.lot === 'LG123',
-    brandKey: 'ow-lg123-bakerscottage',
+    brandKey: 'ow-lg123-melakacorner',
     bg: '#78350f',
     bg2: '#5c280a',
     fg: '#fef3c7',
@@ -252,7 +381,7 @@ export const brandStyleOverrides = [
 export const fasciaPainters = {
   // === GF OLD WING HERO STOREFRONTS ===
   G102(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched UNIQLO (c1_04.jpg & c1_07.jpg): Crisp matte off-white wall with twin crimson-red square plaques!
+    // Photo-matched UNIQLO (c1_04.jpg & c1_07.jpg): Crisp matte off-white wall with twin crimson-red square plaques
     ctx.fillStyle = '#f4f2ee';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#e5e0d8';
@@ -287,8 +416,346 @@ export const fasciaPainters = {
     return true;
   },
 
+  G102A(ctx, w, h, store, prof, ctxE) {
+    // Photo-matched URBAN REVIVO: Matte dark espresso-charcoal fascia + wide-tracked glowing white URBAN REVIVO
+    ctx.fillStyle = '#2a2320';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#3d332f';
+    ctx.fillRect(0, h - 6, w, 6);
+    drawMicroLot(ctx, w, h, 'LOT G102A', 'BUTIK', 'rgba(231,229,228,0.65)');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${Math.round(h * 0.36)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textBaseline = 'middle';
+    drawSpacedText(ctx, 'URBAN REVIVO', w * 0.5, h * 0.55, 10, w * 0.86);
+    if (ctxE) {
+      ctxE.fillStyle = '#f8fafc';
+      ctxE.font = ctx.font;
+      ctxE.textBaseline = 'middle';
+      drawSpacedText(ctxE, 'URBAN REVIVO', w * 0.5, h * 0.55, 10, w * 0.86);
+    }
+    return true;
+  },
+
+  G106(ctx, w, h, store, prof, ctxE) {
+    // Official WATATIME (Lot G106): Deep navy-slate Swiss horology fascia + brushed champagne-gold serif lettering
+    ctx.fillStyle = '#1f293b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(0, h - 8, w, 8);
+    drawMicroLot(ctx, w, h, 'LOT G106', 'SWISS WATCHES', 'rgba(253,230,138,0.72)');
+    ctx.fillStyle = '#e6c567';
+    ctx.font = `700 ${Math.round(h * 0.38)}px "Georgia", serif`;
+    ctx.textBaseline = 'middle';
+    drawSpacedText(ctx, 'WATATIME', w * 0.5, h * 0.54, 10, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#fde68a';
+      ctxE.font = ctx.font;
+      ctxE.textBaseline = 'middle';
+      drawSpacedText(ctxE, 'WATATIME', w * 0.5, h * 0.54, 10, w * 0.84);
+    }
+    return true;
+  },
+
+  'G108-G109'(ctx, w, h, store, prof, ctxE) {
+    // Photo-matched COTTON ON: Deep terracotta-crimson fascia + bold white backlit block letters
+    ctx.fillStyle = '#9b2c2c';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(0, 0, w, 10);
+    ctx.fillRect(0, h - 10, w, 10);
+    drawMicroLot(ctx, w, h, 'G108-G109', 'BUTIK PAKAIAN', 'rgba(254,226,226,0.75)');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${Math.round(h * 0.42)}px "Plus Jakarta Sans", "Montserrat", sans-serif`;
+    ctx.textBaseline = 'middle';
+    drawSpacedText(ctx, 'COTTON:ON', w * 0.5, h * 0.54, 6, w * 0.86);
+    if (ctxE) {
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = ctx.font;
+      ctxE.textBaseline = 'middle';
+      drawSpacedText(ctxE, 'COTTON:ON', w * 0.5, h * 0.54, 6, w * 0.86);
+    }
+    return true;
+  },
+
+  G110(ctx, w, h, store, prof, ctxE) {
+    // Official LOVE, BONITO (Lot G110): Warm sand-ivory plaster fascia + refined charcoal editorial serif
+    ctx.fillStyle = '#f6efe8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#d4a373';
+    ctx.fillRect(0, h - 7, w, 7);
+    drawMicroLot(ctx, w, h, 'LOT G110', 'WOMENSWEAR', '#78716c');
+    ctx.fillStyle = '#292524';
+    ctx.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'LOVE, BONITO', w * 0.5, h * 0.55, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#fef3c7';
+      ctxE.fillRect(0, h - 7, w, 7);
+    }
+    return true;
+  },
+
+  'G116-G117A'(ctx, w, h, store, prof, ctxE) {
+    // Official HAIDILAO HOT POT (Lot G116-G117A): Iconic crimson fascia + white circular HI emblem
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(0, h - 8, w, 8);
+    drawMicroLot(ctx, w, h, 'G116-G117A', 'HOT POT DINING', 'rgba(254,226,226,0.75)');
+    const cx = w * 0.20;
+    const cy = h * 0.54;
+    const r = h * 0.27;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.font = `900 ${Math.round(r * 1.15)}px "Montserrat", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('HI', cx, cy + 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${Math.round(h * 0.36)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'HAIDILAO  海底捞', w * 0.60, h * 0.54, w * 0.62);
+    if (ctxE) {
+      ctxE.fillStyle = '#ffffff';
+      ctxE.beginPath();
+      ctxE.arc(cx, cy, r, 0, Math.PI * 2);
+      ctxE.fill();
+      ctxE.font = `900 ${Math.round(h * 0.36)}px "Plus Jakarta Sans", sans-serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'HAIDILAO  海底捞', w * 0.60, h * 0.54, w * 0.62);
+    }
+    return true;
+  },
+
+  'G117-G118-G119'(ctx, w, h, store, prof, ctxE) {
+    // Official SKECHERS (Lot G117-G118-G119): Electric cobalt-blue louvered LED fascia + bold italic SKECHERS
+    ctx.fillStyle = '#1e32a8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#3b82f6';
+    for (let x = 16; x < w - 16; x += 28) {
+      ctx.fillRect(x, 12, 8, h - 24);
+    }
+    ctx.fillStyle = '#192a8f';
+    ctx.fillRect(w * 0.08, h * 0.22, w * 0.84, h * 0.56);
+    drawMicroLot(ctx, w, h, 'G117-G119', 'FOOTWEAR', 'rgba(219,234,254,0.82)');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `italic 900 ${Math.round(h * 0.42)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'SKECHERS', w * 0.5, h * 0.52, w * 0.78);
+    if (ctxE) {
+      ctxE.fillStyle = '#2563eb';
+      for (let x = 16; x < w - 16; x += 28) {
+        ctxE.fillRect(x, 12, 6, h - 24);
+      }
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = `italic 900 ${Math.round(h * 0.42)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'SKECHERS', w * 0.5, h * 0.52, w * 0.78);
+    }
+    return true;
+  },
+
+  'G120-G121-G122'(ctx, w, h, store, prof, ctxE) {
+    // Official FOOT LOCKER (Lot G120-G121-G122): Matte charcoal fascia + glowing orange-red Foot Locker
+    ctx.fillStyle = '#1c1e22';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e84c22';
+    ctx.fillRect(0, h - 10, w, 10);
+    drawMicroLot(ctx, w, h, 'G120-G122', 'SNEAKERS', 'rgba(226,232,240,0.72)');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'Foot Locker', w * 0.5, h * 0.52, w * 0.82);
+    if (ctxE) {
+      ctxE.fillStyle = '#ff5a2c';
+      ctxE.fillRect(0, h - 10, w, 10);
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'Foot Locker', w * 0.5, h * 0.52, w * 0.82);
+    }
+    return true;
+  },
+
+  G126(ctx, w, h, store, prof, ctxE) {
+    // Photo-matched TOMEI (Lot G126): Cool light-grey matte fascia (#b8bbc0) + glowing white TOMEI 3D letters
+    ctx.fillStyle = '#b8bbc0';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(0, h - 6, w, 6);
+    drawMicroLot(ctx, w, h, 'LOT G126', 'KEDAI EMAS', '#374151');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${Math.round(h * 0.44)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textBaseline = 'middle';
+    drawSpacedText(ctx, 'TOMEI', w * 0.5, h * 0.54, 16, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = ctx.font;
+      ctxE.textBaseline = 'middle';
+      drawSpacedText(ctxE, 'TOMEI', w * 0.5, h * 0.54, 16, w * 0.84);
+    }
+    return true;
+  },
+
+  G127(ctx, w, h, store, prof, ctxE) {
+    // Official OPULENCE BY FOCUS POINT (Lot G127): Obsidian luxury optical boutique + champagne-gold emblem
+    ctx.fillStyle = '#16161a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+    drawMicroLot(ctx, w, h, 'LOT G127', 'LUXURY EYEWEAR', 'rgba(212,175,55,0.78)');
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `700 ${Math.round(h * 0.34)}px "Georgia", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'OPULENCE', w * 0.5, h * 0.48, w * 0.82);
+    ctx.fillStyle = '#d4af37';
+    ctx.font = `600 ${Math.round(h * 0.14)}px "Montserrat", sans-serif`;
+    fitFillText(ctx, 'BY FOCUS POINT  •  OPTICAL BOUTIQUE', w * 0.5, h * 0.76, w * 0.82);
+    if (ctxE) {
+      ctxE.fillStyle = '#fef3c7';
+      ctxE.font = `700 ${Math.round(h * 0.34)}px "Georgia", serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'OPULENCE', w * 0.5, h * 0.48, w * 0.82);
+    }
+    return true;
+  },
+
+  G129(ctx, w, h, store, prof, ctxE) {
+    // Official SACOOR BLUE+ONE (Lot G129): Matte charcoal portal + cobalt-blue architectural stripe
+    ctx.fillStyle = '#1c212b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(0, h - 10, w, 10);
+    drawMicroLot(ctx, w, h, 'LOT G129', 'MENSWEAR', 'rgba(191,219,254,0.75)');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${Math.round(h * 0.34)}px "Montserrat", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'SACOOR BLUE+ONE', w * 0.5, h * 0.52, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = ctx.font;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'SACOOR BLUE+ONE', w * 0.5, h * 0.52, w * 0.84);
+      ctxE.fillStyle = '#3b82f6';
+      ctxE.fillRect(0, h - 10, w, 10);
+    }
+    return true;
+  },
+
+  G129A(ctx, w, h, store, prof, ctxE) {
+    // Official GIGI COFFEE (Lot G129A): Midnight navy fascia + electric sky-blue neon GIGI COFFEE
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, h - 8, w, 8);
+    drawMicroLot(ctx, w, h, 'LOT G129A', 'COFFEE', 'rgba(186,230,253,0.75)');
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = `900 ${Math.round(h * 0.36)}px "Montserrat", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'GIGI COFFEE', w * 0.5, h * 0.54, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#38bdf8';
+      ctxE.font = ctx.font;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'GIGI COFFEE', w * 0.5, h * 0.54, w * 0.84);
+    }
+    return true;
+  },
+
+  G130(ctx, w, h, store, prof, ctxE) {
+    // Official CHARLES & KEITH (Lot G130): Cool textured travertine stone + minimalist black wide-tracked type
+    ctx.fillStyle = '#e5e2dc';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#d4d0c8';
+    ctx.fillRect(0, h - 6, w, 6);
+    drawMicroLot(ctx, w, h, 'LOT G130', 'FOOTWEAR & BAGS', '#52525b');
+    ctx.fillStyle = '#18181b';
+    ctx.font = `700 ${Math.round(h * 0.32)}px "Montserrat", sans-serif`;
+    ctx.textBaseline = 'middle';
+    drawSpacedText(ctx, 'CHARLES & KEITH', w * 0.5, h * 0.54, 6, w * 0.86);
+    if (ctxE) {
+      ctxE.fillStyle = '#18181b';
+      ctxE.fillRect(0, h - 4, w, 4);
+    }
+    return true;
+  },
+
+  G130A(ctx, w, h, store, prof, ctxE) {
+    // Official CÔNG CÀ PHÊ (Lot G130A): Hanoi vintage olive-green + cream-yellow plaque + red underline
+    ctx.fillStyle = '#2b3a29';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f0e48c';
+    ctx.fillRect(22, 26, w - 44, h - 46);
+    ctx.fillStyle = '#15803d';
+    ctx.font = `900 ${Math.round(h * 0.30)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'CỘNG CÀ PHÊ', w * 0.5, h * 0.49, w * 0.78);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(w * 0.20, h * 0.68, w * 0.60, 6);
+    if (ctxE) {
+      ctxE.fillStyle = '#f0e48c';
+      ctxE.fillRect(22, 26, w - 44, h - 46);
+    }
+    return true;
+  },
+
+  G135(ctx, w, h, store, prof, ctxE) {
+    // Photo-matched MUJI (Lot G135): Muted maroon-brown (#5e363a) fascia + crisp white MUJI 無印良品
+    ctx.fillStyle = '#5e363a';
+    ctx.fillRect(0, 0, w, h);
+    drawMicroLot(ctx, w, h, 'LOT G135', 'KEDAI SERBANEKA', 'rgba(245,245,244,0.72)');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${Math.round(h * 0.38)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'MUJI  無印良品', w * 0.5, h * 0.54, w * 0.86);
+    if (ctxE) {
+      ctxE.fillStyle = '#f8fafc';
+      ctxE.font = ctx.font;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'MUJI  無印良品', w * 0.5, h * 0.54, w * 0.86);
+    }
+    return true;
+  },
+
+  G138(ctx, w, h, store, prof, ctxE) {
+    // Official LOVE & CO. (Lot G138): Warm champagne-ivory + rose-gold bridal jewellery typography
+    ctx.fillStyle = '#f5efe7';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#c8a64c';
+    ctx.fillRect(0, h - 6, w, 6);
+    drawMicroLot(ctx, w, h, 'LOT G138', 'BRIDAL JEWELLERY', '#78716c');
+    ctx.fillStyle = '#231b15';
+    ctx.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'LOVE & CO.', w * 0.5, h * 0.54, w * 0.82);
+    if (ctxE) {
+      ctxE.fillStyle = '#fde68a';
+      ctxE.fillRect(0, h - 6, w, 6);
+    }
+    return true;
+  },
+
   G139C(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched SEPHORA (c1_05.jpg & c1_08.jpg): Matte charcoal fascia + iconic horizontal B&W zebra stripes on edges + glowing white SEPHORA!
+    // Photo-matched SEPHORA: Matte charcoal fascia + iconic horizontal B&W zebra stripes on edges + glowing white SEPHORA
     ctx.fillStyle = '#141416';
     ctx.fillRect(0, 0, w, h);
     const stripeW = w * 0.14;
@@ -303,259 +770,84 @@ export const fasciaPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.font = `700 ${Math.round(h * 0.44)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
     ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'SEPHORA', w * 0.5, h * 0.54, 16);
+    drawSpacedText(ctx, 'SEPHORA', w * 0.5, h * 0.54, 16, w * 0.66);
     if (ctxE) {
       ctxE.fillStyle = '#ffffff';
       ctxE.font = ctx.font;
       ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'SEPHORA', w * 0.5, h * 0.54, 16);
+      drawSpacedText(ctxE, 'SEPHORA', w * 0.5, h * 0.54, 16, w * 0.66);
     }
     return true;
   },
 
-  G102A(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched URBAN REVIVO (c1_07.jpg): Matte dark espresso-charcoal fascia + wide-tracked glowing white URBAN REVIVO
-    ctx.fillStyle = '#2a2320';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#3d332f';
-    ctx.fillRect(0, h - 6, w, 6);
-    drawMicroLot(ctx, w, h, 'LOT G102A', 'BUTIK', 'rgba(231,229,228,0.65)');
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `700 ${Math.round(h * 0.36)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'URBAN REVIVO', w * 0.5, h * 0.55, 10);
-    if (ctxE) {
-      ctxE.fillStyle = '#f8fafc';
-      ctxE.font = ctx.font;
-      ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'URBAN REVIVO', w * 0.5, h * 0.55, 10);
-    }
-    return true;
-  },
-
-  'G108-G109'(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched COTTON ON (01:49:27 & 01:53:03): Deep terracotta-crimson fascia + bold white backlit block letters
-    ctx.fillStyle = '#9b2c2c';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#7f1d1d';
-    ctx.fillRect(0, 0, w, 10);
-    ctx.fillRect(0, h - 10, w, 10);
-    drawMicroLot(ctx, w, h, 'G108-G109', 'BUTIK PAKAIAN', 'rgba(254,226,226,0.75)');
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${Math.round(h * 0.42)}px "Plus Jakarta Sans", "Montserrat", sans-serif`;
-    ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'COTTON:ON', w * 0.5, h * 0.54, 6);
-    if (ctxE) {
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = ctx.font;
-      ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'COTTON:ON', w * 0.5, h * 0.54, 6);
-    }
-    return true;
-  },
-
-  'G117-G119'(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched SKECHERS (cobalt chevron LED) + FOOT LOCKER (charcoal + bold orange-red 3D text) (01:51:03–01:51:27)
-    const mid = w * 0.5;
-    // Left half: SKECHERS electric cobalt-blue louvered fascia
-    ctx.fillStyle = '#1e32a8';
-    ctx.fillRect(0, 0, mid, h);
-    ctx.fillStyle = '#3b82f6';
-    for (let x = 14; x < mid - 12; x += 26) {
-      ctx.fillRect(x, 12, 8, h - 24);
-    }
-    ctx.fillStyle = '#1d32a8';
-    ctx.fillRect(mid * 0.08, h * 0.24, mid * 0.84, h * 0.54);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `italic 900 ${Math.round(h * 0.34)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SKECHERS', mid * 0.5, h * 0.53);
-
-    // Right half: FOOT LOCKER matte charcoal + bright orange-red 3D letters
-    ctx.fillStyle = '#1e2024';
-    ctx.fillRect(mid, 0, mid, h);
-    ctx.fillStyle = '#e84c22';
-    ctx.fillRect(mid, h - 10, mid, 10);
-    ctx.font = `900 ${Math.round(h * 0.33)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('Foot Locker', mid + mid * 0.5, h * 0.53);
-
-    if (ctxE) {
-      ctxE.fillStyle = '#2563eb';
-      for (let x = 14; x < mid - 12; x += 26) {
-        ctxE.fillRect(x, 12, 6, h - 24);
-      }
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = `italic 900 ${Math.round(h * 0.34)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('SKECHERS', mid * 0.5, h * 0.53);
-      ctxE.fillStyle = '#ff5a2c';
-      ctxE.font = `900 ${Math.round(h * 0.33)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-      ctxE.fillText('Foot Locker', mid + mid * 0.5, h * 0.53);
-    }
-    return true;
-  },
-
-  G126(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched TOMEI (01:50:15): Cool light-grey matte fascia (#b8bbc0) + glowing white TOMEI 3D letters
-    ctx.fillStyle = '#b8bbc0';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillRect(0, h - 6, w, 6);
-    drawMicroLot(ctx, w, h, 'LOT G126', 'KEDAI EMAS', '#374151');
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${Math.round(h * 0.44)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'TOMEI', w * 0.5, h * 0.54, 18);
-    if (ctxE) {
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = ctx.font;
-      ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'TOMEI', w * 0.5, h * 0.54, 18);
-    }
-    return true;
-  },
-
-  G135(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched MUJI (01:47:03): Muted maroon-brown (#5e363a) fascia + crisp white MUJI 無印良品
-    ctx.fillStyle = '#5e363a';
-    ctx.fillRect(0, 0, w, h);
-    drawMicroLot(ctx, w, h, 'LOT G135', 'KEDAI SERBANEKA', 'rgba(245,245,244,0.72)');
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${Math.round(h * 0.38)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('MUJI  無印良品', w * 0.5, h * 0.54);
-    if (ctxE) {
-      ctxE.fillStyle = '#f8fafc';
-      ctxE.font = ctx.font;
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('MUJI  無印良品', w * 0.5, h * 0.54);
-    }
-    return true;
-  },
-
-  G106(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched PATCHI (jet-black + white floral emblem) + WATATIME (deep navy-slate + gold) (01:53:39)
-    const mid = w * 0.5;
-    ctx.fillStyle = '#263042';
-    ctx.fillRect(0, 0, mid, h);
-    ctx.fillStyle = '#d4af37';
-    ctx.font = `700 ${Math.round(h * 0.32)}px "Georgia", serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('WATATIME', mid * 0.5, h * 0.54);
-
-    ctx.fillStyle = '#111114';
-    ctx.fillRect(mid, 0, mid, h);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `700 ${Math.round(h * 0.34)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('Patchi', mid + mid * 0.5, h * 0.50);
-    ctx.fillStyle = '#d4af37';
-    ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('KEDAI COKLAT', mid + mid * 0.5, h * 0.78);
-
-    if (ctxE) {
-      ctxE.fillStyle = '#facc15';
-      ctxE.font = `700 ${Math.round(h * 0.32)}px "Georgia", serif`;
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('WATATIME', mid * 0.5, h * 0.54);
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = `700 ${Math.round(h * 0.34)}px "Plus Jakarta Sans", sans-serif`;
-      ctxE.fillText('Patchi', mid + mid * 0.5, h * 0.50);
-    }
-    return true;
-  },
-
-  G139A(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched M·A·C + GUARDIAN PHARMACY COSMETICS (c1_03.jpg)
-    const mid = w * 0.44;
+  G142(ctx, w, h, store, prof, ctxE) {
+    // Official M·A·C COSMETICS (Lot G142): Matte obsidian studio fascia + crisp glowing white M·A·C
     ctx.fillStyle = '#111113';
-    ctx.fillRect(0, 0, mid, h);
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(0, h - 6, w, 6);
+    drawMicroLot(ctx, w, h, 'LOT G142', 'COSMETICS', 'rgba(226,232,240,0.72)');
     ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${Math.round(h * 0.40)}px "Montserrat", sans-serif`;
+    ctx.font = `800 ${Math.round(h * 0.44)}px "Montserrat", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('M·A·C', mid * 0.5, h * 0.54);
+    fitFillText(ctx, 'M·A·C', w * 0.5, h * 0.54, w * 0.80);
+    if (ctxE) {
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = ctx.font;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'M·A·C', w * 0.5, h * 0.54, w * 0.80);
+    }
+    return true;
+  },
 
-    const gGrad = ctx.createLinearGradient(mid, 0, w, 0);
+  G143A(ctx, w, h, store, prof, ctxE) {
+    // Official GUARDIAN PHARMACY (Lot G143A): Signature vibrant orange-to-violet gradient + crisp white guardian
+    const gGrad = ctx.createLinearGradient(0, 0, w, 0);
     gGrad.addColorStop(0, '#ea580c');
     gGrad.addColorStop(1, '#6d28d9');
     ctx.fillStyle = gGrad;
-    ctx.fillRect(mid, 0, w - mid, h);
+    ctx.fillRect(0, 0, w, h);
+    drawMicroLot(ctx, w, h, 'LOT G143A', 'PHARMACY', 'rgba(255,255,255,0.82)');
     ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${Math.round(h * 0.36)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('guardian', mid + (w - mid) * 0.5, h * 0.46);
-    ctx.font = `700 ${Math.round(h * 0.16)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('PHARMACY • COSMETICS', mid + (w - mid) * 0.5, h * 0.78);
-
-    if (ctxE) {
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = `800 ${Math.round(h * 0.40)}px "Montserrat", sans-serif`;
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('M·A·C', mid * 0.5, h * 0.54);
-      ctxE.fillStyle = '#fef08a';
-      ctxE.font = `900 ${Math.round(h * 0.36)}px "Plus Jakarta Sans", sans-serif`;
-      ctxE.fillText('guardian', mid + (w - mid) * 0.5, h * 0.46);
-    }
-    return true;
-  },
-
-  G128(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched CÔNG CÀ PHÊ (olive/yellow box + red underline) & GIGI COFFEE (blue neon) (01:48:03)
-    const mid = w * 0.52;
-    ctx.fillStyle = '#2d3b2b';
-    ctx.fillRect(0, 0, mid, h);
-    ctx.fillStyle = '#f0e48c';
-    ctx.fillRect(24, 24, mid - 48, h - 48);
-    ctx.fillStyle = '#15803d';
-    ctx.font = `900 ${Math.round(h * 0.28)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `900 ${Math.round(h * 0.40)}px "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CỘNG CÀ PHÊ', mid * 0.5, h * 0.48);
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(mid * 0.22, h * 0.66, mid * 0.56, 6);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(mid, 0, w - mid, h);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = `800 ${Math.round(h * 0.30)}px "Montserrat", sans-serif`;
-    ctx.fillText('GIGI COFFEE', mid + (w - mid) * 0.5, h * 0.52);
-
+    fitFillText(ctx, 'guardian', w * 0.5, h * 0.48, w * 0.82);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = `700 ${Math.round(h * 0.15)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'HEALTH • BEAUTY • PHARMACY', w * 0.5, h * 0.78, w * 0.84);
     if (ctxE) {
-      ctxE.fillStyle = '#f0e48c';
-      ctxE.fillRect(24, 24, mid - 48, h - 48);
-      ctxE.fillStyle = '#38bdf8';
-      ctxE.font = `800 ${Math.round(h * 0.30)}px "Montserrat", sans-serif`;
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = `900 ${Math.round(h * 0.40)}px "Plus Jakarta Sans", sans-serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('GIGI COFFEE', mid + (w - mid) * 0.5, h * 0.52);
+      fitFillText(ctxE, 'guardian', w * 0.5, h * 0.48, w * 0.82);
     }
     return true;
   },
 
   'ow-aeon'(ctx, w, h, store, prof, ctxE) {
-    // Photo-matched AEON GF & LG (01:50:27): Crisp white fascia + iconic magenta-pink AEON logo (#b83b7a)
+    // Photo-matched AEON GF (Supermarket & Wellness) & LG (Electrical, Petemo & Molly Fantasy)
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#b83b7a';
     ctx.fillRect(0, 0, w, 10);
     ctx.fillRect(0, h - 10, w, 10);
-    const isSuper = (store.name || '').toUpperCase().includes('SUPERMARKET');
-    drawMicroLot(ctx, w, h, store.lot || '', isSuper ? 'PASAR RAYA' : 'GEDUNG MEMBELI-BELAH', '#64748b');
+    const isGF = store && store.floor === 1;
+    const label = isGF ? 'AEON' : (store && store.lot === 'LG125A' ? 'AEON ELECTRICAL & PETEMO' : 'AEON');
+    const subTag = isGF ? 'SUPERMARKET & WELLNESS' : 'ELECTRICAL • PETEMO • MOLLY FANTASY';
+    drawMicroLot(ctx, w, h, store.lot || '', subTag, '#64748b');
     ctx.fillStyle = '#b83b7a';
-    ctx.font = `900 ${Math.round(h * 0.44)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `900 ${Math.round(h * (label.length > 8 ? 0.32 : 0.44))}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
     ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, isSuper ? 'AEON SUPERMARKET' : 'AEON', w * 0.5, h * 0.54, isSuper ? 4 : 18);
+    drawSpacedText(ctx, label, w * 0.5, h * 0.56, label.length > 8 ? 2 : 18, w * 0.88);
     if (ctxE) {
       ctxE.fillStyle = '#d9468f';
       ctxE.font = ctx.font;
       ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, isSuper ? 'AEON SUPERMARKET' : 'AEON', w * 0.5, h * 0.54, isSuper ? 4 : 18);
+      drawSpacedText(ctxE, label, w * 0.5, h * 0.56, label.length > 8 ? 2 : 18, w * 0.88);
     }
     return true;
   },
@@ -591,125 +883,29 @@ export const fasciaPainters = {
     return true;
   },
 
-  LG109A(ctx, w, h, store, prof, ctxE) {
-    // MAYBANK: Iconic Maybank yellow (#facc15) + stylized black tiger crest + bold Maybank
-    ctx.fillStyle = '#facc15';
+  LG102(ctx, w, h, store, prof, ctxE) {
+    // Official senQ DIGITAL STATION (Lot LG102): Signature crimson + golden-yellow senQ electronics anchor
+    ctx.fillStyle = '#991b1b';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(0, h - 8, w, 8);
-    // Stylized geometric tiger-head badge
-    const bx = w * 0.24;
-    const by = h * 0.50;
-    const br = h * 0.30;
-    ctx.beginPath();
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fill();
     ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.moveTo(bx - br * 0.5, by - br * 0.35);
-    ctx.lineTo(bx + br * 0.5, by - br * 0.35);
-    ctx.lineTo(bx, by + br * 0.52);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#111827';
-    ctx.font = `900 ${Math.round(h * 0.42)}px "Plus Jakarta Sans", "Montserrat", sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Maybank', bx + br + 22, h * 0.48);
-    ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('ATM • CDM • BRANCH  |  LOT LG109A', bx + br + 24, h * 0.78);
-    if (ctxE) {
-      ctxE.fillStyle = '#eab308';
-      ctxE.fillRect(0, 0, w, h);
-    }
-    return true;
-  },
-
-  LG110(ctx, w, h, store, prof, ctxE) {
-    // CIMB BANK: Deep signature crimson (#be123c) + white forward chevron emblem + CIMB BANK
-    ctx.fillStyle = '#be123c';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#881337';
-    ctx.fillRect(0, h - 8, w, 8);
-    // White double-chevron emblem
-    const cx = w * 0.22;
-    const cy = h * 0.50;
+    ctx.fillRect(0, h - 10, w, 10);
+    drawMicroLot(ctx, w, h, 'LOT LG102', 'ELECTRONICS', 'rgba(254,240,138,0.82)');
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(cx - 26, cy - 30);
-    ctx.lineTo(cx + 8, cy - 30);
-    ctx.lineTo(cx + 34, cy);
-    ctx.lineTo(cx + 8, cy + 30);
-    ctx.lineTo(cx - 26, cy + 30);
-    ctx.lineTo(cx, cy);
-    ctx.closePath();
-    ctx.fill();
     ctx.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CIMB BANK', cx + 52, h * 0.48);
-    ctx.fillStyle = '#fecdd3';
-    ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('24-HOUR ATM • SELF-SERVICE BANKING  |  LG110', cx + 54, h * 0.78);
+    fitFillText(ctx, 'senQ DIGITAL STATION', w * 0.5, h * 0.48, w * 0.86);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = `700 ${Math.round(h * 0.15)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'OLED TVs • SMART HOME • APPLIANCES', w * 0.5, h * 0.78, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#ffffff';
       ctxE.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-      ctxE.textAlign = 'left';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('CIMB BANK', cx + 52, h * 0.48);
-    }
-    return true;
-  },
-
-  LG116(ctx, w, h, store, prof, ctxE) {
-    // FOOD STREET: Warm heritage timber/terracotta with glowing golden lantern motif
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#7c2d12');
-    grad.addColorStop(1, '#451a03');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(12, 12, w - 24, h - 24);
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = `900 ${Math.round(h * 0.38)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    fitFillText(ctx, 'FOOD STREET  美食街', w * 0.5, h * 0.46, w * 0.84);
-    ctx.fillStyle = '#fb923c';
-    ctx.font = `700 ${Math.round(h * 0.16)}px "Plus Jakarta Sans", sans-serif`;
-    fitFillText(ctx, 'MALAYSIAN HAWKER FAVORITES • NOODLES • CLAYPOT • LOT LG116', w * 0.5, h * 0.76, w * 0.84);
-    if (ctxE) {
-      ctxE.fillStyle = '#fde68a';
-      ctxE.font = `900 ${Math.round(h * 0.38)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      fitFillText(ctxE, 'FOOD STREET  美食街', w * 0.5, h * 0.46, w * 0.84);
-    }
-    return true;
-  },
-
-  LG103B(ctx, w, h, store, prof, ctxE) {
-    // EU YAN SANG: Classic heritage burgundy + gold TCM apothecary
-    ctx.fillStyle = '#5c181e';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.fillStyle = '#fde68a';
-    ctx.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Eu Yan Sang  余仁生', w * 0.5, h * 0.48);
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('TRADITIONAL CHINESE MEDICINE • EST. 1879', w * 0.5, h * 0.78);
-    if (ctxE) {
-      ctxE.fillStyle = '#fde68a';
-      ctxE.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillText('Eu Yan Sang  余仁生', w * 0.5, h * 0.48);
+      fitFillText(ctxE, 'senQ DIGITAL STATION', w * 0.5, h * 0.48, w * 0.86);
+      ctxE.fillStyle = '#facc15';
+      ctxE.fillRect(0, h - 10, w, 10);
     }
     return true;
   },
@@ -725,116 +921,269 @@ export const fasciaPainters = {
     ctx.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('LO HONG KA  老行家', w * 0.5, h * 0.48);
+    fitFillText(ctx, 'LO HONG KA  老行家', w * 0.5, h * 0.48, w * 0.84);
     ctx.fillStyle = '#fbbf24';
     ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('IMPERIAL BIRD’S NEST & HERBAL WELLNESS', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'IMPERIAL BIRD’S NEST & HERBAL WELLNESS', w * 0.5, h * 0.78, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#fef08a';
       ctxE.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('LO HONG KA  老行家', w * 0.5, h * 0.48);
+      fitFillText(ctxE, 'LO HONG KA  老行家', w * 0.5, h * 0.48, w * 0.84);
+    }
+    return true;
+  },
+
+  LG103B(ctx, w, h, store, prof, ctxE) {
+    // EU YAN SANG: Classic heritage burgundy + gold TCM apothecary
+    ctx.fillStyle = '#5c181e';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'Eu Yan Sang  余仁生', w * 0.5, h * 0.48, w * 0.84);
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'TRADITIONAL CHINESE MEDICINE • EST. 1879', w * 0.5, h * 0.78, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#fde68a';
+      ctxE.font = `700 ${Math.round(h * 0.36)}px "Georgia", serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'Eu Yan Sang  余仁生', w * 0.5, h * 0.48, w * 0.84);
+    }
+    return true;
+  },
+
+  LG107(ctx, w, h, store, prof, ctxE) {
+    // Official SWEET FLORIST (Lot LG107): Soft floral blush + plum botanical script
+    ctx.fillStyle = '#fdf2f8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(0, h - 8, w, 8);
+    drawMicroLot(ctx, w, h, 'LOT LG107', 'FLORIST', '#9d174d');
+    ctx.fillStyle = '#831843';
+    ctx.font = `italic 700 ${Math.round(h * 0.38)}px "Georgia", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'Sweet Florist', w * 0.5, h * 0.48, w * 0.82);
+    ctx.fillStyle = '#be185d';
+    ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'FRESH BOUQUETS • ORCHIDS • HAMPERS', w * 0.5, h * 0.78, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#f472b6';
+      ctxE.fillRect(0, h - 8, w, 8);
+    }
+    return true;
+  },
+
+  LG109A5(ctx, w, h, store, prof, ctxE) {
+    // Official CIMB ATM (Lot LG109A5): Signature crimson (#be123c) + white double-chevron emblem
+    ctx.fillStyle = '#be123c';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#881337';
+    ctx.fillRect(0, h - 8, w, 8);
+    const cx = w * 0.20;
+    const cy = h * 0.50;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx - 24, cy - 28);
+    ctx.lineTo(cx + 8, cy - 28);
+    ctx.lineTo(cx + 32, cy);
+    ctx.lineTo(cx + 8, cy + 28);
+    ctx.lineTo(cx - 24, cy + 28);
+    ctx.lineTo(cx, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'CIMB ATM', cx + 48, h * 0.46, w * 0.66);
+    ctx.fillStyle = '#fecdd3';
+    ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, '24-HOUR SELF-SERVICE BANKING • LOT LG109A5', cx + 50, h * 0.76, w * 0.66);
+    if (ctxE) {
+      ctxE.fillStyle = '#ffffff';
+      ctxE.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+      ctxE.textAlign = 'left';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'CIMB ATM', cx + 48, h * 0.46, w * 0.66);
+    }
+    return true;
+  },
+
+  LG110(ctx, w, h, store, prof, ctxE) {
+    // Official MINIT COBBLER (Lot LG110): Heritage leather-espresso + antique brass workshop plaque
+    ctx.fillStyle = '#2c1e16';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    drawMicroLot(ctx, w, h, 'LOT LG110', 'SERVICES', 'rgba(253,230,138,0.75)');
+    ctx.fillStyle = '#fde68a';
+    ctx.font = `800 ${Math.round(h * 0.34)}px "Georgia", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'MINIT COBBLER', w * 0.5, h * 0.48, w * 0.84);
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'SHOE REPAIR • KEY DUPLICATION • WATCH BATTERY', w * 0.5, h * 0.78, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#fde68a';
+      ctxE.font = `800 ${Math.round(h * 0.34)}px "Georgia", serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'MINIT COBBLER', w * 0.5, h * 0.48, w * 0.84);
+    }
+    return true;
+  },
+
+  LG116(ctx, w, h, store, prof, ctxE) {
+    // Official KO HYANG 고향 (Lot LG116): Korean Country Delights warm timber & terracotta dining hall
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#6b2714');
+    grad.addColorStop(1, '#3d160b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = `900 ${Math.round(h * 0.38)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'KO HYANG  고향', w * 0.5, h * 0.46, w * 0.84);
+    ctx.fillStyle = '#fb923c';
+    ctx.font = `700 ${Math.round(h * 0.15)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'KOREAN COUNTRY DELIGHTS • BIBIMBAP • STEWS • LOT LG116', w * 0.5, h * 0.76, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#fde68a';
+      ctxE.font = `900 ${Math.round(h * 0.38)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'KO HYANG  고향', w * 0.5, h * 0.46, w * 0.84);
+    }
+    return true;
+  },
+
+  LG117(ctx, w, h, store, prof, ctxE) {
+    // Official I LOVE YOO! (Lot LG117): Vibrant golden-yellow fascia + bold crimson I LOVE YOO!
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, h - 10, w, 10);
+    drawMicroLot(ctx, w, h, 'LOT LG117', 'SNACKS & SOYA', '#451a03');
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = `900 ${Math.round(h * 0.38)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'I LOVE YOO!', w * 0.5, h * 0.48, w * 0.82);
+    ctx.fillStyle = '#1c1917';
+    ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'FRESH YOU TIAO • SOYA MILK • PORRIDGE', w * 0.5, h * 0.76, w * 0.84);
+    if (ctxE) {
+      ctxE.fillStyle = '#fef08a';
+      ctxE.fillRect(0, 0, w, h);
     }
     return true;
   },
 
   LG120(ctx, w, h, store, prof, ctxE) {
-    // GUARDIAN PHARMACY LG: Vibrant orange & blue pharmacy fascia
-    ctx.fillStyle = '#ea580c';
+    // Official MAGBIT (Lot LG120): Sleek midnight slate + rose-pink accent fashion accessories boutique
+    ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#1e3a8a';
-    ctx.fillRect(0, h - 14, w, 14);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${Math.round(h * 0.42)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(0, h - 8, w, 8);
+    drawMicroLot(ctx, w, h, 'LOT LG120', 'ACCESSORIES', 'rgba(244,114,182,0.82)');
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `800 ${Math.round(h * 0.40)}px "Montserrat", sans-serif`;
     ctx.textBaseline = 'middle';
-    ctx.fillText('guardian', w * 0.5, h * 0.44);
-    ctx.fillStyle = '#ffedd5';
-    ctx.font = `700 ${Math.round(h * 0.15)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('HEALTH & BEAUTY PHARMACY • LOT LG120', w * 0.5, h * 0.74);
+    drawSpacedText(ctx, 'MAGBIT', w * 0.5, h * 0.52, 12, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#ffffff';
-      ctxE.font = `900 ${Math.round(h * 0.42)}px "Plus Jakarta Sans", sans-serif`;
-      ctxE.textAlign = 'center';
+      ctxE.font = ctx.font;
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('guardian', w * 0.5, h * 0.44);
+      drawSpacedText(ctxE, 'MAGBIT', w * 0.5, h * 0.52, 12, w * 0.84);
     }
     return true;
   },
 
   LG121(ctx, w, h, store, prof, ctxE) {
-    // CARING PHARMACY LG: Clean white & emerald green with pharmacy cross
-    ctx.fillStyle = '#f8fafc';
+    // Official AK NOODLES HOUSE (Lot LG121): Rich crimson dining fascia + warm gold typography
+    ctx.fillStyle = '#7f1d1d';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#16a34a';
+    ctx.fillStyle = '#f59e0b';
     ctx.fillRect(0, h - 10, w, 10);
-    // Green cross
-    const cx = w * 0.18;
-    const cy = h * 0.48;
-    ctx.fillRect(cx - 10, cy - 28, 20, 56);
-    ctx.fillRect(cx - 28, cy - 10, 56, 20);
-    ctx.fillStyle = '#15803d';
-    ctx.font = `900 ${Math.round(h * 0.36)}px "Montserrat", sans-serif`;
-    ctx.textAlign = 'left';
+    drawMicroLot(ctx, w, h, 'LOT LG121', 'NOODLE HOUSE', 'rgba(254,243,199,0.78)');
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = `900 ${Math.round(h * 0.34)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CARiNG PHARMACY', cx + 44, h * 0.46);
-    ctx.fillStyle = '#475569';
-    ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('LICENSED PHARMACISTS • LOT LG121', cx + 46, h * 0.76);
+    fitFillText(ctx, 'AK NOODLES HOUSE', w * 0.5, h * 0.48, w * 0.84);
+    ctx.fillStyle = '#fcd34d';
+    ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
+    fitFillText(ctx, 'SIGNATURE NOODLES • DUMPLINGS • CLAYPOT', w * 0.5, h * 0.76, w * 0.84);
     if (ctxE) {
-      ctxE.fillStyle = '#22c55e';
-      ctxE.fillRect(cx - 10, cy - 28, 20, 56);
-      ctxE.fillRect(cx - 28, cy - 10, 56, 20);
+      ctxE.fillStyle = '#fde68a';
+      ctxE.font = `900 ${Math.round(h * 0.34)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      fitFillText(ctxE, 'AK NOODLES HOUSE', w * 0.5, h * 0.48, w * 0.84);
     }
     return true;
   },
 
   LG122(ctx, w, h, store, prof, ctxE) {
-    // LA BOHEME BAKERY
-    ctx.fillStyle = '#2c221e';
+    // Official SAMTAI YAMCH'A (Lot LG122): Hong Kong dim sum tea-house — dark timber + gold trim
+    ctx.fillStyle = '#2c1e16';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 3;
     ctx.strokeRect(12, 12, w - 24, h - 24);
     ctx.fillStyle = '#fde68a';
-    ctx.font = `italic 700 ${Math.round(h * 0.40)}px "Georgia", serif`;
+    ctx.font = `800 ${Math.round(h * 0.34)}px "Georgia", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('La Boheme', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'SAMTAI YAMCH’A  三泰飲茶', w * 0.5, h * 0.46, w * 0.84);
     ctx.fillStyle = '#fbbf24';
     ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('ARTISAN BAKERY & COFFEE • LOT LG122', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'HONG KONG DIM SUM • CONGEE • LOT LG122', w * 0.5, h * 0.78, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#fde68a';
-      ctxE.font = `italic 700 ${Math.round(h * 0.40)}px "Georgia", serif`;
+      ctxE.font = `800 ${Math.round(h * 0.34)}px "Georgia", serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('La Boheme', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'SAMTAI YAMCH’A  三泰飲茶', w * 0.5, h * 0.46, w * 0.84);
     }
     return true;
   },
 
   LG123(ctx, w, h, store, prof, ctxE) {
-    // BAKER'S COTTAGE
+    // Official MELAKA CORNER (Lot LG123): Heritage Nyonya mahogany + warm gold lettering
     ctx.fillStyle = '#78350f';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(0, h - 10, w, 10);
+    drawMicroLot(ctx, w, h, 'LOT LG123', 'PERANAKAN DINING', 'rgba(254,243,199,0.78)');
     ctx.fillStyle = '#fef3c7';
     ctx.font = `800 ${Math.round(h * 0.36)}px "Georgia", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Baker’s Cottage', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'MELAKA CORNER', w * 0.5, h * 0.48, w * 0.84);
     ctx.fillStyle = '#fcd34d';
     ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('FRESH PASTRIES • EGG TARTS • ROAST CHICKEN', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'NYONYA LAKSA • CHICKEN RICE BALLS • CENDOL', w * 0.5, h * 0.76, w * 0.84);
     if (ctxE) {
       ctxE.fillStyle = '#fef3c7';
       ctxE.font = `800 ${Math.round(h * 0.36)}px "Georgia", serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('Baker’s Cottage', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'MELAKA CORNER', w * 0.5, h * 0.48, w * 0.84);
     }
     return true;
   }
@@ -860,7 +1209,6 @@ export const backwallPainters = {
         ctx.fillRect(padX + c * cellW + 8, padY + r * cellH + 14, cellW - 16, cellH - 22);
       }
     }
-    // Red square LIFEWEAR header badge
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(w * 0.5 - 70, 12, 140, 34);
     ctx.fillStyle = '#ffffff';
@@ -872,7 +1220,7 @@ export const backwallPainters = {
   },
 
   G139C(ctx, w, h) {
-    // Photo-matched SEPHORA backlit skincare & makeup wall (c1_05.jpg: Drunk Elephant, Tatcha, Caudalie, Rare Beauty)
+    // Photo-matched SEPHORA backlit skincare & makeup wall
     ctx.fillStyle = '#18181b';
     ctx.fillRect(0, 0, w, h);
     const brands = ['DRUNK ELEPHANT', 'TATCHA', 'CAUDALIE', 'RARE BEAUTY'];
@@ -886,8 +1234,7 @@ export const backwallPainters = {
       ctx.font = '700 18px "Montserrat", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(brands[i], x + bayW * 0.5, 57);
-      // Glowing backlit display bay
+      fitFillText(ctx, brands[i], x + bayW * 0.5, 57, bayW - 20);
       ctx.fillStyle = tints[i];
       ctx.fillRect(x + 10, 86, bayW - 20, h - 130);
       for (let s = 0; s < 5; s++) {
@@ -903,21 +1250,18 @@ export const backwallPainters = {
     return true;
   },
 
-  'G117-G119'(ctx, w, h) {
-    // SKECHERS / FOOT LOCKER illuminated sneaker display wall (01:51:03)
-    ctx.fillStyle = '#1e2024';
+  'G117-G118-G119'(ctx, w, h) {
+    // SKECHERS illuminated Slip-Ins & Arch Fit sneaker display wall
+    ctx.fillStyle = '#131d3a';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#2b44e0';
-    ctx.fillRect(0, 0, w * 0.5, 62);
-    ctx.fillStyle = '#e84c22';
-    ctx.fillRect(w * 0.5, 0, w * 0.5, 62);
+    ctx.fillRect(0, 0, w, 62);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 24px "Montserrat", sans-serif';
+    ctx.font = 'italic 900 26px "Montserrat", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('SKECHERS SLIP-INS', w * 0.25, 31);
-    ctx.fillText('LACOSTE • PUMA • ASICS • NB', w * 0.75, 31);
-    const shoeCols = ['#f8fafc', '#ef4444', '#38bdf8', '#facc15', '#22c55e', '#a855f7'];
+    fitFillText(ctx, 'SKECHERS SLIP-INS  •  ARCH FIT  •  GO WALK', w * 0.5, 31, w * 0.88);
+    const shoeCols = ['#f8fafc', '#38bdf8', '#ef4444', '#facc15', '#22c55e', '#94a3b8'];
     for (let r = 0; r < 4; r++) {
       const sy = 104 + r * 92;
       ctx.fillStyle = '#334155';
@@ -925,6 +1269,62 @@ export const backwallPainters = {
       for (let c = 0; c < 10; c++) {
         ctx.fillStyle = shoeCols[(r + c) % shoeCols.length];
         ctx.fillRect(48 + c * 94, sy + 18, 62, 28);
+      }
+    }
+    return true;
+  },
+
+  'G120-G121-G122'(ctx, w, h) {
+    // FOOT LOCKER matte-charcoal & orange-red sneaker culture wall
+    ctx.fillStyle = '#1c1e22';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e84c22';
+    ctx.fillRect(0, 0, w, 62);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 24px "Montserrat", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'FOOT LOCKER  •  NIKE • ADIDAS • NEW BALANCE • ASICS', w * 0.5, 31, w * 0.88);
+    const shoeCols = ['#f8fafc', '#ef4444', '#facc15', '#a855f7', '#38bdf8', '#22c55e'];
+    for (let r = 0; r < 4; r++) {
+      const sy = 104 + r * 92;
+      ctx.fillStyle = '#2d323a';
+      ctx.fillRect(32, sy + 52, w - 64, 8);
+      for (let c = 0; c < 10; c++) {
+        ctx.fillStyle = shoeCols[(r * 2 + c) % shoeCols.length];
+        ctx.fillRect(48 + c * 94, sy + 18, 62, 28);
+      }
+    }
+    return true;
+  },
+
+  G127(ctx, w, h) {
+    // OPULENCE BY FOCUS POINT backlit designer eyewear vitrine wall
+    ctx.fillStyle = '#141418';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(0, 0, w, 54);
+    ctx.fillStyle = '#111113';
+    ctx.font = '700 22px "Georgia", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'OPULENCE BY FOCUS POINT  •  DESIGNER EYEWEAR', w * 0.5, 27, w * 0.88);
+    for (let r = 0; r < 4; r++) {
+      const sy = 96 + r * 94;
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(36, sy + 44, w - 72, 8);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(36, sy + 40, w - 72, 3);
+      for (let c = 0; c < 8; c++) {
+        const gx = 72 + c * 114;
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(gx, sy + 14, 24, 18);
+        ctx.strokeRect(gx + 32, sy + 14, 24, 18);
+        ctx.beginPath();
+        ctx.moveTo(gx + 24, sy + 22);
+        ctx.lineTo(gx + 32, sy + 22);
+        ctx.stroke();
       }
     }
     return true;
@@ -944,7 +1344,7 @@ export const backwallPainters = {
     ctx.font = '900 26px "Montserrat", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('ALL IT HYPERMARKET • GAMING • LAPTOPS • DIY PC', w * 0.5, 27);
+    fitFillText(ctx, 'ALL IT HYPERMARKET • GAMING • LAPTOPS • DIY PC', w * 0.5, 27, w * 0.90);
     for (let i = 0; i < 4; i++) {
       const mx = 42 + i * 242;
       ctx.fillStyle = '#1e293b';
@@ -960,31 +1360,34 @@ export const backwallPainters = {
     return true;
   },
 
-  LG109A(ctx, w, h) {
-    // MAYBANK interior teller & ATM banking hall
-    ctx.fillStyle = '#fefce8';
+  LG102(ctx, w, h) {
+    // senQ DIGITAL STATION OLED TV wall & smart home appliance showcase
+    ctx.fillStyle = '#18181b';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(0, 0, w, 68);
-    ctx.fillStyle = '#111827';
-    ctx.font = '900 30px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(0, 0, w, 58);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 26px "Montserrat", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Maybank • Humanising Financial Services', w * 0.5, 34);
+    fitFillText(ctx, 'senQ DIGITAL STATION • 4K OLED TVs • SMART HOME', w * 0.5, 29, w * 0.88);
+    const screenCols = ['#0284c7', '#7c3aed', '#059669', '#ea580c'];
     for (let i = 0; i < 4; i++) {
-      const ax = 54 + i * 238;
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(ax, 108, 196, 340);
+      const mx = 36 + i * 244;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(mx, 92, 220, 148);
+      ctx.fillStyle = screenCols[i];
+      ctx.fillRect(mx + 8, 100, 204, 132);
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(mx + 20, 272, 180, 176);
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(ax + 12, 120, 172, 34);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(ax + 24, 172, 148, 96);
+      ctx.fillRect(mx + 20, 272, 180, 8);
     }
     return true;
   },
 
-  LG110(ctx, w, h) {
-    // CIMB BANK interior ATM & service counters
+  LG109A5(ctx, w, h) {
+    // CIMB ATM interior self-service terminal hall
     ctx.fillStyle = '#fff1f2';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#be123c';
@@ -993,7 +1396,7 @@ export const backwallPainters = {
     ctx.font = '900 30px "Montserrat", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CIMB BANK • SELF-SERVICE TERMINAL', w * 0.5, 34);
+    fitFillText(ctx, 'CIMB ATM • 24-HOUR SELF-SERVICE TERMINAL', w * 0.5, 34, w * 0.88);
     for (let i = 0; i < 4; i++) {
       const ax = 54 + i * 238;
       ctx.fillStyle = '#27272a';
@@ -1007,11 +1410,11 @@ export const backwallPainters = {
   },
 
   LG116(ctx, w, h) {
-    // FOOD STREET warm Malaysian hawker stall menu boards
+    // KO HYANG Korean Country Delights warm menu boards
     ctx.fillStyle = '#3b1c0e';
     ctx.fillRect(0, 0, w, h);
-    const stalls = ['PENANG CHAR KWAY TEOW', 'CLAYPOT CHICKEN RICE', 'IPOH HOR FUN', 'LAKSA & NASI LEMAK'];
-    const cols = ['#dc2626', '#d97706', '#15803d', '#b45309'];
+    const dishes = ['DOLSO BIBIMBAP', 'KIMCHI JJIGAE', 'BULGOGI HOTPLATE', 'GINSENG CHICKEN'];
+    const cols = ['#b91c1c', '#d97706', '#9a3412', '#78350f'];
     for (let i = 0; i < 4; i++) {
       const sx = 24 + i * 246;
       ctx.fillStyle = cols[i];
@@ -1020,7 +1423,7 @@ export const backwallPainters = {
       ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(stalls[i], sx + 113, 64);
+      fitFillText(ctx, dishes[i], sx + 113, 64, 210);
       ctx.fillStyle = '#fef9c3';
       ctx.fillRect(sx + 10, 118, 206, 150);
       ctx.fillStyle = '#78350f';
@@ -1053,62 +1456,42 @@ export const backwallPainters = {
 };
 
 export const kioskSignPainters = {
-  'k-gokugoku-gf'(ctx, w, h) {
-    // Photo-matched GOKUGOKU (01:52:03): Vibrant chartreuse-yellow (#d4d925) with bold green typography
-    ctx.fillStyle = '#d4d925';
+  'k-ticco-gf'(ctx, w, h) {
+    // Official TICCO (Lot GK105): Sleek dark-slate & warm amber gelato/waffle kiosk
+    ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#15803d';
+    ctx.fillStyle = '#f59e0b';
     ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#fef3c7';
     ctx.font = '900 46px "Montserrat", "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('GOKUGOKU', w * 0.5, h * 0.42);
-    ctx.fillStyle = '#14532d';
-    ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('WATERMELON SODA • FRESH FRUIT JUICE', w * 0.5, h * 0.76);
-    return true;
-  },
-
-  'k-famous-amos-gf'(ctx, w, h) {
-    // Photo-matched FAMOUS AMOS (c1_01.jpg): Warm terracotta-orange (#d97c36) with purple-outlined white cursive Famous Amos
-    ctx.fillStyle = '#d97c36';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#581c87';
-    ctx.fillRect(0, h - 10, w, 10);
-    ctx.font = 'italic 900 48px "Georgia", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = '#4c1d95';
-    ctx.strokeText('Famous Amos', w * 0.5, h * 0.44);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('Famous Amos', w * 0.5, h * 0.44);
-    ctx.fillStyle = '#fef08a';
+    fitFillText(ctx, 'TICCO', w * 0.5, h * 0.42, w * 0.84);
+    ctx.fillStyle = '#fbbf24';
     ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('FRESHLY BAKED CHOCOLATE CHIP COOKIES', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'ARTISAN GELATO • WAFFLES • LOT GK105', w * 0.5, h * 0.76, w * 0.88);
     return true;
   },
 
-  'k-coconut-shake-lg'(ctx, w, h) {
-    // Photo-matched MR. COCONUT SHAKE (c1_02.jpg): Crisp white with bright lime-green neon lettering
-    ctx.fillStyle = '#f8fafc';
+  'k-nespresso'(ctx, w, h) {
+    // Official NESPRESSO (Lot GK106): Matte espresso-black + champagne-gold Grand Cru emblem
+    ctx.fillStyle = '#181513';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#22c55e';
-    ctx.fillRect(0, 0, w, 8);
+    ctx.fillStyle = '#d4af37';
     ctx.fillRect(0, h - 8, w, 8);
-    ctx.fillStyle = '#16a34a';
-    ctx.font = '900 38px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 40px "Montserrat", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('COCONUT SHAKE', w * 0.5, h * 0.46);
-    ctx.fillStyle = '#15803d';
-    ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('FRESH BLENDED • LG OLD WING', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'NESPRESSO', w * 0.5, h * 0.44, w * 0.84);
+    ctx.fillStyle = '#e6c567';
+    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'GRAND CRU COFFEE PAVILION • LOT GK106', w * 0.5, h * 0.76, w * 0.86);
     return true;
   },
 
   'k-nadeje'(ctx, w, h) {
-    // Photo-matched NADEJE PATISSERIE (01:50:39, 01:52:03): Royal navy-blue + gold trim + white Nadeje + red starburst
+    // Photo-matched NADEJE PATISSERIE: Royal navy-blue + gold trim + white Nadeje + red starburst
     ctx.fillStyle = '#22306a';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#c8a64c';
@@ -1122,34 +1505,145 @@ export const kioskSignPainters = {
     ctx.font = 'italic 700 48px "Georgia", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Nadeje', w * 0.54, h * 0.44);
+    fitFillText(ctx, 'Nadeje', w * 0.54, h * 0.44, w * 0.62);
     ctx.fillStyle = '#fde68a';
     ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('HANDMADE MILLE CRÊPE • PATISSERIE', w * 0.54, h * 0.78);
+    fitFillText(ctx, 'HANDMADE MILLE CRÊPE • PATISSERIE', w * 0.54, h * 0.78, w * 0.68);
     return true;
   },
 
   'k-cinnabon'(ctx, w, h) {
-    // Photo-matched WHITTARD OF CHELSEA 1886 & CINNABON (01:50:15)
-    ctx.fillStyle = '#26282b';
-    ctx.fillRect(0, 0, w * 0.46, h);
+    // Photo-matched CINNABON (Lot GK103): Deep royal navy + warm bakery cream
+    ctx.fillStyle = '#1a2b56';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#c8a64c';
+    ctx.fillRect(0, h - 8, w, 8);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 26px "Georgia", serif';
+    ctx.font = '900 42px "Montserrat", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('WHITTARD', w * 0.23, h * 0.42);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '600 14px "Georgia", serif';
-    ctx.fillText('CHELSEA 1886', w * 0.23, h * 0.70);
-
-    ctx.fillStyle = '#1a2b56';
-    ctx.fillRect(w * 0.46, 0, w * 0.54, h);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 34px "Montserrat", sans-serif';
-    ctx.fillText('CINNABON', w * 0.73, h * 0.44);
+    fitFillText(ctx, 'CINNABON', w * 0.5, h * 0.44, w * 0.84);
     ctx.fillStyle = '#fde68a';
-    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('BAKE & BREW', w * 0.73, h * 0.74);
+    ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'BAKE & BREW • FRESH CINNAMON ROLLS • GK103', w * 0.5, h * 0.76, w * 0.88);
+    return true;
+  },
+
+  'k-bungkus'(ctx, w, h) {
+    // Photo-matched BUNGKUS KAW KAW (LGK105-LGK108): Kopitiam forest-green + golden yellow
+    ctx.fillStyle = '#2c3a24';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(0, h - 8, w, 8);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 36px "Montserrat", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'BUNGKUS KAW KAW', w * 0.5, h * 0.44, w * 0.88);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'KOPI • TEH TARIK • NASI LEMAK KOPITIAM', w * 0.5, h * 0.76, w * 0.88);
+    return true;
+  },
+
+  'k-jynns-lg'(ctx, w, h) {
+    // Official JYNNS (Lot LGK101A): Imperial mahogany + brushed gold bird's nest wellness kiosk
+    ctx.fillStyle = '#7c2d12';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '800 44px "Georgia", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'JYNNS', w * 0.5, h * 0.44, w * 0.80);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'BIRD’S NEST & HERBAL WELLNESS • LGK101A', w * 0.5, h * 0.76, w * 0.86);
+    return true;
+  },
+
+  'k-gindaco-lg'(ctx, w, h) {
+    // Official GINDACO 銀だこ (Lot LGK102): Fiery crimson + bold golden Japanese takoyaki kiosk
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 40px "Montserrat", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'GINDACO  銀だこ', w * 0.5, h * 0.44, w * 0.86);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'CRISPY JAPANESE TAKOYAKI • LOT LGK102', w * 0.5, h * 0.76, w * 0.86);
+    return true;
+  },
+
+  'k-chunkndunk-lg'(ctx, w, h) {
+    // Official CHUNK & DUNK (Lot LGK102A-LGK103): Royal blue + warm cookie-gold typography
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px "Montserrat", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'CHUNK & DUNK', w * 0.5, h * 0.44, w * 0.86);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'SOFT-BAKED COOKIES & MILK • LGK102A-LGK103', w * 0.5, h * 0.76, w * 0.88);
+    return true;
+  },
+
+  'k-eggette-lab-lg'(ctx, w, h) {
+    // Official EGGETTE LAB (Lot LGK107): Matte black + warm honeycomb-amber waffle branding
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '900 40px "Montserrat", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'EGGETTE LAB', w * 0.5, h * 0.44, w * 0.84);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'HONG KONG BUBBLE WAFFLES • LOT LGK107', w * 0.5, h * 0.76, w * 0.86);
+    return true;
+  },
+
+  'k-gokugoku-gf'(ctx, w, h) {
+    ctx.fillStyle = '#d4d925';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.font = '900 46px "Montserrat", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'GOKUGOKU', w * 0.5, h * 0.42, w * 0.86);
+    ctx.fillStyle = '#14532d';
+    ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'WATERMELON SODA • FRESH FRUIT JUICE', w * 0.5, h * 0.76, w * 0.88);
+    return true;
+  },
+
+  'k-coconut-shake-lg'(ctx, w, h) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(0, 0, w, 8);
+    ctx.fillRect(0, h - 8, w, 8);
+    ctx.fillStyle = '#16a34a';
+    ctx.font = '900 38px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    fitFillText(ctx, 'COCONUT SHAKE', w * 0.5, h * 0.46, w * 0.88);
+    ctx.fillStyle = '#15803d';
+    ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+    fitFillText(ctx, 'FRESH BLENDED • LG OLD WING', w * 0.5, h * 0.78, w * 0.86);
     return true;
   }
 };
