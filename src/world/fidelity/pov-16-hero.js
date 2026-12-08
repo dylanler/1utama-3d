@@ -19,7 +19,7 @@
 //  - SIGNAGE: 100% fitFillText (../../graphics/textFit.js) + isSignage anisotropy=8.
 // ============================================================================
 
-import { fitFillText } from '../../graphics/textFit.js';
+import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
 
 export const externalShowcaseLots = ['F120', 'F121'];
 export const externalFullFacadeLots = ['F120', 'F121'];
@@ -160,34 +160,42 @@ export function build(ctx) {
     return m;
   };
 
-  // 1B. Boost Juice Canopy Fascia Texture (1024x160 — rich deep-to-bright lime w/ fitFillText)
-  const boostFasciaTex = makeCanvasTex(THREE, 1024, 160, (g, w, h) => {
+  // 1B. Boost Juice Canopy Fascia Texture (1024x192 — rich deep-to-bright lime w/ fitFillText)
+  const boostFasciaTex = makeCanvasTex(THREE, 1024, 192, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#72b800');
-    gr.addColorStop(0.55, '#5fa100');
-    gr.addColorStop(1, '#487f00');
+    gr.addColorStop(0, '#78c000');
+    gr.addColorStop(0.52, '#5fa100');
+    gr.addColorStop(1, '#447800');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
 
-    // Soft sunny specular rim along top & crisp yellow-lime trim at bottom
-    g.fillStyle = 'rgba(255,255,255,0.16)';
-    g.fillRect(0, 0, w, 8);
+    // Subtle diagonal citrus sheen + crisp top specular rim & yellow-lime bottom trim
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.fillRect(0, 0, w, 9);
+    g.fillStyle = 'rgba(217, 249, 157, 0.14)';
+    g.beginPath();
+    g.moveTo(0, h);
+    g.lineTo(240, 0);
+    g.lineTo(360, 0);
+    g.lineTo(120, h);
+    g.closePath();
+    g.fill();
     g.fillStyle = '#bef264';
-    g.fillRect(0, h - 8, w, 8);
+    g.fillRect(0, h - 10, w, 10);
 
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.shadowColor = 'rgba(20, 48, 0, 0.45)';
-    g.shadowBlur = 6;
+    g.shadowColor = 'rgba(20, 48, 0, 0.48)';
+    g.shadowBlur = 7;
     g.shadowOffsetY = 3;
     g.fillStyle = '#ffffff';
-    g.font = 'italic 900 58px "Inter", Arial, sans-serif';
-    fitFillText(g, 'BOOST JUICE BARS', w * 0.5, 64, Math.floor(w * 0.82));
+    g.font = 'italic 900 66px "Inter", Arial, sans-serif';
+    fitFillText(g, 'BOOST JUICE BARS', w * 0.5, 76, Math.floor(w * 0.82));
     g.shadowBlur = 0;
     g.shadowOffsetY = 0;
     g.fillStyle = '#fef9c3';
-    g.font = 'italic 700 25px Georgia, serif';
-    fitFillText(g, 'the way you feel   •   fresh smoothies & juices', w * 0.5, 118, Math.floor(w * 0.82));
+    g.font = 'italic 700 28px Georgia, serif';
+    fitFillText(g, 'the way you feel   •   fresh smoothies & juices', w * 0.5, 140, Math.floor(w * 0.82));
   }, { isSignage: true });
 
   // 1C. Boost Juice Front Counter Graphic (1024x256 — AO shaded + chunky orange BOOST + "the way you feel")
@@ -207,17 +215,17 @@ export function build(ctx) {
     g.fillStyle = bk1;
     g.fillRect(0, 0, 320, h);
 
-    // Authentic chunky orange-with-deep-green-and-gold-outline BOOST logo
+    // Authentic chunky orange-with-deep-green-and-gold-outline BOOST logo (fitStrokeText + fitFillText synced!)
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = 'italic 900 96px "Inter", Arial, sans-serif';
     g.lineJoin = 'round';
     g.strokeStyle = '#1f4200';
     g.lineWidth = 18;
-    g.strokeText('BOOST', w * 0.34, 134, 400);
+    fitStrokeText(g, 'BOOST', w * 0.34, 134, 400);
     g.strokeStyle = '#facc15';
     g.lineWidth = 7;
-    g.strokeText('BOOST', w * 0.34, 134, 400);
+    fitStrokeText(g, 'BOOST', w * 0.34, 134, 400);
     const bGrad = g.createLinearGradient(0, 82, 0, 186);
     bGrad.addColorStop(0, '#fb923c');
     bGrad.addColorStop(0.55, '#f97316');
@@ -369,17 +377,21 @@ export function build(ctx) {
     g.fillRect(0, h - 42, w, 42);
   }, { isSignage: true });
 
-  // 1E. Vivid Color-Blocked Boost Juice Digital Menu TV Texture (512x384 — rich photographic contrast, fitFillText!)
-  const makeBoostMenuTex = (variant = 0) => makeCanvasTex(THREE, 512, 384, (g, w, h) => {
+  // 1E. Vivid Color-Blocked Boost Juice Digital Menu TV Texture (768x576 Hi-DPI — rich photographic contrast, fitFillText!)
+  const makeBoostMenuTex = (variant = 0) => makeCanvasTex(THREE, 768, 576, (g, w, h) => {
+    g.save();
+    g.scale(w / 512, h / 384);
+    const vw = 512;
+    const vh = 384;
     // Soft muted sage-cream LCD base (prevents bloom washout while making vivid color blocks pop!)
     g.fillStyle = '#dde6d2';
-    g.fillRect(0, 0, w, h);
+    g.fillRect(0, 0, vw, vh);
 
     // Rich top Boost brand banner
     g.fillStyle = '#3f7300';
-    g.fillRect(0, 0, w, 40);
+    g.fillRect(0, 0, vw, 40);
     g.fillStyle = '#bef264';
-    g.fillRect(0, 36, w, 4);
+    g.fillRect(0, 36, vw, 4);
     g.fillStyle = '#ffffff';
     g.textAlign = 'left';
     g.textBaseline = 'middle';
@@ -388,7 +400,7 @@ export function build(ctx) {
     g.textAlign = 'right';
     g.fillStyle = '#fef08a';
     g.font = '800 13px "Inter", Arial, sans-serif';
-    fitFillText(g, variant === 0 ? 'SMOOTHIES • SUPERFOODS' : 'FRESH JUICES • CRUSHES', w - 20, 19, 240);
+    fitFillText(g, variant === 0 ? 'SMOOTHIES • SUPERFOODS' : 'FRESH JUICES • CRUSHES', vw - 20, 19, 240);
 
     // Top-half VIBRANT COLOR-BLOCKED HERO SMOOTHIE PHOTOGRAPHY TILES (readable from 8m!)
     const heroes = variant === 0
@@ -420,14 +432,11 @@ export function build(ctx) {
 
       // Large shaded glossy Boost smoothie cup w/ dome lid & signature lime straw
       const cx = hr.x + tw * 0.5;
-      // Lime straw
       g.strokeStyle = '#bef264';
       g.lineWidth = 6;
       g.beginPath(); g.moveTo(cx + 4, ty + 14); g.lineTo(cx - 2, ty + 48); g.stroke();
-      // Translucent dome lid
       g.fillStyle = 'rgba(255,255,255,0.75)';
       g.beginPath(); g.arc(cx, ty + 48, 28, Math.PI, 0); g.fill();
-      // Tapered smoothie cup filled w/ rich fruit gradient
       const cg = g.createLinearGradient(cx - 26, ty + 48, cx + 26, ty + 110);
       cg.addColorStop(0, hr.cup1);
       cg.addColorStop(0.55, hr.cup2);
@@ -438,7 +447,6 @@ export function build(ctx) {
       g.lineTo(cx + 20, ty + 112); g.lineTo(cx - 20, ty + 112);
       g.closePath();
       g.fill();
-      // Glossy cup highlight & white Boost band
       g.fillStyle = 'rgba(255,255,255,0.34)';
       g.fillRect(cx - 18, ty + 54, 7, 50);
       g.fillStyle = '#ffffff';
@@ -448,7 +456,6 @@ export function build(ctx) {
       g.font = 'italic 900 10px "Inter", Arial, sans-serif';
       fitFillText(g, 'BOOST', cx, ty + 81, 38);
 
-      // Bold white title & sunny yellow price badge
       g.fillStyle = '#ffffff';
       g.font = '900 13px "Inter", Arial, sans-serif';
       fitFillText(g, hr.title, cx, ty + 126, tw - 16);
@@ -495,23 +502,80 @@ export function build(ctx) {
 
     // Dark green footer strip (strict fitFillText <= 0.84*w margin!)
     g.fillStyle = '#2c5200';
-    g.fillRect(0, h - 24, w, 24);
+    g.fillRect(0, vh - 24, vw, 24);
     g.fillStyle = '#d9f99d';
     g.textAlign = 'center';
     g.font = '700 12px "Inter", Arial, sans-serif';
-    fitFillText(g, 'ORIGINAL • MEDIUM • KIDS   |   98% FAT FREE • REAL FRUIT', w * 0.5, h - 12, Math.floor(w * 0.84));
+    fitFillText(g, 'ORIGINAL • MEDIUM • KIDS   |   98% FAT FREE • REAL FRUIT', vw * 0.5, vh - 12, Math.floor(vw * 0.84));
+    g.restore();
   }, { isSignage: true });
 
-  // 1J. Sophisticated Luxury Fragrance Editorial Campaign Lightbox (512x256 — ZERO clip-art daisies!)
-  const floralLightboxTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
+  // 1F. Boost Juice Counter Micro-Tabs & Cashless QR POS Screen (256x96 & 256x192)
+  const makeBoostTabTex = (label, bgHex) => makeCanvasTex(THREE, 256, 96, (g, w, h) => {
+    g.fillStyle = bgHex;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#bef264';
+    g.lineWidth = 4;
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 30px "Inter", Arial, sans-serif';
+    fitFillText(g, label, w * 0.5, h * 0.5, Math.floor(w * 0.82));
+  }, { isSignage: true });
+  const boostOrderTabTex = makeBoostTabTex('ORDER HERE', '#3f7300');
+  const boostCollectTabTex = makeBoostTabTex('COLLECT HERE', '#ea580c');
+
+  const boostPosQrTex = makeCanvasTex(THREE, 256, 192, (g, w, h) => {
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#65a30d';
+    g.fillRect(0, 0, w, 38);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'italic 900 18px "Inter", Arial, sans-serif';
+    fitFillText(g, 'BOOST • CASHLESS', w * 0.5, 19, w - 24);
+    g.fillStyle = '#ffffff';
+    g.fillRect(26, 52, 92, 92);
+    g.fillStyle = '#0f172a';
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 6; c++) {
+        if ((r + c * 2) % 3 === 0 || (r < 2 && c < 2) || (r > 3 && c < 2) || (r < 2 && c > 3)) {
+          g.fillRect(34 + c * 12, 60 + r * 12, 9, 9);
+        }
+      }
+    }
+    g.textAlign = 'left';
+    g.fillStyle = '#ec4899';
+    g.font = '800 18px "Inter", Arial, sans-serif';
+    fitFillText(g, 'DuitNow QR', 132, 78, 108);
+    g.fillStyle = '#cbd5e1';
+    g.font = '700 13px "Inter", Arial, sans-serif';
+    fitFillText(g, 'SCAN TO PAY', 132, 106, 108);
+    g.fillStyle = '#bef264';
+    g.font = '700 12px "Inter", Arial, sans-serif';
+    fitFillText(g, 'VIBE CLUB', 132, 130, 108);
+    g.textAlign = 'center';
+    g.fillStyle = '#94a3b8';
+    g.font = '600 11px "Inter", Arial, sans-serif';
+    fitFillText(g, 'VISA • MASTERCARD • TNG eWALLET', w * 0.5, 172, w - 24);
+  }, { isSignage: true });
+
+  // 1J. Sophisticated Luxury Fragrance Editorial Campaign Lightbox (1024x512 Hi-DPI — ZERO clip-art daisies!)
+  const floralLightboxTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    g.save();
+    g.scale(w / 512, h / 256);
+    const vw = 512;
+    const vh = 256;
     // Moody luxury velvet studio backdrop (deep obsidian-plum -> warm rose-violet -> champagne glow!)
-    const bg = g.createLinearGradient(0, 0, w, h);
+    const bg = g.createLinearGradient(0, 0, vw, vh);
     bg.addColorStop(0.0, '#1a0e24');
     bg.addColorStop(0.42, '#3b1848');
     bg.addColorStop(0.78, '#6b2768');
     bg.addColorStop(1.0, '#2a1230');
     g.fillStyle = bg;
-    g.fillRect(0, 0, w, h);
+    g.fillRect(0, 0, vw, vh);
 
     // Warm golden-rose studio spotlight aura behind editorial perfume hero
     const aura = g.createRadialGradient(365, 132, 16, 365, 132, 185);
@@ -520,7 +584,7 @@ export function build(ctx) {
     aura.addColorStop(0.75, 'rgba(139, 52, 148, 0.12)');
     aura.addColorStop(1.0, 'rgba(26, 14, 36, 0)');
     g.fillStyle = aura;
-    g.fillRect(0, 0, w, h);
+    g.fillRect(0, 0, vw, vh);
 
     // Soft out-of-focus cinematic champagne & rose bokeh orbs (luxury perfume commercial aesthetic!)
     const orbs = [
@@ -537,7 +601,7 @@ export function build(ctx) {
       g.beginPath(); g.arc(ox, oy, or, 0, Math.PI * 2); g.fill();
     }
 
-    // Delicate organic sweeping silk-petal botanical shadow ribbons (painterly luxury, ZERO daisies!)
+    // Delicate organic sweeping silk-petal botanical shadow ribbons
     g.save();
     for (let s = 0; s < 4; s++) {
       const sx = 36 + s * 56;
@@ -556,24 +620,22 @@ export function build(ctx) {
     g.restore();
 
     // Glossy dark marble reflection surface at bottom of photo
-    const surf = g.createLinearGradient(0, 194, 0, h);
+    const surf = g.createLinearGradient(0, 194, 0, vh);
     surf.addColorStop(0, 'rgba(18, 10, 24, 0.78)');
     surf.addColorStop(1, 'rgba(10, 6, 14, 0.96)');
     g.fillStyle = surf;
-    g.fillRect(0, 194, w, h - 194);
+    g.fillRect(0, 194, vw, vh - 194);
     g.fillStyle = 'rgba(253, 224, 178, 0.26)';
-    g.fillRect(0, 194, w, 2);
+    g.fillRect(0, 194, vw, 2);
 
     // Photorealistic sculpted faceted crystal luxury perfume flacon (right hero subject)
     const fx = 342, fy0 = 66, fw = 76, fh = 128;
-    // Mirrored reflection on glossy dark surface below bottle
     const refG = g.createLinearGradient(fx, 196, fx, 248);
     refG.addColorStop(0, 'rgba(243, 198, 128, 0.36)');
     refG.addColorStop(1, 'rgba(243, 198, 128, 0)');
     g.fillStyle = refG;
     g.fillRect(fx + 6, 196, fw - 12, 46);
 
-    // Outer bevelled crystal glass walls
     const glG = g.createLinearGradient(fx, fy0, fx + fw, fy0 + fh);
     glG.addColorStop(0.0, '#fff7ed');
     glG.addColorStop(0.18, '#f3d2a2');
@@ -583,20 +645,17 @@ export function build(ctx) {
     g.fillStyle = glG;
     g.fillRect(fx, fy0, fw, fh);
 
-    // Inner glowing golden-amber Eau de Parfum liquid core w/ sharp crystal facet highlights
     const liqG = g.createLinearGradient(fx + 8, fy0 + 18, fx + fw - 8, fy0 + fh - 10);
     liqG.addColorStop(0.0, '#fde68a');
     liqG.addColorStop(0.45, '#d97706');
     liqG.addColorStop(1.0, '#78350f');
     g.fillStyle = liqG;
     g.fillRect(fx + 9, fy0 + 18, fw - 18, fh - 28);
-    // Razor-sharp glass specular vertical facet catches
     g.fillStyle = 'rgba(255, 255, 255, 0.72)';
     g.fillRect(fx + 5, fy0 + 6, 6, fh - 12);
     g.fillStyle = 'rgba(255, 255, 255, 0.28)';
     g.fillRect(fx + fw - 12, fy0 + 8, 4, fh - 16);
 
-    // Couture matte-ivory & gold embossed perfume label
     g.fillStyle = '#faf6ee';
     g.fillRect(fx + 14, fy0 + 42, fw - 28, 52);
     g.strokeStyle = '#c89e3c';
@@ -611,7 +670,6 @@ export function build(ctx) {
     g.fillStyle = '#78716c';
     fitFillText(g, 'PARFUM', fx + fw * 0.5, fy0 + 76, fw - 38);
 
-    // Brushed gold collar + sculpted black obsidian faceted cap
     const colG = g.createLinearGradient(fx + 24, fy0 - 12, fx + 52, fy0);
     colG.addColorStop(0, '#fef08a');
     colG.addColorStop(0.5, '#d4af37');
@@ -623,7 +681,6 @@ export function build(ctx) {
     g.fillStyle = 'rgba(255,255,255,0.28)';
     g.fillRect(fx + 22, fy0 - 36, 6, 23);
 
-    // Refined editorial gold & ivory campaign typography on left (strict 8%+ margin)
     g.textAlign = 'left';
     g.fillStyle = '#f3d98b';
     g.font = '600 13px "Inter", Arial, sans-serif';
@@ -637,35 +694,96 @@ export function build(ctx) {
     g.fillStyle = '#d4af37';
     g.fillRect(42, 166, 84, 2);
 
-    // Sleek fine gold editorial inner border frame
     g.strokeStyle = 'rgba(212, 175, 55, 0.35)';
     g.lineWidth = 2;
-    g.strokeRect(10, 10, w - 20, h - 20);
+    g.strokeRect(10, 10, vw - 20, vh - 20);
+    g.restore();
   }, { isSignage: true });
 
-  // 1G. Sleek Old Wing Maroon Hanging Directional Wayfinding Sign (512x128 — fitFillText >= 8% margin!)
-  const maroonSignTex = makeCanvasTex(THREE, 512, 128, (g, w, h) => {
+  // 1J2. Luxury Fragrance Showcase Top Crest Plaque (512x64 — fitFillText!)
+  const fragranceCrestTex = makeCanvasTex(THREE, 512, 64, (g, w, h) => {
+    g.fillStyle = '#141218';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d4af37';
+    g.lineWidth = 2;
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#f3d98b';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '700 26px Georgia, serif';
+    fitFillText(g, 'L’ATELIER  •  HAUTE PARFUMERIE', w * 0.5, h * 0.5, Math.floor(w * 0.84));
+  }, { isSignage: true });
+
+  // 1G. Authentic 1 Utama 1F Old Wing Maroon Hanging Directional Wayfinding Sign (1024x256 — vid-04 3-block layout!)
+  const maroonSignTex = makeCanvasTex(THREE, 1024, 256, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#881b24');
-    gr.addColorStop(1, '#631018');
+    gr.addColorStop(0, '#8d1b26');
+    gr.addColorStop(0.55, '#76141e');
+    gr.addColorStop(1, '#5b0e16');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,0.24)';
-    g.lineWidth = 3;
-    g.strokeRect(4, 4, w - 8, h - 8);
-    g.fillStyle = '#ffffff';
+
+    // Subtle satin metallic inner border
+    g.strokeStyle = 'rgba(255,255,255,0.28)';
+    g.lineWidth = 4;
+    g.strokeRect(6, 6, w - 12, h - 12);
+
+    // Left block: "You are at CENTRE COURT" (vid-04 00:55:30 / 00:56:29 / 00:59:23)
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.fillRect(14, 14, 232, h - 28);
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.font = '800 30px "Inter", Arial, sans-serif';
-    fitFillText(g, 'Level 1', 40, h * 0.5, 104);
-    g.fillStyle = 'rgba(255,255,255,0.42)';
-    g.fillRect(158, 26, 2, h - 52);
-    g.fillStyle = '#fef2f2';
-    g.font = '700 24px "Inter", Arial, sans-serif';
-    fitFillText(g, 'AEON  •  Old Wing', 176, h * 0.39, 294);
     g.fillStyle = '#fde68a';
-    g.font = '600 17px "Inter", Arial, sans-serif';
-    fitFillText(g, 'Centre Court  •  Escalator  •  Lift', 176, h * 0.72, 294);
+    g.font = '600 24px "Inter", Arial, sans-serif';
+    fitFillText(g, 'You are at', 34, 72, 194);
+    g.fillStyle = '#ffffff';
+    g.font = '900 34px "Inter", Arial, sans-serif';
+    fitFillText(g, 'CENTRE', 34, 126, 194);
+    fitFillText(g, 'COURT', 34, 172, 194);
+
+    // Dividers
+    g.fillStyle = 'rgba(255,255,255,0.44)';
+    g.fillRect(256, 30, 3, h - 60);
+    g.fillRect(824, 30, 3, h - 60);
+
+    // Center multi-line zone directory with crisp directional arrows
+    g.fillStyle = '#ffffff';
+    g.font = '700 25px "Inter", Arial, sans-serif';
+    fitFillText(g, '←  ONECARD CONCIERGE  •  PROMENADE', 278, 66, 526);
+    g.fillStyle = '#fef2f2';
+    g.font = '700 25px "Inter", Arial, sans-serif';
+    fitFillText(g, '↑  RAINFOREST  •  HIGHSTREET  •  OVAL', 278, 128, 526);
+    g.fillStyle = '#fde68a';
+    g.font = '700 24px "Inter", Arial, sans-serif';
+    fitFillText(g, '→  AEON  •  TGV CINEMAS  •  LIFT', 278, 190, 526);
+
+    // Right block: "Level 1"
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.fillRect(834, 14, w - 848, h - 28);
+    g.textAlign = 'center';
+    g.fillStyle = '#fde68a';
+    g.font = '700 24px "Inter", Arial, sans-serif';
+    fitFillText(g, 'Level', 922, 84, 150);
+    g.fillStyle = '#ffffff';
+    g.font = '900 72px "Inter", Arial, sans-serif';
+    fitFillText(g, '1', 922, 158, 150);
+  }, { isSignage: true });
+
+  // 1G2. Small Projecting '1F' Maroon Ceiling Tab Texture (256x128 — vid-04 00:58:25!)
+  const ceilingTab1FTex = makeCanvasTex(THREE, 256, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#8d1b26');
+    gr.addColorStop(1, '#611018');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,0.34)';
+    g.lineWidth = 4;
+    g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 68px "Inter", Arial, sans-serif';
+    fitFillText(g, '1F', w * 0.5, h * 0.52, Math.floor(w * 0.78));
   }, { isSignage: true });
 
   // 1H. Compact Right-Edge Dark Hanging Directory Blade (256x96 — fitFillText!)
@@ -890,33 +1008,103 @@ export function build(ctx) {
     g.fillRect(0, 428, w, 28);
   });
 
-  // 1N. Illuminated AEON Promo Stand Texture (256x512 — fitFillText & isSignage!)
-  const aeonPromoTex = makeCanvasTex(THREE, 256, 512, (g, w, h) => {
+  // 1N. Illuminated AEON Promo Stand Texture (512x1024 Hi-DPI — fitFillText & isSignage!)
+  const aeonPromoTex = makeCanvasTex(THREE, 512, 1024, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#f9f5ee');
-    gr.addColorStop(0.5, '#f2e8df');
-    gr.addColorStop(1, '#e7d8cc');
+    gr.addColorStop(0, '#fbf8f2');
+    gr.addColorStop(0.52, '#f2e8df');
+    gr.addColorStop(1, '#e6d6c8');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
+
+    // Top AEON magenta brand header
     g.fillStyle = '#b41b72';
-    g.fillRect(0, 0, w, 78);
+    g.fillRect(0, 0, w, 148);
+    g.fillStyle = '#f472b6';
+    g.fillRect(0, 144, w, 6);
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     const maxW = Math.floor(w * 0.82);
-    g.font = '900 40px "Inter", Arial, sans-serif';
-    fitFillText(g, 'ÆON', w * 0.5, 40, maxW);
+    g.font = '900 76px "Inter", Arial, sans-serif';
+    fitFillText(g, 'ÆON', w * 0.5, 76, maxW);
+
     g.fillStyle = '#292524';
-    g.font = '800 22px "Inter", Arial, sans-serif';
-    fitFillText(g, 'TRAVEL &', w * 0.5, 148, maxW);
-    fitFillText(g, 'LUGGAGE FAIR', w * 0.5, 180, maxW);
+    g.font = '800 42px "Inter", Arial, sans-serif';
+    fitFillText(g, 'TRAVEL &', w * 0.5, 242, maxW);
+    fitFillText(g, 'LUGGAGE FAIR', w * 0.5, 296, maxW);
+
+    // Stylized sculpted polycarbonate carry-on suitcase illustration
+    const sx = w * 0.5 - 86, sy = 368, sw = 172, sh = 246;
+    g.fillStyle = 'rgba(28, 25, 23, 0.16)';
+    g.beginPath(); g.ellipse(w * 0.5, sy + sh + 16, 94, 14, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#94a3b8';
+    g.fillRect(w * 0.5 - 32, sy - 44, 10, 46);
+    g.fillRect(w * 0.5 + 22, sy - 44, 10, 46);
+    g.fillStyle = '#1e293b';
+    g.fillRect(w * 0.5 - 38, sy - 54, 76, 14);
+    const scG = g.createLinearGradient(sx, sy, sx + sw, sy + sh);
+    scG.addColorStop(0, '#334155');
+    scG.addColorStop(0.5, '#1e293b');
+    scG.addColorStop(1, '#0f172a');
+    g.fillStyle = scG;
+    g.fillRect(sx, sy, sw, sh);
+    for (let rx = sx + 22; rx < sx + sw - 16; rx += 26) {
+      g.fillStyle = 'rgba(255,255,255,0.14)';
+      g.fillRect(rx, sy + 18, 6, sh - 36);
+      g.fillStyle = 'rgba(0,0,0,0.28)';
+      g.fillRect(rx + 6, sy + 18, 4, sh - 36);
+    }
     g.fillStyle = '#b41b72';
-    g.font = '800 32px "Inter", Arial, sans-serif';
-    fitFillText(g, 'UP TO 30% OFF', w * 0.5, 248, maxW);
-    g.fillStyle = '#57534e';
-    g.font = '600 16px "Inter", Arial, sans-serif';
-    fitFillText(g, 'LEVEL 1 • OLD WING', w * 0.5, 456, maxW);
+    g.fillRect(sx + 48, sy + 46, 76, 22);
+
+    // Offer badge
+    g.fillStyle = '#b41b72';
+    g.fillRect(46, 672, w - 92, 92);
+    g.fillStyle = '#ffffff';
+    g.font = '900 52px "Inter", Arial, sans-serif';
+    fitFillText(g, 'UP TO 30% OFF', w * 0.5, 718, w - 128);
+
+    g.fillStyle = '#44403c';
+    g.font = '700 26px "Inter", Arial, sans-serif';
+    fitFillText(g, 'AEON MEMBER EXTRA 10%', w * 0.5, 816, maxW);
+    g.fillStyle = '#78716c';
+    g.font = '600 24px "Inter", Arial, sans-serif';
+    fitFillText(g, 'LEVEL 1  •  OLD WING', w * 0.5, 932, maxW);
+    g.strokeStyle = 'rgba(180, 27, 114, 0.28)';
+    g.lineWidth = 4;
+    g.strokeRect(18, 166, w - 36, h - 184);
   }, { isSignage: true });
+
+  // 1O. AEON Bay 2 Backlit Department Fascia Header & Internal Hanging Directory (1024x128 & 512x128)
+  const aeonDeptFasciaTex = makeCanvasTex(THREE, 1024, 128, (g, w, h) => {
+    g.fillStyle = '#e5cbc0';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#b41670';
+    g.fillRect(44, h - 12, w - 88, 6);
+    g.fillStyle = '#3b242c';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 34px "Inter", Arial, sans-serif';
+    fitFillText(g, 'DEPARTMENT STORE   •   MENSWEAR & LUGGAGE', w * 0.5, h * 0.46, Math.floor(w * 0.84));
+  }, { isSignage: true });
+
+  const makeAeonIntSignTex = (title, sub) => makeCanvasTex(THREE, 512, 128, (g, w, h) => {
+    g.fillStyle = '#262120';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#b41b72';
+    g.fillRect(0, h - 8, w, 8);
+    g.fillStyle = '#f8f4ec';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 32px "Inter", Arial, sans-serif';
+    fitFillText(g, title, w * 0.5, 48, Math.floor(w * 0.84));
+    g.fillStyle = '#e7d5c0';
+    g.font = '600 18px "Inter", Arial, sans-serif';
+    fitFillText(g, sub, w * 0.5, 88, Math.floor(w * 0.84));
+  }, { isSignage: true });
+  const aeonIntLuggageTex = makeAeonIntSignTex('LUGGAGE & TRAVEL', 'SAMSONITE  •  AMERICAN TOURISTER  •  LOJEL');
+  const aeonIntMenswearTex = makeAeonIntSignTex('MENSWEAR & LEATHER', 'FORMAL  •  SMART CASUAL  •  ACCESSORIES');
 
   // ==========================================================================
   // 2. CALIBRATED PBR MATERIALS (ZERO transmissive/high-cost glass shaders!)
@@ -1085,6 +1273,78 @@ export function build(ctx) {
       emissiveIntensity: 0.48,
       roughness: 0.26
     }),
+    ceilingTab1F: new THREE.MeshStandardMaterial({
+      map: ceilingTab1FTex,
+      emissive: '#ff9696',
+      emissiveMap: ceilingTab1FTex,
+      emissiveIntensity: 0.44,
+      roughness: 0.28
+    }),
+    aeonDeptFascia: new THREE.MeshStandardMaterial({
+      map: aeonDeptFasciaTex,
+      emissive: '#e8d0c4',
+      emissiveMap: aeonDeptFasciaTex,
+      emissiveIntensity: 0.14,
+      roughness: 0.30
+    }),
+    aeonIntLuggage: new THREE.MeshStandardMaterial({
+      map: aeonIntLuggageTex,
+      emissive: '#fff4e4',
+      emissiveMap: aeonIntLuggageTex,
+      emissiveIntensity: 0.32,
+      roughness: 0.28
+    }),
+    aeonIntMenswear: new THREE.MeshStandardMaterial({
+      map: aeonIntMenswearTex,
+      emissive: '#fff4e4',
+      emissiveMap: aeonIntMenswearTex,
+      emissiveIntensity: 0.32,
+      roughness: 0.28
+    }),
+    boostOrderTab: new THREE.MeshStandardMaterial({
+      map: boostOrderTabTex,
+      emissive: '#d9f99d',
+      emissiveMap: boostOrderTabTex,
+      emissiveIntensity: 0.28,
+      roughness: 0.28
+    }),
+    boostCollectTab: new THREE.MeshStandardMaterial({
+      map: boostCollectTabTex,
+      emissive: '#fed7aa',
+      emissiveMap: boostCollectTabTex,
+      emissiveIntensity: 0.28,
+      roughness: 0.28
+    }),
+    boostPosQr: new THREE.MeshStandardMaterial({
+      map: boostPosQrTex,
+      emissive: '#ffffff',
+      emissiveMap: boostPosQrTex,
+      emissiveIntensity: 0.42,
+      roughness: 0.22
+    }),
+    fragranceCrest: new THREE.MeshStandardMaterial({
+      map: fragranceCrestTex,
+      emissive: '#fde68a',
+      emissiveMap: fragranceCrestTex,
+      emissiveIntensity: 0.26,
+      roughness: 0.24
+    }),
+    boostCrownTrim: new THREE.MeshStandardMaterial({
+      color: '#bef264',
+      emissive: '#84cc16',
+      emissiveIntensity: 0.24,
+      roughness: 0.24,
+      metalness: 0.08
+    }),
+    charcoalInlay: new THREE.MeshStandardMaterial({
+      color: '#2e3138',
+      roughness: 0.22,
+      metalness: 0.10,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false
+    }),
+    welcomeMat: new THREE.MeshStandardMaterial({ color: '#2b282c', roughness: 0.88, metalness: 0.02 }),
     compactBlade: new THREE.MeshStandardMaterial({
       map: compactBladeTex,
       emissive: '#cbd5e1',
@@ -1160,8 +1420,11 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(rPierW, storeTop - 0.16, pierD), M.marblePier, rPierCx, fy + 0.16 + (storeTop - 0.16) * 0.5, pierCz);
     addMesh(new THREE.BoxGeometry(rPierW + 0.02, 0.16, pierD + 0.02), M.darkPlinth, rPierCx, fy + 0.08, pierCz);
     addMesh(new THREE.BoxGeometry(0.11, portalH, pierD - 0.04), M.honeyOak, -43.57, fy + portalH * 0.5, pierCz);
-    // Crisp brushed-bronze BUSINESS HOURS plaque centered cleanly inside right Carrara marble pier (sx=92..97%!)
+    // Crisp brushed-bronze BUSINESS HOURS plaque + beveled bronze picture frame centered cleanly inside right Carrara marble pier
+    addMesh(new THREE.BoxGeometry(0.62, 0.58, 0.018), M.bronzeTrim, -43.10, fy + 1.56, zFront + 0.010);
     addMesh(new THREE.BoxGeometry(0.58, 0.54, 0.024), M.bizHours, -43.10, fy + 1.56, zFront + 0.016);
+    // Subtle vertical bronze reveal trim along right Carrara pier inner edge
+    addMesh(new THREE.BoxGeometry(0.038, storeTop - 0.18, 0.036), M.bronzeTrim, -43.52, fy + 0.16 + (storeTop - 0.18) * 0.5, zFront + 0.008);
 
     // 3B. Middle Pier: Pale Blush-Cream Inner Jamb + Veined Carrara Marble Pier (x = -49.55..-47.52)
     addMesh(new THREE.BoxGeometry(0.78, 4.46, pierD), M.blushJamb, -47.92, fy + 2.23, pierCz);
@@ -1227,6 +1490,11 @@ export function build(ctx) {
       addStroke(t, lh, nx - 0.145, ly, 0);
       addStroke(t, lh, nx + 0.145, ly, 0);
       addStroke(t * 0.90, lh * 1.08, nx, ly, 0.54);
+
+      // Subtle Æ ligature bridge bar connecting A and E + Bay 2 balanced backlit Department Store header
+      addStroke(0.16, t * 0.72, -46.08, ly + lh * 0.5 - t * 0.43, 0);
+      addMesh(new THREE.BoxGeometry(4.44, 0.54, 0.024), M.bronzeTrim, -52.15, ly, fasciaFront + 0.006);
+      addMesh(new THREE.PlaneGeometry(4.36, 0.48), M.aeonDeptFascia, -52.15, ly, fasciaFront + 0.020);
     }
 
     // 3F. ULTRA-SLEEK CLEAR ACRYLIC CHROME-FRAMED EAS SECURITY GATES strictly inside threshold (z = -21.66)
@@ -1255,6 +1523,11 @@ export function build(ctx) {
 
     addMesh(new THREE.BoxGeometry(3.92, 0.004, 0.05), M.darkPlinth, -45.55, fy + 0.028, zFront - 0.06);
     addMesh(new THREE.BoxGeometry(5.20, 0.004, 0.05), M.darkPlinth, -52.15, fy + 0.028, zFront - 0.06);
+    // Recessed ribbed charcoal AEON threshold entrance mats strictly inside Bay 1 & Bay 2
+    addMesh(new THREE.BoxGeometry(3.40, 0.006, 0.86), M.welcomeMat, -45.55, fy + 0.031, zFront - 0.58);
+    addMesh(new THREE.BoxGeometry(4.60, 0.006, 0.86), M.welcomeMat, -52.15, fy + 0.031, zFront - 0.58);
+    addMesh(new THREE.BoxGeometry(3.40, 0.007, 0.045), M.aeonPinkSide, -45.55, fy + 0.032, zFront - 0.17);
+    addMesh(new THREE.BoxGeometry(4.60, 0.007, 0.045), M.aeonPinkSide, -52.15, fy + 0.032, zFront - 0.17);
 
     // 3G. Deep Warmly Lit 3D AEON Sales Floor Interior (Bay 1 & Bay 2, z = -21.52..-24.10)
     const intD = zFront - zBack; // 2.62m
@@ -1329,7 +1602,47 @@ export function build(ctx) {
     }
 
     addMesh(new THREE.BoxGeometry(0.24, 1.68, 0.56), M.charcoalSteel, -43.82, fy + 0.84, -22.55);
+    addMesh(new THREE.BoxGeometry(0.26, 0.035, 0.58), M.brushedSilver, -43.82, fy + 1.69, -22.55);
     addMesh(new THREE.PlaneGeometry(0.50, 1.56), M.aeonPromo, -43.95, fy + 0.84, -22.55, 0, -Math.PI / 2, 0);
+
+    // Suspended internal AEON department directional signs inside Bay 1 & Bay 2 (deep 3D parallax!)
+    const intSignRodGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.24, 6);
+    const intSignBoxGeo = new THREE.BoxGeometry(1.76, 0.34, 0.06);
+    for (const [isx, isMat] of [[-45.55, M.aeonIntLuggage], [-52.15, M.aeonIntMenswear]]) {
+      addMesh(intSignBoxGeo, [
+        M.charcoalSteel, M.charcoalSteel, M.charcoalSteel, M.charcoalSteel, isMat, isMat
+      ], isx, fy + 3.24, -22.72);
+      addMesh(intSignRodGeo, M.brushedSilver, isx - 0.68, fy + 3.48, -22.72);
+      addMesh(intSignRodGeo, M.brushedSilver, isx + 0.68, fy + 3.48, -22.72);
+    }
+
+    // Bay 2 Menswear Display Table w/ Folded Garment Stacks & Sculpted Torso Mannequins on Bronze Pedestals
+    {
+      const tx = -51.85, tz = -22.42;
+      addMesh(new THREE.BoxGeometry(1.68, 0.72, 0.68), M.darkOak, tx, fy + 0.36, tz);
+      addMesh(new THREE.BoxGeometry(1.74, 0.045, 0.74), M.satinWhite, tx, fy + 0.74, tz);
+      addContactShadow(tx, tz, 1.98, 0.94);
+      const foldGeo = new THREE.BoxGeometry(0.26, 0.065, 0.30);
+      for (let st = 0; st < 4; st++) {
+        const fx = tx - 0.54 + st * 0.36;
+        for (let lv = 0; lv < 3; lv++) {
+          addMesh(foldGeo, M.garmentMats[(st + lv) % M.garmentMats.length], fx, fy + 0.795 + lv * 0.068, tz + 0.08);
+        }
+      }
+      // 2 Sculpted Menswear Torso Busts on Brushed-Bronze Risers flanking the table
+      const pedGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.06, 10);
+      const poleGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.34, 8);
+      const torsoGeo = new THREE.CylinderGeometry(0.15, 0.11, 0.44, 10);
+      const shoulderGeo = new THREE.BoxGeometry(0.36, 0.10, 0.16);
+      const neckGeo = new THREE.CylinderGeometry(0.042, 0.048, 0.09, 8);
+      for (const [mx, gm] of [[tx - 0.56, M.garmentMats[1]], [tx + 0.56, M.garmentMats[4]]]) {
+        addMesh(pedGeo, M.bronzeTrim, mx, fy + 0.79, tz - 0.16);
+        addMesh(poleGeo, M.goldAccent, mx, fy + 0.96, tz - 0.16);
+        addMesh(torsoGeo, gm, mx, fy + 1.32, tz - 0.16);
+        addMesh(shoulderGeo, gm, mx, fy + 1.48, tz - 0.16);
+        addMesh(neckGeo, M.satinWhite, mx, fy + 1.56, tz - 0.16);
+      }
+    }
 
     const addApparelRack = (rx, rz, len = 1.6) => {
       addMesh(new THREE.BoxGeometry(len, 0.036, 0.036), M.brushedSilver, rx, fy + 1.48, rz);
@@ -1381,6 +1694,12 @@ export function build(ctx) {
       }
     }
     addMesh(new THREE.BoxGeometry(kw + 0.02, 0.038, kd + 0.02), M.matteBlack, kx, fy + 1.42, kz);
+    // Illuminated L'ATELIER crest plaques on North & East top showcase rims + brushed-gold tester blotter cup
+    addMesh(new THREE.PlaneGeometry(1.12, 0.13), M.fragranceCrest, kx, fy + 1.44, kz - kd * 0.5 - 0.014, 0, Math.PI, 0);
+    addMesh(new THREE.PlaneGeometry(1.12, 0.13), M.fragranceCrest, kx + kw * 0.5 + 0.014, fy + 1.44, kz, 0, Math.PI / 2, 0);
+    addMesh(new THREE.CylinderGeometry(0.034, 0.028, 0.09, 8), M.goldAccent, kx + 0.72, fy + 1.028, kz - 0.76);
+    addMesh(new THREE.BoxGeometry(0.012, 0.12, 0.004), M.satinWhite, kx + 0.72, fy + 1.09, kz - 0.76, 0, 0.25, 0.18);
+    addMesh(new THREE.BoxGeometry(0.012, 0.12, 0.004), M.satinWhite, kx + 0.73, fy + 1.09, kz - 0.75, 0, -0.35, -0.14);
     addMesh(new THREE.BoxGeometry(kw - 0.14, 0.022, 0.05), M.ledWhiteBar, kx, fy + 1.38, kz - kd * 0.5 + 0.12);
     addMesh(new THREE.BoxGeometry(0.05, 0.022, kd - 0.14), M.ledWhiteBar, kx + kw * 0.5 - 0.12, fy + 1.38, kz);
     addMesh(new THREE.BoxGeometry(kw - 0.04, 0.42, kd - 0.04), M.easClearAcrylic, kx, fy + 1.19, kz);
@@ -1436,12 +1755,22 @@ export function build(ctx) {
       addMesh(capFlangeGeo, M.matteBlack, kx + sx, ceilY - 0.013, rearRodZ);
       addMesh(capFlangeGeo, M.matteBlack, kx + sx, gy + 0.085, rearRodZ);
     }
+    // Fine brushed-gold inner accent trim along the matte-black overhead gantry + 360° spotlights on N, E & W rails
+    addMesh(new THREE.BoxGeometry(kw - 0.02, 0.018, 0.016), M.goldAccent, kx, gy - 0.072, kz - kd * 0.5 - 0.058);
+    addMesh(new THREE.BoxGeometry(0.016, 0.018, kd - 0.02), M.goldAccent, kx + kw * 0.5 + 0.058, gy - 0.072, kz);
     const spotGeo = new THREE.CylinderGeometry(0.044, 0.050, 0.15, 8);
     const spotLensGeo = new THREE.CircleGeometry(0.044, 8);
     for (let sp = 0; sp < 5; sp++) {
       const sx = kx - 0.68 + sp * 0.34;
       addMesh(spotGeo, M.matteBlack, sx, gy - 0.14, kz - kd * 0.5 + 0.06, 0.36, 0, 0);
       addMesh(spotLensGeo, M.potLightGlow, sx, gy - 0.21, kz - kd * 0.5 + 0.09, Math.PI * 0.5 + 0.36, 0, 0);
+    }
+    for (let sp = 0; sp < 4; sp++) {
+      const sz = kz - 0.66 + sp * 0.44;
+      addMesh(spotGeo, M.matteBlack, kx + kw * 0.5 - 0.06, gy - 0.14, sz, 0, 0, -0.36);
+      addMesh(spotLensGeo, M.potLightGlow, kx + kw * 0.5 - 0.09, gy - 0.21, sz, Math.PI * 0.5, 0.36, 0);
+      addMesh(spotGeo, M.matteBlack, kx - kw * 0.5 + 0.06, gy - 0.14, sz, 0, 0, 0.36);
+      addMesh(spotLensGeo, M.potLightGlow, kx - kw * 0.5 + 0.09, gy - 0.21, sz, Math.PI * 0.5, -0.36, 0);
     }
   }
 
@@ -1473,11 +1802,22 @@ export function build(ctx) {
       }
     }
     addMesh(new THREE.BoxGeometry(canW - 0.36, 0.03, canD - 0.36), M.satinWhite, canCx, fy + 2.94, canCz);
+    // Crisp lime-yellow upper crown trim & recessed warm-white under-canopy perimeter LED cove strips
+    addMesh(new THREE.BoxGeometry(canW - canR * 2 + 0.04, 0.032, canD + 0.02), M.boostCrownTrim, canCx, canY + canH * 0.5 + 0.012, canCz);
+    addMesh(new THREE.BoxGeometry(canW - 0.56, 0.018, 0.036), M.troughLedGlow, canCx, fy + 2.926, czMin + 0.20);
+    addMesh(new THREE.BoxGeometry(0.036, 0.018, canD - 0.56), M.troughLedGlow, cxMax - 0.20, fy + 2.926, canCz);
     const canSpotGeo = new THREE.CircleGeometry(0.072, 10);
     for (const dx of [-47.50, -46.42, -45.35]) {
       for (const dz of [-12.75, -11.35]) {
         addMesh(canSpotGeo, M.potLightGlow, dx, fy + 2.92, dz, Math.PI / 2, 0, 0);
       }
+    }
+    // 4 compact matte-black cylindrical pendant downlights hanging just under the canopy over the service counter
+    const pendBodyGeo = new THREE.CylinderGeometry(0.048, 0.056, 0.14, 10);
+    const pendLensGeo = new THREE.CircleGeometry(0.048, 10);
+    for (const [pdx, pdz] of [[-45.10, -12.60], [-45.10, -11.55], [-46.10, -13.05], [-47.10, -13.05]]) {
+      addMesh(pendBodyGeo, M.matteBlack, pdx, fy + 2.86, pdz);
+      addMesh(pendLensGeo, M.potLightGlow, pdx, fy + 2.788, pdz, Math.PI / 2, 0, 0);
     }
 
     // 360° Unclipped BOOST JUICE BARS Fascia Graphics on ALL 4 canopy faces (+X, -X, -Z, +Z)!
@@ -1489,6 +1829,15 @@ export function build(ctx) {
     // 5B. Painterly Shaded Fruit-Graphic Interior Feature Pillar (centered strictly inside Boost, 0.54m+ East of col -49/-11.3!)
     const pilX = -47.25, pilZ = -11.55;
     addMesh(new THREE.BoxGeometry(1.14, 1.94, 1.14), M.boostPillar, pilX, fy + 2.00, pilZ);
+    // Brushed-aluminum base & canopy collars + stainless corner trim guards on feature pillar
+    addMesh(new THREE.BoxGeometry(1.18, 0.06, 1.18), M.brushedSilver, pilX, fy + 1.08, pilZ);
+    addMesh(new THREE.BoxGeometry(1.18, 0.06, 1.18), M.brushedSilver, pilX, fy + 2.93, pilZ);
+    const pilGuardGeo = new THREE.BoxGeometry(0.032, 1.88, 0.032);
+    for (const gx of [-0.57, 0.57]) {
+      for (const gz of [-0.57, 0.57]) {
+        addMesh(pilGuardGeo, M.brushedSilver, pilX + gx, fy + 2.00, pilZ + gz);
+      }
+    }
     addMesh(new THREE.BoxGeometry(0.24, 1.92, 0.24), M.boostLimeDeep, -47.85, fy + 2.00, -12.95);
     addMesh(new THREE.BoxGeometry(0.24, 1.92, 0.24), M.boostLimeDeep, -45.05, fy + 2.00, -10.90);
     // Flush stepped satin-white ceiling collar strictly at ceiling height (y=17.04..17.36m) seating real col (-49.0, -11.3) seamlessly into 17.34m plaster soffit!
@@ -1520,6 +1869,15 @@ export function build(ctx) {
         addMesh(tvPoleGeo, M.matteBlack, 0, 0.26, -0.06, 0, 0, 0, tvG);
         heroGroup.add(tvG);
       }
+
+      // Crisp micro "ORDER HERE" & "COLLECT HERE" suspended customer guide tabs cleanly beneath the menu TVs
+      const tabBoxGeo = new THREE.BoxGeometry(0.46, 0.14, 0.024);
+      addMesh(tabBoxGeo, [
+        M.boostLimeDeep, M.boostLimeDeep, M.boostLimeDeep, M.boostLimeDeep, M.boostOrderTab, M.boostOrderTab
+      ], -44.94, fy + 2.22, -12.84, 0, Math.PI * 0.5 + 0.28, 0);
+      addMesh(tabBoxGeo, [
+        M.boostLimeDeep, M.boostLimeDeep, M.boostLimeDeep, M.boostLimeDeep, M.boostCollectTab, M.boostCollectTab
+      ], -45.98, fy + 2.22, -13.24, 0, Math.PI - 0.62, 0);
     }
 
     // 5D. 360°-Finished Curved-Corner Vibrant Lime-Green Counter (x = -48.00..-44.85, z = -13.28..-10.65)
@@ -1579,10 +1937,18 @@ export function build(ctx) {
     }
     addMesh(new THREE.BoxGeometry(0.14, 0.18, 0.14), M.matteBlack, -45.16, fy + 1.17, -12.95);
     addMesh(new THREE.BoxGeometry(0.28, 0.24, 0.04), M.matteBlack, -45.16, fy + 1.32, -12.95, -0.25, 0.6, 0);
-    addMesh(new THREE.BoxGeometry(0.42, 0.14, 0.62), M.easClearAcrylic, -45.16, fy + 1.15, -12.02);
+    // Customer-facing DuitNow QR / Cashless POS screen + Boost green straw/napkin caddy
+    addMesh(new THREE.PlaneGeometry(0.24, 0.19), M.boostPosQr, -45.14, fy + 1.32, -12.974, 0.25, Math.PI + 0.6, 0);
+    addMesh(new THREE.BoxGeometry(0.18, 0.14, 0.14), M.boostLimeDeep, -45.16, fy + 1.15, -12.64);
+    addMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.16, 8), M.boostCrownTrim, -45.16, fy + 1.24, -12.64);
+    // Chilled grab-and-go acrylic display vitrine w/ fresh fruit & bottled cold-pressed juices
+    addMesh(new THREE.BoxGeometry(0.42, 0.24, 0.62), M.easClearAcrylic, -45.16, fy + 1.20, -12.02);
+    addMesh(new THREE.BoxGeometry(0.38, 0.016, 0.58), M.satinWhite, -45.16, fy + 1.18, -12.02);
     const fruitGeo = new THREE.SphereGeometry(0.054, 7, 5);
+    const juiceBottleGeo = new THREE.CylinderGeometry(0.024, 0.026, 0.11, 8);
     for (let fi = 0; fi < 6; fi++) {
-      addMesh(fruitGeo, smoothieMats[fi % 3], -45.20 + (fi % 2) * 0.10, fy + 1.17, -12.24 + Math.floor(fi / 2) * 0.18);
+      addMesh(fruitGeo, smoothieMats[fi % 3], -45.20 + (fi % 2) * 0.10, fy + 1.13, -12.24 + Math.floor(fi / 2) * 0.18);
+      addMesh(juiceBottleGeo, smoothieMats[(fi + 1) % 3], -45.22 + (fi % 2) * 0.12, fy + 1.245, -12.22 + Math.floor(fi / 2) * 0.17);
     }
     const cupStackGeo = new THREE.CylinderGeometry(0.046, 0.035, 0.34, 8);
     addMesh(cupStackGeo, M.boostLime, -46.22, fy + 1.25, -13.05);
@@ -1595,11 +1961,19 @@ export function build(ctx) {
   // ==========================================================================
   {
     const msX = -52.80, msZ = -15.10, msY = fy + 3.84;
-    addMesh(new THREE.BoxGeometry(0.09, 0.38, 2.28), [
+    addMesh(new THREE.BoxGeometry(0.09, 0.44, 2.52), [
       M.maroonSign, M.maroonSign, M.brushedSilver, M.brushedSilver, M.brushedSilver, M.brushedSilver
     ], msX, msY, msZ);
-    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.19, 6), M.brushedSilver, msX, (msY + 0.19 + ceilY) * 0.5, msZ - 0.84);
-    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.19, 6), M.brushedSilver, msX, (msY + 0.19 + ceilY) * 0.5, msZ + 0.84);
+    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.22, 6), M.brushedSilver, msX, (msY + 0.22 + ceilY) * 0.5, msZ - 0.96);
+    addMesh(new THREE.CylinderGeometry(0.012, 0.012, ceilY - msY - 0.22, 6), M.brushedSilver, msX, (msY + 0.22 + ceilY) * 0.5, msZ + 0.96);
+
+    // Authentic 1F Old Wing small projecting '1F' maroon ceiling tabs (vid-04 00:58:25, strictly flush under soffit y=17.16m!)
+    const tab1FGeo = new THREE.BoxGeometry(0.05, 0.26, 0.52);
+    for (const tx of [-42.40, -49.50]) {
+      addMesh(tab1FGeo, [
+        M.ceilingTab1F, M.ceilingTab1F, M.brushedSilver, M.brushedSilver, M.brushedSilver, M.brushedSilver
+      ], tx, ceilY - 0.14, -15.40);
+    }
 
     const cbX = -52.20, cbZ = -19.40, cbY = fy + 3.96;
     addMesh(new THREE.BoxGeometry(0.08, 0.34, 0.94), [
@@ -1608,9 +1982,14 @@ export function build(ctx) {
     addMesh(new THREE.CylinderGeometry(0.011, 0.011, ceilY - cbY - 0.17, 6), M.brushedSilver, cbX, (cbY + 0.17 + ceilY) * 0.5, cbZ - 0.32);
     addMesh(new THREE.CylinderGeometry(0.011, 0.011, ceilY - cbY - 0.17, 6), M.brushedSilver, cbX, (cbY + 0.17 + ceilY) * 0.5, cbZ + 0.32);
 
-    // Subtle warm honey-cream satin marble floor wash strictly BELOW planar Reflector (y = fy + 0.014 < 0.022)
-    // Warms pale sterile corridor tile toward honey-cream marble while preserving crisp live planar reflections!
+    // Subtle warm honey-cream satin marble floor wash + authentic 1F Old Wing periodic dark-charcoal rectangular accent inlay strips
+    // (vid-04 00:54:32-01:00:22, strictly BELOW planar Reflector y = fy + 0.022 so live reflections stay 100% crisp!)
     addMesh(new THREE.PlaneGeometry(30.0, 10.82), M.honeyFloorSheen, -51.50, fy + 0.014, -16.00, -Math.PI / 2, 0, 0);
+    const inlayStripGeo = new THREE.PlaneGeometry(1.85, 0.26);
+    for (const ix of [-39.6, -44.2, -48.8, -53.4]) {
+      addMesh(inlayStripGeo, M.charcoalInlay, ix, fy + 0.016, -14.35, -Math.PI / 2, 0, 0);
+      addMesh(inlayStripGeo, M.charcoalInlay, ix, fy + 0.016, -18.55, -Math.PI / 2, 0, 0);
+    }
   }
 
   // ==========================================================================
@@ -1651,7 +2030,7 @@ export function build(ctx) {
       addMesh(trLensGeo, M.troughLedGlow, tx, ceilY - 0.008, trZ, Math.PI / 2, 0, 0);
     }
 
-    // 7C. Soft Feathered Recessed Circular Pot-Light Downlights + Subtle Silver Escutcheons
+    // 7C. Soft Feathered Recessed Circular Pot-Light Downlights + Linear AC Slot Diffusers + Subtle Silver Escutcheons
     const potHaloGeo = new THREE.PlaneGeometry(0.56, 0.56);
     const potLensGeo = new THREE.CircleGeometry(0.088, 12);
     const microSprGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.008, 6);
@@ -1664,6 +2043,14 @@ export function build(ctx) {
         addMesh(potLensGeo, M.potLightGlow, px, ceilY - 0.009, pz, Math.PI / 2, 0, 0);
       }
       addMesh(microSprGeo, M.brushedSilver, px + 0.65, ceilY - 0.004, -17.80);
+    }
+
+    // Flush linear brushed-silver & dark-slot AC ceiling diffusers running parallel to corridor (strictly at ceilY - 0.004!)
+    const acTrimGeo = new THREE.BoxGeometry(16.8, 0.008, 0.09);
+    const acSlotGeo = new THREE.BoxGeometry(16.6, 0.010, 0.036);
+    for (const acZ of [-19.85, -11.95]) {
+      addMesh(acTrimGeo, M.brushedSilver, bayCx, ceilY - 0.004, acZ);
+      addMesh(acSlotGeo, M.matteBlack, bayCx, ceilY - 0.005, acZ);
     }
   }
 
