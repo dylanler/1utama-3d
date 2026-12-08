@@ -264,6 +264,42 @@ function buildLetterShape(THREE, ch) {
   return { shape: s, width: W };
 }
 
+function buildSephoraFlameShape(THREE) {
+  // Iconic Sephora S-curve flame emblem (normalized height 1.0, width 0.42)
+  const s = new THREE.Shape();
+  s.moveTo(0.21, 0.00);
+  s.bezierCurveTo(0.03, 0.22, 0.01, 0.50, 0.16, 0.72);
+  s.bezierCurveTo(0.26, 0.85, 0.27, 0.94, 0.21, 1.00);
+  s.bezierCurveTo(0.39, 0.78, 0.41, 0.50, 0.26, 0.28);
+  s.bezierCurveTo(0.16, 0.15, 0.15, 0.06, 0.21, 0.00);
+  s.closePath();
+  return { shape: s, width: 0.42 };
+}
+
+function createLotBadgeTexture(THREE, lotCode, brandSub) {
+  return makeCanvasTex(THREE, 512, 160, (g, W, H) => {
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0.0, '#181a20');
+    bg.addColorStop(1.0, '#0e1014');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+
+    g.strokeStyle = '#c8ccd4';
+    g.lineWidth = 4;
+    g.strokeRect(8, 8, W - 16, H - 16);
+
+    g.fillStyle = '#e5e7eb';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 54px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, lotCode, W * 0.5, H * 0.42, W - 48);
+
+    g.fillStyle = '#9ca3af';
+    g.font = '600 22px "Inter", Arial, sans-serif';
+    fitFillText(g, brandSub, W * 0.5, H * 0.77, W - 48);
+  }, { isSignage: true });
+}
+
 // ============================================================================
 // HIGH-RES AAA PROCEDURAL TEXTURES (ZERO green floor bleed, ZERO cartoon lines!)
 // ============================================================================
@@ -465,7 +501,7 @@ function createBridalHoardingTexture(THREE) {
     g.fillStyle = 'rgba(124, 56, 80, 0.56)';
     g.font = '500 16px "Inter", Arial, sans-serif';
     g.textAlign = 'center';
-    fitFillText(g, 'LOT G • OLD WING • BRIDAL GALLERY', splitX * 0.54, 646, splitX * 0.80);
+    fitFillText(g, 'LOT G138 • OLD WING • BRIDAL GALLERY', splitX * 0.54, 646, splitX * 0.80);
 
     // RIGHT HALF: Soft High-Key Pearl-Platinum Bridal Studio Portrait
     const studioGrad = g.createLinearGradient(splitX, 0, W, H);
@@ -904,66 +940,92 @@ function createBurgundyHoardingTexture(THREE) {
 
 function createIslandDirectoryEndcapTexture(THREE, title, subtitle, rows) {
   // Architectural Old Wing backlit directory & luxury jewellery end-cap for West/East faces of Retail Island!
-  return makeCanvasTex(THREE, 512, 768, (g, W, H) => {
+  return makeCanvasTex(THREE, 1024, 1536, (g, W, H) => {
     const bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0.0, '#221c19');
-    bg.addColorStop(0.35, '#191513');
+    bg.addColorStop(0.35, '#171311');
     bg.addColorStop(1.0, '#241d18');
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
     g.strokeStyle = '#c8a662';
-    g.lineWidth = 5;
-    g.strokeRect(20, 20, W - 40, H - 40);
+    g.lineWidth = 8;
+    g.strokeRect(36, 36, W - 72, H - 72);
+    g.strokeStyle = 'rgba(200, 166, 98, 0.35)';
+    g.lineWidth = 2;
+    g.strokeRect(48, 48, W - 96, H - 96);
 
     // Top maroon Old Wing Level G header band
-    g.fillStyle = '#6c1a24';
-    g.fillRect(26, 26, W - 52, 118);
+    const hdrGrad = g.createLinearGradient(0, 52, 0, 286);
+    hdrGrad.addColorStop(0.0, '#781e28');
+    hdrGrad.addColorStop(1.0, '#5a131c');
+    g.fillStyle = hdrGrad;
+    g.fillRect(52, 52, W - 104, 232);
+    g.fillStyle = '#c8a662';
+    g.fillRect(52, 282, W - 104, 4);
+
     g.fillStyle = '#f8f2e8';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '800 34px "Montserrat", "Inter", Arial, sans-serif';
-    fitFillText(g, title, W * 0.5, 68, (W - 52) * 0.84);
+    g.font = '800 66px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, title, W * 0.5, 134, (W - 140) * 0.90);
     g.fillStyle = '#f3d59c';
-    g.font = '600 18px "Inter", Arial, sans-serif';
-    fitFillText(g, subtitle, W * 0.5, 110, (W - 52) * 0.84);
+    g.font = '600 34px "Inter", Arial, sans-serif';
+    fitFillText(g, subtitle, W * 0.5, 222, (W - 140) * 0.90);
 
-    // Directory listing rows
+    // Directory listing rows (auto-spaced for 5 or 6 entries)
+    const rowCount = Math.max(1, rows.length);
+    const startY = 382;
+    const usableH = H - 590;
+    const stepY = usableH / rowCount;
+    const boxH = Math.min(126, stepY - 26);
+
     g.textAlign = 'left';
     for (let i = 0; i < rows.length; i++) {
-      const ry = 200 + i * 82;
-      g.fillStyle = 'rgba(255, 248, 236, 0.06)';
-      g.fillRect(42, ry - 28, W - 84, 62);
-      g.fillStyle = '#d4af5e';
-      g.font = '800 22px "Inter", Arial, sans-serif';
-      fitFillText(g, rows[i][0], 58, ry + 4, 82);
+      const ry = startY + i * stepY;
+      g.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 236, 0.08)' : 'rgba(255, 248, 236, 0.045)';
+      g.fillRect(80, ry - boxH * 0.5, W - 160, boxH);
+      g.fillStyle = '#c8a662';
+      g.fillRect(80, ry - boxH * 0.5, 8, boxH);
+
+      g.fillStyle = '#e0bd6e';
+      g.font = '800 42px "Inter", Arial, sans-serif';
+      fitFillText(g, rows[i][0], 112, ry + 4, 176);
       g.fillStyle = '#f6f2eb';
-      g.font = '700 22px "Inter", Arial, sans-serif';
-      fitFillText(g, rows[i][1], 148, ry + 4, W - 206);
+      g.font = '700 40px "Inter", Arial, sans-serif';
+      fitFillText(g, rows[i][1], 304, ry + 4, W - 404);
     }
 
     // Footer emblem
-    g.fillStyle = 'rgba(200, 166, 98, 0.35)';
-    g.fillRect(60, H - 108, W - 120, 2);
+    g.fillStyle = 'rgba(200, 166, 98, 0.42)';
+    g.fillRect(112, H - 196, W - 224, 3);
     g.textAlign = 'center';
     g.fillStyle = '#e5cfa0';
-    g.font = '700 20px "Montserrat", "Inter", Arial, sans-serif';
-    fitFillText(g, '1 UTAMA SHOPPING CENTRE', W * 0.5, H - 68, W * 0.80);
+    g.font = '700 38px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, '1 UTAMA SHOPPING CENTRE', W * 0.5, H - 122, W * 0.80);
   }, { isSignage: true });
 }
 
 function createIslandNorthHeaderTexture(THREE) {
-  return makeCanvasTex(THREE, 1024, 160, (g, W, H) => {
-    g.fillStyle = '#14151a';
+  return makeCanvasTex(THREE, 1536, 256, (g, W, H) => {
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0.0, '#121318');
+    bg.addColorStop(1.0, '#1b1d24');
+    g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
+
     g.fillStyle = '#c8a662';
-    g.fillRect(0, 0, W, 6);
-    g.fillRect(0, H - 6, W, 6);
+    g.fillRect(0, 0, W, 10);
+    g.fillRect(0, H - 10, W, 10);
+    g.fillStyle = 'rgba(200, 166, 98, 0.32)';
+    g.fillRect(28, 22, W - 56, 2);
+    g.fillRect(28, H - 24, W - 56, 2);
+
     g.fillStyle = '#f7f2e8';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '700 54px "Montserrat", "Inter", Arial, sans-serif';
-    fitFillText(g, 'LOVE & CO.   •   FINE JEWELLERY', W * 0.5, H * 0.52, W * 0.84);
+    g.font = '700 80px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, 'LOVE & CO.   •   G138   •   FINE JEWELLERY', W * 0.5, H * 0.52, W * 0.86);
   }, { isSignage: true });
 }
 
@@ -1000,32 +1062,50 @@ function createAmberMarbleFriezeTexture(THREE) {
 }
 
 function createDrJartHeaderTexture(THREE) {
-  return makeCanvasTex(THREE, 1024, 192, (g, W, H) => {
-    g.fillStyle = '#0c0d10';
+  return makeCanvasTex(THREE, 2048, 256, (g, W, H) => {
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0.0, '#0a0b0e');
+    bg.addColorStop(1.0, '#14161c');
+    g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
-    g.fillStyle = '#252830';
-    g.fillRect(W * 0.50, 14, 3, H - 28);
 
+    // Subtle metallic top & bottom hairline trims
+    g.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    g.fillRect(0, 0, W, 4);
+    g.fillRect(0, H - 4, W, 4);
+
+    // Central bay divider
+    g.fillStyle = '#2d313c';
+    g.fillRect(W * 0.50 - 3, 20, 6, H - 40);
+
+    // Left bay: Dr.Jart+ signature medical-derma header
+    g.fillStyle = '#fde047';
+    g.fillRect(W * 0.055, 36, 14, H - 72);
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '800 72px "Inter", "Helvetica Neue", Arial, sans-serif';
-    fitFillText(g, 'Dr.Jart+', W * 0.25, H * 0.52, W * 0.42);
+    g.font = '800 108px "Inter", "Helvetica Neue", Arial, sans-serif';
+    fitFillText(g, 'Dr.Jart+', W * 0.26, H * 0.44, W * 0.38);
 
     g.fillStyle = '#fde047';
-    g.fillRect(W * 0.14, H - 18, W * 0.22, 6);
+    g.fillRect(W * 0.14, H - 42, W * 0.24, 7);
+    g.fillStyle = '#cbd5e1';
+    g.font = '600 26px "Inter", Arial, sans-serif';
+    fitFillText(g, 'DERMA SKINCARE  •  SEOUL', W * 0.26, H - 18, W * 0.38);
 
-    g.fillStyle = '#f8fafc';
-    g.font = '700 44px "Inter", "Helvetica Neue", Arial, sans-serif';
-    fitFillText(g, 'SKINCARE', W * 0.75, H * 0.46, W * 0.42);
+    // Right bay: SKINCARE • SEPHORA COLLECTION
+    g.fillStyle = '#ffffff';
+    g.font = '800 72px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, 'SKINCARE', W * 0.75, H * 0.40, W * 0.42);
     g.fillStyle = '#f9a8d4';
-    g.font = '600 22px "Inter", Arial, sans-serif';
-    fitFillText(g, 'GLOW  •  HYDRATE  •  REPAIR', W * 0.75, H * 0.78, W * 0.42);
+    g.font = '700 30px "Inter", Arial, sans-serif';
+    fitFillText(g, 'GLOW RECIPE  •  LANEIGE  •  HYDRATE & REPAIR', W * 0.75, H * 0.76, W * 0.44);
   }, { isSignage: true });
 }
 
 function createDrJartBacklitWallTexture(THREE) {
-  return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
+  return makeCanvasTex(THREE, 2048, 512, (g, W, H) => {
+    const mid = W * 0.5;
     const leftBg = g.createLinearGradient(0, 0, 0, H);
     leftBg.addColorStop(0.0, '#10141c');
     leftBg.addColorStop(0.24, '#daf7ff');
@@ -1033,7 +1113,7 @@ function createDrJartBacklitWallTexture(THREE) {
     leftBg.addColorStop(0.82, '#e2f7ff');
     leftBg.addColorStop(1.0, '#b8eef8');
     g.fillStyle = leftBg;
-    g.fillRect(0, 0, 512, H);
+    g.fillRect(0, 0, mid, H);
 
     const rightBg = g.createLinearGradient(0, 0, 0, H);
     rightBg.addColorStop(0.0, '#18141a');
@@ -1042,53 +1122,31 @@ function createDrJartBacklitWallTexture(THREE) {
     rightBg.addColorStop(0.84, '#e2f2ff');
     rightBg.addColorStop(1.0, '#ffd4e6');
     g.fillStyle = rightBg;
-    g.fillRect(512, 0, 512, H);
+    g.fillRect(mid, 0, mid, H);
 
-    const c1 = g.createLinearGradient(16, 12, 240, 122);
-    c1.addColorStop(0, '#facc15');
-    c1.addColorStop(0.55, '#86efac');
-    c1.addColorStop(1, '#38bdf8');
-    g.fillStyle = c1;
-    g.fillRect(16, 12, 232, 112);
-    g.fillStyle = '#0f172a';
-    g.font = '800 22px "Inter", Arial, sans-serif';
-    g.textAlign = 'left';
-    fitFillText(g, 'CICAPAIR™', 30, 52, 204);
-    g.font = '700 15px "Inter", Arial, sans-serif';
-    fitFillText(g, 'SOOTHING DERMA CARE', 30, 82, 204);
-
-    const c2 = g.createLinearGradient(264, 12, 496, 122);
-    c2.addColorStop(0, '#bae6fd');
-    c2.addColorStop(1, '#38bdf8');
-    g.fillStyle = c2;
-    g.fillRect(264, 12, 232, 112);
-    g.fillStyle = '#0c4a6e';
-    g.font = '800 22px "Inter", Arial, sans-serif';
-    fitFillText(g, 'VITAL HYDRA', 278, 52, 204);
-    g.font = '700 15px "Inter", Arial, sans-serif';
-    fitFillText(g, 'SOLUTION™ MASK', 278, 82, 204);
-
-    const c3 = g.createLinearGradient(528, 12, 760, 122);
-    c3.addColorStop(0, '#f472b6');
-    c3.addColorStop(1, '#fda4af');
-    g.fillStyle = c3;
-    g.fillRect(528, 12, 232, 112);
-    g.fillStyle = '#ffffff';
-    g.font = '800 24px "Inter", Arial, sans-serif';
-    fitFillText(g, 'GLOW RECIPE', 544, 58, 202);
-    g.font = '600 14px "Inter", Arial, sans-serif';
-    fitFillText(g, 'WATERMELON DEW DROPS', 544, 86, 202);
-
-    const c4 = g.createLinearGradient(776, 12, 1008, 122);
-    c4.addColorStop(0, '#93c5fd');
-    c4.addColorStop(1, '#c4b5fd');
-    g.fillStyle = c4;
-    g.fillRect(776, 12, 232, 112);
-    g.fillStyle = '#1e1b4b';
-    g.font = '800 22px "Inter", Arial, sans-serif';
-    fitFillText(g, 'LANEIGE', 794, 58, 200);
-    g.font = '600 14px "Inter", Arial, sans-serif';
-    fitFillText(g, 'WATER BANK BLUE', 794, 86, 200);
+    const cards = [
+      { x: 28, w: 468, stops: ['#facc15', '#86efac', '#38bdf8'], fg: '#0f172a', title: 'CICAPAIR™', sub: 'SOOTHING DERMA CARE' },
+      { x: 524, w: 468, stops: ['#bae6fd', '#7dd3fc', '#38bdf8'], fg: '#0c4a6e', title: 'VITAL HYDRA', sub: 'SOLUTION™ BARRIER MASK' },
+      { x: 1056, w: 468, stops: ['#f472b6', '#fb7185', '#fda4af'], fg: '#ffffff', title: 'GLOW RECIPE', sub: 'WATERMELON DEW DROPS' },
+      { x: 1552, w: 468, stops: ['#93c5fd', '#a5b4fc', '#c4b5fd'], fg: '#1e1b4b', title: 'LANEIGE', sub: 'WATER BANK BLUE HYALURONIC' }
+    ];
+    for (const c of cards) {
+      const cg = g.createLinearGradient(c.x, 12, c.x + c.w, 124);
+      cg.addColorStop(0.0, c.stops[0]);
+      cg.addColorStop(0.55, c.stops[1]);
+      cg.addColorStop(1.0, c.stops[2]);
+      g.fillStyle = cg;
+      g.fillRect(c.x, 12, c.w, 114);
+      g.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      g.fillRect(c.x, 12, c.w, 5);
+      g.fillStyle = c.fg;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.font = '800 38px "Inter", Arial, sans-serif';
+      fitFillText(g, c.title, c.x + 26, 52, c.w - 52);
+      g.font = '700 22px "Inter", Arial, sans-serif';
+      fitFillText(g, c.sub, c.x + 26, 94, c.w - 52);
+    }
 
     const shelfYs = [146, 238, 330, 422];
     for (let i = 0; i < shelfYs.length; i++) {
@@ -1098,21 +1156,29 @@ function createDrJartBacklitWallTexture(THREE) {
       lgL.addColorStop(0.28, i % 2 === 0 ? '#99f6e4' : '#bae6fd');
       lgL.addColorStop(1, i % 2 === 0 ? '#67e8f9' : '#fef08a');
       g.fillStyle = lgL;
-      g.fillRect(14, sy, 484, 76);
+      g.fillRect(24, sy, mid - 48, 76);
 
       const lgR = g.createLinearGradient(0, sy, 0, sy + 72);
       lgR.addColorStop(0, '#ffffff');
       lgR.addColorStop(0.30, i % 2 === 0 ? '#fbcfe8' : '#e0f2fe');
       lgR.addColorStop(1, i % 2 === 0 ? '#f9a8d4' : '#ddd6fe');
       g.fillStyle = lgR;
-      g.fillRect(526, sy, 484, 76);
+      g.fillRect(mid + 24, sy, mid - 48, 76);
 
-      g.fillStyle = '#1f2937';
+      // Subtle shelf price rail & black channel
+      g.fillStyle = '#111827';
       g.fillRect(0, sy - 6, W, 6);
+      g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      g.fillRect(24, sy + 68, mid - 48, 4);
+      g.fillRect(mid + 24, sy + 68, mid - 48, 4);
     }
 
+    // Sub-bay vertical mullions
     g.fillStyle = '#111216';
-    g.fillRect(506, 0, 12, H);
+    g.fillRect(mid - 10, 0, 20, H);
+    g.fillStyle = 'rgba(17, 18, 22, 0.55)';
+    g.fillRect(mid * 0.5 - 3, 12, 6, H - 12);
+    g.fillRect(mid * 1.5 - 3, 12, 6, H - 12);
   }, { isSignage: true });
 }
 
@@ -1276,121 +1342,289 @@ function createFireHoseReelPlaqueTexture(THREE) {
     g.stroke();
     g.fillStyle = '#c81e1e';
     g.fillRect(cx - 58, H - 44, 116, 12);
-  });
+  }, { isSignage: true });
 }
 
 function createLevelGMaroonSignTexture(THREE, leftLabel, rightLabel) {
-  return makeCanvasTex(THREE, 1024, 192, (g, W, H) => {
+  return makeCanvasTex(THREE, 1536, 288, (g, W, H) => {
     const bg = g.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0.0, '#7a1f28');
+    bg.addColorStop(0.0, '#7d202a');
     bg.addColorStop(0.5, '#681821');
-    bg.addColorStop(1.0, '#541219');
+    bg.addColorStop(1.0, '#501018');
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
-    g.fillStyle = 'rgba(255, 226, 214, 0.22)';
-    g.fillRect(0, 4, W, 3);
-    g.fillStyle = 'rgba(30, 6, 10, 0.45)';
-    g.fillRect(0, H - 7, W, 7);
+    g.fillStyle = 'rgba(255, 226, 214, 0.24)';
+    g.fillRect(0, 5, W, 4);
+    g.fillStyle = 'rgba(30, 6, 10, 0.48)';
+    g.fillRect(0, H - 10, W, 10);
 
-    g.fillStyle = '#4e1017';
-    g.fillRect(856, 18, 150, H - 36);
-    g.strokeStyle = 'rgba(255, 236, 224, 0.58)';
-    g.lineWidth = 3;
-    g.strokeRect(856, 18, 150, H - 36);
+    // Right-side Level G badge box
+    g.fillStyle = '#4a0f16';
+    g.fillRect(1284, 26, 224, H - 52);
+    g.strokeStyle = 'rgba(255, 236, 224, 0.62)';
+    g.lineWidth = 4;
+    g.strokeRect(1284, 26, 224, H - 52);
 
     g.fillStyle = '#f8e7df';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '600 28px "Inter", Arial, sans-serif';
-    fitFillText(g, 'Level', 931, 56, 126);
+    g.font = '600 40px "Inter", Arial, sans-serif';
+    fitFillText(g, 'Level', 1396, 84, 188);
     g.fillStyle = '#ffffff';
-    g.font = '800 84px "Inter", Arial, sans-serif';
-    fitFillText(g, 'G', 931, 124, 126);
+    g.font = '800 124px "Inter", Arial, sans-serif';
+    fitFillText(g, 'G', 1396, 184, 188);
 
+    // Left directional arrow
     g.fillStyle = '#ffffff';
     g.textAlign = 'left';
-    g.font = '800 44px "Inter", Arial, sans-serif';
-    fitFillText(g, '←', 34, 94, 56);
+    g.font = '800 66px "Inter", Arial, sans-serif';
+    fitFillText(g, '←', 48, 138, 80);
 
-    const iconXs = [104, 174, 244, 472, 542, 612];
-    for (let i = 0; i < iconXs.length; i++) {
-      const ix = iconXs[i];
-      g.fillStyle = 'rgba(255, 255, 255, 0.16)';
-      g.fillRect(ix, 46, 54, 54);
-      g.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      g.lineWidth = 2.5;
-      g.strokeRect(ix, 46, 54, 54);
+    // Distinct 1 Utama pictograms: [restroom, shopping, info] on left; [lift, escalator, concourse] on right
+    const drawIconBox = (ix, kind) => {
+      const iy = 66;
+      const sz = 80;
+      g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      g.fillRect(ix, iy, sz, sz);
+      g.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      g.lineWidth = 3.5;
+      g.strokeRect(ix, iy, sz, sz);
+
       g.fillStyle = '#ffffff';
-      g.beginPath();
-      g.arc(ix + 27, 63, 7, 0, Math.PI * 2);
-      g.fill();
-      g.fillRect(ix + 20, 73, 14, 19);
-    }
+      g.strokeStyle = '#ffffff';
+      if (kind === 'restroom') {
+        // Male + Female silhouette pair
+        g.beginPath();
+        g.arc(ix + 25, iy + 22, 7, 0, Math.PI * 2);
+        g.arc(ix + 55, iy + 22, 7, 0, Math.PI * 2);
+        g.fill();
+        g.fillRect(ix + 18, iy + 33, 14, 26);
+        g.beginPath();
+        g.moveTo(ix + 55, iy + 32);
+        g.lineTo(ix + 66, iy + 59);
+        g.lineTo(ix + 44, iy + 59);
+        g.closePath();
+        g.fill();
+        g.fillRect(ix + 39, iy + 18, 2, 44);
+      } else if (kind === 'bag') {
+        // Shopping bag icon
+        g.fillRect(ix + 22, iy + 30, 36, 34);
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(ix + 40, iy + 30, 11, Math.PI, 0);
+        g.stroke();
+      } else if (kind === 'info') {
+        // Information 'i' icon
+        g.beginPath();
+        g.arc(ix + 40, iy + 22, 6, 0, Math.PI * 2);
+        g.fill();
+        g.fillRect(ix + 35, iy + 34, 10, 28);
+      } else if (kind === 'lift') {
+        // Lift cabin + up/down arrows
+        g.lineWidth = 3;
+        g.strokeRect(ix + 18, iy + 26, 44, 38);
+        g.beginPath();
+        g.arc(ix + 40, iy + 38, 6, 0, Math.PI * 2);
+        g.fill();
+        g.fillRect(ix + 33, iy + 46, 14, 14);
+        // Up/down chevrons above cabin
+        g.beginPath();
+        g.moveTo(ix + 32, iy + 20);
+        g.lineTo(ix + 36, iy + 12);
+        g.lineTo(ix + 40, iy + 20);
+        g.moveTo(ix + 44, iy + 12);
+        g.lineTo(ix + 48, iy + 20);
+        g.lineTo(ix + 52, iy + 12);
+        g.stroke();
+      } else if (kind === 'escalator') {
+        // Diagonal escalator ramp + figure
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(ix + 14, iy + 62);
+        g.lineTo(ix + 28, iy + 62);
+        g.lineTo(ix + 54, iy + 30);
+        g.lineTo(ix + 68, iy + 30);
+        g.stroke();
+        g.beginPath();
+        g.arc(ix + 44, iy + 24, 6, 0, Math.PI * 2);
+        g.fill();
+      } else {
+        // Centre Court atrium diamond emblem
+        g.lineWidth = 3.5;
+        g.beginPath();
+        g.moveTo(ix + 40, iy + 14);
+        g.lineTo(ix + 64, iy + 40);
+        g.lineTo(ix + 40, iy + 66);
+        g.lineTo(ix + 16, iy + 40);
+        g.closePath();
+        g.stroke();
+        g.beginPath();
+        g.arc(ix + 40, iy + 40, 8, 0, Math.PI * 2);
+        g.fill();
+      }
+    };
+
+    drawIconBox(152, 'bag');
+    drawIconBox(254, 'restroom');
+    drawIconBox(356, 'info');
+
+    drawIconBox(708, 'concourse');
+    drawIconBox(810, 'lift');
+    drawIconBox(912, 'escalator');
 
     g.fillStyle = '#f9e8df';
-    g.font = '700 23px "Inter", Arial, sans-serif';
-    fitFillText(g, leftLabel, 104, 142, 304);
+    g.font = '700 34px "Inter", Arial, sans-serif';
+    fitFillText(g, leftLabel, 152, 212, 460);
 
-    g.fillStyle = 'rgba(255, 255, 255, 0.35)';
-    g.fillRect(424, 34, 2, H - 68);
+    g.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    g.fillRect(638, 48, 3, H - 96);
 
     g.fillStyle = '#ffffff';
-    g.font = '800 44px "Inter", Arial, sans-serif';
-    fitFillText(g, '→', 706, 94, 56);
+    g.font = '800 66px "Inter", Arial, sans-serif';
+    fitFillText(g, '→', 1054, 138, 84);
     g.fillStyle = '#fde8d8';
-    g.font = '700 23px "Inter", Arial, sans-serif';
-    fitFillText(g, rightLabel, 472, 142, 356);
+    g.font = '700 34px "Inter", Arial, sans-serif';
+    fitFillText(g, rightLabel, 708, 212, 536);
   }, { isSignage: true });
 }
 
 function createLoveAndCoBladeTexture(THREE) {
-  return makeCanvasTex(THREE, 512, 256, (g, W, H) => {
+  return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
     g.fillStyle = '#111216';
     g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#2d313b';
-    g.lineWidth = 6;
-    g.strokeRect(3, 3, W - 6, H - 6);
+    g.strokeStyle = '#333845';
+    g.lineWidth = 10;
+    g.strokeRect(5, 5, W - 10, H - 10);
     g.fillStyle = '#b93152';
-    g.fillRect(10, H - 16, W - 20, 7);
+    g.fillRect(20, H - 30, W - 40, 12);
 
     g.fillStyle = '#ffffff';
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.font = '700 54px "Montserrat", "Inter", Arial, sans-serif';
-    fitFillText(g, 'LOVE & CO.', 32, H * 0.48, W - 150);
+    g.font = '700 104px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, 'LOVE & CO.', 62, H * 0.43, W - 290);
 
-    const bx = W - 102;
-    const by = H * 0.48 - 34;
+    g.fillStyle = '#d4af5e';
+    g.font = '600 36px "Inter", Arial, sans-serif';
+    fitFillText(g, 'LOT G138  •  BRIDAL JEWELLERY', 66, H * 0.72, W - 290);
+
+    const bx = W - 204;
+    const by = H * 0.48 - 68;
     g.fillStyle = '#e0f2fe';
-    g.fillRect(bx, by, 30, 30);
-    g.fillRect(bx + 36, by, 30, 30);
-    g.fillRect(bx, by + 36, 30, 30);
+    g.fillRect(bx, by, 60, 60);
+    g.fillRect(bx + 72, by, 60, 60);
+    g.fillRect(bx, by + 72, 60, 60);
     g.fillStyle = '#f472b6';
-    g.fillRect(bx + 36, by + 36, 30, 30);
+    g.fillRect(bx + 72, by + 72, 60, 60);
   }, { isSignage: true });
 }
 
 function createUrbanRevivoFasciaTexture(THREE) {
-  return makeCanvasTex(THREE, 1024, 256, (g, W, H) => {
+  return makeCanvasTex(THREE, 2048, 512, (g, W, H) => {
     // Bold high-contrast glowing white URBAN REVIVO centered dead-on the South corridor axis (z ~ 16.3)
     // Pure #040507 obsidian fascia + crisp luminous white strokes ensure razor-sharp live upside-down floor reflection!
     g.fillStyle = '#040507';
     g.fillRect(0, 0, W, H);
+
+    // Subtle architectural brushed-obsidian panel joints
+    g.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    g.fillRect(0, H - 22, W, 3);
+    g.fillRect(W * 0.16, 0, 2, H);
+    g.fillRect(W * 0.84, 0, 2, H);
+
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.shadowColor = 'rgba(255, 255, 255, 0.55)';
-    g.shadowBlur = 10;
-    g.font = '900 84px "Montserrat", "Inter", Arial, sans-serif';
-    fitFillText(g, 'URBAN REVIVO', W * 0.46, H * 0.62, W * 0.78);
+    g.shadowBlur = 18;
+    g.font = '900 164px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, 'URBAN REVIVO', W * 0.46, H * 0.60, W * 0.78);
     g.shadowBlur = 0;
-    fitFillText(g, 'URBAN REVIVO', W * 0.46, H * 0.62, W * 0.78);
+    fitFillText(g, 'URBAN REVIVO', W * 0.46, H * 0.60, W * 0.78);
+
+    // Discreet architectural lot tag
+    g.fillStyle = 'rgba(226, 232, 240, 0.52)';
+    g.textAlign = 'right';
+    g.font = '600 28px "Inter", Arial, sans-serif';
+    fitFillText(g, 'LOT G146', W - 54, H - 54, 180);
+  }, { isSignage: true });
+}
+
+function createUrbanRevivoLookbookTexture(THREE, variant = 'runway') {
+  return makeCanvasTex(THREE, 512, 1024, (g, W, H) => {
+    const bg = g.createLinearGradient(0, 0, W, H);
+    if (variant === 'runway') {
+      bg.addColorStop(0.0, '#f4efe6');
+      bg.addColorStop(0.55, '#e7dfd0');
+      bg.addColorStop(1.0, '#d7cbb8');
+    } else {
+      bg.addColorStop(0.0, '#e8ece6');
+      bg.addColorStop(0.55, '#d5dfd2');
+      bg.addColorStop(1.0, '#becbb9');
+    }
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+
+    // Architectural arch gallery niche
+    g.strokeStyle = 'rgba(24, 24, 27, 0.22)';
+    g.lineWidth = 4;
+    g.strokeRect(24, 24, W - 48, H - 48);
+
+    const archGrad = g.createLinearGradient(0, 170, 0, 820);
+    archGrad.addColorStop(0.0, variant === 'runway' ? '#272422' : '#1e2822');
+    archGrad.addColorStop(1.0, variant === 'runway' ? '#4a4138' : '#35483a');
+    g.fillStyle = archGrad;
+    g.beginPath();
+    g.arc(W * 0.5, 360, 152, Math.PI, 0);
+    g.lineTo(W * 0.5 + 152, 820);
+    g.lineTo(W * 0.5 - 152, 820);
+    g.closePath();
+    g.fill();
+
+    // Minimalist editorial fashion silhouette inside arch
+    g.fillStyle = variant === 'runway' ? '#f3ece2' : '#eef4ec';
+    g.beginPath();
+    g.arc(W * 0.5, 345, 28, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(W * 0.5 - 20, 384);
+    g.lineTo(W * 0.5 + 20, 384);
+    g.lineTo(W * 0.5 + 74, 520);
+    g.lineTo(W * 0.5 + 96, 820);
+    g.lineTo(W * 0.5 - 96, 820);
+    g.lineTo(W * 0.5 - 74, 520);
+    g.closePath();
+    g.fill();
+
+    // Editorial coat lapel line
+    g.strokeStyle = 'rgba(24, 24, 27, 0.28)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(W * 0.5, 392);
+    g.lineTo(W * 0.5, 818);
+    g.stroke();
+
+    // Typography header & footer
+    g.fillStyle = '#18181b';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 54px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, 'UR', W * 0.5, 96, W - 96);
+    g.font = '700 22px "Inter", Arial, sans-serif';
+    fitFillText(g, variant === 'runway' ? 'URBAN REVIVO  •  RUNWAY' : 'URBAN REVIVO  •  ATELIER', W * 0.5, 148, W - 80);
+
+    g.fillStyle = '#27272a';
+    g.font = '700 26px "Montserrat", "Inter", Arial, sans-serif';
+    fitFillText(g, variant === 'runway' ? 'NEW SEASON EDIT' : 'CONTEMPORARY TAILORING', W * 0.5, 892, W - 80);
+    g.fillStyle = 'rgba(39, 39, 42, 0.65)';
+    g.font = '600 18px "Inter", Arial, sans-serif';
+    fitFillText(g, 'LOT G146  •  OLD WING GROUND FLOOR', W * 0.5, 944, W - 80);
   }, { isSignage: true });
 }
 
 function createUrbanRevivoGreenWallTexture(THREE) {
-  return makeCanvasTex(THREE, 512, 512, (g, W, H) => {
+  return makeCanvasTex(THREE, 1024, 1024, (g, W, H) => {
     const bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0.0, '#62b21f');
     bg.addColorStop(0.35, '#96de2f');
@@ -1399,20 +1633,20 @@ function createUrbanRevivoGreenWallTexture(THREE) {
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
 
-    for (let x = 0; x < W; x += 32) {
-      g.fillStyle = x % 64 === 0 ? 'rgba(255, 255, 224, 0.12)' : 'rgba(32, 64, 10, 0.12)';
-      g.fillRect(x, 0, 14, H);
+    for (let x = 0; x < W; x += 48) {
+      g.fillStyle = x % 96 === 0 ? 'rgba(255, 255, 224, 0.14)' : 'rgba(32, 64, 10, 0.14)';
+      g.fillRect(x, 0, 22, H);
     }
 
-    const spot = g.createRadialGradient(W * 0.50, H * 0.30, 16, W * 0.50, H * 0.45, W * 0.58);
-    spot.addColorStop(0.0, 'rgba(240, 255, 178, 0.62)');
+    const spot = g.createRadialGradient(W * 0.50, H * 0.30, 32, W * 0.50, H * 0.45, W * 0.58);
+    spot.addColorStop(0.0, 'rgba(240, 255, 178, 0.64)');
     spot.addColorStop(0.55, 'rgba(170, 238, 72, 0.25)');
-    spot.addColorStop(1.0, 'rgba(42, 82, 12, 0.28)');
+    spot.addColorStop(1.0, 'rgba(42, 82, 12, 0.30)');
     g.fillStyle = spot;
     g.fillRect(0, 0, W, H);
 
-    g.strokeStyle = 'rgba(242, 255, 198, 0.36)';
-    g.lineWidth = 4;
+    g.strokeStyle = 'rgba(242, 255, 198, 0.40)';
+    g.lineWidth = 7;
     g.beginPath();
     g.arc(W * 0.5, H * 0.42, W * 0.34, Math.PI, 0);
     g.lineTo(W * 0.84, H);
@@ -1691,12 +1925,35 @@ export function build(ctx) {
     addBox(0.10, 0.12, 0.04, fireRedMat, -91.44, fy + 1.52, zPilaster - 0.020);
     addBox(0.05, 0.05, 0.01, sephoraWhiteMat, -91.44, fy + 1.52, zPilaster - 0.042);
 
+    // Brushed-metal official Lot G139C storefront plaque flush on East pilaster
+    const sephLotTex = createLotBadgeTexture(THREE, 'G139C', 'SEPHORA');
+    const sephLotMat = new THREE.MeshStandardMaterial({ map: sephLotTex, roughness: 0.28, metalness: 0.35 });
+    const sephLotPlaque = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.14, 0.018),
+      [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, sephLotMat]
+    );
+    sephLotPlaque.position.set(-90.92, fy + 2.24, zPilaster - 0.010);
+    group.add(sephLotPlaque);
+
     // Monolithic Matte-Black Sephora Overhead Fascia (z in [21.60, 22.50])
     const fasciaDepth = 0.90;
     addBox(lotW, fasciaH, fasciaDepth, sephoraFasciaMat, lotCx, fasciaCy, zFascia + fasciaDepth * 0.5);
     addBox(lotW, 0.045, 0.14, sephoraBlackMat, lotCx, eaveY - 0.02, zFascia + 0.08);
 
-    // TRUE 3D EXTRUDED PROJECTING GLOWING WHITE "SEPHORA" CHANNEL LETTERS (centered cleanly over open portal!)
+    // Recessed warm-white LED soffit pin-lights along Sephora eave underside
+    const eaveBezelGeo = new THREE.RingGeometry(0.048, 0.070, 12);
+    const eaveLensGeo = new THREE.CircleGeometry(0.050, 12);
+    for (let ex = xWestInner + 0.9; ex <= xEastInner - 0.8; ex += 1.8) {
+      const eb = new THREE.Mesh(eaveBezelGeo, darkMetalMat);
+      eb.rotation.set(Math.PI * 0.5, 0, 0);
+      eb.position.set(ex, eaveY - 0.004, zFascia + 0.34);
+      const el = new THREE.Mesh(eaveLensGeo, downlightGlowMat);
+      el.rotation.set(Math.PI * 0.5, 0, 0);
+      el.position.set(ex, eaveY - 0.006, zFascia + 0.34);
+      group.add(eb, el);
+    }
+
+    // TRUE 3D EXTRUDED PROJECTING GLOWING WHITE "SEPHORA" CHANNEL LETTERS + ICONIC S-FLAME EMBLEM
     const letterHeight = 0.66;
     const letterDepth = 0.12;
     const tracking = 0.15;
@@ -1709,6 +1966,22 @@ export function build(ctx) {
     const lettersGroup = new THREE.Group();
     lettersGroup.position.set(-96.2, eaveY + (fasciaH - letterHeight) * 0.48, zFascia - 0.005);
     lettersGroup.rotation.set(0, Math.PI, 0);
+
+    // Iconic Sephora 3D extruded S-flame emblem cleanly left of the 'S'
+    const flameDef = buildSephoraFlameShape(THREE);
+    const flameGeo = new THREE.ExtrudeGeometry(flameDef.shape, {
+      depth: letterDepth,
+      bevelEnabled: true,
+      bevelThickness: 0.011,
+      bevelSize: 0.008,
+      bevelSegments: 2,
+      curveSegments: 8
+    });
+    const flameH = letterHeight * 1.12;
+    flameGeo.scale(flameH, flameH, 1);
+    const flameMesh = new THREE.Mesh(flameGeo, [glowWhiteChannelMat, sephoraBlackMat]);
+    flameMesh.position.set(-totalWordW * 0.5 - flameDef.width * flameH - 0.24, -letterHeight * 0.06, 0);
+    lettersGroup.add(flameMesh);
 
     let cursorX = -totalWordW * 0.5;
     for (let i = 0; i < letterDefs.length; i++) {
@@ -1821,6 +2094,20 @@ export function build(ctx) {
 
     addBox(shelfW, 0.62, shelfDepth + 0.06, sephoraBlackMat, shelfCx, fy + 0.398, zBack - shelfDepth * 0.5);
     addBox(shelfW, 0.025, 0.03, chromeMat, shelfCx, fy + 0.708, shelfFrontZ - 0.03);
+
+    // Sleek countertop acrylic tester risers & mini mirror stands strictly on base cabinet ledge
+    const mirrorStandGeo = new THREE.BoxGeometry(0.14, 0.16, 0.018);
+    const mirrorBaseGeo = new THREE.BoxGeometry(0.16, 0.016, 0.09);
+    for (let mIdx = 0; mIdx < 6; mIdx++) {
+      const mx = shelfXMin + 0.95 + mIdx * ((shelfW - 1.90) / 5);
+      const mz = shelfFrontZ + 0.12;
+      const mBase = new THREE.Mesh(mirrorBaseGeo, sephoraBlackMat);
+      mBase.position.set(mx, fy + 0.716, mz);
+      const mPane = new THREE.Mesh(mirrorStandGeo, chromeMat);
+      mPane.position.set(mx, fy + 0.798, mz + 0.02);
+      mPane.rotation.set(-0.14, 0, 0);
+      group.add(mBase, mPane);
+    }
 
     const drJartHeaderTex = createDrJartHeaderTexture(THREE);
     const drJartHeaderMat = new THREE.MeshStandardMaterial({
@@ -2089,6 +2376,8 @@ export function build(ctx) {
       addBox(0.04, islH - 0.18, 0.20, darkBronzeMat, px + 0.38, islCy, islZNorth + 0.05);
     }
     const bustGeo = new THREE.ConeGeometry(0.075, 0.24, 8);
+    const riserGeo = new THREE.BoxGeometry(0.32, 0.08, 0.20);
+    const ringGemGeo = new THREE.OctahedronGeometry(0.026, 0);
     for (const bayCx of [islCx - 2.30, islCx + 2.30]) {
       const bayW = 3.64;
       // Recessed warm-lit jewellery niche
@@ -2096,10 +2385,18 @@ export function build(ctx) {
       addBox(bayW - 0.16, 0.05, 0.08, warmVitrineLedMat, bayCx, fy + 3.68, islZNorth + 0.20);
       addBox(bayW, 1.02, 0.40, champagneMarbleMat, bayCx, fy + 0.56, islZNorth + 0.20);
       addBox(bayW, 0.045, 0.42, goldChainMat, bayCx, fy + 1.08, islZNorth + 0.20);
+      // Brushed-gold vitrine frame mullions (flush inside niche perimeter)
+      addBox(bayW - 0.04, 0.036, 0.035, goldChainMat, bayCx, fy + 3.74, islZNorth + 0.025);
+      addBox(bayW - 0.04, 0.036, 0.035, goldChainMat, bayCx, fy + 1.11, islZNorth + 0.025);
       for (let b = -1; b <= 1; b++) {
+        const bx = bayCx + b * 0.95;
+        const riser = new THREE.Mesh(riserGeo, champagneMarbleMat);
+        riser.position.set(bx, fy + 1.14, islZNorth + 0.22);
         const bust = new THREE.Mesh(bustGeo, sephoraBlackMat);
-        bust.position.set(bayCx + b * 0.95, fy + 1.22, islZNorth + 0.22);
-        group.add(bust);
+        bust.position.set(bx, fy + 1.30, islZNorth + 0.22);
+        const gem = new THREE.Mesh(ringGemGeo, glowWhiteChannelMat);
+        gem.position.set(bx, fy + 1.30, islZNorth + 0.14);
+        group.add(riser, bust, gem);
       }
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 0.08, 2.66), clearGlassMat);
       glass.rotation.set(0, Math.PI, 0);
@@ -2113,11 +2410,12 @@ export function build(ctx) {
       'OLD WING  •  LEVEL G',
       'SOUTH CONCOURSE DIRECTORY',
       [
-        ['G139C', 'SEPHORA'],
+        ['G138', 'LOVE & CO.'],
+        ['G139A', 'PARIS BAGUETTE'],
         ['G139B', 'STARBUCKS RESERVE'],
-        ['G139A', 'GUARDIAN  •  M·A·C'],
-        ['G146', 'URBAN REVIVO'],
-        ['G102', 'UNIQLO  •  CENTRE COURT']
+        ['G139C', 'SEPHORA'],
+        ['G142', 'M·A·C  •  GUARDIAN (G143A)'],
+        ['G146', 'URBAN REVIVO']
       ]
     );
     const westDirMat = new THREE.MeshStandardMaterial({
@@ -2129,6 +2427,7 @@ export function build(ctx) {
     });
     addBox(0.08, islH - 0.18, islD, champagneMarbleMat, islXMin + 0.02, islCy, islCz);
     addBox(0.06, 2.46, 1.18, darkBronzeMat, islXMin - 0.01, fy + 2.18, islCz);
+    addBox(0.03, 0.035, 1.18, goldChainMat, islXMin - 0.025, fy + 3.42, islCz);
     const westDirPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 2.36), westDirMat);
     westDirPanel.rotation.set(0, -Math.PI * 0.5, 0);
     westDirPanel.position.set(islXMin - 0.045, fy + 2.18, islCz);
@@ -2137,13 +2436,14 @@ export function build(ctx) {
     // --- 2D. EAST END FACE (x = -90.00, facing Starbucks Reserve / East Old Wing) — Luxury Bridal Directory ---
     const eastDirTex = createIslandDirectoryEndcapTexture(
       THREE,
-      'LOVE & CO.',
+      'LOVE & CO.  •  G138',
       'BRIDAL GALLERY  •  OLD WING G',
       [
         ['G139C', 'SEPHORA  (LEFT)'],
         ['G146', 'URBAN REVIVO  (AHEAD)'],
-        ['G135', 'MUJI  •  CHARLES & KEITH'],
-        ['G125', 'AEON  •  PROMENADE'],
+        ['G135', 'MUJI  •  CHARLES & KEITH (G130)'],
+        ['G136', 'RED ARMY  •  JO MALONE (G136A)'],
+        ['G125', 'AEON  •  SUPERMARKET & WELLNESS'],
         ['LIFT', 'CENTRE COURT  (RIGHT)']
       ]
     );
@@ -2156,6 +2456,7 @@ export function build(ctx) {
     });
     addBox(0.08, islH - 0.18, islD, champagneMarbleMat, islXMax - 0.02, islCy, islCz);
     addBox(0.06, 2.46, 1.18, darkBronzeMat, islXMax + 0.01, fy + 2.18, islCz);
+    addBox(0.03, 0.035, 1.18, goldChainMat, islXMax + 0.025, fy + 3.42, islCz);
     const eastDirPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 2.36), eastDirMat);
     eastDirPanel.rotation.set(0, Math.PI * 0.5, 0);
     eastDirPanel.position.set(islXMax + 0.045, fy + 2.18, islCz);
@@ -2218,16 +2519,26 @@ export function build(ctx) {
     urLeftBack.position.set(urBackX, (fy + urEaveY) * 0.5, 19.38);
     group.add(urLeftBack);
 
+    const urRunwayTex = createUrbanRevivoLookbookTexture(THREE, 'runway');
     const urLeftGlowMat = new THREE.MeshStandardMaterial({
-      color: '#fff6e4',
-      emissive: '#ffe6bd',
-      emissiveIntensity: 0.72,
-      roughness: 0.24
+      map: urRunwayTex,
+      emissive: '#fff6e4',
+      emissiveMap: urRunwayTex,
+      emissiveIntensity: 0.48,
+      roughness: 0.26
     });
-    const urLeftGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.10, 2.25), urLeftGlowMat);
+    const urLeftGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 2.30), urLeftGlowMat);
     urLeftGlow.rotation.set(0, Math.PI * 0.5, 0);
-    urLeftGlow.position.set(urBackX + 0.03, fy + 1.72, 19.42);
+    urLeftGlow.position.set(urBackX + 0.03, fy + 1.66, 19.42);
     group.add(urLeftGlow);
+    // Sleek brushed-gold garment rail & tailored silhouettes inside left boutique recess
+    addBox(0.024, 0.024, 1.80, goldChainMat, urFrontX - 0.24, fy + 1.56, 19.38);
+    addBox(0.024, 1.40, 0.024, goldChainMat, urFrontX - 0.24, fy + 0.86, 18.50);
+    addBox(0.024, 1.40, 0.024, goldChainMat, urFrontX - 0.24, fy + 0.86, 20.26);
+    const garmentColors = [sephoraBlackMat, sephoraWhiteMat, champagneMarbleMat, darkBronzeMat];
+    for (let gi = 0; gi < 4; gi++) {
+      addBox(0.06, 0.82, 0.24, garmentColors[gi], urFrontX - 0.24, fy + 1.12, 18.78 + gi * 0.38);
+    }
 
     // 3C. Center-Right Hero Showcase (z in [13.9, 18.1]): Luminous Botanical-Green Fluted Backdrop + 3 Runway Mannequins!
     const urGreenTex = createUrbanRevivoGreenWallTexture(THREE);
@@ -2287,11 +2598,35 @@ export function build(ctx) {
       group.add(torso, head);
     }
 
+    // Flush showcase glazing across center botanical-green window
+    const urCenterGlass = new THREE.Mesh(new THREE.PlaneGeometry(4.10, urEaveY - fy - 0.24), clearGlassMat);
+    urCenterGlass.rotation.set(0, Math.PI * 0.5, 0);
+    urCenterGlass.position.set(urFrontX - 0.01, (fy + urEaveY) * 0.5 + 0.04, 16.00);
+    group.add(urCenterGlass);
+
     // 3D. North Corner Luxury Showcase Bay (z in [10.98, 13.88]) facing Centre Court / 1UE link
     const urNorthBack = new THREE.Mesh(new THREE.PlaneGeometry(2.90, urEaveY - fy), warmVitrineBackMat);
     urNorthBack.rotation.set(0, Math.PI * 0.5, 0);
     urNorthBack.position.set(urBackX, (fy + urEaveY) * 0.5, 12.43);
     group.add(urNorthBack);
+
+    const urAtelierTex = createUrbanRevivoLookbookTexture(THREE, 'atelier');
+    const urAtelierMat = new THREE.MeshStandardMaterial({
+      map: urAtelierTex,
+      emissive: '#eef6ec',
+      emissiveMap: urAtelierTex,
+      emissiveIntensity: 0.42,
+      roughness: 0.26
+    });
+    const urNorthPoster = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 2.30), urAtelierMat);
+    urNorthPoster.rotation.set(0, Math.PI * 0.5, 0);
+    urNorthPoster.position.set(urBackX + 0.03, fy + 1.66, 12.43);
+    group.add(urNorthPoster);
+    // Minimalist stepped display plinth + structured tote prop inside north recess
+    addBox(0.28, 0.52, 0.72, champagneMarbleMat, urFrontX - 0.22, fy + 0.42, 11.70);
+    addBox(0.22, 0.03, 0.66, goldChainMat, urFrontX - 0.22, fy + 0.695, 11.70);
+    addBox(0.14, 0.24, 0.28, darkBronzeMat, urFrontX - 0.22, fy + 0.83, 11.70);
+
     const urCorniceLed = addBox(0.16, 0.05, 8.6, trofferGlowMat, urFrontX - 0.14, urEaveY - 0.06, 16.4);
     urCorniceLed.userData.noMerge = true;
   }
