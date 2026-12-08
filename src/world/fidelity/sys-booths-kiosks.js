@@ -1,32 +1,25 @@
 // ============================================================================
 // Stage 3 Fidelity World Module: sys-booths-kiosks (Deduplicated & Clean)
 // Retains ONLY unique, non-blocking concourse kiosks, lounges & totems.
-// Purged every duplicate/blocking booth caught in #122-#128:
-//  - LG Coconut Shake (LG-04), LG Mazda MX-5 monolith & 35th Anniv wall (LG-10)
-//  - GF GokuGoku & Nadeje (G-05), Sensodyne Oral Health Check (G-03),
-//    REPLICA & pebbles (G-09), duplicate 1UE Pop Mart/Busking/Security/Totem,
-//    duplicate Rainforest Arboretum & Treetop Hut
-//  - 1F duplicate Salon du Chocolat, HONOR stage & ketupat blobs (1F-04),
-//    duplicate Nateskin/LUMI/AVEDA & Decathlon turf tent (78,-14.2)
-//  - 2F duplicate Lung Ngen & colliding Eureka/Xiaomi Redmi Note 14 (2F-06)
-//  - 3F TGV Banpresto overlap tgvG (3F-04)
+// Every footprint is synced 1:1 with collisionSystem.js (Round-34 invariants).
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { fitFillText } from '../../graphics/textFit.js';
 
 export function build(ctx) {
   const { THREE, FLOORS, interactables, group } = ctx;
   const animatedObjects = [];
 
   // --------------------------------------------------------------------------
-  // Cached Texture Helpers (<= 512x256 / 256x256, anisotropy <= 2)
+  // Cached Texture Helpers (Signage: anisotropy <= 8, ClampToEdgeWrapping)
   // --------------------------------------------------------------------------
-  function makeTex(key, w, h, drawFn) {
-    return createFidelityCanvasTexture(THREE, key, w, h, drawFn);
+  function makeSignTex(key, w, h, drawFn) {
+    return createFidelityCanvasTexture(THREE, key, w, h, drawFn, { isSignage: true });
   }
 
   function makeSignMat(title, sub, bg, fg = '#ffffff', accent = '#fbbf24', w = 512, h = 128) {
-    const key = `kiosk-sign:${title}:${sub}:${bg}:${fg}:${w}x${h}`;
-    const tex = makeTex(key, w, h, (g, cw, ch) => {
+    const key = `kiosk-sign:${title}:${sub}:${bg}:${fg}:${accent}:${w}x${h}`;
+    const tex = makeSignTex(key, w, h, (g, cw, ch) => {
       g.fillStyle = bg;
       g.fillRect(0, 0, cw, ch);
       if (accent) {
@@ -38,58 +31,65 @@ export function build(ctx) {
       g.textBaseline = 'middle';
       const titleSize = title.length > 18 ? 30 : title.length > 12 ? 38 : 44;
       g.font = `800 ${titleSize}px "Inter", "Segoe UI", sans-serif`;
-      g.fillText(title, cw / 2, sub ? ch * 0.42 : ch * 0.5, cw - 24);
+      fitFillText(g, title, cw / 2, sub ? ch * 0.42 : ch * 0.5, cw - 28);
       if (sub) {
         g.fillStyle = accent || '#e5e7eb';
-        g.font = '600 15px "Inter", sans-serif';
-        g.fillText(sub, cw / 2, ch * 0.77, cw - 24);
+        g.font = '700 15px "Inter", sans-serif';
+        fitFillText(g, sub, cw / 2, ch * 0.77, cw - 28);
       }
     });
     return new THREE.MeshBasicMaterial({ map: tex });
   }
 
   // --------------------------------------------------------------------------
-  // Shared PBR Materials & Reusable Geometries (batchStaticMeshesByMaterial)
+  // Shared PBR Materials & Reusable Geometries (batch-friendly, zero duplicates)
   // --------------------------------------------------------------------------
   const M = {
     matteBlack: new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.48, metalness: 0.25 }),
     charcoal: new THREE.MeshStandardMaterial({ color: '#2b2e35', roughness: 0.55, metalness: 0.18 }),
     satinWhite: new THREE.MeshStandardMaterial({ color: '#f3f2ee', roughness: 0.36, metalness: 0.06 }),
     glossWhite: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.16, metalness: 0.08 }),
-    creamPlaster: new THREE.MeshStandardMaterial({ color: '#e6e2d8', roughness: 0.62, metalness: 0.04 }),
-    warmOak: new THREE.MeshStandardMaterial({ color: '#b58d5e', roughness: 0.52, metalness: 0.05 }),
+    creamMarble: new THREE.MeshStandardMaterial({ color: '#ede8dc', roughness: 0.24, metalness: 0.05 }),
     darkWalnut: new THREE.MeshStandardMaterial({ color: '#4a3222', roughness: 0.56, metalness: 0.06 }),
-    espressoWood: new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.44, metalness: 0.12 }),
+    espressoSoil: new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.88, metalness: 0.02 }),
     brassGold: new THREE.MeshStandardMaterial({ color: '#cfa648', roughness: 0.28, metalness: 0.82 }),
     chrome: new THREE.MeshStandardMaterial({ color: '#d4dae2', roughness: 0.18, metalness: 0.88 }),
     brushedSteel: new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.32, metalness: 0.76 }),
-    glassClear: new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.34 }),
-    terracotta: new THREE.MeshStandardMaterial({ color: '#b94a3e', roughness: 0.54, metalness: 0.06 }),
-    myTukarOrange: new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.4, metalness: 0.1 }),
-    uobBlue: new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.38, metalness: 0.12 }),
-    amBankRed: new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.36, metalness: 0.12 }),
-    amBankYellow: new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.36, metalness: 0.1 }),
+    mirrorGlass: new THREE.MeshStandardMaterial({ color: '#dbeafe', roughness: 0.06, metalness: 0.92 }),
+    amBankRed: new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.34, metalness: 0.12 }),
+    amBankYellow: new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.10 }),
     foliageGreen: new THREE.MeshStandardMaterial({ color: '#2f6f3e', roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide }),
     foliageBright: new THREE.MeshStandardMaterial({ color: '#478d4e', roughness: 0.66, metalness: 0.02, side: THREE.DoubleSide }),
-    turfGreen: new THREE.MeshStandardMaterial({ color: '#4f8a2a', roughness: 0.92, metalness: 0.0 }),
-    lavender: new THREE.MeshStandardMaterial({ color: '#7c72b8', roughness: 0.48, metalness: 0.06 }),
-    burgundy: new THREE.MeshStandardMaterial({ color: '#5b1e2d', roughness: 0.5, metalness: 0.1 }),
-    pastelBlue: new THREE.MeshStandardMaterial({ color: '#93c5fd', roughness: 0.44, metalness: 0.06 }),
-    pastelPink: new THREE.MeshStandardMaterial({ color: '#f9a8d4', roughness: 0.44, metalness: 0.06 }),
+    lavender: new THREE.MeshStandardMaterial({ color: '#7c72b8', roughness: 0.46, metalness: 0.06 }),
+    burgundy: new THREE.MeshStandardMaterial({ color: '#5b1e2d', roughness: 0.48, metalness: 0.10 }),
     hourglassCoral: new THREE.MeshStandardMaterial({ color: '#d94e34', roughness: 0.34, metalness: 0.12 }),
+    coralCushion: new THREE.MeshStandardMaterial({ color: '#e85d43', roughness: 0.62, metalness: 0.04 }),
     warmLed: new THREE.MeshBasicMaterial({ color: '#fff3c4' }),
     coolLed: new THREE.MeshBasicMaterial({ color: '#e0f2fe' }),
-    carpetDark: new THREE.MeshStandardMaterial({ color: '#272a30', roughness: 0.92, metalness: 0.0 }),
-    hazardYellow: new THREE.MeshBasicMaterial({ color: '#eab308' })
+    greenLed: new THREE.MeshBasicMaterial({ color: '#4ade80' }),
+    carpetDark: new THREE.MeshStandardMaterial({ color: '#272a30', roughness: 0.92, metalness: 0.0 })
   };
 
-  // Shared reusable geometries (zero low-poly dodecahedron blobs!)
+  // Shared reusable geometries (lightweight, low-segment)
   const G = {
-    stanchionBase: new THREE.CylinderGeometry(0.14, 0.15, 0.04, 12),
     leafBlade: new THREE.PlaneGeometry(0.28, 0.58),
-    tableTopSm: new THREE.CylinderGeometry(0.36, 0.36, 0.05, 14),
-    tableStem: new THREE.CylinderGeometry(0.035, 0.045, 0.72, 8),
-    binBody: new THREE.CylinderGeometry(0.18, 0.18, 0.76, 12)
+    binBody: new THREE.CylinderGeometry(0.18, 0.18, 0.76, 12),
+    binChute: new THREE.CylinderGeometry(0.13, 0.13, 0.02, 12),
+    binRim: new THREE.CylinderGeometry(0.19, 0.19, 0.03, 12),
+    vanityBulb: new THREE.SphereGeometry(0.028, 6, 6),
+    totemBase: new THREE.BoxGeometry(0.86, 0.06, 0.48),
+    totemToe: new THREE.BoxGeometry(0.80, 0.03, 0.42),
+    totemBody: new THREE.BoxGeometry(0.76, 2.12, 0.16),
+    totemSideRail: new THREE.BoxGeometry(0.024, 2.10, 0.172),
+    totemCrown: new THREE.CylinderGeometry(0.085, 0.085, 0.76, 10),
+    totemBezel: new THREE.BoxGeometry(0.67, 1.49, 0.014),
+    totemScreen: new THREE.PlaneGeometry(0.62, 1.44),
+    totemHeaderLed: new THREE.BoxGeometry(0.56, 0.022, 0.175),
+    stoolUpper: new THREE.CylinderGeometry(0.32, 0.14, 0.23, 14),
+    stoolLower: new THREE.CylinderGeometry(0.14, 0.32, 0.23, 14),
+    stoolWaist: new THREE.CylinderGeometry(0.155, 0.155, 0.035, 14),
+    stoolBaseRing: new THREE.CylinderGeometry(0.325, 0.33, 0.025, 14),
+    stoolSeatCap: new THREE.CylinderGeometry(0.31, 0.32, 0.04, 14)
   };
 
   function mesh(geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
@@ -101,56 +101,72 @@ export function build(ctx) {
     return m;
   }
 
-  function addCafeSet(parent, x, z, chairMat = M.charcoal, topMat = M.darkWalnut) {
-    parent.add(mesh(G.tableTopSm, topMat, x, 0.74, z));
-    parent.add(mesh(G.tableStem, M.matteBlack, x, 0.37, z));
-    parent.add(mesh(G.stanchionBase, M.matteBlack, x, 0.02, z));
-    for (const s of [-0.52, 0.52]) {
-      parent.add(mesh(new THREE.BoxGeometry(0.40, 0.06, 0.40), chairMat, x + s, 0.45, z));
-      parent.add(mesh(new THREE.BoxGeometry(0.06, 0.44, 0.38), chairMat, x + s * 1.32, 0.67, z));
-      parent.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.44, 6), M.matteBlack, x + s, 0.22, z));
-    }
-  }
-
   function addDigitalTotem(floorIdx, x, z, rotY, isWhite, title, sub) {
     const fy = FLOORS[floorIdx].y;
     const tg = new THREE.Group();
     tg.position.set(x, fy, z);
     tg.rotation.y = rotY;
     const bodyMat = isWhite ? M.glossWhite : M.matteBlack;
-    tg.add(mesh(new THREE.BoxGeometry(0.86, 0.08, 0.48), M.brushedSteel, 0, 0.04, 0));
-    tg.add(mesh(new THREE.BoxGeometry(0.76, 2.16, 0.16), bodyMat, 0, 1.08, 0));
-    const scrTex = makeTex(`kiosk-totem:${title}:${sub}`, 256, 256, (g, w, h) => {
+
+    // Stepped brushed-steel plinth with shadow-gap toe-kick
+    tg.add(mesh(G.totemToe, M.matteBlack, 0, 0.015, 0));
+    tg.add(mesh(G.totemBase, M.brushedSteel, 0, 0.06, 0));
+    // Main monolithic column + slim chrome side trim rails + rounded crown cap
+    tg.add(mesh(G.totemBody, bodyMat, 0, 1.12, 0));
+    tg.add(mesh(G.totemSideRail, M.chrome, -0.382, 1.12, 0));
+    tg.add(mesh(G.totemSideRail, M.chrome, 0.382, 1.12, 0));
+    tg.add(mesh(G.totemCrown, M.chrome, 0, 2.18, 0, 0, 0, Math.PI / 2));
+    tg.add(mesh(G.totemHeaderLed, isWhite ? M.coolLed : M.warmLed, 0, 2.09, 0));
+
+    // Recessed screen bezels front & back
+    tg.add(mesh(G.totemBezel, M.matteBlack, 0, 1.24, 0.08));
+    tg.add(mesh(G.totemBezel, M.matteBlack, 0, 1.24, -0.08));
+
+    const scrTex = makeSignTex(`kiosk-totem-v2:${title}:${sub}`, 256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, '#0f172a');
-      gr.addColorStop(0.5, '#1e3a8a');
-      gr.addColorStop(1, '#0f172a');
+      gr.addColorStop(0, '#0b132b');
+      gr.addColorStop(0.5, '#172554');
+      gr.addColorStop(1, '#090f24');
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
+      // Top cyan status bar
       g.fillStyle = '#38bdf8';
-      g.fillRect(14, 12, w - 28, 4);
+      g.fillRect(14, 10, w - 28, 4);
       g.fillStyle = '#ffffff';
       g.textAlign = 'center';
+      g.textBaseline = 'middle';
       g.font = '800 18px "Inter", sans-serif';
-      g.fillText('1 UTAMA', w / 2, 38);
-      g.font = '700 14px "Inter", sans-serif';
+      fitFillText(g, '1 UTAMA', w / 2, 30, w - 24);
+      g.font = '700 13px "Inter", sans-serif';
       g.fillStyle = '#fde047';
-      g.fillText(title, w / 2, 62, w - 20);
-      g.fillStyle = '#e2e8f0';
-      g.font = '600 11px "Inter", sans-serif';
-      g.fillText(sub, w / 2, 82, w - 20);
-      const labels = ['STORES', 'DINING', 'WAYFINDING', 'ONECARD', 'EVENTS'];
+      fitFillText(g, title, w / 2, 52, w - 22);
+      g.fillStyle = '#cbd5e1';
+      g.font = '600 10px "Inter", sans-serif';
+      fitFillText(g, sub, w / 2, 70, w - 22);
+
+      // Interactive directory menu tiles
+      const labels = ['STORES & BRANDS', 'DINING & CAFÉS', '3D WAYFINDING', 'ONECARD REWARDS', 'ATRIUM EVENTS'];
       labels.forEach((lb, idx) => {
-        g.fillStyle = idx % 2 === 0 ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.14)';
-        g.fillRect(24, 102 + idx * 28, w - 48, 22);
+        const y0 = 88 + idx * 28;
+        g.fillStyle = idx % 2 === 0 ? 'rgba(56,189,248,0.26)' : 'rgba(255,255,255,0.12)';
+        g.fillRect(20, y0, w - 40, 22);
+        g.fillStyle = '#38bdf8';
+        g.fillRect(20, y0, 4, 22);
         g.fillStyle = '#ffffff';
         g.font = '700 11px "Inter", sans-serif';
-        g.fillText(lb, w / 2, 117 + idx * 28);
+        fitFillText(g, lb, w / 2 + 2, y0 + 11, w - 54);
       });
+
+      // Footer touch prompt
+      g.fillStyle = 'rgba(255,255,255,0.08)';
+      g.fillRect(20, h - 22, w - 40, 14);
+      g.fillStyle = '#7dd3fc';
+      g.font = '700 9px "Inter", sans-serif';
+      fitFillText(g, 'TOUCH SCREEN TO EXPLORE', w / 2, h - 15, w - 44);
     });
     const scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
-    tg.add(mesh(new THREE.PlaneGeometry(0.62, 1.44), scrMat, 0, 1.24, 0.085));
-    tg.add(mesh(new THREE.PlaneGeometry(0.62, 1.44), scrMat, 0, 1.24, -0.085, 0, Math.PI, 0));
+    tg.add(mesh(G.totemScreen, scrMat, 0, 1.24, 0.089));
+    tg.add(mesh(G.totemScreen, scrMat, 0, 1.24, -0.089, 0, Math.PI, 0));
     group.add(tg);
     interactables.push({
       id: `fidelity-totem-${floorIdx}-${Math.round(x)}`,
@@ -167,29 +183,46 @@ export function build(ctx) {
     const bg = new THREE.Group();
     bg.position.set(x, fy, z);
     bg.rotation.y = rotY;
-    bg.add(mesh(new THREE.BoxGeometry(len, 0.42, 0.92), M.satinWhite, 0, 0.21, 0));
+
+    // Shadow-gap recessed plinth + signature warm under-bench LED cove glow
+    bg.add(mesh(new THREE.BoxGeometry(len - 0.14, 0.06, 0.78), M.charcoal, 0, 0.03, 0));
+    bg.add(mesh(new THREE.BoxGeometry(len - 0.24, 0.02, 0.82), M.warmLed, 0, 0.055, 0));
+    // Satin-white Corian bench body
+    bg.add(mesh(new THREE.BoxGeometry(len, 0.36, 0.92), M.satinWhite, 0, 0.24, 0));
+    // Dark-walnut architectural seat slats + slim brushed-steel end bolsters
     for (let s = -2; s <= 2; s++) {
       bg.add(mesh(new THREE.BoxGeometry(len - 0.14, 0.04, 0.12), woodMat, 0, 0.44, s * 0.16));
     }
+    bg.add(mesh(new THREE.BoxGeometry(0.05, 0.06, 0.84), M.brushedSteel, -len / 2 + 0.06, 0.45, 0));
+    bg.add(mesh(new THREE.BoxGeometry(0.05, 0.06, 0.84), M.brushedSteel, len / 2 - 0.06, 0.45, 0));
+
+    // Integrated white Corian planter box with dark soil bed & 2-tier tropical foliage
     const px = len / 2 + 0.44;
     bg.add(mesh(new THREE.BoxGeometry(0.76, 0.56, 0.92), M.satinWhite, px, 0.28, 0));
-    // Crisp crossed broad-leaf botanical blades instead of dodecahedron blobs
-    for (let li = 0; li < 6; li++) {
-      const ang = (li / 6) * Math.PI * 2;
+    bg.add(mesh(new THREE.BoxGeometry(0.66, 0.04, 0.82), M.espressoSoil, px, 0.55, 0));
+    for (let li = 0; li < 8; li++) {
+      const ang = (li / 8) * Math.PI * 2;
+      const tier = li % 2;
+      const rad = tier === 0 ? 0.16 : 0.08;
       bg.add(
         mesh(
           G.leafBlade,
-          li % 2 === 0 ? M.foliageGreen : M.foliageBright,
-          px + Math.cos(ang) * 0.14,
-          0.80 + (li % 2) * 0.09,
-          Math.sin(ang) * 0.14,
-          0.34,
+          tier === 0 ? M.foliageGreen : M.foliageBright,
+          px + Math.cos(ang) * rad,
+          0.78 + tier * 0.14,
+          Math.sin(ang) * rad,
+          tier === 0 ? 0.42 : 0.24,
           ang,
-          0.16
+          0.14
         )
       );
     }
-    bg.add(mesh(G.binBody, M.brushedSteel, -len / 2 - 0.36, 0.38, 0));
+
+    // Brushed-steel mall waste bin with dark recessed top chute & brass rim collar
+    const bx = -len / 2 - 0.36;
+    bg.add(mesh(G.binBody, M.brushedSteel, bx, 0.38, 0));
+    bg.add(mesh(G.binRim, M.brassGold, bx, 0.765, 0));
+    bg.add(mesh(G.binChute, M.matteBlack, bx, 0.775, 0));
     group.add(bg);
   }
 
@@ -230,25 +263,27 @@ export function build(ctx) {
   {
     const fy = FLOORS[2].y;
 
-    // (Purged duplicate 13) bhG BOX HUNT (-137,-11.5), ffG FARM FRESH (-137,+11.5 — also floating
-    //  over 1F Giant Chess void!) & 16) alG ALTHOUGH PATISSERIE (93.5,12.2): canonical single-owner
-    //  kiosks k-boxhunt (FK102), k-farmfresh (FK109) & k-although-1f (FK5B) live in mallArchitecture.js!)
-
-    // MEMORI Lavender Hollywood-Bulb Vanity Mirror beside k-memori
+    // MEMORI Lavender Hollywood-Bulb Vanity Mirror beside k-memori (1.5 x 0.72 footprint)
     const mvG = new THREE.Group();
     mvG.position.set(-145.6, fy, -7.5);
     mvG.add(mesh(new THREE.BoxGeometry(1.45, 2.35, 0.16), M.lavender, 0, 1.18, 0));
-    mvG.add(mesh(new THREE.BoxGeometry(1.15, 0.72, 0.42), M.burgundy, 0, 0.36, 0.25));
-    mvG.add(mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16), M.chrome, 0, 1.38, 0.10, Math.PI / 2, 0, 0));
+    // Crisp top header plaque
+    const mvSign = makeSignMat('MEMORI 추억', 'SELF-PHOTO PREP', '#5b4d96', '#ffffff', '#fbcfe8', 256, 64);
+    mvG.add(mesh(new THREE.PlaneGeometry(1.24, 0.28), mvSign, 0, 2.12, 0.086));
+    // Burgundy vanity console + cream marble top + brass pull
+    mvG.add(mesh(new THREE.BoxGeometry(1.15, 0.70, 0.42), M.burgundy, 0, 0.35, 0.25));
+    mvG.add(mesh(new THREE.BoxGeometry(1.20, 0.04, 0.46), M.creamMarble, 0, 0.72, 0.25));
+    mvG.add(mesh(new THREE.BoxGeometry(0.28, 0.025, 0.03), M.brassGold, 0, 0.56, 0.47));
+    // Circular chrome-framed reflective vanity mirror + 10 warm Hollywood bulbs
+    mvG.add(mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.05, 16), M.chrome, 0, 1.38, 0.095, Math.PI / 2, 0, 0));
+    mvG.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.055, 16), M.mirrorGlass, 0, 1.38, 0.10, Math.PI / 2, 0, 0));
+    for (let bi = 0; bi < 10; bi++) {
+      const ang = (bi / 10) * Math.PI * 2;
+      mvG.add(mesh(G.vanityBulb, M.warmLed, Math.cos(ang) * 0.445, 1.38 + Math.sin(ang) * 0.445, 0.13));
+    }
     group.add(mvG);
 
-    // (Removed non-existent obstructing VANZO walkway pavilion from 1F Promenade for clean POV-21!)
-
-    // (Purged legacy hollow 15) bjG Boost Juice wrap at (-58.5, -15.5) — pov-16-hero.js owns AAA Boost Juice
-    //  exclusively and @arch-fixer skipped k-boost in #383 so POV-17's 1F balcony stays 100% clean!)
-
-    // 18) 1F Oval Ring — Matte-White Bench-Planter Island along Oval Balustrade
-    // (Removed West duplicate at (134.0, 14.4) overlapping 1F Oval rim bench 0.60π (131.40, 13.93) per #701/#706!)
+    // 1F Oval Ring — Matte-White Bench-Planter Island along Oval Balustrade
     addBenchPlanter(2, 144.0, 14.4, 0, 3.2, M.darkWalnut);
   }
 
@@ -258,36 +293,84 @@ export function build(ctx) {
   {
     const fy = FLOORS[3].y;
 
-    // (Purged duplicate 21) UOB/myTukar, 22) opposite-wall South Rest N Go (-33.5,+15.2),
-    //  23) z-fighting Champignon (-86.5,+15.0), 24) duplicate December Way Kidspark (-158,-11.5)
-    //  & unverified Egg Waffle stall (-168,10.5): canonical single-owner kiosks k-restngo-2f (-37.5,-14.8),
-    //  k-champignon-2f (-86.5,+15.2) & k-december-kidspark (-135.4,-8.6) live in mallArchitecture.js
-    //  with flush architectural trim in zone-oldwing-1f-3f.js & zone-1ue.js!)
     // Relocated clear of 2F Old Wing Surau / Restroom entrance (Locked Contract #696!)
     addDigitalTotem(3, -38.5, 18.2, Math.PI, true, '2F DIRECTORY', 'OLD WING • 1ST AVE LINK');
 
-    // 25) 2F Oval South — AmBank Red ATM Booth & Red-Orange Hourglass Lounge
+    // 25) 2F Oval South — AmBank Red ATM Booth (1.65 x 1.25 footprint)
     const amG = new THREE.Group();
     amG.position.set(126.0, fy, 16.5);
     amG.rotation.y = Math.PI;
-    amG.add(mesh(new THREE.BoxGeometry(1.55, 2.35, 1.15), M.amBankRed, 0, 1.18, 0));
-    amG.add(mesh(new THREE.BoxGeometry(1.60, 0.24, 1.20), M.amBankYellow, 0, 2.26, 0));
-    const amSign = makeSignMat('AmBank ATM', '24-HOUR SELF SERVICE', '#dc2626', '#ffffff', '#facc15', 256, 128);
-    amG.add(mesh(new THREE.PlaneGeometry(1.38, 0.56), amSign, 0, 1.82, 0.585));
-    amG.add(mesh(new THREE.BoxGeometry(0.76, 0.52, 0.08), M.matteBlack, 0, 1.22, 0.58));
+    // Main crimson-red architectural surround + side privacy wings + brushed-steel kickplate
+    amG.add(mesh(new THREE.BoxGeometry(1.55, 2.35, 1.06), M.amBankRed, 0, 1.18, -0.04));
+    amG.add(mesh(new THREE.BoxGeometry(0.14, 2.35, 0.16), M.amBankRed, -0.705, 1.18, 0.52));
+    amG.add(mesh(new THREE.BoxGeometry(0.14, 2.35, 0.16), M.amBankRed, 0.705, 1.18, 0.52));
+    amG.add(mesh(new THREE.BoxGeometry(1.56, 0.12, 1.10), M.brushedSteel, 0, 0.06, -0.02));
+    // Signature AmBank yellow crown canopy + under-canopy warm LED downlight
+    amG.add(mesh(new THREE.BoxGeometry(1.60, 0.28, 1.20), M.amBankYellow, 0, 2.26, 0));
+    amG.add(mesh(new THREE.BoxGeometry(1.24, 0.025, 0.08), M.warmLed, 0, 2.11, 0.54));
+    const amSign = makeSignMat('AmBank ATM', '24-HOUR SELF SERVICE • MEPS', '#dc2626', '#ffffff', '#facc15', 512, 128);
+    amG.add(mesh(new THREE.PlaneGeometry(1.32, 0.44), amSign, 0, 1.84, 0.505));
+    // Recessed charcoal ATM fascia panel + illuminated touchscreen UI + keypad + card/cash slots
+    amG.add(mesh(new THREE.BoxGeometry(1.22, 1.24, 0.06), M.charcoal, 0, 0.96, 0.49));
+    const atmUiTex = makeSignTex('ambank-atm-screen-v1', 256, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#7f1d1d');
+      gr.addColorStop(0.32, '#dc2626');
+      gr.addColorStop(1, '#1e293b');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#facc15';
+      g.fillRect(0, 0, w, 34);
+      g.fillStyle = '#7f1d1d';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '900 18px "Inter", sans-serif';
+      fitFillText(g, 'AmBank', w / 2, 17, w - 20);
+      g.fillStyle = '#ffffff';
+      g.font = '700 14px "Inter", sans-serif';
+      fitFillText(g, 'WELCOME • SELAMAT DATANG', w / 2, 64, w - 20);
+      const btns = ['FAST CASH', 'WITHDRAWAL', 'BALANCE INQUIRY', 'CASH DEPOSIT'];
+      btns.forEach((b, idx) => {
+        const y0 = 96 + idx * 34;
+        g.fillStyle = 'rgba(255,255,255,0.16)';
+        g.fillRect(24, y0, w - 48, 24);
+        g.fillStyle = '#fef08a';
+        g.font = '700 12px "Inter", sans-serif';
+        fitFillText(g, b, w / 2, y0 + 12, w - 56);
+      });
+    });
+    amG.add(mesh(new THREE.BoxGeometry(0.62, 0.46, 0.04), M.matteBlack, -0.10, 1.32, 0.525));
+    amG.add(mesh(new THREE.PlaneGeometry(0.56, 0.40), new THREE.MeshBasicMaterial({ map: atmUiTex }), -0.10, 1.32, 0.548));
+    // Card slot with green LED bezel on right of screen
+    amG.add(mesh(new THREE.BoxGeometry(0.18, 0.10, 0.04), M.matteBlack, 0.36, 1.32, 0.525));
+    amG.add(mesh(new THREE.BoxGeometry(0.12, 0.02, 0.045), M.greenLed, 0.36, 1.32, 0.53));
+    // Angled brushed-steel PIN keypad shelf + cash dispenser shutter
+    amG.add(mesh(new THREE.BoxGeometry(0.54, 0.05, 0.18), M.brushedSteel, -0.06, 0.98, 0.56, 0.22, 0, 0));
+    amG.add(mesh(new THREE.BoxGeometry(0.46, 0.14, 0.04), M.matteBlack, -0.06, 0.72, 0.525));
     group.add(amG);
     registerKiosk('2f-ambank', 'AmBank ATM BOOTH', '2F-OVAL-S', '24-Hour ATM Kiosk', 3, 126.0, 16.5);
 
+    // 2F Oval South — Red-Orange Hourglass Lounge (5.2 x 1.0 collider, carpet <= y + 0.010)
     const hgG = new THREE.Group();
     hgG.position.set(148.0, fy, 16.5);
     // Floor carpet strictly <= y + 0.010 (clear of Reflector +0.022)
     hgG.add(mesh(new THREE.BoxGeometry(6.4, 0.004, 2.4), M.carpetDark, 0, 0.008, 0));
+    hgG.add(mesh(new THREE.BoxGeometry(6.44, 0.002, 0.03), M.brassGold, 0, 0.009, 1.20));
+    hgG.add(mesh(new THREE.BoxGeometry(6.44, 0.002, 0.03), M.brassGold, 0, 0.009, -1.20));
     for (let s = 0; s < 4; s++) {
       const sx = -2.25 + s * 1.5;
-      hgG.add(mesh(new THREE.CylinderGeometry(0.32, 0.14, 0.24, 14), M.hourglassCoral, sx, 0.38, 0));
-      hgG.add(mesh(new THREE.CylinderGeometry(0.14, 0.32, 0.24, 14), M.hourglassCoral, sx, 0.14, 0));
+      hgG.add(mesh(G.stoolBaseRing, M.matteBlack, sx, 0.022, 0));
+      hgG.add(mesh(G.stoolLower, M.hourglassCoral, sx, 0.145, 0));
+      hgG.add(mesh(G.stoolWaist, M.brushedSteel, sx, 0.26, 0));
+      hgG.add(mesh(G.stoolUpper, M.hourglassCoral, sx, 0.375, 0));
+      hgG.add(mesh(G.stoolSeatCap, M.coralCushion, sx, 0.50, 0));
     }
+    // Sleek center walnut & brass side table between middle stools (inside 5.2 x 1.0 collider)
+    hgG.add(mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.035, 14), M.darkWalnut, 0, 0.45, 0));
+    hgG.add(mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 8), M.brassGold, 0, 0.22, 0));
+    hgG.add(mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.025, 12), M.matteBlack, 0, 0.022, 0));
     group.add(hgG);
+
     addBenchPlanter(3, -82.0, -14.8, 0, 3.0, M.darkWalnut);
   }
 
@@ -295,8 +378,7 @@ export function build(ctx) {
   // FLOOR 4 — 3F (y = 24.0) & FLOOR 5 — 4F (y = 30.0)
   // ==========================================================================
   {
-    // (Deleted overlapping 3F Oval bench-planter at (124.0, 15.5) that collided with 3F Oval palm bench per #693/#695/#696!)
-    // Shifted 3F Highstreet directory totem cleanly East from (118.0, 15.5) -> (120.2, 15.5) (>5.7m clear of HS-3F-S escalator mouth & 6.4m West of palm bench!)
+    // Shifted 3F Highstreet directory totem cleanly East from (118.0, 15.5) -> (120.2, 15.5)
     addDigitalTotem(4, 120.2, 15.5, Math.PI, true, '3F DIRECTORY', 'TGV • NEXTGEN • THE LEDGE');
 
     addBenchPlanter(5, 96.0, -12.0, 0, 3.0, M.darkWalnut);
