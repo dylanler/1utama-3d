@@ -1,14 +1,19 @@
 // ============================================================================
 // FIDELITY WORLD 3D MODULE: sys-outdoor-views (Elevated Real-Life Edition)
+// - Flush-level MRT-to-1UE GF entrance threshold (wide frameless automatic
+//   sliding glass doors, dark linear slatted ceiling, dual green KELUAR signs,
+//   cream ceramic tiles with scattered red/ochre/blue diamond inlays)
 // - Deep 3D MRT Bandar Utama (Pintu B) Station Diorama behind sliding glass doors
-//   (pastel-pink stair walls, steel-blue piers, dark granite floor + yellow tactile
-//    guide strip, slatted silver ceiling + LED tubes, Platform 1/2 LCD arrival boards)
-// - Iconic 1 Utama Exterior Architecture (curved silver barrel-vault entrance canopies,
-//   golden-ochre grooved corner tower w/ red/gold "1" emblem & AEON/Harvey Norman/UNIQLO
-//   stack, curved ochre/cream/terracotta rotunda drum, carpark ivy, bollards,
-//   cobblestone pavers & cylindrical MRT viaduct piers + rain trees at Old Wing NE)
-// - Lebuh Bandar Utama precast concrete block retaining wall & ribbed steel bridge underside
-// - Zero duplicate seafoam louver fins colliding with 1F Tutu Toe / Giant Chess!
+//   (glossy sky-blue/cyan ACP wall cladding #3898c8, black cylindrical columns
+//    with skincare ad wraps, dark striped stone floor + beige/tan tactile strip,
+//    glass balustrades, Platform Screen Doors, freestanding silver directional
+//    sign stand, Platform 1/2 LCD arrival board)
+// - MRT covered skywalk with full-height horizontal silver-blue metallic
+//   exterior sun-shading louvers & diagonal blue truss bracing
+// - Iconic 1 Utama Exterior Architecture (curved silver barrel-vault entrance
+//   canopies, golden-ochre grooved corner tower w/ red/gold "1" emblem &
+//   AEON/Harvey Norman/UNIQLO stack, One World Hotel crown & resort pool,
+//   LUXE G valet porte-cochere, cobblestone pavers, viaduct piers & skyline)
 // ============================================================================
 import {
   createOldWingExteriorCladdingTexture,
@@ -27,7 +32,14 @@ import {
   createOchreTowerAnchorStackTexture,
   createRotundaBandedDrumTexture,
   createHighwayRetainingWallTexture,
-  createCobblestonePaverTexture
+  createCobblestonePaverTexture,
+  createMrtSkyBlueAcpTexture,
+  createMrtColumnSkincareAdTexture,
+  createMrtStripedStoneFloorTexture,
+  create1UEEntranceDiamondTileTexture,
+  createSkywalkDirectionalStandTexture,
+  createKeluarExitSignTexture,
+  createMrtPsdHeaderTexture
 } from '../../graphics/fidelity/sys-outdoor-views.js';
 
 export function build(ctx) {
@@ -36,35 +48,42 @@ export function build(ctx) {
   const beacons = [];
   let poolWaterMesh = null;
 
-  // Local high-res CanvasTexture helper (no getImageData -> zero willReadFrequently warnings!)
-  function makeCrispTex(w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const g = c.getContext('2d');
-    drawFn(g, w, h);
-    const tex = new THREE.CanvasTexture(c);
-    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
-    if (repeatX !== 1 || repeatY !== 1) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
-    }
-    tex.needsUpdate = true;
-    return tex;
-  }
-
   // ==========================================================================
   // SHARED PBR MATERIALS (Auto-batched by batchStaticMeshesByMaterial!)
   // ==========================================================================
   const concreteLightMat = new THREE.MeshStandardMaterial({ color: '#c4c7ca', roughness: 0.82, metalness: 0.05 });
   const concreteMidMat = new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.86, metalness: 0.05 });
   const concreteDarkMat = new THREE.MeshStandardMaterial({ color: '#5c6470', roughness: 0.88, metalness: 0.06 });
-  const darkGraniteMat = new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.34, metalness: 0.14 });
   const acousticBarrierMat = new THREE.MeshStandardMaterial({ color: '#9aa3ad', roughness: 0.62, metalness: 0.32 });
   const steelBlueMat = new THREE.MeshStandardMaterial({ color: '#5a82a6', roughness: 0.42, metalness: 0.36 });
-  const pastelPinkWallMat = new THREE.MeshStandardMaterial({ color: '#e8c5cf', roughness: 0.62, metalness: 0.03 });
+  const mrtSkyBlueAcpMat = new THREE.MeshStandardMaterial({
+    map: createMrtSkyBlueAcpTexture(),
+    roughness: 0.24,
+    metalness: 0.36
+  });
+  const mrtColumnBlackMat = new THREE.MeshStandardMaterial({ color: '#181c22', roughness: 0.28, metalness: 0.42 });
+  const mrtColAdTex = createMrtColumnSkincareAdTexture();
+  const mrtColAdMat = new THREE.MeshStandardMaterial({
+    map: mrtColAdTex,
+    emissive: '#ffffff',
+    emissiveMap: mrtColAdTex,
+    emissiveIntensity: 0.16,
+    roughness: 0.32,
+    metalness: 0.06
+  });
+  const mrtStripedFloorMat = new THREE.MeshStandardMaterial({
+    map: createMrtStripedStoneFloorTexture(),
+    roughness: 0.22,
+    metalness: 0.18
+  });
+  const entranceDiamondTileMat = new THREE.MeshStandardMaterial({
+    map: create1UEEntranceDiamondTileTexture(),
+    roughness: 0.30,
+    metalness: 0.05
+  });
+  const tactileBeigeMat = new THREE.MeshStandardMaterial({ color: '#cbb896', roughness: 0.54, metalness: 0.04 });
+  const louverSilverBlueMat = new THREE.MeshStandardMaterial({ color: '#8fb2cc', roughness: 0.30, metalness: 0.62 });
+  const trussBlueMat = new THREE.MeshStandardMaterial({ color: '#3b6f9c', roughness: 0.38, metalness: 0.54 });
   const goldenOchreMat = new THREE.MeshStandardMaterial({ color: '#d49530', roughness: 0.56, metalness: 0.10 });
   const ochreGrooveMat = new THREE.MeshStandardMaterial({ color: '#9e6b1e', roughness: 0.68, metalness: 0.08 });
   const steelDarkMat = new THREE.MeshStandardMaterial({ color: '#272c34', roughness: 0.42, metalness: 0.68 });
@@ -230,72 +249,96 @@ export function build(ctx) {
   {
     const GF_Y = 6.0;
 
-    // A1. 1UE GF Pintu B 8-step cream-tiled staircase + pastel-pink stair walls + handrails
-    const stepCount = 8;
-    const stepW = 5.4;
-    const stepRun = 0.25;
-    const stepRise = 0.11;
-    const stairStartX = -181.05;
-    const topLandingY = GF_Y + stepCount * stepRise; // 6.88
+    // A1. Flush-Level MRT-to-1UE GF Entrance Threshold (no steps, wide frameless automatic sliding glass doors)
+    // Cream ceramic tiles with scattered red/ochre/blue diamond inlays (strictly GF_Y + 0.008, below Reflector +0.022)
+    addMesh(new THREE.BoxGeometry(3.1, 0.012, 6.4), entranceDiamondTileMat, -181.8, GF_Y + 0.006, 0);
+    // Flush brushed-stainless threshold transition strip
+    addMesh(new THREE.BoxGeometry(0.18, 0.014, 6.2), brushedSteelMat, -183.35, GF_Y + 0.007, 0);
 
-    for (let i = 0; i < stepCount; i++) {
-      const h = (i + 1) * stepRise;
-      const sx = stairStartX - i * stepRun - stepRun * 0.5;
-      addMesh(new THREE.BoxGeometry(stepRun + 0.02, h, stepW), creamTileMat, sx, GF_Y + h * 0.5, 0);
-      addMesh(new THREE.BoxGeometry(0.04, 0.022, stepW - 0.06), steelDarkMat, sx + stepRun * 0.48, GF_Y + h + 0.004, 0);
+    // Dark linear slatted ceiling over 1UE entrance vestibule (x = -183.35..-180.35)
+    addMesh(new THREE.BoxGeometry(3.1, 0.14, 6.6), steelDarkMat, -181.8, GF_Y + 4.86, 0);
+    const slatGeo = new THREE.BoxGeometry(0.10, 0.18, 6.4);
+    for (let sx = -180.45; sx >= -183.2; sx -= 0.34) {
+      addMesh(slatGeo, bronzeArchMat, sx, GF_Y + 4.68, 0);
     }
-    // Yellow tactile warning strip at bottom landing (strictly GF_Y + 0.008, below Reflector +0.022)
-    addMesh(new THREE.BoxGeometry(0.42, 0.006, stepW), tactileYellowMat, stairStartX + 0.28, GF_Y + 0.008, 0);
-
-    // Pastel-pink stair vestibule side walls flanking the 8-step stairs (#122 item 5!)
-    for (const wz of [-2.95, 2.95]) {
-      addMesh(new THREE.BoxGeometry(2.55, 5.1, 0.26), pastelPinkWallMat, -182.2, GF_Y + 2.55, wz);
-      addMesh(new THREE.BoxGeometry(2.58, 0.16, 0.30), brushedSteelMat, -182.2, GF_Y + 0.08, wz);
+    for (const lz of [-1.6, 1.6]) {
+      addMesh(new THREE.BoxGeometry(2.7, 0.05, 0.10), warmLedMat, -181.8, GF_Y + 4.58, lz);
     }
 
-    // 3 Brushed stainless-steel tubular handrails
-    const railLen = Math.hypot(stepCount * stepRun, stepCount * stepRise);
-    const railSlope = Math.atan2(stepCount * stepRise, stepCount * stepRun);
-    const railMidX = stairStartX - stepCount * stepRun * 0.5;
-    const railMidY = GF_Y + stepCount * stepRise * 0.5 + 0.92;
-    for (const rz of [-2.55, 0, 2.55]) {
-      addMesh(new THREE.CylinderGeometry(0.028, 0.028, railLen + 0.2, 8), brushedSteelMat, railMidX, railMidY, rz, 0, 0, Math.PI * 0.5 - railSlope);
-      addMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.94, 8), brushedSteelMat, stairStartX - 0.06, GF_Y + 0.47, rz);
-      addMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.94, 8), brushedSteelMat, stairStartX - stepCount * stepRun + 0.08, topLandingY + 0.47, rz);
+    // Sleek dark-framed entrance jambs flanking the flush threshold (zero circulation obstruction)
+    for (const wz of [-3.18, 3.18]) {
+      addMesh(new THREE.BoxGeometry(2.85, 4.9, 0.24), limestoneMat, -181.95, GF_Y + 2.45, wz);
+      addMesh(new THREE.BoxGeometry(2.88, 0.14, 0.28), brushedSteelMat, -181.95, GF_Y + 0.07, wz);
     }
 
-    // Automatic Brushed-Aluminum Sliding Glass Doors at top of stairs (x = -183.35)
-    addMesh(new THREE.BoxGeometry(0.24, 0.44, 6.2), brushedSteelMat, -183.35, topLandingY + 2.92, 0); // Sensor header
-    addMesh(new THREE.BoxGeometry(0.16, 1.75, 6.2), silverAluminumMat, -183.35, topLandingY + 4.02, 0); // Louvered transom
-    for (const dz of [-2.65, -1.35, 1.35, 2.65]) {
-      addMesh(new THREE.BoxGeometry(0.10, 2.74, 0.10), brushedSteelMat, -183.35, topLandingY + 1.37, dz);
+    // Wide Frameless Automatic Sliding Glass Doors at x = -183.35 (flush at GF_Y = 6.0)
+    addMesh(new THREE.BoxGeometry(0.24, 0.34, 6.3), steelDarkMat, -183.35, GF_Y + 2.94, 0); // Anodized sensor header
+    addMesh(new THREE.BoxGeometry(0.28, 0.09, 0.42), brushedSteelMat, -183.35, GF_Y + 2.94, 0); // Motion sensor pod
+    // Glazed upper transom with slim dark mullions
+    addMesh(new THREE.BoxGeometry(0.05, 1.56, 6.1), clearSlidingGlassMat, -183.35, GF_Y + 3.88, 0);
+    for (const dz of [-3.05, -1.52, 1.52, 3.05]) {
+      addMesh(new THREE.BoxGeometry(0.08, 1.56, 0.08), steelDarkMat, -183.35, GF_Y + 3.88, dz);
     }
-    // 4 transparent sliding glass door leaves + twin frosted safety stripes
-    for (const leafZ of [-2.0, -0.72, 0.72, 2.0]) {
-      addMesh(new THREE.BoxGeometry(0.04, 2.68, 1.24), clearSlidingGlassMat, -183.35, topLandingY + 1.34, leafZ);
-      addMesh(new THREE.BoxGeometry(0.048, 0.09, 1.22), frostedStripeMat, -183.35, topLandingY + 1.48, leafZ);
-      addMesh(new THREE.BoxGeometry(0.048, 0.09, 1.22), frostedStripeMat, -183.35, topLandingY + 0.98, leafZ);
+    // Outer fixed frameless glass sidelights + parted automatic sliding leaves (clear central walk path!)
+    for (const leafZ of [-2.38, 2.38]) {
+      addMesh(new THREE.BoxGeometry(0.04, 2.74, 1.32), clearSlidingGlassMat, -183.35, GF_Y + 1.37, leafZ);
+      addMesh(new THREE.BoxGeometry(0.06, 0.09, 1.32), brushedSteelMat, -183.35, GF_Y + 0.045, leafZ);
+      addMesh(new THREE.BoxGeometry(0.048, 0.07, 1.30), frostedStripeMat, -183.35, GF_Y + 1.46, leafZ);
+      addMesh(new THREE.BoxGeometry(0.048, 0.07, 1.30), frostedStripeMat, -183.35, GF_Y + 0.96, leafZ);
+    }
+    for (const slideZ of [-1.42, 1.42]) {
+      addMesh(new THREE.BoxGeometry(0.04, 2.74, 0.68), clearSlidingGlassMat, -183.42, GF_Y + 1.37, slideZ);
+      addMesh(new THREE.BoxGeometry(0.06, 0.08, 0.68), brushedSteelMat, -183.42, GF_Y + 0.04, slideZ);
+      addMesh(new THREE.BoxGeometry(0.048, 0.07, 0.66), frostedStripeMat, -183.42, GF_Y + 1.46, slideZ);
     }
 
-    // Deep 3D MRT Station Concourse Diorama behind sliding doors (x = -183.4..-192.2, z = -6.2..+6.2)
-    // Dark speckled granite floor + continuous bright yellow tactile guide strip
-    addMesh(new THREE.BoxGeometry(9.2, 0.24, 12.6), darkGraniteMat, -187.8, topLandingY - 0.12, 0);
-    addMesh(new THREE.BoxGeometry(8.6, 0.012, 0.34), tactileYellowMat, -187.7, topLandingY + 0.008, 0);
-    // Flanking pastel-pink lower concourse walls & signature steel-blue piers (#5a82a6)
+    // Deep 3D MRT Bandar Utama Station Concourse Diorama behind sliding doors (x = -183.4..-192.2, z = -6.2..+6.2)
+    // Glossy dark striped stone / charcoal porcelain floor + beige/tan tactile guide strip
+    addMesh(new THREE.BoxGeometry(9.2, 0.24, 12.6), mrtStripedFloorMat, -187.8, GF_Y - 0.12, 0);
+    addMesh(new THREE.BoxGeometry(8.6, 0.012, 0.34), tactileBeigeMat, -187.7, GF_Y + 0.008, 0);
+
+    // Glossy sky-blue/cyan ACP wall cladding (#3898c8) along escalator voids + glass balustrades
+    const mrtColGeo = new THREE.CylinderGeometry(0.34, 0.34, 4.8, 12);
+    const mrtColBaseGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.16, 12);
+    const mrtColWrapGeo = new THREE.CylinderGeometry(0.36, 0.36, 2.25, 12, 1, true);
     for (const side of [-1, 1]) {
-      addMesh(new THREE.BoxGeometry(9.2, 4.9, 0.24), pastelPinkWallMat, -187.8, topLandingY + 2.45, side * 6.18);
+      addMesh(new THREE.BoxGeometry(9.2, 4.9, 0.24), mrtSkyBlueAcpMat, -187.8, GF_Y + 2.45, side * 6.18);
+      addMesh(new THREE.BoxGeometry(9.2, 0.14, 0.28), brushedSteelMat, -187.8, GF_Y + 0.07, side * 6.14);
+      // Glass balustrades with brushed-steel top handrail & base shoe flanking escalator void
+      addMesh(new THREE.BoxGeometry(7.6, 1.06, 0.05), clearSlidingGlassMat, -187.8, GF_Y + 0.58, side * 4.75);
+      addMesh(new THREE.BoxGeometry(7.65, 0.07, 0.09), brushedSteelMat, -187.8, GF_Y + 1.14, side * 4.75);
+      addMesh(new THREE.BoxGeometry(7.65, 0.10, 0.10), steelDarkMat, -187.8, GF_Y + 0.05, side * 4.75);
+
+      // Black cylindrical columns with illuminated skincare ad wraps
       for (const px of [-185.4, -188.6, -191.2]) {
-        addMesh(new THREE.BoxGeometry(0.68, 4.8, 0.68), steelBlueMat, px, topLandingY + 2.4, side * 3.85);
-        addMesh(new THREE.BoxGeometry(0.76, 0.14, 0.76), brushedSteelMat, px, topLandingY + 0.07, side * 3.85);
+        addMesh(mrtColGeo, mrtColumnBlackMat, px, GF_Y + 2.4, side * 3.85);
+        addMesh(mrtColBaseGeo, brushedSteelMat, px, GF_Y + 0.08, side * 3.85);
+        addMesh(mrtColWrapGeo, mrtColAdMat, px, GF_Y + 2.15, side * 3.85, 0, side > 0 ? 0 : Math.PI, 0);
       }
     }
+
+    // Freestanding silver-framed '1 Utama / 1 FIRST AVENUE / IBM / KPMG <-' directional sign stand (side-mounted, clear of doorway)
+    const dirStandTex = createSkywalkDirectionalStandTexture();
+    const dirStandMat = new THREE.MeshStandardMaterial({
+      map: dirStandTex,
+      emissive: '#ffffff',
+      emissiveMap: dirStandTex,
+      emissiveIntensity: 0.28,
+      roughness: 0.28,
+      metalness: 0.12
+    });
+    addMesh(new THREE.BoxGeometry(0.36, 0.08, 0.86), brushedSteelMat, -184.35, GF_Y + 0.04, -2.55);
+    addMesh(new THREE.BoxGeometry(0.10, 2.02, 0.78), silverAluminumMat, -184.35, GF_Y + 1.08, -2.55);
+    addMesh(new THREE.PlaneGeometry(0.70, 1.88), dirStandMat, -184.29, GF_Y + 1.08, -2.55, 0, Math.PI * 0.5, 0);
+    addMesh(new THREE.PlaneGeometry(0.70, 1.88), dirStandMat, -184.41, GF_Y + 1.08, -2.55, 0, -Math.PI * 0.5, 0);
+
     // Angled silver-aluminum slatted ceiling with continuous cool-white LED tubes
-    addMesh(new THREE.BoxGeometry(9.2, 0.18, 12.6), steelDarkMat, -187.8, topLandingY + 4.82, 0);
+    addMesh(new THREE.BoxGeometry(9.2, 0.18, 12.6), steelDarkMat, -187.8, GF_Y + 4.82, 0);
     for (let sx = -183.8; sx >= -191.8; sx -= 0.72) {
-      addMesh(new THREE.BoxGeometry(0.14, 0.24, 12.0), silverAluminumMat, sx, topLandingY + 4.42, 0, 0, 0, 0.18);
+      addMesh(new THREE.BoxGeometry(0.14, 0.24, 12.0), silverAluminumMat, sx, GF_Y + 4.42, 0, 0, 0, 0.18);
     }
     for (const tz of [-2.2, 0, 2.2]) {
-      addMesh(new THREE.BoxGeometry(8.4, 0.07, 0.10), coolLedTubeMat, -187.8, topLandingY + 4.18, tz);
+      addMesh(new THREE.BoxGeometry(8.4, 0.07, 0.10), coolLedTubeMat, -187.8, GF_Y + 4.18, tz);
     }
 
     // Hanging blue LCD Train Arrival Board (Platform 1 KAJANG / Platform 2 KWASA DAMANSARA)
@@ -307,10 +350,10 @@ export function build(ctx) {
       emissiveIntensity: 0.75,
       roughness: 0.18
     });
-    addMesh(new THREE.BoxGeometry(0.14, 0.96, 3.15), steelDarkMat, -186.2, topLandingY + 3.22, 0);
-    addMesh(new THREE.PlaneGeometry(3.02, 0.86), lcdMat, -186.12, topLandingY + 3.22, 0, 0, Math.PI * 0.5, 0);
+    addMesh(new THREE.BoxGeometry(0.14, 0.96, 3.15), steelDarkMat, -186.2, GF_Y + 3.22, 0);
+    addMesh(new THREE.PlaneGeometry(3.02, 0.86), lcdMat, -186.12, GF_Y + 3.22, 0, 0, Math.PI * 0.5, 0);
     for (const rz of [-1.25, 1.25]) {
-      addMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 6), brushedSteelMat, -186.2, topLandingY + 4.05, rz);
+      addMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 6), brushedSteelMat, -186.2, GF_Y + 4.05, rz);
     }
 
     // Bilingual MRT Wayfinding Header inside vestibule
@@ -322,16 +365,35 @@ export function build(ctx) {
       emissiveIntensity: 0.42,
       roughness: 0.3
     });
-    addMesh(new THREE.BoxGeometry(0.12, 0.58, 3.25), steelDarkMat, -184.25, topLandingY + 3.45, 0);
-    addMesh(new THREE.PlaneGeometry(3.15, 0.52), wfMat, -184.18, topLandingY + 3.45, 0, 0, Math.PI * 0.5, 0);
+    addMesh(new THREE.BoxGeometry(0.12, 0.58, 3.25), steelDarkMat, -184.25, GF_Y + 3.45, 0);
+    addMesh(new THREE.PlaneGeometry(3.15, 0.52), wfMat, -184.18, GF_Y + 3.45, 0, 0, Math.PI * 0.5, 0);
 
-    // 4 Stainless Automatic MRT Fare Gates inside concourse on dark granite floor
+    // 4 Stainless Automatic MRT Fare Gates inside concourse on dark striped stone floor
     for (const fz of [-2.4, -0.8, 0.8, 2.4]) {
-      addMesh(new THREE.BoxGeometry(1.35, 1.02, 0.24), brushedSteelMat, -187.4, topLandingY + 0.51, fz);
-      addMesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), keluarGreenMat, -186.72, topLandingY + 0.92, fz);
+      addMesh(new THREE.BoxGeometry(1.35, 1.02, 0.24), brushedSteelMat, -187.4, GF_Y + 0.51, fz);
+      addMesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), keluarGreenMat, -186.72, GF_Y + 0.92, fz);
     }
 
-    // Deep back concourse BANDAR UTAMA STATION striped geometric wall art (x = -192.1)
+    // Platform Screen Doors (PSD) with glass panels, dark mullions & Kajang Line route header
+    const psdHeaderTex = createMrtPsdHeaderTexture();
+    const psdHeaderMat = new THREE.MeshStandardMaterial({
+      map: psdHeaderTex,
+      emissive: '#ffffff',
+      emissiveMap: psdHeaderTex,
+      emissiveIntensity: 0.45,
+      roughness: 0.26
+    });
+    addMesh(new THREE.BoxGeometry(0.18, 0.46, 11.2), steelDarkMat, -191.78, GF_Y + 2.66, 0);
+    addMesh(new THREE.PlaneGeometry(10.8, 0.38), psdHeaderMat, -191.68, GF_Y + 2.66, 0, 0, Math.PI * 0.5, 0);
+    addMesh(new THREE.BoxGeometry(0.06, 2.42, 11.0), clearSlidingGlassMat, -191.78, GF_Y + 1.21, 0);
+    for (let pz = -5.4; pz <= 5.4; pz += 1.8) {
+      addMesh(new THREE.BoxGeometry(0.10, 2.46, 0.08), steelDarkMat, -191.78, GF_Y + 1.23, pz);
+    }
+    for (const pz of [-2.7, 0, 2.7]) {
+      addMesh(new THREE.BoxGeometry(0.08, 0.06, 0.52), keluarGreenMat, -191.68, GF_Y + 2.42, pz);
+    }
+
+    // Deep back concourse BANDAR UTAMA STATION striped geometric wall art (x = -192.15)
     const mrtArtTex = createMrtStationWallArtTexture();
     const mrtArtMat = new THREE.MeshStandardMaterial({
       map: mrtArtTex,
@@ -340,12 +402,20 @@ export function build(ctx) {
       emissiveIntensity: 0.34,
       roughness: 0.38
     });
-    addMesh(new THREE.PlaneGeometry(11.6, 4.6), mrtArtMat, -192.15, topLandingY + 2.35, 0, 0, Math.PI * 0.5, 0);
+    addMesh(new THREE.PlaneGeometry(11.6, 4.6), mrtArtMat, -192.15, GF_Y + 2.35, 0, 0, Math.PI * 0.5, 0);
 
-    // Twin glowing green KELUAR exit signs & flanking Orange-Gold Welcome Murals on 1UE side
-    for (const kz of [-2.4, 2.4]) {
-      addMesh(new THREE.BoxGeometry(0.14, 0.34, 0.95), steelDarkMat, -182.85, GF_Y + 4.72, kz);
-      addMesh(new THREE.PlaneGeometry(0.84, 0.24), keluarGreenMat, -182.77, GF_Y + 4.72, kz, 0, Math.PI * 0.5, 0);
+    // Dual illuminated green KELUAR exit signs & flanking Orange-Gold Welcome Murals on 1UE side
+    const keluarTex = createKeluarExitSignTexture();
+    const keluarSignMat = new THREE.MeshStandardMaterial({
+      map: keluarTex,
+      emissive: '#ffffff',
+      emissiveMap: keluarTex,
+      emissiveIntensity: 0.65,
+      roughness: 0.25
+    });
+    for (const kz of [-2.15, 2.15]) {
+      addMesh(new THREE.BoxGeometry(0.14, 0.36, 1.12), steelDarkMat, -182.85, GF_Y + 4.46, kz);
+      addMesh(new THREE.PlaneGeometry(1.04, 0.28), keluarSignMat, -182.77, GF_Y + 4.46, kz, 0, Math.PI * 0.5, 0);
     }
     const welcomeTex = create1UtamaWelcomeMuralTexture();
     const welcomeMat = new THREE.MeshStandardMaterial({
@@ -361,8 +431,9 @@ export function build(ctx) {
     }
 
     // A2. Exterior Covered MRT Skywalk Stub connecting 1UE West Portal cleanly (kept short & clear of POV-01!)
-    const skyStart = new THREE.Vector3(-188.2, 8.8, 0);
-    const skyEnd = new THREE.Vector3(-191.2, 8.8, 0);
+    // Full-height horizontal silver-blue metallic exterior sun-shading louvers + diagonal blue truss bracing
+    const skyStart = new THREE.Vector3(-188.2, GF_Y, 0);
+    const skyEnd = new THREE.Vector3(-191.6, GF_Y, 0);
     const skyMid = skyStart.clone().add(skyEnd).multiplyScalar(0.5);
     const skyLen = skyStart.distanceTo(skyEnd);
     const skyYaw = Math.atan2(skyEnd.x - skyStart.x, skyEnd.z - skyStart.z);
@@ -371,13 +442,24 @@ export function build(ctx) {
     skyG.rotation.y = skyYaw;
     group.add(skyG);
 
-    addMesh(new THREE.BoxGeometry(4.8, 0.52, skyLen), concreteLightMat, 0, -0.26, 0, 0, 0, 0, 1, 1, 1, skyG);
-    for (const sx of [-2.28, 2.28]) {
-      addMesh(new THREE.BoxGeometry(0.24, 1.35, skyLen), steelBlueMat, sx, 0.68, 0, 0, 0, 0, 1, 1, 1, skyG);
-      addMesh(new THREE.BoxGeometry(0.14, 1.85, skyLen), tealGlassMat, sx, 2.25, 0, 0, 0, 0, 1, 1, 1, skyG);
+    addMesh(new THREE.BoxGeometry(6.6, 0.42, skyLen), concreteLightMat, 0, -0.21, 0, 0, 0, 0, 1, 1, 1, skyG);
+    const louverBladeGeo = new THREE.BoxGeometry(0.16, 0.08, skyLen);
+    const diagTrussGeo = new THREE.BoxGeometry(0.12, 4.4, 0.14);
+    for (const sx of [-3.18, 3.18]) {
+      // Interior glass balustrade + stainless top rail
+      addMesh(new THREE.BoxGeometry(0.08, 1.25, skyLen), clearSlidingGlassMat, sx * 0.92, 0.65, 0, 0, 0, 0, 1, 1, 1, skyG);
+      addMesh(new THREE.BoxGeometry(0.10, 0.08, skyLen), brushedSteelMat, sx * 0.92, 1.32, 0, 0, 0, 0, 1, 1, 1, skyG);
+      // Full-height horizontal silver-blue metallic sun-shading louvers
+      for (let ly = 0.45; ly <= 4.05; ly += 0.36) {
+        addMesh(louverBladeGeo, louverSilverBlueMat, sx, ly, 0, 0, 0, sx < 0 ? 0.28 : -0.28, 1, 1, 1, skyG);
+      }
+      // Diagonal blue steel truss bracing behind louvers
+      addMesh(diagTrussGeo, trussBlueMat, sx * 0.97, 2.25, -0.75, 0.56, 0, 0, 1, 1, 1, skyG);
+      addMesh(diagTrussGeo, trussBlueMat, sx * 0.97, 2.25, 0.75, -0.56, 0, 0, 1, 1, 1, skyG);
+      addMesh(new THREE.BoxGeometry(0.16, 4.35, 0.16), trussBlueMat, sx * 0.97, 2.18, 0, 0, 0, 0, 1, 1, 1, skyG);
     }
-    const roofArc = new THREE.CylinderGeometry(2.6, 2.6, skyLen, 12, 1, true, -Math.PI * 0.5, Math.PI);
-    addMesh(roofArc, polycarbCanopyMat, 0, 3.15, 0, Math.PI * 0.5, 0, 0, 1, 1, 0.42, skyG);
+    const roofArc = new THREE.CylinderGeometry(3.4, 3.4, skyLen, 12, 1, true, -Math.PI * 0.5, Math.PI);
+    addMesh(roofArc, polycarbCanopyMat, 0, 4.35, 0, Math.PI * 0.5, 0, 0, 1, 1, 0.36, skyG);
 
     // A3. MRT Kajang Line Elevated Viaduct Upgrade along z = 58 (starts east of x=-168 so POV-01 stays unobstructed!)
     const pierShaftGeo = new THREE.BoxGeometry(2.1, 11.4, 2.2);
@@ -431,6 +513,9 @@ export function build(ctx) {
     }
     addMesh(new THREE.BoxGeometry(1.15, 1.08, 0.62), bronzeArchMat, vx - 4.15, GF_Y + 0.54, 23.22);
     addMesh(new THREE.BoxGeometry(1.22, 0.08, 0.68), brassGoldMat, vx - 4.15, GF_Y + 1.10, 23.22);
+    const valetDeskTex = createOutdoorSignTexture('VALET PARKING', 'LUXE G CONCIERGE', '#1c1814', '#f8fafc', '#d4af37');
+    const valetDeskMat = new THREE.MeshStandardMaterial({ map: valetDeskTex, roughness: 0.30, metalness: 0.20 });
+    addMesh(new THREE.PlaneGeometry(0.96, 0.28), valetDeskMat, vx - 4.15, GF_Y + 0.72, 23.54);
 
     // Exterior Grand LUXE G Valet Porte-Cochere
     addMesh(new THREE.BoxGeometry(24.0, 0.95, 12.5), bronzeArchMat, vx, 11.4, 34.0);
@@ -448,12 +533,15 @@ export function build(ctx) {
     const valetSignMat = new THREE.MeshStandardMaterial({ map: valetSignTex, emissive: '#ffffff', emissiveMap: valetSignTex, emissiveIntensity: 0.34, roughness: 0.28 });
     addMesh(new THREE.PlaneGeometry(14.0, 1.8), valetSignMat, vx, 11.4, 40.42);
 
-    // Interlocking cobblestone drop-off pavers + yellow/red safety bollards
+    // Interlocking cobblestone drop-off pavers + architectural bronze/LED valet bollards
     const cobbleMat = new THREE.MeshStandardMaterial({ map: createCobblestonePaverTexture(), roughness: 0.78, metalness: 0.04 });
     addMesh(new THREE.BoxGeometry(42.0, 0.24, 18.0), cobbleMat, vx, -6.38, 36.5);
     addMesh(new THREE.BoxGeometry(40.0, 0.14, 11.0), concreteDarkMat, vx, -6.22, 37.5);
+    const valetBollardBodyGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.86, 8);
+    const valetBollardGlowGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.10, 8);
     for (let bx = vx - 14.0; bx <= vx + 14.0; bx += 3.5) {
-      addMesh(new THREE.CylinderGeometry(0.09, 0.10, 0.85, 8), Math.abs(bx) % 7 < 3.5 ? tactileYellowMat : bollardRedMat, bx, -5.82, 31.4);
+      addMesh(valetBollardBodyGeo, bronzeArchMat, bx, -5.82, 31.4);
+      addMesh(valetBollardGlowGeo, warmLedMat, bx, -5.48, 31.4);
     }
 
     for (const [cx, cz, col] of [[vx - 4.8, 36.2, '#18181b'], [vx + 6.2, 36.6, '#cbd5e1']]) {
@@ -695,6 +783,10 @@ export function build(ctx) {
     for (let cy = 26; cy <= 74; cy += 8) {
       addMesh(new THREE.BoxGeometry(49.2, 0.55, 25.2), limestoneMat, owhX, cy, -88);
     }
+    const owhCrownTex = createOutdoorSignTexture('ONE WORLD HOTEL', 'PETALING JAYA  •  5-STAR LUXURY', '#1c1814', '#f8fafc', '#d4af37');
+    const owhCrownMat = new THREE.MeshStandardMaterial({ map: owhCrownTex, emissive: '#ffffff', emissiveMap: owhCrownTex, emissiveIntensity: 0.36, roughness: 0.28 });
+    addMesh(new THREE.BoxGeometry(24.6, 4.4, 0.65), bronzeArchMat, owhX, 83.5, -75.2);
+    addMesh(new THREE.PlaneGeometry(24.0, 3.8), owhCrownMat, owhX, 83.5, -74.84);
 
     const crownSpecs = [
       { x: 48, y: 103.5, z: 79.4, w: 24, h: 4.4, title: '1 FIRST AVENUE', sub: 'BANDAR UTAMA CORPORATE TOWER', bg: '#0f172a', fg: '#ffffff', ac: '#38bdf8' },
