@@ -1,12 +1,20 @@
 // ============================================================================
 // STAGE 3 FIDELITY GRAPHICS: MALL-WIDE SIGNAGE, WAYFINDING & CEILING BANNERS
-// Photo-matched to 2025 1 Utama Shopping Centre walkthrough (all textures <= 512px)
+// Photo-matched to 2025 1 Utama Shopping Centre walkthrough:
+//   Hi-DPI signage (up to 1024x256, isSignage: true, anisotropy 8, ClampToEdge)
+//   with zero-squish auto-fit typography via fitFillText (src/graphics/textFit.js).
 // ============================================================================
 import * as THREE from 'three';
 import { createFidelityCanvasTexture } from './index.js';
+import { fitFillText } from '../textFit.js';
 
 function cachedCanvasTex(key, w, h, drawFn, opts = {}) {
-  return createFidelityCanvasTexture(THREE, `sig:${key}`, w, h, drawFn, opts);
+  return createFidelityCanvasTexture(THREE, `sig:${key}`, w, h, drawFn, {
+    isSignage: true,
+    wrapS: THREE.ClampToEdgeWrapping,
+    wrapT: THREE.ClampToEdgeWrapping,
+    ...opts
+  });
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -24,22 +32,28 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. WING COLOR-CODED PILL-INSET OVERHEAD WAYFINDING SIGNS
+// 1. WING COLOR-CODED PILL-INSET OVERHEAD WAYFINDING SIGNS (Hi-DPI 1024x224)
 //    (Promenade slate-blue, Rainforest forest-green, Highstreet rose-mauve,
 //     LUXE G champagne-gold, Oval olive-chartreuse — matched to 2025 photos!)
 // ---------------------------------------------------------------------------
 export function createPillWayfindingTexture(cfg) {
-  const key = `pill-wf:${cfg.wingName}:${cfg.floorCode}:${cfg.leftText}:${cfg.rightText}`;
-  return cachedCanvasTex(key, 512, 112, (ctx, w, h) => {
-    // Outer wing-colored aluminum body
+  const key = `pill-wf:${cfg.wingName}:${cfg.floorCode}:${cfg.leftText}:${cfg.leftSub || ''}:${cfg.rightText}:${cfg.rightSub || ''}`;
+  return cachedCanvasTex(key, 1024, 224, (ctx, w, h) => {
+    // Brushed wing-colored aluminum body with subtle vertical sheen
     ctx.fillStyle = cfg.outerHex;
     ctx.fillRect(0, 0, w, h);
+    const sheen = ctx.createLinearGradient(0, 0, 0, h);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
 
-    // Subtle top highlight & bottom bevel
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
-    ctx.fillRect(0, 0, w, 4);
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.fillRect(0, h - 4, w, 4);
+    // Crisp aluminum top highlight & bottom shadow bevel
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(0, 0, w, 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
+    ctx.fillRect(0, h - 6, w, 6);
 
     // Left Zone Badge (Emblem + Wing Name + Floor Code)
     const isDarkText = !!cfg.darkText;
@@ -47,201 +61,384 @@ export function createPillWayfindingTexture(cfg) {
     ctx.fillStyle = fg;
     ctx.strokeStyle = fg;
 
-    // Small geometric wing emblem at top-left
-    const ex = 44;
-    const ey = 30;
-    ctx.lineWidth = 2;
+    const ex = 88;
+    const ey = 56;
+    ctx.lineWidth = 4;
     if (cfg.emblem === 'oval') {
       ctx.beginPath();
-      ctx.ellipse(ex, ey, 14, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey, 28, 17, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 18, 10, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (cfg.emblem === 'wave') {
-      ctx.beginPath();
-      ctx.moveTo(ex - 14, ey + 3);
-      ctx.quadraticCurveTo(ex - 7, ey - 7, ex, ey + 2);
-      ctx.quadraticCurveTo(ex + 7, ey + 9, ex + 14, ey - 2);
-      ctx.stroke();
+      ctx.lineCap = 'round';
+      for (const dy of [-5, 7]) {
+        ctx.beginPath();
+        ctx.moveTo(ex - 28, ey + dy + 4);
+        ctx.quadraticCurveTo(ex - 14, ey + dy - 12, ex, ey + dy + 2);
+        ctx.quadraticCurveTo(ex + 14, ey + dy + 14, ex + 28, ey + dy - 4);
+        ctx.stroke();
+      }
     } else if (cfg.emblem === 'leaf') {
       ctx.beginPath();
-      ctx.ellipse(ex, ey, 11, 6, -0.45, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey, 22, 12, -0.45, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = cfg.outerHex;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ex - 14, ey + 6);
+      ctx.lineTo(ex + 14, ey - 6);
+      ctx.stroke();
+      ctx.strokeStyle = fg;
     } else {
-      ctx.strokeRect(ex - 10, ey - 7, 20, 14);
-      ctx.fillRect(ex - 5, ey - 3, 10, 6);
+      ctx.strokeRect(ex - 20, ey - 14, 40, 28);
+      ctx.fillRect(ex - 10, ey - 6, 20, 12);
     }
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(cfg.wingName, 44, 52, 78);
-    ctx.font = '900 32px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(cfg.floorCode, 44, 84, 78);
+    ctx.font = '800 21px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, cfg.wingName, 88, 102, 156);
 
-    // Two darker rounded-rectangle inset pill panels (exact 2025 Promenade/Highstreet/Oval style!)
-    const pillY = 12;
-    const pillH = h - 24;
-    ctx.fillStyle = cfg.pillHex;
-    roundRect(ctx, 92, pillY, 200, pillH, 10);
-    ctx.fill();
-    roundRect(ctx, 300, pillY, 200, pillH, 10);
-    ctx.fill();
+    // Thin separator bar between wing name and floor code
+    ctx.fillStyle = isDarkText ? 'rgba(28,25,23,0.28)' : 'rgba(255,255,255,0.34)';
+    ctx.fillRect(34, 120, 108, 2);
 
-    // Subtle crisp border inside pills
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, 92, pillY, 200, pillH, 10);
-    ctx.stroke();
-    roundRect(ctx, 300, pillY, 200, pillH, 10);
-    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.font = '900 64px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, cfg.floorCode, 88, 166, 156);
 
-    // Left pill content (2 rows)
-    ctx.fillStyle = isDarkText ? '#1c1917' : '#f8fafc';
-    ctx.textAlign = 'left';
-    ctx.font = '700 17px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(cfg.leftText, 106, 40, 176);
-    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillStyle = isDarkText ? 'rgba(28,25,23,0.82)' : 'rgba(248,250,252,0.88)';
-    ctx.fillText(cfg.leftSub || '', 106, 72, 176);
+    // Two darker recessed rounded-rectangle inset pill panels (exact 2025 Promenade/Highstreet/Oval style)
+    const pillY = 22;
+    const pillH = h - 44;
+    const pills = [
+      { x: 184, w: 404, top: cfg.leftText, sub: cfg.leftSub || '' },
+      { x: 604, w: 400, top: cfg.rightText, sub: cfg.rightSub || '' }
+    ];
 
-    // Right pill content (2 rows)
-    ctx.fillStyle = isDarkText ? '#1c1917' : '#f8fafc';
-    ctx.font = '700 17px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(cfg.rightText, 314, 40, 176);
-    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillStyle = isDarkText ? 'rgba(28,25,23,0.82)' : 'rgba(248,250,252,0.88)';
-    ctx.fillText(cfg.rightSub || '', 314, 72, 176);
+    for (const p of pills) {
+      // Subtle inset drop shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.20)';
+      roundRect(ctx, p.x, pillY + 3, p.w, pillH, 20);
+      ctx.fill();
+
+      // Main pill surface
+      ctx.fillStyle = cfg.pillHex;
+      roundRect(ctx, p.x, pillY, p.w, pillH, 20);
+      ctx.fill();
+
+      // Subtle top inner sheen
+      const pGrad = ctx.createLinearGradient(0, pillY, 0, pillY + pillH);
+      pGrad.addColorStop(0, 'rgba(255,255,255,0.08)');
+      pGrad.addColorStop(0.5, 'rgba(255,255,255,0)');
+      pGrad.addColorStop(1, 'rgba(0,0,0,0.12)');
+      ctx.fillStyle = pGrad;
+      roundRect(ctx, p.x, pillY, p.w, pillH, 20);
+      ctx.fill();
+
+      // Crisp hairline border inside pill
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, p.x, pillY, p.w, pillH, 20);
+      ctx.stroke();
+
+      // Subtle mid-row divider inside pill
+      ctx.fillStyle = isDarkText ? 'rgba(28,25,23,0.14)' : 'rgba(255,255,255,0.14)';
+      ctx.fillRect(p.x + 24, pillY + pillH * 0.5, p.w - 48, 2);
+
+      // Primary row text
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isDarkText ? '#1c1917' : '#ffffff';
+      ctx.font = '800 34px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, p.top, p.x + 28, pillY + pillH * 0.28, p.w - 52);
+
+      // Secondary row text
+      ctx.fillStyle = isDarkText ? 'rgba(28,25,23,0.84)' : 'rgba(248,250,252,0.90)';
+      ctx.font = '600 28px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, p.sub, p.x + 28, pillY + pillH * 0.74, p.w - 52);
+    }
   });
 }
 
 // ---------------------------------------------------------------------------
-// 2. OLD WING TERRACOTTA-MAROON HORIZONTAL HANGING DIRECTIONAL SIGN
+// 2. OLD WING TERRACOTTA-MAROON HORIZONTAL HANGING DIRECTIONAL SIGN (1024x208)
 //    ("YOU ARE AT CENTRE COURT | <- ... | -> ... | Level X")
 // ---------------------------------------------------------------------------
 export function createOldWingSignTexture(floorLabel, col1Top, col1Bot, col2Top, col2Bot) {
-  const key = `ow-wf:${floorLabel}:${col1Top}:${col2Top}`;
-  return cachedCanvasTex(key, 512, 104, (ctx, w, h) => {
-    // Dark charcoal outer frame
-    ctx.fillStyle = '#25262a';
+  const key = `ow-wf:${floorLabel}:${col1Top}:${col1Bot}:${col2Top}:${col2Bot}`;
+  return cachedCanvasTex(key, 1024, 208, (ctx, w, h) => {
+    // Dark charcoal outer aluminum frame
+    ctx.fillStyle = '#222428';
     ctx.fillRect(0, 0, w, h);
 
-    // Signature Old Wing terracotta-maroon inner body
-    ctx.fillStyle = '#9b3b2e';
-    ctx.fillRect(5, 5, w - 10, h - 10);
+    // Signature Old Wing terracotta-maroon inner body with subtle metallic sheen
+    const bodyGrad = ctx.createLinearGradient(0, 10, 0, h - 10);
+    bodyGrad.addColorStop(0, '#a64133');
+    bodyGrad.addColorStop(0.5, '#9b3b2e');
+    bodyGrad.addColorStop(1, '#842f24');
+    ctx.fillStyle = bodyGrad;
+    ctx.fillRect(10, 10, w - 20, h - 20);
+
+    // Subtle inner warm-gold hairline trim
+    ctx.strokeStyle = 'rgba(253,230,138,0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
 
     // Left "YOU ARE AT CENTRE COURT" vertical-bar emblem box
-    ctx.fillStyle = '#7c2b21';
-    ctx.fillRect(10, 10, 106, h - 20);
+    ctx.fillStyle = '#75271d';
+    roundRect(ctx, 20, 20, 212, h - 40, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, 20, 20, 212, h - 40, 8);
+    ctx.stroke();
+
     ctx.fillStyle = '#fde68a';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 9px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('YOU ARE AT', 63, 24);
+    ctx.font = '800 18px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'YOU ARE AT', 126, 46, 188);
 
-    // Stylized Centre Court bar-and-circle mark
+    // Stylized Centre Court 6-bar-and-circle architectural mark
     ctx.fillStyle = '#ffffff';
     for (let i = 0; i < 6; i++) {
-      const bx = 37 + i * 9;
-      ctx.fillRect(bx, 35, 4, 24);
+      const bx = 74 + i * 18;
+      ctx.fillRect(bx, 68, 8, 50);
     }
     ctx.fillStyle = '#9b3b2e';
     ctx.beginPath();
-    ctx.arc(62, 47, 5, 0, Math.PI * 2);
+    ctx.arc(124, 93, 11, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('CENTRE COURT', 63, 76, 98);
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
 
-    // Vertical divider
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.fillRect(274, 16, 2, h - 32);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 24px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'CENTRE COURT', 126, 152, 194);
+
+    // Vertical frosted divider between Column 1 and Column 2
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+    ctx.fillRect(548, 30, 3, h - 60);
 
     // Middle & right directional columns
-    ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';
-    ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(col1Top, 128, 36, 138);
-    ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 30px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, col1Top, 254, 72, 278);
     ctx.fillStyle = '#fef3c7';
-    ctx.fillText(col1Bot, 128, 68, 138);
+    ctx.font = '600 26px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, col1Bot, 254, 136, 278);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(col2Top, 286, 36, 148);
-    ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 30px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, col2Top, 570, 72, 296);
     ctx.fillStyle = '#fef3c7';
-    ctx.fillText(col2Bot, 286, 68, 148);
+    ctx.font = '600 26px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, col2Bot, 570, 136, 296);
 
-    // Far-right "Level X" badge
-    ctx.fillStyle = '#6e231a';
-    ctx.fillRect(w - 68, 10, 58, h - 20);
-    ctx.fillStyle = '#ffffff';
+    // Far-right "Level X" recessed badge
+    ctx.fillStyle = '#641e16';
+    roundRect(ctx, w - 138, 20, 118, h - 40, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(253,230,138,0.28)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, w - 138, 20, 118, h - 40, 8);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde68a';
     ctx.textAlign = 'center';
-    ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Level', w - 39, 36);
-    ctx.font = '900 26px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(floorLabel, w - 39, 68);
+    ctx.font = '700 22px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'Level', w - 79, 68, 100);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 56px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, floorLabel, w - 79, 134, 100);
   });
 }
 
 // ---------------------------------------------------------------------------
-// 3. 1 UTAMA E MODULAR STAGGERED 4-PANEL HANGING SIGN TEXTURES
+// 2B. OLD WING MAROON LEVEL BANNER (POV-14 / POV-15 South Corridor, 1024x208)
+// ---------------------------------------------------------------------------
+export function createOldWingLevelBannerTexture(levelCode, row1, row2) {
+  const key = `ow-lvl:${levelCode}:${row1}:${row2}`;
+  return cachedCanvasTex(key, 1024, 208, (ctx, w, h) => {
+    ctx.fillStyle = '#5c1424';
+    ctx.fillRect(0, 0, w, h);
+    const sheen = ctx.createLinearGradient(0, 0, 0, h);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.08)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.16)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+
+    // Top & bottom architectural burgundy rails
+    ctx.fillStyle = '#8b2238';
+    ctx.fillRect(0, 0, w, 13);
+    ctx.fillRect(0, h - 13, w, 13);
+
+    // Cream recessed Level badge
+    ctx.fillStyle = '#f8f4ec';
+    roundRect(ctx, 26, 28, 218, h - 56, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#d4b483';
+    ctx.lineWidth = 3;
+    roundRect(ctx, 26, 28, 218, h - 56, 10);
+    ctx.stroke();
+
+    ctx.fillStyle = '#5c1424';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 34px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'Level', 135, 68, 186);
+    ctx.font = '900 78px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, levelCode, 135, 136, 186);
+
+    // Subtle divider between row 1 & row 2
+    ctx.fillStyle = 'rgba(253,230,138,0.22)';
+    ctx.fillRect(280, h * 0.5, w - 316, 2);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 38px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, row1, 284, 68, w - 318);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 33px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, row2, 284, 144, w - 318);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 2C. CHAMPAGNE-GOLD & MATTE-BLACK "LUXE G" DIRECTIONAL BLADE (1024x224)
+// ---------------------------------------------------------------------------
+export function createLuxeBladeTexture(rows) {
+  const rowKey = rows.map((r) => r.cols.map((c) => c[0]).join('|')).join(';');
+  return cachedCanvasTex(`luxe-g:${rowKey}`, 1024, 224, (ctx, w, h) => {
+    ctx.fillStyle = '#141518';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle matte charcoal radial highlight
+    const bgGrad = ctx.createLinearGradient(210, 0, w, h);
+    bgGrad.addColorStop(0, '#1d1f24');
+    bgGrad.addColorStop(1, '#111215');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(214, 10, w - 224, h - 20);
+
+    // Brushed champagne-gold LUXE G left block
+    const goldGrad = ctx.createLinearGradient(0, 0, 210, h);
+    goldGrad.addColorStop(0, '#e0c994');
+    goldGrad.addColorStop(0.5, '#c4a769');
+    goldGrad.addColorStop(1, '#a98b4e');
+    ctx.fillStyle = goldGrad;
+    ctx.fillRect(10, 10, 204, h - 20);
+
+    // Champagne-gold outer bezel
+    ctx.strokeStyle = '#cbb074';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+
+    ctx.fillStyle = '#18181b';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 32px Georgia, "Times New Roman", serif';
+    fitFillText(ctx, 'LUXE', 112, 56, 176);
+    ctx.fillStyle = 'rgba(24,24,27,0.32)';
+    ctx.fillRect(52, 82, 120, 2);
+    ctx.fillStyle = '#18181b';
+    ctx.font = '300 110px "Plus Jakarta Sans", "Inter", "Helvetica Neue", Arial, sans-serif';
+    fitFillText(ctx, 'G', 112, 148, 176);
+
+    ctx.textAlign = 'left';
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      ctx.fillStyle = '#f8f6f0';
+      ctx.font = '600 30px "Plus Jakarta Sans", "Inter", "Helvetica Neue", Arial, sans-serif';
+      for (let ci = 0; ci < row.cols.length; ci++) {
+        const [txt, rx] = row.cols[ci];
+        const maxColW = ci < row.cols.length - 1 ? Math.max(80, row.cols[ci + 1][1] - rx - 18) : Math.max(80, 984 - rx);
+        fitFillText(ctx, txt, rx, row.y, maxColW);
+      }
+      if (r < rows.length - 1) {
+        ctx.fillStyle = 'rgba(203, 176, 116, 0.48)';
+        ctx.fillRect(236, row.y + 32, 756, 2.5);
+      }
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 3. 1 UTAMA E MODULAR STAGGERED 4-PANEL HANGING SIGN TEXTURES (340x256)
 //    (Exact match to photo 4: Navy / Burgundy / Charcoal Gold-E Floor / Orange)
 // ---------------------------------------------------------------------------
 export function create1UEPanelTexture(bgHex, title, sub, arrow, isFloorHub = false) {
   const key = `1ue-p:${bgHex}:${title}:${sub}:${arrow}:${isFloorHub}`;
-  return cachedCanvasTex(key, 256, 192, (ctx, w, h) => {
+  return cachedCanvasTex(key, 340, 256, (ctx, w, h) => {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, w, h);
 
-    // Clean top aluminum trim line
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fillRect(0, 0, w, 5);
+    // Subtle vertical anodized aluminum sheen
+    const sheen = ctx.createLinearGradient(0, 0, 0, h);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.12)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+
+    // Clean top & bottom aluminum trim bars
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(0, 0, w, 7);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(0, h - 6, w, 6);
 
     ctx.textBaseline = 'middle';
     if (isFloorHub) {
-      // Golden 3-stroke stylized "E" crest
-      ctx.fillStyle = '#e5b94c';
-      ctx.beginPath();
-      ctx.moveTo(w / 2 - 22, 34);
-      ctx.lineTo(w / 2 + 24, 24);
-      ctx.lineTo(w / 2 + 20, 34);
-      ctx.lineTo(w / 2 - 26, 44);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(w / 2 - 24, 52);
-      ctx.lineTo(w / 2 + 18, 44);
-      ctx.lineTo(w / 2 + 14, 54);
-      ctx.lineTo(w / 2 - 28, 62);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(w / 2 - 20, 70);
-      ctx.lineTo(w / 2 + 24, 62);
-      ctx.lineTo(w / 2 + 20, 72);
-      ctx.lineTo(w / 2 - 24, 80);
-      ctx.fill();
+      // Golden 3-stroke stylized "E" crest with metallic highlight
+      const goldGrad = ctx.createLinearGradient(w / 2 - 36, 26, w / 2 + 36, 106);
+      goldGrad.addColorStop(0, '#f6d57a');
+      goldGrad.addColorStop(0.5, '#e5b94c');
+      goldGrad.addColorStop(1, '#c4962c');
+      ctx.fillStyle = goldGrad;
+      const strokes = [
+        [44, 30, 44, 58],
+        [68, 56, 70, 82],
+        [92, 80, 94, 106]
+      ];
+      for (const [y1, y2, y3, y4] of strokes) {
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 30, y1);
+        ctx.lineTo(w / 2 + 32, y2);
+        ctx.lineTo(w / 2 + 27, y3);
+        ctx.lineTo(w / 2 - 35, y4);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       ctx.fillStyle = '#e5b94c';
       ctx.textAlign = 'center';
-      ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 UTAMA E', w / 2, 98);
+      ctx.font = '800 18px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 UTAMA E', w / 2, 130, w - 40);
+
+      ctx.fillStyle = 'rgba(229,185,76,0.35)';
+      ctx.fillRect(w / 2 - 48, 148, 96, 2);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 58px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(title, w / 2, 148);
+      ctx.font = '900 76px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, title, w / 2, 198, w - 40);
     } else {
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
-      ctx.font = '800 28px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(title, 22, 54, w - 44);
+      ctx.font = '800 36px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, title, 28, 70, w - 56);
       if (sub) {
-        ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+        ctx.font = '600 28px "Plus Jakarta Sans", "Inter", sans-serif';
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        ctx.fillText(sub, 22, 94, w - 44);
+        fitFillText(ctx, sub, 28, 120, w - 56);
       }
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(28, 154, w - 56, 2);
       if (arrow) {
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 44px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(arrow, 22, 148);
+        ctx.font = '900 58px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, arrow, 28, 202, w - 56);
       }
     }
   });
@@ -251,38 +448,96 @@ export function create1UEPanelTexture(bgHex, title, sub, arrow, isFloorHub = fal
 // 4. ICONIC OLD WING "1 UTAMA Wi Fi HOTSPOT" PILL SIGN & MALAYSIAN "KELUAR"
 // ---------------------------------------------------------------------------
 export function createWifiPillTexture() {
-  return cachedCanvasTex('wifi-pill', 256, 112, (ctx, w, h) => {
+  return cachedCanvasTex('wifi-pill', 512, 224, (ctx, w, h) => {
     ctx.fillStyle = '#6a1b2b';
     ctx.fillRect(0, 0, w, h);
+
+    // Subtle metallic outer bezel
+    ctx.strokeStyle = '#9f3248';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+
+    // Crisp illuminated white stadium pill
     ctx.fillStyle = '#ffffff';
-    roundRect(ctx, 10, 10, w - 20, h - 20, 38);
+    roundRect(ctx, 20, 20, w - 40, h - 40, 76);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(106,27,43,0.18)';
+    ctx.lineWidth = 3;
+    roundRect(ctx, 26, 26, w - 52, h - 52, 70);
+    ctx.stroke();
+
+    // Vector 3-arc WiFi wave icon on left of text
+    const wx = 112;
+    const wy = 118;
+    ctx.strokeStyle = '#6a1b2b';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    for (const r of [18, 32, 46]) {
+      ctx.beginPath();
+      ctx.arc(wx, wy, r, -Math.PI * 0.78, -Math.PI * 0.22);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#6a1b2b';
+    ctx.beginPath();
+    ctx.arc(wx, wy + 2, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Small WiFi wave icon + bold maroon "Wi Fi"
+    // Bold maroon "Wi Fi" + "1 UTAMA HOTSPOT"
     ctx.fillStyle = '#6a1b2b';
-    ctx.textAlign = 'center';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 50px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Wi Fi', w / 2, h / 2 - 4);
-    ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('1 UTAMA HOTSPOT', w / 2, h - 23);
+    ctx.font = '900 84px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'Wi Fi', 176, 98, 286);
+    ctx.font = '800 22px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, '1 UTAMA HOTSPOT', 178, 160, 286);
   });
 }
 
 export function createKeluarExitTexture(dir = 'right') {
-  return cachedCanvasTex(`keluar:${dir}`, 256, 96, (ctx, w, h) => {
-    ctx.fillStyle = '#0f766e';
+  return cachedCanvasTex(`keluar:${dir}`, 512, 192, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#059669');
+    grad.addColorStop(1, '#047857');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
+
     ctx.strokeStyle = '#d1fae5';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+
+    // ISO running-man exit doorway pictogram badge
+    const iconX = dir === 'left' ? w - 92 : 34;
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, iconX, 34, 58, 124, 6);
+    ctx.fill();
+    ctx.fillStyle = '#047857';
+    // Door frame + runner silhouette
+    ctx.fillRect(iconX + 8, 42, 42, 108);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(iconX + 29, 64, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(iconX + 29, 76);
+    ctx.lineTo(iconX + 27, 108);
+    ctx.moveTo(iconX + 16, 92);
+    ctx.lineTo(iconX + 42, 86);
+    ctx.moveTo(iconX + 27, 108);
+    ctx.lineTo(iconX + 18, 134);
+    ctx.moveTo(iconX + 27, 108);
+    ctx.lineTo(iconX + 41, 132);
+    ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 38px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '900 72px "Plus Jakarta Sans", "Inter", sans-serif';
     const label = dir === 'left' ? '← KELUAR' : dir === 'none' ? 'KELUAR' : 'KELUAR →';
-    ctx.fillText(label, w / 2, h / 2 + 2, w - 24);
+    const textCenterX = dir === 'left' ? (w - 104) * 0.5 + 14 : 104 + (w - 118) * 0.5;
+    fitFillText(ctx, label, textCenterX, h / 2 + 4, w - 148);
   });
 }
 
@@ -292,49 +547,48 @@ export function createKeluarExitTexture(dir = 'right') {
 export function createOldWingMaroonBladeTexture(name, lot) {
   const cleanName = (name || 'BOUTIQUE').split('•')[0].trim().toUpperCase().slice(0, 22);
   const key = `ow-blade:${cleanName}:${lot || ''}`;
-  return cachedCanvasTex(key, 256, 96, (ctx, w, h) => {
-    // Deep maroon-burgundy body (exact photo 2 match!)
+  return cachedCanvasTex(key, 512, 192, (ctx, w, h) => {
     ctx.fillStyle = '#6a1b2b';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#3b0d17';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, w - 4, h - 4);
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
 
-    // Small white ONE CARD / category badge on far right
+    // Small white ONE CARD badge on far right
     ctx.fillStyle = '#ffffff';
-    roundRect(ctx, w - 44, 24, 30, 30, 5);
+    roundRect(ctx, w - 88, 48, 60, 60, 10);
     ctx.fill();
     ctx.fillStyle = '#b91c1c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 18px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('1', w - 29, 39);
+    ctx.font = '900 36px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, '1', w - 58, 78, 44);
 
     // Crisp white uppercase tenant name + lot code
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';
-    ctx.font = '800 21px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(cleanName, 14, 38, w - 68);
+    ctx.font = '800 42px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, cleanName, 28, 76, w - 136);
 
     ctx.fillStyle = '#fecdd3';
-    ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(lot ? `LOT ${lot}` : 'OLD WING', 14, 70, w - 68);
+    ctx.font = '700 26px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, lot ? `LOT ${lot}` : 'OLD WING', 28, 140, w - 136);
   });
 }
 
 export function createLotPlaqueTexture(lot, malaySub) {
   const key = `lot-plq:${lot}:${malaySub}`;
-  return cachedCanvasTex(key, 256, 72, (ctx, w, h) => {
+  return cachedCanvasTex(key, 512, 144, (ctx, w, h) => {
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(2, 2, w - 4, h - 4);
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
     ctx.fillStyle = '#1e293b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${lot}  ${malaySub}`, w / 2, h / 2 + 1, w - 20);
+    ctx.font = '800 44px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, `${lot}  ${malaySub}`, w / 2, h / 2 + 2, w - 40);
   });
 }
 
@@ -358,25 +612,25 @@ export function createColumnWrapTexture(variant) {
       }
       // White center band with ONESHOP.COM.MY + red ONE CARD badge
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 176, w, 160);
+      ctx.fillRect(0, 172, w, 168);
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(0, 176, w, 10);
-      ctx.fillRect(0, 326, w, 10);
+      ctx.fillRect(0, 172, w, 10);
+      ctx.fillRect(0, 330, w, 10);
       for (const cx of [128, 384]) {
         ctx.fillStyle = '#18181b';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '900 28px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('ONESHOP.COM.MY', cx, 232, 230);
+        ctx.font = '900 28px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'ONESHOP.COM.MY', cx, 226, 228);
         ctx.fillStyle = '#dc2626';
-        ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('SHOP 1 UTAMA ONLINE', cx, 268, 230);
+        ctx.font = '800 18px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'SHOP 1 UTAMA ONLINE', cx, 264, 228);
         ctx.fillStyle = '#b91c1c';
-        roundRect(ctx, cx - 58, 286, 116, 28, 6);
+        roundRect(ctx, cx - 60, 286, 120, 30, 7);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('ONE CARD', cx, 300);
+        ctx.font = '800 15px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'ONE CARD', cx, 301, 108);
       }
     } else if (variant === 'onecard-diamond') {
       // Geometric red/cobalt/mustard/cream diamond-chevron ONE CARD wrap (seg-04, seg-07)
@@ -397,94 +651,131 @@ export function createColumnWrapTexture(variant) {
         }
       }
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 186, w, 140);
+      ctx.fillRect(0, 180, w, 152);
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(0, 180, w, 8);
+      ctx.fillRect(0, 324, w, 8);
       for (const cx of [128, 384]) {
         ctx.fillStyle = '#b91c1c';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '900 32px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('ONE CARD', cx, 236);
+        ctx.font = '900 32px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'ONE CARD', cx, 234, 228);
         ctx.fillStyle = '#1e293b';
-        ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('privileges+ • 1PAY', cx, 278);
+        ctx.font = '700 18px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'privileges+ • 1PAY', cx, 276, 228);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 13px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, '1 UTAMA LOYALTY REWARDS', cx, 304, 224);
       }
     } else if (variant === 'decathlon') {
       // Royal-blue "DECATHLON Ready to play?" wrap (exact photo 7!)
       ctx.fillStyle = '#2541b2';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(0, 0, w, 46);
-      ctx.fillRect(0, h - 46, w, 46);
+      ctx.fillRect(0, 0, w, 52);
+      ctx.fillRect(0, h - 52, w, 52);
+      // Dynamic diagonal athletic stripe
+      ctx.fillStyle = 'rgba(56,189,248,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, 140);
+      ctx.lineTo(w, 80);
+      ctx.lineTo(w, 150);
+      ctx.lineTo(0, 210);
+      ctx.closePath();
+      ctx.fill();
       for (const cx of [128, 384]) {
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '900 36px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('DECATHLON', cx, 210, 230);
+        ctx.font = '900 36px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'DECATHLON', cx, 206, 228);
         ctx.fillStyle = '#93c5fd';
-        ctx.font = 'italic 700 22px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('Ready to play?', cx, 260, 230);
+        ctx.font = 'italic 700 22px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'Ready to play?', cx, 258, 228);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(cx - 64, 286, 128, 3);
         ctx.fillStyle = '#ffffff';
-        ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('1F HIGHSTREET • F319', cx, 310, 230);
+        ctx.font = '800 16px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, '1F HIGHSTREET • F319', cx, 316, 228);
       }
     } else if (variant === 'tanyu') {
       // Black & orange "探鱼 TANYU" wrap (seg-05 & seg-06)
       ctx.fillStyle = '#18181b';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#ea580c';
-      ctx.fillRect(0, 0, w, 34);
-      ctx.fillRect(0, h - 78, w, 78);
+      ctx.fillRect(0, 0, w, 38);
+      ctx.fillRect(0, h - 82, w, 82);
+      ctx.strokeStyle = 'rgba(251,146,60,0.28)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 146);
+      ctx.lineTo(w, 146);
+      ctx.moveTo(0, 326);
+      ctx.lineTo(w, 326);
+      ctx.stroke();
       for (const cx of [128, 384]) {
         ctx.fillStyle = '#fb923c';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '900 44px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('探鱼 TANYU', cx, 200, 230);
+        ctx.font = '900 44px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, '探鱼 TANYU', cx, 204, 228);
         ctx.fillStyle = '#ffffff';
-        ctx.font = '700 19px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('GRILLED FISH', cx, 256, 230);
+        ctx.font = '800 19px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'SIGNATURE GRILLED FISH', cx, 260, 228);
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('1F RAINFOREST F337', cx, h - 38, 230);
+        ctx.font = '800 17px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, '1F RAINFOREST • F337', cx, h - 41, 228);
       }
     } else if (variant === 'hla') {
       // Burgundy "HLA concept store" wrap (seg-05)
       ctx.fillStyle = '#6b1428';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(0, 150, w, 5);
-      ctx.fillRect(0, 355, w, 5);
+      ctx.fillRect(0, 146, w, 5);
+      ctx.fillRect(0, 158, w, 2);
+      ctx.fillRect(0, 348, w, 2);
+      ctx.fillRect(0, 358, w, 5);
       for (const cx of [128, 384]) {
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '900 52px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('HLA', cx, 226);
+        ctx.font = '900 56px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'HLA', cx, 226, 220);
         ctx.fillStyle = '#fde68a';
-        ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('CONCEPT STORE • 1F', cx, 290);
+        ctx.font = '700 18px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'CONCEPT STORE • 1F', cx, 290, 224);
       }
     } else {
-      // Samsung Galaxy S25 Ultra wrap (seg-07)
+      // Samsung Galaxy S25 Ultra wrap (LG Oval LG316A — verified 2025 directory)
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#090d1a');
+      grad.addColorStop(0, '#070b17');
       grad.addColorStop(0.5, '#1e293b');
-      grad.addColorStop(1, '#0c192c');
+      grad.addColorStop(1, '#091527');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
       for (const cx of [128, 384]) {
+        // Subtle Galaxy AI luminous halo
+        ctx.strokeStyle = 'rgba(56,189,248,0.28)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, 236, 92, 0, Math.PI * 2);
+        ctx.stroke();
+
         ctx.fillStyle = '#38bdf8';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('SAMSUNG', cx, 178);
+        ctx.font = '800 22px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'SAMSUNG', cx, 174, 220);
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 28px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('Galaxy S25 Ultra', cx, 236, 230);
+        ctx.font = '900 28px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'Galaxy S25 Ultra', cx, 232, 228);
         ctx.fillStyle = '#93c5fd';
-        ctx.font = '700 19px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('✦ Galaxy AI is here', cx, 286, 230);
+        ctx.font = '700 18px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, '✦ Galaxy AI is here', cx, 280, 228);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 14px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, 'LG OVAL • LG316A', cx, 336, 220);
       }
     }
   });
@@ -519,49 +810,56 @@ export function createAtriumBannerFidelityTexture(variant) {
       }
 
       // Top 1 Utama & Treetop Adventure header strip
-      ctx.fillStyle = 'rgba(15, 23, 15, 0.72)';
-      ctx.fillRect(0, 0, w, 96);
+      ctx.fillStyle = 'rgba(15, 23, 15, 0.78)';
+      ctx.fillRect(0, 0, w, 102);
       ctx.fillStyle = '#a3e635';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('TREETOP', w / 2, 34);
+      ctx.font = '900 26px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'TREETOP', w / 2, 36, w - 24);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('ADVENTURE', w / 2, 64);
+      ctx.font = '800 20px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'ADVENTURE', w / 2, 68, w - 24);
 
       // White pill URL + headline
       ctx.fillStyle = '#ffffff';
-      roundRect(ctx, 20, 178, w - 40, 28, 14);
+      roundRect(ctx, 18, 174, w - 36, 30, 15);
       ctx.fill();
       ctx.fillStyle = '#15803d';
-      ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('www.treetopadventure.my', w / 2, 192);
+      ctx.font = '700 13px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'www.treetopadventure.my', w / 2, 189, w - 52);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('Rope Course Adventure', w / 2, 238, w - 24);
-      ctx.fillText('for Kids to Explore', w / 2, 266, w - 24);
+      ctx.font = '800 20px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'Rope Course Adventure', w / 2, 236, w - 24);
+      fitFillText(ctx, 'for Kids to Explore', w / 2, 266, w - 24);
 
       // Circular white floorplan locator badge (exact photo 3 detail!)
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(82, 392, 46, 0, Math.PI * 2);
+      ctx.arc(82, 388, 48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(82, 362, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#334155';
-      ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('G FLOOR', 82, 384);
-      ctx.fillText('RAINFOREST', 82, 400);
+      ctx.font = '800 12px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'G FLOOR', 82, 384, 82);
+      fitFillText(ctx, 'RAINFOREST', 82, 402, 82);
 
       // Bottom address bar
-      ctx.fillStyle = 'rgba(0,0,0,0.68)';
-      ctx.fillRect(0, h - 54, w, 54);
+      ctx.fillStyle = 'rgba(0,0,0,0.74)';
+      ctx.fillRect(0, h - 58, w, 58);
       ctx.fillStyle = '#fde68a';
-      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('G363, GF Rainforest', w / 2, h - 34);
+      ctx.font = '700 13px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'G363, GF Rainforest', w / 2, h - 36, w - 20);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 Utama Shopping Centre', w / 2, h - 16);
+      ctx.font = '600 12px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 Utama Shopping Centre', w / 2, h - 16, w - 20);
     } else if (variant === 'secret-garden') {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, '#064e3b');
@@ -569,6 +867,16 @@ export function createAtriumBannerFidelityTexture(variant) {
       grad.addColorStop(1, '#022c22');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
+
+      // Decorative botanical leaf arcs
+      ctx.strokeStyle = 'rgba(167,243,208,0.16)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.ellipse(w / 2, 270, 56 + i * 16, 110 + i * 12, 0.22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 4;
       ctx.strokeRect(12, 12, w - 24, h - 24);
@@ -576,22 +884,22 @@ export function createAtriumBannerFidelityTexture(variant) {
       ctx.fillStyle = '#fde68a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 UTAMA ROOFTOP', w / 2, 64);
+      ctx.font = '700 14px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 UTAMA ROOFTOP', w / 2, 64, w - 40);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 32px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('THE SECRET', w / 2, 148);
-      ctx.fillText('GARDEN', w / 2, 190);
+      ctx.font = '900 32px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'THE SECRET', w / 2, 148, w - 36);
+      fitFillText(ctx, 'GARDEN', w / 2, 190, w - 36);
       ctx.fillStyle = '#a7f3d0';
-      ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('SE ASIA\'S LARGEST', w / 2, 260);
-      ctx.fillText('ROOFTOP GARDEN', w / 2, 286);
+      ctx.font = '700 15px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, "SE ASIA'S LARGEST", w / 2, 260, w - 36);
+      fitFillText(ctx, 'ROOFTOP GARDEN', w / 2, 286, w - 36);
       ctx.fillStyle = '#fbbf24';
-      roundRect(ctx, 36, 360, w - 72, 46, 10);
+      roundRect(ctx, 32, 358, w - 64, 48, 10);
       ctx.fill();
       ctx.fillStyle = '#022c22';
-      ctx.font = '900 18px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('UPPER ROOF UR603A', w / 2, 383);
+      ctx.font = '900 18px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'UPPER ROOF UR603A', w / 2, 382, w - 80);
     } else if (variant === 'windlab-1ue') {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, '#1e1b4b');
@@ -599,6 +907,16 @@ export function createAtriumBannerFidelityTexture(variant) {
       grad.addColorStop(1, '#0f172a');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
+
+      // Luminous wind-tunnel rings
+      ctx.strokeStyle = 'rgba(56,189,248,0.18)';
+      ctx.lineWidth = 3;
+      for (const r of [42, 74, 106]) {
+        ctx.beginPath();
+        ctx.arc(w / 2, 210, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 4;
       ctx.strokeRect(10, 10, w - 20, h - 20);
@@ -606,52 +924,52 @@ export function createAtriumBannerFidelityTexture(variant) {
       ctx.fillStyle = '#e5b94c';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 28px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 UTAMA E', w / 2, 64);
+      ctx.font = '900 28px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 UTAMA E', w / 2, 64, w - 32);
       ctx.fillStyle = '#38bdf8';
-      ctx.font = '900 28px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('WINDLAB', w / 2, 152);
+      ctx.font = '900 28px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'WINDLAB', w / 2, 152, w - 32);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('INDOOR SKYDIVING • 2F', w / 2, 184);
+      ctx.font = '700 15px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'INDOOR SKYDIVING • 2F', w / 2, 184, w - 32);
       ctx.fillStyle = '#f472b6';
-      ctx.font = '900 26px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('FLOWRIDER', w / 2, 266);
+      ctx.font = '900 26px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'FLOWRIDER', w / 2, 266, w - 32);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('SURF THE WAVES • LG', w / 2, 298);
+      ctx.font = '700 15px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'SURF THE WAVES • LG', w / 2, 298, w - 32);
       ctx.fillStyle = '#fde047';
-      ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('DISTRICT K • PJPAC', w / 2, 386);
+      ctx.font = '800 20px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'DISTRICT K • PJPAC', w / 2, 386, w - 32);
     } else {
       // Treetop Adventure GF Rainforest green/yellow pricing banner (seg-06 01:28:03)
       ctx.fillStyle = '#15803d';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(0, 0, w, 92);
+      ctx.fillRect(0, 0, w, 96);
       ctx.fillStyle = '#14532d';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('TREETOP', w / 2, 34);
-      ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('ADVENTURE', w / 2, 66);
+      ctx.font = '900 24px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'TREETOP', w / 2, 34, w - 24);
+      ctx.font = '800 18px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'ADVENTURE', w / 2, 68, w - 24);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 34px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('20% OFF', w / 2, 168);
+      ctx.font = '900 34px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '20% OFF', w / 2, 168, w - 24);
       ctx.fillStyle = '#fde047';
-      ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('RM 132', w / 2, 212);
+      ctx.font = '800 24px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'RM 132', w / 2, 212, w - 24);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 34px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('40% OFF', w / 2, 300);
+      ctx.font = '900 34px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '40% OFF', w / 2, 300, w - 24);
       ctx.fillStyle = '#fde047';
-      ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('RM 330', w / 2, 344);
+      ctx.font = '800 24px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'RM 330', w / 2, 344, w - 24);
       ctx.fillStyle = '#dcfce7';
-      ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('MONDAY TO FRIDAY', w / 2, 434);
+      ctx.font = '700 14px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'MONDAY TO FRIDAY', w / 2, 434, w - 24);
     }
   });
 }
@@ -669,23 +987,41 @@ export function createTotemScreenTexture(variant) {
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 UTAMA DIRECTORY', w / 2, 29);
+      ctx.font = '900 20px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 UTAMA DIRECTORY', w / 2, 29, w - 24);
 
-      // Interactive map preview block
+      // Floor switcher pill strip
+      const floorTags = ['LG', 'G', '1F', '2F', '3F', '4F', 'UR'];
+      floorTags.forEach((ft, idx) => {
+        const fx = 14 + idx * 33;
+        ctx.fillStyle = idx === 2 ? '#eab308' : '#1e293b';
+        roundRect(ctx, fx, 68, 29, 22, 5);
+        ctx.fill();
+        ctx.fillStyle = idx === 2 ? '#0f172a' : '#cbd5e1';
+        ctx.font = '800 11px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, ft, fx + 14.5, 79, 25);
+      });
+
+      // Interactive map preview block with wing-colored schematic zones
       ctx.fillStyle = '#1e293b';
-      roundRect(ctx, 16, 74, w - 32, 164, 10);
+      roundRect(ctx, 16, 100, w - 32, 138, 10);
       ctx.fill();
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
-      ctx.strokeRect(32, 98, 72, 42);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.strokeRect(114, 98, 108, 42);
+      ctx.strokeRect(28, 114, 52, 44);
+      ctx.strokeStyle = '#9b3b2e';
+      ctx.strokeRect(86, 114, 62, 44);
       ctx.strokeStyle = '#10b981';
-      ctx.strokeRect(32, 152, 190, 68);
+      ctx.strokeRect(154, 114, 72, 44);
+      ctx.strokeStyle = '#a6ad32';
+      ctx.strokeRect(28, 168, 198, 54);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(118, 136, 5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#38bdf8';
-      ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('TAP TO SEARCH STORES', w / 2, 186);
+      ctx.font = '700 13px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'TAP TO SEARCH STORES', w / 2, 195, w - 64);
 
       // Quick category pills
       const cats = [
@@ -699,8 +1035,8 @@ export function createTotemScreenTexture(variant) {
         roundRect(ctx, 18, 254 + i * 44, w - 36, 34, 8);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 14px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(ct.t, w / 2, 271 + i * 44);
+        ctx.font = '800 14px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, ct.t, w / 2, 271 + i * 44, w - 52);
       });
     } else if (variant === 'sports-play-poster') {
       // Exact match to seg-06 01:20:39 "SPORTS & PLAY" stand!
@@ -712,16 +1048,24 @@ export function createTotemScreenTexture(variant) {
       ctx.fillStyle = '#facc15';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 28px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('SPORTS & PLAY', w / 2, 54);
+      ctx.font = '900 28px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'SPORTS & PLAY', w / 2, 54, w - 24);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 UTAMA EXPERIENCE HUB', w / 2, 86);
-      const list = ['NEXTGEN THEME PARK', 'ROLLERWA SKATING', 'CAMP5 CLIMBING', 'WINDLAB SKYDIVING', 'FLOWRIDER SURFING', 'ASCARO PADEL', 'PADANG FUTSAL'];
+      ctx.font = '700 14px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 UTAMA EXPERIENCE HUB', w / 2, 86, w - 24);
+      const list = [
+        'NEXTGEN THEME PARK',
+        'ROLLERWA SKATING',
+        'CAMP5 CLIMBING',
+        'WINDLAB SKYDIVING',
+        'FLOWRIDER SURFING',
+        'ASCARO PADEL',
+        'PADANG FUTSAL'
+      ];
       list.forEach((item, i) => {
         ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#f8fafc';
-        ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(`• ${item}`, w / 2, 146 + i * 40);
+        ctx.font = '800 16px "Plus Jakarta Sans", "Inter", sans-serif';
+        fitFillText(ctx, `• ${item}`, w / 2, 146 + i * 40, w - 28);
       });
     } else if (variant === 'secret-garden-trail') {
       // Exact match to seg-04 00:56:27 "The SECRET GARDEN Location Trail"!
@@ -732,20 +1076,20 @@ export function createTotemScreenTexture(variant) {
       ctx.fillStyle = '#065f46';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('The SECRET', w / 2, 84);
-      ctx.fillText('GARDEN', w / 2, 116);
+      ctx.font = '900 24px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'The SECRET', w / 2, 84, w - 44);
+      fitFillText(ctx, 'GARDEN', w / 2, 116, w - 44);
       ctx.fillStyle = '#15803d';
-      ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('Follow Our Location Trail', w / 2, 182);
-      ctx.fillText('& Visit SE Asia\'s Largest', w / 2, 212);
-      ctx.fillText('Rooftop Garden', w / 2, 242);
+      ctx.font = '700 15px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'Follow Our Location Trail', w / 2, 182, w - 44);
+      fitFillText(ctx, "& Visit SE Asia's Largest", w / 2, 212, w - 44);
+      fitFillText(ctx, 'Rooftop Garden', w / 2, 242, w - 44);
       ctx.fillStyle = '#064e3b';
-      roundRect(ctx, 36, 312, w - 72, 52, 10);
+      roundRect(ctx, 32, 312, w - 64, 52, 10);
       ctx.fill();
       ctx.fillStyle = '#fde68a';
-      ctx.font = '900 18px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('UPPER ROOF UR603A', w / 2, 338);
+      ctx.font = '900 18px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'UPPER ROOF UR603A', w / 2, 338, w - 80);
     } else {
       // Bright silver-framed Oval digital event/directory screen (photo 6!)
       const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -757,20 +1101,27 @@ export function createTotemScreenTexture(variant) {
       ctx.fillStyle = '#fde047';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 22px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 UTAMA', w / 2, 54);
+      ctx.font = '900 24px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 UTAMA', w / 2, 54, w - 28);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('INTERACTIVE MAP', w / 2, 92);
+      ctx.font = '800 18px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'INTERACTIVE MAP', w / 2, 92, w - 28);
       ctx.fillStyle = 'rgba(255,255,255,0.16)';
       roundRect(ctx, 20, 126, w - 40, 220, 12);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      roundRect(ctx, 20, 126, w - 40, 220, 12);
+      ctx.stroke();
       ctx.fillStyle = '#fef08a';
-      ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('SHARING HAPPINESS', w / 2, 212);
+      ctx.font = '800 20px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'SHARING HAPPINESS', w / 2, 206, w - 56);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '700 13px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'IT\'S ALL IN ONE', w / 2, 248, w - 56);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('Press [E] to Navigate', w / 2, 392);
+      ctx.font = '600 14px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'Press [E] to Navigate', w / 2, 392, w - 32);
     }
   });
 }
@@ -779,38 +1130,54 @@ export function createTotemScreenTexture(variant) {
 // 9. TOPPER CUBE FOR ONECARD TOTEMS (Gold "1 Utama" / Crimson "ONE CARD")
 // ---------------------------------------------------------------------------
 export function createOneCardCubeFaceTexture(side) {
-  return cachedCanvasTex(`oc-cube:${side}`, 128, 128, (ctx, w, h) => {
+  return cachedCanvasTex(`oc-cube:${side}`, 256, 256, (ctx, w, h) => {
     if (side === 'gold') {
-      ctx.fillStyle = '#eab308';
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#facc15');
+      g.addColorStop(0.5, '#eab308');
+      g.addColorStop(1, '#ca8a04');
+      ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+
       ctx.fillStyle = '#b91c1c';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 32px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1', w / 2, 44);
+      ctx.font = '900 72px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1', w / 2, 86, w - 48);
       ctx.fillStyle = '#1c1917';
-      ctx.font = '900 22px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('Utama', w / 2, 86);
+      ctx.font = '900 46px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'Utama', w / 2, 170, w - 40);
     } else {
-      ctx.fillStyle = '#b91c1c';
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#dc2626');
+      g.addColorStop(0.5, '#b91c1c');
+      g.addColorStop(1, '#991b1b');
+      ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(253,224,71,0.45)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('ONE CARD', w / 2, 52);
+      ctx.font = '900 40px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'ONE CARD', w / 2, 102, w - 36);
       ctx.fillStyle = '#fde047';
-      ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('privilege+', w / 2, 84);
+      ctx.font = '800 30px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'privilege+', w / 2, 166, w - 40);
     }
   });
 }
 
 // ---------------------------------------------------------------------------
-// 10. ARCHITECTURAL WALL PLAQUES (Rainforest, E-Street, 1st Ave, PJPAC, MRT)
+// 10. ARCHITECTURAL WALL PLAQUES (Hi-DPI 768x256: Rainforest, E-Street, 1st Ave, PJPAC, MRT)
 // ---------------------------------------------------------------------------
 export function createWallPlaqueTexture(variant) {
-  return cachedCanvasTex(`wall-plq:${variant}`, 384, 128, (ctx, w, h) => {
+  return cachedCanvasTex(`wall-plq:${variant}`, 768, 256, (ctx, w, h) => {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (variant === 'rf-1f') {
@@ -818,59 +1185,59 @@ export function createWallPlaqueTexture(variant) {
       ctx.fillStyle = '#3f2e24';
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#a38b72';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1st Floor Rainforest', w / 2, h / 2);
+      ctx.font = '700 54px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1st Floor Rainforest', w / 2, h / 2, w - 72);
     } else if (variant === 'estreet-1ue') {
       // White directional plaque with red/yellow accent corners (seg-04/05 01:04:15)
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(0, 0, 26, 26);
-      ctx.fillRect(w - 26, h - 26, 26, 26);
+      ctx.fillRect(0, 0, 52, 52);
+      ctx.fillRect(w - 52, h - 52, 52, 52);
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(w - 26, 0, 26, 26);
-      ctx.fillRect(0, h - 26, 26, 26);
+      ctx.fillRect(w - 52, 0, 52, 52);
+      ctx.fillRect(0, h - 52, 52, 52);
       ctx.fillStyle = '#18181b';
-      ctx.font = '900 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('THIS WAY TO E-STREET 1UE →', w / 2, h / 2, w - 64);
+      ctx.font = '900 48px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'THIS WAY TO E-STREET 1UE →', w / 2, h / 2, w - 128);
     } else if (variant === 'first-ave') {
-      // White wall plaque "← THIS WAY TO 1ST AVENUE" (seg-01 00:15:48)
+      // White wall plaque "THIS WAY TO 1ST AVENUE →" (seg-01 00:15:48)
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#9b3b2e';
-      ctx.lineWidth = 5;
-      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
       ctx.fillStyle = '#7c2228';
-      ctx.font = '900 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('THIS WAY TO 1ST AVENUE →', w / 2, h / 2, w - 36);
+      ctx.font = '900 48px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'THIS WAY TO 1ST AVENUE →', w / 2, h / 2, w - 72);
     } else if (variant === 'pjpac-stack') {
       // Stacked black-and-gold PJPAC / Stage 1 / Nero Event Space (seg-02 00:22:39)
       ctx.fillStyle = '#111114';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#e5b94c';
-      ctx.fillRect(0, 42, w, 2);
-      ctx.fillRect(0, 84, w, 2);
+      ctx.fillRect(0, 84, w, 4);
+      ctx.fillRect(0, 168, w, 4);
       ctx.textAlign = 'left';
-      ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('PJPAC   ›', 24, 22);
-      ctx.fillText('STAGE 1 THEATRE   ›', 24, 64);
-      ctx.fillText('NERO EVENT SPACE   ›', 24, 106);
+      ctx.font = '800 40px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'PJPAC   ›', 48, 44, w - 96);
+      fitFillText(ctx, 'STAGE 1 THEATRE   ›', 48, 128, w - 96);
+      fitFillText(ctx, 'NERO EVENT SPACE   ›', 48, 212, w - 96);
     } else if (variant === 'water-police') {
       // Terracotta plaque "WATER REFILL STATION / AUXILIARY POLICE ->" (seg-08 01:52:27)
       ctx.fillStyle = '#9b3b2e';
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#25262a';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(3, 3, w - 6, h - 6);
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('WATER REFILL STATION →', w / 2, 42, w - 28);
+      ctx.font = '800 40px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'WATER REFILL STATION →', w / 2, 84, w - 56);
       ctx.fillStyle = '#fde68a';
-      ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('AUXILIARY POLICE →', w / 2, 86, w - 28);
+      ctx.font = '800 40px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, 'AUXILIARY POLICE →', w / 2, 172, w - 56);
     } else {
       // Orange-gold "1 UTAMA SHOPPING CENTRE" MRT welcome mural header (seg-08 02:01:39)
       const grad = ctx.createLinearGradient(0, 0, w, 0);
@@ -880,17 +1247,17 @@ export function createWallPlaqueTexture(variant) {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 28px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('1 UTAMA SHOPPING CENTRE', w / 2, 44, w - 28);
+      ctx.font = '900 56px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, '1 UTAMA SHOPPING CENTRE', w / 2, 88, w - 56);
       ctx.fillStyle = '#1c1917';
-      ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('IT\'S ALL IN ONE • WINDLAB • FLOWRIDER • 1PAY', w / 2, 88, w - 28);
+      ctx.font = '800 32px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, "IT'S ALL IN ONE • WINDLAB • FLOWRIDER • 1PAY", w / 2, 176, w - 56);
     }
   });
 }
 
 // ---------------------------------------------------------------------------
-// 9. 1F HIGHSTREET SLOPED TOUCHSCREEN LECTERN & CORRIDOR FIRE HOSE CABINET
+// 11. 1F HIGHSTREET SLOPED TOUCHSCREEN LECTERN & CORRIDOR FIRE HOSE CABINET
 // ---------------------------------------------------------------------------
 export function createHighstreetLecternTexture() {
   return cachedCanvasTex('hs-lectern-ui', 256, 256, (ctx, w, h) => {
@@ -905,34 +1272,40 @@ export function createHighstreetLecternTexture() {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 17px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('1F HIGHSTREET DIRECTORY', w / 2, 24, w - 16);
+    ctx.font = '900 17px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, '1F HIGHSTREET DIRECTORY', w / 2, 24, w - 16);
 
     // Stylized interactive floorplan schematic
     ctx.fillStyle = '#172033';
-    ctx.fillRect(14, 58, w - 28, 114);
+    roundRect(ctx, 14, 56, w - 28, 114, 6);
+    ctx.fill();
     ctx.strokeStyle = '#e2c48c';
     ctx.lineWidth = 2;
-    ctx.strokeRect(24, 72, w - 48, 86);
+    ctx.strokeRect(24, 70, w - 48, 86);
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.arc(w * 0.5, 115, 7, 0, Math.PI * 2);
+    ctx.arc(w * 0.5, 112, 7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(w * 0.5, 112, 13, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fillStyle = '#fde68a';
-    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('YOU ARE HERE • HIGHSTREET', w / 2, 144);
+    ctx.font = '700 10px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'YOU ARE HERE • HIGHSTREET', w / 2, 142, w - 56);
 
     // Quick-tap pills
     const pills = ['STORES', 'DINING', 'RESTROOMS', 'PARKING'];
     pills.forEach((lbl, idx) => {
       const px = 14 + (idx % 2) * 116;
-      const py = 184 + Math.floor(idx / 2) * 32;
+      const py = 182 + Math.floor(idx / 2) * 32;
       ctx.fillStyle = idx === 0 ? '#b06275' : '#334155';
       roundRect(ctx, px, py, 108, 24, 6);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(lbl, px + 54, py + 12);
+      ctx.font = '700 11px "Plus Jakarta Sans", "Inter", sans-serif';
+      fitFillText(ctx, lbl, px + 54, py + 12, 96);
     });
   });
 }
@@ -951,10 +1324,10 @@ export function createFireHoseReelTexture() {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('FIRE HOSE', w / 2, 28);
-    ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('REEL', w / 2, 46);
+    ctx.font = '900 15px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'FIRE HOSE', w / 2, 28, w - 28);
+    ctx.font = '800 13px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'REEL', w / 2, 46, w - 28);
 
     // Recessed door seam + red circular reel icon
     ctx.strokeStyle = '#d1d5db';
@@ -974,7 +1347,7 @@ export function createFireHoseReelTexture() {
     ctx.fillStyle = '#374151';
     ctx.fillRect(w - 24, 134, 6, 28);
     ctx.fillStyle = '#991b1b';
-    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('BOMBA • KEEP CLEAR', w / 2, h - 24);
+    ctx.font = '700 10px "Plus Jakarta Sans", "Inter", sans-serif';
+    fitFillText(ctx, 'BOMBA • KEEP CLEAR', w / 2, h - 24, w - 20);
   });
 }

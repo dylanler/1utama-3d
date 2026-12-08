@@ -13,6 +13,8 @@
 import {
   createPillWayfindingTexture,
   createOldWingSignTexture,
+  createOldWingLevelBannerTexture,
+  createLuxeBladeTexture,
   create1UEPanelTexture,
   createWifiPillTexture,
   createKeluarExitTexture,
@@ -24,7 +26,6 @@ import {
   createHighstreetLecternTexture,
   createFireHoseReelTexture
 } from '../../graphics/fidelity/sys-signage-wayfinding.js';
-import { fitFillText } from '../../graphics/textFit.js';
 
 export function build(ctx) {
   const { THREE, FLOORS, MALL_FACILITIES, interactables, group } = ctx;
@@ -38,15 +39,26 @@ export function build(ctx) {
   const greenTrimMat = new THREE.MeshStandardMaterial({ color: '#0d5e57', roughness: 0.4, metalness: 0.2 });
   const bronzeTrimMat = new THREE.MeshStandardMaterial({ color: '#8c734b', roughness: 0.38, metalness: 0.62 });
   const fireRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.30, metalness: 0.35 });
+  const totemLedMat = new THREE.MeshStandardMaterial({
+    color: '#dc2626',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.85,
+    roughness: 0.25,
+    metalness: 0.1
+  });
+  const highstreetRoseMat = new THREE.MeshStandardMaterial({ color: '#b06275', roughness: 0.38, metalness: 0.22 });
 
   // Shared unit geometries (reused across all instances for low memory & clean batching)
   const unitRodGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6);
+  const unitEscutcheonGeo = new THREE.CylinderGeometry(0.056, 0.056, 0.022, 8);
+  const unitCollarGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.038, 8);
   const pillBoardGeo = new THREE.BoxGeometry(3.45, 0.72, 0.08);
   const owBoardGeo = new THREE.BoxGeometry(4.1, 0.76, 0.09);
   const uePanelGeo = new THREE.BoxGeometry(0.94, 0.66, 0.06);
   const wifiPillGeo = new THREE.BoxGeometry(1.18, 0.46, 0.09);
   const keluarGeo = new THREE.BoxGeometry(0.92, 0.34, 0.07);
   const wallPlaqueGeo = new THREE.BoxGeometry(1.65, 0.56, 0.04);
+  const wallPlaqueBackGeo = new THREE.BoxGeometry(1.71, 0.62, 0.024);
 
   const floorCeilY = (fIdx) => (fIdx === 5 ? 36.35 : FLOORS[fIdx].y + 5.38);
 
@@ -54,10 +66,16 @@ export function build(ctx) {
     const h = Math.max(0.18, ceilY - topOfSignY);
     const cy = topOfSignY + h * 0.5;
     for (const off of [-span, span]) {
+      const rx = x + Math.cos(rotY) * off;
+      const rz = z - Math.sin(rotY) * off;
       const rod = new THREE.Mesh(unitRodGeo, mat);
       rod.scale.set(1, h, 1);
-      rod.position.set(x + Math.cos(rotY) * off, cy, z - Math.sin(rotY) * off);
-      group.add(rod);
+      rod.position.set(rx, cy, rz);
+      const esc = new THREE.Mesh(unitEscutcheonGeo, mat);
+      esc.position.set(rx, ceilY - 0.011, rz);
+      const collar = new THREE.Mesh(unitCollarGeo, mat);
+      collar.position.set(rx, topOfSignY + 0.019, rz);
+      group.add(rod, esc, collar);
     }
   }
 
@@ -154,45 +172,18 @@ export function build(ctx) {
         const rod = new THREE.Mesh(unitRodGeo, darkMetalMat);
         rod.scale.set(1, rodH, 1);
         rod.position.set(px, py + 0.33 + rodH * 0.5, pz);
-        group.add(rod);
+        const esc = new THREE.Mesh(unitEscutcheonGeo, darkMetalMat);
+        esc.position.set(px, ceilY - 0.011, pz);
+        const collar = new THREE.Mesh(unitCollarGeo, darkMetalMat);
+        collar.position.set(px, py + 0.33 + 0.019, pz);
+        group.add(rod, esc, collar);
       }
     }
   }
 
   // Helper for photo-matched POV-14 / POV-15 dark-maroon Old Wing Level banners (front + mirrored back)
   function makeOldWingLevelBannerMat(levelCode, row1, row2) {
-    const c = document.createElement('canvas');
-    c.width = 768;
-    c.height = 160;
-    const g = c.getContext('2d');
-    g.fillStyle = '#5c1424';
-    g.fillRect(0, 0, 768, 160);
-    g.fillStyle = '#8b2238';
-    g.fillRect(0, 0, 768, 10);
-    g.fillRect(0, 150, 768, 10);
-    g.fillStyle = '#f8f4ec';
-    g.fillRect(20, 22, 168, 116);
-    g.fillStyle = '#5c1424';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '800 28px "Inter", Arial, sans-serif';
-    fitFillText(g, 'Level', 104, 54, 144);
-    g.font = '900 62px "Inter", Arial, sans-serif';
-    fitFillText(g, levelCode, 104, 106, 144);
-    g.textAlign = 'left';
-    g.fillStyle = '#ffffff';
-    g.font = '800 30px "Inter", Arial, sans-serif';
-    fitFillText(g, row1, 216, 56, 524);
-    g.fillStyle = '#fde68a';
-    g.font = '700 26px "Inter", Arial, sans-serif';
-    fitFillText(g, row2, 216, 112, 524);
-    const tex = new THREE.CanvasTexture(c);
-    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.anisotropy = 8;
-    tex.userData = { ...(tex.userData || {}), isSignage: true };
-    return makeSignFaceMat(tex, 0.34);
+    return makeSignFaceMat(createOldWingLevelBannerTexture(levelCode, row1, row2), 0.34);
   }
 
   // 1B. Old Wing Terracotta-Maroon Horizontal Hanging Directional Signs (LG–3F, separate Westbound/Eastbound faces!)
@@ -203,6 +194,7 @@ export function build(ctx) {
     const y = fy + 4.34;
     const lbl = owFloorLabels[f];
     const is3F = f === 4;
+    const is2F = f === 3;
 
     // North corridor (-102, -15.6): South (+Z) = Centre Court (LEFT westbound / RIGHT eastbound)
     const matNorthWestbound = makeSignFaceMat(
@@ -210,7 +202,7 @@ export function build(ctx) {
         lbl,
         is3F ? '↑ TGV MAYBANK IMAX' : '↑ 1 UTAMA E • MRT',
         is3F ? '↑ Escalator to 2F' : '↑ One World Hotel',
-        '← CENTRE COURT',
+        is2F ? '← CENTRE COURT • Cust. Svc' : '← CENTRE COURT',
         '→ Restrooms • Lift'
       ),
       0.22
@@ -220,7 +212,7 @@ export function build(ctx) {
         lbl,
         is3F ? '↑ TGV HALLS 1–7' : '↑ PROMENADE • OVAL',
         is3F ? '↑ Bites • Escalator' : '↑ AEON • Rainforest',
-        '→ CENTRE COURT',
+        is2F ? '→ CENTRE COURT • Cust. Svc' : '→ CENTRE COURT',
         '← Restrooms • Lift'
       ),
       0.22
@@ -230,7 +222,7 @@ export function build(ctx) {
     const matSouthWestbound = makeSignFaceMat(
       createOldWingSignTexture(
         lbl,
-        is3F ? '↑ TGV MAYBANK IMAX' : '↑ CENTRE COURT',
+        is3F ? '↑ TGV MAYBANK IMAX' : is2F ? '↑ CENTRE COURT • Cust. Svc' : '↑ CENTRE COURT',
         is3F ? '↑ Escalator to 2F' : '↑ 1 UTAMA E • MRT',
         '→ AEON • Lift',
         '← Restrooms • Surau'
@@ -437,63 +429,22 @@ export function build(ctx) {
   // 1D. POV-26 HERO: SLEEK SUSPENDED CHAMPAGNE-GOLD & MATTE-BLACK "LUXE G" DIRECTIONAL BLADE!
   //     Separate Westbound (Face 4) & Eastbound (Face 5) arrow faces!
   {
-    const makeLuxeMat = (rows) => {
-      const luxeCanvas = document.createElement('canvas');
-      luxeCanvas.width = 1024;
-      luxeCanvas.height = 224;
-      const lg = luxeCanvas.getContext('2d');
-      lg.fillStyle = '#141518';
-      lg.fillRect(0, 0, 1024, 224);
-      const goldGrad = lg.createLinearGradient(0, 0, 210, 224);
-      goldGrad.addColorStop(0, '#d8c088');
-      goldGrad.addColorStop(0.5, '#c4a769');
-      goldGrad.addColorStop(1, '#ae9052');
-      lg.fillStyle = goldGrad;
-      lg.fillRect(10, 10, 204, 204);
-      lg.strokeStyle = '#cbb074';
-      lg.lineWidth = 10;
-      lg.strokeRect(5, 5, 1014, 214);
-      lg.fillStyle = '#18181b';
-      lg.textAlign = 'center';
-      lg.textBaseline = 'middle';
-      lg.font = '700 32px Georgia, serif';
-      fitFillText(lg, 'LUXE', 112, 58, 176);
-      lg.font = '300 112px "Inter", "Helvetica Neue", Arial, sans-serif';
-      fitFillText(lg, 'G', 112, 146, 176);
-      lg.textAlign = 'left';
-      for (let r = 0; r < rows.length; r++) {
-        const row = rows[r];
-        lg.fillStyle = '#f8f6f0';
-        lg.font = '600 30px "Inter", "Helvetica Neue", Arial, sans-serif';
-        for (let ci = 0; ci < row.cols.length; ci++) {
-          const [txt, rx] = row.cols[ci];
-          const maxColW = ci < row.cols.length - 1 ? Math.max(80, row.cols[ci + 1][1] - rx - 18) : Math.max(80, 984 - rx);
-          fitFillText(lg, txt, rx, row.y, maxColW);
-        }
-        if (r < 2) {
-          lg.fillStyle = 'rgba(203, 176, 116, 0.50)';
-          lg.fillRect(236, row.y + 32, 756, 2.5);
-        }
-      }
-      const luxeTex = new THREE.CanvasTexture(luxeCanvas);
-      if (THREE.SRGBColorSpace) luxeTex.colorSpace = THREE.SRGBColorSpace;
-      luxeTex.wrapS = THREE.ClampToEdgeWrapping;
-      luxeTex.wrapT = THREE.ClampToEdgeWrapping;
-      luxeTex.anisotropy = 8;
-      luxeTex.userData = { ...(luxeTex.userData || {}), isSignage: true };
-      return makeSignFaceMat(luxeTex, 0.36);
-    };
-
-    const luxeFrontMat = makeLuxeMat([
-      { y: 50, cols: [['→  Toilet', 244], ['Lift', 520]] },
-      { y: 114, cols: [['↑  Rainforest', 244], ['Promenade', 520], ['Old Wing', 790]] },
-      { y: 178, cols: [['←  Valet Parking', 244], ['Taxi • E-Hailing', 520]] }
-    ]);
-    const luxeBackMat = makeLuxeMat([
-      { y: 50, cols: [['←  Toilet', 244], ['Lift', 520]] },
-      { y: 114, cols: [['↑  The Oval', 244], ['Main Entrance', 520], ['Central Park', 790]] },
-      { y: 178, cols: [['→  Valet Parking', 244], ['Taxi • E-Hailing', 520]] }
-    ]);
+    const luxeFrontMat = makeSignFaceMat(
+      createLuxeBladeTexture([
+        { y: 50, cols: [['→  Toilet', 244], ['Lift', 520]] },
+        { y: 114, cols: [['↑  Rainforest', 244], ['Promenade', 520], ['Old Wing', 790]] },
+        { y: 178, cols: [['←  Valet Parking', 244], ['Taxi • E-Hailing', 520]] }
+      ]),
+      0.36
+    );
+    const luxeBackMat = makeSignFaceMat(
+      createLuxeBladeTexture([
+        { y: 50, cols: [['←  Toilet', 244], ['Lift', 520]] },
+        { y: 114, cols: [['↑  The Oval', 244], ['Main Entrance', 520], ['Central Park', 790]] },
+        { y: 178, cols: [['→  Valet Parking', 244], ['Taxi • E-Hailing', 520]] }
+      ]),
+      0.36
+    );
     const champagneTrimMat = new THREE.MeshStandardMaterial({ color: '#cbb074', roughness: 0.28, metalness: 0.72 });
 
     const fyGF = FLOORS[1].y;
@@ -627,8 +578,15 @@ export function build(ctx) {
       new THREE.CylinderGeometry(cw.r, cw.r, cw.h, 20, 1, true),
       mat
     );
-    sleeve.position.set(cw.x, FLOORS[cw.f].y + cw.yOff, cw.z);
-    group.add(sleeve);
+    const cy = FLOORS[cw.f].y + cw.yOff;
+    sleeve.position.set(cw.x, cy, cw.z);
+    // Anodized metallic top & bottom vinyl-wrap collar trim rings
+    const trimGeo = new THREE.CylinderGeometry(cw.r + 0.008, cw.r + 0.008, 0.042, 16, 1, true);
+    const topRing = new THREE.Mesh(trimGeo, darkMetalMat);
+    topRing.position.set(cw.x, cy + cw.h * 0.5 - 0.02, cw.z);
+    const botRing = new THREE.Mesh(trimGeo, darkMetalMat);
+    botRing.position.set(cw.x, cy - cw.h * 0.5 + 0.02, cw.z);
+    group.add(sleeve, topRing, botRing);
   }
 
   // ==========================================================================
@@ -660,9 +618,17 @@ export function build(ctx) {
       [bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, faceMat, faceMat]
     );
     mesh.position.set(bn.x, bn.y, bn.z);
-    group.add(mesh);
+    // Weighted brushed-bronze top & bottom banner tension dowel bars
+    const dowelGeo = new THREE.CylinderGeometry(0.034, 0.034, bn.w + 0.14, 10);
+    const topDowel = new THREE.Mesh(dowelGeo, bronzeTrimMat);
+    topDowel.rotation.z = Math.PI / 2;
+    topDowel.position.set(bn.x, bn.y + bn.h * 0.5 + 0.02, bn.z);
+    const botDowel = new THREE.Mesh(dowelGeo, bronzeTrimMat);
+    botDowel.rotation.z = Math.PI / 2;
+    botDowel.position.set(bn.x, bn.y - bn.h * 0.5 - 0.02, bn.z);
+    group.add(mesh, topDowel, botDowel);
 
-    const topY = bn.y + bn.h * 0.5;
+    const topY = bn.y + bn.h * 0.5 + 0.03;
     addTwinRods(bn.x, topY, bn.ceilY, bn.z, bn.w * 0.36, 0, chromeMat);
   }
 
@@ -679,10 +645,14 @@ export function build(ctx) {
   const topperCubeMats = [goldCubeMat, redCubeMat, darkMetalMat, darkMetalMat, redCubeMat, goldCubeMat];
 
   const totemBodyGeo = new THREE.BoxGeometry(0.92, 2.16, 0.22);
+  const totemBezelGeo = new THREE.BoxGeometry(0.80, 1.46, 0.226);
+  const totemLedGeo = new THREE.BoxGeometry(0.024, 1.92, 0.032);
   const totemBaseGeo = new THREE.BoxGeometry(1.08, 0.08, 0.54);
   const totemScreenGeo = new THREE.PlaneGeometry(0.76, 1.42);
+  const totemNeckFlangeGeo = new THREE.CylinderGeometry(0.082, 0.092, 0.04, 10);
   const topperCubeGeo = new THREE.BoxGeometry(0.46, 0.46, 0.46);
   const posterBodyGeo = new THREE.BoxGeometry(0.84, 1.80, 0.12);
+  const posterRailGeo = new THREE.BoxGeometry(0.78, 0.032, 0.132);
   const posterFaceGeo = new THREE.PlaneGeometry(0.74, 1.38);
 
   // 6A. ONECARD Matte-Black Interactive Totems with 2-Sided Gold/Crimson Illuminated Topper Cube
@@ -707,18 +677,26 @@ export function build(ctx) {
     base.position.y = 0.04;
     const body = new THREE.Mesh(totemBodyGeo, darkMetalMat);
     body.position.y = 1.08;
+    const bezel = new THREE.Mesh(totemBezelGeo, chromeMat);
+    bezel.position.y = 1.22;
+    const ledL = new THREE.Mesh(totemLedGeo, totemLedMat);
+    ledL.position.set(-0.464, 1.12, 0);
+    const ledR = new THREE.Mesh(totemLedGeo, totemLedMat);
+    ledR.position.set(0.464, 1.12, 0);
     const scrF = new THREE.Mesh(totemScreenGeo, oneCardScreenMat);
-    scrF.position.set(0, 1.22, 0.115);
+    scrF.position.set(0, 1.22, 0.118);
     const scrB = new THREE.Mesh(totemScreenGeo, oneCardScreenMat);
-    scrB.position.set(0, 1.22, -0.115);
+    scrB.position.set(0, 1.22, -0.118);
     scrB.rotation.y = Math.PI;
+    const neckFlange = new THREE.Mesh(totemNeckFlangeGeo, chromeMat);
+    neckFlange.position.y = 2.18;
     const neck = new THREE.Mesh(unitRodGeo, chromeMat);
     neck.scale.set(2.2, 0.18, 2.2);
     neck.position.y = 2.24;
     const cube = new THREE.Mesh(topperCubeGeo, topperCubeMats);
     cube.position.y = 2.52;
 
-    tg.add(base, body, scrF, scrB, neck, cube);
+    tg.add(base, body, bezel, ledL, ledR, scrF, scrB, neckFlange, neck, cube);
     group.add(tg);
 
     interactables.push({
@@ -732,6 +710,8 @@ export function build(ctx) {
 
   // 6B. Razor-Thin (10cm) Mirrored-Chrome Ad & Directory Totems (LUXE G + Oval + Highstreet)
   const slimChromeBodyGeo = new THREE.BoxGeometry(0.85, 2.16, 0.10);
+  const slimChromeBezelGeo = new THREE.BoxGeometry(0.79, 1.88, 0.106);
+  const slimChromePlinthGeo = new THREE.BoxGeometry(0.89, 0.035, 0.20);
   const slimChromeBaseGeo = new THREE.BoxGeometry(0.96, 0.06, 0.40);
   const slimChromeScreenGeo = new THREE.PlaneGeometry(0.75, 1.84);
   const silverTotems = [
@@ -752,15 +732,19 @@ export function build(ctx) {
 
     const base = new THREE.Mesh(slimChromeBaseGeo, mirrorChromeMat);
     base.position.y = 0.03;
+    const plinth = new THREE.Mesh(slimChromePlinthGeo, chromeMat);
+    plinth.position.y = 0.075;
     const body = new THREE.Mesh(slimChromeBodyGeo, mirrorChromeMat);
     body.position.y = 1.08;
+    const bezel = new THREE.Mesh(slimChromeBezelGeo, darkMetalMat);
+    bezel.position.y = 1.12;
     const scrF = new THREE.Mesh(slimChromeScreenGeo, ovalSilverScreenMat);
-    scrF.position.set(0, 1.12, 0.054);
+    scrF.position.set(0, 1.12, 0.056);
     const scrB = new THREE.Mesh(slimChromeScreenGeo, ovalSilverScreenMat);
-    scrB.position.set(0, 1.12, -0.054);
+    scrB.position.set(0, 1.12, -0.056);
     scrB.rotation.y = Math.PI;
 
-    tg.add(base, body, scrF, scrB);
+    tg.add(base, plinth, body, bezel, scrF, scrB);
     group.add(tg);
 
     interactables.push({
@@ -777,7 +761,9 @@ export function build(ctx) {
     const lecternScreenMat = makeSignFaceMat(createHighstreetLecternTexture(), 0.52);
     const lecBaseGeo = new THREE.BoxGeometry(0.68, 0.06, 0.56);
     const lecPedGeo = new THREE.BoxGeometry(0.32, 1.00, 0.24);
+    const lecAccentGeo = new THREE.BoxGeometry(0.24, 0.56, 0.018);
     const lecHeadGeo = new THREE.BoxGeometry(0.74, 0.08, 0.54);
+    const lecBezelGeo = new THREE.BoxGeometry(0.68, 0.014, 0.48);
     const lecFaceGeo = new THREE.PlaneGeometry(0.64, 0.44);
     const hsLecterns = [
       { x: 75.0, z: -8.6, rotY: 0, label: '1F Highstreet NW Touchscreen Lectern' },
@@ -794,13 +780,18 @@ export function build(ctx) {
       base.position.y = 0.03;
       const ped = new THREE.Mesh(lecPedGeo, darkMetalMat);
       ped.position.y = 0.50;
+      const accent = new THREE.Mesh(lecAccentGeo, highstreetRoseMat);
+      accent.position.set(0, 0.52, 0.125);
       const head = new THREE.Mesh(lecHeadGeo, darkMetalMat);
       head.position.set(0, 1.04, 0.04);
       head.rotation.x = 0.58; // ~33 deg ergonomic reading slope
+      const bezel = new THREE.Mesh(lecBezelGeo, chromeMat);
+      bezel.position.set(0, 1.078, 0.060);
+      bezel.rotation.x = 0.58;
       const screen = new THREE.Mesh(lecFaceGeo, lecternScreenMat);
-      screen.position.set(0, 1.084, 0.064);
+      screen.position.set(0, 1.088, 0.066);
       screen.rotation.x = -Math.PI / 2 + 0.58;
-      lg.add(base, ped, head, screen);
+      lg.add(base, ped, accent, head, bezel, screen);
       group.add(lg);
 
       interactables.push({
@@ -828,12 +819,16 @@ export function build(ctx) {
     base.position.y = 0.04;
     const body = new THREE.Mesh(posterBodyGeo, chromeMat);
     body.position.y = 0.90;
+    const topRail = new THREE.Mesh(posterRailGeo, darkMetalMat);
+    topRail.position.y = 1.70;
+    const botRail = new THREE.Mesh(posterRailGeo, darkMetalMat);
+    botRail.position.y = 0.30;
     const faceF = new THREE.Mesh(posterFaceGeo, ps.mat);
     faceF.position.set(0, 1.0, 0.064);
     const faceB = new THREE.Mesh(posterFaceGeo, ps.mat);
     faceB.position.set(0, 1.0, -0.064);
     faceB.rotation.y = Math.PI;
-    pg.add(base, body, faceF, faceB);
+    pg.add(base, body, topRail, botRail, faceF, faceB);
     group.add(pg);
   }
 
@@ -856,12 +851,17 @@ export function build(ctx) {
       wallPlaqueGeo,
       [darkMetalMat, darkMetalMat, darkMetalMat, darkMetalMat, pMat, pMat]
     );
-    mesh.position.set(wp.x, FLOORS[wp.f].y + wp.yOff, wp.z);
+    const wy = FLOORS[wp.f].y + wp.yOff;
+    mesh.position.set(wp.x, wy, wp.z);
     mesh.rotation.y = wp.rotY;
+    const backFrame = new THREE.Mesh(wallPlaqueBackGeo, chromeMat);
+    backFrame.position.set(wp.x - Math.sin(wp.rotY) * 0.014, wy, wp.z - Math.cos(wp.rotY) * 0.014);
+    backFrame.rotation.y = wp.rotY;
     if (wp.scaleX || wp.scaleY) {
       mesh.scale.set(wp.scaleX || 1, wp.scaleY || 1, 1);
+      backFrame.scale.set(wp.scaleX || 1, wp.scaleY || 1, 1);
     }
-    group.add(mesh);
+    group.add(backFrame, mesh);
   }
 
   // ==========================================================================
@@ -877,7 +877,9 @@ export function build(ctx) {
     const fhrBoxGeo = new THREE.BoxGeometry(0.66, 1.22, 0.14);
     const fhrFaceGeo = new THREE.PlaneGeometry(0.62, 1.18);
     const bellGeo = new THREE.CylinderGeometry(0.085, 0.095, 0.055, 12);
+    const indicatorGeo = new THREE.BoxGeometry(0.05, 0.05, 0.04);
     const binCylGeo = new THREE.CylinderGeometry(0.19, 0.18, 0.74, 12);
+    const binBaseGeo = new THREE.CylinderGeometry(0.185, 0.195, 0.045, 12);
     const binTopGeo = new THREE.TorusGeometry(0.18, 0.022, 6, 12);
 
     const fhrSpots = [
@@ -905,7 +907,9 @@ export function build(ctx) {
       const bell = new THREE.Mesh(bellGeo, fireRedMat);
       bell.rotation.x = Math.PI / 2;
       bell.position.set(0, 1.98, 0.04);
-      fg.add(cab, face, bell);
+      const indicator = new THREE.Mesh(indicatorGeo, totemLedMat);
+      indicator.position.set(0.16, 1.98, 0.03);
+      fg.add(cab, face, bell, indicator);
       group.add(fg);
     }
 
@@ -924,10 +928,12 @@ export function build(ctx) {
       for (const ox of [-0.24, 0.24]) {
         const cyl = new THREE.Mesh(binCylGeo, chromeMat);
         cyl.position.set(bs.x + ox, fy + 0.37, bs.z);
+        const kick = new THREE.Mesh(binBaseGeo, darkMetalMat);
+        kick.position.set(bs.x + ox, fy + 0.022, bs.z);
         const rim = new THREE.Mesh(binTopGeo, darkMetalMat);
         rim.rotation.x = Math.PI / 2;
         rim.position.set(bs.x + ox, fy + 0.74, bs.z);
-        group.add(cyl, rim);
+        group.add(cyl, kick, rim);
       }
     }
   }
