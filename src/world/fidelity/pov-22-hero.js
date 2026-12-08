@@ -296,76 +296,173 @@ function createSamsungHeaderTexture(THREE) {
 }
 
 function createSamsungScreenTexture(THREE, title, subtitle, accentHex) {
-  return makeCanvasTexture(THREE, 512, 320, (ctx, w, h) => {
+  return makeCanvasTexture(THREE, 768, 480, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#07132b');
+    g.addColorStop(0, '#050d20');
     g.addColorStop(0.5, '#0f285c');
-    g.addColorStop(1, '#1e3a8a');
+    g.addColorStop(1, '#1d4ed8');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    const orb = ctx.createRadialGradient(w * 0.72, h * 0.42, 8, w * 0.72, h * 0.42, 145);
+    // Subtle Galaxy AI luminous ambient orb
+    const orb = ctx.createRadialGradient(w * 0.72, h * 0.44, 12, w * 0.72, h * 0.44, 215);
     orb.addColorStop(0, accentHex);
-    orb.addColorStop(0.45, 'rgba(56, 189, 248, 0.42)');
+    orb.addColorStop(0.45, 'rgba(56, 189, 248, 0.38)');
     orb.addColorStop(1, 'rgba(15, 23, 42, 0)');
     ctx.fillStyle = orb;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(w * 0.64, 34, 120, 246);
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(w * 0.64, 34, 120, 246);
-    const scrG = ctx.createLinearGradient(w * 0.65, 42, w * 0.87, 270);
+    // Sleek titanium smartphone silhouette w/ luminous OLED display & quad camera rings
+    const px = w * 0.63;
+    const py = 46;
+    const pw = 186;
+    const ph = 376;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(px, py, pw, ph);
+
+    const scrG = ctx.createLinearGradient(px + 8, py + 10, px + pw - 8, py + ph - 10);
     scrG.addColorStop(0, '#38bdf8');
-    scrG.addColorStop(0.5, '#818cf8');
-    scrG.addColorStop(1, '#0ea5e9');
+    scrG.addColorStop(0.45, '#818cf8');
+    scrG.addColorStop(0.8, '#0284c7');
+    scrG.addColorStop(1, '#0f172a');
     ctx.fillStyle = scrG;
-    ctx.fillRect(w * 0.65 + 3, 42, 110, 230);
+    ctx.fillRect(px + 9, py + 10, pw - 18, ph - 20);
 
+    // Lockscreen clock & subtle camera punch-hole
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(px + pw * 0.5, py + 24, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 42px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, '12:45', px + pw * 0.5, py + 94, pw - 36);
+
+    // Titanium back-camera lens cluster preview on right edge
+    for (let li = 0; li < 3; li++) {
+      const ly = py + 58 + li * 48;
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(px + pw + 26, ly, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px + pw + 26, ly, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Left editorial typography
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 34px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'left';
-    fitFillText(ctx, title, 42, 108, 266);
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 50px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, title, 54, 162, 396);
     ctx.fillStyle = '#bae6fd';
-    ctx.font = '600 20px "Inter", sans-serif';
-    fitFillText(ctx, subtitle, 42, 152, 266);
+    ctx.font = '600 28px "Inter", sans-serif';
+    fitFillText(ctx, subtitle, 54, 218, 396);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 22px "Inter", sans-serif';
-    fitFillText(ctx, '✦ Galaxy AI is here', 42, 224, 266);
+    // Galaxy AI 4-point star badge
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = '700 30px "Inter", sans-serif';
+    fitFillText(ctx, '✦ Galaxy AI is here', 54, 326, 396);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.font = '600 20px "Inter", sans-serif';
+    fitFillText(ctx, 'SAMSUNG EXPERIENCE • SK2A 2F', 54, 386, 396);
   }, { isSignage: true });
 }
 
 function createChizuModernMenuTexture(THREE) {
-  return makeCanvasTexture(THREE, 512, 192, (ctx, w, h) => {
-    // Sleek warm-cream & espresso minimalist Japanese bakery kiosk header (replaces clunky stick fence!)
-    ctx.fillStyle = '#f5efe6';
+  return makeCanvasTexture(THREE, 1024, 384, (ctx, w, h) => {
+    // Sleek warm-cream & espresso minimalist Japanese bakery kiosk header
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#f7f2ea');
+    bg.addColorStop(1, '#ede4d6');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
+
     ctx.fillStyle = '#3b2416';
-    ctx.fillRect(0, 0, w, 14);
-    ctx.fillRect(0, h - 14, w, 14);
-    ctx.fillStyle = '#29170d';
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillRect(0, h - 24, w, 24);
+
+    // Warm gold hairline inner accent
+    ctx.fillStyle = '#c49a52';
+    ctx.fillRect(48, 42, w - 96, 4);
+    ctx.fillRect(48, h - 46, w - 96, 4);
+
+    // Authentic Japanese hanko red square seal stamp on left
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(72, 118, 92, 92);
+    ctx.strokeStyle = '#f7f2ea';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(80, 126, 76, 76);
+    ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '800 54px "Montserrat", "Inter", sans-serif';
-    fitFillText(ctx, 'CHIZU  チズ', w * 0.5, h * 0.46, w * 0.84);
+    ctx.font = '800 32px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'チズ', 118, 166, 68);
+
+    ctx.fillStyle = '#29170d';
+    ctx.font = '800 102px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'CHIZU  チズ', w * 0.54, h * 0.44, w * 0.68);
     ctx.fillStyle = '#0f766e';
-    ctx.font = '700 22px "Inter", sans-serif';
-    fitFillText(ctx, 'JAPANESE CHEESE TEA • ARTISAN TOAST', w * 0.5, h * 0.78, w * 0.84);
+    ctx.font = '700 36px "Inter", sans-serif';
+    fitFillText(ctx, 'JAPANESE CHEESE TEA • HONZU TOAST', w * 0.54, h * 0.74, w * 0.72);
+  }, { isSignage: true });
+}
+
+function createChizuBoardMenuTexture(THREE) {
+  return makeCanvasTexture(THREE, 512, 320, (ctx, w, h) => {
+    ctx.fillStyle = '#261a14';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#c49a52';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 28px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'SIGNATURE MENU • SK28', w * 0.5, 48, w * 0.82);
+
+    const items = [
+      ['Japanese Cheese Tea', 'RM 13.90'],
+      ['Uji Matcha Cheese', 'RM 15.90'],
+      ['Hokkaido Honzu Toast', 'RM 14.50'],
+      ['Roasted Hojicha Latte', 'RM 14.90']
+    ];
+    for (let i = 0; i < items.length; i++) {
+      const y = 108 + i * 50;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+      ctx.fillRect(32, y + 22, w - 64, 2);
+      ctx.fillStyle = '#f8f5ef';
+      ctx.textAlign = 'left';
+      ctx.font = '600 22px "Inter", sans-serif';
+      fitFillText(ctx, items[i][0], 36, y, 290);
+      ctx.fillStyle = '#fbbf24';
+      ctx.textAlign = 'right';
+      ctx.font = '700 22px "Montserrat", "Inter", sans-serif';
+      fitFillText(ctx, items[i][1], w - 36, y, 130);
+    }
   }, { isSignage: true });
 }
 
 function createResToeRunFasciaTexture(THREE) {
   return makeCanvasTexture(THREE, 1024, 320, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#7d162c');
+    g.addColorStop(0, '#81172f');
     g.addColorStop(0.5, '#691023');
-    g.addColorStop(1, '#520b1a');
+    g.addColorStop(1, '#4c0a18');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.lineWidth = 6;
     ctx.strokeRect(4, 4, w - 8, h - 8);
 
@@ -375,15 +472,92 @@ function createResToeRunFasciaTexture(THREE) {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '800 144px "Montserrat", "Inter", "Segoe UI", sans-serif';
-    fitFillText(ctx, 'Res', w * 0.20, h * 0.53, w * 0.24);
-    fitFillText(ctx, 'Toe', w * 0.505, h * 0.53, w * 0.24);
-    fitFillText(ctx, 'Run', w * 0.81, h * 0.53, w * 0.24);
+    ctx.font = '800 138px "Montserrat", "Inter", "Segoe UI", sans-serif';
+    fitFillText(ctx, 'Res', w * 0.20, h * 0.47, w * 0.24);
+    fitFillText(ctx, 'Toe', w * 0.505, h * 0.47, w * 0.24);
+    fitFillText(ctx, 'Run', w * 0.81, h * 0.47, w * 0.24);
 
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(w * 0.352, h * 0.16, 10, h * 0.68);
-    ctx.fillRect(w * 0.658, h * 0.16, 10, h * 0.68);
+    ctx.fillRect(w * 0.352, h * 0.14, 10, h * 0.62);
+    ctx.fillRect(w * 0.658, h * 0.14, 10, h * 0.62);
     ctx.restore();
+
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 22px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'CURATED COMFORT FOOTWEAR • LOT S212', w * 0.5, h * 0.86, w * 0.80);
+  }, { isSignage: true });
+}
+
+function createRtrBackwallBrandTexture(THREE) {
+  return makeCanvasTexture(THREE, 1024, 320, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#6e1125');
+    g.addColorStop(0.55, '#590d1d');
+    g.addColorStop(1, '#3f0814');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.35)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 110px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'Res | Toe | Run', w * 0.5, h * 0.42, w * 0.82);
+
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '600 24px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'FITFLOP • HOKA • ON • BIRKENSTOCK • VIONIC • NATIVE', w * 0.5, h * 0.78, w * 0.84);
+  }, { isSignage: true });
+}
+
+function createRtrEastPosterTexture(THREE) {
+  return makeCanvasTexture(THREE, 512, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#f4ebe1');
+    g.addColorStop(0.55, '#e8d7c3');
+    g.addColorStop(1, '#d8be9e');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Warm burgundy architectural accent band
+    ctx.fillStyle = '#6b1124';
+    ctx.fillRect(0, 0, 22, h);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(w - 18, 0, 18, h);
+
+    ctx.fillStyle = '#6b1124';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 22px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'NEW SEASON COLLECTION', 48, 66, w - 96);
+
+    ctx.fillStyle = '#18181b';
+    ctx.font = '900 44px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'EVERYDAY LUXURY', 48, 126, w - 96);
+
+    ctx.fillStyle = '#52525b';
+    ctx.font = '600 22px "Inter", sans-serif';
+    fitFillText(ctx, 'BIRKENSTOCK • VIONIC • NATIVE', 48, 188, w - 96);
+  }, { isSignage: true });
+}
+
+function createLotPlaqueTexture(THREE, lotCode) {
+  return makeCanvasTexture(THREE, 256, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#1f2630';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 54px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, lotCode, w * 0.5, h * 0.54, w * 0.78);
   }, { isSignage: true });
 }
 
@@ -567,42 +741,79 @@ function createPromenade2FSignTexture(THREE) {
   return makeCanvasTexture(THREE, 1024, 256, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#3a5572');
-    g.addColorStop(1, '#2b425c');
+    g.addColorStop(0.5, '#304964');
+    g.addColorStop(1, '#243a52');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(226, 240, 255, 0.55)';
+    ctx.strokeStyle = 'rgba(226, 240, 255, 0.60)';
     ctx.lineWidth = 6;
     ctx.strokeRect(8, 8, w - 16, h - 16);
 
-    ctx.fillStyle = '#20354c';
+    // Left 2F Promenade zone badge
+    ctx.fillStyle = '#1b2e44';
     ctx.fillRect(16, 16, 198, h - 32);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(16, 16, 198, 8);
     ctx.fillStyle = '#93c5fd';
     ctx.font = '700 22px "Montserrat", "Inter", sans-serif';
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
     fitFillText(ctx, 'PROMENADE', 115, 68, 172);
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 104px "Montserrat", "Inter", sans-serif';
-    fitFillText(ctx, '2F', 115, 174, 172);
+    fitFillText(ctx, '2F', 115, 178, 172);
+    ctx.fillStyle = '#bae6fd';
+    ctx.font = '600 16px "Inter", sans-serif';
+    fitFillText(ctx, 'SECOND FLOOR', 115, 214, 172);
 
     ctx.fillStyle = 'rgba(226, 240, 255, 0.28)';
-    ctx.fillRect(228, 32, 3, h - 64);
-    ctx.fillRect(610, 32, 3, h - 64);
+    ctx.fillRect(228, 28, 3, h - 56);
+    ctx.fillRect(610, 28, 3, h - 56);
+
+    // Subtle directional arrow pills
+    const drawPill = (px, py, sym) => {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillRect(px, py - 24, 36, 36);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = '800 26px "Inter", sans-serif';
+      fitFillText(ctx, sym, px + 18, py + 2, 30);
+    };
+
+    drawPill(246, 86, '↑');
+    drawPill(246, 162, '↑');
+    drawPill(628, 86, '←');
+    drawPill(628, 162, '←');
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 32px "Inter", sans-serif';
-    fitFillText(ctx, '↑  Old Wing • Centre Court', 250, 92, 338);
+    ctx.font = '700 30px "Inter", sans-serif';
+    fitFillText(ctx, 'Old Wing • Centre Court', 294, 92, 302);
     ctx.fillStyle = '#dbeafe';
-    ctx.font = '600 26px "Inter", sans-serif';
-    fitFillText(ctx, '↑  1 Utama E • PJPAC • MRT', 250, 168, 338);
+    ctx.font = '600 25px "Inter", sans-serif';
+    fitFillText(ctx, '1 Utama E • PJPAC • MRT', 294, 168, 302);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 32px "Inter", sans-serif';
-    fitFillText(ctx, '←  Toilet • Lift • Baby', 632, 92, 310);
+    ctx.font = '700 30px "Inter", sans-serif';
+    fitFillText(ctx, 'Toilet • Lift • Baby', 676, 92, 268);
     ctx.fillStyle = '#dbeafe';
-    ctx.font = '600 26px "Inter", sans-serif';
-    fitFillText(ctx, '←  Escalator • Samsung', 632, 168, 310);
+    ctx.font = '600 25px "Inter", sans-serif';
+    fitFillText(ctx, 'Escalator • Samsung', 676, 168, 268);
+
+    // Crisp WC / Lift icon badges on far right
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(952, 62, 42, 42);
+    ctx.fillStyle = '#1b2e44';
+    ctx.textAlign = 'center';
+    ctx.font = '900 18px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, 'WC', 973, 90, 36);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(952, 138, 42, 42);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 16px "Montserrat", "Inter", sans-serif';
+    fitFillText(ctx, '⇅', 973, 166, 34);
   }, { isSignage: true });
 }
 
@@ -621,9 +832,10 @@ function createEscalatorCautionTexture(THREE) {
     ctx.font = '900 34px "Montserrat", "Inter", sans-serif';
     fitFillText(ctx, 'CAUTION', w * 0.5, 44, w * 0.80);
 
-    const cy = 124;
+    const cy = 122;
+    const xs = [56, 128, 200];
     for (let i = 0; i < 3; i++) {
-      const cx = 56 + i * 72;
+      const cx = xs[i];
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(cx, cy, 26, 0, Math.PI * 2);
@@ -631,8 +843,34 @@ function createEscalatorCautionTexture(THREE) {
       ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 5;
       ctx.stroke();
+
       ctx.fillStyle = '#18181b';
-      ctx.fillRect(cx - 7, cy - 10, 14, 20);
+      if (i === 0) {
+        // Hold handrail figure
+        ctx.beginPath();
+        ctx.arc(cx, cy - 11, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(cx - 5, cy - 4, 10, 14);
+        ctx.fillRect(cx + 5, cy - 2, 10, 3);
+      } else if (i === 1) {
+        // No stroller / trolley prohibition slash
+        ctx.fillRect(cx - 10, cy - 4, 18, 10);
+        ctx.beginPath();
+        ctx.arc(cx - 6, cy + 10, 3.5, 0, Math.PI * 2);
+        ctx.arc(cx + 5, cy + 10, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 17, cy - 17);
+        ctx.lineTo(cx + 17, cy + 17);
+        ctx.stroke();
+      } else {
+        // Watch step / feet inside yellow line
+        ctx.fillRect(cx - 11, cy + 5, 22, 5);
+        ctx.fillRect(cx - 7, cy - 9, 6, 12);
+        ctx.fillRect(cx + 2, cy - 9, 6, 12);
+      }
     }
 
     ctx.fillStyle = '#18181b';
@@ -1017,6 +1255,8 @@ export function build(ctx) {
 
     // Creamy-white architectural spandrel beam below clerestory windows (y=23.35..24.35)
     addStatic(new THREE.BoxGeometry(24.0, 1.02, 0.30), concretePierMat, -12.75, 23.86, clerZ);
+    // Brushed-aluminum clerestory window-sill flashing & upper cornice reveal trim
+    addStatic(new THREE.BoxGeometry(24.0, 0.05, 0.36), brushedSteelMat, -12.75, 24.36, clerZ - 0.02);
     // Soft pale recessed architectural vent grilles facing -Z into atrium
     const ventGeo = new THREE.CircleGeometry(0.10, 10);
     for (let vx = -21.75; vx <= -3.75; vx += 2.25) {
@@ -1148,16 +1388,50 @@ export function build(ctx) {
     const phoneBodyGeo = new THREE.BoxGeometry(0.11, 0.025, 0.20);
     const phoneScrGeo = new THREE.BoxGeometry(0.095, 0.01, 0.18);
     const riserGeo = new THREE.BoxGeometry(0.18, 0.08, 0.24);
+    const tetherPuckGeo = new THREE.CylinderGeometry(0.036, 0.042, 0.02, 10);
+    const specCardGeo = new THREE.BoxGeometry(0.10, 0.11, 0.014);
     for (let p = 0; p < 4; p++) {
       const px = samFrontX - 1.26 + p * 0.84;
+      addStatic(tetherPuckGeo, brushedSteelMat, px, floorY + 1.015, tblZ - 0.14);
       addStatic(riserGeo, brightWhiteMat, px, floorY + 1.04, tblZ - 0.14);
       addStatic(phoneBodyGeo, matteBlackSteelMat, px, floorY + 1.11, tblZ - 0.14, 0.36, 0, 0);
       addStatic(phoneScrGeo, cyanKioskLedMat, px, floorY + 1.125, tblZ - 0.14, 0.36, 0, 0);
+      addStatic(specCardGeo, brightWhiteMat, px + 0.16, floorY + 1.06, tblZ - 0.24, -0.26, 0, 0);
     }
+    // Galaxy Watch Ultra & Galaxy Buds display pucks on right wing of demo table
+    const watchStandGeo = new THREE.CylinderGeometry(0.042, 0.052, 0.075, 10);
+    const watchFaceGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.014, 10);
+    for (const wz of [tblZ - 0.08, tblZ + 0.14]) {
+      addStatic(watchStandGeo, brightWhiteMat, samFrontX + 1.50, floorY + 1.045, wz);
+      addStatic(watchFaceGeo, cyanKioskLedMat, samFrontX + 1.50, floorY + 1.09, wz);
+    }
+    // Center Galaxy Tab S10 Ultra angled display between the two hero screens
+    addStatic(new THREE.BoxGeometry(0.34, 0.22, 0.022), matteBlackSteelMat, samFrontX, floorY + 1.14, tblZ + 0.14, 0.28, Math.PI, 0);
+    addStatic(new THREE.BoxGeometry(0.31, 0.19, 0.008), cyanKioskLedMat, samFrontX, floorY + 1.142, tblZ + 0.125, 0.28, Math.PI, 0);
+
     addStatic(new THREE.BoxGeometry(0.76, 0.44, 0.045), [matteBlackSteelMat, matteBlackSteelMat, matteBlackSteelMat, matteBlackSteelMat, scrMat1, scrMat1], samFrontX - 0.85, floorY + 1.24, tblZ + 0.18, 0.22, Math.PI, 0);
     addStatic(new THREE.BoxGeometry(0.76, 0.44, 0.045), [matteBlackSteelMat, matteBlackSteelMat, matteBlackSteelMat, matteBlackSteelMat, scrMat2, scrMat2], samFrontX + 0.85, floorY + 1.24, tblZ + 0.18, 0.22, Math.PI, 0);
     addStatic(new THREE.BoxGeometry(0.68, 2.05, 0.14), matteBlackSteelMat, kWestX + 0.55, floorY + 1.14, kz + 0.55);
     addStatic(new THREE.PlaneGeometry(0.58, 1.35), scrMat1, kWestX + 0.55, floorY + 1.32, kz + 0.47, 0, Math.PI, 0);
+
+    // Rear Samsung consultation & POS counter strictly inside kiosk platform (z = 7.32, clear of walkway!)
+    const rearDeskZ = kBackZ - 0.56;
+    const rearDeskX = samFrontX + 0.30;
+    addStatic(new THREE.BoxGeometry(2.38, 0.86, 0.54), brightWhiteMat, rearDeskX, floorY + 0.55, rearDeskZ);
+    addStatic(new THREE.BoxGeometry(2.42, 0.05, 0.58), matteBlackSteelMat, rearDeskX, floorY + 0.99, rearDeskZ);
+    addStatic(new THREE.BoxGeometry(2.38, 0.08, 0.025), cobaltBlueMat, rearDeskX, floorY + 0.88, rearDeskZ - 0.275);
+    addStatic(new THREE.BoxGeometry(2.30, 0.035, 0.03), cyanKioskLedMat, rearDeskX, floorY + 0.17, rearDeskZ - 0.275);
+    // POS consultation monitor + two tucked minimalist stools
+    addStatic(new THREE.BoxGeometry(0.42, 0.28, 0.03), matteBlackSteelMat, rearDeskX - 0.45, floorY + 1.18, rearDeskZ - 0.02, -0.18, 0, 0);
+    addStatic(new THREE.BoxGeometry(0.38, 0.24, 0.01), cyanKioskLedMat, rearDeskX - 0.45, floorY + 1.18, rearDeskZ - 0.04, -0.18, 0, 0);
+    const stoolSeatGeo = new THREE.CylinderGeometry(0.17, 0.16, 0.06, 12);
+    const stoolLegGeo = new THREE.CylinderGeometry(0.026, 0.032, 0.56, 8);
+    const stoolBaseGeo = new THREE.CylinderGeometry(0.18, 0.19, 0.025, 12);
+    for (const sx of [rearDeskX - 0.55, rearDeskX + 0.55]) {
+      addStatic(stoolBaseGeo, brushedSteelMat, sx, floorY + 0.135, rearDeskZ - 0.50);
+      addStatic(stoolLegGeo, brushedSteelMat, sx, floorY + 0.42, rearDeskZ - 0.50);
+      addStatic(stoolSeatGeo, matteBlackSteelMat, sx, floorY + 0.72, rearDeskZ - 0.50);
+    }
 
     // --- SLIM NEUTRAL WARM-CREAM ARCHITECTURAL PIER MASKING FAR-LEFT YELLOW STRIPES (sx = 0..8.8%) ---
     // Calibrated at exact main.js fov=64°: spans x ∈ [-10.05 .. -7.85], z = +9.24..+9.64 (clear of walkway z<=9.0)
@@ -1176,11 +1450,34 @@ export function build(ctx) {
     const chizuHdrMat = new THREE.MeshStandardMaterial({
       color: '#ffffff', map: chizuTex, emissive: '#fffbeb', emissiveMap: chizuTex, emissiveIntensity: 0.24, roughness: 0.36
     });
+    const chizuBoardTex = createChizuBoardMenuTexture(THREE);
+    const chizuBoardMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff', map: chizuBoardTex, emissive: '#fde68a', emissiveMap: chizuBoardTex, emissiveIntensity: 0.22, roughness: 0.34
+    });
+    const pastryGoldMat = new THREE.MeshStandardMaterial({ color: '#d99b43', roughness: 0.48, metalness: 0.04 });
     addStatic(new THREE.BoxGeometry(4.42, 1.06, 2.38), warmCreamWallMat, -17.0, floorY + 0.53, 6.3);
     addStatic(new THREE.BoxGeometry(4.48, 0.08, 2.44), warmOakMat, -17.0, floorY + 1.08, 6.3);
-    // Clean solid warm-cream front transom masking stick wall cleanly + sleek header fascia
+    // Warm-oak vertical fluted architectural accent ribs across lower counter front
+    const chizuSlatGeo = new THREE.BoxGeometry(0.045, 0.92, 0.025);
+    for (let sx = -19.0; sx <= -15.0; sx += 0.25) {
+      addStatic(chizuSlatGeo, warmOakMat, sx, floorY + 0.54, 5.10);
+    }
+    // Illuminated glass Honzu Toast & Cheese Pastry vitrine on right counter top (strictly within counter footprint!)
+    addStatic(new THREE.BoxGeometry(1.42, 0.03, 0.54), warmOakMat, -16.15, floorY + 1.135, 5.52);
+    addStatic(new THREE.BoxGeometry(1.42, 0.48, 0.022), temperedGlassMat, -16.15, floorY + 1.38, 5.26);
+    addStatic(new THREE.BoxGeometry(1.42, 0.022, 0.54), temperedGlassMat, -16.15, floorY + 1.62, 5.52);
+    addStatic(new THREE.BoxGeometry(0.022, 0.48, 0.54), temperedGlassMat, -16.86, floorY + 1.38, 5.52);
+    addStatic(new THREE.BoxGeometry(0.022, 0.48, 0.54), temperedGlassMat, -15.44, floorY + 1.38, 5.52);
+    addStatic(new THREE.BoxGeometry(1.32, 0.018, 0.03), warmCoveWashMat, -16.15, floorY + 1.59, 5.38);
+    const toastGeo = new THREE.BoxGeometry(0.14, 0.09, 0.14);
+    for (let ti = 0; ti < 5; ti++) {
+      addStatic(toastGeo, pastryGoldMat, -16.65 + ti * 0.25, floorY + 1.195, 5.48);
+    }
+    // Clean solid warm-cream front transom masking stick wall cleanly + sleek header fascia + backlit menu board
     addStatic(new THREE.BoxGeometry(4.44, 0.72, 0.44), [warmOakMat, warmOakMat, warmOakMat, warmCreamWallMat, chizuHdrMat, chizuHdrMat], -17.0, floorY + 2.86, 5.42, 0, Math.PI, 0);
     addStatic(new THREE.BoxGeometry(4.36, 1.62, 0.16), warmCreamWallMat, -17.0, floorY + 1.92, 5.20);
+    addStatic(new THREE.BoxGeometry(1.46, 0.90, 0.04), matteBlackSteelMat, -17.95, floorY + 1.92, 5.11);
+    addStatic(new THREE.PlaneGeometry(1.38, 0.82), chizuBoardMat, -17.95, floorY + 1.92, 5.085, 0, Math.PI, 0);
     addStatic(new THREE.BoxGeometry(3.85, 0.04, 0.06), warmCoveWashMat, -17.0, floorY + 2.48, 5.14);
     addAoStrip(-17.0, 5.05, 0.45, 4.5, Math.PI / 2);
   }
@@ -1213,6 +1510,7 @@ export function build(ctx) {
       const seamGeo = new THREE.BoxGeometry(0.026, 0.94, 0.014);
       const standoffLoGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.065, 6);
       const standoffHiGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.055, 6);
+      const railBracketGeo = new THREE.BoxGeometry(0.075, 0.022, 0.022);
       for (let i = 0; i < segs; i++) {
         const lz = -len * 0.5 + (i + 0.5) * segLen;
         addStatic(panelGeo, temperedGlassMat, 0, 0.62, lz, 0, 0, 0, bg);
@@ -1221,6 +1519,7 @@ export function build(ctx) {
         }
         addStatic(standoffLoGeo, brushedSteelMat, 0, 0.26, lz - segLen * 0.26, 0, 0, Math.PI / 2, bg);
         addStatic(standoffHiGeo, brushedSteelMat, 0, 0.92, lz + segLen * 0.26, 0, 0, Math.PI / 2, bg);
+        addStatic(railBracketGeo, brushedSteelMat, -0.038, 0.96, lz, 0, 0, 0, bg);
       }
 
       addStatic(new THREE.BoxGeometry(0.028, 0.018, len), glassEdgeMat, 0, 1.095, 0, 0, 0, 0, bg);
@@ -1270,6 +1569,7 @@ export function build(ctx) {
     const tier2Mat = new THREE.MeshStandardMaterial({ color: '#477690', roughness: 0.26, metalness: 0.12 });
     const tier3Mat = new THREE.MeshStandardMaterial({ color: '#1e4b64', roughness: 0.24, metalness: 0.14 });
     const plinthRingGeo = new THREE.CylinderGeometry(0.465, 0.475, 0.10, 20, 1, true);
+    const steelTrimRingGeo = new THREE.CylinderGeometry(0.492, 0.492, 0.024, 20, 1, true);
     const grooveRingGeo = new THREE.CylinderGeometry(0.486, 0.486, 0.016, 20, 1, true);
     const capNeckGeo = new THREE.CylinderGeometry(0.515, 0.495, 0.10, 20, 1, true);
     const capCrownGeo = new THREE.CylinderGeometry(0.56, 0.54, 0.12, 20);
@@ -1280,11 +1580,13 @@ export function build(ctx) {
       const colH = topY - (floorY + 0.08);
       const shaftGeo = new THREE.CylinderGeometry(0.478, 0.478, colH, 24, 1, true);
 
-      // Recessed dark metallic base plinth
+      // Recessed dark metallic base plinth + brushed-stainless trim ring
       addStatic(plinthRingGeo, darkPlinthMat, cx, floorY + 0.05, cz);
+      addStatic(steelTrimRingGeo, brushedSteelMat, cx, floorY + 0.105, cz);
       // Full-height flush fluted ombre shaft extending all the way into structural ceiling beam
       addStatic(shaftGeo, flutedColMat, cx, floorY + 0.08 + colH * 0.5, cz);
       // Sculpted 2-step architectural plaster capital collar flush into ceiling / spandrel beam!
+      addStatic(steelTrimRingGeo, brushedSteelMat, cx, topY - 0.205, cz);
       addStatic(capNeckGeo, soffitStepMat, cx, topY - 0.15, cz);
       addStatic(capCrownGeo, plasterWhiteMat, cx, topY - 0.04, cz);
 
@@ -1406,12 +1708,24 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(0.02, 0.14, 0.10), brushedSteelMat, westOpenX + 0.01, floorY + 0.34, -9.32);
     addAoStrip(westPierCx, -9.15, 0.34, pierW + 0.06, Math.PI / 2);
 
-    // Solid warm-white East framing pier + dark transom shadow reveal
+    // Solid warm-white East framing pier + dark transom shadow reveal + crisp S212 lot plaque
     addStatic(new THREE.BoxGeometry(eastPierW, 3.22, 0.64), warmCreamWallMat, eastPierCx, floorY + 1.61, -9.50);
     addStatic(new THREE.BoxGeometry(eastPierW + 0.03, 0.10, 0.66), darkPlinthMat, eastPierCx, floorY + 0.05, -9.50);
     addStatic(new THREE.BoxGeometry(openW + 0.04, 0.05, 0.46), darkPlinthMat, openCx, floorY + 3.20, -9.46);
+    const lotPlaqueTex = createLotPlaqueTexture(THREE, 'S212');
+    const lotPlaqueMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: lotPlaqueTex, roughness: 0.30, metalness: 0.18 });
+    addStatic(new THREE.BoxGeometry(0.32, 0.16, 0.02), brushedSteelMat, eastPierCx, floorY + 2.72, -9.175);
+    addStatic(new THREE.PlaneGeometry(0.28, 0.13), lotPlaqueMat, eastPierCx, floorY + 2.72, -9.162);
 
-    // --- 6B. PROTRUDING DEEP BURGUNDY 3D BACKLIT 'Res|Toe|Run' FASCIA SIGNBOX ---
+    // Folded clear tempered-glass shopfront door pockets tucked cleanly against inner portal piers (0 threshold obstruction!)
+    const doorGlassGeo = new THREE.BoxGeometry(0.025, 3.04, 0.42);
+    const doorPatchGeo = new THREE.BoxGeometry(0.04, 0.08, 0.10);
+    addStatic(doorGlassGeo, temperedGlassMat, westOpenX + 0.03, floorY + 1.64, -9.52);
+    addStatic(doorGlassGeo, temperedGlassMat, eastOpenX - 0.03, floorY + 1.64, -9.52);
+    addStatic(doorPatchGeo, brushedSteelMat, westOpenX + 0.03, floorY + 0.16, -9.44);
+    addStatic(doorPatchGeo, brushedSteelMat, eastOpenX - 0.03, floorY + 0.16, -9.44);
+
+    // --- 6B. PROTRUDING DEEP BURGUNDY 3D BACKLIT 'Res|Toe|Run' FASCIA SIGNBOX + OVERHEAD BLADE SIGN ---
     // Spans x ∈ [-7.64 .. -5.38] (w = 2.26m, front z = -8.88) — leaves 'KEDAI KASUT' 100% UNOCCLUDED!
     const rtrFasciaTex = createResToeRunFasciaTexture(THREE);
     const rtrFrontMat = new THREE.MeshStandardMaterial({
@@ -1429,6 +1743,13 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(rtrSignW, 0.84, 0.26), rtrSignMats, rtrSignCx, floorY + 3.66, -9.01);
     addStatic(new THREE.BoxGeometry(rtrSignW + 0.04, 0.04, 0.28), darkPlinthMat, rtrSignCx, floorY + 4.09, -9.01);
     addStatic(new THREE.BoxGeometry(rtrSignW - 0.12, 0.025, 0.05), warmCoveWashMat, rtrSignCx, floorY + 3.23, -8.94);
+
+    // Projecting double-sided burgundy Res|Toe|Run overhead corridor blade sign (y=floorY+3.55 -> well above head height!)
+    const bladeX = sealXMin + 0.24;
+    const bladeMats = [rtrFrontMat, rtrFrontMat, burgundyMat, burgundyMat, burgundyMat, burgundyMat];
+    addStatic(new THREE.BoxGeometry(0.08, 0.44, 0.56), bladeMats, bladeX, floorY + 3.55, -8.72);
+    addStatic(new THREE.BoxGeometry(0.04, 0.04, 0.20), brushedSteelMat, bladeX, floorY + 3.69, -9.02);
+    addStatic(new THREE.BoxGeometry(0.04, 0.04, 0.20), brushedSteelMat, bladeX, floorY + 3.41, -9.02);
 
     // --- 6C. BRIGHTLY LIT LUMINOUS PURE-WHITE 'Res|Toe|Run' INTERIOR (100% LIGHT-TIGHT!) ---
     // Outer full-height structural back wall + side party walls sealing S212 from every 360° angle
@@ -1544,7 +1865,7 @@ export function build(ctx) {
         addStatic(shelfFrontRailGeo, matteBlackSteelMat, shelfWallX + shelfDepth, sy, bcz);
         addStatic(new THREE.BoxGeometry(0.024, 0.018, bw - 0.05), coolShelfLedMat, shelfWallX + 0.06, sy - 0.02, bcz);
 
-        const count = bi < 2 ? 3 : 0;
+        const count = 3;
         for (let k = 0; k < count; k++) {
           const sz = bay.z0 - 0.16 - (k / Math.max(1, count - 1)) * (bw - 0.32);
           const rotAngle = (si + k) % 2 === 0 ? 0.25 : -0.35;
@@ -1558,7 +1879,7 @@ export function build(ctx) {
       }
 
       // 4-high stacked canary-yellow shoeboxes resting cleanly atop raised cream floor (y = floorY + 0.115)!
-      if (bi < 2) {
+      {
         const cols = 4;
         for (let col = 0; col < cols; col++) {
           const boxZ = bay.z0 - 0.12 - col * 0.22;
@@ -1577,11 +1898,92 @@ export function build(ctx) {
       }
     }
 
-    // Center showroom plinth table strictly inside S212
-    addStatic(new THREE.BoxGeometry(1.15, 0.80, 0.72), brightWhiteMat, openCx + 0.10, floorY + 0.515, -11.35);
-    addStatic(new THREE.BoxGeometry(1.19, 0.04, 0.76), matteBlackSteelMat, openCx + 0.10, floorY + 0.925, -11.35);
-    add3DSneaker(openCx - 0.10, floorY + 0.945, -11.35, 1, 0.4);
-    add3DSneaker(openCx + 0.30, floorY + 0.945, -11.35, 4, -0.3);
+    // --- 6D-2. SYMMETRIC EAST WALL MATTE-BLACK SHOE BAYS + FITTING MIRROR (360° INTERIOR COHESION!) ---
+    const eastPosterTex = createRtrEastPosterTexture(THREE);
+    const eastPosterMat = new THREE.MeshStandardMaterial({
+      color: '#faf5ef', map: eastPosterTex, emissive: '#f5e8d8', emissiveMap: eastPosterTex, emissiveIntensity: 0.30, roughness: 0.28
+    });
+    const mirrorGlassMat = new THREE.MeshStandardMaterial({
+      color: '#dce6ee', roughness: 0.06, metalness: 0.88, envMapIntensity: 1.5
+    });
+    const eastShelfWallX = eastOpenX - 0.02; // -3.88
+    const eastShelfX = eastShelfWallX - shelfDepth * 0.5; // -4.05
+    const eastBays = [
+      { z0: -9.50, z1: -10.40, posterMat: eastPosterMat, seed: 3 },
+      { z0: -10.48, z1: -11.38, posterMat: posterMat2, seed: 6 }
+    ];
+    for (let bi = 0; bi < eastBays.length; bi++) {
+      const bay = eastBays[bi];
+      const bcz = (bay.z0 + bay.z1) * 0.5;
+      const bw = Math.abs(bay.z1 - bay.z0);
+      for (const px of [eastShelfWallX, eastShelfWallX - shelfDepth]) {
+        addStatic(postBarGeo, matteBlackSteelMat, px, floorY + 1.80, bay.z0);
+        addStatic(postBarGeo, matteBlackSteelMat, px, floorY + 1.80, bay.z1);
+      }
+      addStatic(new THREE.BoxGeometry(shelfDepth + 0.02, 0.042, bw + 0.04), matteBlackSteelMat, eastShelfX, floorY + 3.46, bcz);
+      addStatic(new THREE.BoxGeometry(shelfDepth + 0.02, 0.042, bw + 0.04), matteBlackSteelMat, eastShelfX, floorY + 2.88, bcz);
+      addStatic(new THREE.BoxGeometry(0.14, 0.54, bw - 0.04), matteBlackSteelMat, eastShelfWallX - 0.07, floorY + 3.17, bcz);
+      addStatic(new THREE.PlaneGeometry(bw - 0.08, 0.49), bay.posterMat, eastShelfWallX - 0.145, floorY + 3.17, bcz, 0, -Math.PI / 2, 0);
+
+      const shelfYs = [0.92, 1.42, 1.92, 2.42];
+      for (let si = 0; si < shelfYs.length; si++) {
+        const sy = floorY + shelfYs[si];
+        addStatic(shelfBoardGeo, brightWhiteMat, eastShelfX, sy, bcz);
+        addStatic(shelfFrontRailGeo, matteBlackSteelMat, eastShelfWallX - shelfDepth, sy, bcz);
+        addStatic(new THREE.BoxGeometry(0.024, 0.018, bw - 0.05), coolShelfLedMat, eastShelfWallX - 0.06, sy - 0.02, bcz);
+        for (let k = 0; k < 3; k++) {
+          const sz = bay.z0 - 0.16 - (k / 2) * (bw - 0.32);
+          const rotAngle = Math.PI + ((si + k) % 2 === 0 ? -0.25 : 0.35);
+          add3DSneaker(eastShelfX - 0.02, sy + 0.015, sz, bay.seed + si * 3 + k, rotAngle);
+        }
+      }
+      for (let col = 0; col < 4; col++) {
+        const boxZ = bay.z0 - 0.12 - col * 0.22;
+        for (let st = 0; st < 3; st++) {
+          addStatic(shoeboxGeo, yellowBoxMats, eastShelfWallX - 0.17, floorY + 0.185 + st * 0.140, boxZ, 0, Math.PI, 0);
+        }
+      }
+    }
+    // Full-length framed customer fitting mirror on rear East wall
+    addStatic(new THREE.BoxGeometry(0.04, 1.92, 0.68), matteBlackSteelMat, eastShelfWallX - 0.02, floorY + 1.08, -12.02);
+    addStatic(new THREE.BoxGeometry(0.015, 1.82, 0.58), mirrorGlassMat, eastShelfWallX - 0.045, floorY + 1.08, -12.02);
+
+    // --- 6D-3. BACK WALL BACKLIT 'Res|Toe|Run' BRAND FEATURE SIGN & POS CASHIER COUNTER ---
+    const rtrBackTex = createRtrBackwallBrandTexture(THREE);
+    const rtrBackMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff', map: rtrBackTex, emissive: '#fff6f0', emissiveMap: rtrBackTex, emissiveIntensity: 0.62, roughness: 0.28
+    });
+    addStatic(new THREE.BoxGeometry(2.44, 0.80, 0.08), burgundyMat, openCx, floorY + 2.38, -13.15);
+    addStatic(new THREE.PlaneGeometry(2.36, 0.72), rtrBackMat, openCx, floorY + 2.38, -13.105);
+    addStatic(new THREE.BoxGeometry(2.36, 0.03, 0.06), warmCoveWashMat, openCx, floorY + 2.84, -13.13);
+
+    // Matte-white & warm-oak POS cashier counter resting cleanly on showroom floor (y = floorY + 0.115)
+    addStatic(new THREE.BoxGeometry(1.88, 0.94, 0.52), brightWhiteMat, openCx, floorY + 0.585, -12.82);
+    addStatic(new THREE.BoxGeometry(1.92, 0.05, 0.56), warmOakMat, openCx, floorY + 1.075, -12.82);
+    addStatic(new THREE.BoxGeometry(1.88, 0.10, 0.02), burgundyMat, openCx, floorY + 0.94, -12.555);
+    addStatic(new THREE.BoxGeometry(0.36, 0.24, 0.03), matteBlackSteelMat, openCx - 0.36, floorY + 1.24, -12.80, -0.20, 0, 0);
+    addStatic(new THREE.BoxGeometry(0.32, 0.20, 0.01), coolShelfLedMat, openCx - 0.36, floorY + 1.24, -12.78, -0.20, 0, 0);
+
+    // Upgraded tiered 2-level center showroom display island + customer fitting ottoman strictly inside S212
+    const islandX = openCx - 0.12;
+    const islandZ = -11.05;
+    addStatic(new THREE.BoxGeometry(1.08, 0.76, 0.68), brightWhiteMat, islandX, floorY + 0.495, islandZ);
+    addStatic(new THREE.BoxGeometry(1.12, 0.04, 0.72), matteBlackSteelMat, islandX, floorY + 0.895, islandZ);
+    addStatic(new THREE.BoxGeometry(0.64, 0.12, 0.34), warmOakMat, islandX, floorY + 0.975, islandZ - 0.10);
+    add3DSneaker(islandX - 0.18, floorY + 1.035, islandZ - 0.10, 1, 0.4);
+    add3DSneaker(islandX + 0.18, floorY + 1.035, islandZ - 0.10, 4, -0.35);
+    add3DSneaker(islandX - 0.32, floorY + 0.915, islandZ + 0.16, 0, 0.25);
+    add3DSneaker(islandX + 0.32, floorY + 0.915, islandZ + 0.16, 6, -0.25);
+    addStatic(new THREE.BoxGeometry(0.16, 0.22, 0.02), matteBlackSteelMat, islandX, floorY + 1.02, islandZ + 0.22, -0.24, 0, 0);
+    addStatic(new THREE.PlaneGeometry(0.14, 0.19), promoMat, islandX, floorY + 1.02, islandZ + 0.232, -0.24, 0, 0);
+
+    // Customer try-on fitting bench tucked near East mirror (clear of entrance aisle!)
+    const benchX = openCx + 0.82;
+    const benchZ = -11.98;
+    addStatic(new THREE.BoxGeometry(0.82, 0.10, 0.38), burgundyMat, benchX, floorY + 0.46, benchZ);
+    const benchLegGeo = new THREE.BoxGeometry(0.05, 0.30, 0.34);
+    addStatic(benchLegGeo, warmOakMat, benchX - 0.34, floorY + 0.265, benchZ);
+    addStatic(benchLegGeo, warmOakMat, benchX + 0.34, floorY + 0.265, benchZ);
 
     // --- 6E. RAISED WHITE STEPPED PLASTER CEILING SOFFIT (>= floorY + 5.285m = 23.285m!) ---
     // Clears ALL 2F Promenade storefront signs (S202C..S216A, top=22.96m) with 32.5cm headroom!
