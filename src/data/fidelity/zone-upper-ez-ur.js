@@ -260,6 +260,26 @@ export const extraStores = [
     style: 'service',
     directoryOnly: true,
     teleport: { x: 112.0, z: 14.0, yaw: 0 }
+  },
+  // Official 4F Oval EV Charging Station (EVCS457) — directory-only entry pointing to the 4F Oval East EV supercharger bay
+  // (kept out of extraFacilities so mallArchitecture never spawns a carpark-lobby portal box in front of EZ502 Diva Karaoke)
+  {
+    id: 'fac-evcs457',
+    name: 'EV CHARGING STATION (4F OVAL)',
+    subtitle: '1 Utama 4th Floor EV Charging Bays • 180kW AC & DC Fast Chargers • Lot EVCS457',
+    lot: 'EVCS457',
+    floor: 5,
+    wing: 'The Oval',
+    x: 164.0,
+    z: -18.3,
+    width: 8.0,
+    side: 'E',
+    brandBg: '#064e3b',
+    brandFg: '#ecfdf5',
+    accent: '#10b981',
+    style: 'service',
+    directoryOnly: true,
+    teleport: { x: 158.0, z: -14.0, yaw: -1.2 }
   }
 ];
 
@@ -302,21 +322,6 @@ export const extraKiosks = [
   }
 ];
 
-export const extraFacilities = [
-  {
-    id: 'fac-evcs457',
-    facilityType: 'carpark-lobby',
-    zoneColor: '#10b981',
-    name: 'EV CHARGING STATION (4F OVAL)',
-    subtitle: '1 Utama 4th Floor EV Charging Bays • AC & DC Fast Chargers • Lot EVCS457',
-    lot: 'EVCS457',
-    floor: 5,
-    wing: 'The Oval',
-    x: 122.0,
-    z: 22.0,
-    width: 8.0,
-    side: 'S',
-    directoryOnly: true,
-    teleport: { x: 122.0, z: 14.0, yaw: 0 }
-  }
-];
+// EVCS457 is registered as a directoryOnly entry in extraStores above (pointing to the modeled 4F Oval East EV bays)
+// so mallArchitecture never spawns a 3D carpark-lobby vestibule in front of EZ502 Diva Karaoke.
+export const extraFacilities = [];

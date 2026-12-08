@@ -661,23 +661,28 @@ export function build(ctx) {
     group.add(cfAdd);
   }
 
-  // 2G. 5F Oval stanzo (OV501): Oversized backlit lowercase "stanzo" NW slab sign + tall vertical NE matte-black banner
-  //     (Video 01:31:51 — strictly flush on slab/glass bay, zero walkway obstruction)
+  // 2G. 5F Oval stanzo (OV501): Oversized backlit lowercase "stanzo" upper 5F bulkhead sign + tall vertical NE matte-black banner
+  //     (Video 01:31:51 — mounted cleanly on 5F upper bulkhead above 4F OV401 CELLINI fascia [y = Y4F + 5.20..6.18], zero overlap!)
   {
     const stanzoSlabTex = makeCanvasTexture(THREE, 512, 128, (c, w, h) => {
       c.fillStyle = '#0d0f14';
       c.fillRect(0, 0, w, h);
+      c.strokeStyle = 'rgba(255,255,255,0.18)';
+      c.lineWidth = 3;
+      c.strokeRect(4, 4, w - 8, h - 8);
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillStyle = '#ffffff';
-      c.font = '300 84px "Montserrat", "Helvetica Neue", sans-serif';
-      fitFillText(c, 's t a n z o', w * 0.5, h * 0.52, w - 36);
+      c.font = '300 80px "Montserrat", "Helvetica Neue", sans-serif';
+      fitFillText(c, 's t a n z o', w * 0.5, h * 0.52, w - 40);
     }, 'uz_stanzo_slab');
     const stanzoSlabSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.8, 1.35),
+      new THREE.PlaneGeometry(7.2, 0.84),
       new THREE.MeshBasicMaterial({ map: stanzoSlabTex })
     );
-    stanzoSlabSign.position.set(148.5, Y4F + 4.45, -22.55);
+    // Placed strictly on the 5F upper bulkhead (y = Y4F + 5.27..6.11, z = -22.68 in front of bulkhead at -22.74)
+    // so 4F OV401 CELLINI fascia (y = Y4F + 4.08..5.20) below is 100% unobstructed.
+    stanzoSlabSign.position.set(148.5, Y4F + 5.69, -22.68);
     group.add(stanzoSlabSign);
 
     const stanzoVertTex = makeCanvasTexture(THREE, 128, 256, (c, w, h) => {
@@ -703,6 +708,45 @@ export function build(ctx) {
     stanzoVertBanner.position.set(172.35, Y4F + 2.55, -15.5);
     stanzoVertBanner.rotation.y = -Math.PI / 2;
     group.add(stanzoVertBanner);
+  }
+
+  // 2H. 4F Oval CELLINI (OV401): Zero-blue matte-black & white-serif interior display plaques + obsidian pier trims
+  //     Covers the legacy cyan-blue interior CELLINI DESIGN STUDIO panels & vertical sky-blue pier LEDs inside OV401.
+  {
+    const ov401X = 146.74;
+    const celliniStudioTex = makeCanvasTexture(THREE, 512, 256, (c, w, h) => {
+      c.fillStyle = '#121316';
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 5;
+      c.strokeRect(10, 10, w - 20, h - 20);
+      c.strokeStyle = 'rgba(255,255,255,0.18)';
+      c.lineWidth = 2;
+      c.strokeRect(18, 18, w - 36, h - 36);
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = '#ffffff';
+      c.font = '600 54px "Cormorant Garamond", Georgia, serif';
+      fitFillText(c, 'C E L L I N I', w * 0.5, h * 0.40, w - 64);
+      c.fillStyle = '#d4d4d8';
+      c.font = '500 18px "Montserrat", sans-serif';
+      fitFillText(c, 'DESIGN STUDIO  •  CONTEMPORARY LIVING', w * 0.5, h * 0.70, w - 64);
+    }, 'uz_cellini_studio_zero_blue');
+    const celliniPlaqueGeo = new THREE.PlaneGeometry(2.26, 1.21);
+    const celliniPlaqueMat = new THREE.MeshBasicMaterial({ map: celliniStudioTex });
+    for (const v of [-1, 0, 1]) {
+      const plaque = new THREE.Mesh(celliniPlaqueGeo, celliniPlaqueMat);
+      plaque.position.set(ov401X + v * 9.5, Y4F + 2.28, -26.31);
+      group.add(plaque);
+    }
+
+    // Matte-charcoal architectural trim sleeves over the legacy cyan vertical pier LEDs at OV401 flanks
+    const pierSleeveGeo = new THREE.BoxGeometry(0.10, 3.94, 0.10);
+    for (const side of [-1, 1]) {
+      const sleeve = new THREE.Mesh(pierSleeveGeo, charcoalMat);
+      sleeve.position.set(ov401X + side * 25.12, Y4F + 2.04, -22.48);
+      group.add(sleeve);
+    }
   }
 
   // ==========================================================================

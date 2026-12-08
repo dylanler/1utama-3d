@@ -192,11 +192,14 @@ function paintCelebrityFitnessBackwall(ctx, w, h) {
   return true;
 }
 
-function paintXzqtFascia(ctx, w, h, _store, _prof, ctxE) {
+function paintXzqtFascia(ctx, w, h, _store, _prof, ctxE, corrX = 1) {
   // 2025 Video Verified (00:40:51, 00:41:39, 01:31:51):
   // Matte obsidian black glass transom with subtle dark aluminum mullions,
   // stacked 2-row "XZ / QT" portrait black plaques ("Where Design Matters...") on outer bays,
   // and black vertical SALE tag with red "SALE / Shop Now! / STOREWIDE DISCOUNTS" accent.
+  // Aspect-corrected via corrX so 45–57m wide 3F Oval fascias NEVER stretch glyphs horizontally!
+  const sx = Math.max(0.18, Math.min(1, corrX || 1));
+
   ctx.fillStyle = '#141416';
   ctx.fillRect(0, 0, w, h);
 
@@ -209,80 +212,90 @@ function paintXzqtFascia(ctx, w, h, _store, _prof, ctxE) {
     ctx.fillRect(x, 8, 3, h - 16);
   }
 
-  // Helper to draw stacked 2-row "XZ / QT" portrait plaque
+  // Helper to draw aspect-corrected stacked 2-row "XZ / QT" plaque
   const drawStackedPlaque = (cx) => {
-    const pw = 166;
-    const ph = h - 28;
-    const px = cx - pw * 0.5;
-    const py = 14;
-    ctx.fillStyle = '#09090b';
-    ctx.fillRect(px, py, pw, ph);
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(px, py, pw, ph);
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 44px "Cormorant Garamond", Georgia, serif';
-    fitFillText(ctx, 'X  Z', cx, py + ph * 0.27, pw - 20);
-    fitFillText(ctx, 'Q  T', cx, py + ph * 0.57, pw - 20);
-    ctx.fillStyle = '#d4d4d8';
-    ctx.font = 'italic 500 13px "Cormorant Garamond", Georgia, serif';
-    fitFillText(ctx, 'Where Design Matters...', cx, py + ph * 0.84, pw - 16);
-
-    if (ctxE) {
-      ctxE.textAlign = 'center';
-      ctxE.textBaseline = 'middle';
-      ctxE.fillStyle = '#ffffff';
-      ctxE.font = '700 44px "Cormorant Garamond", Georgia, serif';
-      fitFillText(ctxE, 'X  Z', cx, py + ph * 0.27, pw - 20);
-      fitFillText(ctxE, 'Q  T', cx, py + ph * 0.57, pw - 20);
-    }
+    const pw = 220;
+    const ph = h - 24;
+    const drawInto = (target, emissiveOnly) => {
+      target.save();
+      target.translate(cx, h * 0.5);
+      target.scale(sx, 1);
+      if (!emissiveOnly) {
+        target.fillStyle = '#09090b';
+        target.fillRect(-pw * 0.5, -ph * 0.5, pw, ph);
+        target.strokeStyle = 'rgba(255,255,255,0.32)';
+        target.lineWidth = 3;
+        target.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
+      }
+      target.textAlign = 'center';
+      target.textBaseline = 'middle';
+      target.fillStyle = '#ffffff';
+      target.font = '700 54px "Cormorant Garamond", Georgia, serif';
+      fitFillText(target, 'X  Z', 0, -ph * 0.23, pw - 24);
+      fitFillText(target, 'Q  T', 0, ph * 0.08, pw - 24);
+      if (!emissiveOnly) {
+        target.fillStyle = '#d4d4d8';
+        target.font = 'italic 500 17px "Cormorant Garamond", Georgia, serif';
+        fitFillText(target, 'Where Design Matters...', 0, ph * 0.36, pw - 20);
+      }
+      target.restore();
+    };
+    drawInto(ctx, false);
+    if (ctxE) drawInto(ctxE, true);
   };
 
-  // Left & center-left stacked XZ/QT plaques matching Oval 3F outer bays
-  drawStackedPlaque(w * 0.14);
+  // Left & center stacked XZ/QT plaques matching Oval 3F outer bays
+  drawStackedPlaque(w * 0.16);
   drawStackedPlaque(w * 0.50);
 
-  // Center-right subtitle tag
+  // Center-right aspect-corrected subtitle tag
+  ctx.save();
+  ctx.translate(w * 0.72, h * 0.5);
+  ctx.scale(sx, 1);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#e4e4e7';
-  ctx.font = 'italic 500 22px "Cormorant Garamond", Georgia, serif';
-  fitFillText(ctx, 'Where Design Matters...', w * 0.72, h * 0.36, w * 0.22);
+  ctx.font = 'italic 500 32px "Cormorant Garamond", Georgia, serif';
+  fitFillText(ctx, 'Where Design Matters...', 0, -h * 0.14, 460);
   ctx.fillStyle = '#a1a1aa';
-  ctx.font = '600 15px "Montserrat", sans-serif';
-  fitFillText(ctx, 'CALLIGARIS  •  OV301', w * 0.72, h * 0.66, w * 0.22);
+  ctx.font = '600 22px "Montserrat", sans-serif';
+  fitFillText(ctx, 'CALLIGARIS  •  OV301', 0, h * 0.18, 460);
+  ctx.restore();
 
-  // Right black vertical SALE panel with bold red "SALE / Shop Now! / STOREWIDE DISCOUNTS"
-  const sx = w - 186;
-  const sw = 162;
-  ctx.fillStyle = '#09090b';
-  ctx.fillRect(sx, 14, sw, h - 28);
-  ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(sx, 14, sw, h - 28);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ef4444';
-  ctx.font = '900 42px "Montserrat", "Arial Black", sans-serif';
-  fitFillText(ctx, 'SALE', sx + sw * 0.5, h * 0.34, sw - 18);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'italic 700 18px "Montserrat", sans-serif';
-  fitFillText(ctx, 'Shop Now!', sx + sw * 0.5, h * 0.58, sw - 18);
-  ctx.fillStyle = '#fca5a5';
-  ctx.font = '700 12px "Montserrat", sans-serif';
-  fitFillText(ctx, 'STOREWIDE DISCOUNTS', sx + sw * 0.5, h * 0.78, sw - 14);
-
-  if (ctxE) {
-    ctxE.textAlign = 'center';
-    ctxE.textBaseline = 'middle';
-    ctxE.fillStyle = '#ef4444';
-    ctxE.font = '900 42px "Montserrat", "Arial Black", sans-serif';
-    fitFillText(ctxE, 'SALE', sx + sw * 0.5, h * 0.34, sw - 18);
-  }
+  // Right aspect-corrected black SALE panel with bold red "SALE / Shop Now! / STOREWIDE DISCOUNTS"
+  const drawSalePanel = (cx) => {
+    const sw = 230;
+    const sh = h - 24;
+    const drawInto = (target, emissiveOnly) => {
+      target.save();
+      target.translate(cx, h * 0.5);
+      target.scale(sx, 1);
+      if (!emissiveOnly) {
+        target.fillStyle = '#09090b';
+        target.fillRect(-sw * 0.5, -sh * 0.5, sw, sh);
+        target.strokeStyle = '#dc2626';
+        target.lineWidth = 4;
+        target.strokeRect(-sw * 0.5, -sh * 0.5, sw, sh);
+      }
+      target.textAlign = 'center';
+      target.textBaseline = 'middle';
+      target.fillStyle = '#ef4444';
+      target.font = '900 56px "Montserrat", "Arial Black", sans-serif';
+      fitFillText(target, 'SALE', 0, -sh * 0.18, sw - 22);
+      if (!emissiveOnly) {
+        target.fillStyle = '#ffffff';
+        target.font = 'italic 700 24px "Montserrat", sans-serif';
+        fitFillText(target, 'Shop Now!', 0, sh * 0.12, sw - 22);
+        target.fillStyle = '#fca5a5';
+        target.font = '700 16px "Montserrat", sans-serif';
+        fitFillText(target, 'STOREWIDE DISCOUNTS', 0, sh * 0.34, sw - 18);
+      }
+      target.restore();
+    };
+    drawInto(ctx, false);
+    if (ctxE) drawInto(ctxE, true);
+  };
+  drawSalePanel(w * 0.90);
   return true;
 }
 
@@ -753,6 +766,151 @@ function paintXzqtBackwall(ctx, w, h) {
   return true;
 }
 
+function paintGscBackwall(ctx, w, h, store) {
+  // 4F EZ403 / EZ403-PREST GSC 1 Utama Cinema Foyer Backwall (Sept 2025 Reopening):
+  // Warm honey-oak vertical timber slats + obsidian cinema backdrop + luminous GSC gold marquee
+  // featuring Hong Leong Bank BIG Hall, 4DX, ScreenX, Dolby Atmos & GSC PlayPark (ZERO TGV text!)
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#121216');
+  bg.addColorStop(1, '#08080b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle warm honey-oak vertical slat accents framing left/right foyer piers
+  for (let x = 0; x < w; x += 28) {
+    ctx.fillStyle = 'rgba(197, 168, 126, 0.08)';
+    ctx.fillRect(x, 62, 10, h - 140);
+  }
+
+  // Top luminous GSC gold header bar
+  ctx.fillStyle = '#18181b';
+  ctx.fillRect(0, 0, w, 64);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 60, w, 5);
+
+  const isPrest = ((store && store.lot) || '').includes('PREST') || ((store && store.name) || '').toUpperCase().includes('PRESTIGE');
+  const headerStr = isPrest
+    ? 'GSC 1 UTAMA  •  HONG LEONG BANK PRESTIGE HALL  •  GSC PLAYPARK  •  VIP DINING'
+    : 'GSC 1 UTAMA  •  HONG LEONG BANK BIG HALL  •  4DX  •  SCREENX  •  PLAYPARK';
+  ctx.fillStyle = '#fef08a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 22px "Montserrat", "Arial Black", sans-serif';
+  fitFillText(ctx, headerStr, w * 0.5, 31, w * 0.90);
+
+  // 4 illuminated GSC hall/movie poster lightboxes
+  const posters = isPrest
+    ? [
+        { title: 'HLB PRESTIGE', sub: 'VIP RECLINER HALL', c0: '#2e1d0b', c1: '#120b04', glow: 'rgba(250,204,21,0.48)' },
+        { title: 'GSC PLAYPARK', sub: 'FAMILY PLAY & LOUNGE', c0: '#3b1530', c1: '#140812', glow: 'rgba(244,114,182,0.46)' },
+        { title: 'DOLBY ATMOS', sub: '13 UPGRADED HALLS', c0: '#1c2438', c1: '#090d16', glow: 'rgba(253,224,71,0.42)' },
+        { title: 'e-TICKETING', sub: 'GSC 1 UTAMA • EZ403', c0: '#271e10', c1: '#0e0b06', glow: 'rgba(245,158,11,0.48)' }
+      ]
+    : [
+        { title: 'HLB BIG HALL', sub: 'GIANT LASER SCREEN', c0: '#2b1f0c', c1: '#0f0b05', glow: 'rgba(250,204,21,0.52)' },
+        { title: '4DX MOTION', sub: 'MULTI-SENSORY CINEMA', c0: '#33141c', c1: '#12070a', glow: 'rgba(251,146,60,0.48)' },
+        { title: 'SCREENX 270°', sub: 'PANORAMIC PROJECTION', c0: '#182235', c1: '#080c14', glow: 'rgba(253,224,71,0.44)' },
+        { title: 'GSC PLAYPARK', sub: 'FAMILY HALL & CAFE', c0: '#2b1630', c1: '#100814', glow: 'rgba(232,121,249,0.42)' }
+      ];
+
+  for (let p = 0; p < posters.length; p++) {
+    const item = posters[p];
+    const px = 38 + p * 244;
+    const pg = ctx.createLinearGradient(px, 82, px, 380);
+    pg.addColorStop(0, item.c0);
+    pg.addColorStop(1, item.c1);
+    ctx.fillStyle = pg;
+    ctx.fillRect(px, 82, 200, 298);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(px, 82, 200, 298);
+
+    // Warm cinematic spotlight orb
+    const og = ctx.createRadialGradient(px + 100, 185, 8, px + 100, 185, 84);
+    og.addColorStop(0, item.glow);
+    og.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = og;
+    ctx.fillRect(px, 82, 200, 220);
+
+    // GSC emblem medallion at top of poster
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(px + 100, 134, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#141416';
+    ctx.font = '900 18px "Montserrat", "Arial Black", sans-serif';
+    fitFillText(ctx, 'GSC', px + 100, 135, 40);
+
+    // Poster title & subtitle plate
+    ctx.fillStyle = 'rgba(18, 18, 22, 0.86)';
+    ctx.fillRect(px + 10, 304, 180, 62);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 18px "Montserrat", sans-serif';
+    fitFillText(ctx, item.title, px + 100, 326, 164);
+    ctx.fillStyle = '#e4e4e7';
+    ctx.font = '600 12px "Montserrat", sans-serif';
+    fitFillText(ctx, item.sub, px + 100, 350, 164);
+  }
+
+  // Lower obsidian concession dado with gold trim
+  ctx.fillStyle = '#141416';
+  ctx.fillRect(0, 398, w, h - 398);
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+  ctx.fillRect(0, 398, w, 4);
+  return true;
+}
+
+function paintCelliniBackwall(ctx, w, h) {
+  // 4F OV401 CELLINI: Matte charcoal & warm smoked-walnut gallery backdrop with crisp white serif CELLINI
+  // and ZERO cyan/blue accent.
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#18181b');
+  bg.addColorStop(1, '#111114');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // 3 warm smoked-walnut slatted showroom alcoves
+  for (let b = 0; b < 3; b++) {
+    const bx = 36 + b * 326;
+    ctx.fillStyle = '#2d231c';
+    ctx.fillRect(bx, 48, 286, 286);
+    for (let sl = 0; sl < 286; sl += 14) {
+      ctx.fillStyle = sl % 28 === 0 ? '#4a382b' : '#3a2b20';
+      ctx.fillRect(bx + sl, 48, 8, 286);
+    }
+    const cove = ctx.createLinearGradient(bx, 48, bx, 148);
+    cove.addColorStop(0, 'rgba(254, 243, 199, 0.36)');
+    cove.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    ctx.fillStyle = cove;
+    ctx.fillRect(bx, 48, 286, 100);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, 48, 286, 286);
+  }
+
+  // Matte-black center brand plaque with crisp white serif CELLINI
+  ctx.fillStyle = '#121316';
+  ctx.fillRect(w * 0.5 - 210, 128, 420, 120);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(w * 0.5 - 210, 128, 420, 120);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 58px "Cormorant Garamond", Georgia, serif';
+  fitFillText(ctx, 'C E L L I N I', w * 0.5, 174, 380);
+  ctx.fillStyle = '#d4d4d8';
+  ctx.font = '500 16px "Montserrat", sans-serif';
+  fitFillText(ctx, 'CONTEMPORARY LIVING  •  OV401', w * 0.5, 222, 360);
+
+  // Neutral dark charcoal floor baseboard
+  ctx.fillStyle = '#1c1917';
+  ctx.fillRect(0, h - 76, w, 76);
+  ctx.fillStyle = 'rgba(212, 175, 55, 0.35)';
+  ctx.fillRect(0, h - 76, w, 2);
+  return true;
+}
+
 export const brandStyleOverrides = [
   {
     match: (store, uName) => uName.includes('CELEBRITY FITNESS') && store.floor === 4,
@@ -879,7 +1037,12 @@ export const backwallPainters = {
   OV303: paintXzqtBackwall,
   'OV301-N': paintXzqtBackwall,
   'ov301-xzqt': paintXzqtBackwall,
-  'ov301-xzqt-s': paintXzqtBackwall
+  'ov301-xzqt-s': paintXzqtBackwall,
+  OV401: paintCelliniBackwall,
+  cellini: paintCelliniBackwall,
+  EZ403: paintGscBackwall,
+  'EZ403-PREST': paintGscBackwall,
+  'gsc-1utama': paintGscBackwall
 };
 
 export const kioskSignPainters = {
