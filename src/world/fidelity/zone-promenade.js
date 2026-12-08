@@ -93,6 +93,9 @@ export function build(ctx) {
   const redLanternMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 1.05, roughness: 0.35 });
   const forestGreenMat = new THREE.MeshStandardMaterial({ color: '#2e6e42', roughness: 0.46, metalness: 0.08 });
   const pinkWallMat = new THREE.MeshStandardMaterial({ color: '#e01b78', roughness: 0.42, metalness: 0.04 });
+  const watsonsTealMat = new THREE.MeshStandardMaterial({ color: '#0097a7', emissive: '#00acc1', emissiveIntensity: 1.15, roughness: 0.22 });
+  const reedArchMat = new THREE.MeshStandardMaterial({ color: '#c8b28e', roughness: 0.78, metalness: 0.02 });
+  const greyMosaicMat = new THREE.MeshStandardMaterial({ color: '#78716c', roughness: 0.56, metalness: 0.08 });
 
   // Helper to create static non-shadow-casting decorative mesh
   function addMesh(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) {
@@ -260,7 +263,7 @@ export function build(ctx) {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       fitFillText(c, '1 UTAMA DIRECTORY', w * 0.5, 54, w * 0.80);
-      const rows = ['LG  Sealantis • HP • vivo', 'G   PUTIEN • Tai Er', '1F  CU • Baskin-Robbins', '2F  Samsung • Chizu', '3F  Celebrity Fitness'];
+      const rows = ['LG  Sealantis • HP • vivo', 'G   PUTIEN • Johnny’s • Sunmoulin', '1F  CU • Watsons • Baskin-Robbins', '2F  Samsung • Chizu • Shojikiya', '3F  Celebrity Fitness'];
       rows.forEach((r, idx) => {
         c.fillStyle = idx === 2 ? '#3b82f6' : '#1e293b';
         c.fillRect(18, 112 + idx * 66, w - 36, 52);
@@ -331,12 +334,16 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(7.2, 0.07, 0.46), goldTrimMat, -23.7, 3.44, 9.56);
   }
 
-  // 8D. Jungle House (LG222, North x=+6.46, z=-9.65) — golden honeycomb portal pillars
+  // 8D. Jungle House (LG222, North x=+6.46, z=-9.65) — golden honeycomb portal pillars + LG218/LG221 flush header trims
   {
     const hexPillarGeo = new THREE.CylinderGeometry(0.24, 0.24, 3.55, 6);
     addMesh(hexPillarGeo, darkWalnutMat, 2.2, 1.78, -9.62);
     addMesh(hexPillarGeo, darkWalnutMat, 10.7, 1.78, -9.62);
     addMesh(new THREE.BoxGeometry(8.8, 0.10, 0.16), goldTrimMat, 6.46, 3.56, -9.55);
+    // LG218 Yong Sheng Gift Shop (x=-12.98, w=9.60) gold heritage cornice trim
+    addMesh(new THREE.BoxGeometry(9.2, 0.09, 0.16), goldTrimMat, -12.98, 3.56, -9.56);
+    // LG221 Focus Point Optical (x=-3.26, w=9.60) crisp optical LED bar
+    addMesh(new THREE.BoxGeometry(9.2, 0.08, 0.14), coolLedMat, -3.26, 3.56, -9.56);
   }
 
   // --- GF PROMENADE (y = 6.0) ---
@@ -371,24 +378,14 @@ export function build(ctx) {
 
   // (Purged duplicate 8H Restoran Johnny's bulkhead trim per #647/#648 — pov-20-hero.js owns G215-G216 JOHNNY'S cleanly!)
 
-  // 8I. Robataya Izakaya (G203A-G206 east edge, South x=+7.2, z=+9.55) — Golden oak slats + 5 red-orange chōchin lanterns!
+  // 8I. TGI Fridays (G203A-G205-G206, South x=+3.74 [-3.66..+11.14], z=+9.58) — Classic crimson valance & brass trim (flush, zero walkway protrusion!)
   {
-    const oakSlatGeo = new THREE.BoxGeometry(0.10, 3.65, 0.14);
-    for (let s = 0; s < 10; s++) {
-      addMesh(oakSlatGeo, warmOakMat, 3.2 + s * 0.85, 7.82, 9.62);
-    }
-    const chochinGeo = new THREE.SphereGeometry(0.22, 10, 8);
-    for (let i = 0; i < 5; i++) {
-      const lx = 3.8 + i * 1.65;
-      const lan = addMesh(chochinGeo, redLanternMat, lx, 9.22, 9.22);
-      lan.scale.set(0.85, 1.25, 0.85);
-      animatedObjects.push(lan);
-      animatedLanterns.push({ mesh: lan, phase: i * 1.1 });
-    }
+    addMesh(new THREE.BoxGeometry(14.4, 0.14, 0.20), redLanternMat, 3.74, 9.56, 9.58);
+    addMesh(new THREE.BoxGeometry(14.4, 0.07, 0.24), goldTrimMat, 3.74, 9.44, 9.56);
   }
 
   // --- 1F PROMENADE (y = 12.0) ---
-  // 8J. CU (F202-F203, North x=-22.7, z=-9.55) — Iconic glowing white 3D cube CU blade sign + lime/purple frame!
+  // 8J. CU (F202-F203, North x=-25.13 [-27.50..-22.76], z=-9.55) — Iconic glowing white 3D cube CU blade sign + strictly lot-bounded lime LED bar!
   {
     const cuCubeTex = makeBladeTexture(THREE, { bg: '#ffffff', fg: '#6d28d9', accent: '#84cc16', line1: 'CU', line2: '씨유' });
     const cuCubeMat = new THREE.MeshStandardMaterial({
@@ -399,7 +396,7 @@ export function build(ctx) {
       roughness: 0.22
     });
     addMesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), cuCubeMat, -26.85, 15.15, -9.15);
-    addMesh(new THREE.BoxGeometry(9.2, 0.10, 0.18), limeGlowMat, -22.7, 15.65, -9.55);
+    addMesh(new THREE.BoxGeometry(4.54, 0.10, 0.18), limeGlowMat, -25.13, 15.65, -9.55);
   }
 
   // 8K. Makii Makii (F223B, South x=-22.7, z=+9.55) — Warm oak shoji frame + glowing orange neon blade!
@@ -414,6 +411,20 @@ export function build(ctx) {
     });
     addMesh(new THREE.BoxGeometry(0.14, 1.15, 0.68), makiiMat, -18.3, 14.85, 9.18);
     addMesh(new THREE.BoxGeometry(9.0, 0.12, 0.22), orangeGlowMat, -22.7, 15.58, 9.55);
+  }
+
+  // 8K2. Watsons Flagship (F223, South x=-15.41 [-17.78..-13.04], z=+9.58) — Iconic teal backlit header & glowing blade sign!
+  {
+    const watsonsTex = makeBladeTexture(THREE, { bg: '#0097a7', fg: '#ffffff', accent: '#67e8f9', line1: 'watsons', line2: 'LOT F223' });
+    const watsonsBladeMat = new THREE.MeshStandardMaterial({
+      map: watsonsTex,
+      emissive: '#00acc1',
+      emissiveMap: watsonsTex,
+      emissiveIntensity: 0.42,
+      roughness: 0.22
+    });
+    addMesh(new THREE.BoxGeometry(4.54, 0.12, 0.20), watsonsTealMat, -15.41, 15.58, 9.56);
+    addMesh(new THREE.BoxGeometry(0.14, 0.88, 0.72), watsonsBladeMat, -17.35, 15.05, 9.22);
   }
 
   // --- 2F PROMENADE (y = 18.0) ---
@@ -438,9 +449,31 @@ export function build(ctx) {
     group.add(disc);
   }
 
-  // 8N. Celebrity Fitness (S216A, North x=+6.46, z=-9.55) — sleek purple fascia LED bar
+  // 8N. Celebrity Fitness (S216A, North x=+4.36 [1.66..7.06], z=-9.55) — sleek purple fascia LED bar (strictly lot-bounded!)
   {
-    addMesh(new THREE.BoxGeometry(9.0, 0.12, 0.18), purpleGlowMat, 6.46, 21.82, -9.52);
+    addMesh(new THREE.BoxGeometry(5.20, 0.12, 0.18), purpleGlowMat, 4.36, 21.82, -9.52);
+  }
+
+  // 8N2. The North Face (S218, South x=4.03) & Shojikiya (S218B, South x=8.89 [6.52..11.26]) — Video Audit vid-03 Reed-Fringe Arch & Grey Mosaic Pilasters!
+  {
+    // S218 The North Face flush matte-black header & crimson LED accent
+    addMesh(new THREE.BoxGeometry(4.54, 0.10, 0.18), redLanternMat, 4.03, 21.58, 9.56);
+
+    // S218B Shojikiya: grey mosaic side pilasters + curved natural reed-fringe arch valance
+    const pilGeo = new THREE.BoxGeometry(0.36, 3.65, 0.22);
+    addMesh(pilGeo, greyMosaicMat, 6.72, 19.825, 9.60);
+    addMesh(pilGeo, greyMosaicMat, 11.06, 19.825, 9.60);
+    // Stepped curved natural reed-fringe arch valance spanning between pilasters (x ∈ [6.90..10.88])
+    const archSegs = 7;
+    const archW = 3.96 / archSegs;
+    for (let i = 0; i < archSegs; i++) {
+      const t = (i + 0.5) / archSegs;
+      const arcCurve = Math.sin(t * Math.PI);
+      const segH = 0.58 - arcCurve * 0.24;
+      const sx = 6.91 + (i + 0.5) * archW;
+      addMesh(new THREE.BoxGeometry(archW + 0.02, segH, 0.20), reedArchMat, sx, 21.65 - segH * 0.5, 9.56);
+    }
+    addMesh(new THREE.BoxGeometry(3.96, 0.08, 0.12), warmLedMat, 8.89, 21.68, 9.66);
   }
 
   // 8O. Lung Ngen Claypot Coffee (k-lung-ngen at x=-1.5, y=18.0, z=6.2) — Overhead black steel gantry flush above header (zero z-fighting!)
@@ -486,11 +519,25 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(3.6, 0.12, 2.3), pinkWallMat, px, py + 0.06, pz);
   }
 
-  // 8Q. Chizu (k-chizu relocated to x=-17.0, y=18.0, z=6.3 clear of column!) — Iconic tall brown circular チズ medallion pole (2f_09.jpg!)
+  // 8Q. Chizu (k-chizu, SK2E-SK2F at x=-17.0, y=18.0, z=6.3) — Video Audit vid-03 Warm-Oak Pergola + Tall Round Dark-Brown Backlit チズ Pole Sign!
   {
     const cx = -17.0;
     const cy = 18.0;
     const cz = 6.3;
+    // Warm-oak pergola corner posts & slatted overhead pergola beams (strictly within kiosk footprint!)
+    const oakPostGeo = new THREE.BoxGeometry(0.10, 3.04, 0.10);
+    for (const dx of [-1.86, 1.86]) {
+      for (const dz of [-1.04, 1.04]) {
+        addMesh(oakPostGeo, warmOakMat, cx + dx, cy + 1.52, cz + dz);
+      }
+    }
+    addMesh(new THREE.BoxGeometry(3.84, 0.12, 0.12), warmOakMat, cx, cy + 3.06, cz - 1.04);
+    addMesh(new THREE.BoxGeometry(3.84, 0.12, 0.12), warmOakMat, cx, cy + 3.06, cz + 1.04);
+    const rafterGeo = new THREE.BoxGeometry(0.08, 0.10, 2.20);
+    for (let rx = -1.68; rx <= 1.68; rx += 0.42) {
+      addMesh(rafterGeo, warmOakMat, cx + rx, cy + 3.12, cz);
+    }
+    // Tall round dark-brown backlit チズ pole sign
     addMesh(new THREE.CylinderGeometry(0.045, 0.045, 2.75, 8), darkWalnutMat, cx + 1.65, cy + 1.38, cz - 0.95);
     const chizuMedTex = makeBladeTexture(THREE, { bg: '#5c3415', fg: '#fef3c7', accent: '#d4a373', line1: 'チズ', line2: 'CHIZU' });
     const chizuMedMat = new THREE.MeshStandardMaterial({
