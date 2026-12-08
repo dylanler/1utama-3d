@@ -462,32 +462,32 @@ export function createMrtArrivalLcdTexture() {
   );
 }
 
-// 13. Bilingual Grey/White MRT Vestibule Wayfinding Board
+// 13. Bilingual Grey/White MRT Vestibule Wayfinding Board (4:1 aspect ratio)
 export function createMrtWayfindingSignTexture() {
   return makeCanvasTexture(
     'mrt-wayfinding',
     1024,
-    224,
+    256,
     (ctx, w, h) => {
       ctx.fillStyle = '#27303b';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(0, 0, 172, h);
+      ctx.fillRect(0, 0, 178, h);
       ctx.fillStyle = '#111827';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 64px sans-serif';
-      ctx.fillText('B', 86, 92);
-      ctx.font = '700 26px sans-serif';
-      ctx.fillText('PINTU', 86, 164);
+      ctx.font = '900 72px sans-serif';
+      ctx.fillText('B', 89, 102);
+      ctx.font = '700 28px sans-serif';
+      ctx.fillText('PINTU', 89, 184);
 
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
-      ctx.font = 'bold 46px sans-serif';
-      fitFillText(ctx, 'Keluar / Way Out  →  1 Utama', 208, 84, w - 236);
+      ctx.font = 'bold 48px sans-serif';
+      fitFillText(ctx, 'Keluar / Way Out  →  1 Utama', 214, 94, w - 242);
       ctx.fillStyle = '#d1d5db';
-      ctx.font = '600 32px sans-serif';
-      fitFillText(ctx, '← Platform 1 & 2  •  MRT Park & Ride', 208, 158, w - 236);
+      ctx.font = '600 34px sans-serif';
+      fitFillText(ctx, '← Platform 1 & 2  •  MRT Park & Ride', 214, 176, w - 242);
     },
     { isSignage: true }
   );
@@ -810,13 +810,14 @@ export function create1UEEntranceDiamondTileTexture() {
 }
 
 // 22. Freestanding Silver-Framed Skywalk Directional Sign Stand ('1 Utama / 1 FIRST AVENUE / IBM / KPMG ←')
+// Exact 160x256 (0.625 = 5:8) portrait aspect ratio matching 0.80m x 1.28m sign face (zero oval distortion!)
 export function createSkywalkDirectionalStandTexture() {
   return makeCanvasTexture(
     'skywalk-dir-stand',
-    256,
+    160,
     256,
     (ctx, w, h) => {
-      const bg = ctx.createLinearGradient(0, 0, w, h);
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#eef2f6');
       bg.addColorStop(1, '#dce2e8');
       ctx.fillStyle = bg;
@@ -828,46 +829,47 @@ export function createSkywalkDirectionalStandTexture() {
       ctx.fillStyle = '#e2e8f0';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 14px sans-serif';
-      fitFillText(ctx, 'SKYWALK DIRECTORY', w * 0.5, 17, w - 20);
+      ctx.font = 'bold 12px sans-serif';
+      fitFillText(ctx, 'SKYWALK DIRECTORY', w * 0.5, 17, w - 14);
 
-      // Red/gold '1' badge + 1 Utama
+      // True-circle Red/gold '1' badge + 1 Utama
       ctx.fillStyle = '#eab308';
       ctx.beginPath();
-      ctx.arc(38, 66, 17, 0, Math.PI * 2);
+      ctx.arc(24, 66, 13, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#b91c1c';
-      ctx.font = 'bold 22px serif';
-      ctx.fillText('1', 38, 68);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 18px serif';
+      ctx.fillText('1', 24, 67);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 22px sans-serif';
-      fitFillText(ctx, '1 Utama', 64, 66, 130);
+      ctx.font = 'bold 17px sans-serif';
+      fitFillText(ctx, '1 Utama', 44, 66, 84);
 
       const rows = [
-        { label: '1 FIRST AVENUE', y: 112, col: '#1e3a8a' },
-        { label: 'IBM', y: 156, col: '#0369a1' },
-        { label: 'KPMG', y: 200, col: '#1d4ed8' }
+        { label: '1 FIRST AVE', y: 112, col: '#1e3a8a' },
+        { label: 'IBM', y: 158, col: '#0369a1' },
+        { label: 'KPMG', y: 204, col: '#1d4ed8' }
       ];
       for (const r of rows) {
         ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(16, r.y - 22);
-        ctx.lineTo(w - 16, r.y - 22);
+        ctx.moveTo(10, r.y - 23);
+        ctx.lineTo(w - 10, r.y - 23);
         ctx.stroke();
         ctx.fillStyle = r.col;
-        ctx.font = 'bold 20px sans-serif';
-        fitFillText(ctx, r.label, 22, r.y, 172);
+        ctx.font = 'bold 16px sans-serif';
+        fitFillText(ctx, r.label, 14, r.y, 112);
       }
 
       // Left arrow column on right edge
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'right';
-      ctx.font = 'bold 30px sans-serif';
-      for (const ay of [66, 112, 156, 200]) {
-        ctx.fillText('←', w - 18, ay);
+      ctx.font = 'bold 20px sans-serif';
+      for (const ay of [66, 112, 158, 204]) {
+        ctx.fillText('←', w - 10, ay);
       }
 
       ctx.fillStyle = '#334155';
