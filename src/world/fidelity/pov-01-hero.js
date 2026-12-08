@@ -25,6 +25,8 @@
 //     tropical trees (incl. reddish-bronze crown, zero Play-Doh spheres!)
 // ============================================================================
 
+import { fitFillText } from '../../graphics/textFit.js';
+
 export function build(ctx) {
   const { THREE, group } = ctx;
   const animatedObjects = [];
@@ -32,7 +34,7 @@ export function build(ctx) {
   // --------------------------------------------------------------------------
   // CANVAS2D TEXTURE HELPER (always { willReadFrequently: true } -> 0 warnings)
   // --------------------------------------------------------------------------
-  function makeTex(w, h, drawFn, { repeatX = 1, repeatY = 1, linear = false } = {}) {
+  function makeTex(w, h, drawFn, { repeatX = 1, repeatY = 1, linear = false, anisotropy = 4 } = {}) {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -40,11 +42,14 @@ export function build(ctx) {
     drawFn(g, w, h);
     const tex = new THREE.CanvasTexture(c);
     if (!linear && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
+    tex.anisotropy = Math.min(8, anisotropy);
     if (repeatX !== 1 || repeatY !== 1) {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(repeatX, repeatY);
+    } else {
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
     }
     tex.needsUpdate = true;
     return tex;
@@ -99,9 +104,9 @@ export function build(ctx) {
     return m;
   }
 
-  // 2. Natural Multi-Octave fBm Malaysian Afternoon Clouds & Pale Blue Sky Breaks (ZERO circular spots!)
+  // 2. Natural Multi-Octave fBm Overcast Slate-Grey Malaysian Sky & Diffuse Stratus (matches real arrival frame!)
   const cloudSkyTex = makeTex(512, 256, (g, w, h) => {
-    // Fast deterministic 2D smooth value-noise + 5-octave directional fBm for organic wispy cumulus strata
+    // Fast deterministic 2D smooth value-noise + 5-octave directional fBm for organic overcast stratus strata
     const hash2 = (ix, iy) => {
       let n = (ix * 374761393 + iy * 668265263) ^ 1442695041;
       n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -136,38 +141,37 @@ export function build(ctx) {
     const data = img.data;
     for (let y = 0; y < h; y++) {
       const v = y / (h - 1); // 0=top sky, 1=horizon
-      const edgeY = v < 0.72 ? 1.0 : Math.max(0, 1 - (v - 0.72) / 0.28);
+      const edgeY = v < 0.78 ? 1.0 : Math.max(0, 1 - (v - 0.78) / 0.22);
       for (let x = 0; x < w; x++) {
         const u = x / (w - 1);
-        const edgeX = Math.min(1, Math.min(u / 0.08, (1 - u) / 0.08));
-        // Gentle domain warp for natural billowing tropical afternoon wind-sheared cumulus
-        const wx = u * 4.4 + 0.55 * fbm(u * 2.6 + 3.1, v * 2.2 + 1.4);
-        const wy = v * 2.8 + 0.42 * fbm(u * 2.4 + 7.2, v * 2.5 + 5.6);
+        const edgeX = Math.min(1, Math.min(u / 0.06, (1 - u) / 0.06));
+        // Gentle horizontal wind-sheared stratus warp for authentic Petaling Jaya overcast deck
+        const wx = u * 4.2 + 0.50 * fbm(u * 2.4 + 3.1, v * 2.0 + 1.4);
+        const wy = v * 3.1 + 0.36 * fbm(u * 2.2 + 7.2, v * 2.4 + 5.6);
         const densRaw = fbm(wx, wy);
-        // Directional sun-shadow derivative (top-left afternoon sun -> shaded cool cloud bellies!)
-        const densSun = fbm(wx - 0.14, wy - 0.16);
-        const cloud = Math.max(0, Math.min(1, (densRaw - 0.39) / 0.34));
-        const lit = Math.max(0, Math.min(1, 0.58 + (densRaw - densSun) * 2.8 + (1 - v) * 0.16));
+        const densSun = fbm(wx - 0.12, wy - 0.14);
+        const cloud = Math.max(0, Math.min(1, (densRaw - 0.32) / 0.38));
+        const lit = Math.max(0, Math.min(1, 0.52 + (densRaw - densSun) * 2.4 + v * 0.14));
 
-        // Base Malaysian pale cerulean-blue sky breaks (richer near zenith, soft pale mist near horizon)
-        const skyR = 148 + v * 58;
-        const skyG = 186 + v * 34;
-        const skyB = 224 + v * 14;
+        // Overcast slate-grey sky base (cool pewter-slate zenith #96a0ab -> diffused silver-grey mist #cfd4da)
+        const skyR = 150 + v * 58;
+        const skyG = 158 + v * 54;
+        const skyB = 169 + v * 49;
 
-        // Cloud shading: cool silver-blue undersides (#b4c2d0) to bright sunlit warm-ivory crests (#eef2f6)
-        const cldR = 178 + lit * 64;
-        const cldG = 190 + lit * 56;
-        const cldB = 204 + lit * 44;
+        // Overcast stratus shading: slate-grey undersides (#848d97) to diffused pearl-grey crests (#dce0e5)
+        const cldR = 138 + lit * 80;
+        const cldG = 145 + lit * 78;
+        const cldB = 154 + lit * 74;
 
         const r = skyR + (cldR - skyR) * cloud;
         const gr = skyG + (cldG - skyG) * cloud;
         const b = skyB + (cldB - skyB) * cloud;
 
-        const alpha = edgeX * edgeY * (0.68 + cloud * 0.28);
+        const alpha = edgeX * edgeY * (0.88 + cloud * 0.12);
         const idx = (y * w + x) * 4;
-        data[idx] = Math.min(242, Math.max(0, r | 0));
-        data[idx + 1] = Math.min(246, Math.max(0, gr | 0));
-        data[idx + 2] = Math.min(250, Math.max(0, b | 0));
+        data[idx] = Math.min(234, Math.max(0, r | 0));
+        data[idx + 1] = Math.min(238, Math.max(0, gr | 0));
+        data[idx + 2] = Math.min(242, Math.max(0, b | 0));
         data[idx + 3] = Math.min(255, Math.max(0, (alpha * 255) | 0));
       }
     }
@@ -326,43 +330,75 @@ export function build(ctx) {
     }
   }, { repeatX: 6, repeatY: 2 });
 
-  // 9. Curved cream/maroon '1 UTAMA SHOPPING CENTRE' stone monument panel texture
-  const monumentPanelTex = makeTex(1024, 256, (g, w, h) => {
+  // 9. Curved beige/maroon '1 UTAMA SHOPPING CENTRE' stone monument panel textures (Hi-DPI + fitFillText!)
+  const monumentPanelTex = makeTex(1024, 320, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#6e433a');
-    bg.addColorStop(0.5, '#5d362e');
-    bg.addColorStop(1, '#492922');
+    bg.addColorStop(0, '#6a332d');
+    bg.addColorStop(0.5, '#592824');
+    bg.addColorStop(1, '#441c19');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
     for (let i = 0; i < 1000; i++) {
-      g.fillStyle = i % 2 === 0 ? 'rgba(255,220,195,0.045)' : 'rgba(22,10,8,0.075)';
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,222,196,0.045)' : 'rgba(20,8,6,0.08)';
       g.fillRect(rand() * w, rand() * h, 4 + rand() * 8, 3 + rand() * 6);
     }
-    g.strokeStyle = 'rgba(226, 204, 170, 0.35)';
+    g.strokeStyle = 'rgba(232, 208, 168, 0.42)';
     g.lineWidth = 6;
-    g.strokeRect(18, 16, w - 36, h - 32);
+    g.strokeRect(18, 18, w - 36, h - 36);
+    g.strokeStyle = 'rgba(232, 208, 168, 0.22)';
+    g.lineWidth = 2;
+    g.strokeRect(30, 30, w - 60, h - 60);
 
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(24, 10, 8, 0.58)';
-    g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('1  U T A M A', w * 0.5 + 4, h * 0.39 + 4);
-    g.font = '800 38px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('S H O P P I N G   C E N T R E', w * 0.5 + 3, h * 0.72 + 3);
+    g.fillStyle = 'rgba(22, 8, 6, 0.62)';
+    g.font = '900 94px "Inter", "Montserrat", Arial, sans-serif';
+    fitFillText(g, '1  U T A M A', w * 0.5 + 4, h * 0.40 + 4, w * 0.86);
+    g.font = '800 40px "Inter", "Montserrat", Arial, sans-serif';
+    fitFillText(g, 'S H O P P I N G   C E N T R E', w * 0.5 + 3, h * 0.73 + 3, w * 0.86);
 
-    const goldGrad = g.createLinearGradient(0, h * 0.18, 0, h * 0.85);
-    goldGrad.addColorStop(0, '#f3dfb2');
-    goldGrad.addColorStop(0.5, '#d6b46e');
+    const goldGrad = g.createLinearGradient(0, h * 0.16, 0, h * 0.86);
+    goldGrad.addColorStop(0, '#f6e4bc');
+    goldGrad.addColorStop(0.5, '#d8b66f');
     goldGrad.addColorStop(1, '#a88342');
     g.fillStyle = goldGrad;
-    g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('1  U T A M A', w * 0.5, h * 0.39);
-    g.font = '800 38px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('S H O P P I N G   C E N T R E', w * 0.5, h * 0.72);
-  });
+    g.font = '900 94px "Inter", "Montserrat", Arial, sans-serif';
+    fitFillText(g, '1  U T A M A', w * 0.5, h * 0.40, w * 0.86);
+    g.font = '800 40px "Inter", "Montserrat", Arial, sans-serif';
+    fitFillText(g, 'S H O P P I N G   C E N T R E', w * 0.5, h * 0.73, w * 0.86);
+  }, { anisotropy: 6 });
 
-  // 10. Iconic 1 Utama E Hero Pylon Texture (1024x2048 — Exact 5-Logo Stack!)
+  const monumentWingTex = makeTex(512, 256, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#68312b');
+    bg.addColorStop(0.5, '#572722');
+    bg.addColorStop(1, '#431b18');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,222,196,0.04)' : 'rgba(20,8,6,0.075)';
+      g.fillRect(rand() * w, rand() * h, 4 + rand() * 7, 3 + rand() * 6);
+    }
+    g.strokeStyle = 'rgba(232, 208, 168, 0.36)';
+    g.lineWidth = 5;
+    g.strokeRect(18, 18, w - 36, h - 36);
+    g.strokeStyle = 'rgba(232, 208, 168, 0.18)';
+    g.lineWidth = 2;
+    g.strokeRect(30, 30, w - 60, h - 60);
+    // Subtle decorative architectural band & center diamond crest
+    g.strokeStyle = 'rgba(216, 182, 111, 0.30)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(w * 0.5, h * 0.30);
+    g.lineTo(w * 0.5 + 34, h * 0.5);
+    g.lineTo(w * 0.5, h * 0.70);
+    g.lineTo(w * 0.5 - 34, h * 0.5);
+    g.closePath();
+    g.stroke();
+  }, { anisotropy: 4 });
+
+  // 10. Iconic 1 Utama E Hero Pylon Texture (1024x2048 — Exact 5-Logo Stack + fitFillText!)
   const heroPylonTex = makeTex(1024, 2048, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#dde1e5');
@@ -427,9 +463,9 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
     g.fillStyle = 'rgba(35, 20, 24, 0.22)';
-    g.fillText('1   U T A M A', cx + 4, 588 + 5);
+    fitFillText(g, '1   U T A M A', cx + 4, 588 + 5, 580);
     g.fillStyle = '#cf2433';
-    g.fillText('1   U T A M A', cx, 588);
+    fitFillText(g, '1   U T A M A', cx, 588, 580);
     g.restore();
 
     // Logo 3: 'DISTRICT 지구K' (large coral-pink K)
@@ -438,15 +474,15 @@ export function build(ctx) {
     g.textAlign = 'left';
     g.font = '900 62px "Inter", "Montserrat", Arial, sans-serif';
     g.fillStyle = '#20262e';
-    g.fillText('DISTRICT', cx - 224, 882);
+    fitFillText(g, 'DISTRICT', cx - 224, 882, 300);
     g.font = '900 82px "Malgun Gothic", "Noto Sans KR", Arial, sans-serif';
     g.fillStyle = '#20262e';
-    g.fillText('지구', cx - 218, 992);
+    fitFillText(g, '지구', cx - 218, 992, 190);
     g.font = '900 228px "Inter", "Montserrat", Arial, sans-serif';
     g.fillStyle = 'rgba(40, 22, 30, 0.16)';
-    g.fillText('K', cx - 42 + 5, 1022 + 6);
+    fitFillText(g, 'K', cx - 42 + 5, 1022 + 6, 220);
     g.fillStyle = '#e85b75';
-    g.fillText('K', cx - 42, 1022);
+    fitFillText(g, 'K', cx - 42, 1022, 220);
     g.restore();
 
     // Logo 4: Orange Swirl 'WINDLAB INDOOR SKYDIVING'
@@ -472,10 +508,10 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#1f252c';
     g.font = '900 72px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('WINDLAB', cx - 126, 1372);
+    fitFillText(g, 'WINDLAB', cx - 126, 1372, 410);
     g.fillStyle = '#475569';
     g.font = '700 24px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('I N D O O R   S K Y D I V I N G', cx - 122, 1424);
+    fitFillText(g, 'I N D O O R   S K Y D I V I N G', cx - 122, 1424, 410);
     g.restore();
 
     // Logo 5: Bold Dark Italic 'FLOWRIDER® surf the waves'
@@ -484,16 +520,17 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#1f252c';
     g.font = 'italic 900 78px "Inter", "Arial Black", Arial, sans-serif';
-    g.fillText('FLOWRIDER', cx - 10, 1724);
+    fitFillText(g, 'FLOWRIDER', cx - 10, 1724, 490);
     g.font = '700 26px Arial, sans-serif';
-    g.fillText('®', cx + 228, 1702);
+    fitFillText(g, '®', cx + 228, 1702, 40);
     g.fillStyle = '#3f4852';
     g.font = '700 32px "Inter", Arial, sans-serif';
-    g.fillText('s u r f   t h e   w a v e s', cx - 4, 1788);
+    fitFillText(g, 's u r f   t h e   w a v e s', cx - 4, 1788, 460);
     g.restore();
-  });
+  }, { anisotropy: 6 });
 
-  // 11. Vertical 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' Billboard (512x1024)
+  // 11. Vertical 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' Digital LED Billboard (512x1024)
+  //     + 3 Pre-Baked Rotating Bottom White Panel Slides ('PERSONALISED COUNSELLING' / 'IMMERSIVE WORKSHOPS' / 'PROGRAMME TALKS')
   const sunwayTex = makeTex(512, 1024, (g, w, h) => {
     const topG = g.createLinearGradient(0, 0, 0, 246);
     topG.addColorStop(0, '#d8eef8');
@@ -505,10 +542,10 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#0e2d5c';
     g.font = '900 72px "Inter", Arial, sans-serif';
-    g.fillText('SUNWAY', 26, 114);
+    fitFillText(g, 'SUNWAY', 26, 114, 340);
     g.fillStyle = '#1e3a5f';
     g.font = '800 24px "Inter", Arial, sans-serif';
-    g.fillText('INTERNATIONAL SCHOOLS', 28, 174);
+    fitFillText(g, 'INTERNATIONAL SCHOOLS', 28, 174, 340);
 
     // Sunway heraldic crest shield
     const sx = 426;
@@ -557,24 +594,63 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#fde047';
     g.font = '900 84px "Inter", "Arial Black", Arial, sans-serif';
-    g.fillText('OPEN DAY', w * 0.5, 366);
+    fitFillText(g, 'OPEN DAY', w * 0.5, 366, w - 48);
     g.fillStyle = '#ffffff';
     g.font = '900 66px "Inter", Arial, sans-serif';
-    g.fillText('19 APRIL', w * 0.5, 504);
+    fitFillText(g, '19 APRIL', w * 0.5, 504, w - 64);
     g.font = '800 44px "Inter", Arial, sans-serif';
-    g.fillText('10AM - 3PM', w * 0.5, 616);
+    fitFillText(g, '10AM - 3PM', w * 0.5, 616, w - 80);
     g.fillStyle = 'rgba(255,255,255,0.28)';
     g.fillRect(92, 682, w - 184, 4);
 
+    // Base backing behind rotating bottom white LED panel
     g.fillStyle = '#f8fafc';
     g.fillRect(0, 738, w, h - 738);
-    g.fillStyle = '#112a4d';
-    g.font = '900 54px "Inter", Arial, sans-serif';
-    g.fillText('PROGRAMME', w * 0.5, 822);
-    g.fillText('TALKS', w * 0.5, 898);
     g.fillStyle = '#dc1e2a';
     g.fillRect(0, h - 54, w, 54);
-  });
+  }, { anisotropy: 6 });
+
+  const sunwaySlideSpecs = [
+    ['PERSONALISED', 'COUNSELLING'],
+    ['IMMERSIVE', 'WORKSHOPS'],
+    ['PROGRAMME', 'TALKS']
+  ];
+  const sunwaySlideTextures = sunwaySlideSpecs.map(([line1, line2], idx) =>
+    makeTex(512, 286, (g, w, h) => {
+      g.fillStyle = '#f8fafc';
+      g.fillRect(0, 0, w, h);
+      // Subtle top shadow separator from crimson middle band
+      const topShadow = g.createLinearGradient(0, 0, 0, 14);
+      topShadow.addColorStop(0, 'rgba(15, 23, 42, 0.14)');
+      topShadow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      g.fillStyle = topShadow;
+      g.fillRect(0, 0, w, 14);
+
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#112a4d';
+      g.font = '900 56px "Inter", Arial, sans-serif';
+      fitFillText(g, line1, w * 0.5, 84, w - 52);
+      g.fillStyle = '#1d3c6a';
+      g.font = '900 54px "Inter", Arial, sans-serif';
+      fitFillText(g, line2, w * 0.5, 154, w - 52);
+
+      // Subtle pagination dots showing live rotating LED carousel
+      for (let d = 0; d < 3; d++) {
+        g.fillStyle = d === idx ? '#dc1e2a' : '#cbd5e1';
+        g.beginPath();
+        g.arc(w * 0.5 + (d - 1) * 26, 206, d === idx ? 6 : 4.5, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // Red footer strip with website URL
+      g.fillStyle = '#dc1e2a';
+      g.fillRect(0, h - 54, w, 54);
+      g.fillStyle = '#ffffff';
+      g.font = '700 22px "Inter", Arial, sans-serif';
+      fitFillText(g, 'sunwayschools.edu.my', w * 0.5, h - 27, w - 60);
+    }, { anisotropy: 6 })
+  );
 
   // 12. MRT Kajang Line Siemens Inspiro 4-Car Train Side Livery Texture (1024x256)
   const mrtCoachTex = makeTex(1024, 256, (g, w, h) => {
@@ -663,7 +739,7 @@ export function build(ctx) {
     g.font = '900 18px monospace';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('KAJANG LINE', w * 0.5, 80);
+    fitFillText(g, 'KAJANG LINE', w * 0.5, 80, w - 310);
 
     // RapidKL MRT badge
     g.fillStyle = '#ef4444';
@@ -1092,7 +1168,7 @@ export function build(ctx) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '800 30px "Inter", Arial, sans-serif';
-    g.fillText('NORTH  E  →', w * 0.5, h * 0.5);
+    fitFillText(g, 'NORTH  E  →', w * 0.5, h * 0.5, w - 24);
   });
 
   // --------------------------------------------------------------------------
@@ -1158,10 +1234,11 @@ export function build(ctx) {
     roughness: 0.38
   });
 
-  const creamStoneMat = new THREE.MeshStandardMaterial({ color: '#dcd0bc', roughness: 0.76, metalness: 0.04 });
-  const creamCapMat = new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 0.72, metalness: 0.04 });
-  const maroonStoneMat = new THREE.MeshStandardMaterial({ color: '#5f3730', roughness: 0.72, metalness: 0.06 });
-  const monumentFaceMat = new THREE.MeshStandardMaterial({ map: monumentPanelTex, roughness: 0.56, metalness: 0.14 });
+  const creamStoneMat = new THREE.MeshStandardMaterial({ color: '#dfd2bc', roughness: 0.76, metalness: 0.04 });
+  const creamCapMat = new THREE.MeshStandardMaterial({ color: '#eae0cd', roughness: 0.72, metalness: 0.04 });
+  const maroonStoneMat = new THREE.MeshStandardMaterial({ color: '#5c2a25', roughness: 0.72, metalness: 0.06 });
+  const monumentFaceMat = new THREE.MeshStandardMaterial({ map: monumentPanelTex, roughness: 0.52, metalness: 0.16 });
+  const monumentWingMat = new THREE.MeshStandardMaterial({ map: monumentWingTex, roughness: 0.56, metalness: 0.12 });
 
   const sunwayFaceMat = new THREE.MeshStandardMaterial({
     map: sunwayTex,
@@ -1169,6 +1246,14 @@ export function build(ctx) {
     emissiveMap: sunwayTex,
     emissiveIntensity: 0.28,
     roughness: 0.26,
+    metalness: 0.06
+  });
+  const sunwaySlideMat = new THREE.MeshStandardMaterial({
+    map: sunwaySlideTextures[0],
+    emissive: '#ffffff',
+    emissiveMap: sunwaySlideTextures[0],
+    emissiveIntensity: 0.30,
+    roughness: 0.24,
     metalness: 0.06
   });
 
@@ -1266,13 +1351,13 @@ export function build(ctx) {
   }
 
   // --------------------------------------------------------------------------
-  // LAYER 0: DISTANT PAINTED SUNLIT MALAYSIAN AFTERNOON CUMULUS CLOUD CANOPY
-  //          (Curved sky arc strictly behind skyline at f~228m, 100% EXT!)
+  // LAYER 0: DISTANT OVERCAST SLATE-GREY MALAYSIAN SKY CANOPY
+  //          (Curved sky arc strictly behind skyline at r=235m, 100% EXT!)
   // --------------------------------------------------------------------------
   {
-    const cloudArcGeo = new THREE.CylinderGeometry(235, 235, 160, 18, 1, true, -0.78, 1.56);
+    const cloudArcGeo = new THREE.CylinderGeometry(235, 235, 195, 18, 1, true, -0.92, 1.84);
     const cloudMesh = new THREE.Mesh(cloudArcGeo, cloudSkyMat);
-    cloudMesh.position.set(-214.0, 94.0, 38.0);
+    cloudMesh.position.set(-214.0, 104.0, 38.0);
     // Aim center of arc along camera forward yaw (0.32 -> -Z rotated +0.32 around Y)
     cloudMesh.rotation.set(0, Math.PI + 0.32, 0);
     cloudMesh.renderOrder = -10;
@@ -1378,7 +1463,9 @@ export function build(ctx) {
 
   // --------------------------------------------------------------------------
   // LAYER 2: VERTICAL 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' BILLBOARD
+  //          w/ Live Rotating Bottom White LED Panel
   // --------------------------------------------------------------------------
+  let lastSunwaySlideIdx = 0;
   {
     const sbG = new THREE.Group();
     sbG.position.set(-270.4, streetY, -0.5);
@@ -1391,6 +1478,13 @@ export function build(ctx) {
     addStatic(new THREE.BoxGeometry(11.2, 0.28, 1.25), steelGalvMat, 0, 39.38, 0, 0, 0, 0, 1, 1, 1, sbG);
     addStatic(new THREE.BoxGeometry(11.2, 0.28, 1.25), steelGalvMat, 0, 21.82, 0, 0, 0, 0, 1, 1, 1, sbG);
     addStatic(new THREE.PlaneGeometry(10.55, 16.95), sunwayFaceMat, 0, 30.6, 0.61, 0, 0, 0, 1, 1, 1, sbG);
+    // Dedicated rotating bottom white LED panel (covers bottom 286/1024 of the 16.95m screen)
+    const slideH = 16.95 * (286 / 1024);
+    const slideCenterY = 30.6 - 16.95 * 0.5 + slideH * 0.5;
+    const sunwaySlideMesh = addStatic(new THREE.PlaneGeometry(10.55, slideH), sunwaySlideMat, 0, slideCenterY, 0.625, 0, 0, 0, 1, 1, 1, sbG);
+    sunwaySlideMesh.userData.noMerge = true;
+    sunwaySlideMesh.userData.animated = true;
+    animatedObjects.push(sunwaySlideMesh);
     addStatic(new THREE.BoxGeometry(0.18, 16.6, 0.25), steelGalvMat, 5.64, 30.6, 0.2, 0, 0, 0, 1, 1, 1, sbG);
   }
 
@@ -1520,7 +1614,11 @@ export function build(ctx) {
     const vIndentGeo = new THREE.ShapeGeometry(vIndentShape);
 
     const pierYaw = Math.atan2(xAxis.x, xAxis.z);
-    // Removed obstructing t=0.20 pier! First Y-pier now sits cleanly at t=0.43 (sx~60.2%) right beside Monument!
+    // Shared cylindrical MRT Kajang Line Y-pier plinth, shaft & flared collar (lightweight 12-seg cylinders!)
+    const pierPlinthGeo = new THREE.CylinderGeometry(1.36, 1.50, 0.95, 12);
+    const pierShaftUnitGeo = new THREE.CylinderGeometry(1.06, 1.14, 1.0, 12);
+    const pierCollarGeo = new THREE.CylinderGeometry(1.18, 1.08, 0.42, 12);
+    // Removed obstructing t=0.20 pier! First flared cylindrical Y-pier sits cleanly at t=0.43 (sx~60.2%) right beside Monument!
     for (const [t, hasDetail] of [[0.43, true], [0.67, true], [0.87, false]]) {
       const pt = viaA.clone().lerp(viaB, t);
       const soffitY = pt.y - 2.75;
@@ -1531,9 +1629,11 @@ export function build(ctx) {
 
       const capH = 4.35;
       const shaftH = Math.max(2.0, soffitY - capH);
-      addStatic(new THREE.BoxGeometry(2.55, 0.95, 2.45), concretePierShadeMat, 0, 0.475, 0, 0, 0, 0, 1, 1, 1, pg);
-      addStatic(new THREE.BoxGeometry(2.02, shaftH + 0.35, 1.98), hasDetail ? concretePierMat : concreteShadowMat, 0, shaftH * 0.5 + 0.15, 0, 0, 0, 0, 1, 1, 1, pg);
-      addStatic(pierHeadGeo, hasDetail ? concretePierMat : concreteShadowMat, 0, shaftH, 0, 0, 0, 0, 1, 1, 1, pg);
+      const shaftMat = hasDetail ? concretePierMat : concreteShadowMat;
+      addStatic(pierPlinthGeo, concretePierShadeMat, 0, 0.475, 0, 0, 0, 0, 1, 1, 1, pg);
+      addStatic(pierShaftUnitGeo, shaftMat, 0, shaftH * 0.5 + 0.15, 0, 0, 0, 0, 1, shaftH + 0.35, 1, pg);
+      addStatic(pierCollarGeo, shaftMat, 0, shaftH + 0.08, 0, 0, 0, 0, 1, 1, 1, pg);
+      addStatic(pierHeadGeo, shaftMat, 0, shaftH, 0, 0, 0, 0, 1, 1, 1, pg);
       if (hasDetail) {
         addStatic(vIndentGeo, concretePierShadeMat, 0, shaftH, 1.14, 0, 0, 0, 1, 1, 1, pg);
         addStatic(vIndentGeo, concretePierShadeMat, 0, shaftH, -1.14, 0, Math.PI, 0, 1, 1, 1, pg);
@@ -1759,12 +1859,18 @@ export function build(ctx) {
       addStatic(new THREE.BoxGeometry(4.0, 3.85, 1.05), creamStoneMat, 0, 1.925, 0, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(4.35, 0.40, 1.32), creamCapMat, 0, 4.00, 0, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(3.25, 2.85, 0.18), maroonStoneMat, 0, 2.02, 0.48, 0, 0, 0, 1, 1, 1, wingBay);
+      addStatic(new THREE.PlaneGeometry(3.12, 2.70), monumentWingMat, 0, 2.02, 0.58, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(1.15, 4.25, 1.25), creamStoneMat, side * 2.05, 2.125, 0.05, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(1.38, 0.36, 1.48), creamCapMat, side * 2.05, 4.40, 0.05, 0, 0, 0, 1, 1, 1, wingBay);
       addStatic(new THREE.BoxGeometry(0.95, 5.15, 1.38), creamStoneMat, side * 3.55, 2.575, 0.06, 0, 0, 0, 1, 1, 1, monG);
       addStatic(new THREE.BoxGeometry(1.18, 0.38, 1.62), creamCapMat, side * 3.55, 5.28, 0.06, 0, 0, 0, 1, 1, 1, monG);
     }
     addStatic(new THREE.BoxGeometry(15.2, 0.52, 2.6), curbConcreteMat, 0, 0.26, 0.85, 0, 0, 0, 1, 1, 1, monG);
+    // Low-profile architectural bronze uplighter fixtures along monument planter plinth
+    const monLightGeo = new THREE.BoxGeometry(0.42, 0.18, 0.28);
+    for (const lx of [-2.4, 0, 2.4]) {
+      addStatic(monLightGeo, steelDarkMat, lx, 0.60, 1.35, -0.35, 0, 0, 1, 1, 1, monG);
+    }
     addAoPad(-210.5, streetY + 0.032, -13.0, 16.5, 4.8, 0.44);
 
     for (const [sx, sz, sc, mat] of [
@@ -2151,10 +2257,20 @@ export function build(ctx) {
   }
 
   // Smooth subtle live glide keeping the 4-car Kajang Line MRT train framed cleanly on the viaduct
+  // + live rotating bottom white LED panel on the Sunway International Schools billboard
   function update(_dt, elapsed) {
+    const t = Number.isFinite(elapsed) ? elapsed : 0;
     if (mrtTrainGroup) {
-      const sway = Math.sin(elapsed * 0.22) * 3.5;
+      const sway = Math.sin(t * 0.22) * 3.5;
       mrtTrainGroup.position.z = mrtBaseZ - sway;
+    }
+    const slideIdx = Math.floor(Math.max(0, t) / 4.0) % sunwaySlideTextures.length;
+    if (slideIdx !== lastSunwaySlideIdx) {
+      lastSunwaySlideIdx = slideIdx;
+      const nextTex = sunwaySlideTextures[slideIdx];
+      sunwaySlideMat.map = nextTex;
+      sunwaySlideMat.emissiveMap = nextTex;
+      sunwaySlideMat.needsUpdate = true;
     }
   }
 
