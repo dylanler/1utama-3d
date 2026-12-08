@@ -26,7 +26,7 @@
 //   light pole extending unbroken to bottom viewport edge (sy 100%) in front of tent!
 // ============================================================================
 
-import { fitFillText } from '../../graphics/textFit.js';
+import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
 
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
@@ -216,24 +216,42 @@ export function build(ctx) {
   // 2. SHARED CALIBRATED EXTERIOR PBR MATERIALS & STUCCO TEXTURES
   // ==========================================================================
   const ochreStuccoTex = makeCanvasTex(512, 512, (g, w, h) => {
-    // Smooth warm golden-ochre Malaysian painted stucco w/ gentle sunlit top-right gradient
-    const grad = g.createLinearGradient(0, h, w * 0.65, 0);
-    grad.addColorStop(0, '#9f7139');
-    grad.addColorStop(0.55, '#b68446');
-    grad.addColorStop(1, '#c59454');
-    g.fillStyle = grad;
+    // Seamless warm golden-ochre Malaysian painted stucco (zero directional tiling seams!)
+    g.fillStyle = '#b48244';
     g.fillRect(0, 0, w, h);
+
+    // Seamless periodic mottled plaster tone variation (wrapped in both X and Y)
+    for (let i = 0; i < 90; i++) {
+      const cx = ((i * 193 + 41) % w);
+      const cy = ((i * 271 + 83) % h);
+      const r = 34 + (i % 5) * 14;
+      const tone = i % 2 === 0 ? 'rgba(222, 178, 108, 0.055)' : 'rgba(116, 74, 28, 0.055)';
+      for (const ox of [-w, 0, w]) {
+        for (const oy of [-h, 0, h]) {
+          const px = cx + ox;
+          const py = cy + oy;
+          if (px + r < 0 || px - r > w || py + r < 0 || py - r > h) continue;
+          const rg = g.createRadialGradient(px, py, 2, px, py, r);
+          rg.addColorStop(0, tone);
+          rg.addColorStop(1, 'rgba(180, 130, 68, 0)');
+          g.fillStyle = rg;
+          g.beginPath();
+          g.arc(px, py, r, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+    }
 
     // Subtle organic plaster micro-speckle (zero harsh plank seams!)
     for (let i = 0; i < 4600; i++) {
       const px = (i * 173 + (i % 19) * 31) % w;
       const py = (i * 257 + (i % 23) * 17) % h;
-      g.fillStyle = i % 2 === 0 ? 'rgba(255,244,216,0.036)' : 'rgba(58,34,12,0.038)';
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,244,216,0.038)' : 'rgba(58,34,12,0.040)';
       g.fillRect(px, py, 2 + (i % 3), 2 + ((i >> 2) % 3));
     }
 
-    // Ultra-delicate hairline architectural panel expansion joints
-    g.strokeStyle = 'rgba(72, 46, 18, 0.08)';
+    // Ultra-delicate hairline architectural stucco control joints
+    g.strokeStyle = 'rgba(72, 46, 18, 0.07)';
     g.lineWidth = 1;
     for (let y = 128; y < h; y += 128) {
       g.beginPath();
@@ -407,9 +425,13 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(4.9, 0.24, 3.08), ochreTrimDarkMat, -124.4, 16.08, 29.62);
     // Recessed dark mechanical vent slot tucked under shoulder eaves
     addMesh(new THREE.BoxGeometry(2.6, 0.92, 0.45), carparkVoidMat, -125.1, 14.15, 30.85);
-    // Dark recessed square architectural vent/soffit opening directly beneath the bottom-left of the ladder (matching photo!)
+    // Recessed architectural louvered intake vent directly beneath the bottom-left of the ladder
     addMesh(new THREE.BoxGeometry(0.92, 0.82, 0.14), carparkVoidMat, -121.15, 6.66, towerFrontZ + 0.03);
     addMesh(new THREE.BoxGeometry(1.04, 0.92, 0.08), darkCharcoalSteelMat, -121.15, 6.66, towerFrontZ + 0.01);
+    const louverBladeGeo = new THREE.BoxGeometry(0.86, 0.035, 0.08);
+    for (let li = 0; li < 5; li++) {
+      addMesh(louverBladeGeo, ladderSteelDarkMat, -121.15, 6.38 + li * 0.14, towerFrontZ + 0.09, 0.42, 0, 0);
+    }
 
     // ------------------------------------------------------------------------
     // TOP EMBLEM: 3D Gold-Yellow Circular Disc w/ Bold Red '1'
@@ -482,33 +504,34 @@ export function build(ctx) {
     addMesh(new THREE.CylinderGeometry(discR, discR * 1.03, 0.24, 32), goldDiscRimMat, towerCenterX, discY, towerFrontZ + 0.12, Math.PI * 0.5, 0, 0);
     // Crisp high-res gold face with red '1'
     addMesh(new THREE.PlaneGeometry(discR * 2.0, discR * 2.0), goldFaceMat, towerCenterX, discY, towerFrontZ + 0.255);
-    // Subtle extruded 3D red '1' relief stem standing proud
-    addMesh(new THREE.BoxGeometry(0.30, 1.26, 0.07), redChannelMat, towerCenterX + 0.02, discY - 0.02, towerFrontZ + 0.285);
-    addMesh(new THREE.BoxGeometry(0.70, 0.16, 0.07), redChannelMat, towerCenterX + 0.02, discY - 0.58, towerFrontZ + 0.285);
+    // Subtle extruded 3D red '1' relief stem + top angled serif + base serif standing proud
+    addMesh(new THREE.BoxGeometry(0.28, 1.24, 0.06), redChannelMat, towerCenterX + 0.02, discY - 0.02, towerFrontZ + 0.28);
+    addMesh(new THREE.BoxGeometry(0.40, 0.15, 0.06), redChannelMat, towerCenterX - 0.14, discY + 0.46, towerFrontZ + 0.28, 0, 0, 0.40);
+    addMesh(new THREE.BoxGeometry(0.68, 0.15, 0.06), redChannelMat, towerCenterX + 0.02, discY - 0.58, towerFrontZ + 0.28);
 
     // Freestanding Red Cursive 'Utama' Channel Letters mounted directly below gold disc
     const utamaTex = makeCanvasTex(512, 192, (g, w, h) => {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillStyle = 'rgba(42, 18, 6, 0.54)';
+      g.fillStyle = 'rgba(42, 18, 6, 0.58)';
       g.font = 'italic 700 124px "Brush Script MT", "Segoe Script", Georgia, serif';
-      fitFillText(g, 'Utama', w * 0.5 + 9, h * 0.54 + 11, w * 0.84);
+      fitFillText(g, 'Utama', w * 0.5 + 8, h * 0.54 + 10, w * 0.84);
 
       g.lineWidth = 10;
       g.lineJoin = 'round';
       g.strokeStyle = '#6f0f15';
-      g.strokeText('Utama', w * 0.5 + 3, h * 0.54 + 4, w * 0.84);
+      fitStrokeText(g, 'Utama', w * 0.5 + 3, h * 0.54 + 4, w * 0.84);
 
       const rg = g.createLinearGradient(0, 36, 0, 152);
-      rg.addColorStop(0, '#d9272e');
-      rg.addColorStop(0.6, '#b51a22');
+      rg.addColorStop(0, '#de2c33');
+      rg.addColorStop(0.55, '#b81a22');
       rg.addColorStop(1, '#8c1218');
       g.fillStyle = rg;
       fitFillText(g, 'Utama', w * 0.5, h * 0.54, w * 0.84);
 
       g.lineWidth = 2.5;
-      g.strokeStyle = 'rgba(255, 195, 195, 0.42)';
-      g.strokeText('Utama', w * 0.5 - 1, h * 0.54 - 2, w * 0.84);
+      g.strokeStyle = 'rgba(255, 204, 196, 0.46)';
+      fitStrokeText(g, 'Utama', w * 0.5 - 1, h * 0.54 - 2, w * 0.84);
     }, { alpha: true, isSignage: true });
 
     const utamaMat = new THREE.MeshStandardMaterial({
@@ -595,6 +618,19 @@ export function build(ctx) {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
 
+      // Subtle recessed acrylic cabinet top/left shadow & backlit diffuser sheen
+      const topSh = g.createLinearGradient(0, 0, 0, 44);
+      topSh.addColorStop(0, 'rgba(18, 22, 28, 0.34)');
+      topSh.addColorStop(1, 'rgba(18, 22, 28, 0.0)');
+      g.fillStyle = topSh;
+      g.fillRect(0, 0, w, 44);
+      const sheen = g.createLinearGradient(0, 0, w * 0.85, h * 0.5);
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
+      sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.0)');
+      sheen.addColorStop(1, 'rgba(255, 255, 255, 0.04)');
+      g.fillStyle = sheen;
+      g.fillRect(0, 0, w, h);
+
       g.strokeStyle = 'rgba(42, 8, 26, 0.38)';
       g.lineWidth = 18;
       g.strokeRect(9, 9, w - 18, h - 18);
@@ -662,6 +698,13 @@ export function build(ctx) {
       bg.addColorStop(1, '#e6ebf0');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
+
+      // Subtle recessed cabinet inner top shadow & acrylic sheen
+      const topSh = g.createLinearGradient(0, 0, 0, 36);
+      topSh.addColorStop(0, 'rgba(18, 24, 32, 0.22)');
+      topSh.addColorStop(1, 'rgba(18, 24, 32, 0.0)');
+      g.fillStyle = topSh;
+      g.fillRect(0, 0, w, 36);
 
       g.strokeStyle = 'rgba(30, 38, 48, 0.24)';
       g.lineWidth = 14;
@@ -751,16 +794,15 @@ export function build(ctx) {
       g.moveTo(182, 134);
       g.lineTo(308, 134);
       g.stroke();
-      // ク
+      // ク (authentic sweeping katakana curve!)
       g.beginPath();
-      g.moveTo(74, 186);
-      g.lineTo(38, 250);
+      g.moveTo(78, 184);
+      g.lineTo(38, 248);
       g.stroke();
       g.beginPath();
-      g.moveTo(64, 206);
-      g.lineTo(138, 206);
-      g.lineTo(94, 294);
-      g.lineTo(44, 294);
+      g.moveTo(64, 204);
+      g.lineTo(138, 204);
+      g.quadraticCurveTo(126, 274, 46, 298);
       g.stroke();
       // ロ
       g.strokeRect(194, 198, 102, 92);
@@ -786,6 +828,12 @@ export function build(ctx) {
       bg.addColorStop(1, '#dde3ea');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
+
+      const topSh = g.createLinearGradient(0, 0, 0, 38);
+      topSh.addColorStop(0, 'rgba(18, 24, 32, 0.22)');
+      topSh.addColorStop(1, 'rgba(18, 24, 32, 0.0)');
+      g.fillStyle = topSh;
+      g.fillRect(0, 0, w, 38);
 
       g.strokeStyle = 'rgba(30, 38, 48, 0.24)';
       g.lineWidth = 14;
@@ -841,24 +889,24 @@ export function build(ctx) {
         // Crisp 3D offset cyan-slate drop shadow
         g.lineWidth = 34;
         g.strokeStyle = 'rgba(18, 30, 44, 0.34)';
-        g.strokeText(ch, flipX ? -10 : 10, 12);
+        fitStrokeText(g, ch, flipX ? -10 : 10, 12, size * 0.92);
 
         // Thick crisp white outer sticker outline
         g.lineWidth = 34;
         g.strokeStyle = strokeCol;
-        g.strokeText(ch, 0, 0);
+        fitStrokeText(g, ch, 0, 0, size * 0.92);
 
         // Bold fattened same-color stroke to give authentic plump cartoon letter weight!
         g.lineWidth = 16;
         g.strokeStyle = col;
-        g.strokeText(ch, 0, 0);
+        fitStrokeText(g, ch, 0, 0, size * 0.92);
         g.fillStyle = col;
         fitFillText(g, ch, 0, 0, size * 0.92);
 
         // Top glossy highlight edge
         g.lineWidth = 4;
         g.strokeStyle = 'rgba(255,255,255,0.34)';
-        g.strokeText(ch, 0, -5);
+        fitStrokeText(g, ch, 0, -5, size * 0.92);
         g.restore();
       }
 
@@ -1057,13 +1105,14 @@ export function build(ctx) {
       emissiveIntensity: 0.24
     });
 
-    // Recessed flat dark planter shadow strip strictly BEHIND all leaf cards (zero egg blobs!)
+    // Recessed flat dark planter shadow strip strictly BEHIND all leaf cards + coping trough lip (zero egg blobs!)
     const ivyBackMat = new THREE.MeshStandardMaterial({
       color: '#132a13',
       roughness: 0.95,
       metalness: 0.02
     });
     addMesh(new THREE.BoxGeometry(18.0, 1.35, 0.22), ivyBackMat, -135.8, 11.75, cpFrontZ + 0.12);
+    addMesh(new THREE.BoxGeometry(18.4, 0.14, 0.36), ochreTrimDarkMat, -135.8, 12.22, cpFrontZ + 0.18);
 
     // 144 Instanced curved/angled cascading ivy foliage spray cards (ONLY 1 draw call!)
     const ivyPlaneGeo = new THREE.PlaneGeometry(1.85, 2.15, 2, 2);
@@ -1172,7 +1221,8 @@ export function build(ctx) {
               const lx = bx + (tx - bx) * lfT;
               const ly = by + (ty - by) * lfT;
               const lr = 2.8 + ((lf + s + b) % 3) * 1.1;
-              g.fillStyle = (lf + b) % 3 === 0 ? '#2b3928' : (lf + s) % 2 === 0 ? '#3c4d38' : '#4d5f47';
+              const isSunTip = frac > 0.65 && lf >= 4;
+              g.fillStyle = isSunTip ? '#5d7349' : (lf + b) % 3 === 0 ? '#273524' : (lf + s) % 2 === 0 ? '#3a4b36' : '#4d6146';
               g.beginPath();
               g.ellipse(lx + Math.cos(sa + 1.15) * 3.5, ly + Math.sin(sa + 1.15) * 3.5, lr * 1.85, lr * 0.42, sa + 0.85, 0, Math.PI * 2);
               g.fill();
@@ -1447,8 +1497,8 @@ export function build(ctx) {
     for (const px of [-126.2, -122.8, -119.4, -116.4]) {
       addMesh(new THREE.CylinderGeometry(0.036, 0.036, 1.15, 8), trussAlumMat, px, 6.08, 42.26);
     }
-    // Deep dark shaded bazaar interior wall tucked strictly behind the left canopy eave
-    addMesh(new THREE.BoxGeometry(leftRoofW + 1.0, 1.35, 3.8), darkCurtainMat, -122.6, 5.95, 39.9);
+    // Deep dark shaded bazaar interior wall tucked strictly BELOW the draped white vinyl roof (top = 6.285m < 6.43m eave!)
+    addMesh(new THREE.BoxGeometry(leftRoofW + 1.0, 1.05, 3.8), darkCurtainMat, -122.6, 5.76, 39.9);
 
     // Subtle taut thin stainless guy wire from right marquee corner down to lower-center stall post
     addJoinedTube(
@@ -1566,9 +1616,9 @@ export function build(ctx) {
     addMesh(new THREE.BoxGeometry(rightRoofW, 0.045, 0.09), trussAlumMat, rightRoofW * 0.5, 0.39, 0.97, 0, 0, 0.072, 1, 1, 1, rightPavG);
     // Slender aluminum left corner marquee upright post
     addMesh(new THREE.CylinderGeometry(0.042, 0.042, 2.8, 8), trussAlumMat, 0.05, -1.15, 0.92, 0, 0, 0, 1, 1, 1, rightPavG);
-    // Smooth matte dark-charcoal draped shaded interior wall extending well below bottom viewport edge strictly BEHIND totem!
-    addMesh(new THREE.BoxGeometry(rightRoofW, 4.2, 0.14), darkCurtainMat, rightRoofW * 0.5, -1.55, 0.88, 0, 0, 0.072, 1, 1, 1, rightPavG);
-    addMesh(new THREE.BoxGeometry(0.14, 4.2, 5.2), darkCurtainMat, 0.02, -1.55, -1.65, 0, 0, 0, 1, 1, 1, rightPavG);
+    // Smooth matte dark-charcoal draped shaded interior wall tucked strictly BELOW the white vinyl marquee roof & BEHIND totem!
+    addMesh(new THREE.BoxGeometry(rightRoofW, 2.8, 0.14), darkCurtainMat, rightRoofW * 0.5, -1.32, 0.88, 0, 0, 0.072, 1, 1, 1, rightPavG);
+    addMesh(new THREE.BoxGeometry(0.14, 2.6, 5.2), darkCurtainMat, 0.02, -1.42, -1.65, 0, 0, 0, 1, 1, 1, rightPavG);
   }
 
   // ==========================================================================
@@ -1664,9 +1714,15 @@ export function build(ctx) {
         fitFillText(g, price, w - 76, ryPos, w * 0.30);
       }
 
-      // Subtle top metallic bevel sheen
-      g.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      // Subtle top metallic bevel sheen & diagonal outdoor enamel reflection
+      g.fillStyle = 'rgba(255, 255, 255, 0.24)';
       g.fillRect(0, 0, w, 10);
+      const enamelSheen = g.createLinearGradient(0, 0, w * 0.75, h * 0.65);
+      enamelSheen.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+      enamelSheen.addColorStop(0.42, 'rgba(255, 255, 255, 0.0)');
+      enamelSheen.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
+      g.fillStyle = enamelSheen;
+      g.fillRect(0, 10, w, h - 10);
     }, { isSignage: true });
 
     const totemFaceMat = new THREE.MeshStandardMaterial({
@@ -1770,6 +1826,8 @@ export function build(ctx) {
     const shaftTop = 8.48;
     const shaftH = shaftTop - shaftBot;
     addMesh(new THREE.CylinderGeometry(0.056, 0.098, shaftH, 14), galvPoleMat, 0, shaftBot + shaftH * 0.5, 0, 0, 0, 0, 1, 1, 1, poleG);
+    // Subtle recessed electrical inspection hatch plate on lower shaft
+    addMesh(new THREE.BoxGeometry(0.08, 0.36, 0.02), ladderSteelDarkMat, 0, dropY + 0.92, 0.082, 0, 0, 0, 1, 1, 1, poleG);
 
     // Grounded contact AO shadow disc at deck grade
     addMesh(new THREE.PlaneGeometry(0.75, 0.75), radialAoMat, 0, dropY + 0.032, 0, -Math.PI * 0.5, 0, 0, 1, 1, 1, poleG);
