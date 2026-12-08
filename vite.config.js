@@ -22,6 +22,7 @@ export default defineConfig({
           if (norm.includes('/src/data/fidelity/')) return 'fidelity-data';
           if (norm.includes('/src/graphics/textFit.js')) return 'text-utils';
           if (norm.includes('/src/graphics/fidelity/')) return 'fidelity-graphics';
+          if (norm.includes('/src/world/fidelity/pov-')) return 'fidelity-world-pov';
           if (norm.includes('/src/world/fidelity/')) return 'fidelity-world';
           if (
             norm.includes('/src/data/') ||

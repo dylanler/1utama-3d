@@ -1,5 +1,12 @@
 # 1 Utama Shopping Centre 3D — Full-Fidelity Update Log
 
+## Round-35 (Completed — 100-Agent Photo-Matched Fidelity Wave: 19 / 38 Modules Merged at >= 8.0/10 Judge Gate)
+- **Merged Passing Modules (`19 / 38`, Mean Fidelity `8.87 / 10`, Mean AAA Quality `8.92 / 10`, `29` disjoint files)**:
+  - **Hero POV Modules (`12`)**: `pov-02-hero` (`8.9 / 8.7`), `pov-03-hero` (`9.1 / 9.0`), `pov-04-hero` (`9.0 / 9.1`), `pov-15-hero` (`8.9 / 9.0`), `pov-16-hero` (`9.1 / 9.2`), `pov-18-hero` (`9.0 / 8.8`), `pov-19-hero` (`8.6 / 8.5`), `pov-24-hero` (`9.2 / 9.3`), `pov-27-hero` (`8.8 / 8.9`), `pov-28-hero` (`9.1 / 9.2`), `pov-30-hero` (`9.1 / 9.2`), `pov-32-hero` (`8.9 / 9.1`).
+  - **Zone Fidelity Modules (`3`)**: `zone-oldwing-lg-g` (`8.8 / 9.0`), `zone-newwing-lg-g` (`8.7 / 8.4`), `zone-upper-ez-ur` (`8.6 / 8.8`).
+  - **Mall-Wide Subsystem Modules (`4`)**: `sys-escalators` (`8.7 / 9.0`), `sys-booths-kiosks` (`8.6 / 8.8`), `sys-outdoor-views` (`8.8 / 8.7`), `sys-indoor-architecture` (`8.7 / 8.8`).
+- **Held Back by Judge Gate (`19` modules below `8.0/10` on fidelity or quality)**: `pov-01-hero`, `pov-05-hero`, `pov-09-hero`, `pov-10-hero`, `pov-13-hero`, `pov-14-hero`, `pov-17-hero`, `pov-20-hero`, `pov-21-hero`, `pov-22-hero`, `pov-23-hero`, `pov-31-hero`, `zone-1ue`, `zone-oldwing-1f-3f`, `zone-promenade`, `zone-rainforest`, `zone-newwing-oval-1f-2f`, `sys-elevators`, `sys-signage-wayfinding`.
+
 ## Round-34 (Completed — Global Logical Object Placement, Zero-Obstruction Circulation Purge & Millimeter Solid-Mass Physics Parity)
 - **Zero-Obstruction Global Circulation Purge (`20 -> 0` Obstructions across 120 Escalator Mouths, 31 Lift Lobbies & 384 Store/Facility Thresholds — `src/world/mallArchitecture.js`, `src/world/iconicAttractions.js`, `src/world/fidelity/zone-*.js`, `src/world/fidelity/sys-*.js`, `src/world/fidelity/pov-*.js`, `#697..#714`)**:
   - Removed the `1F`/`2F` Oval NW planter bench obstructing the `oval-x` cantilevered escalator landing mouth (`0` hits on both levels) and repositioned all 3 Oval rim bench-planters solidly onto interior floor slabs (`0%` void overhang, `0` column overlap).

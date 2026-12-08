@@ -1,22 +1,23 @@
-// Round-31 Phase 3 360°-Cohesive GF 1UE Hero Scene Module (`POV-04`):
+// Round-35 100% Fidelity GF 1UE Hero Scene Module (`POV-04`):
 //   - Real South Perimeter G627 MIXUE Flagship (x ∈ [-176.26, -166.90], z >= 19.26):
 //     Un-mullioned open counter strictly proud of base storefront glass (ZERO black mullions &
 //     ZERO "OOLONG" backing via externalShowcaseLots + flush crimson/subway-tile backwall),
-//     East crimson feature wall w/ upright glowing white circular neon 'ICE CREAM & TEA • MIXUE'
-//     sign + floor reflection on cream diamond tiles + sculpted cone standee.
+//     sneeze-guard glass & order placard, East crimson feature wall w/ upright glowing white
+//     circular neon 'ICE CREAM & TEA • MIXUE' sign + floor reflection + sculpted cone standee.
 //   - Real 360°-Walkable Load-Bearing Square White Column (-168.80, 17.00) w/ Flush Satin
 //     Brushed-Stainless Arched Red Alcove (solid 360° stainless back!) housing sculpted glossy
-//     3D Snow King statue + branded drum base, chamfered matte-grey concrete seating pad w/
-//     crisp red floor border, 3 white tulip café tables/chairs & promo easel.
+//     3D Snow King statue w/ signature ice-cream cone scepter & branded drum base, chamfered
+//     matte-grey concrete seating pad w/ crisp red border, 3 white tulip café tables & easel.
 //   - Overhead White Recessed Downlit Drop-Ceiling Canopy + Double-Sided Glossy Red LED Mixue
-//     Return Fascia ('MIXUE | SINCE 1997 • ICE CREAM & TEA') & 3 Angled Glowing Cyan Menu TVs
+//     Return Fascia ('MIXUE | SINCE 1997 • ICE CREAM & TEA') & 3 Hi-DPI Angled Cyan Menu TVs
 //     (>= 3.05m clear headroom — 100% walkable underneath, 0 corridor walls, 0 dead ends!).
-//   - Solid Double-Sided Floor-to-Ceiling 'PASAR EATAI / COMING SOON' Hoarding Wall flush along
-//     the real FlowRider South courtyard edge (x ∈ [-180.50, -169.80], z ∈ [6.25, 6.65]):
-//     2048x1024 painterly Asian street-food mural + scalloped warm wall-wash South, clean
-//     warm-white architectural stucco North facing FlowRider (12.6m open concourse z=6.65..19.26!).
-//   - Overhead 1UE Transverse Brushed-Grey & Multi-Color Linear Acoustic Baffle Ceiling + Dark
-//     Plenum + Glowing Warm Linear LED Strips (y=4.54..4.86m, cleanly hiding bare southDuct!)
+//   - Solid Double-Sided Floor-to-Ceiling 'PASAR EATAI • NOW OPEN (G623-G625)' Feature Mural
+//     flush along the real FlowRider South courtyard edge (x ∈ [-180.50, -169.80], z ∈ [6.25, 6.65]):
+//     2048x1024 Chinese Muslim culinary mural (Lanzhou Beef Noodles, Xinjiang Kebabs, Rotating
+//     Hotpot) + scalloped warm wall-wash South, clean warm-white stucco North facing FlowRider.
+//   - Overhead 1UE Continuous S-Curving Multi-Color (Red/White/Navy/Teal/Yellow) Transverse
+//     Acoustic Slat Wave Recessed into a White Linear Acoustic Ceiling + Dark Plenum + Linear
+//     LED Strips (South y=4.58..4.86m concealing bare southDuct; North >= 5.28m to Old Wing)
 //     & Glossy Cream Diamond-Inlaid GF 1UE Floor punched 1:1 for all 4 real GF cutouts.
 // Disjoint file ownership: src/world/fidelity/pov-04-hero.js ONLY.
 
@@ -341,33 +342,39 @@ export function build(ctx) {
       g.font = '800 34px "Inter", Arial, sans-serif';
       fitFillText(g, 'SINCE 1997 • ICE CREAM & TEA', w * 0.70, h * 0.56, w * 0.42);
     } else {
-      // Full South perimeter fascia (x=-166.9..-176.26)
+      // Full South perimeter fascia (x=-166.90..-176.26, lotW=9.36m -> u=0..1 maps to worldX=-166.90..-176.26).
+      // Perpendicular canopy return at x=-172.50 (±0.13m) meets fascia at u=0.584..0.612 (px=598..627).
+      // Keep East storefront bay strictly in px=48..568 and West service bay strictly in px=668..976 (0 text clipping, 0 CJK tofu!).
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(102, h * 0.56, 44, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(92, h * 0.55, 42, 0, Math.PI * 2); g.fill();
       if (!emissiveOnly) {
         g.fillStyle = '#c8121a';
-        g.beginPath(); g.arc(102, h * 0.56, 36, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(92, h * 0.55, 34, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#ffffff';
-        g.beginPath(); g.arc(102, h * 0.62, 19, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(102, h * 0.44, 13, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(92, h * 0.61, 18, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(92, h * 0.44, 12, 0, Math.PI * 2); g.fill();
       }
       g.fillStyle = '#ffffff';
       g.textAlign = 'left';
-      g.font = '900 44px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      fitFillText(g, '蜜雪冰城', 164, h * 0.56, 200);
+      g.font = '900 88px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE', 150, h * 0.56, 250);
       g.fillStyle = 'rgba(255,255,255,0.78)';
-      g.fillRect(384, h * 0.28, 4, h * 0.54);
+      g.fillRect(418, h * 0.27, 4, h * 0.54);
       g.fillStyle = '#ffffff';
-      g.font = '900 84px "Inter", "Segoe UI", Arial, sans-serif';
-      fitFillText(g, 'MIXUE', 408, h * 0.56, 260);
-      g.fillStyle = 'rgba(255,255,255,0.78)';
-      g.fillRect(686, h * 0.28, 4, h * 0.54);
-      g.fillStyle = '#ffffff';
-      g.font = '800 28px "Inter", Arial, sans-serif';
-      fitFillText(g, 'SINCE 1997', 710, h * 0.42, w * 0.92 - 710);
-      g.fillStyle = emissiveOnly ? '#ffeedd' : '#fff5e6';
       g.font = '800 26px "Inter", Arial, sans-serif';
-      fitFillText(g, 'ICE CREAM & TEA', 710, h * 0.69, w * 0.92 - 710);
+      fitFillText(g, 'SINCE 1997', 438, h * 0.42, 130);
+      g.fillStyle = emissiveOnly ? '#ffeedd' : '#fff5e6';
+      g.font = '800 23px "Inter", Arial, sans-serif';
+      fitFillText(g, 'ICE CREAM & TEA', 438, h * 0.68, 130);
+
+      // West bay (clear right of canopy return at px=627)
+      g.textAlign = 'center';
+      g.fillStyle = '#ffffff';
+      g.font = '900 44px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE  •  G627', 822, h * 0.43, 300);
+      g.fillStyle = emissiveOnly ? '#ffeedd' : '#fff5e6';
+      g.font = '800 24px "Inter", Arial, sans-serif';
+      fitFillText(g, 'ICE CREAM & TEA', 822, h * 0.70, 290);
     }
   }
 
@@ -397,45 +404,50 @@ export function build(ctx) {
   });
 
   const menuData = [
-    { title: 'ICE CREAM & SUNDAE', bg1: '#0369a1', bg2: '#0284c7', bg3: '#06b6d4', items: [['SOFT SERVE', 'RM 2.00', '#fef08a'], ['BOBA SUNDAE', 'RM 5.00', '#fca5a5'], ['STRAWBERRY', 'RM 5.00', '#f9a8d4']] },
-    { title: 'FRESH FRUIT TEA', bg1: '#075985', bg2: '#0284c7', bg3: '#0ea5e9', items: [['LEMONADE', 'RM 3.00', '#fde047'], ['PEACH OOLONG', 'RM 4.50', '#fdba74'], ['PASSION TEA', 'RM 5.00', '#fde68a']] },
-    { title: 'MILK TEA SERIES', bg1: '#0369a1', bg2: '#0ea5e9', bg3: '#2563eb', items: [['PEARL MILK', 'RM 5.00', '#fcd34d'], ['SUPREME MIX', 'RM 6.00', '#fed7aa'], ['COCONUT', 'RM 5.00', '#bae6fd']] }
+    { title: 'ICE CREAM & SUNDAE', bg1: '#0369a1', bg2: '#0284c7', bg3: '#06b6d4', items: [['KING CONE', 'RM 2.00', '#fef08a'], ['BOBA SUNDAE', 'RM 5.00', '#fca5a5'], ['BERRY SUNDAE', 'RM 5.00', '#f9a8d4']] },
+    { title: 'FRESH FRUIT TEA', bg1: '#075985', bg2: '#0284c7', bg3: '#0ea5e9', items: [['FRESH LEMON', 'RM 3.00', '#fde047'], ['PEACH OOLONG', 'RM 4.50', '#fdba74'], ['PASSION TEA', 'RM 5.00', '#fde68a']] },
+    { title: 'MILK TEA SERIES', bg1: '#0369a1', bg2: '#0ea5e9', bg3: '#2563eb', items: [['PEARL MILK', 'RM 5.00', '#fcd34d'], ['SUPREME MIX', 'RM 6.00', '#fed7aa'], ['COCONUT JELLY', 'RM 5.00', '#bae6fd']] }
   ];
   const menuTvMats = menuData.map((md) => {
-    const screenTex = makeCanvasTex(384, 216, (g, w, h) => {
+    const screenTex = makeCanvasTex(512, 288, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, h);
       bg.addColorStop(0.0, md.bg1);
       bg.addColorStop(0.55, md.bg2);
       bg.addColorStop(1.0, md.bg3);
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
-      g.fillStyle = '#0c4a6e';
-      g.fillRect(0, 0, w, 34);
-      g.fillStyle = '#e0f2fe';
-      g.font = '900 17px "Inter", Arial, sans-serif';
+      g.fillStyle = '#b91c1c';
+      g.fillRect(0, 0, w, 46);
+      g.fillStyle = '#fef2f2';
+      g.fillRect(0, 44, w, 3);
+      g.fillStyle = '#ffffff';
+      g.font = '900 22px "Inter", Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      fitFillText(g, md.title, w * 0.5, 18, w * 0.84);
+      fitFillText(g, `MIXUE  •  ${md.title}`, w * 0.5, 23, w * 0.88);
       md.items.forEach(([label, price, cupTint], j) => {
-        const cx = 64 + j * 128;
-        g.fillStyle = 'rgba(12, 74, 110, 0.42)';
-        roundRectPath(g, cx - 54, 44, 108, 158, 12);
+        const cx = 86 + j * 170;
+        g.fillStyle = 'rgba(12, 74, 110, 0.44)';
+        roundRectPath(g, cx - 72, 60, 144, 210, 14);
         g.fill();
+        g.strokeStyle = 'rgba(224, 242, 254, 0.25)';
+        g.lineWidth = 2;
+        g.stroke();
         g.fillStyle = cupTint;
-        g.beginPath(); g.moveTo(cx - 22, 74); g.lineTo(cx + 22, 74); g.lineTo(cx + 15, 134); g.lineTo(cx - 15, 134); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(cx - 28, 98); g.lineTo(cx + 28, 98); g.lineTo(cx + 20, 178); g.lineTo(cx - 20, 178); g.closePath(); g.fill();
         g.fillStyle = '#ffffff';
-        g.beginPath(); g.arc(cx, 74, 21, Math.PI, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx, 98, 27, Math.PI, Math.PI * 2); g.fill();
         g.fillStyle = '#dc2626';
-        g.fillRect(cx - 18, 96, 36, 12);
+        g.fillRect(cx - 23, 128, 46, 15);
         g.fillStyle = '#ffffff';
-        g.font = '800 12px "Inter", Arial, sans-serif';
-        fitFillText(g, label, cx, 154, 96);
+        g.font = '800 15px "Inter", Arial, sans-serif';
+        fitFillText(g, label, cx, 204, 128);
         g.fillStyle = '#facc15';
-        roundRectPath(g, cx - 34, 166, 68, 24, 10);
+        roundRectPath(g, cx - 44, 222, 88, 32, 12);
         g.fill();
         g.fillStyle = '#7f1d1d';
-        g.font = '900 13px "Inter", Arial, sans-serif';
-        fitFillText(g, price, cx, 179, 60);
+        g.font = '900 17px "Inter", Arial, sans-serif';
+        fitFillText(g, price, cx, 239, 78);
       });
     }, { isSignage: true });
     return new THREE.MeshStandardMaterial({
@@ -721,6 +733,37 @@ export function build(ctx) {
     addMesh(mixueG, new THREE.BoxGeometry(0.28, 0.22, 0.04), charcoalTrimMat, 2.38, 1.22, 0.80, -0.22, 0, 0);
     addMesh(mixueG, new THREE.BoxGeometry(0.06, 0.15, 0.06), charcoalTrimMat, 2.38, 1.09, 0.76);
 
+    // Hygienic acrylic counter sneeze-guard, syrup dispenser bottles & red 'ORDER HERE' counter placard (strictly inside counter!)
+    const sneezeGlassMat = new THREE.MeshStandardMaterial({ color: '#e6f4ff', transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.12, depthWrite: false });
+    addMesh(mixueG, new THREE.BoxGeometry(2.60, 0.34, 0.016), sneezeGlassMat, 0.10, 1.19, 0.91, 0, 0, 0, { noMerge: true, renderOrder: 3 });
+    const sneezePostGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.36, 6);
+    for (const sx of [-1.18, 0.10, 1.38]) {
+      addMesh(mixueG, sneezePostGeo, brushedSteelMat, sx, 1.20, 0.91);
+    }
+    const syrupBottleGeo = new THREE.CylinderGeometry(0.032, 0.034, 0.24, 8);
+    for (let sb = 0; sb < 3; sb++) {
+      addMesh(mixueG, syrupBottleGeo, sb === 1 ? carrotOrangeMat : (sb === 2 ? mixueGlossRedMat : cafeWhiteMat), 1.32 + sb * 0.085, 1.14, 0.78);
+    }
+    const orderPlacardTex = makeCanvasTex(256, 128, (g, w, h) => {
+      g.fillStyle = '#c8121a';
+      roundRectPath(g, 0, 0, w, h, 14);
+      g.fill();
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 4;
+      roundRectPath(g, 6, 6, w - 12, h - 12, 10);
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '900 32px "Inter", Arial, sans-serif';
+      fitFillText(g, 'ORDER HERE', w * 0.5, h * 0.40, w * 0.84);
+      g.fillStyle = '#fde68a';
+      g.font = '800 20px "Inter", Arial, sans-serif';
+      fitFillText(g, 'G627  •  MIXUE', w * 0.5, h * 0.74, w * 0.84);
+    }, { isSignage: true });
+    const orderPlacardMat = new THREE.MeshStandardMaterial({ map: orderPlacardTex, emissive: '#58060a', emissiveIntensity: 0.24, roughness: 0.24 });
+    addMesh(mixueG, new THREE.BoxGeometry(0.36, 0.18, 0.024), [mixueGlossRedMat, mixueGlossRedMat, mixueGlossRedMat, mixueGlossRedMat, orderPlacardMat, mixueGlossRedMat], 2.92, 1.11, 0.84, -0.14, 0, 0);
+
     // 2 Angled Cyan Menu TVs along South counter header for patrons standing right at the South counter
     const sTvBezelGeo = new THREE.BoxGeometry(1.16, 0.60, 0.055);
     const sTvScreenGeo = new THREE.PlaneGeometry(1.10, 0.54);
@@ -857,11 +900,11 @@ export function build(ctx) {
 
     // --- 4C. Flush Satin Brushed-Stainless Arched Red Alcove + Sculpted Glossy 3D Snow King ---
     // Mounted ZERO-GAP FLUSH on column's North face (z=16.59), opening East (+X -> rotY = +Math.PI/2)!
-    // World bounds: x ∈ [-169.20, -168.58], z ∈ [15.43, 16.59]. Solid brushed-steel back on West (-X)!
+    // World bounds: x ∈ [-169.20, -168.40], z ∈ [15.43, 16.59] (flush w/ full 0.82m column depth!). Solid brushed-steel back on West (-X)!
     const alcW = 1.16;
     const alcOuterR = alcW * 0.5;
     const alcWallH = 1.88;
-    const alcDepth = 0.60;
+    const alcDepth = 0.80;
     const alcRimT = 0.085;
 
     const alcG = new THREE.Group();
@@ -953,7 +996,7 @@ export function build(ctx) {
       g.fillRect(0, 0, w, h);
     });
     const alcBackMat = new THREE.MeshStandardMaterial({ map: alcBackTex, emissive: '#4a060a', emissiveIntensity: 0.26, roughness: 0.28, metalness: 0.08 });
-    const backWallGeo = new THREE.ExtrudeGeometry(backWallShape, { depth: 0.12, bevelEnabled: false, curveSegments: 14 });
+    const backWallGeo = new THREE.ExtrudeGeometry(backWallShape, { depth: 0.04, bevelEnabled: false, curveSegments: 14 });
     const bwPos = backWallGeo.attributes.position;
     const bwUv = backWallGeo.attributes.uv;
     for (let i = 0; i < bwPos.count; i++) {
@@ -961,12 +1004,13 @@ export function build(ctx) {
     }
     bwUv.needsUpdate = true;
     addMesh(alcG, backWallGeo, alcBackMat, 0, 0, 0.03);
-    addMesh(alcG, new THREE.TorusGeometry(innerR - redLinerT - 0.015, 0.015, 6, 18, Math.PI), warmLedMat, 0, alcWallH, 0.30);
-    addContactShadow(root, colX - 0.04, 0.041, colZ - colW * 0.5 - alcOuterR, 1.35, 1.55);
+    addMesh(alcG, new THREE.TorusGeometry(innerR - redLinerT - 0.015, 0.015, 6, 18, Math.PI), warmLedMat, 0, alcWallH, 0.44);
+    addContactShadow(root, colX, 0.041, colZ - colW * 0.5 - alcOuterR, 1.45, 1.55);
 
     // ---- SCULPTED GLOSSY 3D SNOW KING STATUE & BRANDED DRUM BASE ----
+    // Seated at localZ=0.56 with max rear cape radius 0.435 -> all geometry stays strictly >= localZ=0.11 (4cm+ clear of crimson backwall at 0.07 & 8cm+ clear of stainless rear plate!)
     const skG = new THREE.Group();
-    skG.position.set(0, 0, 0.36);
+    skG.position.set(0, 0, 0.56);
     skG.rotation.set(0, 0.20, 0); // subtle cheerful 3/4 turn toward camera & open concourse!
     alcG.add(skG);
 
@@ -980,18 +1024,18 @@ export function build(ctx) {
       g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,255,255,0.08)';
       g.fillRect(0, 14, w, 20);
-      g.fillStyle = 'rgba(255, 245, 236, 0.90)';
+      g.fillStyle = 'rgba(255, 245, 236, 0.94)';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '800 28px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      fitFillText(g, '蜜雪冰城', w * 0.5, h * 0.48, w * 0.80);
-      g.font = '700 14px "Inter", Arial, sans-serif';
-      g.fillStyle = 'rgba(255, 234, 214, 0.80)';
-      fitFillText(g, 'MIXUE  •  SINCE 1997', w * 0.5, h * 0.72, w * 0.80);
+      g.font = '900 38px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE', w * 0.5, h * 0.44, w * 0.78);
+      g.font = '700 15px "Inter", Arial, sans-serif';
+      g.fillStyle = 'rgba(255, 234, 214, 0.84)';
+      fitFillText(g, 'SINCE 1997  •  ICE CREAM & TEA', w * 0.5, h * 0.72, w * 0.82);
     }, { isSignage: true });
     const redDrumMat = new THREE.MeshStandardMaterial({ map: redDrumTex, roughness: 0.18, metalness: 0.12 });
-    addMesh(skG, new THREE.CylinderGeometry(0.41, 0.43, 0.42, 22), [redDrumMat, mixueGlossRedMat, darkSkirtMat], 0, 0.21, 0, 0, Math.PI, 0);
-    addMesh(skG, new THREE.CylinderGeometry(0.435, 0.445, 0.04, 18), darkSkirtMat, 0, 0.02, 0);
+    addMesh(skG, new THREE.CylinderGeometry(0.39, 0.41, 0.42, 22), [redDrumMat, mixueGlossRedMat, darkSkirtMat], 0, 0.21, 0, 0, Math.PI, 0);
+    addMesh(skG, new THREE.CylinderGeometry(0.415, 0.425, 0.04, 18), darkSkirtMat, 0, 0.02, 0);
 
     const whitePlinthTex = makeCanvasTex(512, 128, (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, 0, h);
@@ -1003,46 +1047,56 @@ export function build(ctx) {
       g.fillStyle = '#c4121b';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 32px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
-      fitFillText(g, '蜜雪冰城', w * 0.5, h * 0.55, w * 0.80);
+      g.font = '900 38px "Inter", "Segoe UI", Arial, sans-serif';
+      fitFillText(g, 'MIXUE  •  SNOW KING', w * 0.5, h * 0.55, w * 0.80);
     }, { isSignage: true });
     const whitePlinthMat = new THREE.MeshStandardMaterial({ map: whitePlinthTex, roughness: 0.15, metalness: 0.04 });
-    addMesh(skG, new THREE.CylinderGeometry(0.425, 0.425, 0.15, 22), [whitePlinthMat, snowGlossMat, snowGlossMat], 0, 0.495, 0, 0, Math.PI, 0);
+    addMesh(skG, new THREE.CylinderGeometry(0.405, 0.405, 0.15, 22), [whitePlinthMat, snowGlossMat, snowGlossMat], 0, 0.495, 0, 0, Math.PI, 0);
 
     const bodyBaseY = 0.57;
     const snowProfile = [
       new THREE.Vector2(0.00, 0.00),
-      new THREE.Vector2(0.32, 0.01),
-      new THREE.Vector2(0.39, 0.11),
-      new THREE.Vector2(0.43, 0.25),
-      new THREE.Vector2(0.42, 0.41),
-      new THREE.Vector2(0.37, 0.55),
-      new THREE.Vector2(0.30, 0.66),
-      new THREE.Vector2(0.245, 0.74),
-      new THREE.Vector2(0.315, 0.84),
-      new THREE.Vector2(0.35, 0.97),
-      new THREE.Vector2(0.345, 1.10),
-      new THREE.Vector2(0.285, 1.22),
+      new THREE.Vector2(0.31, 0.01),
+      new THREE.Vector2(0.37, 0.11),
+      new THREE.Vector2(0.41, 0.25),
+      new THREE.Vector2(0.40, 0.41),
+      new THREE.Vector2(0.355, 0.55),
+      new THREE.Vector2(0.29, 0.66),
+      new THREE.Vector2(0.24, 0.74),
+      new THREE.Vector2(0.31, 0.84),
+      new THREE.Vector2(0.345, 0.97),
+      new THREE.Vector2(0.34, 1.10),
+      new THREE.Vector2(0.28, 1.22),
       new THREE.Vector2(0.18, 1.30),
       new THREE.Vector2(0.00, 1.33)
     ];
     addMesh(skG, new THREE.LatheGeometry(snowProfile, 22), snowGlossMat, 0, bodyBaseY, 0);
 
     const armGeo = new THREE.CapsuleGeometry(0.095, 0.14, 5, 10);
-    addMesh(skG, armGeo, snowGlossMat, -0.38, bodyBaseY + 0.53, 0.08, 0.16, 0, 0.72);
-    addMesh(skG, armGeo, snowGlossMat, 0.38, bodyBaseY + 0.53, 0.08, 0.16, 0, -0.72);
+    addMesh(skG, armGeo, snowGlossMat, -0.37, bodyBaseY + 0.53, 0.08, 0.16, 0, 0.72);
+    addMesh(skG, armGeo, snowGlossMat, 0.37, bodyBaseY + 0.53, 0.08, 0.16, 0, -0.72);
+
+    // Iconic Mixue Snow King ice-cream cone scepter held cleanly in his right hand (strictly inside alcove bounds!)
+    const scepterG = new THREE.Group();
+    scepterG.position.set(-0.41, bodyBaseY + 0.56, 0.14);
+    scepterG.rotation.set(0.08, 0, 0.16);
+    skG.add(scepterG);
+    addMesh(scepterG, new THREE.CylinderGeometry(0.018, 0.016, 0.64, 8), snowCapeMat, 0, 0.04, 0);
+    addMesh(scepterG, new THREE.ConeGeometry(0.068, 0.16, 10), carrotOrangeMat, 0, 0.38, 0, Math.PI, 0, 0);
+    addMesh(scepterG, new THREE.SphereGeometry(0.072, 10, 8), snowGlossMat, 0, 0.47, 0);
+    addMesh(scepterG, new THREE.ConeGeometry(0.046, 0.09, 8), snowGlossMat, 0, 0.55, 0);
 
     const snowCapeDoubleMat = new THREE.MeshStandardMaterial({ color: '#b80f18', roughness: 0.20, metalness: 0.10, side: THREE.DoubleSide });
-    addMesh(skG, new THREE.TorusGeometry(0.255, 0.044, 8, 20), snowCapeMat, 0, bodyBaseY + 0.73, 0.0, Math.PI * 0.5, 0, 0);
+    addMesh(skG, new THREE.TorusGeometry(0.25, 0.042, 8, 20), snowCapeMat, 0, bodyBaseY + 0.73, 0.0, Math.PI * 0.5, 0, 0);
     const rearShoulderProfile = [
-      new THREE.Vector2(0.265, 0.73),
-      new THREE.Vector2(0.33, 0.67),
-      new THREE.Vector2(0.41, 0.57),
-      new THREE.Vector2(0.455, 0.42),
-      new THREE.Vector2(0.468, 0.22),
-      new THREE.Vector2(0.455, 0.02)
+      new THREE.Vector2(0.26, 0.73),
+      new THREE.Vector2(0.32, 0.67),
+      new THREE.Vector2(0.39, 0.57),
+      new THREE.Vector2(0.425, 0.42),
+      new THREE.Vector2(0.435, 0.22),
+      new THREE.Vector2(0.425, 0.02)
     ];
-    addMesh(skG, new THREE.LatheGeometry(rearShoulderProfile, 16, Math.PI * 0.48, Math.PI * 1.04), snowCapeDoubleMat, 0, bodyBaseY, -0.015);
+    addMesh(skG, new THREE.LatheGeometry(rearShoulderProfile, 16, Math.PI * 0.48, Math.PI * 1.04), snowCapeDoubleMat, 0, bodyBaseY, -0.010);
 
     const crownG = new THREE.Group();
     crownG.position.set(0, bodyBaseY + 1.28, -0.02);
@@ -1166,10 +1220,13 @@ export function build(ctx) {
       eg.rotation.set(0, Math.PI * 0.5 - 0.14, 0);
       root.add(eg);
       const legGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.56, 6);
-      addMesh(eg, legGeo, charcoalTrimMat, -0.22, 0.76, 0.06, 0.08, 0, -0.10);
-      addMesh(eg, legGeo, charcoalTrimMat, 0.22, 0.76, 0.06, 0.08, 0, 0.10);
-      addMesh(eg, legGeo, charcoalTrimMat, 0, 0.76, -0.22, -0.22, 0, 0);
-      addMesh(eg, new THREE.BoxGeometry(0.56, 0.84, 0.04), [charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, easelMat, charcoalTrimMat], 0, 1.16, 0.04, -0.08, 0, 0);
+      // Front legs tilt back (rx=-0.08) to apex while rear leg tilts forward (rx=+0.22) -> all 3 legs sit strictly behind poster!
+      addMesh(eg, legGeo, charcoalTrimMat, -0.14, 0.76, 0.05, -0.08, 0, -0.10);
+      addMesh(eg, legGeo, charcoalTrimMat, 0.14, 0.76, 0.05, -0.08, 0, 0.10);
+      addMesh(eg, legGeo, charcoalTrimMat, 0, 0.76, -0.18, 0.22, 0, 0);
+      // Horizontal easel ledge supporting bottom of poster cleanly in front of front legs
+      addMesh(eg, new THREE.BoxGeometry(0.56, 0.026, 0.05), charcoalTrimMat, 0, 0.71, 0.102, -0.08, 0, 0);
+      addMesh(eg, new THREE.BoxGeometry(0.56, 0.84, 0.04), [charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, charcoalTrimMat, easelMat, charcoalTrimMat], 0, 1.14, 0.072, -0.08, 0, 0);
       addContactShadow(root, -171.95, 0.041, 14.52, 0.78, 0.78);
     }
 
@@ -1226,10 +1283,11 @@ export function build(ctx) {
   }
 
   // =========================================================================
-  // 5. SOLID DOUBLE-SIDED 'PASAR EATAI / COMING SOON' HOARDING WALL
+  // 5. SOLID DOUBLE-SIDED 'PASAR EATAI • NOW OPEN (G623-G625)' FEATURE MURAL WALL
   //    Mounted flush along the real GF FlowRider South courtyard edge:
   //    x ∈ [-180.50, -169.80] (10.70m wide), z ∈ [6.25, 6.65], y = 0..4.86m.
-  //    - South (+Z) face: 2048x1024 painterly Asian street-food mural + 6 scalloped warm wall-wash cones
+  //    - South (+Z) face: 2048x1024 Chinese Muslim culinary mural (Lanzhou Beef Noodles,
+  //      Xinjiang Kebabs & Rotating Hotpot — official 1utama.com.my G623-G625) + 6 wall-wash cones
   //    - North (-Z) face: clean warm-white architectural stucco matching FlowRider balconies (360° solid!)
   //    Leaves a wide 12.6m unobstructed walkable concourse (z = 6.65..19.26) & clear FlowRider East access!
   // =========================================================================
@@ -1246,8 +1304,8 @@ export function build(ctx) {
         g.ellipse(cx + ox, cy + oy, r * sr, r * sr * 0.96, 0.08, 0, Math.PI * 2);
         g.fill();
       }
-      const rimBase = kind === 'noodle' ? '#243c3d' : kind === 'buns' ? '#3d2c24' : '#6c4d3a';
-      const rimHighlight = kind === 'noodle' ? '#8ca8a4' : kind === 'buns' ? '#b0917a' : '#c9aa8e';
+      const rimBase = kind === 'noodle' ? '#1f3a40' : kind === 'kebabs' ? '#3d281c' : '#5e211b';
+      const rimHighlight = kind === 'noodle' ? '#8fb0b2' : kind === 'kebabs' ? '#c29b76' : '#d6a488';
       const outerGrad = g.createLinearGradient(cx - r, cy - r * 0.9, cx + r, cy + r);
       outerGrad.addColorStop(0.0, '#f4efe6');
       outerGrad.addColorStop(0.16, rimHighlight);
@@ -1269,129 +1327,132 @@ export function build(ctx) {
       g.beginPath(); g.arc(cx, cy, ir, 0, Math.PI * 2); g.clip();
 
       if (kind === 'noodle') {
-        const broth = g.createRadialGradient(cx - ir * 0.18, cy - ir * 0.22, ir * 0.08, cx, cy, ir);
-        broth.addColorStop(0.0, '#e86820');
-        broth.addColorStop(0.42, '#c83416');
-        broth.addColorStop(0.78, '#8a1b10');
-        broth.addColorStop(1.0, '#440c08');
+        // Lanzhou Hand-Pulled Beef Noodles: clear golden beef broth, chili oil sheen, white noodles, braised beef, radish & cilantro
+        const broth = g.createRadialGradient(cx - ir * 0.16, cy - ir * 0.20, ir * 0.08, cx, cy, ir);
+        broth.addColorStop(0.0, '#e8a246');
+        broth.addColorStop(0.45, '#c46822');
+        broth.addColorStop(0.80, '#8e3214');
+        broth.addColorStop(1.0, '#4a160a');
         g.fillStyle = broth;
         g.fillRect(cx - ir, cy - ir, ir * 2, ir * 2);
 
-        for (let i = 0; i < 26; i++) {
-          const a = i * 1.37;
-          const d = ((i * 29) % 85) / 100 * ir;
-          const orad = 4 + (i % 5) * 3.5;
-          g.fillStyle = i % 3 === 0 ? 'rgba(255, 196, 110, 0.28)' : 'rgba(235, 68, 28, 0.34)';
+        // Aromatic red chili oil droplets
+        for (let i = 0; i < 24; i++) {
+          const a = i * 1.42;
+          const d = ((i * 31) % 85) / 100 * ir;
+          const orad = 4 + (i % 5) * 3.2;
+          g.fillStyle = i % 3 === 0 ? 'rgba(255, 210, 128, 0.28)' : 'rgba(220, 44, 22, 0.42)';
           g.beginPath(); g.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, orad * 1.3, orad * 0.85, a, 0, Math.PI * 2); g.fill();
         }
+        // Hand-pulled silky white Lanzhou lamian noodles
         g.lineCap = 'round';
         for (let pass = 0; pass < 2; pass++) {
-          g.strokeStyle = pass === 0 ? 'rgba(138, 72, 16, 0.65)' : '#f7d168';
-          g.lineWidth = pass === 0 ? r * 0.044 : r * 0.026;
-          for (let n = 0; n < 15; n++) {
-            const ang = -0.5 + (n / 14) * 1.4;
-            const yOff = -ir * 0.45 + n * (ir * 0.075);
+          g.strokeStyle = pass === 0 ? 'rgba(130, 82, 34, 0.58)' : '#faf3dc';
+          g.lineWidth = pass === 0 ? r * 0.040 : r * 0.024;
+          for (let n = 0; n < 16; n++) {
+            const ang = -0.5 + (n / 15) * 1.4;
+            const yOff = -ir * 0.46 + n * (ir * 0.070);
             const sx = cx - ir * 0.72 + Math.sin(n * 1.3) * ir * 0.14;
             const ex = cx + ir * 0.56 + Math.cos(n * 1.7) * ir * 0.16;
             const shift = pass === 0 ? 3 : 0;
             g.beginPath();
             g.moveTo(sx, cy + yOff + shift);
-            g.bezierCurveTo(cx - ir * 0.20, cy + yOff - 24 + (n % 3) * 14 + shift, cx + ir * 0.18, cy + yOff + 26 - (n % 4) * 12 + shift, ex, cy + yOff - Math.sin(ang) * 18 + shift);
+            g.bezierCurveTo(cx - ir * 0.20, cy + yOff - 22 + (n % 3) * 14 + shift, cx + ir * 0.18, cy + yOff + 24 - (n % 4) * 12 + shift, ex, cy + yOff - Math.sin(ang) * 16 + shift);
             g.stroke();
           }
         }
-        for (const [tx, ty, tr, rot] of [[-0.44, 0.26, 0.22, 0.4], [-0.22, 0.46, 0.20, -0.3]]) {
-          g.save(); g.translate(cx + tx * ir, cy + ty * ir); g.rotate(rot);
-          const tg = g.createLinearGradient(-tr * ir, -tr * ir, tr * ir, tr * ir);
-          tg.addColorStop(0, '#f8d284'); tg.addColorStop(0.6, '#c87f2c'); tg.addColorStop(1, '#7a4412');
-          g.fillStyle = tg; roundRectPath(g, -tr * ir, -tr * ir * 0.72, tr * ir * 2, tr * ir * 1.44, 12); g.fill();
+        // Thin white daikon radish slices
+        for (const [rx, ry, rot] of [[-0.42, 0.24, 0.4], [-0.18, 0.44, -0.35], [-0.46, -0.06, 0.8]]) {
+          g.save(); g.translate(cx + rx * ir, cy + ry * ir); g.rotate(rot);
+          g.fillStyle = 'rgba(248, 246, 236, 0.86)';
+          g.beginPath(); g.ellipse(0, 0, ir * 0.19, ir * 0.14, 0, 0, Math.PI * 2); g.fill();
           g.restore();
         }
-        const ex = cx - ir * 0.34, ey = cy - ir * 0.28;
-        g.fillStyle = 'rgba(42, 12, 6, 0.42)';
-        g.beginPath(); g.ellipse(ex + 5, ey + 6, ir * 0.28, ir * 0.22, -0.38, 0, Math.PI * 2); g.fill();
-        const ewG = g.createRadialGradient(ex - 10, ey - 8, 4, ex, ey, ir * 0.28);
-        ewG.addColorStop(0, '#ffffff'); ewG.addColorStop(0.75, '#f4efe2'); ewG.addColorStop(1, '#d8c9b0');
-        g.fillStyle = ewG; g.beginPath(); g.ellipse(ex, ey, ir * 0.27, ir * 0.21, -0.38, 0, Math.PI * 2); g.fill();
-        const ykG = g.createRadialGradient(ex - 4, ey - 4, 2, ex, ey, ir * 0.135);
-        ykG.addColorStop(0, '#fde047'); ykG.addColorStop(0.55, '#f59e0b'); ykG.addColorStop(1, '#c2410c');
-        g.fillStyle = ykG; g.beginPath(); g.arc(ex + 2, ey + 2, ir * 0.13, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255, 255, 255, 0.65)';
-        g.beginPath(); g.ellipse(ex - 4, ey - 4, ir * 0.04, ir * 0.02, -0.4, 0, Math.PI * 2); g.fill();
-
-        const prawns = [[cx + ir * 0.24, cy - ir * 0.26, 0.35, 0.24], [cx + ir * 0.34, cy + ir * 0.18, 1.55, 0.23], [cx - ir * 0.04, cy + ir * 0.30, 2.55, 0.21]];
-        for (const [px, py, rot, pr] of prawns) {
-          g.save(); g.translate(px, py); g.rotate(rot);
-          g.strokeStyle = 'rgba(42, 10, 6, 0.45)'; g.lineWidth = r * 0.13; g.beginPath(); g.arc(4, 5, ir * pr, -0.3, Math.PI * 0.95); g.stroke();
-          g.strokeStyle = '#e85d38'; g.lineWidth = r * 0.125; g.beginPath(); g.arc(0, 0, ir * pr, -0.35, Math.PI * 0.95); g.stroke();
-          g.strokeStyle = '#fda488'; g.lineWidth = r * 0.07; g.beginPath(); g.arc(-2, -2, ir * pr, -0.25, Math.PI * 0.85); g.stroke();
-          g.strokeStyle = '#991b1b'; g.lineWidth = 3;
-          for (let s = 0; s < 4; s++) {
-            const sa = 0.1 + s * 0.52;
-            g.beginPath(); g.moveTo(Math.cos(sa) * (ir * pr - 10), Math.sin(sa) * (ir * pr - 10)); g.lineTo(Math.cos(sa) * (ir * pr + 10), Math.sin(sa) * (ir * pr + 10)); g.stroke();
-          }
+        // Braised spiced Lanzhou beef slices
+        for (const [bx, by, rot] of [[0.22, -0.24, -0.32], [0.34, 0.14, 0.28], [-0.04, -0.34, 0.15], [0.06, 0.26, -0.45]]) {
+          g.save(); g.translate(cx + bx * ir, cy + by * ir); g.rotate(rot);
+          g.fillStyle = 'rgba(32, 10, 6, 0.42)';
+          g.beginPath(); g.ellipse(4, 5, ir * 0.26, ir * 0.15, 0, 0, Math.PI * 2); g.fill();
+          const bfG = g.createLinearGradient(-ir * 0.24, -ir * 0.12, ir * 0.24, ir * 0.12);
+          bfG.addColorStop(0, '#8c4424'); bfG.addColorStop(0.55, '#5c2612'); bfG.addColorStop(1, '#3b1508');
+          g.fillStyle = bfG;
+          g.beginPath(); g.ellipse(0, 0, ir * 0.25, ir * 0.14, 0, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(220, 180, 138, 0.28)'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(-ir * 0.14, -ir * 0.03); g.lineTo(ir * 0.14, ir * 0.04); g.stroke();
           g.restore();
         }
-        for (let k = 0; k < 20; k++) {
-          const a = k * 1.15, d = (0.14 + (k % 5) * 0.15) * ir;
-          g.fillStyle = k % 4 === 0 ? '#dc2626' : (k % 2 === 0 ? '#16a34a' : '#4ade80');
-          g.beginPath(); g.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 0.036, r * 0.018, a, 0, Math.PI * 2); g.fill();
+        // Fresh scallion & cilantro garnish + red chili flakes
+        for (let k = 0; k < 24; k++) {
+          const a = k * 1.15, d = (0.12 + (k % 5) * 0.16) * ir;
+          g.fillStyle = k % 5 === 0 ? '#dc2626' : (k % 2 === 0 ? '#15803d' : '#4ade80');
+          g.beginPath(); g.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 0.038, r * 0.018, a, 0, Math.PI * 2); g.fill();
         }
         const rimSh = g.createRadialGradient(cx, cy, ir * 0.72, cx, cy, ir);
         rimSh.addColorStop(0, 'rgba(0,0,0,0)'); rimSh.addColorStop(1, 'rgba(20,8,4,0.48)');
         g.fillStyle = rimSh; g.fillRect(cx - ir, cy - ir, ir * 2, ir * 2);
-      } else if (kind === 'buns') {
+      } else if (kind === 'kebabs') {
+        // Xinjiang Char-Grilled Lamb Kebabs (Chuanr) over warm naan flatbread w/ cumin & red onion
         const baseG = g.createRadialGradient(cx, cy, ir * 0.15, cx, cy, ir);
-        baseG.addColorStop(0.0, '#5a321c'); baseG.addColorStop(0.7, '#2d180e'); baseG.addColorStop(1.0, '#140a06');
+        baseG.addColorStop(0.0, '#4f3320'); baseG.addColorStop(0.7, '#2a190f'); baseG.addColorStop(1.0, '#140b06');
         g.fillStyle = baseG; g.fillRect(cx - ir, cy - ir, ir * 2, ir * 2);
-        g.fillStyle = 'rgba(46, 98, 52, 0.55)';
-        for (let l = 0; l < 6; l++) {
-          const la = (l / 6) * Math.PI * 2;
-          g.beginPath(); g.ellipse(cx + Math.cos(la) * ir * 0.55, cy + Math.sin(la) * ir * 0.55, ir * 0.36, ir * 0.22, la, 0, Math.PI * 2); g.fill();
-        }
-        const buns = [[-0.30, -0.25, 0.37], [0.31, -0.22, 0.36], [-0.28, 0.28, 0.36], [0.30, 0.26, 0.37], [0.01, 0.02, 0.40]];
-        for (const [bx, by, br] of buns) {
-          const px = cx + bx * ir, py = cy + by * ir, rad = br * ir;
-          g.fillStyle = 'rgba(18, 8, 4, 0.52)'; g.beginPath(); g.arc(px + 5, py + 7, rad * 1.03, 0, Math.PI * 2); g.fill();
-          const bg = g.createRadialGradient(px - rad * 0.28, py - rad * 0.28, rad * 0.08, px, py, rad);
-          bg.addColorStop(0.0, '#fff7e0'); bg.addColorStop(0.32, '#eab671'); bg.addColorStop(0.68, '#b86826'); bg.addColorStop(0.90, '#783810'); bg.addColorStop(1.0, '#461e08');
-          g.fillStyle = bg; g.beginPath(); g.arc(px, py, rad, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = 'rgba(110, 48, 12, 0.36)'; g.lineWidth = 2.2;
-          for (let pl = 0; pl < 8; pl++) {
-            const pa = pl * (Math.PI / 4) + bx;
-            g.beginPath(); g.moveTo(px + Math.cos(pa) * rad * 0.14, py + Math.sin(pa) * rad * 0.14);
-            g.quadraticCurveTo(px + Math.cos(pa + 0.25) * rad * 0.45, py + Math.sin(pa + 0.25) * rad * 0.45, px + Math.cos(pa + 0.15) * rad * 0.72, py + Math.sin(pa + 0.15) * rad * 0.72); g.stroke();
+        // Toasted Xinjiang sesame naan base
+        const naanG = g.createRadialGradient(cx - ir * 0.15, cy - ir * 0.15, ir * 0.1, cx, cy, ir * 0.76);
+        naanG.addColorStop(0, '#f5d494'); naanG.addColorStop(0.65, '#cfa052'); naanG.addColorStop(1, '#8c5a20');
+        g.fillStyle = naanG; g.beginPath(); g.arc(cx, cy, ir * 0.74, 0, Math.PI * 2); g.fill();
+        // 4 diagonal charred lamb skewers
+        for (let sk = -1.5; sk <= 1.5; sk += 1.0) {
+          g.save();
+          g.translate(cx + sk * ir * 0.14, cy + sk * ir * 0.24);
+          g.rotate(-0.42);
+          g.strokeStyle = '#d4d4d8'; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(-ir * 0.72, 0); g.lineTo(ir * 0.72, 0); g.stroke();
+          for (let c = -2; c <= 2; c++) {
+            const mx = c * ir * 0.22;
+            g.fillStyle = 'rgba(22, 8, 4, 0.45)';
+            roundRectPath(g, mx - ir * 0.08 + 3, -ir * 0.07 + 4, ir * 0.17, ir * 0.14, 6); g.fill();
+            const mtG = g.createLinearGradient(mx - ir * 0.08, -ir * 0.07, mx + ir * 0.08, ir * 0.07);
+            mtG.addColorStop(0, '#b45309'); mtG.addColorStop(0.55, '#7c2d12'); mtG.addColorStop(1, '#451a03');
+            g.fillStyle = mtG;
+            roundRectPath(g, mx - ir * 0.08, -ir * 0.07, ir * 0.17, ir * 0.14, 6); g.fill();
+            // Cumin & chili spice flecks
+            g.fillStyle = '#fde68a';
+            g.fillRect(mx - 4, -3, 3, 2);
+            g.fillStyle = '#ef4444';
+            g.fillRect(mx + 2, 2, 3, 2);
           }
-          g.fillStyle = 'rgba(255, 250, 232, 0.42)';
-          g.beginPath(); g.ellipse(px - rad * 0.26, py - rad * 0.26, rad * 0.22, rad * 0.12, -0.6, 0, Math.PI * 2); g.fill();
-          for (let s = 0; s < 8; s++) {
-            const sa = s * 1.7 + bx * 5, sd = (0.12 + (s % 4) * 0.13) * rad;
-            g.fillStyle = s % 3 === 0 ? '#1f1916' : '#fef9c3';
-            g.beginPath(); g.ellipse(px + Math.cos(sa) * sd, py + Math.sin(sa) * sd, 3.2, 1.6, sa, 0, Math.PI * 2); g.fill();
-          }
-        }
-        g.fillStyle = '#22c55e';
-        for (let k = 0; k < 12; k++) {
-          const ka = k * 1.2;
-          g.beginPath(); g.ellipse(cx + Math.cos(ka) * ir * 0.36, cy + Math.sin(ka) * ir * 0.36, 4.5, 2.4, ka, 0, Math.PI * 2); g.fill();
-        }
-      } else {
-        const dG = g.createRadialGradient(cx, cy, ir * 0.1, cx, cy, ir);
-        dG.addColorStop(0, '#463224'); dG.addColorStop(1, '#1d140e');
-        g.fillStyle = dG; g.fillRect(cx - ir, cy - ir, ir * 2, ir * 2);
-        for (let d = 0; d < 6; d++) {
-          const a = (d / 6) * Math.PI * 2 + 0.2;
-          g.save(); g.translate(cx + Math.cos(a) * ir * 0.50, cy + Math.sin(a) * ir * 0.50); g.rotate(a + Math.PI * 0.5);
-          g.fillStyle = 'rgba(12, 8, 4, 0.45)'; g.beginPath(); g.ellipse(3, 4, ir * 0.30, ir * 0.17, 0, 0, Math.PI * 2); g.fill();
-          const dg = g.createLinearGradient(-ir * 0.28, -ir * 0.15, ir * 0.28, ir * 0.15);
-          dg.addColorStop(0.0, '#fef3c7'); dg.addColorStop(0.45, '#e5a348'); dg.addColorStop(0.85, '#9a4d16'); dg.addColorStop(1.0, '#5c280a');
-          g.fillStyle = dg; g.beginPath(); g.ellipse(0, 0, ir * 0.29, ir * 0.16, 0, 0, Math.PI * 2); g.fill();
           g.restore();
         }
-        g.fillStyle = '#f1ece4'; g.beginPath(); g.arc(cx, cy, ir * 0.28, 0, Math.PI * 2); g.fill();
-        const chG = g.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, ir * 0.22);
-        chG.addColorStop(0, '#ef4444'); chG.addColorStop(1, '#7f1d1d');
-        g.fillStyle = chG; g.beginPath(); g.arc(cx, cy, ir * 0.22, 0, Math.PI * 2); g.fill();
+        // Crisp green coriander & red onion rings
+        g.strokeStyle = '#c026d3'; g.lineWidth = 3;
+        g.beginPath(); g.arc(cx - ir * 0.42, cy - ir * 0.36, ir * 0.12, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.arc(cx + ir * 0.44, cy + ir * 0.34, ir * 0.11, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#22c55e';
+        for (let k = 0; k < 14; k++) {
+          const ka = k * 1.1;
+          g.beginPath(); g.ellipse(cx + Math.cos(ka) * ir * 0.48, cy + Math.sin(ka) * ir * 0.48, 4.5, 2.4, ka, 0, Math.PI * 2); g.fill();
+        }
+      } else {
+        // Rotating Hotpot: split bubbling mala & golden herbal broth pot w/ rolled beef, lotus root & greens
+        const leftG = g.createRadialGradient(cx - ir * 0.3, cy, ir * 0.08, cx - ir * 0.2, cy, ir);
+        leftG.addColorStop(0, '#dc2626'); leftG.addColorStop(0.7, '#991b1b'); leftG.addColorStop(1, '#450a0a');
+        g.fillStyle = leftG; g.fillRect(cx - ir, cy - ir, ir, ir * 2);
+        const rightG = g.createRadialGradient(cx + ir * 0.3, cy, ir * 0.08, cx + ir * 0.2, cy, ir);
+        rightG.addColorStop(0, '#fef3c7'); rightG.addColorStop(0.65, '#d97706'); rightG.addColorStop(1, '#78350f');
+        g.fillStyle = rightG; g.fillRect(cx, cy - ir, ir, ir * 2);
+        // S-divider stainless pot wall
+        g.strokeStyle = '#e5e7eb'; g.lineWidth = Math.max(4, r * 0.055);
+        g.beginPath(); g.moveTo(cx, cy - ir); g.bezierCurveTo(cx + ir * 0.22, cy - ir * 0.35, cx - ir * 0.22, cy + ir * 0.35, cx, cy + ir); g.stroke();
+        // Hotpot ingredients (beef rolls, lotus root, mushrooms, bok choy)
+        for (const [ix, iy, col] of [[-0.42, -0.26, '#fca5a5'], [-0.36, 0.28, '#ef4444'], [0.40, -0.22, '#fef9c3'], [0.36, 0.26, '#4ade80']]) {
+          g.fillStyle = col;
+          g.beginPath(); g.ellipse(cx + ix * ir, cy + iy * ir, ir * 0.22, ir * 0.14, ix, 0, Math.PI * 2); g.fill();
+        }
+        // Floating chili pods & goji berries
+        g.fillStyle = '#b91c1c';
+        for (let c = 0; c < 6; c++) {
+          const ca = c * 1.1;
+          g.beginPath(); g.ellipse(cx - ir * 0.45 + Math.cos(ca) * ir * 0.22, cy + Math.sin(ca) * ir * 0.45, 7, 3, ca, 0, Math.PI * 2); g.fill();
+        }
       }
       g.restore();
 
@@ -1478,9 +1539,9 @@ export function build(ctx) {
       }
 
       // Calibrated perspective composition across x=-180.5..-169.8 (u=0 -> far West sx=70%, u=1 -> near East sx=102%):
-      // 'PASAR EATAI / COMING SOON' centered cleanly at u=0.44 (sx ≈ 78%)!
+      // 'PASAR EATAI / NOW OPEN • G623-G625' centered cleanly at u=0.44 (sx ≈ 78%)!
       g.save();
-      g.translate(w * 0.44, h * 0.39);
+      g.translate(w * 0.44, h * 0.36);
       g.scale(0.84, 1.18);
       g.fillStyle = '#323840';
       g.textAlign = 'center';
@@ -1490,26 +1551,40 @@ export function build(ctx) {
       g.restore();
 
       g.save();
-      g.translate(w * 0.44, h * 0.53);
-      g.scale(0.88, 1.10);
+      g.translate(w * 0.44, h * 0.49);
+      g.scale(0.88, 1.08);
+      g.fillStyle = '#8a2b14';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '800 44px "Inter", "Arial Narrow", Arial, sans-serif';
+      fitFillText(g, 'NOW OPEN  •  G623-G625', 0, 0, w * 0.50);
+      g.restore();
+
+      g.save();
+      g.translate(w * 0.44, h * 0.56);
       g.fillStyle = '#4b525c';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '700 54px "Inter", "Arial Narrow", Arial, sans-serif';
-      fitFillText(g, 'COMING SOON', 0, 0, w * 0.48);
+      g.font = '700 28px "Inter", Arial, sans-serif';
+      fitFillText(g, 'CHINESE MUSLIM CUISINE  •  HALAL', 0, 0, w * 0.48);
       g.restore();
 
-      drawEditorialFoodBowl(g, w * 0.24, h * 0.76, 98, 'dumpling');
-      drawEditorialFoodBowl(g, w * 0.66, h * 0.73, 138, 'buns');
+      drawEditorialFoodBowl(g, w * 0.22, h * 0.76, 102, 'hotpot');
       g.save();
-      g.fillStyle = '#2d3748'; g.font = '900 38px "Inter", Arial, sans-serif'; g.textAlign = 'center';
-      fitFillText(g, 'MEAT BUNS', w * 0.66, h * 0.555, w * 0.18);
+      g.fillStyle = '#2d3748'; g.font = '900 32px "Inter", Arial, sans-serif'; g.textAlign = 'center';
+      fitFillText(g, 'ROTATING HOTPOT', w * 0.22, h * 0.62, w * 0.18);
+      g.restore();
+
+      drawEditorialFoodBowl(g, w * 0.66, h * 0.73, 138, 'kebabs');
+      g.save();
+      g.fillStyle = '#2d3748'; g.font = '900 36px "Inter", Arial, sans-serif'; g.textAlign = 'center';
+      fitFillText(g, 'XINJIANG KEBABS', w * 0.66, h * 0.555, w * 0.18);
       g.restore();
 
       drawEditorialFoodBowl(g, w * 0.855, h * 0.69, 160, 'noodle');
       g.save();
       g.fillStyle = '#2d3748'; g.font = '900 34px "Inter", Arial, sans-serif'; g.textAlign = 'center';
-      fitFillText(g, 'PENANG PRAWN MEE', w * 0.855, h * 0.485, w * 0.13);
+      fitFillText(g, 'LANZHOU BEEF NOODLES', w * 0.855, h * 0.485, w * 0.16);
       g.restore();
 
       g.strokeStyle = 'rgba(104, 102, 96, 0.14)'; g.lineWidth = 2;
@@ -1575,57 +1650,112 @@ export function build(ctx) {
   }
 
   // =========================================================================
-  // 6. COHESIVE 1UE TRANSVERSE LINEAR ACOUSTIC BAFFLE CEILING
-  //    - 6A South Concourse (z ∈ [6.50, 13.82] — 6m clear of all storefronts!):
+  // 6. COHESIVE 1UE CONTINUOUS S-CURVING MULTI-COLOR TRANSVERSE ACOUSTIC SLAT WAVE
+  //    RECESSED INTO A WHITE LINEAR ACOUSTIC CEILING (bLGYmQT1dB0 06:25-07:41 verified!):
+  //    - Authentic 5-color palette: red, white, navy, teal & yellow narrow metal slats
+  //      + satin silver-grey transition slats recessed inside a white linear acoustic soffit.
+  //    - 6A South Concourse (x ∈ [-181.0, -155.6], z ∈ [6.50, 13.82]):
   //      Dark plenum at y=4.86m (strictly BELOW bare southDuct y=4.90 & mixueCeil y=5.26!),
-  //      brushed-grey & multi-color transverse baffles + 3 glowing warm linear LED strips!
-  //    - 6B North Concourse (z ∈ [-19.2, -12.0]): strictly >= 5.28m (0 clipped North stores!)
+  //      white linear acoustic flanking margins, continuous S-curving wave of narrow slats
+  //      & warm linear LED cove diffusers (bottom >= 4.57m clear headroom!).
+  //    - 6B North Concourse (x ∈ [-182.0, -132.6], z ∈ [-19.2, -12.0], >= 5.28m!):
+  //      Continuous S-curving multi-color slat wave recessed into white linear acoustic
+  //      ceiling flowing past Mil Toast / Wilford corridor seamlessly toward Old Wing.
   // =========================================================================
   {
-    const greyBaffleMat = new THREE.MeshStandardMaterial({ color: '#9499a0', roughness: 0.30, metalness: 0.58 });
-    const lightGreyBaffleMat = new THREE.MeshStandardMaterial({ color: '#b4b8bf', roughness: 0.28, metalness: 0.54 });
-    const colorBaffleMats = [
-      new THREE.MeshStandardMaterial({ color: '#be1c24', roughness: 0.34, metalness: 0.18 }),
-      new THREE.MeshStandardMaterial({ color: '#dd561c', roughness: 0.34, metalness: 0.18 }),
-      new THREE.MeshStandardMaterial({ color: '#d89e1c', roughness: 0.34, metalness: 0.18 }),
-      new THREE.MeshStandardMaterial({ color: '#1e4fa8', roughness: 0.34, metalness: 0.18 }),
-      new THREE.MeshStandardMaterial({ color: '#eceef2', roughness: 0.34, metalness: 0.14 }),
-      greyBaffleMat
+    const whiteAcousticTex = makeCanvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#f1efe9';
+      g.fillRect(0, 0, w, h);
+      const planks = 16;
+      const step = h / planks;
+      for (let i = 0; i < planks; i++) {
+        const y = i * step;
+        g.fillStyle = i % 2 === 0 ? '#f4f2ec' : '#eceae3';
+        g.fillRect(0, y + 1, w, step - 2);
+        g.fillStyle = 'rgba(130, 132, 136, 0.24)';
+        g.fillRect(0, y, w, 2);
+      }
+    }, { repeatX: 6, repeatY: 2 });
+    const whiteAcousticCeilMat = new THREE.MeshStandardMaterial({
+      map: whiteAcousticTex,
+      roughness: 0.46,
+      metalness: 0.04
+    });
+
+    const greyBaffleMat = new THREE.MeshStandardMaterial({ color: '#9ba1a9', roughness: 0.30, metalness: 0.56 });
+    const lightGreyBaffleMat = new THREE.MeshStandardMaterial({ color: '#c0c5cc', roughness: 0.28, metalness: 0.52 });
+    // Video-verified 1UE GF palette: red / white / navy / teal / yellow
+    const waveColorMats = [
+      new THREE.MeshStandardMaterial({ color: '#c81d25', roughness: 0.30, metalness: 0.20 }), // Red
+      new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.28, metalness: 0.14 }), // White
+      new THREE.MeshStandardMaterial({ color: '#1a3365', roughness: 0.32, metalness: 0.22 }), // Navy
+      new THREE.MeshStandardMaterial({ color: '#0f8a8e', roughness: 0.30, metalness: 0.20 }), // Teal
+      new THREE.MeshStandardMaterial({ color: '#e6b41e', roughness: 0.30, metalness: 0.18 })  // Yellow
     ];
+    // Single shared unit slat geometry scaled per slat -> lightweight & batch-friendly!
+    const unitSlatGeo = new THREE.BoxGeometry(0.056, 1.0, 1.0);
 
-    // 6A. South Concourse Dark Acoustic Plenum + Transverse Baffles + 3 Warm Linear LED Strips
-    // Plenum at y=4.86m (4.83..4.89m) cleanly conceals bare galvanized southDuct (y=4.90..5.50) & mixueCeil (5.26m)!
-    addMesh(root, new THREE.BoxGeometry(25.8, 0.06, 7.36), darkPlenumMat, -168.3, 4.86, 10.16);
+    // 6A. South Concourse Dark Recessed Plenum + White Linear Acoustic Flanking Ceiling + S-Curving Wave
+    // Strictly terminates at x=-164.2 (x ∈ [-181.2, -164.2], 17.0m wide) — 44cm clear of mallArchitecture.js baffles (x >= -163.75)
+    // and 6.2m clear of GF hanging wayfinding sign ('MRT Pintu B' / 'One World Hotel' at x=-158.0)!
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.06, 7.36), darkPlenumMat, -172.7, 4.86, 10.16);
+    // Flanking white linear acoustic ceiling soffits framing the recessed S-curve wave channel
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.08, 1.06), whiteAcousticCeilMat, -172.7, 4.78, 7.03);
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.08, 1.06), whiteAcousticCeilMat, -172.7, 4.78, 13.29);
+    // Crisp brushed-aluminum reveal beads bordering the recessed wave trough + East termination trim at x=-164.2
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.04, 0.04), brushedSteelMat, -172.7, 4.73, 7.56);
+    addMesh(root, new THREE.BoxGeometry(17.0, 0.04, 0.04), brushedSteelMat, -172.7, 4.73, 12.76);
+    addMesh(root, new THREE.BoxGeometry(0.06, 0.14, 7.36), brushedSteelMat, -164.2, 4.79, 10.16);
 
-    const sInnerBladeGeo = new THREE.BoxGeometry(0.064, 0.22, 3.58);
-    const sOuterBladeGeo = new THREE.BoxGeometry(0.064, 0.22, 3.52);
     let sIdx = 0;
-    for (let bx = -181.0; bx <= -155.6; bx += 0.54) {
-      // Inner concourse half (adjacent to Mixue white canopy edge): sleek brushed-grey transverse slats
-      addMesh(root, sInnerBladeGeo, sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 4.70, 11.96);
-      // Outer Pasar Eatai half (z = 6.60..10.12): vibrant signature 1UE multi-color + grey transverse slats
-      const outerMat = sIdx % 2 === 0
-        ? colorBaffleMats[Math.floor(sIdx / 2) % colorBaffleMats.length]
-        : (sIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat);
-      addMesh(root, sOuterBladeGeo, outerMat, bx, 4.70, 8.36);
+    for (let bx = -181.0; bx <= -164.2; bx += 0.42) {
+      const phase = (bx + 181.0) * 0.22; // Matches mallArchitecture.js S-curve spatial frequency
+      const waveCenterZ = 10.16 + Math.sin(phase) * 1.35;
+      const waveHalfW = 2.02 + 0.36 * Math.cos((bx + 181.0) * 0.30);
+      const zMin = Math.max(6.66, waveCenterZ - waveHalfW);
+      const zMax = Math.min(13.66, waveCenterZ + waveHalfW);
+      const slatLen = zMax - zMin;
+      const slatCz = (zMin + zMax) * 0.5;
+      const slatH = 0.20 + 0.05 * Math.sin((bx + 181.0) * 0.34);
+      // Alternating vibrant 5-color clusters w/ subtle white/silver rhythm
+      const mat = sIdx % 6 === 5
+        ? (sIdx % 12 === 5 ? lightGreyBaffleMat : greyBaffleMat)
+        : waveColorMats[Math.floor(sIdx / 2) % waveColorMats.length];
+      const slat = addMesh(root, unitSlatGeo, mat, bx, 4.72 - (slatH - 0.20) * 0.4, slatCz);
+      slat.scale.set(1, slatH, slatLen);
       sIdx++;
     }
-    // 3 Continuous Glowing Warm Linear LED Diffuser Strips slicing lengthwise between the baffles
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), amberStripLedMat, -168.3, 4.58, 7.45);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), amberStripLedMat, -168.3, 4.58, 9.88);
-    addMesh(root, new THREE.BoxGeometry(25.4, 0.036, 0.10), warmLedMat, -168.3, 4.58, 12.15);
+    // Recessed warm linear LED cove strips along the white acoustic channel margins + subtle center cove
+    addMesh(root, new THREE.BoxGeometry(16.8, 0.032, 0.085), amberStripLedMat, -172.6, 4.715, 7.62);
+    addMesh(root, new THREE.BoxGeometry(16.8, 0.032, 0.085), warmLedMat, -172.6, 4.715, 12.70);
+    addMesh(root, new THREE.BoxGeometry(16.8, 0.028, 0.075), amberStripLedMat, -172.6, 4.82, 10.16);
 
-    // 6B. North Concourse Matching Transverse Baffles flowing seamlessly into Old Wing (x=-182.0..-132.6, z=-19.2..-12.0, >= 5.28m!)
-    const northBladeGeo = new THREE.BoxGeometry(0.068, 0.10, 4.2);
-    const northAccentGeo = new THREE.BoxGeometry(0.068, 0.10, 2.8);
+    // 6B. North Concourse Continuous S-Curving Multi-Color Wave Recessed into White Linear Acoustic Ceiling
+    // Spans x = -182.0..-132.6 (running seamlessly past Mil Toast / Wilford corridor into Old Wing, strictly >= 5.28m!)
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.05, 1.12), whiteAcousticCeilMat, -157.3, 5.36, -18.64);
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.05, 1.12), whiteAcousticCeilMat, -157.3, 5.36, -12.56);
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.03, 0.04), brushedSteelMat, -157.3, 5.325, -18.08);
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.03, 0.04), brushedSteelMat, -157.3, 5.325, -13.12);
+
     let nIdx = 0;
-    for (let bx = -182.0; bx <= -132.6; bx += 0.92) {
-      addMesh(root, northBladeGeo, nIdx % 3 === 0 ? lightGreyBaffleMat : greyBaffleMat, bx, 5.34, -14.2);
-      addMesh(root, northAccentGeo, colorBaffleMats[Math.floor(nIdx / 2) % 5], bx, 5.34, -17.7);
+    for (let bx = -182.0; bx <= -132.6; bx += 0.54) {
+      const phase = (bx + 182.0) * 0.22;
+      const waveCenterZ = -15.60 + Math.sin(phase) * 1.45;
+      const waveHalfW = 2.08 + 0.34 * Math.cos((bx + 182.0) * 0.30);
+      const zMin = Math.max(-18.95, waveCenterZ - waveHalfW);
+      const zMax = Math.min(-12.25, waveCenterZ + waveHalfW);
+      const slatLen = zMax - zMin;
+      const slatCz = (zMin + zMax) * 0.5;
+      const slatH = 0.095 + 0.020 * Math.sin((bx + 182.0) * 0.34);
+      const mat = nIdx % 6 === 5
+        ? (nIdx % 12 === 5 ? lightGreyBaffleMat : greyBaffleMat)
+        : waveColorMats[Math.floor(nIdx / 2) % waveColorMats.length];
+      const slat = addMesh(root, unitSlatGeo, mat, bx, 5.34, slatCz);
+      slat.scale.set(1, slatH, slatLen);
       nIdx++;
     }
-    addMesh(root, new THREE.BoxGeometry(49.6, 0.024, 0.095), warmLedMat, -157.3, 5.292, -14.0);
-    addMesh(root, new THREE.BoxGeometry(49.6, 0.024, 0.095), warmLedMat, -157.3, 5.292, -17.6);
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.024, 0.085), warmLedMat, -157.3, 5.292, -18.02);
+    addMesh(root, new THREE.BoxGeometry(49.6, 0.024, 0.085), warmLedMat, -157.3, 5.292, -13.18);
   }
 
   return { group };

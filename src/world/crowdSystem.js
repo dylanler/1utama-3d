@@ -47,11 +47,9 @@ function isNpcFloorValid(floorIdx, x, z) {
 // Calls resolveNpcPosition(floorIdx, x, z, radius) with safe fallback guard!
 // ============================================================================
 let _externalResolveNpc =
-  (CollisionSystem && typeof CollisionSystem.resolveNpcPosition === 'function'
+  CollisionSystem && typeof CollisionSystem.resolveNpcPosition === 'function'
     ? CollisionSystem.resolveNpcPosition
-    : CollisionSystem?.default && typeof CollisionSystem.default.resolveNpcPosition === 'function'
-      ? CollisionSystem.default.resolveNpcPosition
-      : null);
+    : null;
 
 // ============================================================================
 // BUILT-IN FALLBACK SOLID-MASS OBSTACLE MAP (columns, kiosks, escalators, lifts, voids)

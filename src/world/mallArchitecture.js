@@ -10610,9 +10610,8 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
   };
 
   for (const fac of MALL_FACILITIES) {
-    // Skip legacy GF West MRT Pintu B wall/gantry at x=-183.2 (POV-06 open 3-storey FlowRider courtyard occupies x=-183..-172.8; pov-03-hero.js owns MRT Pintu B East of -172.8!)
-    // and skip legacy GF 1UE South `fac-surau-g1ue` (x=-166.7..-158.9, z=20.2) behind pov-05-hero.js diagonal steel-strut glazed curtain wall (#543/#549/#551)!
-    if (fac.id === 'fac-mrt-pintu-b' || fac.id === 'fac-surau-g1ue') continue;
+    // Skip directory-only facilities (already modeled in fidelity/zone modules) and legacy GF West MRT Pintu B / 1UE South Surau portals
+    if (fac.directoryOnly || fac.id === 'fac-mrt-pintu-b' || fac.id === 'fac-surau-g1ue') continue;
     const floor = FLOORS[fac.floor];
     if (!floor) continue;
     const facH = floor.index === 5 ? 6.0 : 5.25;
