@@ -20,8 +20,8 @@
 
 import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
 
-export const externalShowcaseLots = ['G330', 'G332-G336', 'G340'];
-export const externalFullFacadeLots = ['G330', 'G332-G336', 'G340'];
+export const externalShowcaseLots = ['G330', 'G332-G336', 'G322', 'G322-G339', 'G340'];
+export const externalFullFacadeLots = ['G330', 'G332-G336', 'G322', 'G322-G339', 'G340'];
 
 function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
   const {
@@ -925,42 +925,62 @@ export function build(ctx) {
   // 1. HIGH-RES PROCEDURAL TEXTURES & CALIBRATED BLOOM-SAFE PBR MATERIALS
   // ==========================================================================
 
-  // 1A. Velvety Satin-Gloss Dark Espresso-Walnut Floor Runner (1024x512)
+  // 1A. Glossy Honed Calacatta-Veined Ivory Marble Floor Gallery Texture (1024x512)
   const satinWalnutTex = makeCanvasTex(THREE, 1024, 512, (c, w, h) => {
-    const baseGrad = c.createLinearGradient(0, 0, 0, h);
-    baseGrad.addColorStop(0.0, '#3a2516');
-    baseGrad.addColorStop(0.5, '#2d1c10');
-    baseGrad.addColorStop(1.0, '#22140b');
+    const baseGrad = c.createLinearGradient(0, 0, w, h);
+    baseGrad.addColorStop(0.0, '#efeae1');
+    baseGrad.addColorStop(0.45, '#f6f2eb');
+    baseGrad.addColorStop(0.85, '#eae4d9');
+    baseGrad.addColorStop(1.0, '#f2ede4');
     c.fillStyle = baseGrad;
     c.fillRect(0, 0, w, h);
 
-    const plankCount = 10;
-    const ph = h / plankCount;
-    const tones = ['#382415', '#2f1d11', '#3d2818', '#29190e', '#352213', '#2d1c10'];
-    for (let i = 0; i < plankCount; i++) {
-      const py = i * ph;
-      c.fillStyle = tones[i % tones.length];
-      c.fillRect(0, py, w, ph);
-      for (let g = 0; g < 14; g++) {
-        const gy = py + ((g + 0.5) / 14) * ph;
-        c.strokeStyle = g % 3 === 0 ? 'rgba(14, 7, 3, 0.18)' : 'rgba(92, 62, 36, 0.09)';
-        c.lineWidth = 1.2 + (g % 2) * 0.7;
-        c.beginPath();
-        c.moveTo(0, gy);
-        const amp = 1.6 + (i % 3);
-        c.bezierCurveTo(w * 0.33, gy + amp, w * 0.66, gy - amp, w, gy);
-        c.stroke();
-      }
-      c.fillStyle = 'rgba(12, 6, 2, 0.26)';
-      c.fillRect(0, py, w, 1.0);
+    // Subtle large-format polished marble slab grid joints
+    c.strokeStyle = 'rgba(150, 140, 126, 0.22)';
+    c.lineWidth = 1.5;
+    for (let x = 0; x < w; x += 256) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+      c.stroke();
     }
+    for (let y = 0; y < h; y += 256) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(w, y);
+      c.stroke();
+    }
+
+    // Soft natural Calacatta grey & warm champagne mineral veins
+    for (let i = 0; i < 36; i++) {
+      const sx = hashRand(i * 5.7) * w;
+      const sy = hashRand(i * 9.3) * h;
+      const warm = i % 3 === 0;
+      c.strokeStyle = warm
+        ? `rgba(176, 152, 118, ${(0.09 + hashRand(i * 2.1) * 0.10).toFixed(3)})`
+        : `rgba(118, 122, 130, ${(0.10 + hashRand(i * 3.7) * 0.12).toFixed(3)})`;
+      c.lineWidth = i % 5 === 0 ? 3.2 : 1.3;
+      c.beginPath();
+      c.moveTo(sx - 60, sy - 30);
+      c.bezierCurveTo(
+        sx + 60 + hashRand(i * 1.3) * 80,
+        sy + (hashRand(i * 4.1) - 0.5) * 90,
+        sx + 160,
+        sy + (hashRand(i * 6.9) - 0.5) * 90,
+        sx + 260,
+        sy + 48
+      );
+      c.stroke();
+    }
+
+    // Subtle glossy overhead specular reflection wash
     const sheen = c.createLinearGradient(0, 0, w, h);
-    sheen.addColorStop(0.0, 'rgba(225, 192, 150, 0.09)');
-    sheen.addColorStop(0.5, 'rgba(205, 172, 132, 0.04)');
-    sheen.addColorStop(1.0, 'rgba(225, 192, 150, 0.08)');
+    sheen.addColorStop(0.0, 'rgba(255, 252, 245, 0.14)');
+    sheen.addColorStop(0.5, 'rgba(255, 248, 236, 0.04)');
+    sheen.addColorStop(1.0, 'rgba(255, 252, 245, 0.12)');
     c.fillStyle = sheen;
     c.fillRect(0, 0, w, h);
-  }, { repeatX: 2.0, repeatY: 1.6, wrap: true });
+  }, { repeatX: 2.5, repeatY: 1.5, wrap: true });
 
   // 1B. Silky Smooth Brushed Dark Champagne-Titanium Metal Cladding (1024x512)
   const titaniumColorTex = makeCanvasTex(THREE, 1024, 512, (c, w, h) => {
@@ -1276,7 +1296,7 @@ export function build(ctx) {
       fitFillText(c, 'PASAR RAYA', 0, h * 0.40, 380, 16);
       c.font = '600 30px "Montserrat", "Helvetica Neue", Arial, sans-serif';
       c.fillStyle = '#40444d';
-      fitFillText(c, 'G-332-336', 0, h * 0.68, 340, 14);
+      fitFillText(c, 'G322 • G332-339', 0, h * 0.68, 340, 14);
       c.restore();
     }
 
@@ -1524,35 +1544,71 @@ export function build(ctx) {
     envMapIntensity: 1.45
   });
   const titaniumColMat = new THREE.MeshStandardMaterial({
-    color: '#d8ceb8',
+    color: '#dcd6ca',
     map: titaniumColorTex,
-    roughness: 0.26,
-    metalness: 0.86,
-    emissive: '#18140e',
-    emissiveIntensity: 0.12,
-    envMapIntensity: 1.35
-  });
-  const goldBandMat = new THREE.MeshStandardMaterial({
-    color: '#eec85c',
-    roughness: 0.20,
-    metalness: 0.90,
-    emissive: '#453108',
-    emissiveIntensity: 0.24,
+    roughness: 0.24,
+    metalness: 0.88,
+    emissive: '#181510',
+    emissiveIntensity: 0.11,
     envMapIntensity: 1.38
   });
+  const goldBandMat = new THREE.MeshStandardMaterial({
+    color: '#e6c56e',
+    roughness: 0.22,
+    metalness: 0.90,
+    emissive: '#3e2d0a',
+    emissiveIntensity: 0.22,
+    envMapIntensity: 1.40
+  });
   const veinedMarbleMat = new THREE.MeshStandardMaterial({
-    color: '#dedad2',
+    color: '#ece9e2',
     map: veinedMarbleTex,
-    roughness: 0.52,
-    metalness: 0.03,
-    envMapIntensity: 0.42
+    roughness: 0.36,
+    metalness: 0.04,
+    envMapIntensity: 0.62
   });
   const walnutRunnerMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: satinWalnutTex,
+    roughness: 0.16,
+    metalness: 0.06,
+    envMapIntensity: 1.25
+  });
+  const burgundyInlayMat = new THREE.MeshStandardMaterial({
+    color: '#6e1828',
+    roughness: 0.18,
+    metalness: 0.10,
+    envMapIntensity: 1.15
+  });
+  const cofferGypsumMat = new THREE.MeshStandardMaterial({
+    color: '#f2ede4',
+    emissive: '#2e271e',
+    emissiveIntensity: 0.14,
+    roughness: 0.62,
+    metalness: 0.02
+  });
+  const pebbleWhiteMat = new THREE.MeshStandardMaterial({
+    color: '#f2efe9',
     roughness: 0.22,
-    metalness: 0.08,
-    envMapIntensity: 1.28
+    metalness: 0.06,
+    envMapIntensity: 0.95
+  });
+  const pebbleBronzeMat = new THREE.MeshStandardMaterial({
+    color: '#735a42',
+    roughness: 0.26,
+    metalness: 0.82,
+    envMapIntensity: 1.32
+  });
+  const planterStoneMat = new THREE.MeshStandardMaterial({
+    color: '#6e7178',
+    roughness: 0.56,
+    metalness: 0.08
+  });
+  const foliageLeafMat = new THREE.MeshStandardMaterial({
+    color: '#2d5a34',
+    roughness: 0.54,
+    metalness: 0.04,
+    side: THREE.DoubleSide
   });
   const msWoodFloorMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
@@ -1644,16 +1700,15 @@ export function build(ctx) {
   });
 
   // ==========================================================================
-  // 2. WIDE SWEEPING CURVED SATIN DARK ESPRESSO-WALNUT FLOOR RUNNER
-  //    + BRUSHED-CHROME CURVED DIVIDER STRIPS + TRAVERTINE GLAZE (y = gfY+0.028)
-  //    Sweeps seamlessly from LUXE G (x=68) right through the North Oval gallery
-  //    (x=145) directly under Col6 (126.01, -11.08) & Col7 (138.00, -13.70),
-  //    strictly outside ovalVoid (rx=19.5, rz=12.8) and clear of POV-26 (z<=5.5)!
+  // 2. GLOSSY CALACATTA-VEINED MARBLE FLOOR GALLERY RIBBON + CONTINUOUS
+  //    CRIMSON/BURGUNDY LINEAR PERIMETER INLAY STRIPE ALONG COLUMN LINES
+  //    Sweeps seamlessly from LUXE G (x=64) along North & South LUXE G / Oval
+  //    column lines, strictly outside ovalVoid (rx=19.5, rz=12.8) & clear of POV-26!
   // ==========================================================================
   {
     const runnerSpine = [
-      { x: 68.0, zN: -13.4, zS: -8.6 },
-      { x: 78.0, zN: -12.6, zS: -7.5 },
+      { x: 64.0, zN: -13.4, zS: -8.2 },
+      { x: 78.0, zN: -12.6, zS: -7.4 },
       { x: 89.0, zN: -12.0, zS: -6.8 },
       { x: 100.0, zN: -12.6, zS: -7.4 },
       { x: 109.0, zN: -14.0, zS: -8.8 },
@@ -1682,33 +1737,91 @@ export function build(ctx) {
     const uvAttr = runnerGeo.attributes.uv;
     const posAttr = runnerGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
-      uvAttr.setXY(i, (posAttr.getX(i) - 68.0) * 0.14, (posAttr.getY(i) - 7.0) * 0.18);
+      uvAttr.setXY(i, (posAttr.getX(i) - 64.0) * 0.14, (posAttr.getY(i) - 7.0) * 0.18);
     }
     uvAttr.needsUpdate = true;
 
-    const walnutRunnerMesh = new THREE.Mesh(runnerGeo, walnutRunnerMat);
-    walnutRunnerMesh.rotation.set(-Math.PI / 2, 0, 0);
-    walnutRunnerMesh.position.set(0, gfY + 0.028, 0);
-    addStatic(walnutRunnerMesh);
+    const marbleGalleryMesh = new THREE.Mesh(runnerGeo, walnutRunnerMat);
+    marbleGalleryMesh.rotation.set(-Math.PI / 2, 0, 0);
+    marbleGalleryMesh.position.set(0, gfY + 0.028, 0);
+    addStatic(marbleGalleryMesh);
 
-    const stripW = 0.038;
+    // Thin continuous crimson/burgundy linear perimeter inlay stripe flanked by brushed-brass hairlines along column line
+    const inlayW = 0.12;
+    const brassHairW = 0.026;
     for (const edge of ['zN', 'zS']) {
       const sign = edge === 'zN' ? -1 : 1;
-      const divShape = new THREE.Shape();
+      const inlayShape = new THREE.Shape();
       for (let i = 0; i < runnerSpine.length; i++) {
         const p = runnerSpine[i];
-        if (i === 0) divShape.moveTo(p.x, -p[edge]);
-        else divShape.lineTo(p.x, -p[edge]);
+        if (i === 0) inlayShape.moveTo(p.x, -p[edge]);
+        else inlayShape.lineTo(p.x, -p[edge]);
       }
       for (let i = runnerSpine.length - 1; i >= 0; i--) {
         const p = runnerSpine[i];
-        divShape.lineTo(p.x, -(p[edge] + sign * stripW));
+        inlayShape.lineTo(p.x, -(p[edge] + sign * inlayW));
       }
-      divShape.closePath();
-      const divMesh = new THREE.Mesh(new THREE.ShapeGeometry(divShape, 1), brushedChromeTrimMat);
-      divMesh.rotation.set(-Math.PI / 2, 0, 0);
-      divMesh.position.set(0, gfY + 0.0298, 0);
-      addStatic(divMesh);
+      inlayShape.closePath();
+      const inlayMesh = new THREE.Mesh(new THREE.ShapeGeometry(inlayShape, 1), burgundyInlayMat);
+      inlayMesh.rotation.set(-Math.PI / 2, 0, 0);
+      inlayMesh.position.set(0, gfY + 0.0298, 0);
+      addStatic(inlayMesh);
+
+      const trimShape = new THREE.Shape();
+      for (let i = 0; i < runnerSpine.length; i++) {
+        const p = runnerSpine[i];
+        if (i === 0) trimShape.moveTo(p.x, -(p[edge] + sign * inlayW));
+        else trimShape.lineTo(p.x, -(p[edge] + sign * inlayW));
+      }
+      for (let i = runnerSpine.length - 1; i >= 0; i--) {
+        const p = runnerSpine[i];
+        trimShape.lineTo(p.x, -(p[edge] + sign * (inlayW + brassHairW)));
+      }
+      trimShape.closePath();
+      const trimMesh = new THREE.Mesh(new THREE.ShapeGeometry(trimShape, 1), goldBandMat);
+      trimMesh.rotation.set(-Math.PI / 2, 0, 0);
+      trimMesh.position.set(0, gfY + 0.0302, 0);
+      addStatic(trimMesh);
+    }
+
+    // Continuous crimson/burgundy linear perimeter inlay stripe along Central LUXE G North & South column lines (z = ±6.8, x = 64..104)
+    const luxeInlayGeo = new THREE.PlaneGeometry(40.0, 0.13);
+    const luxeBrassGeo = new THREE.PlaneGeometry(40.0, 0.026);
+    for (const cz of [-6.8, 6.8]) {
+      const band = new THREE.Mesh(luxeInlayGeo, burgundyInlayMat);
+      band.rotation.set(-Math.PI / 2, 0, 0);
+      band.position.set(84.0, gfY + 0.0298, cz);
+      addStatic(band);
+      for (const dz of [-0.078, 0.078]) {
+        const hair = new THREE.Mesh(luxeBrassGeo, goldBandMat);
+        hair.rotation.set(-Math.PI / 2, 0, 0);
+        hair.position.set(84.0, gfY + 0.0302, cz + dz);
+        addStatic(hair);
+      }
+    }
+
+    // South Oval curved crimson/burgundy perimeter inlay arc tracing the South Oval column ring (rx=20.4, rz=13.7)
+    {
+      const sArcSteps = 22;
+      const aStart = 0.14 * Math.PI * 2;
+      const aEnd = 0.44 * Math.PI * 2;
+      const sInlayShape = new THREE.Shape();
+      for (let i = 0; i <= sArcSteps; i++) {
+        const a = aStart + (i / sArcSteps) * (aEnd - aStart);
+        const px = 138.0 + Math.cos(a) * 20.46;
+        const py = -Math.sin(a) * 13.76;
+        if (i === 0) sInlayShape.moveTo(px, py);
+        else sInlayShape.lineTo(px, py);
+      }
+      for (let i = sArcSteps; i >= 0; i--) {
+        const a = aStart + (i / sArcSteps) * (aEnd - aStart);
+        sInlayShape.lineTo(138.0 + Math.cos(a) * 20.33, -Math.sin(a) * 13.63);
+      }
+      sInlayShape.closePath();
+      const sInlayMesh = new THREE.Mesh(new THREE.ShapeGeometry(sInlayShape, 1), burgundyInlayMat);
+      sInlayMesh.rotation.set(-Math.PI / 2, 0, 0);
+      sInlayMesh.position.set(0, gfY + 0.0298, 0);
+      addStatic(sInlayMesh);
     }
 
     // Creamy travertine glaze strip along the North boutique promenade directly fronting Chanel/M&S/ALDO (115.4..141.0)!
@@ -1729,8 +1842,10 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 3. REAL COLLIDED GF LUXE G & NORTH OVAL STRUCTURAL COLUMNS UPGRADED TO
-  //    BRUSHED DARK CHAMPAGNE-TITANIUM w/ 3 GOLD BANDS & CALACATTA PLINTHS
+  // 3. REAL COLLIDED GF LUXE G & OVAL STRUCTURAL COLUMNS UPGRADED TO
+  //    BRUSHED STAINLESS-PEWTER/TITANIUM w/ 4 BRUSHED-BRASS ACCENT RINGS
+  //    (INCLUDING TOP CEILING-CAPITAL RING) & WHITE VEINED CALACATTA PLINTHS
+  //    + SCULPTED WHITE & METALLIC-BRONZE PEBBLE SEATING PODS & LOW PLANTERS
   //    100% concentric with existing structural columns (ZERO phantom columns!)
   // ==========================================================================
   {
@@ -1741,7 +1856,8 @@ export function build(ctx) {
 
       const plinthH = 0.36;
       const topH = ceilY - gfY + 0.02;
-      const bandYs = [1.22, 2.52, 3.82];
+      // 4 horizontal brushed-brass accent rings (including top ceiling-capital ring!)
+      const bandYs = [1.22, 2.48, 3.74, 5.14];
       const bandH = 0.072;
       const halfB = bandH * 0.5;
 
@@ -1749,7 +1865,8 @@ export function build(ctx) {
         [plinthH, bandYs[0] - halfB],
         [bandYs[0] + halfB, bandYs[1] - halfB],
         [bandYs[1] + halfB, bandYs[2] - halfB],
-        [bandYs[2] + halfB, topH]
+        [bandYs[2] + halfB, bandYs[3] - halfB],
+        [bandYs[3] + halfB, topH]
       ];
       for (const [y0, y1] of segRanges) {
         const segH = y1 - y0;
@@ -1758,8 +1875,12 @@ export function build(ctx) {
         addStatic(seg, colGrp);
       }
 
-      for (const by of bandYs) {
-        const gBand = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.010, r - 0.010, bandH + 0.008, 16, 1, true), goldBandMat);
+      for (let bi = 0; bi < bandYs.length; bi++) {
+        const by = bandYs[bi];
+        const isCapital = bi === bandYs.length - 1;
+        const bRad = isCapital ? r + 0.004 : r - 0.008;
+        const bHeight = isCapital ? bandH + 0.018 : bandH + 0.008;
+        const gBand = new THREE.Mesh(new THREE.CylinderGeometry(bRad, bRad, bHeight, 16, 1, true), goldBandMat);
         gBand.position.set(0, by, 0);
         addStatic(gBand, colGrp);
       }
@@ -1787,32 +1908,176 @@ export function build(ctx) {
       }
     };
 
-    // 6 Real LUXE G central columns
+    // 6 Central LUXE G + 2 East LUXE G/Parkson + 3 West LUXE G/Rainforest real structural columns
+    // (strictly concentric with mallArchitecture.js L3880-3888; [52.5, -15.8] intentionally omitted per R34 #694)
     const realLuxeColumns = [
+      [20.5, -15.8, 0.515, null], [20.5, 15.8, 0.515, null],
+      [52.5, 15.8, 0.515, null],
       [70.2, -6.8, 0.608, 0], [70.2, 6.8, 0.608, null],
       [85.0, -6.8, 0.608, 0], [85.0, 6.8, 0.608, null],
-      [99.8, -6.8, 0.608, 0], [99.8, 6.8, 0.608, null]
+      [99.8, -6.8, 0.608, 0], [99.8, 6.8, 0.608, null],
+      [162.8, -11.6, 0.515, null], [162.8, 11.6, 0.515, null]
     ];
     for (const [cx, cz, r, ra] of realLuxeColumns) {
       addChampagneColumn(cx, cz, r, ra);
     }
 
-    // 4 Real North-Arc Oval GF structural columns (including HERO POV-27 Col6 at 126.01, -11.08!)
-    for (const colIdx of [5, 6, 7, 8]) {
+    // All 8 Real Oval GF structural columns (South-Arc 1..4 + North-Arc 5..8 including HERO POV-27 Col6 at 126.01, -11.08!)
+    for (const colIdx of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const a = ((colIdx + 0.5) / 10) * Math.PI * 2;
       const cx = 138.0 + Math.cos(a) * 20.4;
       const cz = Math.sin(a) * 13.7;
       addChampagneColumn(cx, cz, 0.622, colIdx === 6 ? 1.18 : null);
     }
+
+    // 3B. Sculpted White & Metallic-Bronze Oval Pebble Seating Pods w/ Low Grey Rectangular Planters
+    //     Strictly tucked along the z = ±6.8 column axis (ZERO circulation, escalator, lift, or threshold obstruction!)
+    const pebbleMainGeo = new THREE.CylinderGeometry(0.54, 0.48, 0.42, 16);
+    const pebbleTopCapGeo = new THREE.SphereGeometry(0.54, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    const pebbleBronzeGeo = new THREE.CylinderGeometry(0.36, 0.32, 0.36, 14);
+    const planterBoxGeo = new THREE.BoxGeometry(0.86, 0.40, 0.54);
+    const planterSoilGeo = new THREE.BoxGeometry(0.76, 0.04, 0.44);
+    const leafGeo = new THREE.PlaneGeometry(0.18, 0.54);
+    const soilMat = new THREE.MeshStandardMaterial({ color: '#2b241d', roughness: 0.92 });
+
+    const pebblePods = [
+      { x: 77.6, z: -6.8, rotY: 0.0 },
+      { x: 92.4, z: -6.8, rotY: Math.PI },
+      { x: 92.4, z: 6.8, rotY: 0.0 }
+    ];
+    for (const pod of pebblePods) {
+      const pg = new THREE.Group();
+      pg.position.set(pod.x, gfY, pod.z);
+      pg.rotation.set(0, pod.rotY, 0);
+      group.add(pg);
+
+      // Sculpted oval glossy-white main pebble bench
+      const wBody = new THREE.Mesh(pebbleMainGeo, pebbleWhiteMat);
+      wBody.scale.set(1.55, 1.0, 0.88);
+      wBody.position.set(-0.34, 0.21, 0);
+      const wCrown = new THREE.Mesh(pebbleTopCapGeo, pebbleWhiteMat);
+      wCrown.scale.set(1.55, 0.16, 0.88);
+      wCrown.position.set(-0.34, 0.41, 0);
+      addStatic(wBody, pg);
+      addStatic(wCrown, pg);
+
+      // Nested metallic-bronze oval pebble ottoman
+      const bBody = new THREE.Mesh(pebbleBronzeGeo, pebbleBronzeMat);
+      bBody.scale.set(1.28, 1.0, 0.86);
+      bBody.position.set(0.56, 0.18, 0.16);
+      addStatic(bBody, pg);
+
+      // Low honed-grey rectangular stone planter with indoor tropical foliage
+      const planter = new THREE.Mesh(planterBoxGeo, planterStoneMat);
+      planter.position.set(0.84, 0.20, -0.22);
+      const soil = new THREE.Mesh(planterSoilGeo, soilMat);
+      soil.position.set(0.84, 0.39, -0.22);
+      addStatic(planter, pg);
+      addStatic(soil, pg);
+
+      for (let li = 0; li < 6; li++) {
+        const ang = (li / 6) * Math.PI * 2 + 0.35;
+        const leaf = new THREE.Mesh(leafGeo, foliageLeafMat);
+        leaf.position.set(0.84 + Math.cos(ang) * 0.16, 0.64, -0.22 + Math.sin(ang) * 0.10);
+        leaf.rotation.set(0.24 * Math.sin(ang), ang, 0.26 * Math.cos(ang));
+        addStatic(leaf, pg);
+      }
+
+      colAoQuads.push({ x: pod.x, y: gfY + 0.0312, z: pod.z, w: 2.95, d: 1.55 });
+    }
   }
 
   // ==========================================================================
-  // 4. LUXE G CEILING FIXTURES (RECESSED COVES, SOFT-HALO PIN-SPOTS, LINEAR
-  //    AC DIFFUSERS & 2 GLOWING GREEN '← KELUAR' EXIT SIGNS)
-  //    Mounted flush against mallArchitecture.js GF slab at ceilY = 11.33m
-  //    (>= 11.28m, ZERO duplicate 336-cell overlapping ceiling planes!)
+  // 4. LUXE G MAIN CONCOURSE CEILING (x=60..160): CONTINUOUS RECESSED CHANNEL
+  //    w/ SQUARE FLOATING BACKLIT GYPSUM COFFERS (WARM PERIMETER COVE + TWIN
+  //    RECESSED DOWNLIGHTS), FLANKING LINEAR AC SLOT DIFFUSERS & 2 GLOWING
+  //    GREEN '← KELUAR' EXIT SIGNS (y = 11.19..11.33m, ZERO void/sign clipping!)
   // ==========================================================================
   {
+    // 4A. Continuous Recessed Ceiling Channel along Central LUXE G (x=62..108, z=0) + Flanking Linear AC Slot Diffusers
+    const mainChannel = new THREE.Mesh(new THREE.BoxGeometry(46.0, 0.022, 3.30), ceilSlotMat);
+    mainChannel.position.set(85.0, ceilY - 0.011, 0.0);
+    addStatic(mainChannel);
+
+    const flankAcFrameGeo = new THREE.BoxGeometry(42.0, 0.018, 0.14);
+    const flankAcSlotGeo = new THREE.BoxGeometry(41.8, 0.022, 0.038);
+    for (const fz of [-2.05, 2.05]) {
+      const fFrame = new THREE.Mesh(flankAcFrameGeo, whiteTrimMat);
+      fFrame.position.set(85.0, ceilY - 0.009, fz);
+      const fSlot = new THREE.Mesh(flankAcSlotGeo, acDarkSlotMat);
+      fSlot.position.set(85.0, ceilY - 0.014, fz);
+      addStatic(fFrame);
+      addStatic(fSlot);
+    }
+
+    // Shared geometry cache for square floating backlit gypsum coffers (warm perimeter cove + centered twin recessed downlights)
+    const cofferPinTrimGeo = new THREE.CylinderGeometry(0.072, 0.072, 0.014, 8, 1, true);
+    const cofferPinLensGeo = new THREE.CircleGeometry(0.056, 8);
+    const cofferGeoCache = new Map();
+    const getCofferGeos = (size, depth) => {
+      const key = `${size}:${depth}`;
+      if (!cofferGeoCache.has(key)) {
+        const coveW = size + 0.08;
+        cofferGeoCache.set(key, {
+          panel: new THREE.BoxGeometry(size, depth, size),
+          coveX: new THREE.BoxGeometry(coveW, 0.026, 0.042),
+          coveZ: new THREE.BoxGeometry(0.042, 0.026, coveW)
+        });
+      }
+      return cofferGeoCache.get(key);
+    };
+
+    const addFloatingCoffer = (cx, cz, size, depth = 0.13) => {
+      const cg = new THREE.Group();
+      cg.position.set(cx, ceilY - depth * 0.5 - 0.01, cz);
+      group.add(cg);
+
+      const geos = getCofferGeos(size, depth);
+      const panel = new THREE.Mesh(geos.panel, cofferGypsumMat);
+      addStatic(panel, cg);
+
+      // Warm perimeter backlit cove strips around all 4 edges
+      for (const s of [-1, 1]) {
+        const cxStrip = new THREE.Mesh(geos.coveX, softCoveLedMat);
+        cxStrip.position.set(0, depth * 0.5 - 0.012, s * (size * 0.5 + 0.022));
+        const czStrip = new THREE.Mesh(geos.coveZ, softCoveLedMat);
+        czStrip.position.set(s * (size * 0.5 + 0.022), depth * 0.5 - 0.012, 0);
+        addStatic(cxStrip, cg);
+        addStatic(czStrip, cg);
+      }
+
+      // Centered twin recessed downlights
+      const dlOff = size * 0.16;
+      for (const dx of [-dlOff, dlOff]) {
+        const dTrim = new THREE.Mesh(cofferPinTrimGeo, softPinTrimMat);
+        dTrim.position.set(dx, -depth * 0.5 - 0.004, 0);
+        const dLens = new THREE.Mesh(cofferPinLensGeo, warmLedMat);
+        dLens.rotation.set(Math.PI / 2, 0, 0);
+        dLens.position.set(dx, -depth * 0.5 - 0.012, 0);
+        addStatic(dTrim, cg);
+        addStatic(dLens, cg);
+      }
+    };
+
+    // 7 Central LUXE G spine square floating backlit gypsum coffers (x=65.6..104.0, z=0)
+    for (const cx of [65.6, 72.0, 78.4, 84.8, 91.2, 97.6, 104.0]) {
+      addFloatingCoffer(cx, 0.0, 2.65, 0.13);
+    }
+    // North LUXE G side gallery coffers (z=-12.6) + South LUXE G side gallery coffers (z=+11.2, skipping Valet Hall x=76..83!)
+    for (const cx of [65.6, 72.0, 78.4, 84.8, 91.2, 97.6]) {
+      addFloatingCoffer(cx, -12.6, 2.15, 0.11);
+    }
+    for (const cx of [65.6, 72.0, 88.0, 94.4]) {
+      addFloatingCoffer(cx, 11.2, 2.15, 0.11);
+    }
+    // North & South Oval Gallery coffers (strictly outside ovalVoid rz=12.8 & clear of KELUAR signs at x=123.6, 134.8!)
+    for (const cx of [119.4, 127.6, 131.6, 138.6]) {
+      addFloatingCoffer(cx, -17.4, 2.10, 0.11);
+    }
+    for (const cx of [119.4, 125.6, 131.8, 138.0, 144.2]) {
+      addFloatingCoffer(cx, 17.4, 2.10, 0.11);
+    }
+
     // Recessed architectural shadow slots & soft warm cove along North gallery ceiling (115.4..141.0)
     const ceilSlot = new THREE.Mesh(new THREE.BoxGeometry(25.6, 0.022, 0.055), ceilSlotMat);
     ceilSlot.position.set(128.2, ceilY - 0.011, -18.8);
