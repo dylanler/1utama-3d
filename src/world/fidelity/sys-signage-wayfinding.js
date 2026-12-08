@@ -542,7 +542,7 @@ export function build(ctx) {
   const keluarLeftMat = makeSignFaceMat(createKeluarExitTexture('left'), 0.52);
 
   for (const fac of MALL_FACILITIES) {
-    if (fac.floor > 5) continue;
+    if (fac.directoryOnly || fac.floor > 5) continue;
     const fy = FLOORS[fac.floor].y;
     const ceilY = floorCeilY(fac.floor);
     const y = fy + 4.58;

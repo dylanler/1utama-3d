@@ -607,9 +607,11 @@ export const extraStores = [
     style: 'dining',
     directoryOnly: true,
     teleport: { x: 145.2, z: -17.5, yaw: 0 }
-  },
+  }
+];
 
-  // Directory-verified LG/GF New Wing & Oval restrooms/baby rooms & parking lobbies (zero wall overlap!)
+// Directory-verified LG/GF New Wing & Oval restrooms/baby rooms & parking lobbies (directoryOnly: zero 3D portal overlap)
+export const extraFacilities = [
   {
     id: 'fac-nw-lg-wc',
     name: 'LG NEW WING & OVAL RESTROOMS & BABY ROOM',
