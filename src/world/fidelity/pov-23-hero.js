@@ -1,9 +1,12 @@
-// Round-29 Phase 4 Final Convergence Hero Module: POV-23
+// Round-35 100% Real-World Fidelity Hero Module: POV-23
 // GF Rainforest Koi Perimeter — Full-Height Wood-Slat LED Column, 4x4 Satin Terracotta
-// Checkerboard Deck, Continuous Specular Brushed-Stainless Balustrade w/ Info Plaques,
-// Cantilevered Warm-White Curved Plaster Soffit, Organic Bark-Textured Branching Canopy,
-// Olive-Bronze Treetop Adventure Platforms & Crisp Backlit Green 'TREETOP ADVENTURE' Sign.
+// Checkerboard Deck, Continuous Specular Brushed-Stainless Balustrade w/ Hi-DPI Info Plaques,
+// Cantilevered Warm-White Curved Plaster Soffit w/ Indirect Cove Lighting, Organic Bark-Textured
+// Branching Canopy w/ Botanical Stakes & Aerial Vines, Olive-Bronze Treetop Adventure Platforms
+// & Crisp Backlit Green 'TREETOP ADVENTURE @ RAINFOREST (G363)' Sign.
 // Locked Camera: { floor: 1, x: 47.0, z: 14.8, yaw: 0.6, pitch: 0.03 }
+
+import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
 
 function makeCanvas(w, h) {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
@@ -15,7 +18,7 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, wrap = false } = {}) {
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, wrap = false, anisotropy = 4 } = {}) {
   const c = makeCanvas(w, h);
   if (!c) return null;
   const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -27,8 +30,11 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = t
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
+  } else {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
   }
-  tex.anisotropy = 2;
+  tex.anisotropy = Math.min(8, Math.max(1, anisotropy));
   tex.needsUpdate = true;
   return tex;
 }
@@ -470,74 +476,92 @@ function createWhitePlasterSoffitTex(THREE) {
 }
 
 function createWelcomePlaqueTex(THREE) {
-  return makeCanvasTex(THREE, 256, 384, (c, w, h) => {
+  // 512x768 Hi-DPI Rainforest Visitor Safety & Sanctuary Plaque (fitFillText + ClampToEdgeWrapping)
+  return makeCanvasTex(THREE, 512, 768, (c, w, h) => {
     c.fillStyle = '#f2efe8';
     c.fillRect(0, 0, w, h);
     c.strokeStyle = '#9ca3af';
-    c.lineWidth = 6;
-    c.strokeRect(3, 3, w - 6, h - 6);
+    c.lineWidth = 10;
+    c.strokeRect(5, 5, w - 10, h - 10);
+    c.strokeStyle = '#d1cdc3';
+    c.lineWidth = 2;
+    c.strokeRect(16, 16, w - 32, h - 32);
 
-    const hg = c.createLinearGradient(0, 0, 0, 96);
+    const hg = c.createLinearGradient(0, 18, 0, 198);
     hg.addColorStop(0, '#1f5a30');
-    hg.addColorStop(1, '#143d20');
+    hg.addColorStop(1, '#12381d');
     c.fillStyle = hg;
-    c.fillRect(10, 10, w - 20, 82);
+    c.fillRect(20, 20, w - 40, 168);
 
+    // Paired botanical leaf emblem
+    c.save();
     c.fillStyle = '#a3e635';
     c.beginPath();
-    c.ellipse(w * 0.5, 34, 18, 9, -0.35, 0, Math.PI * 2);
+    c.ellipse(w * 0.5 - 14, 66, 26, 12, -0.45, 0, Math.PI * 2);
     c.fill();
+    c.fillStyle = '#4ade80';
+    c.beginPath();
+    c.ellipse(w * 0.5 + 16, 68, 22, 10, 0.42, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
-    c.font = '800 18px "Montserrat", "Inter", sans-serif';
-    c.fillText('THE RAINFOREST', w * 0.5, 66);
-    c.font = '600 11px "Inter", sans-serif';
+    c.font = '800 36px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'THE RAINFOREST', w * 0.5, 130, w - 72);
+    c.font = '600 20px "Inter", sans-serif';
     c.fillStyle = '#d9f99d';
-    c.fillText('1 UTAMA SHOPPING CENTRE', w * 0.5, 84);
+    fitFillText(c, '1 UTAMA SHOPPING CENTRE  •  LG1UPRF', w * 0.5, 164, w - 72);
 
     c.fillStyle = '#111827';
-    c.font = '800 16px "Inter", sans-serif';
-    c.fillText('VISITOR SAFETY', w * 0.5, 126);
+    c.font = '800 30px "Inter", sans-serif';
+    fitFillText(c, 'VISITOR SAFETY', w * 0.5, 246, w - 80);
     c.fillStyle = '#8b5038';
-    c.fillRect(58, 134, w - 116, 3);
+    c.fillRect(112, 262, w - 224, 5);
 
     const rows = [
-      ['#b91c1c', 'NO CLIMBING', 'Please keep off the railing'],
+      ['#b91c1c', 'NO CLIMBING', 'Please keep off the railing & curb'],
       ['#b45309', 'PROTECT KOI', 'Use official fish pellets only'],
-      ['#15803d', 'ECO SANCTUARY', 'Living Malaysian rainforest']
+      ['#15803d', 'ECO SANCTUARY', 'Living Malaysian rainforest atrium']
     ];
     rows.forEach(([col, title, sub], i) => {
-      const y = 166 + i * 58;
+      const y = 326 + i * 116;
       c.fillStyle = '#e5e0d5';
-      c.fillRect(18, y - 16, w - 36, 46);
+      c.fillRect(36, y - 34, w - 72, 92);
+      c.strokeStyle = '#d4cec2';
+      c.lineWidth = 2;
+      c.strokeRect(36, y - 34, w - 72, 92);
+
       c.fillStyle = col;
       c.beginPath();
-      c.arc(42, y + 7, 13, 0, Math.PI * 2);
+      c.arc(84, y + 12, 26, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = '#ffffff';
-      c.font = '900 14px sans-serif';
+      c.font = '900 28px sans-serif';
       c.textAlign = 'center';
-      c.fillText(i === 0 ? '!' : i === 1 ? '✦' : '♣', 42, y + 12);
+      fitFillText(c, i === 0 ? '!' : i === 1 ? '✦' : '♣', 84, y + 22, 36);
+
       c.textAlign = 'left';
       c.fillStyle = '#111827';
-      c.font = '800 13px "Inter", sans-serif';
-      c.fillText(title, 64, y + 3);
+      c.font = '800 24px "Inter", sans-serif';
+      fitFillText(c, title, 128, y + 4, w - 180);
       c.fillStyle = '#374151';
-      c.font = '600 11px "Inter", sans-serif';
-      c.fillText(sub, 64, y + 20);
+      c.font = '600 19px "Inter", sans-serif';
+      fitFillText(c, sub, 128, y + 36, w - 180);
     });
 
     c.fillStyle = '#143d20';
-    c.fillRect(18, h - 42, w - 36, 26);
+    c.fillRect(36, h - 84, w - 72, 50);
     c.textAlign = 'center';
     c.fillStyle = '#fef9c3';
-    c.font = '700 11px "Inter", sans-serif';
-    c.fillText('THANK YOU • TERIMA KASIH', w * 0.5, h - 25);
-  }, { srgb: true });
+    c.font = '700 20px "Inter", sans-serif';
+    fitFillText(c, 'THANK YOU  •  TERIMA KASIH', w * 0.5, h - 52, w - 104);
+  }, { srgb: true, anisotropy: 4 });
 }
 
 function createTreetopPlaqueTex(THREE) {
-  return makeCanvasTex(THREE, 256, 384, (c, w, h) => {
+  // 512x768 Hi-DPI Treetop Adventure @ Rainforest (Lot G363) Info Plaque
+  return makeCanvasTex(THREE, 512, 768, (c, w, h) => {
     const bg = c.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0.0, '#0a2916');
     bg.addColorStop(0.55, '#134222');
@@ -545,75 +569,110 @@ function createTreetopPlaqueTex(THREE) {
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
 
-    const sun = c.createRadialGradient(w * 0.5, 134, 8, w * 0.5, 134, 114);
+    const sun = c.createRadialGradient(w * 0.5, 268, 16, w * 0.5, 268, 224);
     sun.addColorStop(0.0, 'rgba(250, 204, 21, 0.72)');
     sun.addColorStop(0.45, 'rgba(34, 197, 94, 0.28)');
     sun.addColorStop(1.0, 'rgba(10, 41, 22, 0)');
     c.fillStyle = sun;
-    c.fillRect(10, 10, w - 20, 210);
+    c.fillRect(20, 20, w - 40, 420);
 
+    // High-ropes suspension bridge graphic
     c.strokeStyle = '#facc15';
-    c.lineWidth = 3;
+    c.lineWidth = 6;
     c.beginPath();
-    c.moveTo(22, 158);
-    c.quadraticCurveTo(w * 0.5, 184, w - 22, 154);
+    c.moveTo(44, 316);
+    c.quadraticCurveTo(w * 0.5, 368, w - 44, 308);
     c.stroke();
     c.strokeStyle = '#d97706';
-    c.lineWidth = 4;
+    c.lineWidth = 7;
     for (let s = 0; s < 8; s++) {
-      const sx = 34 + s * 26;
+      const sx = 68 + s * 52;
       c.beginPath();
-      c.moveTo(sx, 168);
-      c.lineTo(sx, 188);
+      c.moveTo(sx, 336);
+      c.lineTo(sx, 376);
       c.stroke();
     }
 
-    c.fillStyle = 'rgba(8, 26, 15, 0.88)';
-    c.fillRect(14, 48, w - 28, 76);
+    c.fillStyle = 'rgba(8, 26, 15, 0.90)';
+    c.fillRect(28, 92, w - 56, 158);
     c.strokeStyle = '#4ade80';
-    c.lineWidth = 2.5;
-    c.strokeRect(14, 48, w - 28, 76);
+    c.lineWidth = 5;
+    c.strokeRect(28, 92, w - 56, 158);
+
     c.textAlign = 'center';
     c.fillStyle = '#fde047';
-    c.font = '900 28px "Montserrat", "Inter", sans-serif';
-    c.fillText('TREETOP', w * 0.5, 83);
+    c.font = '900 54px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'TREETOP', w * 0.5, 160, w - 88);
     c.fillStyle = '#4ade80';
-    c.font = '900 22px "Montserrat", "Inter", sans-serif';
-    c.fillText('ADVENTURE', w * 0.5, 111);
+    c.font = '900 42px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'ADVENTURE', w * 0.5, 214, w - 88);
+    c.fillStyle = '#d9f99d';
+    c.font = '700 18px "Inter", sans-serif';
+    fitFillText(c, '@ RAINFOREST  •  LOT G363', w * 0.5, 240, w - 88);
 
     c.fillStyle = '#c2410c';
-    c.fillRect(22, 212, w - 44, 34);
+    c.fillRect(44, 422, w - 88, 66);
     c.fillStyle = '#ffffff';
-    c.font = '800 14px "Inter", sans-serif';
-    c.fillText('HIGH ROPES COURSE', w * 0.5, 234);
+    c.font = '800 26px "Inter", sans-serif';
+    fitFillText(c, 'HIGH ROPES COURSE', w * 0.5, 464, w - 116);
 
     c.fillStyle = '#f1efe8';
-    c.fillRect(14, 258, w - 28, 112);
+    c.fillRect(28, 514, w - 56, 224);
     c.fillStyle = '#14532d';
     c.textAlign = 'left';
-    c.font = '800 13px "Inter", sans-serif';
-    c.fillText('CHECK-IN COUNTER', 26, 286);
+    c.font = '800 24px "Inter", sans-serif';
+    fitFillText(c, 'CHECK-IN COUNTER', 50, 566, 290);
     c.fillStyle = '#1f2937';
-    c.font = '600 11px "Inter", sans-serif';
-    c.fillText('GF Rainforest Terrace', 26, 306);
-    c.fillText('Daily 10:00 AM - 9:30 PM', 26, 324);
+    c.font = '700 20px "Inter", sans-serif';
+    fitFillText(c, 'Lot G363, GF Rainforest', 50, 606, 290);
+    c.font = '600 19px "Inter", sans-serif';
+    fitFillText(c, 'Daily 10:00 AM - 9:30 PM', 50, 642, 290);
     c.fillStyle = '#15803d';
-    c.font = '800 12px "Inter", sans-serif';
-    c.fillText('BY CAMP5 CLIMBING', 26, 350);
+    c.font = '800 22px "Inter", sans-serif';
+    fitFillText(c, 'BY CAMP5 CLIMBING', 50, 696, 290);
 
+    // Crisp QR code with white quiet-zone border
+    c.fillStyle = '#ffffff';
+    c.fillRect(354, 546, 112, 112);
     c.fillStyle = '#111827';
-    c.fillRect(182, 278, 48, 48);
+    c.fillRect(362, 554, 96, 96);
     c.fillStyle = '#ffffff';
     for (let r = 0; r < 5; r++) {
       for (let col = 0; col < 5; col++) {
-        if ((r + col * 2) % 2 === 0) c.fillRect(186 + col * 8, 282 + r * 8, 6, 6);
+        if ((r + col * 2) % 2 === 0) c.fillRect(370 + col * 16, 562 + r * 16, 12, 12);
       }
     }
+    c.fillStyle = '#374151';
+    c.textAlign = 'center';
+    c.font = '700 14px "Inter", sans-serif';
+    fitFillText(c, 'SCAN TO BOOK', 410, 682, 112);
 
     c.strokeStyle = '#9ca3af';
+    c.lineWidth = 10;
+    c.strokeRect(5, 5, w - 10, h - 10);
+  }, { srgb: true, anisotropy: 4 });
+}
+
+function createBotanicalStakeTex(THREE, commonName, sciName) {
+  return makeCanvasTex(THREE, 256, 128, (c, w, h) => {
+    c.fillStyle = '#1b241d';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#a39161';
     c.lineWidth = 6;
-    c.strokeRect(3, 3, w - 6, h - 6);
-  }, { srgb: true });
+    c.strokeRect(5, 5, w - 10, h - 10);
+    c.fillStyle = '#2d4a32';
+    c.fillRect(10, 10, w - 20, 26);
+    c.textAlign = 'center';
+    c.fillStyle = '#d9f99d';
+    c.font = '700 13px "Inter", sans-serif';
+    fitFillText(c, '1 UTAMA ARBORETUM', w * 0.5, 27, w - 28);
+    c.fillStyle = '#ffffff';
+    c.font = '800 22px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, commonName, w * 0.5, 68, w - 28);
+    c.fillStyle = '#cbd5e1';
+    c.font = 'italic 600 15px "Inter", sans-serif';
+    fitFillText(c, sciName, w * 0.5, 100, w - 28);
+  }, { srgb: true, anisotropy: 4 });
 }
 
 function createOrganicBarkTex(THREE) {
@@ -786,17 +845,23 @@ function createTropicalFernSprigTex(THREE) {
 }
 
 function createTreetopSignTex(THREE) {
-  // 1024x256 razor-sharp backlit emerald-green 'TREETOP ADVENTURE' sign peeking cleanly through canopy!
-  return makeCanvasTex(THREE, 1024, 256, (c, w, h) => {
+  // 1024x288 razor-sharp backlit emerald-green 'TREETOP ADVENTURE @ RAINFOREST • LOT G363' sign!
+  return makeCanvasTex(THREE, 1024, 288, (c, w, h) => {
     const bg = c.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#101913');
+    bg.addColorStop(0, '#0f1812');
     bg.addColorStop(0.5, '#16241a');
-    bg.addColorStop(1, '#0d140f');
+    bg.addColorStop(1, '#0b120d');
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
 
+    // Subtle dark architectural louver backing ribs
+    c.fillStyle = 'rgba(255, 255, 255, 0.025)';
+    for (let y = 12; y < h; y += 14) {
+      c.fillRect(0, y, w, 3);
+    }
+
     // Subtle soft emerald backlit aura behind letters (controlled so text stays razor-sharp, never washed out!)
-    const glow = c.createRadialGradient(w * 0.52, h * 0.50, 24, w * 0.52, h * 0.50, 440);
+    const glow = c.createRadialGradient(w * 0.52, h * 0.46, 24, w * 0.52, h * 0.46, 460);
     glow.addColorStop(0.0, 'rgba(34, 197, 94, 0.36)');
     glow.addColorStop(0.60, 'rgba(22, 163, 74, 0.14)');
     glow.addColorStop(1.0, 'rgba(13, 20, 15, 0.0)');
@@ -810,17 +875,17 @@ function createTreetopSignTex(THREE) {
     c.fillStyle = '#4ade80';
     for (let b = 0; b < 3; b++) {
       c.beginPath();
-      c.moveTo(92, 46 + b * 36);
-      c.lineTo(52 - b * 8, 114 + b * 32);
-      c.lineTo(132 + b * 8, 114 + b * 32);
+      c.moveTo(92, 46 + b * 38);
+      c.lineTo(50 - b * 8, 118 + b * 34);
+      c.lineTo(134 + b * 8, 118 + b * 34);
       c.closePath();
       c.fill();
     }
     c.fillStyle = '#d9f99d';
-    c.fillRect(86, 170, 12, 36);
+    c.fillRect(86, 178, 12, 42);
     c.restore();
 
-    const drawBacklitLetters = (text, x, y, fontStr, haloCol, coreCol) => {
+    const drawBacklitLetters = (text, x, y, maxW, fontStr, haloCol, coreCol) => {
       c.save();
       c.font = fontStr;
       c.textAlign = 'left';
@@ -829,23 +894,30 @@ function createTreetopSignTex(THREE) {
       c.shadowBlur = 22;
       c.strokeStyle = haloCol;
       c.lineWidth = 7;
-      c.strokeText(text, x, y);
+      fitStrokeText(c, text, x, y, maxW);
       c.shadowBlur = 8;
       c.fillStyle = coreCol;
-      c.fillText(text, x, y);
+      fitFillText(c, text, x, y, maxW);
       c.restore();
     };
 
-    drawBacklitLetters('TREETOP', 172, 92, '900 88px "Montserrat", "Inter", sans-serif', '#16a34a', '#dcfce7');
-    drawBacklitLetters('ADVENTURE', 172, 178, '900 76px "Montserrat", "Inter", sans-serif', '#15803d', '#bbf7d0');
+    const textMaxW = w - 210;
+    drawBacklitLetters('TREETOP', 174, 90, textMaxW, '900 88px "Montserrat", "Inter", sans-serif', '#16a34a', '#dcfce7');
+    drawBacklitLetters('ADVENTURE', 174, 176, textMaxW, '900 76px "Montserrat", "Inter", sans-serif', '#15803d', '#bbf7d0');
 
     c.save();
     c.shadowColor = '#22c55e';
     c.shadowBlur = 12;
     c.fillStyle = '#4ade80';
-    c.fillRect(172, 224, 780, 5);
+    c.fillRect(174, 224, 790, 4);
+    c.shadowBlur = 4;
+    c.fillStyle = '#d9f99d';
+    c.font = '800 22px "Inter", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    fitFillText(c, '@ RAINFOREST  •  LOT G363  •  HIGH ROPES COURSE', 174, 254, textMaxW);
     c.restore();
-  }, { srgb: true });
+  }, { srgb: true, anisotropy: 4 });
 }
 
 function createCoolAtriumGalleryTex(THREE) {
@@ -1269,18 +1341,28 @@ export function build(ctx) {
     ceilAo.renderOrder = 4;
     colGrp.add(ceilAo);
 
-    // Recessed circular terracotta plinth base + crisp recessed shadow reveal
+    // Recessed circular terracotta plinth base + brushed-stainless kick trim + crisp shadow reveal
     const plinthMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(plinthR - 0.004, plinthR, plinthH, 28, 1, true),
       terracottaPlinthMat
     );
     plinthMesh.position.set(0, 0.028 + plinthH * 0.5, 0);
+    const plinthKickRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(plinthR + 0.004, plinthR + 0.006, 0.032, 24, 1, true),
+      steelClampMat
+    );
+    plinthKickRing.position.set(0, 0.028 + 0.016, 0);
     const plinthReveal = new THREE.Mesh(
       new THREE.CylinderGeometry(coreR - 0.004, coreR - 0.004, 0.036, 24, 1, true),
       darkCoreMat
     );
     plinthReveal.position.set(0, 0.028 + plinthH + 0.014, 0);
-    colGrp.add(plinthMesh, plinthReveal);
+    const ceilTrimCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(slatRingR + 0.045, slatRingR + 0.045, 0.024, 24, 1, true),
+      oliveDarkMat
+    );
+    ceilTrimCollar.position.set(0, soffitLocalY - 0.014, 0);
+    colGrp.add(plinthMesh, plinthKickRing, plinthReveal, ceilTrimCollar);
 
     // Inner matte dark shadow drum running ALL THE WAY UP into 1F ceiling slab (hides legacy core/bars!)
     const coreH = colTopH - plinthH;
@@ -1346,6 +1428,9 @@ export function build(ctx) {
       { ang: camAng + 4.72, botY: 2.74, hero: false },
       { ang: camAng + 5.22, botY: 2.36, hero: false }
     ];
+    const slitCoreUnitGeo = new THREE.BoxGeometry(0.022, 1.0, 0.030);
+    const slitBackUnitGeo = new THREE.BoxGeometry(0.014, 1.0, 0.044);
+    const slitAuraUnitGeo = new THREE.PlaneGeometry(0.115, 1.0);
     for (const spec of ledSlitSpecs) {
       const step = (Math.PI * 2) / slatCount;
       const chIdx = Math.round(spec.ang / step - 0.5);
@@ -1354,18 +1439,21 @@ export function build(ctx) {
       const len = Math.max(0.75, topY - spec.botY);
       const midY = spec.botY + len * 0.5;
 
-      const slitCore = new THREE.Mesh(new THREE.BoxGeometry(0.022, len, 0.030), colLedCoreMat);
+      const slitCore = new THREE.Mesh(slitCoreUnitGeo, colLedCoreMat);
+      slitCore.scale.set(1, len, 1);
       slitCore.position.set(Math.cos(a) * 0.691, midY, Math.sin(a) * 0.691);
       slitCore.rotation.set(0, -a, 0);
 
-      const slitBack = new THREE.Mesh(new THREE.BoxGeometry(0.014, len + 0.04, 0.044), colLedBackingMat);
+      const slitBack = new THREE.Mesh(slitBackUnitGeo, colLedBackingMat);
+      slitBack.scale.set(1, len + 0.04, 1);
       slitBack.position.set(Math.cos(a) * 0.668, midY, Math.sin(a) * 0.668);
       slitBack.rotation.set(0, -a, 0);
       colGrp.add(slitCore, slitBack);
 
       if (spec.hero) {
         // Feathered warm-white glow aura plane kissing outer slat lips
-        const aura = new THREE.Mesh(new THREE.PlaneGeometry(0.115, len + 0.08), ledGlowAuraMat);
+        const aura = new THREE.Mesh(slitAuraUnitGeo, ledGlowAuraMat);
+        aura.scale.set(1, len + 0.08, 1);
         aura.position.set(Math.cos(a) * 0.708, midY - 0.02, Math.sin(a) * 0.708);
         aura.rotation.set(0, Math.PI * 0.5 - a, 0);
         aura.renderOrder = 3;
@@ -1388,6 +1476,8 @@ export function build(ctx) {
     // Receding far-left columns (rf-col-3 ang=1.82 & rf-col-4 ang=2.26):
     // Grounded terracotta plinth + floor AO + soft ceiling-junction AO right where they seat flush into SOFFIT_Y!
     const subPlinthGeo = new THREE.CylinderGeometry(0.648, 0.652, 0.235, 20, 1, true);
+    const subKickGeo = new THREE.CylinderGeometry(0.656, 0.658, 0.032, 18, 1, true);
+    const subCeilTrimGeo = new THREE.CylinderGeometry(0.71, 0.71, 0.024, 18, 1, true);
     const subFloorAoGeo = new THREE.PlaneGeometry(2.05, 2.05);
     const subCeilAoGeo = new THREE.PlaneGeometry(1.82, 1.82);
     for (const rAng of [1.82, 2.26]) {
@@ -1395,6 +1485,12 @@ export function build(ctx) {
       const rz = Math.sin(rAng) * 13.30;
       const sp = new THREE.Mesh(subPlinthGeo, terracottaPlinthMat);
       sp.position.set(rx, GF_Y + 0.028 + 0.1175, rz);
+
+      const sKick = new THREE.Mesh(subKickGeo, steelClampMat);
+      sKick.position.set(rx, GF_Y + 0.028 + 0.016, rz);
+
+      const sCeilTrim = new THREE.Mesh(subCeilTrimGeo, oliveDarkMat);
+      sCeilTrim.position.set(rx, SOFFIT_Y - 0.014, rz);
 
       const sAoF = new THREE.Mesh(subFloorAoGeo, floorAoRingMat);
       sAoF.rotation.set(-Math.PI / 2, 0, 0);
@@ -1406,7 +1502,7 @@ export function build(ctx) {
       sAoC.position.set(rx, SOFFIT_Y - 0.005, rz);
       sAoC.renderOrder = 4;
 
-      group.add(sp, sAoF, sAoC);
+      group.add(sp, sKick, sCeilTrim, sAoF, sAoC);
     }
   }
 
@@ -1531,6 +1627,7 @@ export function build(ctx) {
       );
 
       // Terminal brushed-stainless newel posts cleanly framing the open boardwalk mouth!
+      const newelCapGeo = new THREE.CylinderGeometry(0.040, 0.038, 0.022, 8);
       for (const endAng of [a0, a1]) {
         if (endAng === 1.540 || endAng === 1.695) {
           const ex = RF_CX + Math.cos(endAng) * RF_RX;
@@ -1541,7 +1638,9 @@ export function build(ctx) {
           tFlange.position.set(ex, curbTopY + 0.012, ez);
           const tNeck = new THREE.Mesh(neckGeo, steelClampMat);
           tNeck.position.set(ex, GF_Y + 1.03, ez);
-          railGrp.add(tPost, tFlange, tNeck);
+          const tCap = new THREE.Mesh(newelCapGeo, brushedSteelMat);
+          tCap.position.set(ex, GF_Y + 1.092, ez);
+          railGrp.add(tPost, tFlange, tNeck, tCap);
         }
       }
     }
@@ -1667,7 +1766,7 @@ export function build(ctx) {
     });
     soffitGrp.add(soffitMesh);
 
-    // 4B. Warm honey-wood / terracotta curved architectural edge lip molding along inner rim
+    // 4B. Warm honey-wood / terracotta curved architectural edge lip molding + recessed warm LED cove strip
     const lipH = 0.125;
     const lipInner = buildEllipticalWallRibbon(THREE, {
       cx: RF_CX, cz: RF_CZ, rx: sRxIn, rz: sRzIn,
@@ -1678,7 +1777,11 @@ export function build(ctx) {
       cx: RF_CX, cz: RF_CZ, rxIn: sRxIn, rzIn: sRzIn, rxOut: sRxIn + 0.15, rzOut: sRzIn + 0.13,
       aStart: sA0, aEnd: sA1, segs: sSegs, y: SOFFIT_Y - 0.012, uvScale: 2.0, faceDown: true, mat: soffitLipMat
     });
-    soffitGrp.add(lipInner, lipUnder);
+    const soffitCoveStrip = buildEllipticalArcMesh(THREE, {
+      cx: RF_CX, cz: RF_CZ, rxIn: sRxIn + 0.15, rzIn: sRzIn + 0.13, rxOut: sRxIn + 0.21, rzOut: sRzIn + 0.18,
+      aStart: sA0, aEnd: sA1, segs: sSegs, y: SOFFIT_Y - 0.004, uvScale: 2.0, faceDown: true, mat: colLedBackingMat
+    });
+    soffitGrp.add(lipInner, lipUnder, soffitCoveStrip);
 
     // 4C. Solid vertical terracotta bulkhead spandrel sealing soffit rim cleanly up to 1F slab (y = 11.42)
     const bulkheadWall = buildEllipticalWallRibbon(THREE, {
@@ -1688,11 +1791,15 @@ export function build(ctx) {
     });
     soffitGrp.add(bulkheadWall);
 
-    // 4D. 14 Soft Recessed Warm Pin-Spot LED Downlights spaced cleanly across curved ceiling
+    // 4D. 14 Soft Recessed Warm Pin-Spot LED Downlights + subtle ceiling glow halos & sprinkler trim discs
     const bezelGeo = new THREE.CircleGeometry(0.064, 10);
     bezelGeo.rotateX(Math.PI / 2);
     const bulbGeo = new THREE.CircleGeometry(0.038, 8);
     bulbGeo.rotateX(Math.PI / 2);
+    const haloGeo = new THREE.PlaneGeometry(0.32, 0.32);
+    haloGeo.rotateX(Math.PI / 2);
+    const sprinklerGeo = new THREE.CircleGeometry(0.028, 8);
+    sprinklerGeo.rotateX(Math.PI / 2);
     const downlightRings = [
       { rx: sRxIn + 1.45, rz: sRzIn + 1.15, angles: [0.76, 0.96, 1.16, 1.36, 1.56, 1.80, 2.04] },
       { rx: sRxIn + 3.20, rz: sRzIn + 2.45, angles: [0.82, 1.02, 1.22, 1.42, 1.62, 1.88, 2.12] }
@@ -1705,8 +1812,18 @@ export function build(ctx) {
         bezel.position.set(dx, SOFFIT_Y - 0.004, dz);
         const bulb = new THREE.Mesh(bulbGeo, downlightBulbMat);
         bulb.position.set(dx, SOFFIT_Y - 0.008, dz);
-        soffitGrp.add(bezel, bulb);
+        const halo = new THREE.Mesh(haloGeo, warmGlowMat);
+        halo.position.set(dx, SOFFIT_Y - 0.011, dz);
+        halo.renderOrder = 3;
+        soffitGrp.add(bezel, bulb, halo);
       }
+    }
+    for (const sa of [0.88, 1.28, 1.72, 2.16]) {
+      const sx = RF_CX + Math.cos(sa) * (sRxIn + 2.35);
+      const sz = RF_CZ + Math.sin(sa) * (sRzIn + 1.80);
+      const spr = new THREE.Mesh(sprinklerGeo, brushedSteelPostMat);
+      spr.position.set(sx, SOFFIT_Y - 0.005, sz);
+      soffitGrp.add(spr);
     }
 
     group.add(soffitGrp);
@@ -1936,6 +2053,55 @@ export function build(ctx) {
       canopyGrp.add(gMesh);
     }
 
+    // 4 Authentic Arboretum Botanical Species Identification Stakes tucked strictly inside the curb planter bed
+    const stakePostGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.44, 6);
+    const stakePlateGeo = new THREE.BoxGeometry(0.24, 0.12, 0.012);
+    const stakeSpecs = [
+      { a: 0.98, name: 'MERANTI', sci: 'Shorea leprosula' },
+      { a: 1.22, name: 'FICUS TREE', sci: 'Ficus benjamina' },
+      { a: 1.42, name: 'SWORD FERN', sci: 'Nephrolepis exaltata' },
+      { a: 1.84, name: 'SEALING WAX', sci: 'Cyrtostachys renda' }
+    ];
+    for (const st of stakeSpecs) {
+      const sx = RF_CX + Math.cos(st.a) * (RF_RX - 0.42);
+      const sz = RF_CZ + Math.sin(st.a) * (RF_RZ - 0.36);
+      const outYaw = Math.atan2(Math.cos(st.a) / RF_RX, Math.sin(st.a) / RF_RZ);
+      const stGrp = new THREE.Group();
+      stGrp.position.set(sx, GF_Y + 0.16, sz);
+      stGrp.rotation.set(0, outYaw, 0);
+      const post = new THREE.Mesh(stakePostGeo, oliveDarkMat);
+      post.position.set(0, 0.22, 0);
+      const plateTex = createBotanicalStakeTex(THREE, st.name, st.sci);
+      const plateFaceMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        map: plateTex,
+        roughness: 0.42,
+        metalness: 0.12
+      });
+      const plate = new THREE.Mesh(stakePlateGeo, [
+        oliveDarkMat, oliveDarkMat, oliveDarkMat, oliveDarkMat, plateFaceMat, oliveDarkMat
+      ]);
+      plate.position.set(0, 0.44, 0.012);
+      plate.rotation.x = -0.38;
+      stGrp.add(post, plate);
+      canopyGrp.add(stGrp);
+    }
+
+    // Graceful tropical aerial root vines draping down from upper canopy trees (strictly inside Koi Pond, high clear!)
+    const vineUnitGeo = new THREE.CylinderGeometry(0.012, 0.008, 1.0, 5, 1, true);
+    const vineSpecs = [
+      { x: 35.8, z: 4.9, topY: GF_Y + 6.9, len: 2.1 },
+      { x: 42.3, z: 4.5, topY: GF_Y + 6.8, len: 1.9 },
+      { x: 43.6, z: 5.3, topY: GF_Y + 6.4, len: 2.2 },
+      { x: 45.7, z: 6.1, topY: GF_Y + 6.1, len: 1.7 }
+    ];
+    for (const v of vineSpecs) {
+      const vine = new THREE.Mesh(vineUnitGeo, barkMat);
+      vine.scale.set(1, v.len, 1);
+      vine.position.set(v.x, v.topY - v.len * 0.5, v.z);
+      canopyGrp.add(vine);
+    }
+
     group.add(canopyGrp);
   }
 
@@ -1956,14 +2122,17 @@ export function build(ctx) {
       shaft.position.set(x, baseY + poleH * 0.5, z);
       pg.add(shaft);
 
+      const collarGeo = new THREE.CylinderGeometry(poleR * 1.24, poleR * 1.24, 0.16, 12);
       for (const cyOff of [-0.62, -0.08, 2.25]) {
-        const collar = new THREE.Mesh(
-          new THREE.CylinderGeometry(poleR * 1.24, poleR * 1.24, 0.16, 12),
-          oliveDarkMat
-        );
+        const collar = new THREE.Mesh(collarGeo, oliveDarkMat);
         collar.position.set(x, platY + cyOff, z);
         pg.add(collar);
       }
+      // Belay lifeline safety anchor ring mounted cleanly on upper collar
+      const belayRing = new THREE.Mesh(new THREE.TorusGeometry(poleR * 1.32, 0.018, 5, 10), brushedSteelPostMat);
+      belayRing.rotation.x = Math.PI / 2;
+      belayRing.position.set(x, platY + 2.25, z);
+      pg.add(belayRing);
 
       const deck = new THREE.Mesh(new THREE.CylinderGeometry(platR, platR * 0.96, 0.12, 8), ttTimberDeckMat);
       deck.position.set(x, platY, z);
@@ -2049,14 +2218,21 @@ export function build(ctx) {
       signGrp.rotation.set(0, signYaw, 0);
 
       const signCabinet = new THREE.Mesh(
-        new THREE.BoxGeometry(7.2, 1.48, 0.22),
+        new THREE.BoxGeometry(7.2, 1.56, 0.22),
         [oliveDarkMat, oliveDarkMat, oliveDarkMat, oliveDarkMat, ttSignFaceMat, oliveDarkMat]
       );
       const trimGeo = new THREE.BoxGeometry(7.32, 0.06, 0.28);
       const topTrim = new THREE.Mesh(trimGeo, oliveBronzeMat);
-      topTrim.position.set(0, 0.75, 0.02);
+      topTrim.position.set(0, 0.79, 0.02);
       const botTrim = new THREE.Mesh(trimGeo, oliveBronzeMat);
-      botTrim.position.set(0, -0.75, 0.02);
+      botTrim.position.set(0, -0.79, 0.02);
+      // Dual structural steel suspension tie-rods anchoring sign cabinet cleanly upward (zero floating sign!)
+      const tieRodGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.35, 6, 1, true);
+      for (const rxOff of [-2.85, 2.85]) {
+        const rod = new THREE.Mesh(tieRodGeo, oliveDarkMat);
+        rod.position.set(rxOff, 1.46, 0);
+        signGrp.add(rod);
+      }
       signGrp.add(signCabinet, topTrim, botTrim);
       ttGrp.add(signGrp);
 
