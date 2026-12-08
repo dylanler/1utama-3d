@@ -121,72 +121,294 @@ function createOvalWhiteRibbedSoffitTextures(THREE) {
 
 // 2B. Oval Lower/Mid Escalator Lush Green Directional Side Graphic Wrap (POV-30!)
 function createOvalGreenDirWrapTexture(THREE) {
-  return makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+  return makeCanvasTex(THREE, 1024, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#164d2e');
-    g.addColorStop(0.5, '#267346');
-    g.addColorStop(1, '#164d2e');
+    g.addColorStop(0, '#0f4729');
+    g.addColorStop(0.5, '#1f7342');
+    g.addColorStop(1, '#0f4729');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
     // Clean white architectural top & bottom trim borders
     c.fillStyle = '#e2e8f0';
-    c.fillRect(0, 0, w, 6);
-    c.fillRect(0, h - 6, w, 6);
+    c.fillRect(0, 0, w, 10);
+    c.fillRect(0, h - 10, w, 10);
     // Crisp directional chevron wave accent
-    c.fillStyle = 'rgba(134, 239, 172, 0.24)';
-    for (let x = 20; x < w; x += 64) {
+    c.fillStyle = 'rgba(134, 239, 172, 0.22)';
+    for (let x = 36; x < w; x += 116) {
       c.beginPath();
-      c.moveTo(x, h - 8);
-      c.lineTo(x + 28, h * 0.5);
-      c.lineTo(x, 8);
-      c.lineTo(x + 16, 8);
-      c.lineTo(x + 44, h * 0.5);
-      c.lineTo(x + 16, h - 8);
+      c.moveTo(x, h - 14);
+      c.lineTo(x + 52, h * 0.5);
+      c.lineTo(x, 14);
+      c.lineTo(x + 28, 14);
+      c.lineTo(x + 80, h * 0.5);
+      c.lineTo(x + 28, h - 14);
       c.closePath();
       c.fill();
     }
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '900 32px "Montserrat", system-ui, sans-serif';
-    fitFillText(c, '1 UTAMA  •  THE OVAL  ↑  1F  2F  3F', w * 0.5, h * 0.52, w * 0.84);
+    c.font = '900 62px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, '1 UTAMA  •  THE OVAL  ↑  1F  2F  3F', w * 0.5, h * 0.52, w * 0.86);
   }, { isSignage: true, key: 'esc-oval-green-dir' });
 }
 
 // 2C. Oval Upper Escalator Crisp Green & 'WINDLAB' Branded Side Graphic Wrap (POV-30 & POV-31!)
 function createOvalWindlabWrapTexture(THREE) {
-  return makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+  return makeCanvasTex(THREE, 1024, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#14492b');
-    g.addColorStop(0.32, '#1f6b3e');
-    g.addColorStop(0.68, '#17253a');
-    g.addColorStop(1, '#14492b');
+    g.addColorStop(0, '#0d1e3d');
+    g.addColorStop(0.32, '#14315c');
+    g.addColorStop(0.68, '#0c1b36');
+    g.addColorStop(1, '#0d1e3d');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-    c.fillStyle = '#4ade80';
-    c.fillRect(0, 0, w, 6);
-    c.fillStyle = '#f97316';
-    c.fillRect(0, h - 6, w, 6);
-    // Left green directional FLY badge
-    c.fillStyle = '#22c55e';
-    c.fillRect(16, 22, 118, h - 44);
+    c.fillStyle = '#f5b82e';
+    c.fillRect(0, 0, w, 10);
+    c.fillRect(0, h - 10, w, 10);
+    // Left gold directional FLY badge
+    c.fillStyle = '#f5b82e';
+    c.fillRect(28, 40, 210, h - 80);
+    c.fillStyle = '#0b1830';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = 'italic 900 64px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'FLY ↑', 133, h * 0.52, 180);
+    // Bold WINDLAB indoor skydiving brand mark
+    c.fillStyle = '#ffffff';
+    c.font = '900 82px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'WINDLAB', 566, h * 0.43, 520);
+    c.fillStyle = '#fbbf24';
+    c.font = '800 34px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, "Let's FLY  •  INDOOR SKYDIVING  •  2F 1UE", 566, h * 0.78, 540);
+    // Right gold directional arrow
+    c.fillStyle = '#f5b82e';
+    c.font = '900 72px system-ui, sans-serif';
+    fitFillText(c, '»', 930, h * 0.52, 92);
+  }, { isSignage: true, key: 'esc-oval-windlab-side' });
+}
+
+// 2D. Oval Criss-Cross (oval-x) Glass Balustrade Tiered Attraction Ad Wraps (3 tiers verified 2F Oval walkthrough!)
+// Tier 1 (Bottom: LG->G & G->1F): Vibrant Ocean-Blue 'SURFING — SPORT IN THE CITY' (FlowRider 1 Utama)
+function createOvalXSurfingWrapTexture(THREE) {
+  return makeCanvasTex(THREE, 1024, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, h * 0.4);
+    g.addColorStop(0, '#022c6b');
+    g.addColorStop(0.32, '#0369a1');
+    g.addColorStop(0.68, '#0284c7');
+    g.addColorStop(1, '#023e8a');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+
+    // Stylized ocean wave crests & seafoam spray sweeps
+    c.fillStyle = 'rgba(56, 189, 248, 0.28)';
+    c.beginPath();
+    c.moveTo(0, h);
+    c.bezierCurveTo(w * 0.16, h * 0.22, w * 0.34, h * 0.88, w * 0.56, h * 0.36);
+    c.bezierCurveTo(w * 0.74, h * 0.04, w * 0.88, h * 0.72, w, h * 0.28);
+    c.lineTo(w, h);
+    c.closePath();
+    c.fill();
+
+    c.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(24, h * 0.76);
+    c.bezierCurveTo(w * 0.22, h * 0.32, w * 0.42, h * 0.90, w * 0.68, h * 0.44);
+    c.stroke();
+
+    // Crisp architectural white & aqua border trim
+    c.fillStyle = '#e0f2fe';
+    c.fillRect(0, 0, w, 9);
+    c.fillStyle = '#38bdf8';
+    c.fillRect(0, h - 9, w, 9);
+
+    // Left FlowRider wave emblem pill
+    c.fillStyle = '#0ea5e9';
+    c.fillRect(34, 46, 188, h - 92);
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 4;
+    c.strokeRect(34, 46, 188, h - 92);
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '900 34px "Montserrat", system-ui, sans-serif';
-    fitFillText(c, 'FLY ↑', 75, h * 0.52, 100);
-    // Bold WINDLAB indoor skydiving brand mark
+    c.font = '900 32px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'FLOWRIDER', 128, h * 0.42, 166);
+    c.fillStyle = '#bae6fd';
+    c.font = '800 22px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'LG  •  1UE', 128, h * 0.66, 166);
+
+    // Main bold headline: SURFING — SPORT IN THE CITY
     c.fillStyle = '#ffffff';
-    c.font = '900 42px "Montserrat", system-ui, sans-serif';
-    fitFillText(c, 'WINDLAB', 284, h * 0.44, 260);
-    c.fillStyle = '#fb923c';
-    c.font = '800 18px "Montserrat", system-ui, sans-serif';
-    fitFillText(c, 'INDOOR SKYDIVING  •  2F 1UE', 284, h * 0.78, 260);
-    // Right green directional arrow
+    c.font = 'italic 900 84px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'SURFING', 562, h * 0.38, 560);
+    c.fillStyle = '#fef08a';
+    c.font = '900 38px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'SPORT IN THE CITY', 562, h * 0.74, 560);
+
+    // Right directional chevron
+    c.fillStyle = '#ffffff';
+    c.font = '900 68px system-ui, sans-serif';
+    fitFillText(c, '»', 936, h * 0.50, 84);
+  }, { isSignage: true, key: 'esc-ovalx-wrap-surfing' });
+}
+
+// Tier 2 (Middle: 1F->2F): Lush Emerald Green 'GF RAINFOREST'
+function createOvalXRainforestWrapTexture(THREE) {
+  return makeCanvasTex(THREE, 1024, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#0a3f24');
+    g.addColorStop(0.35, '#156c3b');
+    g.addColorStop(0.68, '#1e8449');
+    g.addColorStop(1, '#0c4a2a');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+
+    // Stylized tropical foliage & palm-frond silhouettes
+    c.fillStyle = 'rgba(134, 239, 172, 0.20)';
+    for (const [lx, ly, rx, ry, rot] of [
+      [120, 210, 96, 36, -0.45],
+      [215, 62, 88, 30, 0.38],
+      [810, 195, 108, 38, -0.32],
+      [905, 74, 92, 32, 0.42]
+    ]) {
+      c.save();
+      c.translate(lx, ly);
+      c.rotate(rot);
+      c.beginPath();
+      c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // Crisp architectural lime-white top & bottom trim
+    c.fillStyle = '#bbf7d0';
+    c.fillRect(0, 0, w, 9);
     c.fillStyle = '#4ade80';
-    c.font = '900 36px system-ui, sans-serif';
-    fitFillText(c, '»', 464, h * 0.52, 48);
-  }, { isSignage: true, key: 'esc-oval-windlab-side' });
+    c.fillRect(0, h - 9, w, 9);
+
+    // Left GF Floor Badge
+    c.fillStyle = '#ffffff';
+    c.fillRect(38, 44, 152, h - 88);
+    c.fillStyle = '#14532d';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '900 72px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'GF', 114, h * 0.52, 130);
+
+    // Main bold headline: GF RAINFOREST
+    c.fillStyle = '#ffffff';
+    c.font = '900 84px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'RAINFOREST', 548, h * 0.40, 580);
+    c.fillStyle = '#dcfce7';
+    c.font = '800 30px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, '1 UTAMA TROPICAL SANCTUARY  •  KOI POND & BRIDGE', 548, h * 0.76, 610);
+
+    // Right directional chevron
+    c.fillStyle = '#bbf7d0';
+    c.font = '900 68px system-ui, sans-serif';
+    fitFillText(c, '»', 936, h * 0.50, 84);
+  }, { isSignage: true, key: 'esc-ovalx-wrap-rainforest' });
+}
+
+// Tier 3 (Top: 2F->3F & 3F->4F): Deep Navy & Gold 'WINDLAB — Let's FLY'
+function createOvalXWindlabWrapTexture(THREE) {
+  return makeCanvasTex(THREE, 1024, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#081226');
+    g.addColorStop(0.5, '#102447');
+    g.addColorStop(1, '#081226');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+
+    // Dramatic diagonal gold speed-ribbons
+    c.fillStyle = '#f5b82e';
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(220, 0);
+    c.lineTo(164, h);
+    c.lineTo(0, h);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = 'rgba(245, 184, 46, 0.20)';
+    c.beginPath();
+    c.moveTo(246, 0);
+    c.lineTo(286, 0);
+    c.lineTo(230, h);
+    c.lineTo(190, h);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = '#f5b82e';
+    c.beginPath();
+    c.moveTo(w - 168, 0);
+    c.lineTo(w, 0);
+    c.lineTo(w, h);
+    c.lineTo(w - 224, h);
+    c.closePath();
+    c.fill();
+
+    // Crisp gold top & bottom borders
+    c.fillStyle = '#facc15';
+    c.fillRect(0, 0, w, 9);
+    c.fillRect(0, h - 9, w, 9);
+
+    // Left badge: Let's FLY
+    c.fillStyle = '#081226';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = 'italic 900 32px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, "Let's", 96, h * 0.34, 132);
+    c.font = 'italic 900 62px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'FLY', 96, h * 0.66, 136);
+
+    // Center bold WINDLAB logotype + Let's FLY subtitle
+    c.fillStyle = '#facc15';
+    c.font = '900 86px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'WINDLAB', 514, h * 0.38, 520);
+    c.fillStyle = '#ffffff';
+    c.font = 'italic 800 34px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, "Let's FLY  •  INDOOR SKYDIVING  •  2F 1UE", 514, h * 0.76, 540);
+
+    // Right badge: FLY!
+    c.fillStyle = '#081226';
+    c.font = 'italic 900 54px "Montserrat", system-ui, sans-serif';
+    fitFillText(c, 'FLY ↑', w - 96, h * 0.52, 136);
+  }, { isSignage: true, key: 'esc-ovalx-wrap-windlab' });
+}
+
+// 2E. Hitachi Landing Newel Directional LED Traffic Indicators (Green Arrow GO / Red No-Entry STOP)
+function createTrafficIndicatorTexture(THREE, isEntry) {
+  return makeCanvasTex(THREE, 128, 128, (c, w, h) => {
+    c.fillStyle = '#0f172a';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#94a3b8';
+    c.lineWidth = 6;
+    c.strokeRect(3, 3, w - 6, h - 6);
+    if (isEntry) {
+      // Glowing green directional arrow
+      c.fillStyle = '#22c55e';
+      c.beginPath();
+      c.moveTo(w * 0.5, 18);
+      c.lineTo(w - 22, h * 0.54);
+      c.lineTo(w * 0.66, h * 0.54);
+      c.lineTo(w * 0.66, h - 20);
+      c.lineTo(w * 0.34, h - 20);
+      c.lineTo(w * 0.34, h * 0.54);
+      c.lineTo(22, h * 0.54);
+      c.closePath();
+      c.fill();
+    } else {
+      // Glowing red no-entry circle with white horizontal bar
+      c.fillStyle = '#ef4444';
+      c.beginPath();
+      c.arc(w * 0.5, h * 0.5, 42, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.fillRect(30, h * 0.5 - 10, w - 60, 20);
+    }
+  }, { isSignage: true, key: `esc-traffic-${isEntry ? 'go' : 'stop'}` });
 }
 
 // 3. TGV Cinemas IMAX Diamond-Spotlight Charcoal Soffit (verified 00:08:24–00:08:48)
@@ -390,58 +612,58 @@ function createPinchGuardTexture(THREE) {
   }, { isSignage: true, key: 'esc-pinch-guard' });
 }
 
-// 10. Wing-Color-Coded Vertical Safety Bollard (1 shared texture per wing -> 7 total!)
+// 10. Wing-Color-Coded Vertical Safety Bollard (1 shared Hi-DPI texture per wing -> 7 total!)
 function createBollardFaceTexture(THREE, wing) {
   const meta = WING_META[wing] || WING_META.old;
-  return makeCanvasTex(THREE, 128, 256, (c, w, h) => {
+  return makeCanvasTex(THREE, 256, 512, (c, w, h) => {
     c.fillStyle = '#181a1f';
     c.fillRect(0, 0, w, h);
     c.fillStyle = meta.headerHex;
-    c.fillRect(0, 0, w, 90);
+    c.fillRect(0, 0, w, 180);
     c.fillStyle = meta.accentHex;
-    c.fillRect(0, 86, w, 4);
+    c.fillRect(0, 172, w, 8);
     c.fillStyle = meta.textHex;
-    c.font = '900 22px system-ui, sans-serif';
+    c.font = '900 44px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    fitFillText(c, '1 UTAMA', w * 0.5, 36, w * 0.84);
-    c.font = '800 13px system-ui, sans-serif';
-    fitFillText(c, meta.label, w * 0.5, 68, w * 0.84);
+    fitFillText(c, '1 UTAMA', w * 0.5, 72, w * 0.86);
+    c.font = '800 26px system-ui, sans-serif';
+    fitFillText(c, meta.label, w * 0.5, 136, w * 0.86);
     c.fillStyle = '#dc2626';
-    c.fillRect(6, 98, w - 12, 24);
+    c.fillRect(12, 196, w - 24, 48);
     c.fillStyle = '#ffffff';
-    c.font = '900 11px system-ui, sans-serif';
-    fitFillText(c, 'AWAS • CAUTION', w * 0.5, 110, w * 0.82);
+    c.font = '900 22px system-ui, sans-serif';
+    fitFillText(c, 'AWAS • CAUTION', w * 0.5, 220, w * 0.84);
     const icons = ['HOLD', 'STEP', 'CHILD', 'SAFE'];
     for (let i = 0; i < 4; i++) {
-      const cy = 142 + i * 28;
+      const cy = 284 + i * 56;
       c.fillStyle = '#1d4ed8';
       c.beginPath();
-      c.arc(w * 0.5, cy, 11, 0, Math.PI * 2);
+      c.arc(w * 0.5, cy, 22, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = '#ffffff';
-      c.lineWidth = 1.5;
+      c.lineWidth = 3;
       c.stroke();
       c.fillStyle = '#ffffff';
-      c.font = '800 7px system-ui, sans-serif';
-      fitFillText(c, icons[i], w * 0.5, cy, 18, 6);
+      c.font = '800 13px system-ui, sans-serif';
+      fitFillText(c, icons[i], w * 0.5, cy, 36, 9);
     }
   }, { isSignage: true, key: `esc-bollard:${wing}` });
 }
 
-// 11. Escalator-Well Collar Directional Plaque (2 shared textures: UP / DOWN!)
+// 11. Escalator-Well Collar Directional Plaque (2 shared Hi-DPI textures: UP / DOWN!)
 function createWellPlaqueTexture(THREE, arrow) {
   const isUp = arrow === '↑';
-  return makeCanvasTex(THREE, 256, 64, (c, w, h) => {
+  return makeCanvasTex(THREE, 512, 128, (c, w, h) => {
     c.fillStyle = '#1f2937';
     c.fillRect(0, 0, w, h);
     c.fillStyle = isUp ? '#4ade80' : '#facc15';
-    c.fillRect(0, h - 6, w, 6);
+    c.fillRect(0, h - 12, w, 12);
     c.fillStyle = '#ffffff';
-    c.font = '900 24px system-ui, sans-serif';
+    c.font = '900 46px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    fitFillText(c, isUp ? '↑  ESCALATOR  •  UP' : '↓  ESCALATOR  •  DOWN', w * 0.5, h * 0.46, w * 0.84);
+    fitFillText(c, isUp ? '↑  ESCALATOR  •  UP' : '↓  ESCALATOR  •  DOWN', w * 0.5, h * 0.46, w * 0.86);
   }, { isSignage: true, key: `esc-well:${isUp ? 'up' : 'dn'}` });
 }
 
@@ -580,10 +802,59 @@ export function build(ctx) {
   });
   const ovalWindlabMat = new THREE.MeshStandardMaterial({
     map: createOvalWindlabWrapTexture(THREE),
-    emissive: '#22c55e',
-    emissiveIntensity: 0.22,
+    emissive: '#f5b82e',
+    emissiveIntensity: 0.16,
     roughness: 0.28,
     metalness: 0.20
+  });
+
+  // Oval Criss-Cross (oval-x) 3-tier glass balustrade attraction ad wrap materials
+  const ovalXSurfingTex = createOvalXSurfingWrapTexture(THREE);
+  const ovalXSurfingWrapMat = new THREE.MeshStandardMaterial({
+    map: ovalXSurfingTex,
+    emissive: '#ffffff',
+    emissiveMap: ovalXSurfingTex,
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
+    metalness: 0.12
+  });
+  const ovalXRainforestTex = createOvalXRainforestWrapTexture(THREE);
+  const ovalXRainforestWrapMat = new THREE.MeshStandardMaterial({
+    map: ovalXRainforestTex,
+    emissive: '#ffffff',
+    emissiveMap: ovalXRainforestTex,
+    emissiveIntensity: 0.16,
+    roughness: 0.26,
+    metalness: 0.10
+  });
+  const ovalXWindlabTex = createOvalXWindlabWrapTexture(THREE);
+  const ovalXWindlabWrapMat = new THREE.MeshStandardMaterial({
+    map: ovalXWindlabTex,
+    emissive: '#ffffff',
+    emissiveMap: ovalXWindlabTex,
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
+    metalness: 0.16
+  });
+
+  // Hitachi landing newel directional LED traffic indicators (GO green arrow / STOP red bar)
+  const trafficGoTex = createTrafficIndicatorTexture(THREE, true);
+  const trafficGoMat = new THREE.MeshStandardMaterial({
+    map: trafficGoTex,
+    emissive: '#22c55e',
+    emissiveMap: trafficGoTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.22,
+    metalness: 0.12
+  });
+  const trafficStopTex = createTrafficIndicatorTexture(THREE, false);
+  const trafficStopMat = new THREE.MeshStandardMaterial({
+    map: trafficStopTex,
+    emissive: '#ef4444',
+    emissiveMap: trafficStopTex,
+    emissiveIntensity: 0.68,
+    roughness: 0.22,
+    metalness: 0.12
   });
 
   const tgvSoffitTex = createTgvDiamondSoffitTextures(THREE);
@@ -679,13 +950,35 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // SHARED REUSABLE GEOMETRIES
+  // SHARED REUSABLE GEOMETRIES & DIMENSION CACHE (Zero redundant GPU buffers!)
   // ==========================================================================
+  const boxGeoCache = new Map();
+  function getBoxGeo(w, h, d) {
+    const key = `${Math.round(w * 1000)}_${Math.round(h * 1000)}_${Math.round(d * 1000)}`;
+    let g = boxGeoCache.get(key);
+    if (!g) {
+      g = new THREE.BoxGeometry(w, h, d);
+      boxGeoCache.set(key, g);
+    }
+    return g;
+  }
+  const planeGeoCache = new Map();
+  function getPlaneGeo(w, h) {
+    const key = `${Math.round(w * 1000)}_${Math.round(h * 1000)}`;
+    let g = planeGeoCache.get(key);
+    if (!g) {
+      g = new THREE.PlaneGeometry(w, h);
+      planeGeoCache.set(key, g);
+    }
+    return g;
+  }
+
   const downlightBezelGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.022, 12);
   const downlightLensGeo = new THREE.CylinderGeometry(0.082, 0.082, 0.026, 12);
   const spigotPostGeo = new THREE.BoxGeometry(0.055, 0.16, 0.068);
   const safetyDecalGeo = new THREE.BoxGeometry(0.26, 0.20, 0.008);
   const tgvNewelWrapGeo = new THREE.BoxGeometry(0.94, 0.72, 0.012);
+  const trafficLensGeo = new THREE.PlaneGeometry(0.072, 0.072);
   const bollardBodyGeo = new THREE.BoxGeometry(0.16, 1.06, 0.14);
   const bollardCapGeo = new THREE.BoxGeometry(0.18, 0.035, 0.16);
   const bollardFaceGeo = new THREE.PlaneGeometry(0.135, 1.00);
@@ -773,7 +1066,7 @@ export function build(ctx) {
           : brushedStainlessMat;
 
       const soffitMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(soffitLen, soffitThick, bank.width * 0.88),
+        getBoxGeo(soffitLen, soffitThick, bank.width * 0.88),
         activeSoffitMat
       );
       setInclinedPos(soffitMesh, soffitH, 0, dLSoffit * 0.5);
@@ -783,7 +1076,7 @@ export function build(ctx) {
 
       // 3D Illuminated White Transverse Ribbed Slats along Oval & Highstreet Escalator Undersides (POV-30 & POV-31!)
       if (isOvalRim || isHighstreet) {
-        const ribGeo = new THREE.BoxGeometry(0.11, 0.044, bank.width * 0.84);
+        const ribGeo = getBoxGeo(0.11, 0.044, bank.width * 0.84);
         const ribCount = 10;
         for (let r = 0; r < ribCount; r++) {
           const frac = (r + 0.5) / ribCount - 0.5;
@@ -814,7 +1107,7 @@ export function build(ctx) {
       if (isOvalRim || isHighstreet) {
         const dLTruss = (0.48 + 0.22 * cosA - 0.01) / Math.max(0.25, sinA);
         const sidePanelLen = Math.max(0.5, length - dLTruss - 0.04);
-        const sideGeo = new THREE.BoxGeometry(sidePanelLen, 0.42, 0.020);
+        const sideGeo = getBoxGeo(sidePanelLen, 0.42, 0.020);
         const sideGraphicMat = bank.lowerFloor >= 2 ? ovalWindlabMat : ovalGreenDirMat;
         for (const zSign of [-1, 1]) {
           const panel = new THREE.Mesh(sideGeo, sideGraphicMat);
@@ -826,37 +1119,38 @@ export function build(ctx) {
     }
 
     // --- C. UNDER-RAIL LED STRIPS, BRUSHED STAINLESS DECKING & BALUSTRADE SPIGOTS ---
+    const balHalfZ = isOvalX ? 0.618 : bank.width * 0.44;
     const railLedMat = isTgv
       ? tgvRedLedMat
       : isHighstreet
       ? goldSkirtLedMat
       : warmRailLedMat;
 
-    const railLedGeo = new THREE.BoxGeometry(length - 0.14, 0.022, 0.020);
-    const deckTrimGeo = new THREE.BoxGeometry(length - 0.10, 0.030, 0.045);
+    const railLedGeo = getBoxGeo(length - 0.14, 0.022, 0.020);
+    const deckTrimGeo = getBoxGeo(length - 0.10, 0.030, 0.045);
 
     for (const zSign of [-1, 1]) {
-      const zSide = zSign * bank.width * 0.44;
+      const zSide = zSign * balHalfZ;
 
       // Under-rail warm architectural LED strip
       const railLed = new THREE.Mesh(railLedGeo, railLedMat);
-      setInclinedPos(railLed, 0.835, zSign * bank.width * 0.415);
+      setInclinedPos(railLed, 0.835, zSign * (balHalfZ - 0.025));
       railLed.castShadow = false;
       incline.add(railLed);
 
       // Brushed stainless outer decking profile
       const deckTrim = new THREE.Mesh(deckTrimGeo, brushedStainlessMat);
-      setInclinedPos(deckTrim, 0.068, zSign * (bank.width * 0.455));
+      setInclinedPos(deckTrim, 0.068, zSign * (balHalfZ + 0.022));
       deckTrim.castShadow = false;
       incline.add(deckTrim);
 
       // Old Wing GF -> 1F deep burgundy-red balustrade skirt accent (verified 01:53:15)
       if (isOldWing && bank.lowerFloor === 1) {
         const burgStrip = new THREE.Mesh(
-          new THREE.BoxGeometry(length - 0.16, 0.065, 0.018),
+          getBoxGeo(length - 0.16, 0.065, 0.018),
           burgundyTrimMat
         );
-        setInclinedPos(burgStrip, 0.11, zSign * (bank.width * 0.425));
+        setInclinedPos(burgStrip, 0.11, zSign * (balHalfZ - 0.015));
         burgStrip.castShadow = false;
         incline.add(burgStrip);
       }
@@ -871,15 +1165,47 @@ export function build(ctx) {
       }
     }
 
-    // --- D. TGV IMAX EXTERIOR GLASS DECAL (Opaque Oval Rim vinyl billboards removed to preserve clear glass!) ---
+    // --- D. EXTERIOR GLASS BALUSTRADE AD WRAPS (TGV IMAX + 3-TIER OVAL CRISS-CROSS ATTRACTION WRAPS!) ---
     if (isTgv) {
-      // Royal-blue EXPERIENCE IT IN IMAX vinyl wraps on both outer glass balustrades
-      const wrapGeo = new THREE.BoxGeometry(length - 0.26, 0.68 * cosA, 0.010);
+      // Crimson-red TGV Cinemas / MAYBANK IMAX vinyl wraps on both outer glass balustrades
+      const wrapGeo = getBoxGeo(length - 0.26, 0.68 * cosA, 0.010);
       for (const zSign of [-1, 1]) {
         const wrap = new THREE.Mesh(wrapGeo, imaxGlassDecalMat);
-        setInclinedPos(wrap, 0.45, zSign * (bank.width * 0.44 + 0.024));
+        setInclinedPos(wrap, 0.45, zSign * (balHalfZ + 0.024));
         wrap.castShadow = false;
         incline.add(wrap);
+      }
+    } else if (isOvalX) {
+      // Real 1 Utama Oval Criss-Cross (oval-x) 3-Tiered Glass Balustrade Attraction Ad Wraps:
+      //   Bottom (LG->G, G->1F): Blue SURFING SPORT IN THE CITY (FlowRider)
+      //   Middle (1F->2F):       Green GF RAINFOREST
+      //   Top    (2F->3F, 3F->4F): Navy/Gold WINDLAB Let's FLY
+      const ovalXWrapMat =
+        bank.lowerFloor <= 1
+          ? ovalXSurfingWrapMat
+          : bank.lowerFloor === 2
+          ? ovalXRainforestWrapMat
+          : ovalXWindlabWrapMat;
+      const wrapLen = Math.max(3.6, length - 0.56);
+      const wrapH = 0.64 * cosA;
+      const wrapPlaneGeo = getPlaneGeo(wrapLen, wrapH);
+      const wrapTrimGeo = getBoxGeo(wrapLen + 0.02, 0.014, 0.010);
+      for (const zSign of [-1, 1]) {
+        const wrapZ = zSign * (balHalfZ + 0.016);
+        const wrap = new THREE.Mesh(wrapPlaneGeo, ovalXWrapMat);
+        setInclinedPos(wrap, 0.45, wrapZ);
+        if (zSign < 0) wrap.rotation.y = Math.PI;
+        wrap.castShadow = false;
+        incline.add(wrap);
+
+        // Slim brushed-chrome horizontal trim rails framing top & bottom of the laminated glass ad wrap
+        const topTrim = new THREE.Mesh(wrapTrimGeo, brushedStainlessMat);
+        topTrim.position.set(wrap.position.x, wrap.position.y + wrapH * 0.5 + 0.007, wrapZ);
+        const botTrim = new THREE.Mesh(wrapTrimGeo, brushedStainlessMat);
+        botTrim.position.set(wrap.position.x, wrap.position.y - wrapH * 0.5 - 0.007, wrapZ);
+        topTrim.castShadow = false;
+        botTrim.castShadow = false;
+        incline.add(topTrim, botTrim);
       }
     }
 
@@ -908,10 +1234,20 @@ export function build(ctx) {
     ];
 
     for (const ld of landings) {
-      // Yellow comb-plate side demarcation borders
+      const isEntry = (ld.isBottom && bank.direction === 1) || (!ld.isBottom && bank.direction === -1);
+
+      // Yellow comb-plate side demarcation borders + flush outer approach hairline
       for (const zSign of [-1, 1]) {
         addMesh(group, combSideLineGeo, yellowSafetyMat, ld.xPlate, ld.y + 0.043, bank.z + zSign * (bank.width * 0.42));
       }
+      addMesh(
+        group,
+        getBoxGeo(0.042, 0.006, bank.width * 0.84),
+        yellowSafetyMat,
+        ld.xPlate + ld.sign * 0.665,
+        ld.y + 0.042,
+        bank.z
+      );
 
       // (Removed protruding yellow-dot tactile pads beside comb plates — fixes 4F-06!)
 
@@ -924,7 +1260,7 @@ export function build(ctx) {
       if (isTgv && ld.isBottom) {
         addMesh(
           group,
-          new THREE.BoxGeometry(0.10, 0.004, bank.width * 0.96),
+          getBoxGeo(0.10, 0.004, bank.width * 0.96),
           redSafetyLineMat,
           ld.xTactile - dirSign * 0.24,
           ld.y + 0.008,
@@ -932,12 +1268,26 @@ export function build(ctx) {
         );
       }
 
-      // Compact safety caution decals + BOTH bottom (2F) and top (3F) branded TGV crimson/glass newel wraps!
+      // Compact safety caution decals, flush Hitachi LED traffic indicators & TGV crimson/glass newel wraps!
       const newelCenterX = ld.xPlate - ld.sign * 0.06;
       const decalMat = isRf ? rfSafetyDecalMat : yellowSafetyDecalMat;
+      const trafficMat = isEntry ? trafficGoMat : trafficStopMat;
+      const trafficX = ld.xPlate + ld.sign * (isTgv || isRf ? 0.474 : 0.534);
       for (const zSign of [-1, 1]) {
-        const zNewel = bank.z + zSign * bank.width * 0.44;
+        const zNewel = bank.z + zSign * balHalfZ;
         addMesh(group, safetyDecalGeo, decalMat, newelCenterX, ld.y + 0.24, zNewel - zSign * 0.052);
+        // Flush Hitachi green-arrow / red-no-entry traffic indicator on front face of stainless/enamel newel inlet
+        addMesh(
+          group,
+          trafficLensGeo,
+          trafficMat,
+          trafficX,
+          ld.y + 0.23,
+          zNewel,
+          0,
+          ld.sign > 0 ? Math.PI / 2 : -Math.PI / 2,
+          0
+        );
         if (isTgv) {
           addMesh(group, tgvNewelWrapGeo, zSign < 0 ? tgvNewelCrimsonMat : tgvNewelWrapMat, newelCenterX, ld.y + 0.46, zNewel + zSign * 0.054);
           addMesh(group, tgvNewelWrapGeo, zSign < 0 ? tgvNewelCrimsonMat : tgvNewelWrapMat, newelCenterX, ld.y + 0.46, zNewel - zSign * 0.058);
@@ -953,8 +1303,8 @@ export function build(ctx) {
       if (!placedBollards.has(bollardKey)) {
         placedBollards.add(bollardKey);
         const outerZSign = isOvalX ? (bank.z > -11.2 ? 1 : -1) : (bank.z >= 0 ? 1 : -1);
-        const bz = bank.z + outerZSign * (bank.width * 0.44);
-        const bollardFaceMat = getBollardFaceMat(bank.wing, ld.floorCode);
+        const bz = bank.z + outerZSign * balHalfZ;
+        const bollardFaceMat = getBollardFaceMat(bank.wing);
 
         addMesh(group, bollardBodyGeo, charcoalMetalMat, ld.xBollard, ld.y + 0.53, bz);
         addMesh(group, bollardCapGeo, brushedStainlessMat, ld.xBollard, ld.y + 1.075, bz);
@@ -1066,7 +1416,7 @@ export function build(ctx) {
     // 3. Old Wing escalator-well warm-oak wood top-rail caps & square metallic geometric medallions (verified 00:13:48, 01:43:15)
     if (isOldWing && railLen > 0.8) {
       const railCx = (railXMin + wellXMax) * 0.5;
-      const oakRailGeo = new THREE.BoxGeometry(railLen, 0.046, 0.088);
+      const oakRailGeo = getBoxGeo(railLen, 0.046, 0.088);
       for (const zEdge of [wellZMin - 0.06, wellZMax + 0.06]) {
         addMesh(group, oakRailGeo, warmOakMat, railCx, y1 + 1.11, zEdge);
         // Decorative square brushed-brass medallions mounted on well glass
