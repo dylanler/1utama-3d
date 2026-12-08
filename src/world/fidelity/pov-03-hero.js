@@ -200,18 +200,18 @@ function makeCharcoalGraniteTexture(THREE) {
 function makeWarmCreamBridgeTileTexture(THREE) {
   return createHiResTex(THREE, 1024, 1024, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, w, 0);
-    bg.addColorStop(0.0, '#b5a389');
-    bg.addColorStop(0.20, '#c6b59c');
-    bg.addColorStop(0.58, '#d1c1a8');
-    bg.addColorStop(0.84, '#d9cbb4');
-    bg.addColorStop(1.0, '#c7b8a0');
+    bg.addColorStop(0.0, '#c8baa2');
+    bg.addColorStop(0.20, '#d5c8b2');
+    bg.addColorStop(0.58, '#dfd3be');
+    bg.addColorStop(0.84, '#e4d9c6');
+    bg.addColorStop(1.0, '#d3c6b0');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
 
     const depthGrad = g.createLinearGradient(0, 0, 0, h);
-    depthGrad.addColorStop(0.0, 'rgba(242, 222, 192, 0.16)');
-    depthGrad.addColorStop(0.55, 'rgba(218, 202, 178, 0.04)');
-    depthGrad.addColorStop(1.0, 'rgba(72, 60, 46, 0.18)');
+    depthGrad.addColorStop(0.0, 'rgba(248, 234, 210, 0.16)');
+    depthGrad.addColorStop(0.55, 'rgba(226, 212, 188, 0.04)');
+    depthGrad.addColorStop(1.0, 'rgba(72, 60, 46, 0.16)');
     g.fillStyle = depthGrad;
     g.fillRect(0, 0, w, h);
 
@@ -222,7 +222,7 @@ function makeWarmCreamBridgeTileTexture(THREE) {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const hash = ((r * 53 + c * 29 + r * c * 11) % 13) - 6;
-        g.fillStyle = hash > 0 ? `rgba(255,248,234,${(hash * 0.008).toFixed(3)})` : `rgba(88,72,52,${(-hash * 0.007).toFixed(3)})`;
+        g.fillStyle = hash > 0 ? `rgba(255,250,238,${(hash * 0.008).toFixed(3)})` : `rgba(88,72,52,${(-hash * 0.007).toFixed(3)})`;
         g.fillRect(c * tw + 2, r * th + 2, tw - 4, th - 4);
       }
     }
@@ -244,7 +244,7 @@ function makeWarmCreamBridgeTileTexture(THREE) {
     g.fillStyle = winSpill;
     g.fillRect(0, 0, w, h);
 
-    g.strokeStyle = 'rgba(98, 84, 66, 0.58)';
+    g.strokeStyle = 'rgba(108, 94, 76, 0.54)';
     g.lineWidth = 2.6;
     for (let c = 0; c <= cols; c++) {
       const x = Math.round(c * tw);
@@ -254,15 +254,51 @@ function makeWarmCreamBridgeTileTexture(THREE) {
       const y = Math.round(r * th);
       g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
     }
+
+    // Authentic 1UE GF threshold cream ceramic tile scattered red / ochre / blue diamond inlays
+    const diamondPalette = [
+      { fill: '#9f2c2a', hi: '#c94f4b', edge: '#5f1816' }, // terracotta crimson red
+      { fill: '#c4862c', hi: '#dfa84e', edge: '#7a4f12' }, // warm ochre gold
+      { fill: '#2c5b82', hi: '#4c80ab', edge: '#183652' }  // slate cobalt blue
+    ];
+    for (let r = 1; r < rows; r++) {
+      for (let c = 1; c < cols; c++) {
+        const key = (r * 7 + c * 13 + r * c * 3) % 11;
+        if (key !== 0 && key !== 4 && key !== 8) continue;
+        const pal = diamondPalette[(r * 3 + c * 5) % diamondPalette.length];
+        const cx = Math.round(c * tw);
+        const cy = Math.round(r * th);
+        const dRad = Math.min(tw, th) * 0.145;
+        g.save();
+        g.translate(cx, cy);
+        g.beginPath();
+        g.moveTo(0, -dRad);
+        g.lineTo(dRad, 0);
+        g.lineTo(0, dRad);
+        g.lineTo(-dRad, 0);
+        g.closePath();
+        const dg = g.createLinearGradient(-dRad, -dRad, dRad, dRad);
+        dg.addColorStop(0.0, pal.hi);
+        dg.addColorStop(0.55, pal.fill);
+        dg.addColorStop(1.0, pal.edge);
+        g.fillStyle = dg;
+        g.fill();
+        g.strokeStyle = 'rgba(84, 72, 56, 0.72)';
+        g.lineWidth = 2.0;
+        g.stroke();
+        g.restore();
+      }
+    }
   });
 }
 
-function makeYellowTactileTexture(THREE) {
+function makeBeigeTanTactileTexture(THREE) {
+  // Real-world 1 Utama MRT covered skywalk uses warm beige/tan tactile tiles (not bright yellow #facc15)
   return createHiResTex(THREE, 256, 512, (g, w, h) => {
-    g.fillStyle = '#d49812';
+    g.fillStyle = '#b9a585';
     g.fillRect(0, 0, w, h);
 
-    g.fillStyle = '#8c5d05';
+    g.fillStyle = '#807058';
     g.fillRect(0, 0, 9, h);
     g.fillRect(w - 9, 0, 9, h);
 
@@ -271,9 +307,9 @@ function makeYellowTactileTexture(THREE) {
       const th = h * 0.5;
 
       const pad = g.createLinearGradient(0, ty, w, ty);
-      pad.addColorStop(0.0, '#cc900e');
-      pad.addColorStop(0.5, '#e8b322');
-      pad.addColorStop(1.0, '#c78c0d');
+      pad.addColorStop(0.0, '#b5a180');
+      pad.addColorStop(0.5, '#cbb99a');
+      pad.addColorStop(1.0, '#ae9a7a');
       g.fillStyle = pad;
       g.fillRect(9, ty + 6, w - 18, th - 12);
 
@@ -288,26 +324,26 @@ function makeYellowTactileTexture(THREE) {
         const by = ty + 16;
         const bh = th - 32;
 
-        g.fillStyle = 'rgba(78, 48, 2, 0.72)';
+        g.fillStyle = 'rgba(72, 60, 44, 0.58)';
         drawRoundedRect(g, bx + 4, by + 3, barW, bh, 6);
         g.fill();
 
         const barGrad = g.createLinearGradient(bx, 0, bx + barW, 0);
-        barGrad.addColorStop(0.0, '#f0c034');
-        barGrad.addColorStop(0.32, '#fde047');
-        barGrad.addColorStop(0.72, '#e2a814');
-        barGrad.addColorStop(1.0, '#9c6b06');
+        barGrad.addColorStop(0.0, '#d4c4a8');
+        barGrad.addColorStop(0.32, '#e3d6be');
+        barGrad.addColorStop(0.72, '#c3b090');
+        barGrad.addColorStop(1.0, '#8d7b60');
         g.fillStyle = barGrad;
         drawRoundedRect(g, bx, by, barW, bh, 6);
         g.fill();
 
-        g.fillStyle = 'rgba(255, 250, 205, 0.65)';
+        g.fillStyle = 'rgba(255, 250, 238, 0.52)';
         g.fillRect(bx + 4, by + 5, 4, bh - 10);
       }
 
-      g.fillStyle = 'rgba(72, 46, 4, 0.78)';
+      g.fillStyle = 'rgba(70, 58, 42, 0.68)';
       g.fillRect(0, ty, w, 5);
-      g.fillStyle = 'rgba(255, 236, 158, 0.38)';
+      g.fillStyle = 'rgba(246, 238, 222, 0.36)';
       g.fillRect(0, ty + 5, w, 2);
     }
 
@@ -317,7 +353,7 @@ function makeYellowTactileTexture(THREE) {
       return (seed - 1) / 2147483646;
     };
     for (let i = 0; i < 650; i++) {
-      g.fillStyle = rand() > 0.5 ? 'rgba(255,248,195,0.14)' : 'rgba(92,58,4,0.16)';
+      g.fillStyle = rand() > 0.5 ? 'rgba(248,242,228,0.14)' : 'rgba(84,70,52,0.14)';
       g.fillRect(rand() * w, rand() * h, 2, 2);
     }
   }, { repeatX: 1, repeatY: 28 });
@@ -659,46 +695,47 @@ function makeSteelBluePierTexture(THREE) {
 }
 
 function makeFineSlattedSoffitTexture(THREE) {
+  // Real-world MRT-to-1UE threshold features a dark charcoal linear slatted acoustic ceiling
   return createHiResTex(THREE, 512, 1024, (g, w, h) => {
-    g.fillStyle = '#343940';
+    g.fillStyle = '#111419';
     g.fillRect(0, 0, w, h);
 
     const slatCount = 48;
     const pitch = h / slatCount;
-    const slatH = pitch * 0.78;
+    const slatH = pitch * 0.74;
     for (let i = 0; i < slatCount; i++) {
       const sy = i * pitch;
       const frac = i / slatCount;
-      const sheenBoost = Math.exp(-Math.pow((frac - 0.58) / 0.30, 2)) * 38;
-      const cTop = Math.min(238, Math.round(176 + sheenBoost));
-      const cMid = Math.min(244, Math.round(196 + sheenBoost));
-      const cBot = Math.min(216, Math.round(150 + sheenBoost * 0.75));
+      const sheenBoost = Math.exp(-Math.pow((frac - 0.56) / 0.30, 2)) * 18;
+      const cTop = Math.min(92, Math.round(44 + sheenBoost));
+      const cMid = Math.min(108, Math.round(56 + sheenBoost));
+      const cBot = Math.min(76, Math.round(34 + sheenBoost * 0.7));
 
       const sGrad = g.createLinearGradient(0, sy, 0, sy + slatH);
-      sGrad.addColorStop(0.0, `rgb(${cTop},${cTop + 3},${cTop + 6})`);
-      sGrad.addColorStop(0.45, `rgb(${cMid},${cMid + 2},${cMid + 5})`);
-      sGrad.addColorStop(1.0, `rgb(${cBot},${cBot + 2},${cBot + 5})`);
+      sGrad.addColorStop(0.0, `rgb(${cTop},${cTop + 4},${cTop + 9})`);
+      sGrad.addColorStop(0.45, `rgb(${cMid},${cMid + 4},${cMid + 10})`);
+      sGrad.addColorStop(1.0, `rgb(${cBot},${cBot + 3},${cBot + 7})`);
       g.fillStyle = sGrad;
       g.fillRect(0, sy + 1, w, slatH);
 
-      g.fillStyle = 'rgba(20, 24, 30, 0.78)';
+      g.fillStyle = 'rgba(6, 8, 12, 0.92)';
       g.fillRect(0, sy + slatH + 1, w, pitch - slatH);
     }
 
     const lat = g.createLinearGradient(0, 0, w, 0);
-    lat.addColorStop(0.0, 'rgba(22, 26, 32, 0.36)');
-    lat.addColorStop(0.22, 'rgba(22, 26, 32, 0.06)');
-    lat.addColorStop(0.68, 'rgba(255, 255, 255, 0.12)');
-    lat.addColorStop(0.88, 'rgba(240, 248, 255, 0.16)');
-    lat.addColorStop(1.0, 'rgba(22, 26, 32, 0.26)');
+    lat.addColorStop(0.0, 'rgba(8, 10, 14, 0.42)');
+    lat.addColorStop(0.24, 'rgba(8, 10, 14, 0.08)');
+    lat.addColorStop(0.68, 'rgba(180, 204, 224, 0.08)');
+    lat.addColorStop(0.88, 'rgba(204, 226, 244, 0.12)');
+    lat.addColorStop(1.0, 'rgba(8, 10, 14, 0.32)');
     g.fillStyle = lat;
     g.fillRect(0, 0, w, h);
 
     const ends = g.createLinearGradient(0, 0, 0, h);
-    ends.addColorStop(0.0, 'rgba(18, 22, 28, 0.36)');
+    ends.addColorStop(0.0, 'rgba(6, 8, 12, 0.42)');
     ends.addColorStop(0.12, 'rgba(0, 0, 0, 0.0)');
     ends.addColorStop(0.92, 'rgba(0, 0, 0, 0.0)');
-    ends.addColorStop(1.0, 'rgba(18, 22, 28, 0.24)');
+    ends.addColorStop(1.0, 'rgba(6, 8, 12, 0.28)');
     g.fillStyle = ends;
     g.fillRect(0, 0, w, h);
   });
@@ -1394,6 +1431,157 @@ function makeWetFloorSignTexture(THREE) {
   }, { isSignage: true });
 }
 
+function makeKeluarSignTexture(THREE) {
+  return createHiResTex(THREE, 512, 160, (g, w, h) => {
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, w, h);
+
+    const pad = 8;
+    const bg = g.createLinearGradient(0, pad, 0, h - pad);
+    bg.addColorStop(0.0, '#059669');
+    bg.addColorStop(0.5, '#047857');
+    bg.addColorStop(1.0, '#065f46');
+    g.fillStyle = bg;
+    g.fillRect(pad, pad, w - pad * 2, h - pad * 2);
+
+    // Subtle backlit diffuser glow
+    const glow = g.createRadialGradient(w * 0.5, h * 0.5, 16, w * 0.5, h * 0.5, w * 0.48);
+    glow.addColorStop(0.0, 'rgba(167, 243, 208, 0.26)');
+    glow.addColorStop(1.0, 'rgba(167, 243, 208, 0.0)');
+    g.fillStyle = glow;
+    g.fillRect(pad, pad, w - pad * 2, h - pad * 2);
+
+    // White MS 983 emergency exit door + running-man pictogram on left
+    g.fillStyle = '#ffffff';
+    g.fillRect(28, 26, 62, 108);
+    g.fillStyle = '#047857';
+    g.beginPath(); g.arc(62, 46, 9, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#047857';
+    g.lineWidth = 8;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(58, 60); g.lineTo(54, 88);
+    g.moveTo(56, 68); g.lineTo(38, 76);
+    g.moveTo(56, 68); g.lineTo(74, 78);
+    g.moveTo(54, 88); g.lineTo(40, 118);
+    g.moveTo(54, 88); g.lineTo(72, 116);
+    g.stroke();
+
+    // Bold backlit white KELUAR lettering
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 84px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+    fitFillText(g, 'KELUAR', w * 0.58, h * 0.53, w * 0.66);
+  }, { isSignage: true });
+}
+
+function makeSkywalkStandSignTexture(THREE) {
+  // Real-world MRT skywalk freestanding silver-framed '1 Utama / 1 FIRST AVENUE / IBM / KPMG ←' directional stand
+  return createHiResTex(THREE, 512, 1024, (g, w, h) => {
+    // Silver anodized frame outer border
+    const frameGrad = g.createLinearGradient(0, 0, w, h);
+    frameGrad.addColorStop(0.0, '#cfd5dc');
+    frameGrad.addColorStop(0.5, '#9ea6b0');
+    frameGrad.addColorStop(1.0, '#c6cdd6');
+    g.fillStyle = frameGrad;
+    g.fillRect(0, 0, w, h);
+
+    // Crisp architectural white-silver face
+    const pad = 18;
+    const face = g.createLinearGradient(0, pad, 0, h - pad);
+    face.addColorStop(0.0, '#f5f7f9');
+    face.addColorStop(0.5, '#eef1f4');
+    face.addColorStop(1.0, '#e2e6eb');
+    g.fillStyle = face;
+    g.fillRect(pad, pad, w - pad * 2, h - pad * 2);
+
+    // Top MRT Bandar Utama navy header
+    const hdrH = 114;
+    const hdrGrad = g.createLinearGradient(pad, pad, w - pad, pad + hdrH);
+    hdrGrad.addColorStop(0.0, '#0f233a');
+    hdrGrad.addColorStop(1.0, '#1c3b5e');
+    g.fillStyle = hdrGrad;
+    g.fillRect(pad, pad, w - pad * 2, hdrH);
+
+    g.fillStyle = '#38bdf8';
+    g.fillRect(pad, pad + hdrH - 5, w - pad * 2, 5);
+
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 30px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+    fitFillText(g, 'MRT BANDAR UTAMA', w * 0.5, pad + 42, w - pad * 2 - 36);
+    g.fillStyle = '#bae6fd';
+    g.font = '700 22px "Segoe UI", Arial, sans-serif';
+    fitFillText(g, 'PINTU B  •  LINK BRIDGE', w * 0.5, pad + 82, w - pad * 2 - 36);
+
+    const drawLeftArrow = (cx, cy, size, col = '#0f172a') => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(cx - size, cy);
+      g.lineTo(cx - size * 0.18, cy - size * 0.58);
+      g.lineTo(cx - size * 0.18, cy - size * 0.24);
+      g.lineTo(cx + size * 0.86, cy - size * 0.24);
+      g.lineTo(cx + size * 0.86, cy + size * 0.24);
+      g.lineTo(cx - size * 0.18, cy + size * 0.24);
+      g.lineTo(cx - size * 0.18, cy + size * 0.58);
+      g.closePath();
+      g.fill();
+    };
+
+    const rows = [
+      { title: '1 Utama', sub: 'Shopping Centre', badge: '1U', badgeCol: '#d9480f', titleCol: '#b91c1c', font: '900 54px "Segoe UI", Arial, sans-serif' },
+      { title: '1 FIRST AVENUE', sub: 'Corporate Office Tower', badge: '1A', badgeCol: '#1e3a5f', titleCol: '#0f172a', font: '800 38px "Segoe UI", Arial, sans-serif' },
+      { title: 'IBM', sub: 'Plaza IBM • Bandar Utama', badge: 'IBM', badgeCol: '#1d4ed8', titleCol: '#1d4ed8', font: '900 56px Georgia, serif' },
+      { title: 'KPMG', sub: 'KPMG Tower', badge: 'KP', badgeCol: '#00338d', titleCol: '#00338d', font: '900 52px "Segoe UI", Arial, sans-serif' }
+    ];
+
+    const startY = pad + hdrH + 26;
+    const rowH = 192;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const ry = startY + i * rowH;
+
+      // Subtle card tint
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.68)' : 'rgba(241,245,249,0.52)';
+      drawRoundedRect(g, pad + 16, ry + 8, w - (pad + 16) * 2, rowH - 18, 12);
+      g.fill();
+
+      // Left arrow indicator (←)
+      drawLeftArrow(pad + 64, ry + rowH * 0.5, 28, '#1e293b');
+
+      // Brand title & subtitle
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillStyle = r.titleCol;
+      g.font = r.font;
+      fitFillText(g, r.title, pad + 114, ry + rowH * 0.39, w - pad * 2 - 146);
+
+      g.fillStyle = '#475569';
+      g.font = '600 22px "Segoe UI", Arial, sans-serif';
+      fitFillText(g, r.sub, pad + 114, ry + rowH * 0.70, w - pad * 2 - 146);
+
+      // Divider rule
+      if (i < rows.length - 1) {
+        g.fillStyle = '#cbd5e1';
+        g.fillRect(pad + 26, ry + rowH - 2, w - (pad + 26) * 2, 2);
+      }
+    }
+
+    // Bottom footer bar
+    const footY = h - pad - 68;
+    g.fillStyle = '#1e293b';
+    g.fillRect(pad, footY, w - pad * 2, 68);
+    g.fillStyle = '#e2e8f0';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '700 20px "Segoe UI", Arial, sans-serif';
+    fitFillText(g, 'ONE WORLD HOTEL  •  1 UTAMA E', w * 0.5, footY + 34, w - pad * 2 - 32);
+  }, { isSignage: true });
+}
+
 function makeLinearAoTexture(THREE) {
   return createHiResTex(THREE, 64, 256, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, w, 0);
@@ -1472,7 +1660,7 @@ export function build(ctx) {
   // ==========================================================================
   const graniteTex = makeCharcoalGraniteTexture(THREE);
   const creamTileTex = makeWarmCreamBridgeTileTexture(THREE);
-  const tactileTex = makeYellowTactileTexture(THREE);
+  const tactileTex = makeBeigeTanTactileTexture(THREE);
   const frostedMintTex = makeFrostedMintGlassTexture(THREE);
   const reflectiveGlassTex = makeReflectiveTintedGlassTexture(THREE);
   const charcoalBandTex = makeDarkCharcoalBandTexture(THREE);
@@ -1488,6 +1676,8 @@ export function build(ctx) {
   const welcomeCollageTex = makeWelcomeCollageTexture(THREE);
   const hangingSignTex = makeHangingDirectionalSignTexture(THREE);
   const wetFloorTex = makeWetFloorSignTexture(THREE);
+  const keluarSignTex = makeKeluarSignTexture(THREE);
+  const skywalkStandTex = makeSkywalkStandSignTexture(THREE);
   const linearAoTex = makeLinearAoTexture(THREE);
   const radialAoTex = makeRadialAoTexture(THREE);
 
@@ -1505,8 +1695,57 @@ export function build(ctx) {
   });
   const tactileMat = new THREE.MeshStandardMaterial({
     map: tactileTex,
-    roughness: 0.58,
+    roughness: 0.62,
+    metalness: 0.03
+  });
+  const silverBlueLouverMat = new THREE.MeshStandardMaterial({
+    color: '#8faec4',
+    roughness: 0.30,
+    metalness: 0.68,
+    envMapIntensity: 1.05
+  });
+  const blueTrussMat = new THREE.MeshStandardMaterial({
+    color: '#3c688b',
+    roughness: 0.32,
+    metalness: 0.56,
+    envMapIntensity: 0.95
+  });
+  const darkSlatFinMat = new THREE.MeshStandardMaterial({
+    color: '#252a33',
+    roughness: 0.38,
+    metalness: 0.62
+  });
+  const keluarSignMat = new THREE.MeshStandardMaterial({
+    map: keluarSignTex,
+    emissive: '#34d399',
+    emissiveMap: keluarSignTex,
+    emissiveIntensity: 0.52,
+    roughness: 0.28,
     metalness: 0.04
+  });
+  const skywalkStandFaceMat = new THREE.MeshStandardMaterial({
+    map: skywalkStandTex,
+    emissive: '#ffffff',
+    emissiveMap: skywalkStandTex,
+    emissiveIntensity: 0.14,
+    roughness: 0.32,
+    metalness: 0.06
+  });
+  const slidingDoorGlassMat = new THREE.MeshStandardMaterial({
+    color: '#dff2f8',
+    roughness: 0.06,
+    metalness: 0.18,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false
+  });
+  const doorSafetyStripeMat = new THREE.MeshStandardMaterial({
+    color: '#e8eff4',
+    roughness: 0.42,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false
   });
   const frostedMintMat = new THREE.MeshStandardMaterial({
     map: frostedMintTex,
@@ -1861,6 +2100,34 @@ export function build(ctx) {
       [brushedAlumMat, brushedAlumMat, brushedAlumMat, fgCeilMat, brushedAlumMat, brushedAlumMat],
       0.23, Y_FG_CEIL - 0.03, fgMidZ
     );
+
+    // --- FREESTANDING SILVER-FRAMED '1 Utama / 1 FIRST AVENUE / IBM / KPMG ←' DIRECTIONAL SIGN STAND ---
+    // Seated cleanly along the North (right) edge of Bay 1 (x_l = 2.46, z_l = -3.35) leaving >4.5m clear walkway!
+    {
+      const stand = new THREE.Group();
+      stand.position.set(2.46, 0.025, -3.35);
+      stand.rotation.set(0, -0.22, 0);
+      portal.add(stand);
+
+      // Weighted brushed-stainless rectangular plinth base + dark anti-scuff pad
+      addMesh(stand, new THREE.BoxGeometry(0.64, 0.014, 0.38), darkRevealMat, 0, 0.007, 0);
+      addMesh(stand, new THREE.BoxGeometry(0.60, 0.036, 0.34), stainlessMat, 0, 0.032, 0);
+
+      // Twin extruded satin-silver aluminum vertical side posts + slim top & bottom rails
+      const standPostGeo = new THREE.BoxGeometry(0.034, 1.62, 0.048);
+      addMesh(stand, standPostGeo, satinSilverTrimMat, -0.285, 0.85, 0);
+      addMesh(stand, standPostGeo, satinSilverTrimMat, 0.285, 0.85, 0);
+      addMesh(stand, new THREE.BoxGeometry(0.604, 0.030, 0.052), satinSilverTrimMat, 0, 1.665, 0);
+      addMesh(stand, new THREE.BoxGeometry(0.54, 0.026, 0.044), satinSilverTrimMat, 0, 0.425, 0);
+
+      // Double-sided Hi-DPI '1 Utama / 1 FIRST AVENUE / IBM / KPMG ←' sign panel
+      addMesh(
+        stand,
+        new THREE.BoxGeometry(0.54, 1.21, 0.032),
+        [satinSilverTrimMat, satinSilverTrimMat, satinSilverTrimMat, satinSilverTrimMat, skywalkStandFaceMat, skywalkStandFaceMat],
+        0, 1.045, 0
+      );
+    }
   }
 
   // ==========================================================================
@@ -2024,7 +2291,7 @@ export function build(ctx) {
     buildBridgeRailing(-1);
     buildBridgeRailing(1);
 
-    // Solid double-sided recessed fine-slatted brushed-aluminum bridge roof soffit (y = 3.74..3.86m)
+    // Solid double-sided dark linear slatted architectural ceiling soffit (y = 3.74..3.86m)
     const brSoffitLen = Z_PIER_FRONT - Z_BRIDGE_END;
     const brSoffitMidZ = (Z_PIER_FRONT + Z_BRIDGE_END) * 0.5;
     addMesh(
@@ -2034,18 +2301,66 @@ export function build(ctx) {
       0.23, Y_BULKHEAD_BOT + 0.06, brSoffitMidZ
     );
 
-    const finGeo = new THREE.BoxGeometry(X_FG_R - X_FG_L, 0.018, 0.032);
+    const finGeo = new THREE.BoxGeometry(X_FG_R - X_FG_L, 0.022, 0.034);
     for (let fz = Z_PIER_FRONT - 0.35; fz >= Z_BRIDGE_END + 0.25; fz -= 0.44) {
-      addMesh(portal, finGeo, satinSilverTrimMat, CX, Y_BULKHEAD_BOT - 0.009, fz);
+      addMesh(portal, finGeo, darkSlatFinMat, CX, Y_BULKHEAD_BOT - 0.011, fz);
     }
 
-    // Crisp white bridge-to-1UE architectural lintel beam at z_l = -8.65
+    // Crisp architectural bridge-to-1UE lintel beam at z_l = -8.65 + DUAL GREEN BACKLIT 'KELUAR' SIGNS
     addMesh(
       portal,
       new THREE.BoxGeometry(X_BR_R - X_BR_L + 0.72, 0.26, 0.22),
       whitePlasterMat,
       CX, Y_BULKHEAD_BOT - 0.08, Z_BRIDGE_END
     );
+    const keluarGeo = new THREE.BoxGeometry(0.62, 0.20, 0.056);
+    const keluarMats = [darkRevealMat, darkRevealMat, darkRevealMat, darkRevealMat, keluarSignMat, keluarSignMat];
+    for (const kx of [-1.05, 1.65]) {
+      addMesh(portal, keluarGeo, keluarMats, kx, Y_BULKHEAD_BOT - 0.14, Z_BRIDGE_END + 0.13);
+      addMesh(portal, new THREE.CylinderGeometry(0.008, 0.008, 0.10, 6), stainlessMat, kx - 0.22, Y_BULKHEAD_BOT - 0.02, Z_BRIDGE_END + 0.13);
+      addMesh(portal, new THREE.CylinderGeometry(0.008, 0.008, 0.10, 6), stainlessMat, kx + 0.22, Y_BULKHEAD_BOT - 0.02, Z_BRIDGE_END + 0.13);
+    }
+
+    // --- FLUSH-LEVEL WIDE FRAMELESS AUTOMATIC SLIDING GLASS DOORS (PARKED WIDE-OPEN -> 3.22m CLEAR APERTURE!) ---
+    {
+      const doorZ = Z_BRIDGE_END - 0.08;
+      const doorOpenW = 4.50; // x_l ∈ [-1.86 .. +2.64]
+      const doorMidX = 0.39;
+      const headerY = 2.71;
+      const transomH = (Y_BULKHEAD_BOT - 0.21) - (headerY + 0.05); // 2.76 .. 3.53 = 0.77m
+
+      // Brushed-aluminum automatic door operator header rail + dual motion sensor bar
+      addMesh(portal, new THREE.BoxGeometry(doorOpenW, 0.10, 0.12), brushedAlumMat, doorMidX, headerY, doorZ);
+      addMesh(portal, new THREE.BoxGeometry(0.28, 0.042, 0.048), darkRevealMat, doorMidX, headerY - 0.008, doorZ + 0.075);
+      addMesh(portal, new THREE.BoxGeometry(0.28, 0.042, 0.048), darkRevealMat, doorMidX, headerY - 0.008, doorZ - 0.075);
+
+      // Clear frameless glass transom above operator rail + stainless spider patch fittings
+      addMesh(portal, new THREE.BoxGeometry(doorOpenW - 0.04, transomH, 0.016), slidingDoorGlassMat, doorMidX, headerY + 0.05 + transomH * 0.5, doorZ);
+      const patchGeo = new THREE.BoxGeometry(0.07, 0.07, 0.032);
+      for (const px of [-1.22, 0.39, 2.00]) {
+        addMesh(portal, patchGeo, stainlessMat, px, headerY + 0.09, doorZ);
+        addMesh(portal, patchGeo, stainlessMat, px, Y_BULKHEAD_BOT - 0.24, doorZ);
+      }
+
+      // Two wide-open parked frameless sliding glass door leaves tucked cleanly at left (-1.53) & right (+2.31)
+      const leafW = 0.62;
+      const leafH = 2.63;
+      const leafGeo = new THREE.BoxGeometry(leafW, leafH, 0.016);
+      const railShoeGeo = new THREE.BoxGeometry(leafW, 0.065, 0.032);
+      const stripeGeo = new THREE.BoxGeometry(leafW - 0.02, 0.045, 0.020);
+      const handleGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.52, 8);
+      for (const [lx, edgeDir] of [[-1.53, 1], [2.31, -1]]) {
+        addMesh(portal, leafGeo, slidingDoorGlassMat, lx, 0.03 + leafH * 0.5, doorZ);
+        addMesh(portal, railShoeGeo, stainlessMat, lx, 0.055, doorZ);
+        addMesh(portal, railShoeGeo, stainlessMat, lx, leafH, doorZ);
+        addMesh(portal, stripeGeo, doorSafetyStripeMat, lx, 1.05, doorZ);
+        addMesh(portal, stripeGeo, doorSafetyStripeMat, lx, 1.48, doorZ);
+        // Brushed stainless vertical edge pull handle on inner leading edge of each parked leaf
+        const hx = lx + edgeDir * (leafW * 0.5 - 0.07);
+        addMesh(portal, handleGeo, stainlessMat, hx, 1.16, doorZ + 0.038);
+        addMesh(portal, handleGeo, stainlessMat, hx, 1.16, doorZ - 0.038);
+      }
+    }
 
     // Left (South) recessed frosted-glass reveal behind left railing (solid backing sealed cleanly to exterior wall)
     const leftGapLen = Z_PIER_BACK - Z_BRIDGE_END;
@@ -2073,11 +2388,37 @@ export function build(ctx) {
     // Bright sunlit Malaysian afternoon exterior backdrop recessed cleanly inside z = -19.35 North wall!
     addMesh(
       portal,
-      new THREE.BoxGeometry(0.08, winH, winLen + 0.30),
+      new THREE.BoxGeometry(0.06, winH, winLen + 0.30),
       [daylightBackdropMat, daylightBackdropMat, whitePlasterMat, darkPlinthMat, whitePlasterMat, whitePlasterMat],
-      X_BR_R + 0.36, winH * 0.5, winMidZ
+      X_BR_R + 0.35, winH * 0.5, winMidZ
     );
     addMesh(portal, new THREE.BoxGeometry(0.42, winH, 0.12), whitePlasterMat, X_BR_R + 0.18, winH * 0.5, Z_MURAL - 0.04);
+
+    // Full-height horizontal silver-blue metallic exterior sun-shading louvers behind glass (x_l = X_BR_R + 0.24)
+    {
+      const louverCount = 14;
+      const louverGeo = new THREE.BoxGeometry(0.085, 0.022, winLen - 0.08);
+      for (let i = 0; i < louverCount; i++) {
+        const ly = 0.34 + (i / (louverCount - 1)) * (winH - 0.52);
+        addMesh(portal, louverGeo, silverBlueLouverMat, X_BR_R + 0.24, ly, winMidZ, 0, 0, -0.30);
+      }
+
+      // Diagonal steel-blue structural truss bracing behind glass & mullions (x_l = X_BR_R + 0.15)
+      const bayCount = 4;
+      const bayLen = winLen / bayCount;
+      const trussH = winH - 0.36;
+      const diagLen = Math.hypot(bayLen, trussH);
+      const diagPitch = Math.atan2(bayLen, trussH);
+      const diagGeo = new THREE.BoxGeometry(0.048, diagLen, 0.056);
+      const chordGeo = new THREE.BoxGeometry(0.056, 0.062, winLen);
+      addMesh(portal, chordGeo, blueTrussMat, X_BR_R + 0.15, 0.26, winMidZ);
+      addMesh(portal, chordGeo, blueTrussMat, X_BR_R + 0.15, winH - 0.12, winMidZ);
+      for (let b = 0; b < bayCount; b++) {
+        const bz = winStart - (b + 0.5) * bayLen;
+        const dir = b % 2 === 0 ? 1 : -1;
+        addMesh(portal, diagGeo, blueTrussMat, X_BR_R + 0.15, 0.22 + trussH * 0.5, bz, dir * diagPitch, 0, 0);
+      }
+    }
 
     // Subtle clear window glass pane inside black mullions
     addMesh(
@@ -2124,9 +2465,9 @@ export function build(ctx) {
     addMesh(portal, new THREE.BoxGeometry(0.22, winH, 0.20), whitePlasterMat, X_BR_R - 0.02, winH * 0.5, Z_MURAL + 0.08);
     addMesh(portal, new THREE.BoxGeometry(X_BR_R - X_FG_L + 0.38, 0.16, 0.20), whitePlasterMat, CX, winH - 0.06, Z_MURAL + 0.08);
 
-    // --- YELLOW A-FRAME WET-FLOOR CONE / WARNING SIGN (proudly in front of dark far-left adventure pier!) ---
+    // --- YELLOW A-FRAME WET-FLOOR CONE / WARNING SIGN (proudly in front of dark far-left adventure pier, clear of parked sliding door!) ---
     const wetConeX = -1.54;
-    const wetConeZ = Z_BRIDGE_END + 0.16;
+    const wetConeZ = Z_BRIDGE_END + 0.34;
     {
       const cone = new THREE.Group();
       cone.position.set(wetConeX, 0.014, wetConeZ);
@@ -2149,13 +2490,13 @@ export function build(ctx) {
       }
     }
 
-    // --- 1UE VESTIBULE WHITE CEILING + GLOWING RECESSED RECTANGULAR LED TROFFER ---
+    // --- 1UE VESTIBULE DARK LINEAR SLATTED CEILING + GLOWING RECESSED RECTANGULAR LED TROFFER ---
     const lobbyLen = Z_BRIDGE_END - (Z_MURAL - 0.12);
     const lobbyMidZ = (Z_BRIDGE_END + Z_MURAL - 0.12) * 0.5;
     addMesh(
       portal,
       new THREE.BoxGeometry(5.80, 0.12, lobbyLen),
-      [brushedAlumMat, brushedAlumMat, brushedAlumMat, whitePlasterMat, brushedAlumMat, brushedAlumMat],
+      [brushedAlumMat, brushedAlumMat, brushedAlumMat, slattedSoffitMat, brushedAlumMat, brushedAlumMat],
       0.23, Y_LOBBY_CEIL + 0.06, lobbyMidZ
     );
     addMesh(portal, new THREE.BoxGeometry(1.26, 0.032, 0.38), satinSilverTrimMat, CX, Y_LOBBY_CEIL - 0.012, Z_BRIDGE_END - 1.05);
@@ -2244,6 +2585,8 @@ export function build(ctx) {
       { w: 0.48, l: rightBridgeLen, x: X_BR_R - 0.30, y: 0.0275, z: rightBridgeMidZ, rz: Math.PI },
       // Far welcome mural base AO strip
       { w: 0.46, l: X_BR_R - X_BR_L, x: CX, y: 0.0275, z: Z_MURAL + 0.23, rz: -Math.PI / 2 },
+      // Freestanding directional sign stand base AO strip
+      { w: 0.72, l: 0.48, x: 2.46, y: 0.0275, z: -3.35, rz: -0.22 },
       // Exterior South gallery wall base AO strip (grounds wall along FlowRider North walkway!)
       { w: 0.44, l: extSouthLen, x: X_FG_L - 0.44, y: 0.0275, z: extSouthMidZ, rz: Math.PI }
     ]);
@@ -2254,7 +2597,7 @@ export function build(ctx) {
 
     const coneAo = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.72), radialAoMat);
     coneAo.rotation.set(-Math.PI / 2, 0, 0.18);
-    coneAo.position.set(-1.54, 0.0275, Z_BRIDGE_END + 0.16);
+    coneAo.position.set(-1.54, 0.0275, Z_BRIDGE_END + 0.34);
     coneAo.renderOrder = 4;
     coneAo.userData.noMerge = true;
     portal.add(coneAo);
