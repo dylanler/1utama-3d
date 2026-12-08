@@ -104,14 +104,14 @@ function createArchedBroadleafGeo(THREE, len = 0.30, maxW = 0.135, riseH = 0.22,
 
 function makeWarmPorcelainFloorTexture(THREE) {
   return makeCanvasTexture(THREE, 1024, 1024, (c, w, h) => {
-    c.fillStyle = '#a29278';
+    c.fillStyle = '#9d8d73';
     c.fillRect(0, 0, w, h);
 
     const rows = 16;
     const cols = 6;
     const rh = h / rows;
     const cw = w / cols;
-    const palette = ['#e3d7be', '#ded1b6', '#e6dbc4', '#d9cbb0', '#e4d8bf', '#dfd2b8'];
+    const palette = ['#e4d8bf', '#dfd2b8', '#e7dcc5', '#daccb1', '#e5d9c0', '#e0d3b9'];
 
     for (let r = 0; r < rows; r++) {
       const xShift = (r % 2) * (cw * 0.5);
@@ -121,18 +121,29 @@ function makeWarmPorcelainFloorTexture(THREE) {
         const idx = Math.abs((r * 7 + col * 13) % palette.length);
         const grad = c.createLinearGradient(tx, ty, tx + cw, ty + rh);
         grad.addColorStop(0, palette[idx]);
+        grad.addColorStop(0.55, palette[(idx + 1) % palette.length]);
         grad.addColorStop(1, palette[(idx + 2) % palette.length]);
         c.fillStyle = grad;
         c.fillRect(tx + 3, ty + 3, cw - 6, rh - 6);
 
-        c.fillStyle = 'rgba(255, 250, 238, 0.30)';
+        // Subtle natural travertine mineral veining across each porcelain plank
+        c.strokeStyle = (r + col) % 2 === 0 ? 'rgba(165, 146, 118, 0.14)' : 'rgba(255, 250, 238, 0.16)';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        const vy = ty + 14 + ((r * 19 + col * 31) % Math.max(12, Math.floor(rh - 24)));
+        c.moveTo(tx + 8, vy);
+        c.quadraticCurveTo(tx + cw * 0.5, vy + (((r + col) % 3) - 1) * 7, tx + cw - 8, vy + 3);
+        c.stroke();
+
+        // Crisp satin porcelain top bevel highlight & lower micro-shadow
+        c.fillStyle = 'rgba(255, 250, 240, 0.34)';
         c.fillRect(tx + 3, ty + 3, cw - 6, 2);
-        c.fillStyle = 'rgba(130, 114, 90, 0.24)';
+        c.fillStyle = 'rgba(124, 108, 84, 0.28)';
         c.fillRect(tx + 3, ty + rh - 5, cw - 6, 2);
       }
     }
 
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 1100; i++) {
       const px = (i * 397) % w;
       const py = (i * 751) % h;
       c.fillStyle = i % 2 === 0 ? 'rgba(255,248,234,0.12)' : 'rgba(148,132,108,0.12)';
@@ -144,32 +155,43 @@ function makeWarmPorcelainFloorTexture(THREE) {
 function makePlanterConcreteTexture(THREE) {
   return makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#969899');
-    g.addColorStop(0.16, '#8b8e90');
-    g.addColorStop(0.84, '#7c7f82');
-    g.addColorStop(1, '#636669');
+    g.addColorStop(0, '#9a9c9e');
+    g.addColorStop(0.14, '#8d9093');
+    g.addColorStop(0.82, '#7d8084');
+    g.addColorStop(0.95, '#686b6f');
+    g.addColorStop(1, '#585b5f');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
 
-    for (let i = 0; i < 1200; i++) {
+    // Honed architectural concrete fine aggregate & mineral fleck
+    for (let i = 0; i < 1600; i++) {
       const x = (i * 193) % w;
       const y = (i * 317) % h;
       const r = 1 + (i % 3);
-      c.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(28,30,34,0.045)';
-      c.fillRect(x, y, r * 3, r);
+      c.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(24,26,30,0.05)';
+      c.fillRect(x, y, r * 2.5, r);
     }
 
+    // Crisp chamfered vertical architectural expansion-joint reveals
     for (const gx of [128, 256, 384]) {
-      c.fillStyle = 'rgba(40, 43, 47, 0.36)';
-      c.fillRect(gx, 0, 2, h);
-      c.fillStyle = 'rgba(225, 228, 232, 0.16)';
-      c.fillRect(gx + 2, 0, 1, h);
+      c.fillStyle = 'rgba(32, 35, 39, 0.44)';
+      c.fillRect(gx, 0, 3, h);
+      c.fillStyle = 'rgba(232, 236, 240, 0.22)';
+      c.fillRect(gx + 3, 0, 1.5, h);
     }
-    const topSh = c.createLinearGradient(0, 0, 0, 42);
-    topSh.addColorStop(0, 'rgba(20, 22, 26, 0.32)');
-    topSh.addColorStop(1, 'rgba(20, 22, 26, 0.0)');
+    // Realistic coping overhang contact shadow at top
+    const topSh = c.createLinearGradient(0, 0, 0, 48);
+    topSh.addColorStop(0, 'rgba(18, 20, 24, 0.38)');
+    topSh.addColorStop(1, 'rgba(18, 20, 24, 0.0)');
     c.fillStyle = topSh;
-    c.fillRect(0, 0, w, 42);
+    c.fillRect(0, 0, w, 48);
+
+    // Subtle kick-plinth recess shadow at base
+    const botSh = c.createLinearGradient(0, h - 32, 0, h);
+    botSh.addColorStop(0, 'rgba(18, 20, 24, 0.0)');
+    botSh.addColorStop(1, 'rgba(18, 20, 24, 0.28)');
+    c.fillStyle = botSh;
+    c.fillRect(0, h - 32, w, 32);
   }, { repeatX: 2, repeatY: 1 });
 }
 
@@ -245,6 +267,46 @@ function makeTropicalLeafTexture(THREE) {
   });
 }
 
+function makeVariegatedLeafTexture(THREE) {
+  return makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.save();
+    c.beginPath();
+    c.moveTo(w * 0.5, h * 0.99);
+    c.bezierCurveTo(w * 0.22, h * 0.78, w * 0.12, h * 0.42, w * 0.30, h * 0.12);
+    c.quadraticCurveTo(w * 0.44, h * 0.02, w * 0.50, h * 0.005);
+    c.quadraticCurveTo(w * 0.56, h * 0.02, w * 0.70, h * 0.12);
+    c.bezierCurveTo(w * 0.88, h * 0.42, w * 0.78, h * 0.78, w * 0.5, h * 0.99);
+    c.closePath();
+
+    const bladeGrad = c.createLinearGradient(0, h, 0, 0);
+    bladeGrad.addColorStop(0, '#36682c');
+    bladeGrad.addColorStop(0.45, '#5b9444');
+    bladeGrad.addColorStop(1, '#79b355');
+    c.fillStyle = bladeGrad;
+    c.fill();
+    c.clip();
+
+    // Creamy-lime variegated Dracaena / Aglaonema center stripe
+    const varGrad = c.createLinearGradient(w * 0.28, 0, w * 0.72, 0);
+    varGrad.addColorStop(0.0, 'rgba(220, 248, 178, 0.0)');
+    varGrad.addColorStop(0.32, 'rgba(225, 250, 184, 0.72)');
+    varGrad.addColorStop(0.50, 'rgba(246, 255, 222, 0.92)');
+    varGrad.addColorStop(0.68, 'rgba(225, 250, 184, 0.72)');
+    varGrad.addColorStop(1.0, 'rgba(220, 248, 178, 0.0)');
+    c.fillStyle = varGrad;
+    c.fillRect(0, 0, w, h);
+
+    c.strokeStyle = 'rgba(255, 255, 236, 0.82)';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(w * 0.5, h * 0.99);
+    c.lineTo(w * 0.5, h * 0.04);
+    c.stroke();
+    c.restore();
+  });
+}
+
 function makeRecycleDecalTexture(THREE) {
   return makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
     c.clearRect(0, 0, w, h);
@@ -316,9 +378,12 @@ function makeRecycleDecalTexture(THREE) {
     c.restore();
 
     c.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    c.font = '700 18px "Inter", sans-serif';
+    c.font = '700 17px "Inter", sans-serif';
     c.textAlign = 'center';
-    fitFillText(c, 'PAPER  •  PLASTIC  •  CANS', w * 0.5, padY + bh - 34, bw - 60);
+    fitFillText(c, 'PAPER  •  PLASTIC  •  CANS', w * 0.5, padY + bh - 46, bw - 60);
+    c.fillStyle = 'rgba(220, 252, 231, 0.86)';
+    c.font = '700 13px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, '1 UTAMA  •  GREEN INITIATIVE', w * 0.5, padY + bh - 22, bw - 64);
   }, { isSignage: true });
 }
 
@@ -362,21 +427,38 @@ function makeCeilingPlasterTexture(THREE) {
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
 
+    // Subtle architectural recessed plaster shadow-line panel seams
+    c.strokeStyle = 'rgba(130, 122, 108, 0.22)';
+    c.lineWidth = 2;
+    for (const py of [128, 384]) {
+      c.beginPath();
+      c.moveTo(0, py);
+      c.lineTo(w, py);
+      c.stroke();
+    }
+    for (const px of [256]) {
+      c.beginPath();
+      c.moveTo(px, 0);
+      c.lineTo(px, h);
+      c.stroke();
+    }
+
+    // Concealed brass sprinkler escutcheons & smoke-detector discs
     for (const sx of [128, 384]) {
       c.fillStyle = '#b4aea2';
       c.beginPath();
-      c.arc(sx, h * 0.5, 4.2, 0, Math.PI * 2);
+      c.arc(sx, h * 0.5, 4.5, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = '#7e7970';
       c.beginPath();
-      c.arc(sx, h * 0.5, 2.0, 0, Math.PI * 2);
+      c.arc(sx, h * 0.5, 2.1, 0, Math.PI * 2);
       c.fill();
     }
   }, { repeatX: 2, repeatY: 1 });
 }
 
 function makeHpFasciaTexture(THREE) {
-  return makeCanvasTexture(THREE, 1024, 256, (c, w, h) => {
+  return makeCanvasTexture(THREE, 2048, 512, (c, w, h) => {
     const bg = c.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#006ca8');
     bg.addColorStop(0.45, '#0096d6');
@@ -390,8 +472,25 @@ function makeHpFasciaTexture(THREE) {
     c.fillStyle = sheen;
     c.fillRect(0, 0, w, h * 0.52);
 
-    c.fillStyle = '#d8eefb';
-    c.fillRect(0, h - 9, w, 9);
+    // Subtle vertical architectural composite-panel seam lines
+    c.fillStyle = 'rgba(0, 56, 94, 0.24)';
+    for (const sx of [512, 1024, 1536]) {
+      c.fillRect(sx, 0, 2, h);
+    }
+
+    c.fillStyle = '#e0f2fe';
+    c.fillRect(0, h - 18, w, 18);
+
+    // Subtle official Lot LG210 tag at upper-right
+    c.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    c.beginPath();
+    c.roundRect(w - 196, 26, 152, 46, 8);
+    c.fill();
+    c.fillStyle = '#e0f2fe';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '700 22px "Inter", sans-serif';
+    fitFillText(c, 'LOT LG210', w - 120, 50, 134);
 
     // West primary lockup (for 360° free-roam walkers in front of west half)
     const drawBadge = (bx, r) => {
@@ -403,27 +502,27 @@ function makeHpFasciaTexture(THREE) {
       c.font = `italic 900 ${Math.round(r * 1.14)}px "Montserrat", "Inter", sans-serif`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      fitFillText(c, 'hp', bx - 2, h * 0.5 + 3, r * 1.6);
+      fitFillText(c, 'hp', bx - 4, h * 0.5 + 6, r * 1.6);
     };
-    drawBadge(170, 50);
+    drawBadge(340, 100);
     c.fillStyle = '#ffffff';
     c.textAlign = 'left';
     c.textBaseline = 'middle';
-    c.font = '800 42px "Montserrat", "Inter", sans-serif';
-    fitFillText(c, 'HP EXPERIENCE', 238, h * 0.43, 390);
+    c.font = '800 84px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'HP EXPERIENCE STORE', 476, h * 0.42, 780);
     c.fillStyle = '#d4f1ff';
-    c.font = '700 20px "Inter", sans-serif';
-    fitFillText(c, 'SPECTRE  •  PAVILION  •  OMEN', 238, h * 0.71, 390);
+    c.font = '700 38px "Inter", sans-serif';
+    fitFillText(c, 'SPECTRE  •  OMNIBOOK AI PC  •  OMEN GAMING', 476, h * 0.71, 780);
 
-    // East visible POV-19 perimeter slice: shifted cleanly inside >= 8% right margin (<= 942px!)
-    drawBadge(730, 44);
+    // East visible POV-19 perimeter slice: shifted cleanly inside >= 8% right margin
+    drawBadge(1460, 88);
     c.fillStyle = '#ffffff';
     c.textAlign = 'left';
-    c.font = '800 32px "Montserrat", "Inter", sans-serif';
-    fitFillText(c, 'HP STORE', 788, h * 0.43, 152);
+    c.font = '800 64px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'HP STORE', 1576, h * 0.43, 304);
     c.fillStyle = '#d4f1ff';
-    c.font = '700 16px "Inter", sans-serif';
-    fitFillText(c, 'OMNIBOOK • AI PC', 788, h * 0.69, 152);
+    c.font = '700 32px "Inter", sans-serif';
+    fitFillText(c, 'OMNIBOOK • AI PC', 1576, h * 0.69, 304);
   }, { isSignage: true });
 }
 
@@ -608,86 +707,262 @@ function makeHpScreenTexture(THREE) {
   });
 }
 
+function makeHpPosterLightboxTexture(THREE) {
+  return makeCanvasTexture(THREE, 512, 1024, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#09142b');
+    bg.addColorStop(0.52, '#132852');
+    bg.addColorStop(1, '#071022');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    const glow = c.createRadialGradient(w * 0.5, h * 0.48, 24, w * 0.5, h * 0.48, 260);
+    glow.addColorStop(0, 'rgba(56, 189, 248, 0.62)');
+    glow.addColorStop(0.55, 'rgba(37, 99, 235, 0.24)');
+    glow.addColorStop(1, 'rgba(9, 20, 43, 0.0)');
+    c.fillStyle = glow;
+    c.fillRect(0, 0, w, h);
+
+    // HP white circle roundel at top
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(w * 0.5, 118, 52, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#0096d6';
+    c.font = 'italic 900 56px "Montserrat", "Inter", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitFillText(c, 'hp', w * 0.5 - 2, 122, 82);
+
+    c.fillStyle = '#ffffff';
+    c.font = '800 44px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'OmniBook Ultra', w * 0.5, 224, w - 64);
+    c.fillStyle = '#7dd3fc';
+    c.font = '700 24px "Inter", sans-serif';
+    fitFillText(c, 'NEXT-GEN AI PC SERIES', w * 0.5, 274, w - 72);
+
+    // Sleek angled AI laptop silhouette
+    c.save();
+    c.translate(w * 0.5, h * 0.52);
+    c.rotate(-0.14);
+    c.fillStyle = '#e2e8f0';
+    c.fillRect(-156, -108, 312, 198);
+    const scrG = c.createLinearGradient(-146, -98, 146, 80);
+    scrG.addColorStop(0, '#38bdf8');
+    scrG.addColorStop(0.5, '#6366f1');
+    scrG.addColorStop(1, '#1d4ed8');
+    c.fillStyle = scrG;
+    c.fillRect(-144, -96, 288, 174);
+    c.fillStyle = '#cbd5e1';
+    c.beginPath();
+    c.moveTo(-158, 90);
+    c.lineTo(156, 90);
+    c.lineTo(192, 140);
+    c.lineTo(-124, 140);
+    c.closePath();
+    c.fill();
+    c.restore();
+
+    // Bottom OMEN gaming & Copilot+ badge bar
+    c.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    c.fillRect(38, h - 220, w - 76, 136);
+    c.strokeStyle = '#38bdf8';
+    c.lineWidth = 3;
+    c.strokeRect(38, h - 220, w - 76, 136);
+    c.fillStyle = '#ffffff';
+    c.font = '800 30px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'SPECTRE • OMEN • ENVY', w * 0.5, h - 172, w - 108);
+    c.fillStyle = '#bae6fd';
+    c.font = '600 21px "Inter", sans-serif';
+    fitFillText(c, 'EXPERIENCE LIVE IN-STORE  •  LG210', w * 0.5, h - 122, w - 108);
+  }, { isSignage: true });
+}
+
+function makeChinese36MenuTexture(THREE) {
+  return makeCanvasTexture(THREE, 512, 768, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#193b28');
+    bg.addColorStop(0.28, '#142e20');
+    bg.addColorStop(1, '#1c1712');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    c.strokeStyle = '#d4af37';
+    c.lineWidth = 6;
+    c.strokeRect(18, 18, w - 36, h - 36);
+    c.lineWidth = 2;
+    c.strokeRect(28, 28, w - 56, h - 56);
+
+    c.fillStyle = '#fde047';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '900 54px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, '東城 36 YITING', w * 0.5, 96, w - 92);
+    c.fillStyle = '#d1fae5';
+    c.font = '700 22px "Inter", sans-serif';
+    fitFillText(c, 'CHEF SIGNATURE MENU', w * 0.5, 146, w - 92);
+
+    c.fillStyle = '#d4af37';
+    c.fillRect(88, 174, w - 176, 3);
+
+    const items = [
+      ['ROASTED PEKING DUCK', 'RM 138'],
+      ['TRUFFLE XIAO LONG BAO', 'RM 28'],
+      ['CLAYPOT BRAISED ABALONE', 'RM 168'],
+      ['SZECHUAN CHILI SEA BASS', 'RM 96'],
+      ['WOK-HEI GOLDEN FRIED RICE', 'RM 42'],
+      ['OSMANTHUS JELLY & PU-ERH', 'RM 22']
+    ];
+    items.forEach(([name, price], i) => {
+      const y = 232 + i * 74;
+      c.fillStyle = '#fef9c3';
+      c.textAlign = 'left';
+      c.font = '700 21px "Inter", sans-serif';
+      fitFillText(c, name, 54, y, w - 196);
+      c.fillStyle = '#facc15';
+      c.textAlign = 'right';
+      c.font = '800 21px "Montserrat", "Inter", sans-serif';
+      fitFillText(c, price, w - 54, y, 108);
+      c.fillStyle = 'rgba(212, 175, 55, 0.25)';
+      c.fillRect(54, y + 28, w - 108, 1.5);
+    });
+
+    c.fillStyle = '#a7f3d0';
+    c.textAlign = 'center';
+    c.font = '700 18px "Inter", sans-serif';
+    fitFillText(c, 'LOT LG211A  •  PROMENADE LG  •  10AM–10PM', w * 0.5, h - 58, w - 88);
+  }, { isSignage: true });
+}
+
+function makeVivoPhoneScreenTexture(THREE) {
+  return makeCanvasTexture(THREE, 256, 512, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#0f172a');
+    g.addColorStop(0.42, '#1d4ed8');
+    g.addColorStop(1, '#38bdf8');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+
+    const orb = c.createRadialGradient(w * 0.5, h * 0.42, 12, w * 0.5, h * 0.42, 118);
+    orb.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+    orb.addColorStop(0.45, 'rgba(96, 165, 250, 0.55)');
+    orb.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+    c.fillStyle = orb;
+    c.fillRect(0, 0, w, h);
+
+    c.fillStyle = '#ffffff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '800 36px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'vivo', w * 0.5, 92, w - 44);
+    c.fillStyle = '#dbeafe';
+    c.font = '700 22px "Inter", sans-serif';
+    fitFillText(c, 'X200 Pro', w * 0.5, h - 108, w - 44);
+    c.fillStyle = '#93c5fd';
+    c.font = '600 15px "Inter", sans-serif';
+    fitFillText(c, 'ZEISS OPTICS', w * 0.5, h - 68, w - 44);
+  }, { isSignage: true });
+}
+
 function makeChinese36FasciaTextures(THREE) {
   const draw = (c, w, h, emissiveOnly) => {
     if (emissiveOnly) {
       c.fillStyle = '#000000';
       c.fillRect(0, 0, w, h);
     } else {
-      const topG = c.createLinearGradient(0, 0, 0, 96);
-      topG.addColorStop(0, '#2c6844');
-      topG.addColorStop(1, '#205234');
+      const topG = c.createLinearGradient(0, 0, 0, 192);
+      topG.addColorStop(0, '#2e6c47');
+      topG.addColorStop(1, '#1e4e31');
       c.fillStyle = topG;
-      c.fillRect(0, 0, w, 96);
+      c.fillRect(0, 0, w, 192);
 
-      c.fillStyle = '#1c1e22';
-      c.fillRect(0, 96, w, 160);
-      c.fillStyle = '#caa236';
-      c.fillRect(0, 94, w, 5);
-      c.fillRect(0, h - 6, w, 6);
+      c.fillStyle = '#191b1f';
+      c.fillRect(0, 192, w, 320);
+      c.fillStyle = '#d4ac3a';
+      c.fillRect(0, 188, w, 10);
+      c.fillRect(0, h - 12, w, 12);
+
+      // Traditional subtle gilded Chinese key-fret corner filigree on top emerald frieze
+      c.strokeStyle = 'rgba(218, 178, 66, 0.42)';
+      c.lineWidth = 4;
+      for (let gx = 48; gx < w - 48; gx += 128) {
+        c.strokeRect(gx, 42, 84, 104);
+        c.strokeRect(gx + 16, 58, 52, 72);
+      }
+
+      // Subtle official Lot LG211A badge
+      c.fillStyle = 'rgba(212, 172, 58, 0.16)';
+      c.beginPath();
+      c.roundRect(w - 216, 224, 172, 46, 8);
+      c.fill();
+      c.fillStyle = '#fde68a';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '700 22px "Inter", sans-serif';
+      fitFillText(c, 'LOT LG211A', w - 130, 248, 152);
     }
 
     // 1. East visible POV-19 slice: compact glowing '東城 36 YITING' cleanly inside >= 8% left margin!
     {
-      const cx = 186;
+      const cx = 372;
       if (emissiveOnly) {
-        const halo = c.createRadialGradient(cx, 174, 4, cx, 174, 52);
+        const halo = c.createRadialGradient(cx, 348, 8, cx, 348, 104);
         halo.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
         halo.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
         c.fillStyle = halo;
-        c.fillRect(cx - 56, 112, 112, 124);
+        c.fillRect(cx - 112, 224, 224, 248);
       }
       c.fillStyle = '#fde047';
-      c.font = '900 60px "Montserrat", "Inter", sans-serif';
+      c.font = '900 120px "Montserrat", "Inter", sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      fitFillText(c, '36', cx, 166, 72);
+      fitFillText(c, '36', cx, 332, 144);
       c.fillStyle = '#fef9c3';
-      c.font = '800 22px "Noto Serif SC", "Microsoft YaHei", sans-serif';
+      c.font = '800 44px "Noto Serif SC", "Microsoft YaHei", sans-serif';
       c.textAlign = 'right';
-      fitFillText(c, '東城', cx - 38, 166, 62);
+      fitFillText(c, '東城', cx - 76, 332, 124);
       c.textAlign = 'left';
-      c.font = '800 20px "Montserrat", "Inter", sans-serif';
-      fitFillText(c, 'YITING', cx + 38, 166, 98);
+      c.font = '800 40px "Montserrat", "Inter", sans-serif';
+      fitFillText(c, 'YITING', cx + 76, 332, 196);
       c.fillStyle = emissiveOnly ? '#a7f3d0' : '#d1fae5';
       c.textAlign = 'center';
-      c.font = '700 13px "Inter", sans-serif';
-      fitFillText(c, 'CHINESE CUISINE', cx + 6, 212, 180);
+      c.font = '700 26px "Inter", sans-serif';
+      fitFillText(c, 'CHINESE CUISINE', cx + 12, 424, 360);
     }
 
     // 2. Main centered lockup for 360° free-roam walkers in front of LG211A
     {
       const cx = w * 0.58;
       if (emissiveOnly) {
-        const halo = c.createRadialGradient(cx, 174, 8, cx, 174, 88);
+        const halo = c.createRadialGradient(cx, 348, 16, cx, 348, 176);
         halo.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
         halo.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
         c.fillStyle = halo;
-        c.fillRect(cx - 104, 102, 208, 144);
+        c.fillRect(cx - 208, 204, 416, 288);
       }
 
       c.fillStyle = '#fde047';
-      c.font = '900 100px "Montserrat", "Inter", sans-serif';
+      c.font = '900 200px "Montserrat", "Inter", sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      fitFillText(c, '36', cx, 178, 140);
+      fitFillText(c, '36', cx, 356, 280);
 
       c.fillStyle = '#fef9c3';
-      c.font = '800 36px "Noto Serif SC", "Microsoft YaHei", sans-serif';
+      c.font = '800 72px "Noto Serif SC", "Microsoft YaHei", sans-serif';
       c.textAlign = 'right';
-      fitFillText(c, '東城', cx - 78, 174, 110);
+      fitFillText(c, '東城', cx - 156, 348, 220);
 
       c.textAlign = 'left';
-      c.font = '800 38px "Montserrat", "Inter", sans-serif';
-      fitFillText(c, 'YITING', cx + 76, 168, 250);
+      c.font = '800 76px "Montserrat", "Inter", sans-serif';
+      fitFillText(c, 'YITING', cx + 152, 336, 500);
       c.fillStyle = emissiveOnly ? '#a7f3d0' : '#d1fae5';
-      c.font = '600 18px "Inter", sans-serif';
-      fitFillText(c, 'CHINESE CUISINE', cx + 78, 204, 250);
+      c.font = '600 36px "Inter", sans-serif';
+      fitFillText(c, 'CHINESE CUISINE', cx + 156, 408, 500);
     }
   };
   return {
-    map: makeCanvasTexture(THREE, 1024, 256, (c, w, h) => draw(c, w, h, false), { isSignage: true }),
-    emissiveMap: makeCanvasTexture(THREE, 1024, 256, (c, w, h) => draw(c, w, h, true), { isSignage: true })
+    map: makeCanvasTexture(THREE, 2048, 512, (c, w, h) => draw(c, w, h, false), { isSignage: true }),
+    emissiveMap: makeCanvasTexture(THREE, 2048, 512, (c, w, h) => draw(c, w, h, true), { isSignage: true })
   };
 }
 
@@ -794,59 +1069,68 @@ function makeChinese36TransomTexture(THREE) {
 
 // Separate West-facing (walking East) & East-facing (walking West) textures so directional arrows NEVER mirror backwards!
 function makePromenadeLgSignTexture(THREE, { p1Top, p1Bot, p2Top, p2Bot }) {
-  return makeCanvasTexture(THREE, 1024, 192, (c, w, h) => {
-    c.fillStyle = '#4f6c88';
+  return makeCanvasTexture(THREE, 1024, 256, (c, w, h) => {
+    const bgG = c.createLinearGradient(0, 0, 0, h);
+    bgG.addColorStop(0, '#557390');
+    bgG.addColorStop(1, '#435f7a');
+    c.fillStyle = bgG;
     c.fillRect(0, 0, w, h);
 
-    c.strokeStyle = '#9bb0c4';
-    c.lineWidth = 6;
-    c.strokeRect(3, 3, w - 6, h - 6);
+    c.strokeStyle = '#a7bccf';
+    c.lineWidth = 7;
+    c.strokeRect(3.5, 3.5, w - 7, h - 7);
 
-    c.fillStyle = '#364f69';
+    // Left 1 Utama Promenade LG identity pill
+    c.fillStyle = '#334c66';
     c.beginPath();
-    c.roundRect(14, 14, 224, h - 28, 12);
+    c.roundRect(16, 18, 224, h - 36, 14);
     c.fill();
 
+    // Signature 1 Utama Promenade dual-wave emblem
     c.strokeStyle = '#bae6fd';
     c.lineWidth = 5;
-    c.beginPath();
-    c.moveTo(82, 42);
-    c.quadraticCurveTo(104, 24, 126, 42);
-    c.quadraticCurveTo(148, 60, 170, 42);
-    c.stroke();
+    for (const wy of [48, 62]) {
+      c.beginPath();
+      c.moveTo(82, wy);
+      c.quadraticCurveTo(104, wy - 16, 126, wy);
+      c.quadraticCurveTo(148, wy + 16, 170, wy);
+      c.stroke();
+    }
 
     c.fillStyle = '#dbeafe';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '700 22px "Montserrat", "Inter", sans-serif';
-    fitFillText(c, 'PROMENADE', 126, 76, 196);
+    c.font = '700 24px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'PROMENADE', 128, 102, 196);
 
     c.fillStyle = '#ffffff';
-    c.font = '900 58px "Montserrat", "Inter", sans-serif';
-    fitFillText(c, 'LG', 126, 134, 196);
+    c.font = '900 76px "Montserrat", "Inter", sans-serif';
+    fitFillText(c, 'LG', 128, 178, 196);
 
-    c.fillStyle = '#3c5671';
-    c.beginPath();
-    c.roundRect(254, 16, 366, h - 32, 10);
-    c.fill();
-    c.beginPath();
-    c.roundRect(634, 16, 374, h - 32, 10);
-    c.fill();
+    // Two clean wayfinding destination panels with horizontal divider rule
+    for (const [rx, rw] of [[256, 366], [636, 372]]) {
+      c.fillStyle = '#39536e';
+      c.beginPath();
+      c.roundRect(rx, 18, rw, h - 36, 12);
+      c.fill();
+      c.fillStyle = 'rgba(186, 230, 253, 0.24)';
+      c.fillRect(rx + 18, h * 0.5 - 1, rw - 36, 2);
+    }
 
     c.fillStyle = '#ffffff';
     c.textAlign = 'left';
-    c.font = '700 26px "Inter", sans-serif';
-    fitFillText(c, p1Top, 274, 66, 326);
+    c.font = '700 30px "Inter", sans-serif';
+    fitFillText(c, p1Top, 276, 82, 326);
     c.fillStyle = '#e0f2fe';
-    c.font = '600 22px "Inter", sans-serif';
-    fitFillText(c, p1Bot, 274, 126, 326);
+    c.font = '600 26px "Inter", sans-serif';
+    fitFillText(c, p1Bot, 276, 172, 326);
 
     c.fillStyle = '#ffffff';
-    c.font = '700 26px "Inter", sans-serif';
-    fitFillText(c, p2Top, 654, 66, 288);
+    c.font = '700 30px "Inter", sans-serif';
+    fitFillText(c, p2Top, 656, 82, 328);
     c.fillStyle = '#e0f2fe';
-    c.font = '600 22px "Inter", sans-serif';
-    fitFillText(c, p2Bot, 654, 126, 288);
+    c.font = '600 26px "Inter", sans-serif';
+    fitFillText(c, p2Bot, 656, 172, 328);
   }, { isSignage: true });
 }
 
@@ -934,6 +1218,57 @@ export function build(ctx) {
       side: THREE.DoubleSide
     })
   );
+  const variegatedLeafTex = makeVariegatedLeafTexture(THREE);
+  const variegatedLeafMat = new THREE.MeshStandardMaterial({
+    map: variegatedLeafTex,
+    alphaTest: 0.42,
+    roughness: 0.34,
+    metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+  const woodStemMat = new THREE.MeshStandardMaterial({
+    color: '#2c1e13',
+    roughness: 0.88,
+    metalness: 0.0
+  });
+  const brushedBrassFloorMat = new THREE.MeshStandardMaterial({
+    color: '#b69553',
+    roughness: 0.32,
+    metalness: 0.72
+  });
+  const graniteTrimMat = new THREE.MeshStandardMaterial({
+    color: '#484c52',
+    roughness: 0.42,
+    metalness: 0.14
+  });
+  const downlightTrimMat = new THREE.MeshStandardMaterial({
+    color: '#d4cec2',
+    roughness: 0.36,
+    metalness: 0.42
+  });
+  const warmDownlightLensMat = new THREE.MeshStandardMaterial({
+    color: '#fffdf2',
+    emissive: '#ffefc2',
+    emissiveIntensity: 1.65,
+    roughness: 0.12
+  });
+  const hpCyanLedMat = new THREE.MeshStandardMaterial({
+    color: '#bae6fd',
+    emissive: '#38bdf8',
+    emissiveIntensity: 1.45,
+    roughness: 0.16
+  });
+  const vivoBlueLedMat = new THREE.MeshStandardMaterial({
+    color: '#93c5fd',
+    emissive: '#2563eb',
+    emissiveIntensity: 1.55,
+    roughness: 0.18
+  });
+  const porcelainWhiteMat = new THREE.MeshStandardMaterial({
+    color: '#f7f8fa',
+    roughness: 0.22,
+    metalness: 0.04
+  });
 
   const ceilPlasterTex = makeCeilingPlasterTexture(THREE);
   const ceilPlasterMat = new THREE.MeshStandardMaterial({
@@ -1041,6 +1376,14 @@ export function build(ctx) {
       depthWrite: false
     });
     addMesh(new THREE.PlaneGeometry(18.0, 4.4), sheenMat, -21.0, floorY + 0.0295, 0.3, -Math.PI / 2, 0, 0);
+
+    // Flush brushed-brass architectural expansion-joint strips & matte-granite storefront threshold trims (zero trip height!)
+    const brassDivGeo = new THREE.PlaneGeometry(0.06, 18.2);
+    addMesh(brassDivGeo, brushedBrassFloorMat, -27.95, floorY + 0.029, 0.0, -Math.PI / 2, 0, 0);
+    addMesh(brassDivGeo, brushedBrassFloorMat, -19.55, floorY + 0.029, 0.0, -Math.PI / 2, 0, 0);
+    const threshTrimGeo = new THREE.PlaneGeometry(39.6, 0.22);
+    addMesh(threshTrimGeo, graniteTrimMat, -8.0, floorY + 0.0292, -9.08, -Math.PI / 2, 0, 0);
+    addMesh(threshTrimGeo, graniteTrimMat, -8.0, floorY + 0.0292, +9.08, -Math.PI / 2, 0, 0);
   }
 
   // ==========================================================================
@@ -1071,8 +1414,12 @@ export function build(ctx) {
 
     const railPostGeo = new THREE.CylinderGeometry(0.017, 0.017, 0.155, 10);
     const railFlangeGeo = new THREE.CylinderGeometry(0.042, 0.046, 0.014, 10);
+    const railSaddleGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.032, 10);
     const railElbowGeo = new THREE.TorusGeometry(0.055, 0.024, 8, 10, Math.PI * 0.5);
     const railReturnStubGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.095, 10);
+    const cornerGuardGeo = new THREE.BoxGeometry(0.038, 0.785, 0.038);
+    const copingShadowStripGeo = new THREE.BoxGeometry(pLen + 0.01, 0.018, pW + 0.015);
+    const stemBaseGeo = new THREE.CylinderGeometry(0.018, 0.028, 0.065, 6);
 
     const planters = [
       { zCenter: -2.36, innerSign: +1 },
@@ -1085,6 +1432,14 @@ export function build(ctx) {
       addMesh(new THREE.PlaneGeometry(pLen + 0.42, pW + 0.52), linearAoMat, pCx, floorY + 0.031, zCenter, -Math.PI / 2, 0, 0);
       addMesh(new THREE.BoxGeometry(pLen - 0.08, 0.118, pW - 0.09), kickPlinthMat, pCx, floorY + 0.087, zCenter);
       addMesh(new THREE.BoxGeometry(pLen, 0.790, pW), planterBodyMat, pCx, floorY + 0.540, zCenter);
+      // Recessed dark architectural shadow-gap reveal directly under coping lip
+      addMesh(copingShadowStripGeo, kickPlinthMat, pCx, floorY + 0.928, zCenter);
+      // Brushed-stainless vertical corner bumper guards at all 4 planter corners (strictly within footprint!)
+      for (const gx of [pxMin + 0.012, pxMax - 0.012]) {
+        for (const gz of [zCenter - pW * 0.5 + 0.012, zCenter + pW * 0.5 - 0.012]) {
+          addMesh(cornerGuardGeo, brushedSteelMat, gx, floorY + 0.540, gz);
+        }
+      }
 
       const innerRimW = 0.165;
       const outerRimW = 0.115;
@@ -1118,14 +1473,17 @@ export function build(ctx) {
         const sx = pCx - railSpan * 0.42 + (st / 3) * (railSpan * 0.84);
         addMesh(railPostGeo, brushedSteelMat, sx, copingY + 0.078, railZ);
         addMesh(railFlangeGeo, brushedSteelMat, sx, copingY + 0.007, railZ);
+        addMesh(railSaddleGeo, brushedSteelMat, sx, railY - 0.018, railZ, 0, 0, Math.PI / 2);
       }
 
-      // Dense, multi-layered dark-green 3D curved tropical broadleaf canopy tucked cleanly inside coping rims
+      // Dense, multi-layered dark-green + variegated 3D curved tropical broadleaf canopy tucked cleanly inside coping rims
       const numClusters = 20;
       for (let ci = 0; ci < numClusters; ci++) {
         const t = ci / (numClusters - 1);
         const cx = pxMin + 0.24 + t * (pLen - 0.48);
         const baseY = floorY + 0.945;
+        // Grounded dark woody rhizome/stem crown emerging from bark mulch (zero floating leaves!)
+        addMesh(stemBaseGeo, woodStemMat, cx, baseY + 0.024, troughZ);
 
         for (let li = 0; li < 14; li++) {
           const seed = ci * 19 + li * 37 + pi * 59;
@@ -1142,7 +1500,8 @@ export function build(ctx) {
           const pitch = isCrown ? (-0.16 - (seed % 4) * 0.04) : (-0.04 - (seed % 4) * 0.04);
           const roll = ((seed % 9) - 4) * 0.07;
           const geo = leafGeos[isCrown ? 0 : (li % 2) + 1];
-          const mat = leafMats[(ci + li) % leafMats.length];
+          const isVariegated = (ci + li) % 4 === 0 && !isCrown;
+          const mat = isVariegated ? variegatedLeafMat : leafMats[(ci + li) % leafMats.length];
           const leaf = addMesh(geo, mat, cx + ox, baseY + (isCrown ? 0.055 : 0.015), lz, pitch, yaw, roll);
           const sc = isCrown ? (0.94 + (seed % 4) * 0.035) : (0.84 + (seed % 5) * 0.035);
           leaf.scale.set(sc, sc, sc);
@@ -1173,6 +1532,10 @@ export function build(ctx) {
     const drumH = binH - 0.08;
     addMesh(new THREE.CylinderGeometry(binR, binR - 0.008, drumH, 24, 1, true), brushedSteelMat, bx, floorY + 0.076 + drumH * 0.5, bz);
     addMesh(new THREE.TorusGeometry(binR - 0.036, 0.036, 10, 24), brushedSteelMat, bx, floorY + binH - 0.016, bz, Math.PI / 2, 0, 0);
+    // Machined brushed-stainless top/bottom drum stiffening beads & inner chute collar
+    const binBeadGeo = new THREE.TorusGeometry(binR + 0.001, 0.007, 6, 20);
+    addMesh(binBeadGeo, brushedSteelMat, bx, floorY + binH - 0.082, bz, Math.PI / 2, 0, 0);
+    addMesh(binBeadGeo, brushedSteelMat, bx, floorY + 0.105, bz, Math.PI / 2, 0, 0);
     addMesh(new THREE.CylinderGeometry(binR - 0.068, binR - 0.072, 0.066, 20, 1, true), binVoidMat, bx, floorY + binH - 0.042, bz);
     addMesh(new THREE.CircleGeometry(binR - 0.070, 20), binVoidMat, bx, floorY + binH - 0.068, bz, -Math.PI / 2, 0, 0);
 
@@ -1235,6 +1598,16 @@ export function build(ctx) {
 
     // Crisp slim overhead architectural soffit return at x=-15.65 (y=5.29..5.39m, clear of escalators!)
     addMesh(new THREE.BoxGeometry(0.14, 0.10, 14.0), whiteBulkheadMat, cxMax + 0.04, ceilY + 0.05, 0.0);
+
+    // Lightweight 3D recessed circular architectural downlights along central plaster ceiling (strictly y >= 5.284m!)
+    const dlTrimGeo = new THREE.CylinderGeometry(0.105, 0.105, 0.010, 10);
+    const dlLensGeo = new THREE.CylinderGeometry(0.074, 0.074, 0.012, 10);
+    for (let dx = -27.4; dx <= -16.8; dx += 2.65) {
+      for (const dz of [-2.45, +2.45]) {
+        addMesh(dlTrimGeo, downlightTrimMat, dx, ceilY - 0.001, dz);
+        addMesh(dlLensGeo, warmDownlightLensMat, dx, ceilY - 0.002, dz);
+      }
+    }
   }
 
   // ==========================================================================
@@ -1292,13 +1665,20 @@ export function build(ctx) {
     board.receiveShadow = false;
     root.add(board);
 
+    // Sleek extruded brushed-aluminum top & bottom frame rails + clevis rod mounts
+    const railTrimGeo = new THREE.BoxGeometry(signD + 0.014, 0.022, signW + 0.018);
+    addMesh(railTrimGeo, brushedSteelMat, sx, sy + signH * 0.5 + 0.008, sz);
+    addMesh(railTrimGeo, brushedSteelMat, sx, sy - signH * 0.5 - 0.008, sz);
+
     const ceilAtSignY = floorY + 5.29;
     const rodH = Math.max(0.10, ceilAtSignY - (sy + signH * 0.5));
     const rodGeo = new THREE.CylinderGeometry(0.011, 0.011, rodH, 8);
     const escGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.014, 10);
+    const clevisGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.032, 8);
     for (const dz of [-0.90, +0.90]) {
       addMesh(rodGeo, brushedSteelMat, sx, sy + signH * 0.5 + rodH * 0.5, sz + dz);
       addMesh(escGeo, brushedSteelMat, sx, ceilAtSignY - 0.007, sz + dz);
+      addMesh(clevisGeo, brushedSteelMat, sx, sy + signH * 0.5 + 0.028, sz + dz);
     }
   }
 
@@ -1329,6 +1709,9 @@ export function build(ctx) {
     });
     addMesh(new THREE.BoxGeometry(w, fasciaH, 0.64), hpBlueMat, cx, fasciaCy, -9.54);
     addMesh(new THREE.PlaneGeometry(w - 0.06, fasciaH - 0.08), hpFasciaMat, cx, fasciaCy, -9.215);
+    // Crisp brushed-aluminum upper & lower fascia reveal trims
+    addMesh(new THREE.BoxGeometry(w + 0.02, 0.035, 0.06), silverFrameMat, cx, floorY + 4.95, -9.23);
+    addMesh(new THREE.BoxGeometry(w + 0.02, 0.035, 0.06), silverFrameMat, cx, floorY + 3.69, -9.23);
 
     // Sleek HP blue perimeter flanking jambs flush at z = -9.45 (strictly capped at eave y = 3.68m!)
     addMesh(new THREE.BoxGeometry(0.28, 3.68, 0.42), hpBlueMat, xMin + 0.14, floorY + 1.84, -9.46);
@@ -1340,6 +1723,14 @@ export function build(ctx) {
     const hpMidZ = -9.82;
     addMesh(new THREE.BoxGeometry(w - 0.16, 0.06, hpDepth), crispWhiteMat, cx, floorY + 0.035, hpMidZ);
     addMesh(new THREE.BoxGeometry(w - 0.16, 0.08, hpDepth), brightShowroomCeilMat, cx, floorY + 3.64, hpMidZ);
+
+    // Recessed showroom ceiling track-light rail with 6 matte-black spotlight cans
+    addMesh(new THREE.BoxGeometry(w - 0.80, 0.03, 0.05), matteBlackMat, cx, floorY + 3.57, -9.62);
+    const spotCanGeo = new THREE.CylinderGeometry(0.038, 0.044, 0.11, 8);
+    for (let s = 0; s < 6; s++) {
+      const sx = xMin + 1.05 + s * 1.50;
+      addMesh(spotCanGeo, matteBlackMat, sx, floorY + 3.51, -9.62, 0.35, 0, 0);
+    }
 
     // Bright white HP step-and-repeat wall + glowing dark-navy OmniBook backdrop at z = -10.28!
     const hpBackTex = makeHpBackwallTexture(THREE);
@@ -1364,13 +1755,39 @@ export function build(ctx) {
     addMesh(new THREE.PlaneGeometry(hpDepth - 0.06, 3.58), hpSideMat, xMax - 0.29, floorY + 1.82, hpMidZ, 0, -Math.PI / 2, 0);
     addMesh(new THREE.PlaneGeometry(hpDepth - 0.06, 3.58), hpSideMat, xMin + 0.29, floorY + 1.82, hpMidZ, 0, Math.PI / 2, 0);
 
-    // Frameless clear glass storefront channel flush at z = -9.36
-    addMesh(new THREE.PlaneGeometry(w - 0.56, 3.58), clearGlassMat, cx, floorY + 1.82, -9.36);
+    // Frameless clear glass storefront panels with top/bottom stainless clamping channels & open central walk-in entry portal
+    addMesh(new THREE.BoxGeometry(w - 0.56, 0.06, 0.05), silverFrameMat, cx, floorY + 3.64, -9.36);
+    addMesh(new THREE.BoxGeometry(3.22, 0.07, 0.05), silverFrameMat, -25.61, floorY + 0.055, -9.36);
+    addMesh(new THREE.BoxGeometry(3.22, 0.07, 0.05), silverFrameMat, -19.79, floorY + 0.055, -9.36);
+    addMesh(new THREE.PlaneGeometry(3.22, 3.56), clearGlassMat, -25.61, floorY + 1.82, -9.36);
+    addMesh(new THREE.PlaneGeometry(3.22, 3.56), clearGlassMat, -19.79, floorY + 1.82, -9.36);
+    // Sliding glass door framing verticals & brushed-steel pull handles flanking the open walk-in portal (x = -24.0, -21.4)
+    const hpDoorMullGeo = new THREE.BoxGeometry(0.04, 3.60, 0.06);
+    const hpPullGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.72, 8);
+    for (const px of [-24.0, -21.4]) {
+      addMesh(hpDoorMullGeo, silverFrameMat, px, floorY + 1.82, -9.36);
+      const handleX = px === -24.0 ? px - 0.14 : px + 0.14;
+      addMesh(hpPullGeo, brushedSteelMat, handleX, floorY + 1.15, -9.32);
+    }
+
+    // Recessed vertical HP OmniBook backlit window lightbox totem inside East bay (x = -18.55, z = -9.72)
+    const hpPosterTex = makeHpPosterLightboxTexture(THREE);
+    const hpPosterMat = new THREE.MeshStandardMaterial({
+      map: hpPosterTex,
+      emissive: '#ffffff',
+      emissiveMap: hpPosterTex,
+      emissiveIntensity: 0.72,
+      roughness: 0.20
+    });
+    addMesh(new THREE.BoxGeometry(0.86, 1.92, 0.10), matteBlackMat, -18.58, floorY + 1.12, -9.86);
+    addMesh(new THREE.PlaneGeometry(0.78, 1.82), hpPosterMat, -18.58, floorY + 1.12, -9.805);
 
     // 3D Warm Light-Oak Experience Counter & 6 Glowing Laptops/Monitors recessed INSIDE LG210 (z = -9.74)
     const cZ = -9.74;
     addMesh(new THREE.BoxGeometry(8.2, 0.065, 0.54), warmTimberMat, cx, floorY + 0.90, cZ);
     addMesh(new THREE.BoxGeometry(8.1, 0.84, 0.46), crispWhiteMat, cx, floorY + 0.45, cZ - 0.02);
+    // Glowing HP cyan LED under-counter toe-kick accent strip
+    addMesh(new THREE.BoxGeometry(8.0, 0.04, 0.03), hpCyanLedMat, cx, floorY + 0.055, cZ + 0.21);
 
     const hpScrTex = makeHpScreenTexture(THREE);
     const hpScrMat = new THREE.MeshStandardMaterial({
@@ -1383,6 +1800,8 @@ export function build(ctx) {
     const lapBaseGeo = new THREE.BoxGeometry(0.36, 0.018, 0.24);
     const lapLidGeo = new THREE.BoxGeometry(0.36, 0.24, 0.014);
     const lapScrGeo = new THREE.PlaneGeometry(0.33, 0.21);
+    const mouseGeo = new THREE.BoxGeometry(0.06, 0.022, 0.10);
+    const specCardGeo = new THREE.BoxGeometry(0.11, 0.13, 0.012);
     for (let d = 0; d < 6; d++) {
       const dx = -25.8 + d * 1.42; // spans -25.8 .. -18.70 (2 laptops + 1 wide monitor squarely in POV-19 sx=0..9%!)
       if (d === 1 || d === 3 || d === 5) {
@@ -1390,11 +1809,14 @@ export function build(ctx) {
         addMesh(new THREE.BoxGeometry(0.04, 0.18, 0.03), silverFrameMat, dx, floorY + 1.03, cZ - 0.06);
         addMesh(new THREE.BoxGeometry(0.60, 0.36, 0.022), matteBlackMat, dx, floorY + 1.23, cZ - 0.04);
         addMesh(new THREE.PlaneGeometry(0.56, 0.32), hpScrMat, dx, floorY + 1.23, cZ - 0.027);
+        addMesh(new THREE.BoxGeometry(0.38, 0.014, 0.12), matteBlackMat, dx - 0.04, floorY + 0.94, cZ + 0.12);
       } else {
         addMesh(lapBaseGeo, silverFrameMat, dx, floorY + 0.942, cZ + 0.04);
         addMesh(lapLidGeo, silverFrameMat, dx, floorY + 1.06, cZ - 0.09, -0.22, 0, 0);
         addMesh(lapScrGeo, hpScrMat, dx, floorY + 1.06, cZ - 0.081, -0.22, 0, 0);
       }
+      addMesh(mouseGeo, matteBlackMat, dx + 0.26, floorY + 0.944, cZ + 0.10);
+      addMesh(specCardGeo, porcelainWhiteMat, dx - 0.30, floorY + 0.995, cZ + 0.14, -0.24, 0, 0);
     }
   }
 
@@ -1418,6 +1840,9 @@ export function build(ctx) {
     });
     addMesh(new THREE.BoxGeometry(w, fasciaH, 0.62), greenFasciaMat, cx, fasciaCy, +9.54);
     addMesh(new THREE.PlaneGeometry(w - 0.06, fasciaH - 0.06), c36FasMat, cx, fasciaCy, +9.225, 0, Math.PI, 0);
+    // Brushed-gold architectural fascia cornice & soffit lip
+    addMesh(new THREE.BoxGeometry(w + 0.02, 0.032, 0.06), gildedWoodMat, cx, floorY + 4.95, +9.24);
+    addMesh(new THREE.BoxGeometry(w + 0.02, 0.032, 0.06), gildedWoodMat, cx, floorY + 3.69, +9.24);
 
     // Delicate gilded Chinese diamond wood-lattice upper transom flush at z = +9.28 (y=2.84..3.68)
     const transTex = makeChinese36TransomTexture(THREE);
@@ -1429,6 +1854,13 @@ export function build(ctx) {
       roughness: 0.34
     });
     addMesh(new THREE.PlaneGeometry(w - 0.16, 0.84), transMat, cx, floorY + 3.26, +9.28, 0, Math.PI, 0);
+    // Physical 3D gilded transom horizontal & vertical lattice accent ribs for authentic parallax
+    addMesh(new THREE.BoxGeometry(w - 0.20, 0.024, 0.032), gildedWoodMat, cx, floorY + 3.26, +9.272);
+    const transRibGeo = new THREE.BoxGeometry(0.022, 0.82, 0.032);
+    for (let r = 0; r <= 10; r++) {
+      const rx = xMin + 0.20 + (r / 10) * (w - 0.40);
+      addMesh(transRibGeo, gildedWoodMat, rx, floorY + 3.26, +9.272);
+    }
 
     // Warm-lit Chinese dining room interior backwall flush at z = +9.48
     const dinTex = makeChinese36DiningInteriorTexture(THREE);
@@ -1443,6 +1875,11 @@ export function build(ctx) {
 
     // Recessed dark-bronze architectural glass mullions & warm-tinted glass at z = +9.25 (strictly behind z = +9.0!)
     addMesh(new THREE.PlaneGeometry(w - 0.16, 2.74), warmBronzeGlassMat, cx, floorY + 1.45, +9.25, 0, Math.PI, 0);
+    // Flanking dark-bronze portal jambs with gilded brass inlay strips
+    for (const jx of [xMin + 0.10, xMax - 0.10]) {
+      addMesh(new THREE.BoxGeometry(0.18, 3.68, 0.24), darkBronzeMat, jx, floorY + 1.84, +9.34);
+      addMesh(new THREE.BoxGeometry(0.024, 3.62, 0.02), gildedWoodMat, jx, floorY + 1.84, +9.222);
+    }
     const slimMullGeo = new THREE.BoxGeometry(0.045, 3.64, 0.08);
     for (let m = 0; m <= 5; m++) {
       const mx = xMin + 0.10 + (m / 5) * (w - 0.20);
@@ -1456,20 +1893,38 @@ export function build(ctx) {
     const lanternBodyGeo = new THREE.CylinderGeometry(0.10, 0.088, 0.22, 12);
     const lanternCapGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.03, 10);
     const lanternCordGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.42, 6);
+    const lanternTasselGeo = new THREE.CylinderGeometry(0.010, 0.018, 0.10, 6);
     for (const lx of [-26.2, -24.6, -23.0, -21.5, -20.65, -20.22]) {
       addMesh(lanternCordGeo, darkBronzeMat, lx, floorY + 2.60, +9.35);
       addMesh(lanternBodyGeo, warmLanternMat, lx, floorY + 2.30, +9.35);
       addMesh(lanternCapGeo, darkBronzeMat, lx, floorY + 2.42, +9.35);
       addMesh(lanternCapGeo, darkBronzeMat, lx, floorY + 2.18, +9.35);
+      addMesh(lanternTasselGeo, gildedWoodMat, lx, floorY + 2.11, +9.35);
     }
     const tblTopGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.04, 12);
     const tblPedGeo = new THREE.CylinderGeometry(0.045, 0.11, 0.70, 10);
     const tblLampGeo = new THREE.CylinderGeometry(0.042, 0.055, 0.15, 10);
+    const teacupGeo = new THREE.CylinderGeometry(0.022, 0.016, 0.032, 8);
     for (const tx of [-25.3, -22.8, -20.38]) {
       addMesh(tblTopGeo, darkWalnutMat, tx, floorY + 0.72, +9.36);
       addMesh(tblPedGeo, darkBronzeMat, tx, floorY + 0.37, +9.36);
       addMesh(tblLampGeo, warmLanternMat, tx, floorY + 0.82, +9.36);
+      addMesh(teacupGeo, porcelainWhiteMat, tx - 0.08, floorY + 0.756, +9.34);
+      addMesh(teacupGeo, porcelainWhiteMat, tx + 0.08, floorY + 0.756, +9.34);
     }
+
+    // Recessed walnut-and-brass illuminated menu showcase vitrine strictly behind the glass (x = -21.18, z = +9.37)
+    const menuTex = makeChinese36MenuTexture(THREE);
+    const menuMat = new THREE.MeshStandardMaterial({
+      map: menuTex,
+      emissive: '#fff4d4',
+      emissiveMap: menuTex,
+      emissiveIntensity: 0.62,
+      roughness: 0.24
+    });
+    addMesh(new THREE.BoxGeometry(0.56, 1.06, 0.14), darkWalnutMat, -21.18, floorY + 0.54, +9.37);
+    addMesh(new THREE.BoxGeometry(0.62, 0.86, 0.08), gildedWoodMat, -21.18, floorY + 1.44, +9.37);
+    addMesh(new THREE.PlaneGeometry(0.54, 0.78), menuMat, -21.18, floorY + 1.44, +9.328, 0, Math.PI, 0);
   }
 
   // --- 6C. SOUTH LG211B 'vivo FLAGSHIP' (x ∈ [-19.78, -12.30], recessed interior tables only!) ---
@@ -1479,11 +1934,42 @@ export function build(ctx) {
     const xMax = -12.30;
     const cx = (xMin + xMax) * 0.5; // -16.04
 
+    const vivoPhoneTex = makeVivoPhoneScreenTexture(THREE);
+    const vivoPhoneMat = new THREE.MeshStandardMaterial({
+      map: vivoPhoneTex,
+      emissive: '#ffffff',
+      emissiveMap: vivoPhoneTex,
+      emissiveIntensity: 0.95,
+      roughness: 0.16
+    });
+    const cradleGeo = new THREE.BoxGeometry(0.085, 0.045, 0.09);
+    const phoneBodyGeo = new THREE.BoxGeometry(0.082, 0.165, 0.014);
+    const phoneScrGeo = new THREE.PlaneGeometry(0.072, 0.150);
+    const vivoPlaqueGeo = new THREE.BoxGeometry(0.11, 0.12, 0.012);
+
     // 2 physical 3D minimalist white smartphone experience tables recessed cleanly INSIDE LG211B (z = +10.12)
     for (const tx of [cx - 1.75, cx + 1.75]) {
       addMesh(new THREE.BoxGeometry(1.75, 0.84, 0.52), crispWhiteMat, tx, floorY + 0.42, +10.12);
       addMesh(new THREE.BoxGeometry(1.82, 0.05, 0.58), silverFrameMat, tx, floorY + 0.86, +10.12);
+      // Signature vivo royal-blue LED base-plinth strip
+      addMesh(new THREE.BoxGeometry(1.72, 0.036, 0.026), vivoBlueLedMat, tx, floorY + 0.045, +9.855);
+      // 3 angled X200 Pro smartphone demo cradles & spec plaques per table
+      for (const ox of [-0.52, 0.0, +0.52]) {
+        const px = tx + ox;
+        addMesh(cradleGeo, silverFrameMat, px, floorY + 0.908, +10.08);
+        addMesh(phoneBodyGeo, matteBlackMat, px, floorY + 0.975, +10.08, 0.34, Math.PI, 0);
+        addMesh(phoneScrGeo, vivoPhoneMat, px, floorY + 0.975, +10.071, 0.34, Math.PI, 0);
+        addMesh(vivoPlaqueGeo, porcelainWhiteMat, px + 0.15, floorY + 0.945, +10.02, 0.28, Math.PI, 0);
+      }
     }
+
+    // Slim central white-and-oak accessory display pedestal between the two tables (x = cx, z = +10.18)
+    addMesh(new THREE.BoxGeometry(0.74, 0.96, 0.48), crispWhiteMat, cx, floorY + 0.48, +10.18);
+    addMesh(new THREE.BoxGeometry(0.78, 0.045, 0.52), warmTimberMat, cx, floorY + 0.98, +10.18);
+    addMesh(new THREE.BoxGeometry(0.68, 0.032, 0.024), vivoBlueLedMat, cx, floorY + 0.045, +9.935);
+    addMesh(new THREE.BoxGeometry(0.24, 0.10, 0.16), porcelainWhiteMat, cx - 0.16, floorY + 1.05, +10.18);
+    addMesh(new THREE.BoxGeometry(0.22, 0.12, 0.16), matteBlackMat, cx + 0.16, floorY + 1.06, +10.18);
+    addMesh(new THREE.BoxGeometry(0.66, 0.28, 0.42), clearGlassMat, cx, floorY + 1.14, +10.18);
   }
 
   return { group };
