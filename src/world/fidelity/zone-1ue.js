@@ -231,6 +231,179 @@ export function build(ctx) {
       }
     }
 
+    // 4I. GF 1UE Courtyard-Facing Golden-Tan Perforated Expanded-Metal Sun-Shading Screens & Diagonal Steel Diagrid Struts
+    {
+      const perfScreenTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
+        c.clearRect(0, 0, w, h);
+        c.fillStyle = 'rgba(202, 165, 102, 0.58)';
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(138, 102, 48, 0.85)';
+        c.lineWidth = 3;
+        const step = 24;
+        for (let x = -h; x < w + h; x += step) {
+          c.beginPath();
+          c.moveTo(x, 0);
+          c.lineTo(x + h, h);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(x + h, 0);
+          c.lineTo(x, h);
+          c.stroke();
+        }
+        c.fillStyle = 'rgba(255, 248, 232, 0.18)';
+        for (let y = 12; y < h; y += step) {
+          for (let x = 12; x < w; x += step) {
+            c.fillRect(x - 3, y - 3, 6, 6);
+          }
+        }
+      }, 4, 2, 'z1ue_gf_perf_screen', false);
+      const perfScreenMat = new THREE.MeshStandardMaterial({
+        map: perfScreenTex,
+        color: '#d4b47c',
+        roughness: 0.44,
+        metalness: 0.42,
+        transparent: true,
+        opacity: 0.86,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const diagridMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.34, metalness: 0.65 });
+
+      // Outside South GF glass curtain wall (x=-166.0..-154.8, z=20.12 > walkZ=19.4)
+      addMesh(group, new THREE.PlaneGeometry(11.2, 4.65), perfScreenMat, -160.4, yGF + 2.55, 20.12);
+      const strutGeo = new THREE.BoxGeometry(0.11, 5.15, 0.11);
+      for (let i = 0; i < 4; i++) {
+        const sx = -164.6 + i * 2.8;
+        addMesh(group, strutGeo, diagridMat, sx, yGF + 2.52, 20.04, 0, 0, 0.56);
+        addMesh(group, strutGeo, diagridMat, sx, yGF + 2.52, 20.04, 0, 0, -0.56);
+      }
+
+      // Upper courtyard clerestory golden-tan sun-shading band around Giant Chess Courtyard (strictly overhead yGF+4.15..5.15)
+      addMesh(group, new THREE.PlaneGeometry(18.3, 1.05), perfScreenMat, -144.35, yGF + 4.65, 15.32);
+      addMesh(group, new THREE.PlaneGeometry(9.0, 1.05), perfScreenMat, -135.06, yGF + 4.65, 10.7, 0, Math.PI / 2);
+    }
+
+    // 4J. GF 1UE Continuous S-Curving Multi-Color Transverse Metal Ceiling Slats Running Past WILFORD Toward Old Wing
+    {
+      const wavePalette = ['#dc2626', '#f8fafc', '#1e3a8a', '#0d9488', '#facc15'];
+      const waveMats = wavePalette.map((col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.36, metalness: 0.22 }));
+      const carrierGeo = new THREE.BoxGeometry(22.8, 0.08, 0.18);
+      addMesh(group, carrierGeo, whiteMat, -140.4, yGF + 5.04, -13.2);
+      addMesh(group, carrierGeo, whiteMat, -140.4, yGF + 5.04, -10.2);
+
+      // North concourse continuous S-curve slats (x=-151.5..-129.0)
+      const northSlatGeo = new THREE.BoxGeometry(0.11, 0.24, 3.1);
+      for (let i = 0; i < 24; i++) {
+        const sx = -151.5 + i * 0.96;
+        const sz = -11.7 + Math.sin(i * 0.42) * 0.95;
+        addMesh(group, northSlatGeo, waveMats[i % waveMats.length], sx, yGF + 4.86, sz);
+      }
+
+      // East transition link S-curve slats extending cleanly into Old Wing threshold (x=-134.4..-128.8, clear of escalators)
+      const linkSlatGeo = new THREE.BoxGeometry(0.11, 0.24, 11.4);
+      for (let i = 0; i < 7; i++) {
+        const sx = -134.4 + i * 0.92;
+        const sz = Math.sin(i * 0.55) * 0.65;
+        addMesh(group, linkSlatGeo, waveMats[(i + 2) % waveMats.length], sx, yGF + 4.86, sz);
+      }
+    }
+
+    // 4K. 1UE GF-to-Old Wing Transition: Chinese Restaurant Dark-Wood Lattice & Gold Fretwork (Left) + Lavender Bakery (Right)
+    {
+      const goldFretMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.28, metalness: 0.62 });
+      const espressoMat = new THREE.MeshStandardMaterial({ color: '#3b2316', roughness: 0.38, metalness: 0.08 });
+      const pastryGlassMat = new THREE.MeshStandardMaterial({
+        color: '#fef3c7',
+        roughness: 0.14,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false
+      });
+
+      // Left (North flank edge z=-9.45, x=-131.6..-129.4): dark-wood lattice partition & gold fretwork screen
+      addMesh(group, new THREE.BoxGeometry(2.3, 0.14, 0.18), walnutMat, -130.5, yGF + 0.07, -9.45);
+      addMesh(group, new THREE.BoxGeometry(2.3, 0.14, 0.18), walnutMat, -130.5, yGF + 3.45, -9.45);
+      const mullionGeo = new THREE.BoxGeometry(0.08, 3.38, 0.10);
+      for (let i = 0; i < 6; i++) {
+        addMesh(group, mullionGeo, walnutMat, -131.5 + i * 0.40, yGF + 1.76, -9.45);
+      }
+      addMesh(group, new THREE.BoxGeometry(2.1, 0.07, 0.12), goldFretMat, -130.5, yGF + 2.65, -9.45);
+      addMesh(group, new THREE.BoxGeometry(2.1, 0.07, 0.12), goldFretMat, -130.5, yGF + 1.05, -9.45);
+      const lanternGeo = new THREE.SphereGeometry(0.18, 10, 8);
+      addMesh(group, lanternGeo, warmFairyMat, -131.1, yGF + 3.12, -9.22);
+      addMesh(group, lanternGeo, warmFairyMat, -129.9, yGF + 3.12, -9.22);
+
+      // Right (South flank edge z=+9.45, x=-131.6..-129.4): Lavender Bakery espresso fascia, white script logo & slim pastry vitrine
+      const lavenderTex = makeCanvasTex(THREE, 512, 128, (c, w, h) => {
+        c.fillStyle = '#3b2316';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#d4af37';
+        c.fillRect(0, h - 8, w, 8);
+        c.fillStyle = '#ffffff';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = 'italic 700 62px "Georgia", serif';
+        fitFillText(c, 'Lavender', w * 0.5, h * 0.44, w * 0.80);
+        c.font = '600 18px Arial, sans-serif';
+        c.fillStyle = '#e7d6c3';
+        fitFillText(c, 'ARTISAN BAKERY  •  PASTRIES & CAKES', w * 0.5, h * 0.78, w * 0.84);
+      }, 1, 1, 'z1ue_lavender_fascia', true);
+      const lavenderSignMat = new THREE.MeshBasicMaterial({ map: lavenderTex });
+      addMesh(group, new THREE.BoxGeometry(2.4, 0.68, 0.16), [espressoMat, espressoMat, espressoMat, espressoMat, espressoMat, lavenderSignMat], -130.5, yGF + 3.18, 9.42);
+      // Slim grounded pastry counter flush against South flank
+      addMesh(group, new THREE.BoxGeometry(2.2, 0.92, 0.42), espressoMat, -130.5, yGF + 0.46, 9.28);
+      addMesh(group, new THREE.BoxGeometry(2.14, 0.52, 0.36), pastryGlassMat, -130.5, yGF + 1.18, 9.28);
+    }
+
+    // 4L. Compact Flush GF 1UE Smart Locker (DR LOCKER LOC1G1UE) & Pocketmart Vending Machine (GV3)
+    {
+      const lockerTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
+        c.fillStyle = '#1e3a8a';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#38bdf8';
+        c.fillRect(0, 0, w, 46);
+        c.fillStyle = '#0f172a';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '900 26px Arial, sans-serif';
+        fitFillText(c, 'DR LOCKER • LOC1G1UE', w * 0.5, 24, w * 0.88);
+        c.strokeStyle = '#93c5fd';
+        c.lineWidth = 3;
+        for (let r = 0; r < 4; r++) {
+          for (let col = 0; col < 3; col++) {
+            c.strokeRect(14 + col * 78, 58 + r * 46, 70, 38);
+          }
+        }
+      }, 1, 1, 'z1ue_dr_locker', true);
+      const lockerFrontMat = new THREE.MeshBasicMaterial({ map: lockerTex });
+      const lockerSideMat = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.42, metalness: 0.2 });
+      addMesh(group, new THREE.BoxGeometry(0.56, 2.08, 1.82), [lockerSideMat, lockerFrontMat, lockerSideMat, lockerSideMat, lockerSideMat, lockerSideMat], -131.6, yGF + 1.04, -18.2);
+
+      const pocketTex = makeCanvasTex(THREE, 256, 256, (c, w, h) => {
+        c.fillStyle = '#dc2626';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#fef08a';
+        c.fillRect(14, 14, w - 28, 38);
+        c.fillStyle = '#991b1b';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '900 22px Arial, sans-serif';
+        fitFillText(c, 'POCKETMART • GV3', w * 0.5, 33, w * 0.82);
+        c.fillStyle = '#f8fafc';
+        c.fillRect(20, 64, w - 40, 128);
+        c.fillStyle = '#334155';
+        for (let r = 0; r < 4; r++) {
+          c.fillRect(26, 86 + r * 30, w - 52, 5);
+        }
+        c.fillStyle = '#18181b';
+        c.fillRect(36, 206, w - 72, 34);
+      }, 1, 1, 'z1ue_pocketmart', true);
+      const pocketFrontMat = new THREE.MeshBasicMaterial({ map: pocketTex });
+      const pocketSideMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.36, metalness: 0.15 });
+      addMesh(group, new THREE.BoxGeometry(1.12, 2.04, 0.58), [pocketSideMat, pocketSideMat, pocketSideMat, pocketSideMat, pocketFrontMat, pocketSideMat], -167.4, yGF + 1.02, -18.6);
+    }
+
     // (Purged Phase-2 crude 4I chessPovG boxy grey Tai Er center shack, thick opaque navy floor-clipping planks,
     //  and floating pergola grid so @attractions-fixer's chessboard & pov-05-hero.js own Giant Chess Courtyard cleanly!)
   }
@@ -424,6 +597,61 @@ export function build(ctx) {
 
     const goldValanceMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.28, metalness: 0.55 });
     addMesh(group, new THREE.BoxGeometry(0.18, 0.20, 24.0), goldValanceMat, -182.6, y3F + 3.85, 0.0);
+
+    // 7D. LG 1UE Official Valet Parking Directional Stand (ONEVP2) & 5 Official 1UE Drinking Water Fountains (LG616WF..T601WF)
+    {
+      // ONEVP2 Valet Parking directional stand cleanly tucked at LG E-Street Alfresco edge (-133.2, yLG, -16.8)
+      const valetTex = makeCanvasTex(THREE, 256, 128, (c, w, h) => {
+        c.fillStyle = '#1c1917';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#d4af37';
+        c.fillRect(0, 0, w, 12);
+        c.fillRect(0, h - 10, w, 10);
+        c.fillStyle = '#fde68a';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '800 28px "Inter", Arial, sans-serif';
+        fitFillText(c, '1 UTAMA VALET (1UE)', w * 0.5, h * 0.44, w * 0.86);
+        c.font = '700 18px Arial, sans-serif';
+        c.fillStyle = '#ffffff';
+        fitFillText(c, 'ONEVP2  •  DROP-OFF & JOCKEY →', w * 0.5, h * 0.76, w * 0.86);
+      }, 1, 1, 'z1ue_onevp2_valet', true);
+      const valetFaceMat = new THREE.MeshBasicMaterial({ map: valetTex });
+      addMesh(group, new THREE.BoxGeometry(0.55, 0.08, 0.55), darkCharcoalMat, -133.2, yLG + 0.04, -16.8);
+      addMesh(group, new THREE.CylinderGeometry(0.04, 0.04, 1.38, 8), steelMat, -133.2, yLG + 0.73, -16.8);
+      addMesh(group, new THREE.BoxGeometry(0.10, 0.56, 1.12), [darkCharcoalMat, valetFaceMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat], -133.2, yLG + 1.56, -16.8);
+
+      // 5 Official 1UE Drinking Water Fountains (compact 0.36m deep, flush against perimeter walls, shared geometries & materials)
+      const wfTex = makeCanvasTex(THREE, 256, 96, (c, w, h) => {
+        c.fillStyle = '#0284c7';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#ffffff';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '800 24px "Inter", Arial, sans-serif';
+        fitFillText(c, 'DRINKING WATER', w * 0.5, h * 0.40, w * 0.86);
+        c.font = '600 16px Arial, sans-serif';
+        c.fillStyle = '#bae6fd';
+        fitFillText(c, 'FILTERED BOTTLE REFILL', w * 0.5, h * 0.74, w * 0.86);
+      }, 1, 1, 'z1ue_water_fountain_sign', true);
+      const wfSignMat = new THREE.MeshBasicMaterial({ map: wfTex });
+      const wfBodyGeo = new THREE.BoxGeometry(0.46, 0.96, 0.34);
+      const wfBasinGeo = new THREE.BoxGeometry(0.40, 0.08, 0.30);
+      const wfPlaqueGeo = new THREE.BoxGeometry(0.54, 0.22, 0.04);
+      const fountains = [
+        [-140.2, 0.0, 19.35, Math.PI],
+        [-151.4, 6.0, -19.35, 0],
+        [-164.2, 12.0, 19.35, Math.PI],
+        [-174.5, 18.0, 19.35, Math.PI],
+        [-155.0, 24.0, -19.35, 0]
+      ];
+      for (const [fx, fy, fz, ry] of fountains) {
+        const zOff = ry === 0 ? 0.14 : -0.14;
+        addMesh(group, wfBodyGeo, steelMat, fx, fy + 0.48, fz, 0, ry);
+        addMesh(group, wfBasinGeo, darkCharcoalMat, fx, fy + 0.98, fz + zOff * 0.2, 0, ry);
+        addMesh(group, wfPlaqueGeo, [steelMat, steelMat, steelMat, steelMat, wfSignMat, wfSignMat], fx, fy + 1.48, fz, 0, ry);
+      }
+    }
   }
 
   return {

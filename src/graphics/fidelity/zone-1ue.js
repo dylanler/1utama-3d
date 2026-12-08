@@ -31,6 +31,17 @@ import { fitFillText, fitStrokeText } from '../textFit.js';
 
 export const brandStyleOverrides = [
   {
+    match: 'LG610-LG611',
+    brandKey: '1ue-fengwangfu',
+    facadeType: 'heritage-kopitiam',
+    bg: '#7f1d1d',
+    bg2: '#450a0a',
+    fg: '#fde68a',
+    accent: '#dc2626',
+    isLight: false,
+    title: 'FENG WANG FU 凤望府'
+  },
+  {
     match: 'G621-G622',
     brandKey: '1ue-ygf-malatang',
     facadeType: 'minimalist-tech',
@@ -39,7 +50,7 @@ export const brandStyleOverrides = [
     fg: '#18181b',
     accent: '#facc15',
     isLight: true,
-    title: 'YGF MALATANG 楊國福'
+    title: 'DUA NASI KARI MALATANG'
   },
   {
     match: 'G619-G620',
@@ -56,11 +67,11 @@ export const brandStyleOverrides = [
     match: 'G623-G625',
     brandKey: '1ue-pasareatai',
     facadeType: 'open-market',
-    bg: '#f5ede0',
-    bg2: '#eadcc7',
-    fg: '#3f2a1d',
+    bg: '#3f2218',
+    bg2: '#27130d',
+    fg: '#fef3c7',
     accent: '#ea580c',
-    isLight: true,
+    isLight: false,
     title: 'PASAR EATAI'
   },
   {
@@ -86,6 +97,17 @@ export const brandStyleOverrides = [
     title: 'Mil Toast House'
   },
   {
+    match: 'G610-G613',
+    brandKey: '1ue-wilford',
+    facadeType: 'open-market',
+    bg: '#b91c1c',
+    bg2: '#7f1d1d',
+    fg: '#ffffff',
+    accent: '#facc15',
+    isLight: false,
+    title: 'WILFORD'
+  },
+  {
     match: 'G602-G609',
     brandKey: '1ue-sportsdirect',
     facadeType: 'sports-industrial',
@@ -98,16 +120,37 @@ export const brandStyleOverrides = [
   },
   {
     match: 'F619',
-    brandKey: '1ue-f619-kafe',
+    brandKey: '1ue-little-palette',
     facadeType: 'open-market',
     bg: '#f8fafc',
     bg2: '#e2e8f0',
     fg: '#18181b',
     accent: '#3b82f6',
     isLight: true,
-    title: 'F619 KAFE PERMAINAN'
+    title: 'LITTLE PALETTE'
   },
-  // (Stale F614 1ue-infinitwar purged in R32 — canonical tenant F614 is VRFUN ARCADE!)
+  {
+    match: 'F616-F617',
+    brandKey: '1ue-talent-cafe',
+    facadeType: 'bakery-artisan',
+    bg: '#1e1b26',
+    bg2: '#111017',
+    fg: '#fef3c7',
+    accent: '#f59e0b',
+    isLight: false,
+    title: 'TALENT CAFE'
+  },
+  {
+    match: 'F614',
+    brandKey: '1ue-vrfunn',
+    facadeType: 'sports-industrial',
+    bg: '#facc15',
+    bg2: '#eab308',
+    fg: '#1e1b4b',
+    accent: '#84cc16',
+    isLight: true,
+    title: 'VRFunn'
+  },
   {
     match: 'F615',
     brandKey: '1ue-onair1',
@@ -142,7 +185,7 @@ export const brandStyleOverrides = [
     title: 'GAME ON SPORTS HUB'
   },
   {
-    match: 'S620',
+    match: 'S223A-S225',
     brandKey: '1ue-babyshop',
     facadeType: 'open-market',
     bg: '#fefce8',
@@ -151,12 +194,34 @@ export const brandStyleOverrides = [
     accent: '#facc15',
     isLight: true,
     title: 'babyshop'
+  },
+  {
+    match: 'SF1UEPK',
+    brandKey: '1ue-playtime',
+    facadeType: 'open-market',
+    bg: '#065f46',
+    bg2: '#064e3b',
+    fg: '#fef08a',
+    accent: '#34d399',
+    isLight: false,
+    title: 'PLAYTIME'
+  },
+  {
+    match: 'T601',
+    brandKey: '1ue-nextgen-3f',
+    facadeType: 'open-market',
+    bg: '#f8fafc',
+    bg2: '#e2e8f0',
+    fg: '#1e1b4b',
+    accent: '#f43f5e',
+    isLight: true,
+    title: 'NEXT GEN'
   }
 ];
 
 export const fasciaPainters = {
   'G621-G622'(ctx, w, h, store, _prof, ctxE) {
-    // Bright white/light-grey fascia with bold black-outlined white YGF MALATANG + yellow accent bar
+    // Bright white/light-grey fascia with bold black-outlined white DUA NASI KARI MALATANG + yellow Yangguofu band
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#f8fafc');
     g.addColorStop(1, '#e4e4e7');
@@ -170,45 +235,46 @@ export const fasciaPainters = {
     ctx.font = '800 30px "Noto Sans SC", "PingFang SC", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('楊國福', w - 69, h * 0.42);
+    fitFillText(ctx, '楊國福', w - 69, h * 0.42, 120);
     ctx.font = '700 18px Arial, sans-serif';
-    ctx.fillText('YANGGUOFU', w - 69, h * 0.72);
+    fitFillText(ctx, 'YANGGUOFU', w - 69, h * 0.72, 120);
 
     // Main black-outlined white lettering
     const cx = (w - 138) * 0.5;
+    const maxW = (w - 138) * 0.86;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 72px "Inter", Arial, sans-serif';
-    ctx.lineWidth = 10;
+    ctx.font = '900 62px "Inter", Arial, sans-serif';
+    ctx.lineWidth = 9;
     ctx.strokeStyle = '#18181b';
-    ctx.strokeText('YGF MALATANG', cx, h * 0.43);
+    fitStrokeText(ctx, 'DUA NASI KARI MALATANG', cx, h * 0.43, maxW);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('YGF MALATANG', cx, h * 0.43);
+    fitFillText(ctx, 'DUA NASI KARI MALATANG', cx, h * 0.43, maxW);
 
-    ctx.font = '700 32px "Noto Sans SC", Arial, sans-serif';
+    ctx.font = '700 28px "Noto Sans SC", Arial, sans-serif';
     ctx.fillStyle = '#27272a';
-    ctx.fillText('楊 國 福 麻 辣 燙  •  SIGNATURE BONE BROTH', cx, h * 0.78);
+    fitFillText(ctx, '楊國福麻辣燙  •  SIGNATURE BONE BROTH & NASI KARI', cx, h * 0.78, maxW);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.font = '900 72px "Inter", Arial, sans-serif';
+      ctxE.font = '900 62px "Inter", Arial, sans-serif';
       ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('YGF MALATANG', cx, h * 0.43);
+      fitFillText(ctxE, 'DUA NASI KARI MALATANG', cx, h * 0.43, maxW);
     }
     drawLotBadge(ctx, w - 144, store.lot, true);
     return true;
   },
 
   'G619-G620'(ctx, w, h, store, _prof, ctxE) {
-    // Olive-gold & deep maroon Peranakan fascia
+    // Olive-gold & deep maroon heritage fascia
     ctx.fillStyle = '#5c221d';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#a49e46';
     ctx.fillRect(0, 0, w, 46);
     ctx.fillRect(0, h - 14, w, 14);
 
-    // Subtle Peranakan diamond fretwork strip along olive header
+    // Subtle heritage diamond fretwork strip along olive header
     ctx.strokeStyle = 'rgba(92,34,29,0.45)';
     ctx.lineWidth = 2;
     for (let x = 20; x < w; x += 36) {
@@ -229,7 +295,7 @@ export const fasciaPainters = {
 
     ctx.font = '600 22px Arial, sans-serif';
     ctx.fillStyle = '#fde68a';
-    fitFillText(ctx, 'MODERN KOPITIAM  •  全馬最滑 BEST IN MALAYSIA', w * 0.5, h * 0.83, w * 0.84);
+    fitFillText(ctx, 'IPOH CHICKEN HORFUN  •  HAINANESE CHICKEN RICE  •  IPOH CURRY MEE', w * 0.5, h * 0.83, w * 0.86);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
@@ -243,50 +309,50 @@ export const fasciaPainters = {
   },
 
   'G623-G625'(ctx, w, h, store, _prof, ctxE) {
-    // April 2025 Pasar Eatai Coming Soon pastel cream illustrated mural fascia
+    // Open Pasar Eatai Halal Chinese Muslim Restaurant fascia (Lanzhou Beef Noodles, Xinjiang Kebabs & Rotating Hotpot)
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#faf3e6');
-    g.addColorStop(1, '#ede0c9');
+    g.addColorStop(0, '#4a2518');
+    g.addColorStop(1, '#2a130b');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Rolling pastel hills at base
-    ctx.fillStyle = 'rgba(134, 168, 128, 0.35)';
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    ctx.quadraticCurveTo(w * 0.25, h * 0.48, w * 0.52, h * 0.86);
-    ctx.quadraticCurveTo(w * 0.78, h * 0.42, w, h * 0.78);
-    ctx.lineTo(w, h);
-    ctx.closePath();
-    ctx.fill();
+    // Warm gold Silk-Road upper & lower trim bars
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(0, 0, w, 12);
+    ctx.fillRect(0, h - 12, w, 12);
 
-    // Decorative orange sun circle
-    ctx.fillStyle = 'rgba(234, 88, 12, 0.22)';
-    ctx.beginPath();
-    ctx.arc(w * 0.14, h * 0.45, 58, 0, Math.PI * 2);
-    ctx.fill();
+    // Decorative warm amber lantern medallions flanking title
+    for (const lx of [108, w - 108]) {
+      ctx.fillStyle = 'rgba(234, 88, 12, 0.34)';
+      ctx.beginPath();
+      ctx.arc(lx, h * 0.5, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 84px "Georgia", serif';
-    ctx.fillStyle = '#7c2d12';
-    ctx.fillText('PASAR EATAI', w * 0.5, h * 0.44);
+    ctx.font = '900 80px "Georgia", serif';
+    ctx.fillStyle = '#fef3c7';
+    fitFillText(ctx, 'PASAR EATAI', w * 0.5, h * 0.40, w * 0.72);
 
-    roundRect(ctx, w * 0.5 - 175, h * 0.67, 350, 48, 24);
+    roundRect(ctx, w * 0.5 - 220, h * 0.64, 440, 44, 22);
     ctx.fillStyle = '#ea580c';
     ctx.fill();
-    ctx.font = '800 24px Arial, sans-serif';
+    ctx.font = '800 20px Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('COMING SOON  •  STREET EATS', w * 0.5, h * 0.67 + 25);
+    fitFillText(ctx, 'CHINESE MUSLIM  •  LANZHOU BEEF NOODLES  •  KEBABS  •  HOTPOT', w * 0.5, h * 0.64 + 22, 412);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.font = '900 84px "Georgia", serif';
-      ctxE.fillStyle = '#7a3e22';
-      ctxE.fillText('PASAR EATAI', w * 0.5, h * 0.44);
+      ctxE.font = '900 80px "Georgia", serif';
+      ctxE.fillStyle = '#fde68a';
+      fitFillText(ctxE, 'PASAR EATAI', w * 0.5, h * 0.40, w * 0.72);
     }
-    drawLotBadge(ctx, w, store.lot, true);
+    drawLotBadge(ctx, w, store.lot, false);
     return true;
   },
 
@@ -380,6 +446,35 @@ export const fasciaPainters = {
       ctxE.fillText('Mil Toast House', w * 0.53, h * 0.48);
     }
     drawLotBadge(ctx, w, store.lot, true);
+    return true;
+  },
+
+  'G610-G613'(ctx, w, h, store, _prof, ctxE) {
+    // WILFORD crimson-red portal surround + rainbow LED inner header trim + white 3D channel letters
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(0, 0, w, h);
+    const cols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+    const segW = w / cols.length;
+    cols.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(i * segW, h - 18, segW + 1, 18);
+    });
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 94px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    fitFillText(ctx, 'WILFORD', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillStyle = '#fef08a';
+    fitFillText(ctx, 'KIDS ELECTRIC SUPERCARS  •  RIDE-ON SHOWROOM', w * 0.5, h * 0.76, w * 0.84);
+    if (ctxE) {
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      ctxE.font = '900 94px "Inter", Arial, sans-serif';
+      ctxE.fillStyle = '#ffffff';
+      fitFillText(ctxE, 'WILFORD', w * 0.5, h * 0.44, w * 0.84);
+    }
+    drawLotBadge(ctx, w, store.lot, false);
     return true;
   },
 
@@ -503,7 +598,58 @@ export const fasciaPainters = {
     return true;
   },
 
-  // (Stale F614 INFINIT WAR VR fascia purged in R32 — canonical F614 is VRFUN ARCADE!)
+  'F614'(ctx, w, h, store, _prof, ctxE) {
+    // VRFunn cyber-yellow & deep-indigo multiplayer VR arena fascia
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(0, h - 22, w, 22);
+    ctx.fillStyle = '#84cc16';
+    ctx.fillRect(0, 0, w, 12);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 92px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#1e1b4b';
+    fitFillText(ctx, 'VRFunn', w * 0.5, h * 0.44, w * 0.82);
+
+    ctx.font = '800 22px Arial, sans-serif';
+    ctx.fillStyle = '#312e81';
+    fitFillText(ctx, 'VR ESCAPE ROOM  •  NEON MULTIPLAYER SHOOTING  •  VRFUNN.MY', w * 0.5, h * 0.76, w * 0.86);
+
+    if (ctxE) {
+      ctxE.fillStyle = '#84cc16';
+      ctxE.fillRect(0, 0, w, 12);
+    }
+    drawLotBadge(ctx, w, store.lot, true);
+    return true;
+  },
+
+  'F616-F617'(ctx, w, h, store, _prof, ctxE) {
+    // TALENT CAFE (KICG Models / casting management) dark studio & gold spotlight fascia
+    ctx.fillStyle = '#1e1b26';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, h - 14, w, 14);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 84px "Georgia", serif';
+    ctx.fillStyle = '#fef3c7';
+    fitFillText(ctx, 'TALENT CAFE', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillStyle = '#fbbf24';
+    fitFillText(ctx, 'KICG MODELS  •  TALENT CASTING & CAFÉ  •  DISTRICT K', w * 0.5, h * 0.77, w * 0.86);
+    if (ctxE) {
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      ctxE.font = '800 84px "Georgia", serif';
+      ctxE.fillStyle = '#fde68a';
+      fitFillText(ctxE, 'TALENT CAFE', w * 0.5, h * 0.44, w * 0.84);
+    }
+    drawLotBadge(ctx, w, store.lot, false);
+    return true;
+  },
+
   'F615'(ctx, w, h, store, _prof, ctxE) {
     // Dark concrete wall with glowing red & blue curved radio-wave ON AIR 1
     ctx.fillStyle = '#3f4248';
@@ -542,11 +688,10 @@ export const fasciaPainters = {
   },
 
   'F619'(ctx, w, h, store, _prof, ctxE) {
-    // Matte white F619 KAFE PERMAINAN with colorful palette icon
+    // Matte white LITTLE PALETTE (Korea's 1st drawing kids' cafe in Malaysia) with colorful palette dots
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, w, h);
 
-    // Colorful painter palette dots on left
     const dots = [
       [110, h * 0.38, '#3b82f6'],
       [148, h * 0.34, '#facc15'],
@@ -562,13 +707,13 @@ export const fasciaPainters = {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '800 68px "Inter", Arial, sans-serif';
+    ctx.font = '800 76px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#18181b';
-    fitFillText(ctx, 'F619 KAFE PERMAINAN', w * 0.55, h * 0.46, w * 0.72);
+    fitFillText(ctx, 'LITTLE PALETTE', w * 0.55, h * 0.46, w * 0.72);
 
-    ctx.font = '600 22px Arial, sans-serif';
+    ctx.font = '600 21px Arial, sans-serif';
     ctx.fillStyle = '#64748b';
-    fitFillText(ctx, 'KIDS PLAY CAFÉ  •  BALL PIT & CREATIVE WORKSHOP', w * 0.55, h * 0.78, w * 0.72);
+    fitFillText(ctx, "KOREA'S 1ST DRAWING KIDS' CAFÉ IN MALAYSIA  •  ART WORKSHOP", w * 0.55, h * 0.78, w * 0.74);
 
     if (ctxE) {
       ctxE.fillStyle = '#3b82f6';
@@ -618,8 +763,8 @@ export const fasciaPainters = {
     return true;
   },
 
-  'S620'(ctx, w, h, store, _prof, ctxE) {
-    // Pastel cream-yellow Babyshop fascia
+  'S223A-S225'(ctx, w, h, store, _prof, ctxE) {
+    // Pastel cream-yellow Babyshop single-brand fascia
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#fefce8');
     g.addColorStop(1, '#fef3c7');
@@ -630,20 +775,97 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.font = '800 94px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#eab308';
-    ctx.fillText('babyshop', w * 0.46, h * 0.48);
+    fitFillText(ctx, 'babyshop', w * 0.5, h * 0.44, w * 0.80);
 
-    ctx.font = '700 32px Arial, sans-serif';
-    ctx.fillStyle = '#7f1d1d';
-    ctx.fillText('•  F.O.S', w * 0.78, h * 0.52);
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillStyle = '#475569';
+    fitFillText(ctx, 'BABY APPAREL  •  STROLLERS  •  NURSERY ESSENTIALS', w * 0.5, h * 0.78, w * 0.84);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = '800 94px "Inter", Arial, sans-serif';
       ctxE.fillStyle = '#fde047';
-      ctxE.fillText('babyshop', w * 0.46, h * 0.48);
+      fitFillText(ctxE, 'babyshop', w * 0.5, h * 0.44, w * 0.80);
     }
     drawLotBadge(ctx, w, store.lot, true);
+    return true;
+  },
+
+  'SF1UEPK'(ctx, w, h, store, _prof, ctxE) {
+    // Playtime Kids Inclusive Playground emerald & sunshine fascia
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#34d399';
+    ctx.fillRect(0, h - 16, w, 16);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 72px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#fef08a';
+    fitFillText(ctx, 'PLAYTIME', w * 0.5, h * 0.42, w * 0.84);
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillStyle = '#ecfdf5';
+    fitFillText(ctx, 'KIDS INCLUSIVE PLAYGROUND  •  2F 1UE', w * 0.5, h * 0.75, w * 0.86);
+    if (ctxE) {
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      ctxE.font = '900 72px "Inter", Arial, sans-serif';
+      ctxE.fillStyle = '#fef08a';
+      fitFillText(ctxE, 'PLAYTIME', w * 0.5, h * 0.42, w * 0.84);
+    }
+    drawLotBadge(ctx, w, store.lot, false);
+    return true;
+  },
+
+  'T601'(ctx, w, h, store, _prof, ctxE) {
+    // Next Gen Family Edutainment Park (Official 3F T601)
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+    const cols = ['#ec4899', '#22c55e', '#facc15', '#38bdf8'];
+    const sw = w / cols.length;
+    cols.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(i * sw, h - 16, sw + 1, 16);
+    });
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 84px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#1e1b4b';
+    fitFillText(ctx, 'NEXT GEN', w * 0.5, h * 0.42, w * 0.84);
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillStyle = '#475569';
+    fitFillText(ctx, 'FAMILY EDUTAINMENT PARK  •  UPPER MEZZANINE  •  T601', w * 0.5, h * 0.76, w * 0.86);
+    if (ctxE) {
+      ctxE.fillStyle = '#f43f5e';
+      ctxE.fillRect(0, 0, w, 10);
+    }
+    drawLotBadge(ctx, w, store.lot, true);
+    return true;
+  },
+
+  'LG610-LG611'(ctx, w, h, store, _prof, ctxE) {
+    // Feng Wang Fu Hotpot Chengdu lacquered crimson & imperial gold fascia
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(16, 16, w - 32, h - 32);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 78px "Georgia", serif';
+    ctx.fillStyle = '#fde68a';
+    fitFillText(ctx, 'FENG WANG FU  凤望府', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '700 23px Arial, sans-serif';
+    ctx.fillStyle = '#fef3c7';
+    fitFillText(ctx, 'CHENGDU OLD-STYLE SICHUAN HOTPOT  •  E-STREET', w * 0.5, h * 0.78, w * 0.84);
+    if (ctxE) {
+      ctxE.textAlign = 'center';
+      ctxE.textBaseline = 'middle';
+      ctxE.font = '900 78px "Georgia", serif';
+      ctxE.fillStyle = '#fde68a';
+      fitFillText(ctxE, 'FENG WANG FU  凤望府', w * 0.5, h * 0.44, w * 0.84);
+    }
+    drawLotBadge(ctx, w, store.lot, false);
     return true;
   },
 
@@ -717,55 +939,50 @@ export const fasciaPainters = {
 
 export const backwallPainters = {
   'G623-G625'(ctx, w, h) {
-    // Full-height Pasar Eatai Coming Soon illustrated pastel mural wall
+    // Open Pasar Eatai Halal Chinese Muslim Restaurant warm dining hall backwall mural
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#fdf6e7');
-    g.addColorStop(1, '#ecd9bd');
+    g.addColorStop(0, '#4a2518');
+    g.addColorStop(1, '#26110a');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Layered pastel mountain hills
-    ctx.fillStyle = '#c4d4b0';
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    ctx.quadraticCurveTo(w * 0.22, h * 0.46, w * 0.5, h * 0.72);
-    ctx.quadraticCurveTo(w * 0.78, h * 0.36, w, h * 0.68);
-    ctx.lineTo(w, h);
-    ctx.closePath();
-    ctx.fill();
+    // Warm Silk-Road arched wall alcoves
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 4; i++) {
+      const ax = w * (0.14 + i * 0.24);
+      ctx.beginPath();
+      ctx.arc(ax, h * 0.48, 76, Math.PI, 0);
+      ctx.lineTo(ax + 76, h * 0.88);
+      ctx.lineTo(ax - 76, h * 0.88);
+      ctx.closePath();
+      ctx.stroke();
+    }
 
-    // Stylized pagoda roof silhouette on right
-    ctx.fillStyle = '#b45309';
-    ctx.fillRect(w * 0.74, h * 0.48, 84, 110);
-    ctx.beginPath();
-    ctx.moveTo(w * 0.70, h * 0.48);
-    ctx.lineTo(w * 0.78 + 10, h * 0.36);
-    ctx.lineTo(w * 0.86, h * 0.48);
-    ctx.closePath();
-    ctx.fill();
-
-    // Warm sun & title banner
-    ctx.fillStyle = '#fed7aa';
-    ctx.beginPath();
-    ctx.arc(w * 0.2, h * 0.28, 72, 0, Math.PI * 2);
-    ctx.fill();
+    // Hanging warm glowing lanterns
+    for (const lx of [w * 0.16, w * 0.36, w * 0.64, w * 0.84]) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(lx, h * 0.2, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 86px "Georgia", serif';
-    ctx.fillStyle = '#7c2d12';
-    ctx.fillText('PASAR EATAI', w * 0.48, h * 0.36);
+    ctx.font = '900 84px "Georgia", serif';
+    ctx.fillStyle = '#fef3c7';
+    fitFillText(ctx, 'PASAR EATAI', w * 0.5, h * 0.38, w * 0.82);
 
-    roundRect(ctx, w * 0.48 - 190, h * 0.52, 380, 62, 31);
+    roundRect(ctx, w * 0.5 - 230, h * 0.52, 460, 56, 28);
     ctx.fillStyle = '#ea580c';
     ctx.fill();
-    ctx.font = '800 32px Arial, sans-serif';
+    ctx.font = '800 28px Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('COMING SOON', w * 0.48, h * 0.52 + 32);
+    fitFillText(ctx, 'HALAL CHINESE MUSLIM DINING', w * 0.5, h * 0.52 + 28, 420);
 
-    ctx.font = '600 24px Arial, sans-serif';
-    ctx.fillStyle = '#573624';
-    ctx.fillText('MALAYSIAN & THAI HERITAGE STREET EATS', w * 0.48, h * 0.74);
+    ctx.font = '600 23px Arial, sans-serif';
+    ctx.fillStyle = '#fde68a';
+    fitFillText(ctx, 'LANZHOU BEEF NOODLES  •  XINJIANG KEBABS  •  ROTATING HOTPOT', w * 0.5, h * 0.74, w * 0.86);
     return true;
   },
 
@@ -840,15 +1057,47 @@ export const kioskSignPainters = {
     ctx.fillRect(0, h - 14, w, 14);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 44px "Inter", Arial, sans-serif';
+    ctx.font = '900 42px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#18181b';
     ctx.lineWidth = 6;
-    fitStrokeText(ctx, 'POP MART ROBO SHOP', w * 0.5, h * 0.45, w * 0.84);
-    fitFillText(ctx, 'POP MART ROBO SHOP', w * 0.5, h * 0.45, w * 0.84);
+    fitStrokeText(ctx, 'POP MART VENDING MACHINE', w * 0.5, h * 0.45, w * 0.86);
+    fitFillText(ctx, 'POP MART VENDING MACHINE', w * 0.5, h * 0.45, w * 0.86);
     ctx.font = '700 18px Arial, sans-serif';
     ctx.fillStyle = '#18181b';
-    fitFillText(ctx, 'BLIND-BOX VENDING  •  GK602', w * 0.5, h * 0.78, w * 0.84);
+    fitFillText(ctx, 'BLIND-BOX ROBO VENDING  •  GV1', w * 0.5, h * 0.78, w * 0.84);
+    return true;
+  },
+
+  'k-wk-gadget'(ctx, w, h) {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, h - 14, w, 14);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 50px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    fitFillText(ctx, 'WK GADGET', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '700 17px Arial, sans-serif';
+    ctx.fillStyle = '#7dd3fc';
+    fitFillText(ctx, 'MOBILE ACCESSORIES & SMART AUDIO  •  GK602', w * 0.5, h * 0.76, w * 0.86);
+    return true;
+  },
+
+  'k-dobi-valet'(ctx, w, h) {
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(0, h - 14, w, 14);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 50px "Inter", Arial, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    fitFillText(ctx, 'DOBI VALET', w * 0.5, h * 0.44, w * 0.84);
+    ctx.font = '700 17px Arial, sans-serif';
+    ctx.fillStyle = '#fef9c3';
+    fitFillText(ctx, 'EXPRESS LAUNDRY & SNEAKER CARE  •  GK603', w * 0.5, h * 0.76, w * 0.86);
     return true;
   },
 
@@ -905,7 +1154,7 @@ export const kioskSignPainters = {
     fitFillText(ctx, 'BOX HUNT', w * 0.5, h * 0.46, w * 0.84);
     ctx.font = '700 18px Arial, sans-serif';
     ctx.fillStyle = '#38bdf8';
-    fitFillText(ctx, 'FK102  •  KEDAI PERMAINAN & BLIND BOXES', w * 0.5, h * 0.78, w * 0.84);
+    fitFillText(ctx, 'FK112  •  BLIND BOXES & COLLECTIBLES', w * 0.5, h * 0.78, w * 0.84);
     return true;
   },
 
@@ -917,12 +1166,12 @@ export const kioskSignPainters = {
     ctx.fillRect(0, h - 16, w, 16);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 42px "Georgia", serif';
+    ctx.font = '900 38px "Georgia", serif';
     ctx.fillStyle = '#14532d';
-    fitFillText(ctx, 'FARM FRESH MILKBAR', w * 0.5, h * 0.46, w * 0.84);
+    fitFillText(ctx, 'JOM CHA BY FARM FRESH', w * 0.5, h * 0.46, w * 0.86);
     ctx.font = '700 18px Arial, sans-serif';
     ctx.fillStyle = '#b94a3e';
-    fitFillText(ctx, 'FRESHNESS STRAIGHT FROM OUR FARM  •  FK109', w * 0.5, h * 0.76, w * 0.84);
+    fitFillText(ctx, 'FRESH MILK TEA & SOFT SERVE  •  FK109', w * 0.5, h * 0.76, w * 0.84);
     return true;
   }
 };
