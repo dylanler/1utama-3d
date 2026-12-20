@@ -31,10 +31,20 @@ export const kioskPatches = [
   {
     match: { id: 'k-popmart-robo' },
     patch: {
-      name: 'POP MART ROBO SHOP',
-      sub: 'Blind-Box Vending & Undulating Rainbow Ribbon Wall • Near Mixue',
+      lot: 'GV1',
+      name: 'POP MART VENDING MACHINE',
+      sub: 'Blind-Box Robo Shop Vending & Undulating Rainbow Ribbon Wall • 1UE GF',
       color: '#facc15',
       accent: '#111827'
+    }
+  },
+  {
+    match: { id: 'k-nespresso' },
+    patch: {
+      name: 'NESPRESSO',
+      sub: 'Grand Cru Coffee Boutique & Capsule Tasting Bar • Centre Court West',
+      color: '#1c1917',
+      accent: '#d4af37'
     }
   },
   {
@@ -105,10 +115,20 @@ export const kioskPatches = [
   {
     match: { id: 'k-havaianas' },
     patch: {
+      lot: 'FK1A',
       name: 'HAVAIANAS',
       sub: 'Terracotta-Red Brazilian Flip-Flop Pavilion • 1F Highstreet',
       color: '#d84315',
       accent: '#fef08a'
+    }
+  },
+  {
+    match: { id: 'k-yomaro' },
+    patch: {
+      name: 'YOMARO YOGURT',
+      sub: 'German Frozen Yogurt & Fresh Toppings • 1F Highstreet',
+      color: '#166534',
+      accent: '#f97316'
     }
   },
 
@@ -156,6 +176,24 @@ export const kioskPatches = [
       sub: 'Hot-Pink Concourse Island • 2F Promenade East',
       color: '#ec1878',
       accent: '#fce7f3'
+    }
+  },
+  {
+    match: { id: 'k-haagen' },
+    patch: {
+      name: 'HÄAGEN-DAZS',
+      sub: 'Luxury Gelato & Ice Cream Café Booth • 2F Highstreet',
+      color: '#4c0519',
+      accent: '#fde68a'
+    }
+  },
+  {
+    match: { id: 'k-sushizanmai' },
+    patch: {
+      name: 'SUSHI ZANMAI 寿司三昧',
+      sub: 'Open-Concept Timber-Slatted Conveyor Sushi Pavilion • 2F Highstreet',
+      color: '#8ab14c',
+      accent: '#dc2626'
     }
   }
 ];

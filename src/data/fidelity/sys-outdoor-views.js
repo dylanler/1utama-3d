@@ -14,7 +14,7 @@ export const extraLandmarks = [
     yaw: Math.PI / 2,
     category: 'Transit Portal',
     description:
-      'Step up the 8-step cream-tiled MRT Bandar Utama (SBK09) Pintu B staircase past the orange-gold 1 Utama welcome mural into the sheltered Kajang Line skywalk.',
+      'Pass flush-level through the wide frameless automatic sliding glass doors under the dark linear slatted ceiling and dual green KELUAR signs into the sheltered MRT Bandar Utama (KG09) Pintu B skywalk.',
     isStamp: false,
     upoints: 100
   },
