@@ -9,14 +9,16 @@
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierAnisotropy } from '../../engine/textureEngine.js';
 
 let _promTexSeq = 0;
 function makeCanvasTexture(THREE, w, h, drawFn, key, isSignage = true) {
-  const tex = createFidelityCanvasTexture(THREE, key || `prom-${w}x${h}-${++_promTexSeq}`, w, h, drawFn);
+  const tex = createFidelityCanvasTexture(THREE, key || `prom-${w}x${h}-${++_promTexSeq}`, w, h, drawFn, { isSignage });
   if (isSignage && tex) {
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.anisotropy = 8;
+    tex.anisotropy = getTierAnisotropy(undefined, true);
     tex.userData = { ...(tex.userData || {}), isSignage: true };
   }
   return tex;
@@ -62,37 +64,37 @@ export function build(ctx) {
   let onecardCube = null;
 
   // ==========================================================================
-  // SHARED MATERIALS (collapsed by batchStaticMeshesByMaterial for 60 FPS!)
+  // SHARED MATERIALS (interned globally for zero duplicate shaders!)
   // ==========================================================================
-  const whitePlasterMat = new THREE.MeshStandardMaterial({ color: '#f1f3f5', roughness: 0.48, metalness: 0.04 });
-  const darkLouverMat = new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.52, metalness: 0.25 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: '#dce2e8', roughness: 0.18, metalness: 0.88 });
-  const matteBlackMat = new THREE.MeshStandardMaterial({ color: '#181a1f', roughness: 0.45, metalness: 0.35 });
-  const warmLedMat = new THREE.MeshStandardMaterial({ color: '#fffef8', emissive: '#fff6e0', emissiveIntensity: 1.35, roughness: 0.2 });
-  const coolLedMat = new THREE.MeshStandardMaterial({ color: '#f8fbff', emissive: '#e0f2fe', emissiveIntensity: 1.25, roughness: 0.2 });
-  const daylightGlassMat = new THREE.MeshStandardMaterial({
+  const whitePlasterMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f1f3f5', roughness: 0.48, metalness: 0.04 }));
+  const darkLouverMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.52, metalness: 0.25 }));
+  const chromeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#dce2e8', roughness: 0.18, metalness: 0.88 }));
+  const matteBlackMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#181a1f', roughness: 0.45, metalness: 0.35 }));
+  const warmLedMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#fffef8', emissive: '#fff6e0', emissiveIntensity: 1.35, roughness: 0.2 }));
+  const coolLedMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f8fbff', emissive: '#e0f2fe', emissiveIntensity: 1.25, roughness: 0.2 }));
+  const daylightGlassMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#d8ecf8',
     emissive: '#bae6fd',
     emissiveIntensity: 0.68,
     roughness: 0.12,
     metalness: 0.08
-  });
-  const slateBlueRingMat = new THREE.MeshStandardMaterial({ color: '#4c525c', roughness: 0.46, metalness: 0.08 });
-  const roseCollarMat = new THREE.MeshStandardMaterial({ color: '#c97b8e', roughness: 0.44, metalness: 0.06 });
-  const warmOakMat = new THREE.MeshStandardMaterial({ color: '#a87c4f', roughness: 0.55, metalness: 0.05 });
-  const darkWalnutMat = new THREE.MeshStandardMaterial({ color: '#4a3220', roughness: 0.58, metalness: 0.05 });
-  const goldTrimMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.28, metalness: 0.78 });
-  const foliageMat = new THREE.MeshStandardMaterial({ color: '#2f6d3a', roughness: 0.72, metalness: 0.02 });
-  const planterWhiteMat = new THREE.MeshStandardMaterial({ color: '#eceae4', roughness: 0.45, metalness: 0.04 });
-  const terracottaMat = new THREE.MeshStandardMaterial({ color: '#b94130', roughness: 0.42, metalness: 0.08 });
-  const putienSkyMat = new THREE.MeshStandardMaterial({ color: '#7cb3cf', roughness: 0.36, metalness: 0.06 });
-  const purpleGlowMat = new THREE.MeshStandardMaterial({ color: '#c084fc', emissive: '#a855f7', emissiveIntensity: 1.3, roughness: 0.2 });
-  const limeGlowMat = new THREE.MeshStandardMaterial({ color: '#a3e635', emissive: '#84cc16', emissiveIntensity: 1.15, roughness: 0.25 });
-  const orangeGlowMat = new THREE.MeshStandardMaterial({ color: '#fb923c', emissive: '#ea580c', emissiveIntensity: 1.35, roughness: 0.25 });
-  const cyanGlowMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 1.35, roughness: 0.2 });
-  const redLanternMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 1.05, roughness: 0.35 });
-  const forestGreenMat = new THREE.MeshStandardMaterial({ color: '#2e6e42', roughness: 0.46, metalness: 0.08 });
-  const pinkWallMat = new THREE.MeshStandardMaterial({ color: '#e01b78', roughness: 0.42, metalness: 0.04 });
+  }));
+  const slateBlueRingMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#4c525c', roughness: 0.46, metalness: 0.08 }));
+  const roseCollarMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#c97b8e', roughness: 0.44, metalness: 0.06 }));
+  const warmOakMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#a87c4f', roughness: 0.55, metalness: 0.05 }));
+  const darkWalnutMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#4a3220', roughness: 0.58, metalness: 0.05 }));
+  const goldTrimMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.28, metalness: 0.78 }));
+  const foliageMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#2f6d3a', roughness: 0.72, metalness: 0.02 }));
+  const planterWhiteMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#eceae4', roughness: 0.45, metalness: 0.04 }));
+  const terracottaMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#b94130', roughness: 0.42, metalness: 0.08 }));
+  const putienSkyMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#7cb3cf', roughness: 0.36, metalness: 0.06 }));
+  const purpleGlowMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#c084fc', emissive: '#a855f7', emissiveIntensity: 1.3, roughness: 0.2 }));
+  const limeGlowMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#a3e635', emissive: '#84cc16', emissiveIntensity: 1.15, roughness: 0.25 }));
+  const orangeGlowMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#fb923c', emissive: '#ea580c', emissiveIntensity: 1.35, roughness: 0.25 }));
+  const cyanGlowMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 1.35, roughness: 0.2 }));
+  const redLanternMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 1.05, roughness: 0.35 }));
+  const forestGreenMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#2e6e42', roughness: 0.46, metalness: 0.08 }));
+  const pinkWallMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#e01b78', roughness: 0.42, metalness: 0.04 }));
 
   // Helper to create static non-shadow-casting decorative mesh
   function addMesh(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) {
@@ -270,21 +272,21 @@ export function build(ctx) {
         fitFillText(c, r, 28, 138 + idx * 66, w - 56);
       });
     });
-    const screenMat = new THREE.MeshStandardMaterial({
+    const screenMat = internMaterial(new THREE.MeshStandardMaterial({
       map: screenTex,
       emissive: '#ffffff',
       emissiveMap: screenTex,
       emissiveIntensity: 0.55,
       roughness: 0.18
-    });
+    }));
     addMesh(new THREE.PlaneGeometry(0.62, 1.48), screenMat, tx, ty + 1.12, tz + 0.125);
     addMesh(new THREE.PlaneGeometry(0.62, 1.48), screenMat, tx, ty + 1.12, tz - 0.125, 0, Math.PI, 0);
 
     // 2-sided illuminated yellow-gold ("1 Utama") / crimson-red ("ONE CARD") topper cube
     const goldTex = makeBladeTexture(THREE, { bg: '#eab308', fg: '#18181b', line1: '1 UTAMA', line2: 'PROMENADE' });
     const redTex = makeBladeTexture(THREE, { bg: '#b91c1c', fg: '#ffffff', line1: 'ONECARD', line2: 'PRIVILEGE+' });
-    const gMat = new THREE.MeshStandardMaterial({ map: goldTex, emissive: '#facc15', emissiveIntensity: 0.35, roughness: 0.25 });
-    const rMat = new THREE.MeshStandardMaterial({ map: redTex, emissive: '#ef4444', emissiveIntensity: 0.35, roughness: 0.25 });
+    const gMat = internMaterial(new THREE.MeshStandardMaterial({ map: goldTex, emissive: '#facc15', emissiveIntensity: 0.35, roughness: 0.25 }));
+    const rMat = internMaterial(new THREE.MeshStandardMaterial({ map: redTex, emissive: '#ef4444', emissiveIntensity: 0.35, roughness: 0.25 }));
     onecardCube = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [rMat, rMat, matteBlackMat, matteBlackMat, gMat, gMat]);
     onecardCube.position.set(tx, ty + 2.32, tz);
     onecardCube.castShadow = false;
@@ -301,22 +303,31 @@ export function build(ctx) {
   {
     addMesh(new THREE.BoxGeometry(10.6, 0.14, 0.22), cyanGlowMat, -2.0, 3.72, 9.42);
     const padiTex = makeBladeTexture(THREE, { bg: '#0c4a6e', fg: '#e0f2fe', accent: '#38bdf8', line1: 'PADI 5★', line2: 'SEALANTIS' });
-    const padiMat = new THREE.MeshStandardMaterial({ map: padiTex, emissive: '#38bdf8', emissiveIntensity: 0.38, roughness: 0.28 });
+    const padiMat = internMaterial(new THREE.MeshStandardMaterial({ map: padiTex, emissive: '#38bdf8', emissiveIntensity: 0.38, roughness: 0.28 }));
     addMesh(new THREE.BoxGeometry(0.14, 0.92, 0.92), padiMat, 4.6, 2.95, 9.25);
 
-    // Animated rising underwater bubble columns inside the existing scuba viewing tank
+    // Animated rising underwater bubble columns inside the existing scuba viewing tank (1 InstancedMesh draw call!)
     const bubGeo = new THREE.SphereGeometry(0.055, 6, 6);
-    const bubMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.78 });
-    for (let i = 0; i < 14; i++) {
-      const b = new THREE.Mesh(bubGeo, bubMat);
+    const bubMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.78 }));
+    const bubbleCount = 14;
+    const bubbleInst = new THREE.InstancedMesh(bubGeo, bubMat, bubbleCount);
+    bubbleInst.castShadow = false;
+    bubbleInst.receiveShadow = false;
+    const _bubDummy = new THREE.Object3D();
+    for (let i = 0; i < bubbleCount; i++) {
       const bx = -5.4 + (i % 7) * 1.15;
       const baseY = 0.55 + (i % 5) * 0.52;
-      b.position.set(bx, baseY, 9.48);
-      b.castShadow = false;
-      group.add(b);
-      animatedObjects.push(b);
-      animatedBubbles.push({ mesh: b, baseX: bx, phase: i * 0.73, speed: 0.55 + (i % 4) * 0.16 });
+      _bubDummy.position.set(bx, baseY, 9.48);
+      _bubDummy.updateMatrix();
+      bubbleInst.setMatrixAt(i, _bubDummy.matrix);
+      animatedBubbles.push({ idx: i, baseX: bx, phase: i * 0.73, speed: 0.55 + (i % 4) * 0.16 });
     }
+    bubbleInst.instanceMatrix.needsUpdate = true;
+    bubbleInst.userData = { instancedBubbles: true };
+    group.add(bubbleInst);
+    animatedObjects.push(bubbleInst);
+    animatedBubbles.inst = bubbleInst;
+    animatedBubbles.dummy = _bubDummy;
   }
 
   // 8B. HP Experience Store (LG210, North x=-22.7, z=-9.65) — sleek HP cobalt-blue tech fascia accent (photo-matched turn_428!)
@@ -356,13 +367,13 @@ export function build(ctx) {
   // 8G. Tai Er 太二 (G210C, North x=+7.52 [+3.78..+11.26], z=-9.55) — Protruding vertical glowing 太二 blade sign!
   {
     const taierTex = makeBladeTexture(THREE, { bg: '#121316', fg: '#ffffff', accent: '#facc15', line1: '太二', vertical: true });
-    const taierMat = new THREE.MeshStandardMaterial({
+    const taierMat = internMaterial(new THREE.MeshStandardMaterial({
       map: taierTex,
       emissive: '#ffffff',
       emissiveMap: taierTex,
       emissiveIntensity: 0.38,
       roughness: 0.28
-    });
+    }));
     addMesh(new THREE.BoxGeometry(0.14, 1.45, 0.62), taierMat, 4.15, 8.95, -9.22);
     // Chrome mounting brackets
     addMesh(new THREE.BoxGeometry(0.10, 0.08, 0.45), chromeMat, 4.15, 9.48, -9.58);
@@ -391,13 +402,13 @@ export function build(ctx) {
   // 8J. CU (F202-F203, North x=-22.7, z=-9.55) — Iconic glowing white 3D cube CU blade sign + lime/purple frame!
   {
     const cuCubeTex = makeBladeTexture(THREE, { bg: '#ffffff', fg: '#6d28d9', accent: '#84cc16', line1: 'CU', line2: '씨유' });
-    const cuCubeMat = new THREE.MeshStandardMaterial({
+    const cuCubeMat = internMaterial(new THREE.MeshStandardMaterial({
       map: cuCubeTex,
       emissive: '#ffffff',
       emissiveMap: cuCubeTex,
       emissiveIntensity: 0.45,
       roughness: 0.22
-    });
+    }));
     addMesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), cuCubeMat, -26.85, 15.15, -9.15);
     addMesh(new THREE.BoxGeometry(9.2, 0.10, 0.18), limeGlowMat, -22.7, 15.65, -9.55);
   }
@@ -405,13 +416,13 @@ export function build(ctx) {
   // 8K. Makii Makii (F223B, South x=-22.7, z=+9.55) — Warm oak shoji frame + glowing orange neon blade!
   {
     const makiiTex = makeBladeTexture(THREE, { bg: '#1c1917', fg: '#fb923c', accent: '#ea580c', line1: 'Makii', line2: 'MAKII' });
-    const makiiMat = new THREE.MeshStandardMaterial({
+    const makiiMat = internMaterial(new THREE.MeshStandardMaterial({
       map: makiiTex,
       emissive: '#fb923c',
       emissiveMap: makiiTex,
       emissiveIntensity: 0.48,
       roughness: 0.25
-    });
+    }));
     addMesh(new THREE.BoxGeometry(0.14, 1.15, 0.68), makiiMat, -18.3, 14.85, 9.18);
     addMesh(new THREE.BoxGeometry(9.0, 0.12, 0.22), orangeGlowMat, -22.7, 15.58, 9.55);
   }
@@ -423,13 +434,13 @@ export function build(ctx) {
   // 8M. Inside Scoop (S202D east edge, North x=-18.5, z=-9.2) — Protruding circular blade sign (2f_12.jpg verified!)
   {
     const scoopTex = makeBladeTexture(THREE, { bg: '#ffffff', fg: '#1e293b', accent: '#c4c830', line1: 'INSIDE', line2: 'SCOOP' });
-    const scoopMat = new THREE.MeshStandardMaterial({
+    const scoopMat = internMaterial(new THREE.MeshStandardMaterial({
       map: scoopTex,
       emissive: '#ffffff',
       emissiveMap: scoopTex,
       emissiveIntensity: 0.32,
       roughness: 0.25
-    });
+    }));
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 18), [matteBlackMat, scoopMat, scoopMat]);
     // Shifted west onto Inside Scoop's own storefront bay (clear of S212 Res|Toe|Run blade sign!)
     disc.position.set(-21.2, 21.35, -9.15);
@@ -493,13 +504,13 @@ export function build(ctx) {
     const cz = 6.3;
     addMesh(new THREE.CylinderGeometry(0.045, 0.045, 2.75, 8), darkWalnutMat, cx + 1.65, cy + 1.38, cz - 0.95);
     const chizuMedTex = makeBladeTexture(THREE, { bg: '#5c3415', fg: '#fef3c7', accent: '#d4a373', line1: 'チズ', line2: 'CHIZU' });
-    const chizuMedMat = new THREE.MeshStandardMaterial({
+    const chizuMedMat = internMaterial(new THREE.MeshStandardMaterial({
       map: chizuMedTex,
       emissive: '#fef3c7',
       emissiveMap: chizuMedTex,
       emissiveIntensity: 0.26,
       roughness: 0.3
-    });
+    }));
     const med = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.10, 18), [darkWalnutMat, chizuMedMat, chizuMedMat]);
     med.position.set(cx + 1.65, cy + 2.88, cz - 0.95);
     med.rotation.x = Math.PI / 2;
@@ -520,23 +531,33 @@ export function build(ctx) {
   // LIGHTWEIGHT PER-FRAME ANIMATION (zero allocations, 60 FPS safe)
   // ==========================================================================
   function update(dt, elapsed) {
-    // Rising underwater scuba bubbles inside Sealantis Dive Centre (LG P289)
-    for (let i = 0; i < animatedBubbles.length; i++) {
-      const b = animatedBubbles[i];
-      const y = 0.55 + ((elapsed * b.speed + b.phase) % 2.85);
-      b.mesh.position.y = y;
-      b.mesh.position.x = b.baseX + Math.sin(elapsed * 2.1 + b.phase) * 0.08;
+    // Rising underwater scuba bubbles inside Sealantis Dive Centre (LG P289 — 1 InstancedMesh draw call, zero allocations!)
+    const bubInst = animatedBubbles.inst;
+    const bubDummy = animatedBubbles.dummy;
+    if (bubInst && bubDummy) {
+      for (let i = 0; i < animatedBubbles.length; i++) {
+        const b = animatedBubbles[i];
+        const y = 0.55 + ((elapsed * b.speed + b.phase) % 2.85);
+        bubDummy.position.set(b.baseX + Math.sin(elapsed * 2.1 + b.phase) * 0.08, y, 9.48);
+        bubDummy.updateMatrix();
+        bubInst.setMatrixAt(b.idx, bubDummy.matrix);
+      }
+      bubInst.instanceMatrix.needsUpdate = true;
     }
 
     // Subtle warm lantern sway on Wok Hey, Robataya Izakaya & Lung Ngen
     for (let i = 0; i < animatedLanterns.length; i++) {
       const l = animatedLanterns[i];
       l.mesh.rotation.z = Math.sin(elapsed * 1.4 + l.phase) * 0.06;
+      l.mesh.updateMatrix();
+      l.mesh.updateMatrixWorld(true);
     }
 
     // Gentle rotation on 1F Promenade ONECARD topper cube
     if (onecardCube) {
       onecardCube.rotation.y = elapsed * 0.55;
+      onecardCube.updateMatrix();
+      onecardCube.updateMatrixWorld(true);
     }
   }
 

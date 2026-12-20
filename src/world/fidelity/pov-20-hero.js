@@ -13,6 +13,8 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalFullFacadeLots = ['G213A', 'G213B', 'G215-G216'];
 export const externalShowcaseLots = ['G213A', 'G213B', 'G215-G216'];
@@ -20,11 +22,21 @@ export const externalShowcaseLots = ['G213A', 'G213B', 'G215-G216'];
 function makeCanvasTexture(THREE, w, h, drawFn, { srgb = true, wrapS = null, wrapT = null, repeatX = 1, repeatY = 1, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  const s = getTierTexScale();
+  const rw = Math.max(64, Math.round(w * s));
+  const rh = Math.max(64, Math.round(h * s));
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
-  drawFn(ctx, w, h);
+  if (rw !== w || rh !== h) {
+    ctx.save();
+    ctx.scale(rw / w, rh / h);
+    drawFn(ctx, w, h);
+    ctx.restore();
+  } else {
+    drawFn(ctx, w, h);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   if (isSignage) {
@@ -177,7 +189,8 @@ export function build(ctx) {
   const floorY = FLOORS && FLOORS[1] ? FLOORS[1].y : 6.0;
 
   function addStatic(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map((item) => internMaterial(item)) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -1459,7 +1472,7 @@ export function build(ctx) {
       bevelSegments: 1,
       curveSegments: 10
     };
-    const letterMats = [pureWhiteSignGlowMat, charcoalDeepMat];
+    const letterMats = [internMaterial(pureWhiteSignGlowMat), internMaterial(charcoalDeepMat)];
     let curX = -20.82;
     for (const ch of letterChars) {
       const { shape, width } = createPutienLetterShape(THREE, ch, letterHeight);
@@ -1765,11 +1778,10 @@ export function build(ctx) {
       opacity: 0.16,
       depthWrite: false
     });
-    const floorGlaze = new THREE.Mesh(new THREE.PlaneGeometry(23.5, 5.8), floorGlazeMat);
+    const floorGlaze = new THREE.Mesh(new THREE.PlaneGeometry(23.5, 5.8), internMaterial(floorGlazeMat));
     floorGlaze.rotation.set(-Math.PI / 2, 0, 0);
     floorGlaze.position.set(-15.7, floorY + 0.026, -6.55);
     floorGlaze.renderOrder = 1;
-    floorGlaze.userData.noMerge = true;
     floorGlaze.castShadow = false;
     floorGlaze.receiveShadow = false;
     group.add(floorGlaze);
@@ -1809,10 +1821,9 @@ export function build(ctx) {
     aoGeo.setAttribute('normal', new THREE.Float32BufferAttribute(aoNorm, 3));
     aoGeo.setAttribute('uv', new THREE.Float32BufferAttribute(aoUv, 2));
     aoGeo.setIndex(aoIdx);
-    const aoMesh = new THREE.Mesh(aoGeo, aoShadowMat);
+    const aoMesh = new THREE.Mesh(aoGeo, internMaterial(aoShadowMat));
     aoMesh.name = 'POV20_ContactAO_Batched';
     aoMesh.renderOrder = 4;
-    aoMesh.userData.noMerge = true;
     aoMesh.castShadow = false;
     aoMesh.receiveShadow = false;
     group.add(aoMesh);

@@ -25,19 +25,23 @@ import {
   createFireHoseReelTexture
 } from '../../graphics/fidelity/sys-signage-wayfinding.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale, getTierAnisotropy } from '../../engine/textureEngine.js';
 
 export function build(ctx) {
   const { THREE, FLOORS, MALL_FACILITIES, interactables, group } = ctx;
+  const texScale = getTierTexScale();
+  const signAniso = getTierAnisotropy(undefined, true);
 
-  // Shared hardware & trim materials (batched automatically into minimal draw calls)
-  const darkMetalMat = new THREE.MeshStandardMaterial({ color: '#1f2328', roughness: 0.42, metalness: 0.65 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: '#d0d7de', roughness: 0.22, metalness: 0.88 });
-  const mirrorChromeMat = new THREE.MeshStandardMaterial({ color: '#e6ecf2', roughness: 0.08, metalness: 0.96, envMapIntensity: 1.35 });
-  const matteWhiteMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.35, metalness: 0.12 });
-  const maroonTrimMat = new THREE.MeshStandardMaterial({ color: '#541422', roughness: 0.45, metalness: 0.25 });
-  const greenTrimMat = new THREE.MeshStandardMaterial({ color: '#0d5e57', roughness: 0.4, metalness: 0.2 });
-  const bronzeTrimMat = new THREE.MeshStandardMaterial({ color: '#8c734b', roughness: 0.38, metalness: 0.62 });
-  const fireRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.30, metalness: 0.35 });
+  // Shared hardware & trim materials (interned globally for minimal shader & draw-call overhead)
+  const darkMetalMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#1f2328', roughness: 0.42, metalness: 0.65 }));
+  const chromeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#d0d7de', roughness: 0.22, metalness: 0.88 }));
+  const mirrorChromeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#e6ecf2', roughness: 0.08, metalness: 0.96, envMapIntensity: 1.35 }));
+  const matteWhiteMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.35, metalness: 0.12 }));
+  const maroonTrimMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#541422', roughness: 0.45, metalness: 0.25 }));
+  const greenTrimMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#0d5e57', roughness: 0.4, metalness: 0.2 }));
+  const bronzeTrimMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#8c734b', roughness: 0.38, metalness: 0.62 }));
+  const fireRedMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.30, metalness: 0.35 }));
 
   // Shared unit geometries (reused across all instances for low memory & clean batching)
   const unitRodGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6);
@@ -65,17 +69,17 @@ export function build(ctx) {
     if (tex) {
       tex.wrapS = THREE.ClampToEdgeWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
-      tex.anisotropy = 8;
+      tex.anisotropy = signAniso;
       tex.userData = { ...(tex.userData || {}), isSignage: true };
     }
-    return new THREE.MeshStandardMaterial({
+    return internMaterial(new THREE.MeshStandardMaterial({
       map: tex,
       emissive: '#ffffff',
       emissiveMap: tex,
       emissiveIntensity,
       roughness: 0.38,
       metalness: 0.06
-    });
+    }));
   }
 
   // ==========================================================================
@@ -162,9 +166,11 @@ export function build(ctx) {
   // Helper for photo-matched POV-14 / POV-15 dark-maroon Old Wing Level banners (front + mirrored back)
   function makeOldWingLevelBannerMat(levelCode, row1, row2) {
     const c = document.createElement('canvas');
-    c.width = 768;
-    c.height = 160;
+    const s = Math.max(0.5, texScale);
+    c.width = Math.round(768 * s);
+    c.height = Math.round(160 * s);
     const g = c.getContext('2d');
+    if (s !== 1) g.scale(s, s);
     g.fillStyle = '#5c1424';
     g.fillRect(0, 0, 768, 160);
     g.fillStyle = '#8b2238';
@@ -190,7 +196,7 @@ export function build(ctx) {
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.anisotropy = 8;
+    tex.anisotropy = signAniso;
     tex.userData = { ...(tex.userData || {}), isSignage: true };
     return makeSignFaceMat(tex, 0.34);
   }
@@ -439,9 +445,11 @@ export function build(ctx) {
   {
     const makeLuxeMat = (rows) => {
       const luxeCanvas = document.createElement('canvas');
-      luxeCanvas.width = 1024;
-      luxeCanvas.height = 224;
+      const s = Math.max(0.5, texScale);
+      luxeCanvas.width = Math.round(1024 * s);
+      luxeCanvas.height = Math.round(224 * s);
       const lg = luxeCanvas.getContext('2d');
+      if (s !== 1) lg.scale(s, s);
       lg.fillStyle = '#141518';
       lg.fillRect(0, 0, 1024, 224);
       const goldGrad = lg.createLinearGradient(0, 0, 210, 224);
@@ -479,7 +487,7 @@ export function build(ctx) {
       if (THREE.SRGBColorSpace) luxeTex.colorSpace = THREE.SRGBColorSpace;
       luxeTex.wrapS = THREE.ClampToEdgeWrapping;
       luxeTex.wrapT = THREE.ClampToEdgeWrapping;
-      luxeTex.anisotropy = 8;
+      luxeTex.anisotropy = signAniso;
       luxeTex.userData = { ...(luxeTex.userData || {}), isSignage: true };
       return makeSignFaceMat(luxeTex, 0.36);
     };
@@ -494,7 +502,7 @@ export function build(ctx) {
       { y: 114, cols: [['↑  The Oval', 244], ['Main Entrance', 520], ['Central Park', 790]] },
       { y: 178, cols: [['→  Valet Parking', 244], ['Taxi • E-Hailing', 520]] }
     ]);
-    const champagneTrimMat = new THREE.MeshStandardMaterial({ color: '#cbb074', roughness: 0.28, metalness: 0.72 });
+    const champagneTrimMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#cbb074', roughness: 0.28, metalness: 0.72 }));
 
     const fyGF = FLOORS[1].y;
     const ceilGF = floorCeilY(1);
@@ -613,14 +621,14 @@ export function build(ctx) {
     if (!mat) {
       const wrapTex = createColumnWrapTexture(cw.variant);
       if (wrapTex) {
-        wrapTex.anisotropy = 8;
+        wrapTex.anisotropy = signAniso;
         wrapTex.userData = { ...(wrapTex.userData || {}), isSignage: true };
       }
-      mat = new THREE.MeshStandardMaterial({
+      mat = internMaterial(new THREE.MeshStandardMaterial({
         map: wrapTex,
         roughness: 0.34,
         metalness: 0.08
-      });
+      }));
       wrapMatCache.set(cw.variant, mat);
     }
     const sleeve = new THREE.Mesh(
@@ -651,10 +659,10 @@ export function build(ctx) {
     if (tex) {
       tex.wrapS = THREE.ClampToEdgeWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
-      tex.anisotropy = 8;
+      tex.anisotropy = signAniso;
       tex.userData = { ...(tex.userData || {}), isSignage: true };
     }
-    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.44, metalness: 0.05 });
+    const faceMat = internMaterial(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.44, metalness: 0.05 }));
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(bn.w, bn.h, 0.07),
       [bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, bronzeTrimMat, faceMat, faceMat]
@@ -869,11 +877,11 @@ export function build(ctx) {
   //    (All castShadow=false & shared geometries/materials for 1-2 draw calls!)
   // ==========================================================================
   {
-    const fhrMat = new THREE.MeshStandardMaterial({
+    const fhrMat = internMaterial(new THREE.MeshStandardMaterial({
       map: createFireHoseReelTexture(),
       roughness: 0.38,
       metalness: 0.15
-    });
+    }));
     const fhrBoxGeo = new THREE.BoxGeometry(0.66, 1.22, 0.14);
     const fhrFaceGeo = new THREE.PlaneGeometry(0.62, 1.18);
     const bellGeo = new THREE.CylinderGeometry(0.085, 0.095, 0.055, 12);

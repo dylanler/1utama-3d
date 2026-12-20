@@ -1,112 +1,33 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOUNDS, FLOORS } from '../data/mallLayout.js';
+import { internMaterial } from '../engine/materialRegistry.js';
+import { compileStaticBatch, batchMovingSubtree } from '../engine/chunkCompiler.js';
+import { fitFillText } from '../graphics/textFit.js';
 
-function batchGroupLocal(group, excludeObjects = []) {
-  if (!group) return;
-  const excluded = new Set(excludeObjects.filter(Boolean));
-  group.updateWorldMatrix(true, true);
-  const invGroupWorld = group.matrixWorld.clone().invert();
-  const buckets = new Map();
-  const meshesToRemove = [];
-
-  function walk(node) {
-    if (excluded.has(node) || node.userData?.noMerge || node.userData?.animated) return;
-    if (
-      node.isMesh &&
-      !node.isInstancedMesh &&
-      !node.isSkinnedMesh &&
-      node.visible &&
-      node.geometry &&
-      node.geometry.attributes.position &&
-      !Array.isArray(node.material) &&
-      node.material &&
-      !node.material.isShaderMaterial
-    ) {
-      const relMat = new THREE.Matrix4().multiplyMatrices(invGroupWorld, node.matrixWorld);
-      if (relMat.determinant() > 0) {
-        let g = node.geometry.clone();
-        if (g.index) g = g.toNonIndexed();
-        const pos = g.attributes.position;
-        if (pos && pos.count > 0) {
-          let norm = g.attributes.normal;
-          if (!norm) {
-            g.computeVertexNormals();
-            norm = g.attributes.normal;
-          }
-          let uv = g.attributes.uv;
-          if (!uv) {
-            uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
-          }
-          const cleanGeo = new THREE.BufferGeometry();
-          cleanGeo.setAttribute('position', new THREE.BufferAttribute(pos.array.slice(), 3));
-          cleanGeo.setAttribute('normal', new THREE.BufferAttribute(norm.array.slice(), 3));
-          cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uv.array.slice(), 2));
-          g.dispose();
-
-          cleanGeo.applyMatrix4(relMat);
-
-          const key = `${node.material.uuid}_${node.receiveShadow ? 1 : 0}_${node.castShadow ? 1 : 0}_${node.renderOrder || 0}`;
-          let b = buckets.get(key);
-          if (!b) {
-            b = {
-              material: node.material,
-              receiveShadow: node.receiveShadow,
-              castShadow: node.castShadow,
-              renderOrder: node.renderOrder || 0,
-              geos: []
-            };
-            buckets.set(key, b);
-          }
-          b.geos.push(cleanGeo);
-          meshesToRemove.push(node);
-        } else {
-          g.dispose();
-        }
+function internSubtreeMaterials(rootObj) {
+  if (!rootObj) return;
+  rootObj.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    if (Array.isArray(node.material)) {
+      for (let i = 0; i < node.material.length; i++) {
+        node.material[i] = internMaterial(node.material[i]);
       }
-    }
-    for (let i = 0; i < node.children.length; i++) {
-      walk(node.children[i]);
-    }
-  }
-
-  walk(group);
-
-  for (const mesh of meshesToRemove) {
-    if (mesh.parent) mesh.parent.remove(mesh);
-  }
-
-  function pruneEmpty(node) {
-    for (let i = node.children.length - 1; i >= 0; i--) {
-      const ch = node.children[i];
-      if (excluded.has(ch) || ch.userData?.noMerge || ch.userData?.animated) continue;
-      if (ch.isGroup) {
-        pruneEmpty(ch);
-        if (ch.children.length === 0) node.remove(ch);
-      }
-    }
-  }
-  pruneEmpty(group);
-
-  for (const b of buckets.values()) {
-    if (b.geos.length === 0) continue;
-    let mergedGeo = null;
-    if (b.geos.length === 1) {
-      mergedGeo = b.geos[0];
     } else {
-      mergedGeo = mergeGeometries(b.geos, false);
-      for (const g of b.geos) g.dispose();
+      node.material = internMaterial(node.material);
     }
-    if (!mergedGeo) continue;
-    mergedGeo.computeBoundingSphere();
-    const mergedMesh = new THREE.Mesh(mergedGeo, b.material);
-    mergedMesh.receiveShadow = b.receiveShadow;
-    mergedMesh.castShadow = b.castShadow;
-    if (b.renderOrder) mergedMesh.renderOrder = b.renderOrder;
-    group.add(mergedMesh);
-  }
+  });
+}
+
+function freezeStaticSubtree(rootObj, animatedSet) {
+  if (!rootObj) return;
+  rootObj.updateMatrixWorld(true);
+  rootObj.traverse((node) => {
+    if (node.isSkinnedMesh || node.isBone) return;
+    if (animatedSet && animatedSet.has(node)) return;
+    // Keep descendants of animated roots unfrozen if any SkinnedMesh or animated child lives under them
+    node.matrixAutoUpdate = false;
+  });
 }
 import { createSculptedHumanRig } from './humanRig.js';
 import {
@@ -131,8 +52,7 @@ import {
   createSilverMosaicMaps,
   createRainforestBridgeStripeTexture,
   createBroadleafCanopyClusterTexture,
-  createAerialRootCurtainTexture,
-  fitFillText
+  createAerialRootCurtainTexture
 } from '../graphics/proceduralTextures.js';
 
 function fitStrokeText(ctx, text, x, y, maxW, minPx = 9) {
@@ -740,8 +660,8 @@ export function buildIconicAttractions(scene, interactables) {
   const perfNetTex = createPerforatedNetTexture('#ffffff');
   const perfNetMat = new THREE.MeshStandardMaterial({
     map: perfNetTex,
-    transparent: true,
-    alphaTest: 0.1,
+    transparent: false,
+    alphaTest: 0.25,
     side: THREE.DoubleSide,
     roughness: 0.65
   });
@@ -1472,7 +1392,7 @@ export function buildIconicAttractions(scene, interactables) {
     tetraSchoolOrbit.position.y = 1.95;
     const araOliveMat = new THREE.MeshStandardMaterial({ color: '#9eb6c2', roughness: 0.16, metalness: 0.66, envMapIntensity: 1.32 });
     const araRedMat = new THREE.MeshStandardMaterial({ color: '#c82828', roughness: 0.28, metalness: 0.25 });
-    const araFinMat = new THREE.MeshStandardMaterial({ color: '#d05858', transparent: true, opacity: 0.80, roughness: 0.34, side: THREE.DoubleSide });
+    const araFinMat = new THREE.MeshStandardMaterial({ color: '#d05858', transparent: true, opacity: 0.80, depthWrite: false, roughness: 0.34, side: THREE.DoubleSide });
 
     const araBodyPts = [
       new THREE.Vector2(0.006, -0.82),
@@ -1856,8 +1776,8 @@ export function buildIconicAttractions(scene, interactables) {
 
   // Delicate Layered Cascading Reddish-Brown Cissus Aerial Root Curtains framing outer Rainforest alcoves (strictly |x - 38.0| >= 12.5m & clear of 3F-07 foreground sightline!)
   const aerialRootTex = createAerialRootCurtainTexture();
-  const aerialCurtainMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, transparent: true, opacity: 0.78, alphaTest: 0.16, roughness: 0.90, side: THREE.DoubleSide });
-  const aerialCurtainMidMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, color: '#cfa98c', transparent: true, opacity: 0.68, alphaTest: 0.16, roughness: 0.92, side: THREE.DoubleSide });
+  const aerialCurtainMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, transparent: true, opacity: 0.78, alphaTest: 0.16, depthWrite: false, roughness: 0.90, side: THREE.DoubleSide });
+  const aerialCurtainMidMat = new THREE.MeshStandardMaterial({ map: aerialRootTex, color: '#cfa98c', transparent: true, opacity: 0.68, alphaTest: 0.16, depthWrite: false, roughness: 0.92, side: THREE.DoubleSide });
   const aerialRootMat = new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.92, metalness: 0.0 });
   // Outer East & West-South perimeter alcoves only (zero rigid picket bars across central Rainbow Bridge vista or 3F-07 camera!)
   const rootAngles = [-0.62, -0.18, 0.58, 2.48, 2.85];
@@ -8101,6 +8021,8 @@ export function buildIconicAttractions(scene, interactables) {
   recTop.rotation.y = -0.52;
   turntableGroup.add(recDesk, recTop);
 
+  // Keep makeSculptedMazda accessible to build a sleek zero-download fallback roadster on Lite tier or while ferrari.glb streams lazily!
+  let buildProceduralCenterRoadster = null;
   // 3 HIGH-DETAIL SCULPTED GLOSSY CLEARCOAT PBR MAZDA CARS (Polymetal-Grey CX-60 SUV + 2 Glossy Clearcoat MX-5 Roadsters w/ Low Dark-Charcoal Cockpits — ZERO tall tan blobs poking out!)
   {
     const wheelTireMat = new THREE.MeshStandardMaterial({ color: '#15171c', roughness: 0.72 });
@@ -8136,9 +8058,9 @@ export function buildIconicAttractions(scene, interactables) {
     const tireAoGeo = new THREE.PlaneGeometry(0.56, 0.92);
     tireAoGeo.rotateX(-Math.PI / 2);
 
-    const makeSculptedMazda = (hex, isSUV, isRoadster) => {
+    const makeSculptedMazda = (hex, isSUV, isRoadster, customPaintMat = null) => {
       const cg = new THREE.Group();
-      const paintMat = new THREE.MeshPhysicalMaterial({
+      const paintMat = customPaintMat || new THREE.MeshPhysicalMaterial({
         color: hex,
         roughness: 0.10,
         metalness: 0.68,
@@ -8317,6 +8239,7 @@ export function buildIconicAttractions(scene, interactables) {
       turntableGroup.add(car);
       addShadow(turntableGroup, sc.x, 0.168, sc.z, 2.4, 4.8);
     }
+    buildProceduralCenterRoadster = (paintMat) => makeSculptedMazda(hypercarColors[0].hex, false, true, paintMat);
   }
 
   // 14 Grounded LG Oval Automotive Exhibition Shoppers cleanly placed >= 3.9m CLEAR of ALL 4 cars & MX-5 letters (ZERO shopper inside roadster cockpit or camera bubble!)
@@ -8374,59 +8297,55 @@ export function buildIconicAttractions(scene, interactables) {
     turntableGroup.add(cone);
   }
 
-  const carPaintMat = new THREE.MeshPhysicalMaterial({
+  const carPaintMat = new THREE.MeshStandardMaterial({
     color: hypercarColors[0].hex,
     metalness: 0.88,
     roughness: 0.14,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
     envMapIntensity: 1.75
   });
-  const carDetailsMat = new THREE.MeshStandardMaterial({
-    color: '#dce4ee',
-    metalness: 0.94,
-    roughness: 0.22,
-    envMapIntensity: 1.45
-  });
-  const carGlassMat = new THREE.MeshPhysicalMaterial({
-    color: '#111926',
-    metalness: 0.22,
-    roughness: 0.04,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    transparent: true,
-    opacity: 0.68,
-    envMapIntensity: 1.85
-  });
+  carPaintMat.userData = { noIntern: true, noVertexPbr: true, animated: true };
+  const carDetailsMat = internMaterial(
+    new THREE.MeshStandardMaterial({
+      color: '#dce4ee',
+      metalness: 0.94,
+      roughness: 0.22,
+      envMapIntensity: 1.45
+    })
+  );
+  const carGlassMat = internMaterial(
+    new THREE.MeshStandardMaterial({
+      color: '#111926',
+      metalness: 0.22,
+      roughness: 0.06,
+      transparent: true,
+      opacity: 0.68,
+      envMapIntensity: 1.85
+    })
+  );
 
   // Safe dummy door pivots (kept for interactHypercar API compatibility)
   const leftDoorPivot = new THREE.Group();
   const rightDoorPivot = new THREE.Group();
   carGroup.add(leftDoorPivot, rightDoorPivot);
 
-  // REAL HIGH-POLY FERRARI 458 ITALIA (.glb + local Draco decoder + baked underbody AO shadow!)
-  const dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath('/draco/');
-  const carGltfLoader = new GLTFLoader();
-  carGltfLoader.setDRACOLoader(dracoLoader);
+  // LAZY-STREAMING FERRARI 458 ITALIA (1.68 MB / 358k tris — NEVER blocks boot on 2F spawn or Lite tier!)
+  // Frame 0 renders a crisp zero-download sculpted clearcoat roadster placeholder immediately; when the user visits
+  // LG/GF or approaches the Oval (x > 95) on Balanced/High/Ultra, dynamically imports GLTFLoader + DRACOLoader and swaps in ferrari.glb!
   const ferrariWheels = [];
+  const ferrariPlaceholder = buildProceduralCenterRoadster ? buildProceduralCenterRoadster(carPaintMat) : new THREE.Group();
+  ferrariPlaceholder.position.set(0, -0.02, 0);
+  ferrariPlaceholder.scale.setScalar(0.96);
+  internSubtreeMaterials(ferrariPlaceholder);
+  batchMovingSubtree(ferrariPlaceholder);
+  ferrariPlaceholder.traverse((o) => {
+    if (o !== ferrariPlaceholder) {
+      o.updateMatrix();
+      o.matrixAutoUpdate = false;
+    }
+  });
+  carGroup.add(ferrariPlaceholder);
 
-  const ferrariShadowTex = new THREE.TextureLoader().load('/models/ferrari_ao.png');
-  const ferrariShadowMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4),
-    new THREE.MeshBasicMaterial({
-      map: ferrariShadowTex,
-      blending: THREE.MultiplyBlending,
-      toneMapped: false,
-      transparent: true,
-      premultipliedAlpha: true,
-      depthWrite: false
-    })
-  );
-  ferrariShadowMesh.rotation.x = -Math.PI / 2;
-  ferrariShadowMesh.position.y = 0.015;
-  carGroup.add(ferrariShadowMesh);
-  // Crisp individual tire contact AO ovals grounding all 4 Ferrari wheels onto center turntable!
+  // Crisp individual tire contact AO ovals grounding all 4 wheels onto center turntable (zero eager network fetch!)
   {
     const fAoC = document.createElement('canvas');
     fAoC.width = fAoC.height = 64;
@@ -8437,7 +8356,9 @@ export function buildIconicAttractions(scene, interactables) {
     fG.addColorStop(1, 'rgba(6,8,12,0)');
     fCtx.fillStyle = fG;
     fCtx.fillRect(0, 0, 64, 64);
-    const fTireAoMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(fAoC), transparent: true, depthWrite: false });
+    const fTireAoMat = internMaterial(
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(fAoC), transparent: true, depthWrite: false })
+    );
     const fTireAoGeo = new THREE.PlaneGeometry(0.52, 0.86);
     fTireAoGeo.rotateX(-Math.PI / 2);
     for (const wx of [-0.84, 0.84]) {
@@ -8450,39 +8371,111 @@ export function buildIconicAttractions(scene, interactables) {
     }
   }
 
-  const ferrariReady = new Promise((resolveFerrari) => {
-    carGltfLoader.load(
-      '/models/ferrari.glb',
-      (gltf) => {
-        const carModel = gltf.scene.children[0] || gltf.scene;
-        carModel.traverse((o) => {
-          if (o.isMesh) {
-            o.castShadow = true;
-            o.receiveShadow = true;
-            const nm = (o.name || '').toLowerCase();
-            if (nm === 'body') {
-              o.material = carPaintMat;
-            } else if (nm === 'rim_fl' || nm === 'rim_fr' || nm === 'rim_rr' || nm === 'rim_rl' || nm === 'trim') {
-              o.material = carDetailsMat;
-            } else if (nm === 'glass') {
-              o.material = carGlassMat;
-            }
-          }
-        });
-        for (const wn of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
-          const wObj = carModel.getObjectByName(wn);
-          if (wObj) ferrariWheels.push(wObj);
-        }
-        carGroup.add(carModel);
-        resolveFerrari(true);
-      },
-      undefined,
-      (err) => {
-        console.warn('[Ferrari] Failed to load ferrari.glb:', err);
-        resolveFerrari(false);
+  let ferrariLoadStarted = false;
+  let ferrariLoadResolved = false;
+  let resolveFerrariReady = null;
+  const ferrariReady = new Promise((resolve) => {
+    resolveFerrariReady = (val) => {
+      if (!ferrariLoadResolved) {
+        ferrariLoadResolved = true;
+        resolve(val);
       }
-    );
+    };
   });
+
+  function isLiteQualityActive() {
+    const q = typeof window !== 'undefined' && window.__1UTAMA__?.getQuality?.();
+    const tier = typeof q === 'string' ? q : q?.tier || q?.preset || '';
+    return String(tier).toLowerCase() === 'lite';
+  }
+
+  function ensureFerrariLoaded() {
+    if (ferrariLoadStarted) return ferrariReady;
+    if (isLiteQualityActive()) {
+      resolveFerrariReady(false);
+      return ferrariReady;
+    }
+    ferrariLoadStarted = true;
+
+    const ferrariShadowTex = new THREE.TextureLoader().load('/models/ferrari_ao.png');
+    const ferrariShadowMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4),
+      new THREE.MeshBasicMaterial({
+        map: ferrariShadowTex,
+        blending: THREE.MultiplyBlending,
+        toneMapped: false,
+        transparent: true,
+        premultipliedAlpha: true,
+        depthWrite: false
+      })
+    );
+    ferrariShadowMesh.rotation.x = -Math.PI / 2;
+    ferrariShadowMesh.position.y = 0.015;
+    ferrariShadowMesh.matrixAutoUpdate = false;
+    ferrariShadowMesh.updateMatrix();
+    carGroup.add(ferrariShadowMesh);
+
+    Promise.all([
+      import('three/addons/loaders/GLTFLoader.js'),
+      import('three/addons/loaders/DRACOLoader.js')
+    ])
+      .then(([{ GLTFLoader }, { DRACOLoader }]) => {
+        const dracoLoader = new DRACOLoader();
+        dracoLoader.setDecoderPath('/draco/');
+        const carGltfLoader = new GLTFLoader();
+        carGltfLoader.setDRACOLoader(dracoLoader);
+        carGltfLoader.load(
+          '/models/ferrari.glb',
+          (gltf) => {
+            const carModel = gltf.scene.children[0] || gltf.scene;
+            carModel.traverse((o) => {
+              if (o.isMesh) {
+                o.castShadow = true;
+                o.receiveShadow = true;
+                const nm = (o.name || '').toLowerCase();
+                if (nm === 'body') {
+                  o.material = carPaintMat;
+                } else if (nm === 'rim_fl' || nm === 'rim_fr' || nm === 'rim_rr' || nm === 'rim_rl' || nm === 'trim') {
+                  o.material = carDetailsMat;
+                } else if (nm === 'glass') {
+                  o.material = carGlassMat;
+                } else if (o.material) {
+                  o.material = internMaterial(o.material);
+                }
+              }
+            });
+            for (const wn of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
+              const wObj = carModel.getObjectByName(wn);
+              if (wObj) ferrariWheels.push(wObj);
+            }
+            const wheelSet = new Set(ferrariWheels);
+            carModel.traverse((o) => {
+              if (!wheelSet.has(o) && !o.isSkinnedMesh && !o.isBone) {
+                o.updateMatrix();
+                o.matrixAutoUpdate = false;
+              }
+            });
+            ferrariPlaceholder.visible = false;
+            carGroup.add(carModel);
+            carGroup.updateMatrixWorld(true);
+            dracoLoader.dispose();
+            resolveFerrariReady(true);
+          },
+          undefined,
+          (err) => {
+            console.warn('[Ferrari] Failed to load ferrari.glb:', err);
+            dracoLoader.dispose();
+            resolveFerrariReady(false);
+          }
+        );
+      })
+      .catch((err) => {
+        console.warn('[Ferrari] Failed to load GLTF/Draco modules:', err);
+        resolveFerrariReady(false);
+      });
+
+    return ferrariReady;
+  }
 
   function interactHypercar() {
     carDoorsOpen = !carDoorsOpen;
@@ -10382,7 +10375,7 @@ export function buildIconicAttractions(scene, interactables) {
     blueStripe.position.set(c * 16.2, -0.45, 0);
     mrtTrain.add(coach, winBand, blueStripe);
   }
-  batchGroupLocal(mrtTrain);
+  batchMovingSubtree(mrtTrain);
   exteriorGroup.add(mrtTrain);
 
   // Glazed Sky-Reflective Malaysian High-Rise Curtain-Wall Skyline (Sunlit Kuala Lumpur / Bandar Utama Glass Towers — ZERO muddy dark brick blocks!)
@@ -10699,15 +10692,40 @@ export function buildIconicAttractions(scene, interactables) {
     exteriorGroup.add(klShaft, klPodBot, klPod, klPodTop, klNeedle);
   }
 
-  // Batch all 14 hanging chandelier lanterns together inside chandelierGroup (-96 draw calls in Old Wing!)
-  batchGroupLocal(chandelierGroup);
+  // Protect animated & dynamically themed materials from being merged/baked or interned across static chunks
+  pjpacCofferMat.userData = { ...(pjpacCofferMat.userData || {}), animated: true, noIntern: true, noVertexPbr: true };
+  stagePrimaryMat.userData = { ...(stagePrimaryMat.userData || {}), animated: true, noIntern: true, noVertexPbr: true };
+  stageGoldMat.userData = { ...(stageGoldMat.userData || {}), animated: true, noIntern: true, noVertexPbr: true };
+  stageLanternMat.userData = { ...(stageLanternMat.userData || {}), animated: true, noIntern: true, noVertexPbr: true };
+  oneWorldMat.userData = { ...(oneWorldMat.userData || {}), animated: true, noIntern: true, noVertexPbr: true, noAtlasBake: true };
+  for (let i = 0; i < dynamicTowerMats.length; i++) {
+    dynamicTowerMats[i].mat.userData = { ...(dynamicTowerMats[i].mat.userData || {}), animated: true, noIntern: true, noVertexPbr: true, noAtlasBake: true };
+  }
+  for (let i = 0; i < waterfallRippleRings.length; i++) {
+    waterfallRippleRings[i].mat.userData = { ...(waterfallRippleRings[i].mat.userData || {}), animated: true, noIntern: true };
+  }
+  for (let i = 0; i < waterfallMistPuffs.length; i++) {
+    waterfallMistPuffs[i].mat.userData = { ...(waterfallMistPuffs[i].mat.userData || {}), animated: true, noIntern: true };
+  }
+  for (let i = 0; i < bridgeMistPuffs.length; i++) {
+    bridgeMistPuffs[i].mat.userData = { ...(bridgeMistPuffs[i].mat.userData || {}), animated: true, noIntern: true };
+  }
+
+  // Batch static sub-meshes inside animated subtrees (chandelier, aquarium orbits, surfer, flyer, MRT, traffic!)
+  batchMovingSubtree(chandelierGroup);
   if (rainforestGroup.userData.aquariumOrbit) {
+    batchMovingSubtree(rainforestGroup.userData.aquariumOrbit);
     rainforestGroup.userData.aquariumOrbit.userData.noMerge = true;
-    batchGroupLocal(rainforestGroup.userData.aquariumOrbit);
   }
   if (rainforestGroup.userData.tetraSchoolOrbit) {
+    batchMovingSubtree(rainforestGroup.userData.tetraSchoolOrbit);
     rainforestGroup.userData.tetraSchoolOrbit.userData.noMerge = true;
-    batchGroupLocal(rainforestGroup.userData.tetraSchoolOrbit);
+  }
+  batchMovingSubtree(surferGroup);
+  batchMovingSubtree(flyerGroup);
+  batchMovingSubtree(mrtTrain);
+  for (let vi = 0; vi < trafficVehicles.length; vi++) {
+    batchMovingSubtree(trafficVehicles[vi].group);
   }
   carGroup.userData.noMerge = true;
   surferGroup.userData.noMerge = true;
@@ -10740,25 +10758,26 @@ export function buildIconicAttractions(scene, interactables) {
     animNode.userData.noMerge = true;
   }
 
-  // Locally batch static geometry inside EVERY direct child zone group of attractions.root!
+  // Compile EVERY direct child attraction zone via unified indexed + Vertex-PBR chunkCompiler & global materialRegistry!
   for (let i = 0; i < root.children.length; i++) {
     const zoneGrp = root.children[i];
     if (zoneGrp && zoneGrp.isGroup) {
-      batchGroupLocal(zoneGrp, animatedExclusionList);
+      internSubtreeMaterials(zoneGrp);
+      compileStaticBatch(zoneGrp, {
+        excludeObjects: animatedExclusionList,
+        ignoreVisibility: true,
+        repackStandaloneCanvases: true
+      });
     }
   }
 
   const animatedNodeSet = new Set(animatedExclusionList);
 
-  // Freeze static matrices on non-animated attraction meshes (protect SkinnedMesh & Bones!)
-  root.updateMatrixWorld(true);
-  for (const staticGrp of [gardenGroup, waterfallCliff, exteriorGroup]) {
-    if (!staticGrp) continue;
-    staticGrp.traverse((obj) => {
-      if (obj !== staticGrp && !obj.isSkinnedMesh && !obj.isBone && !animatedNodeSet.has(obj)) {
-        obj.matrixAutoUpdate = false;
-      }
-    });
+  // Freeze static matrices across ALL non-animated attraction subtrees (protects SkinnedMesh, Bones, and animated actors!)
+  // Inside update(dt), visible animated actors explicitly call .updateMatrix() / .updateMatrixWorld(true) so scene.matrixWorldAutoUpdate=false works cleanly!
+  freezeStaticSubtree(root, animatedNodeSet);
+  for (let i = 0; i < rollerSkaters.length; i++) {
+    rollerSkaters[i].group.traverse((n) => { n.matrixAutoUpdate = true; });
   }
 
   function getRainbowBridgeSwayY(px, pz, elapsed, floorIndex = 3) {
@@ -10826,6 +10845,8 @@ export function buildIconicAttractions(scene, interactables) {
         p.mesh.position.x += p.vx * dt;
         p.mesh.position.y = Math.max(koiWaterY, p.mesh.position.y + p.vy * dt);
         p.mesh.position.z += p.vz * dt;
+        p.mesh.updateMatrix();
+        p.mesh.updateMatrixWorld(true);
         if (p.life <= 0) {
           rainforestGroup.remove(p.mesh);
           pelletMeshes.splice(i, 1);
@@ -10834,19 +10855,27 @@ export function buildIconicAttractions(scene, interactables) {
 
       if (rainforestGroup.userData.aquariumOrbit) {
         rainforestGroup.userData.aquariumOrbit.rotation.y = elapsed * 0.35;
+        rainforestGroup.userData.aquariumOrbit.updateMatrix();
+        rainforestGroup.userData.aquariumOrbit.updateMatrixWorld(true);
       }
       if (rainforestGroup.userData.tetraSchoolOrbit) {
         rainforestGroup.userData.tetraSchoolOrbit.rotation.y = -elapsed * 0.62;
         rainforestGroup.userData.tetraSchoolOrbit.position.y = 1.95 + Math.sin(elapsed * 1.4) * 0.14;
+        rainforestGroup.userData.tetraSchoolOrbit.updateMatrix();
+        rainforestGroup.userData.tetraSchoolOrbit.updateMatrixWorld(true);
       }
       wfFoamTex.offset.y = -(elapsed * 1.35) % 1.0;
-      for (const r of waterfallRippleRings) {
+      for (let ri = 0; ri < waterfallRippleRings.length; ri++) {
+        const r = waterfallRippleRings[ri];
         const cyc = (elapsed * 0.65 + r.phase) % 1.0;
         const sc = 0.65 + cyc * 0.85;
         r.mesh.scale.set(1.18 * sc, 0.82 * sc, 0.35);
+        r.mesh.updateMatrix();
+        r.mesh.updateMatrixWorld(true);
         r.mat.opacity = (1.0 - cyc) * 0.42;
       }
-      for (const m of waterfallMistPuffs) {
+      for (let mi = 0; mi < waterfallMistPuffs.length; mi++) {
+        const m = waterfallMistPuffs[mi];
         const cyc = (elapsed * 0.45 + m.phase) % 1.0;
         m.mesh.position.set(
           m.baseX + Math.sin(elapsed * 0.9 + m.phase) * 0.22,
@@ -10854,6 +10883,8 @@ export function buildIconicAttractions(scene, interactables) {
           m.baseZ - cyc * 0.28
         );
         m.mesh.scale.setScalar(0.85 + cyc * 0.45);
+        m.mesh.updateMatrix();
+        m.mesh.updateMatrixWorld(true);
         m.mat.opacity = Math.sin(cyc * Math.PI) * 0.38;
       }
 
@@ -10863,14 +10894,18 @@ export function buildIconicAttractions(scene, interactables) {
         playerPos.x >= 36.0 &&
         playerPos.x <= 40.0 &&
         Math.abs(playerPos.z) <= 14.0;
-      for (const bp of bridgePlanks) {
+      for (let bi = 0; bi < bridgePlanks.length; bi++) {
+        const bp = bridgePlanks[bi];
         const arch = Math.sin(bp.u * Math.PI);
         const sway = playerOnBridge ? Math.sin(elapsed * 4.2 + bp.u * 4.0) * 0.055 : Math.sin(elapsed * 1.5 + bp.u * 3.0) * 0.015;
         bp.mesh.position.y = -0.06 * arch + sway * arch;
+        bp.mesh.updateMatrix();
+        bp.mesh.updateMatrixWorld(true);
       }
 
       if (!playerPos || (Math.abs(playerPos.x - 38.0) < 48 && playerPos.y >= 10.0 && playerPos.y <= 30.0)) {
-        for (const m of bridgeMistPuffs) {
+        for (let mi = 0; mi < bridgeMistPuffs.length; mi++) {
+          const m = bridgeMistPuffs[mi];
           const cyc = (elapsed * 0.32 + m.phase) % 1.0;
           m.mesh.position.set(
             m.baseX - m.side * cyc * 1.35,
@@ -10878,6 +10913,8 @@ export function buildIconicAttractions(scene, interactables) {
             m.baseZ + Math.sin(elapsed * 0.75 + m.phase * 6.28) * 0.35
           );
           m.mesh.scale.setScalar(0.75 + cyc * 0.65);
+          m.mesh.updateMatrix();
+          m.mesh.updateMatrixWorld(true);
           m.mat.opacity = Math.sin(cyc * Math.PI) * 0.22;
         }
       }
@@ -10899,24 +10936,31 @@ export function buildIconicAttractions(scene, interactables) {
     }
 
     if (rollerwaGroup.visible) {
-      for (const sk of rollerSkaters) {
+      for (let si = 0; si < rollerSkaters.length; si++) {
+        const sk = rollerSkaters[si];
         const a = elapsed * 1.15 + sk.phase;
         sk.group.position.set(Math.cos(a) * 3.8, 0.08, Math.sin(a) * 8.6);
         sk.group.rotation.y = -a;
         if (sk.mixer) sk.mixer.update(dt * 1.1);
+        sk.group.updateMatrixWorld(true);
       }
     }
 
     if (bowlGroup.visible) {
-      for (const bb of bowlingBalls) {
+      for (let bi = 0; bi < bowlingBalls.length; bi++) {
+        const bb = bowlingBalls[bi];
         const t = (elapsed * 0.85 + bb.offset) % 1.0;
         bb.mesh.position.z = -2.15 + t * 3.95;
+        bb.mesh.updateMatrix();
+        bb.mesh.updateMatrixWorld(true);
       }
     }
 
     if (stageGroup.visible) {
       chandelierGroup.rotation.y = Math.sin(elapsed * 0.25) * 0.08;
       chandelierGroup.position.y = Math.sin(elapsed * 0.9) * 0.08;
+      chandelierGroup.updateMatrix();
+      chandelierGroup.updateMatrixWorld(true);
     }
 
     if (turntableGroup.visible) {
@@ -10927,6 +10971,8 @@ export function buildIconicAttractions(scene, interactables) {
       leftDoorPivot.rotation.y = -carDoorAngle * 0.24;
       rightDoorPivot.rotation.z = -carDoorAngle;
       rightDoorPivot.rotation.y = carDoorAngle * 0.24;
+      carGroup.updateMatrix();
+      carGroup.updateMatrixWorld(true);
     }
 
     if (flowRiderGroup.visible) {
@@ -10944,9 +10990,14 @@ export function buildIconicAttractions(scene, interactables) {
       surferGroup.rotation.x = 0.26;
       surferGroup.rotation.z = -Math.cos(elapsed * 1.9 + 0.62) * 0.24;
       surferGroup.rotation.y = surfTrickTimer > 0 ? (1 - surfTrickTimer / 2.6) * Math.PI * 4 : Math.cos(elapsed * 1.9 + 0.62) * 0.35;
-      for (const fc of flowFoamCrests) {
+      surferGroup.updateMatrix();
+      surferGroup.updateMatrixWorld(true);
+      for (let fi = 0; fi < flowFoamCrests.length; fi++) {
+        const fc = flowFoamCrests[fi];
         fc.mesh.position.y = 2.35 + Math.sin(elapsed * 5.2 + fc.phase) * 0.12;
         fc.mesh.scale.set(1.0 + Math.sin(elapsed * 4.1 + fc.phase) * 0.12, 1.0, 1.0);
+        fc.mesh.updateMatrix();
+        fc.mesh.updateMatrixWorld(true);
       }
     }
 
@@ -10957,16 +11008,23 @@ export function buildIconicAttractions(scene, interactables) {
       flyerGroup.rotation.y = elapsed * (0.9 * windPresets[windPresetIdx].factor);
       flyerGroup.position.x = Math.cos(elapsed * 1.7) * 0.45;
       flyerGroup.position.z = Math.sin(elapsed * 1.7) * 0.45;
+      flyerGroup.updateMatrix();
+      flyerGroup.updateMatrixWorld(true);
     }
 
     if (exteriorGroup.visible) {
-      for (const v of trafficVehicles) {
+      for (let vi = 0; vi < trafficVehicles.length; vi++) {
+        const v = trafficVehicles[vi];
         v.group.position.z += v.dir * v.speed * dt;
         if (v.dir > 0 && v.group.position.z > 180) v.group.position.z = -180;
         if (v.dir < 0 && v.group.position.z < -180) v.group.position.z = 180;
+        v.group.updateMatrix();
+        v.group.updateMatrixWorld(true);
       }
       mrtTrain.position.x += 26.0 * dt;
       if (mrtTrain.position.x > 250) mrtTrain.position.x = -270;
+      mrtTrain.updateMatrix();
+      mrtTrain.updateMatrixWorld(true);
     }
   }
 
@@ -11088,6 +11146,10 @@ export function buildIconicAttractions(scene, interactables) {
         e.obj.visible = dx <= 82 && f >= e.minFloor && f <= e.maxFloor;
       }
     }
+    // Lazy-stream heavy 1.68 MB / 358k-tri ferrari.glb ONLY when player visits LG/GF or approaches the Oval (x > 95) on Balanced/High/Ultra!
+    if (!ferrariLoadStarted && (f <= 1 || x > 95)) {
+      ensureFerrariLoaded();
+    }
   }
 
   function setActiveFloor(floorIdx, camPos = null, force = false) {
@@ -11099,6 +11161,7 @@ export function buildIconicAttractions(scene, interactables) {
   return {
     root,
     ferrariReady,
+    ensureFerrariLoaded,
     koiWaterMat,
     triggerKoiFeeding,
     cycleFestiveTheme,

@@ -13,6 +13,9 @@
 // ============================================================================
 
 import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { compileStaticBatch } from '../../engine/chunkCompiler.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['F349-F350', 'F351', 'F352A'];
 
@@ -30,12 +33,20 @@ function makeCanvasTexture(
     fallback.needsUpdate = true;
     return fallback;
   }
+  const s = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((w * s) / 8) * 8);
+  const rh = Math.max(64, Math.round((h * s) / 8) * 8);
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (ctx) {
+    ctx.save();
+    if (rw !== w || rh !== h) {
+      ctx.scale(rw / w, rh / h);
+    }
     drawFn(ctx, w, h);
+    ctx.restore();
   }
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && 'SRGBColorSpace' in THREE) {
@@ -83,8 +94,8 @@ function roundRectPath(ctx, x, y, w, h, r) {
 function createBandedRunnerTexture(THREE) {
   return makeCanvasTexture(
     THREE,
-    1024,
-    1024,
+    512,
+    512,
     (ctx, w, h) => {
       const rand = detRand(2811);
       ctx.fillStyle = '#5a5d62';
@@ -112,7 +123,7 @@ function createBandedRunnerTexture(THREE) {
         ['mid', 'charcoal', 'mid', 'charcoal', 'mid']
       ];
 
-      const borderW = 34;
+      const borderW = 17;
       const innerW = w - borderW * 2;
       const numRows = 12; // ~0.38m architectural porcelain plank width per row!
       const rowH = h / numRows;
@@ -134,14 +145,14 @@ function createBandedRunnerTexture(THREE) {
             c === pat.length - 1
               ? 1.0 - (curX - borderW) / innerW
               : segWeights[(c + (r % 2)) % segWeights.length] + (c === 0 ? shift : c === 2 ? -shift : 0);
-          const tileW = Math.max(54, frac * innerW);
+          const tileW = Math.max(27, frac * innerW);
           const drawW = Math.min(w - borderW - curX, tileW);
-          if (drawW <= 2) break;
+          if (drawW <= 1) break;
 
           const toneList = tones[pat[c]];
           const baseHex = toneList[Math.floor(rand() * toneList.length)];
           ctx.fillStyle = baseHex;
-          ctx.fillRect(curX + 1.5, y0 + 1.5, drawW - 3.0, rowH - 3.0);
+          ctx.fillRect(curX + 0.8, y0 + 0.8, drawW - 1.6, rowH - 1.6);
 
           // Subtle natural stone directional polish gradient across each tile
           const gr = ctx.createLinearGradient(curX, y0, curX + drawW, y0 + rowH);
@@ -149,28 +160,28 @@ function createBandedRunnerTexture(THREE) {
           gr.addColorStop(0.5, 'rgba(255,255,255,0.0)');
           gr.addColorStop(1, 'rgba(25,28,34,0.08)');
           ctx.fillStyle = gr;
-          ctx.fillRect(curX + 1.5, y0 + 1.5, drawW - 3.0, rowH - 3.0);
+          ctx.fillRect(curX + 0.8, y0 + 0.8, drawW - 1.6, rowH - 1.6);
 
           // Crisp honed grout seam
           ctx.strokeStyle = 'rgba(42,45,52,0.34)';
-          ctx.lineWidth = 2.0;
-          ctx.strokeRect(curX + 1.0, y0 + 1.0, drawW - 2.0, rowH - 2.0);
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(curX + 0.5, y0 + 0.5, drawW - 1.0, rowH - 1.0);
 
           curX += drawW;
         }
 
         // Subtle dark-charcoal flank stone joint lines
         ctx.fillStyle = 'rgba(24,26,32,0.28)';
-        ctx.fillRect(0, y0, borderW, 2);
-        ctx.fillRect(w - borderW, y0, borderW, 2);
+        ctx.fillRect(0, y0, borderW, 1.2);
+        ctx.fillRect(w - borderW, y0, borderW, 1.2);
       }
 
       // Fine honed stone mineral texture
-      for (let i = 0; i < 6000; i++) {
+      for (let i = 0; i < 2400; i++) {
         const sx = rand() * w;
         const sy = rand() * h;
         ctx.fillStyle = rand() > 0.5 ? 'rgba(255,252,246,0.055)' : 'rgba(28,30,36,0.055)';
-        ctx.fillRect(sx, sy, 2.0, 2.0);
+        ctx.fillRect(sx, sy, 1.5, 1.5);
       }
     },
     { repeatX: 1, repeatY: 1, srgb: true, clamp: false }
@@ -1416,6 +1427,11 @@ export function build(ctx) {
   persistentHeroGrp.userData.noMerge = true;
 
   function addSmart(mesh, persist = false) {
+    if (mesh.material) {
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map((m) => internMaterial(m))
+        : internMaterial(mesh.material);
+    }
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     if (persist) {
@@ -2182,66 +2198,13 @@ export function build(ctx) {
   // INTERNAL PURE-THREE STATIC BATCHER FOR persistentHeroGrp (~20 draw calls!)
   // ============================================================================
   persistentStage.updateMatrixWorld(true);
-  const pBuckets = new Map();
-  const pPos = new THREE.Vector3();
-  const pNorm = new THREE.Vector3();
-  const pNormMat = new THREE.Matrix3();
-
-  persistentStage.traverse((node) => {
-    if (!node.isMesh || !node.geometry || !node.material) return;
-    const src = node.geometry;
-    const posAttr = src.attributes.position;
-    if (!posAttr) return;
-
-    const g = src.index ? src.toNonIndexed() : src;
-    const pA = g.attributes.position;
-    if (!g.attributes.normal) g.computeVertexNormals();
-    const nA = g.attributes.normal;
-    const uA = g.attributes.uv;
-    const mw = node.matrixWorld;
-    pNormMat.getNormalMatrix(mw);
-
-    const pushRange = (mat, start, count) => {
-      if (!mat) return;
-      let b = pBuckets.get(mat.uuid);
-      if (!b) {
-        b = { material: mat, pos: [], norm: [], uv: [] };
-        pBuckets.set(mat.uuid, b);
-      }
-      const end = Math.min(pA.count, start + count);
-      for (let i = start; i < end; i++) {
-        pPos.fromBufferAttribute(pA, i).applyMatrix4(mw);
-        b.pos.push(pPos.x, pPos.y, pPos.z);
-        pNorm.fromBufferAttribute(nA, i).applyMatrix3(pNormMat).normalize();
-        b.norm.push(pNorm.x, pNorm.y, pNorm.z);
-        if (uA) b.uv.push(uA.getX(i), uA.getY(i));
-        else b.uv.push(0, 0);
-      }
-    };
-
-    if (Array.isArray(node.material) && g.groups && g.groups.length > 0) {
-      for (const grp of g.groups) {
-        pushRange(node.material[grp.materialIndex], grp.start, grp.count);
-      }
-    } else if (!Array.isArray(node.material)) {
-      pushRange(node.material, 0, pA.count);
-    }
-    if (g !== src) g.dispose();
-  });
-
-  for (const b of pBuckets.values()) {
-    if (b.pos.length === 0) continue;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-    geo.computeBoundingBox();
-    geo.computeBoundingSphere();
-    const m = new THREE.Mesh(geo, b.material);
-    m.castShadow = false;
-    m.receiveShadow = false;
-    m.userData.noMerge = true;
-    persistentHeroGrp.add(m);
+  // Compile persistent hero subtree via unified indexed chunkCompiler (Vertex-PBR + indexed welding -> zero toNonIndexed bloat!)
+  compileStaticBatch(persistentStage, { enableVertexPbr: true, freezeMatrices: true, pruneEmptyGroups: true });
+  while (persistentStage.children.length > 0) {
+    const ch = persistentStage.children[0];
+    persistentStage.remove(ch);
+    ch.userData.noMerge = true;
+    persistentHeroGrp.add(ch);
   }
   group.add(persistentHeroGrp);
 

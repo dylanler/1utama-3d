@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { fitFillText, fitStrokeText } from './textFit.js';
 import {
+  getTierTexScale,
+  getTierAnisotropy,
+  setTextureQualityTier,
+  trackTextureSource,
+  createUnifiedSignageAtlas
+} from '../engine/textureEngine.js';
+import {
   brandStyleOverrides,
   getFidelityFasciaPainter,
   getFidelityBackwallPainter,
@@ -12,27 +19,30 @@ export { fitFillText, fitStrokeText };
 let maxAniso = 4;
 export function setTextureAnisotropy(renderer) {
   maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4);
+  setTextureQualityTier(undefined, renderer);
 }
 
-function finalizeTexture(canvas, { srgb = true, repeatX = 1, repeatY = 1 } = {}) {
+function finalizeTexture(canvas, { srgb = true, repeatX = 1, repeatY = 1, tag = 'procedural-pbr' } = {}) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = maxAniso;
+  tex.anisotropy = Math.min(maxAniso, getTierAnisotropy(undefined, false));
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
+  trackTextureSource(tex, { tag });
   return tex;
 }
 
-function finalizeSignageTexture(canvas, { srgb = true, clamp = true } = {}) {
+function finalizeSignageTexture(canvas, { srgb = true, clamp = true, tag = 'procedural-signage' } = {}) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  tex.anisotropy = 8;
+  tex.anisotropy = getTierAnisotropy(undefined, true);
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData = { ...(tex.userData || {}), isSignage: true };
   tex.needsUpdate = true;
+  trackTextureSource(tex, { tag });
   return tex;
 }
 
@@ -165,9 +175,19 @@ class DynamicShelfAtlas {
 let sharedSignShelfAtlas = null;
 function packIntoSignAtlas(canvas) {
   if (!sharedSignShelfAtlas) {
-    sharedSignShelfAtlas = new DynamicShelfAtlas({ atlasW: 2048, atlasH: 2048, pad: 4, srgb: true, aniso: 8 });
+    const tScale = getTierTexScale();
+    const aDim = tScale <= 0.55 ? 1024 : 2048;
+    sharedSignShelfAtlas = new DynamicShelfAtlas({
+      atlasW: aDim,
+      atlasH: aDim,
+      pad: 4,
+      srgb: true,
+      aniso: getTierAnisotropy(undefined, true)
+    });
   }
-  return sharedSignShelfAtlas.packCanvas(canvas);
+  const tex = sharedSignShelfAtlas.packCanvas(canvas);
+  trackTextureSource(tex, { tag: 'sign-shelf-atlas', atlas: true });
+  return tex;
 }
 
 function hash2(x, y) {
@@ -293,6 +313,7 @@ function drawMarbleVeins(ctx, size, veinColor, alpha = 0.08, count = 18) {
 
 const marbleFloorCache = new Map();
 const marbleNormalSourceCache = new Map();
+const marbleRoughnessSourceCache = new Map();
 
 export function createMarbleFloorMaps({
   baseHex = '#dcd3c3',
@@ -307,8 +328,9 @@ export function createMarbleFloorMaps({
   const cacheKey = `${baseHex}|${altHex}|${veinColor}|${groutColor}|${tiles}|${baseRoughness}|${repeatX}|${repeatY}`;
   if (marbleFloorCache.has(cacheKey)) return marbleFloorCache.get(cacheKey);
 
-  // Lean 512x512 marble maps (4x less VRAM & Canvas2D build time + shared normalMap Source per tile grid!)
-  const size = 512;
+  // Tier-scaled PBR marble maps (512 on Ultra/High, 384 Balanced, 256 Lite) + shared normal & roughness THREE.Sources!
+  const tScale = getTierTexScale();
+  const size = tScale <= 0.55 ? 256 : 512;
   const step = size / tiles;
 
   const cAlbedo = document.createElement('canvas');
@@ -366,43 +388,48 @@ export function createMarbleFloorMaps({
     ctxA.stroke();
   }
 
-  const cRough = document.createElement('canvas');
-  cRough.width = cRough.height = size;
-  const ctxR = cRough.getContext('2d', { willReadFrequently: true });
   const safeBase = Math.max(isWarmMarble ? 50 : 36, Math.min(145, baseRoughness));
-  ctxR.fillStyle = `rgb(${safeBase},${safeBase},${safeBase})`;
-  ctxR.fillRect(0, 0, size, size);
-  for (let gx = 0; gx < tiles; gx++) {
-    for (let gy = 0; gy < tiles; gy++) {
-      const r = Math.min(158, Math.max(34, safeBase + Math.floor((hash2(gx, gy) - 0.5) * 24)));
-      ctxR.fillStyle = `rgb(${r},${r},${r})`;
-      ctxR.fillRect(gx * step + 1.5, gy * step + 1.5, step - 3, step - 3);
-      // Organic glossy polish variation across stone face
-      const sc = Math.min(180, r + 24);
-      const cx = gx * step + step * hash2(gx + 9, gy + 2);
-      const cy = gy * step + step * hash2(gx + 5, gy + 8);
-      const mg = ctxR.createRadialGradient(cx, cy, 5, cx, cy, step * 0.55);
-      mg.addColorStop(0, `rgba(${sc},${sc},${sc},0.40)`);
-      mg.addColorStop(1, `rgba(${r},${r},${r},0.0)`);
-      ctxR.fillStyle = mg;
-      ctxR.fillRect(gx * step + 1.5, gy * step + 1.5, step - 3, step - 3);
+  const roughKey = `${tiles}|${Math.round(safeBase / 8) * 8}|${size}`;
+  let roughSource = marbleRoughnessSourceCache.get(roughKey);
+  if (!roughSource) {
+    const cRough = document.createElement('canvas');
+    cRough.width = cRough.height = size;
+    const ctxR = cRough.getContext('2d', { willReadFrequently: true });
+    ctxR.fillStyle = `rgb(${safeBase},${safeBase},${safeBase})`;
+    ctxR.fillRect(0, 0, size, size);
+    for (let gx = 0; gx < tiles; gx++) {
+      for (let gy = 0; gy < tiles; gy++) {
+        const r = Math.min(158, Math.max(34, safeBase + Math.floor((hash2(gx, gy) - 0.5) * 24)));
+        ctxR.fillStyle = `rgb(${r},${r},${r})`;
+        ctxR.fillRect(gx * step + 1.5, gy * step + 1.5, step - 3, step - 3);
+        const sc = Math.min(180, r + 24);
+        const cx = gx * step + step * hash2(gx + 9, gy + 2);
+        const cy = gy * step + step * hash2(gx + 5, gy + 8);
+        const mg = ctxR.createRadialGradient(cx, cy, 5, cx, cy, step * 0.55);
+        mg.addColorStop(0, `rgba(${sc},${sc},${sc},0.40)`);
+        mg.addColorStop(1, `rgba(${r},${r},${r},0.0)`);
+        ctxR.fillStyle = mg;
+        ctxR.fillRect(gx * step + 1.5, gy * step + 1.5, step - 3, step - 3);
+      }
     }
-  }
-  drawMarbleVeins(ctxR, size, 'rgb(118,118,118)', 0.30, 24);
-  ctxR.strokeStyle = 'rgb(225,225,225)';
-  ctxR.lineWidth = 3;
-  for (let i = 0; i <= tiles; i++) {
-    const p = i * step;
-    ctxR.beginPath();
-    ctxR.moveTo(p, 0);
-    ctxR.lineTo(p, size);
-    ctxR.moveTo(0, p);
-    ctxR.lineTo(size, p);
-    ctxR.stroke();
+    drawMarbleVeins(ctxR, size, 'rgb(118,118,118)', 0.30, 24);
+    ctxR.strokeStyle = 'rgb(225,225,225)';
+    ctxR.lineWidth = 3;
+    for (let i = 0; i <= tiles; i++) {
+      const p = i * step;
+      ctxR.beginPath();
+      ctxR.moveTo(p, 0);
+      ctxR.lineTo(p, size);
+      ctxR.moveTo(0, p);
+      ctxR.lineTo(size, p);
+      ctxR.stroke();
+    }
+    roughSource = createTexSource(cRough);
+    marbleRoughnessSourceCache.set(roughKey, roughSource);
   }
 
   // Share ONE soft anti-aliased normalMap THREE.Source per tile grid count (eliminates duplicate normal uploads & grazing specular speckles!)
-  let normSource = marbleNormalSourceCache.get(tiles);
+  let normSource = marbleNormalSourceCache.get(`${tiles}|${size}`);
   if (!normSource) {
     const cNorm = document.createElement('canvas');
     cNorm.width = cNorm.height = size;
@@ -422,13 +449,17 @@ export function createMarbleFloorMaps({
     }
     drawMarbleVeins(ctxN, size, 'rgb(133,123,252)', 0.10, 18);
     normSource = createTexSource(cNorm);
-    marbleNormalSourceCache.set(tiles, normSource);
+    marbleNormalSourceCache.set(`${tiles}|${size}`, normSource);
   }
 
+  const roughView = createSourceTextureView(roughSource, { srgb: false, repeatX, repeatY });
+  const normView = createSourceTextureView(normSource, { srgb: false, repeatX, repeatY });
+  trackTextureSource(roughView, { tag: 'marble-rough-shared' });
+  trackTextureSource(normView, { tag: 'marble-norm-shared' });
   const out = {
-    map: finalizeTexture(cAlbedo, { srgb: true, repeatX, repeatY }),
-    roughnessMap: finalizeTexture(cRough, { srgb: false, repeatX, repeatY }),
-    normalMap: createSourceTextureView(normSource, { srgb: false, repeatX, repeatY })
+    map: finalizeTexture(cAlbedo, { srgb: true, repeatX, repeatY, tag: 'marble-albedo' }),
+    roughnessMap: roughView,
+    normalMap: normView
   };
   marbleFloorCache.set(cacheKey, out);
   return out;
@@ -560,6 +591,7 @@ export function createDistrictKFloorMaps(repeatX = 0.14, repeatY = 0.14) {
 }
 
 const cachedCeilingSoffitMaps = new Map();
+const ceilingAuxSourceCache = new Map();
 export function createCeilingSoffitMaps({
   baseHex = '#d5dce4',
   lightHex = '#ffebc0',
@@ -571,27 +603,43 @@ export function createCeilingSoffitMaps({
   if (cachedCeilingSoffitMaps.has(cacheKey)) return cachedCeilingSoffitMaps.get(cacheKey);
 
   const size = 512;
+  const outSize = getTierTexScale() <= 0.55 ? 256 : 512;
+  const sc = outSize / size;
   const cA = document.createElement('canvas');
-  cA.width = cA.height = size;
+  cA.width = cA.height = outSize;
   const ctx = cA.getContext('2d', { willReadFrequently: true });
+  if (sc !== 1) ctx.scale(sc, sc);
 
   const cE = document.createElement('canvas');
-  cE.width = cE.height = size;
+  cE.width = cE.height = outSize;
   const ctxE = cE.getContext('2d', { willReadFrequently: true });
+  if (sc !== 1) ctxE.scale(sc, sc);
   ctxE.fillStyle = '#000000';
   ctxE.fillRect(0, 0, size, size);
 
-  const cN = document.createElement('canvas');
-  cN.width = cN.height = size;
-  const ctxN = cN.getContext('2d', { willReadFrequently: true });
-  ctxN.fillStyle = 'rgb(128,128,255)';
-  ctxN.fillRect(0, 0, size, size);
+  const auxKey = `${baffleWood ? 'wood' : 'coffer'}|${outSize}`;
+  let aux = ceilingAuxSourceCache.get(auxKey);
+  const needAux = !aux;
+  let cN = null, ctxN = null, cR = null, ctxR = null;
+  if (needAux) {
+    cN = document.createElement('canvas');
+    cN.width = cN.height = outSize;
+    ctxN = cN.getContext('2d', { willReadFrequently: true });
+    if (sc !== 1) ctxN.scale(sc, sc);
+    ctxN.fillStyle = 'rgb(128,128,255)';
+    ctxN.fillRect(0, 0, size, size);
 
-  const cR = document.createElement('canvas');
-  cR.width = cR.height = size;
-  const ctxR = cR.getContext('2d', { willReadFrequently: true });
-  ctxR.fillStyle = 'rgb(184,184,184)';
-  ctxR.fillRect(0, 0, size, size);
+    cR = document.createElement('canvas');
+    cR.width = cR.height = outSize;
+    ctxR = cR.getContext('2d', { willReadFrequently: true });
+    if (sc !== 1) ctxR.scale(sc, sc);
+    ctxR.fillStyle = 'rgb(184,184,184)';
+    ctxR.fillRect(0, 0, size, size);
+  } else {
+    // Lightweight no-op sink so existing baffle/coffer drawing code never allocates duplicate normal/roughness maps!
+    const noop = () => {};
+    ctxN = ctxR = { fillStyle: '', fillRect: noop, beginPath: noop, arc: noop, fill: noop };
+  }
 
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
@@ -773,11 +821,19 @@ export function createCeilingSoffitMaps({
     }
   }
 
+  if (needAux) {
+    aux = { normSource: createTexSource(cN), roughSource: createTexSource(cR) };
+    ceilingAuxSourceCache.set(auxKey, aux);
+  }
+  const normView = createSourceTextureView(aux.normSource, { srgb: false, repeatX, repeatY });
+  const roughView = createSourceTextureView(aux.roughSource, { srgb: false, repeatX, repeatY });
+  trackTextureSource(normView, { tag: 'ceiling-norm-shared' });
+  trackTextureSource(roughView, { tag: 'ceiling-rough-shared' });
   const maps = {
-    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY }),
-    emissiveMap: finalizeTexture(cE, { srgb: true, repeatX, repeatY }),
-    normalMap: finalizeTexture(cN, { srgb: false, repeatX, repeatY }),
-    roughnessMap: finalizeTexture(cR, { srgb: false, repeatX, repeatY })
+    map: finalizeTexture(cA, { srgb: true, repeatX, repeatY, tag: 'ceiling-albedo' }),
+    emissiveMap: finalizeTexture(cE, { srgb: true, repeatX, repeatY, tag: 'ceiling-emissive' }),
+    normalMap: normView,
+    roughnessMap: roughView
   };
   cachedCeilingSoffitMaps.set(cacheKey, maps);
   return maps;
@@ -2552,16 +2608,17 @@ export function createStorefrontTextures(store) {
 }
 
 /**
- * Branded Projecting 3D Blade-Sign Texture (Replaces raw flat solid-color tabs!)
+/**
+ * Branded Projecting 3D Blade-Sign Painter (Direct-into-atlas — 0 transient canvases!)
  */
-const bladeCache = new Map();
-export function createBladeSignTexture(store) {
-  if (bladeCache.has(store.id)) return bladeCache.get(store.id);
+export function paintBladeSign(ctx, store, targetW = 256, targetH = 128) {
   const prof = getStoreBrandProfile(store);
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const logW = 512;
+  const logH = 256;
+  ctx.save();
+  if (targetW !== logW || targetH !== logH) {
+    ctx.scale(targetW / logW, targetH / logH);
+  }
 
   const safeDarkBg =
     prof.brandKey === 'heytea'
@@ -2584,13 +2641,13 @@ export function createBladeSignTexture(store) {
   const sub = prof.isLight ? '#1c1917' : border;
 
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, logW, logH);
 
   // Subtle brushed-stone / brushed-metal horizontal sheen for light blades
   if (prof.isLight) {
-    for (let y = 0; y < 256; y += 6) {
+    for (let y = 0; y < logH; y += 6) {
       ctx.fillStyle = y % 12 === 0 ? 'rgba(255,255,255,0.10)' : 'rgba(20,16,12,0.04)';
-      ctx.fillRect(0, y, 512, 3);
+      ctx.fillRect(0, y, logW, 3);
     }
   }
 
@@ -2608,9 +2665,19 @@ export function createBladeSignTexture(store) {
   const bladeTracking = shortBrand.length > 10 ? 1 : Math.min(prof.tracking, 3);
   const bladeWeight = prof.isLight ? '800' : prof.weight;
   fillAutoFitText(ctx, shortBrand, 256, 174, 404, 46, bladeWeight, prof.fontFamily, bladeTracking, prof.italic);
+  ctx.restore();
+}
 
-  const tex = finalizeSignageTexture(c, { srgb: true });
-  bladeCache.set(store.id, tex);
+const bladeCache = new Map();
+export function createBladeSignTexture(store, { cache = false } = {}) {
+  if (cache && bladeCache.has(store.id)) return bladeCache.get(store.id);
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  paintBladeSign(ctx, store, 256, 128);
+  const tex = finalizeSignageTexture(c, { srgb: true, tag: 'blade-sign' });
+  if (cache) bladeCache.set(store.id, tex);
   return tex;
 }
 
@@ -3951,12 +4018,37 @@ export function getStoreBrandProfile(store) {
 
 /**
  * 100% REAL 1 UTAMA SHOPPING CENTRE AUTHENTIC BRAND LOGOTYPE & ARCHITECTURAL FASCIA RENDERER
- * Draws exact bespoke vector brand emblems & real-world typographic logotypes (ZERO random fonts, ZERO fake directory subtitles!)
+ * Direct-into-atlas painter `paintStorefrontFascia(ctx, store, targetW, targetH, opts)` eliminates
+ * 670 transient canvases & 734 MB of discarded CPU raster churn + eliminates the `fasciaCache` disposed-texture leak!
  */
-const fasciaCache = new Map();
-export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
-  if (fasciaCache.has(store.id)) return fasciaCache.get(store.id);
+const NOOP_EMISSIVE_CTX = new Proxy(
+  {
+    fillStyle: '#000',
+    strokeStyle: '#000',
+    lineWidth: 1,
+    font: '16px sans-serif',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    lineJoin: 'miter',
+    lineCap: 'butt',
+    globalAlpha: 1,
+    shadowColor: 'transparent',
+    shadowBlur: 0,
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
+    measureText: (s) => ({ width: String(s ?? '').length * 8 }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} })
+  },
+  {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      return () => {};
+    }
+  }
+);
 
+export function paintStorefrontFascia(ctx, store, targetW = 512, targetH = 128, { ctxE = null, fasciaHeight = 1.48 } = {}) {
   const prof = getStoreBrandProfile(store);
   const realAspect = Math.max(3.2, (store.width || 16) / fasciaHeight);
   const h = 192;
@@ -3964,42 +4056,38 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
   const texAspect = w / h;
   const corrX = texAspect / realAspect;
 
-  const outW = Math.min(2048, Math.max(1024, Math.ceil(((store.width || 16) * 64) / 256) * 256));
-  const outH = 256;
-
-  const cA = document.createElement('canvas');
-  cA.width = outW;
-  cA.height = outH;
-  const ctx = cA.getContext('2d', { willReadFrequently: true });
-  ctx.scale(outW / w, outH / h);
-
-  const cE = document.createElement('canvas');
-  cE.width = outW;
-  cE.height = outH;
-  const ctxE = cE.getContext('2d', { willReadFrequently: true });
-  ctxE.scale(outW / w, outH / h);
-  ctxE.fillStyle = '#000000';
-  ctxE.fillRect(0, 0, w, h);
+  const em = ctxE || NOOP_EMISSIVE_CTX;
+  ctx.save();
+  ctx.scale(targetW / w, targetH / h);
+  if (ctxE) {
+    ctxE.save();
+    ctxE.scale(targetW / w, targetH / h);
+    ctxE.fillStyle = '#000000';
+    ctxE.fillRect(0, 0, w, h);
+  }
 
   const fidelityFascia = getFidelityFasciaPainter(store, prof);
   if (fidelityFascia && !BLOCKED_DUAL_BRAND_FIDELITY_KEYS.has(fidelityFascia.key)) {
     try {
-      if (fidelityFascia.painter(ctx, w, h, store, prof, ctxE, corrX) === true) {
-        const out = {
-          map: finalizeSignageTexture(cA, { srgb: true }),
-          emissiveMap: finalizeSignageTexture(cE, { srgb: true })
-        };
-        fasciaCache.set(store.id, out);
-        return out;
+      if (fidelityFascia.painter(ctx, w, h, store, prof, ctxE || null, corrX) === true) {
+        ctx.restore();
+        if (ctxE) ctxE.restore();
+        return prof;
       }
     } catch (err) {
       console.warn(`[Fidelity:graphics] Fascia painter "${fidelityFascia.key}" failed:`, err);
     }
     ctx.clearRect(0, 0, w, h);
-    ctxE.fillStyle = '#000000';
-    ctxE.fillRect(0, 0, w, h);
+    if (ctxE) {
+      ctxE.fillStyle = '#000000';
+      ctxE.fillRect(0, 0, w, h);
+    }
   }
 
+  return _paintProceduralFasciaBody(ctx, em, w, h, store, prof, corrX, Boolean(ctxE));
+}
+
+function _paintProceduralFasciaBody(ctx, ctxE, w, h, store, prof, corrX, hasRealEmissive) {
   let fgCol = '#f8fafc';
   let emissiveTextCol = '#ffffff';
   let drawEmissive = true;
@@ -7721,13 +7809,41 @@ export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48) {
   };
 
   drawAuthenticBrand(ctx, false);
-  drawAuthenticBrand(ctxE, true);
+  if (hasRealEmissive) drawAuthenticBrand(ctxE, true);
+  ctx.restore();
+  if (hasRealEmissive) ctxE.restore();
+  return prof;
+}
+
+const fasciaCache = new Map();
+export function createStorefrontFasciaTexture(store, fasciaHeight = 1.48, { cache = false } = {}) {
+  if (cache && fasciaCache.has(store.id)) return fasciaCache.get(store.id);
+
+  // Smart width-proportional crisp sizing: >= 50-80 px/m everywhere while cutting transient raster churn 4x!
+  const sw = store.width || 16;
+  const baseW = sw > 26 ? 1536 : sw > 12 ? 1024 : 512;
+  const baseH = sw > 26 ? 192 : 128;
+  const tScale = getTierTexScale();
+  const outW = Math.max(384, Math.round((baseW * tScale) / 64) * 64);
+  const outH = Math.max(96, Math.round((baseH * tScale) / 32) * 32);
+
+  const cA = document.createElement('canvas');
+  cA.width = outW;
+  cA.height = outH;
+  const ctx = cA.getContext('2d', { willReadFrequently: true });
+
+  const cE = document.createElement('canvas');
+  cE.width = outW;
+  cE.height = outH;
+  const ctxE = cE.getContext('2d', { willReadFrequently: true });
+
+  paintStorefrontFascia(ctx, store, outW, outH, { ctxE, fasciaHeight });
 
   const out = {
-    map: finalizeSignageTexture(cA, { srgb: true }),
-    emissiveMap: finalizeSignageTexture(cE, { srgb: true })
+    map: finalizeSignageTexture(cA, { srgb: true, tag: 'fascia-standalone' }),
+    emissiveMap: finalizeSignageTexture(cE, { srgb: true, tag: 'fascia-em-standalone' })
   };
-  fasciaCache.set(store.id, out);
+  if (cache) fasciaCache.set(store.id, out);
   return out;
 }
 export const createStorefrontSignTexture = createStorefrontFasciaTexture;
@@ -7737,11 +7853,34 @@ export const createStorefrontSignTexture = createStorefrontFasciaTexture;
  * Projected cleanly onto ALL 3 interior walls (back, left, right) of a wide-open continuous 3D store room!
  * ZERO flat neon MS-Paint color blocks — real recessed shelf lighting, muted luxury/editorial palettes & depth!
  */
+const HERO_BACKWALL_KEYS = new Set([
+  'int-parkson', 'int-chanel', 'int-coach', 'int-sephora', 'int-ms-flagship',
+  'int-hooga', 'int-putien', 'int-res-toe-run', 'int-popmart', 'int-cinema',
+  'int-tangoo', 'int-xixili', 'int-starbucks', 'int-aeon-dept', 'int-jaya-grocer',
+  'int-hp-store', 'int-vivo-store', 'int-mrdiy'
+]);
 const interiorBackCache = new Map();
+let sharedBackwallAtlas = null;
+function getSharedBackwallAtlas() {
+  if (!sharedBackwallAtlas) {
+    sharedBackwallAtlas = createUnifiedSignageAtlas({
+      atlasW: 2048,
+      atlasH: 2048,
+      pad: 4,
+      alphaEmissive: false,
+      isSignage: true,
+      fillBg: '#1c1f26',
+      tag: 'backwall-mega-atlas'
+    });
+  }
+  return sharedBackwallAtlas;
+}
+
 export function createStoreInteriorBackwallTexture(store) {
   const uName = (store.name || '').toUpperCase();
   const prof = getStoreBrandProfile(store);
   const st = store.style || 'fashion';
+  const tScale = getTierTexScale();
 
   const fidelityBackwall = getFidelityBackwallPainter(store, prof);
   if (
@@ -7751,20 +7890,22 @@ export function createStoreInteriorBackwallTexture(store) {
   ) {
     const fKey = `fidelity-bw:${fidelityBackwall.key}`;
     if (interiorBackCache.has(fKey)) return interiorBackCache.get(fKey);
-    const fCanvas = document.createElement('canvas');
-    fCanvas.width = 1024;
-    fCanvas.height = 512;
-    const fCtx = fCanvas.getContext('2d', { willReadFrequently: true });
-    try {
-      if (fidelityBackwall.painter(fCtx, 1024, 512, store, prof) === true) {
-        const tex = finalizeTexture(fCanvas, { srgb: true });
-        tex.wrapS = THREE.ClampToEdgeWrapping;
-        tex.wrapT = THREE.ClampToEdgeWrapping;
-        interiorBackCache.set(fKey, tex);
-        return tex;
+    const outW = tScale <= 0.55 ? 384 : 512;
+    const outH = outW >> 1;
+    let painted = false;
+    const view = getSharedBackwallAtlas().paintDirectAsTextureView(outW, outH, (fCtx, lw, lh) => {
+      fCtx.save();
+      fCtx.scale(lw / 1024, lh / 512);
+      try {
+        painted = fidelityBackwall.painter(fCtx, 1024, 512, store, prof) === true;
+      } catch (err) {
+        console.warn(`[Fidelity:graphics] Backwall painter "${fidelityBackwall.key}" failed:`, err);
       }
-    } catch (err) {
-      console.warn(`[Fidelity:graphics] Backwall painter "${fidelityBackwall.key}" failed:`, err);
+      fCtx.restore();
+    });
+    if (painted) {
+      interiorBackCache.set(fKey, view);
+      return view;
     }
   }
 
@@ -7843,11 +7984,20 @@ export function createStoreInteriorBackwallTexture(store) {
 
   const W = 1024;
   const H = 512;
-  const c = document.createElement('canvas');
-  c.width = 768;
-  c.height = 384;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.scale(0.75, 0.75);
+  const isHeroBw = HERO_BACKWALL_KEYS.has(key);
+  const bwW = tScale <= 0.55 ? (isHeroBw ? 512 : 384) : (isHeroBw ? 768 : 512);
+  const bwH = bwW >> 1;
+  const tex = getSharedBackwallAtlas().paintDirectAsTextureView(bwW, bwH, (ctx, lw, lh) => {
+    ctx.save();
+    ctx.scale(lw / W, lh / H);
+    _paintBackwallBody(ctx, W, H, key, prof);
+    ctx.restore();
+  });
+  interiorBackCache.set(key, tex);
+  return tex;
+}
+
+function _paintBackwallBody(ctx, W, H, key, prof) {
 
   const fillWall = (topCol, botCol) => {
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -11145,12 +11295,6 @@ export function createStoreInteriorBackwallTexture(store) {
     ctx.fillStyle = sg;
     ctx.fillRect(sx - 195, 0, 390, 260);
   }
-
-  const tex = finalizeTexture(c, { srgb: true });
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  interiorBackCache.set(key, tex);
-  return tex;
 }
 
 /**
@@ -11870,9 +12014,9 @@ export function createStorePosterTexture(brandKey = 'default') {
  * Downsized to crisp 512x384 (4x faster rasterization & 4x less temp RAM into mallArchitecture menuStandAtlas!)
  */
 const menuStandCache = new Map();
-export function createMenuStandTexture(store) {
+export function createMenuStandTexture(store, { cache = false } = {}) {
   const key = store.id || store.name || 'menu';
-  if (menuStandCache.has(key)) return menuStandCache.get(key);
+  if (cache && menuStandCache.has(key)) return menuStandCache.get(key);
   const uName = (store.name || '').toUpperCase();
   const isBhc = uName.includes('BHC');
   const isFoodDist = uName.includes('FOOD DISTRICT');
@@ -11880,10 +12024,10 @@ export function createMenuStandTexture(store) {
   const W = 1024;
   const H = 768;
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 384;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.scale(0.5, 0.5);
+  ctx.scale(256 / W, 256 / H);
 
   // Rich high-res menu card background
   ctx.fillStyle = isBhc ? '#1a1c22' : '#fbf7ef';
@@ -11995,8 +12139,8 @@ export function createMenuStandTexture(store) {
     fillAutoFitText(ctx, price, W - 68, ry + 4, 210, 28, '800', '"Jost", sans-serif', 1);
   });
 
-  const tex = finalizeTexture(c, { srgb: true });
-  menuStandCache.set(key, tex);
+  const tex = finalizeTexture(c, { srgb: true, tag: 'menu-stand' });
+  if (cache) menuStandCache.set(key, tex);
   return tex;
 }
 

@@ -27,13 +27,17 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { batchMovingSubtree } from '../../engine/chunkCompiler.js';
+import { scaleDimsForTier } from '../../engine/textureEngine.js';
 
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
   const gfY = Array.isArray(FLOORS) && FLOORS[1] ? FLOORS[1].y : 6.0;
   const dropY = gfY - 0.15; // 5.85m exterior drop-off grade
 
-  // Keep POV-02 exterior hero strictly immune to F3/F4 indoor floor culling
+  // Keep POV-02 exterior hero strictly immune to F3/F4 indoor floor culling;
+  // compile all static exterior geometry into compact indexed Vertex-PBR batches at end of build!
   const heroRoot = new THREE.Group();
   heroRoot.name = 'POV02_OldWingDropoffHero';
   heroRoot.userData.noMerge = true;
@@ -43,12 +47,20 @@ export function build(ctx) {
   // HELPERS (always { willReadFrequently: true }, explicit .position/.rotation!)
   // ==========================================================================
   function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false } = {}) {
+    const [rw, rh] = scaleDimsForTier(w, h, { isSignage });
     const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = rw;
+    canvas.height = rh;
     const g = canvas.getContext('2d', { willReadFrequently: true });
-    if (alpha) g.clearRect(0, 0, w, h);
-    drawFn(g, w, h);
+    if (alpha) g.clearRect(0, 0, rw, rh);
+    if (rw !== w || rh !== h) {
+      g.save();
+      g.scale(rw / w, rh / h);
+      drawFn(g, w, h);
+      g.restore();
+    } else {
+      drawFn(g, w, h);
+    }
     const tex = new THREE.CanvasTexture(canvas);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     if (isSignage) {
@@ -69,7 +81,7 @@ export function build(ctx) {
   }
 
   function addMesh(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, parent = heroRoot) {
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.Mesh(geo, Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat));
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     if (sx !== 1 || sy !== 1 || sz !== 1) m.scale.set(sx, sy, sz);
@@ -86,7 +98,7 @@ export function build(ctx) {
     const len = dir.length();
     if (len < 1e-4) return null;
     const mid = pA.clone().add(pB).multiplyScalar(0.5);
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, radialSegs), mat);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, radialSegs), internMaterial(mat));
     mesh.position.copy(mid);
     mesh.quaternion.setFromUnitVectors(_yUp, dir.normalize());
     mesh.castShadow = false;
@@ -203,14 +215,45 @@ export function build(ctx) {
     `
   });
 
-  // Right sky vista at z=31.42 (strictly behind tower front z=31.50 & trees z>=32.0,
-  // strictly in front of Old Wing roof cornice z<=29.5 & barrel canopy tie-rods z<=31.2!)
-  addMesh(new THREE.PlaneGeometry(48.0, 34.0), skyVistaMat, -92.0, 24.0, 31.42);
-  // Far-right sky vista tab at z=34.0 strictly right of tropical trees (x>=-104) & behind right marquee (z>=37)
-  // cleanly masking distant barrel-vault entrance canopy front fascia sliver at z=33.5 (sx=96..100%, sy=49..52%)!
-  addMesh(new THREE.PlaneGeometry(30.0, 12.0), skyVistaMat, -89.0, 13.0, 34.0);
-  // Upper-left sky vista above carpark steel roof at z=29.0 (clears all 1UE/Old Wing interior slabs!)
-  addMesh(new THREE.PlaneGeometry(36.0, 21.0), skyVistaMat, -138.0, 29.0, 29.0);
+  // Combined 3-plane sky vista backdrop (1 ShaderMaterial draw call instead of 3!)
+  {
+    const skyPlanes = [
+      { w: 48.0, h: 34.0, x: -92.0, y: 24.0, z: 31.42 },
+      { w: 30.0, h: 12.0, x: -89.0, y: 13.0, z: 34.0 },
+      { w: 36.0, h: 21.0, x: -138.0, y: 29.0, z: 29.0 }
+    ];
+    const pos = new Float32Array(skyPlanes.length * 4 * 3);
+    const nrm = new Float32Array(skyPlanes.length * 4 * 3);
+    const uv = new Float32Array(skyPlanes.length * 4 * 2);
+    const idx = new Uint16Array(skyPlanes.length * 6);
+    skyPlanes.forEach((p, i) => {
+      const hw = p.w * 0.5;
+      const hh = p.h * 0.5;
+      const v0 = i * 4;
+      const corners = [
+        [p.x - hw, p.y + hh, p.z, 0, 1],
+        [p.x + hw, p.y + hh, p.z, 1, 1],
+        [p.x - hw, p.y - hh, p.z, 0, 0],
+        [p.x + hw, p.y - hh, p.z, 1, 0]
+      ];
+      for (let k = 0; k < 4; k++) {
+        const vi = v0 + k;
+        pos[vi * 3] = corners[k][0]; pos[vi * 3 + 1] = corners[k][1]; pos[vi * 3 + 2] = corners[k][2];
+        nrm[vi * 3] = 0; nrm[vi * 3 + 1] = 0; nrm[vi * 3 + 2] = 1;
+        uv[vi * 2] = corners[k][3]; uv[vi * 2 + 1] = corners[k][4];
+      }
+      const ii = i * 6;
+      idx[ii] = v0; idx[ii + 1] = v0 + 2; idx[ii + 2] = v0 + 1;
+      idx[ii + 3] = v0 + 2; idx[ii + 4] = v0 + 3; idx[ii + 5] = v0 + 1;
+    });
+    const skyMergedGeo = new THREE.BufferGeometry();
+    skyMergedGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    skyMergedGeo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    skyMergedGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    skyMergedGeo.setIndex(new THREE.BufferAttribute(idx, 1));
+    skyMergedGeo.computeBoundingSphere();
+    addMesh(skyMergedGeo, skyVistaMat, 0, 0, 0);
+  }
 
   // ==========================================================================
   // 2. SHARED CALIBRATED EXTERIOR PBR MATERIALS & STUCCO TEXTURES
@@ -1577,7 +1620,11 @@ export function build(ctx) {
   //    Target NDC: X = 62..79%, Y = 71..100%
   // ==========================================================================
   {
-    const totemTex = makeCanvasTex(1024, 1024, (g, w, h) => {
+    const totemTex = makeCanvasTex(512, 512, (g, _pw, _ph) => {
+      const w = 1024;
+      const h = 1024;
+      g.save();
+      g.scale(0.5, 0.5);
       // Deep rich Malaysian burgundy-maroon enamel (zero pale-pink washout!)
       const bg = g.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#851320');
@@ -1667,6 +1714,7 @@ export function build(ctx) {
       // Subtle top metallic bevel sheen
       g.fillStyle = 'rgba(255, 255, 255, 0.22)';
       g.fillRect(0, 0, w, 10);
+      g.restore();
     }, { isSignage: true });
 
     const totemFaceMat = new THREE.MeshStandardMaterial({
@@ -1829,6 +1877,11 @@ export function build(ctx) {
       addMesh(new THREE.BoxGeometry(0.38, 0.024, 0.17), luminaireLensMat, 0.30, -0.022, 0.0, 0, 0, 0, 1, 1, 1, lumG);
     }
   }
+
+  // Batch all static exterior tower/ladder/canopy/carpark/pole meshes inside heroRoot
+  // into compact indexed Vertex-PBR + interned-texture chunks (drops 212 DC -> ~18-24 DC while
+  // keeping heroRoot immune to F3/F4 indoor floor culling & skyVistaMat ShaderMaterial untouched!)
+  batchMovingSubtree(heroRoot);
 
   function update(_dt, elapsed) {
     if (skyVistaMat && skyVistaMat.uniforms && skyVistaMat.uniforms.uTime) {

@@ -9,6 +9,8 @@
 //   4. Clean aligned transverse troffers on real 11.40m ceiling (ZERO 70-cell overlap), raised egg-crate grille (11.31m >= 11.28m) & 360° Level G sign
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { scaleDimsForTier } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['G139C', 'G146'];
 
@@ -29,12 +31,20 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
     return tex;
   }
 
+  const [rw, rh] = scaleDimsForTier(w, h, { isSignage });
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (ctx) {
-    drawFn(ctx, w, h);
+    if (rw !== w || rh !== h) {
+      ctx.save();
+      ctx.scale(rw / w, rh / h);
+      drawFn(ctx, w, h);
+      ctx.restore();
+    } else {
+      drawFn(ctx, w, h);
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -364,7 +374,11 @@ function drawEditorialEye(g, cx, cy, rx, ry, isMale) {
 }
 
 function createBridalHoardingTexture(THREE) {
-  return makeCanvasTex(THREE, 1536, 768, (g, W, H) => {
+  return makeCanvasTex(THREE, 1024, 512, (g, _pw, _ph) => {
+    const W = 1536;
+    const H = 768;
+    g.save();
+    g.scale(1024 / W, 512 / H);
     const splitX = Math.round(W * 0.545);
 
     const pinkGrad = g.createLinearGradient(0, 0, splitX, H);
@@ -873,6 +887,7 @@ function createBridalHoardingTexture(THREE) {
       g.closePath();
       g.fill();
     });
+    g.restore();
   }, { isSignage: true });
 }
 
@@ -968,7 +983,11 @@ function createIslandNorthHeaderTexture(THREE) {
 }
 
 function createAmberMarbleFriezeTexture(THREE) {
-  return makeCanvasTex(THREE, 1024, 256, (g, W, H) => {
+  return makeCanvasTex(THREE, 512, 128, (g, _pw, _ph) => {
+    const W = 1024;
+    const H = 256;
+    g.save();
+    g.scale(0.5, 0.5);
     const bg = g.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0.0, '#ffe8b8');
     bg.addColorStop(0.35, '#fbd284');
@@ -996,6 +1015,7 @@ function createAmberMarbleFriezeTexture(THREE) {
       }
       g.stroke();
     }
+    g.restore();
   });
 }
 
@@ -1165,7 +1185,11 @@ function createSephoraEditorialCampaignTexture(THREE, variant = 'rose') {
 }
 
 function createSephoraCurvedFloorTexture(THREE) {
-  return makeCanvasTex(THREE, 1024, 512, (g, W, H) => {
+  return makeCanvasTex(THREE, 512, 256, (g, _pw, _ph) => {
+    const W = 1024;
+    const H = 512;
+    g.save();
+    g.scale(0.5, 0.5);
     g.fillStyle = '#06070a';
     g.fillRect(0, 0, W, H);
 
@@ -1214,6 +1238,7 @@ function createSephoraCurvedFloorTexture(THREE) {
       g.lineTo(W, y);
       g.stroke();
     }
+    g.restore();
   });
 }
 
@@ -2024,7 +2049,6 @@ export function build(ctx) {
     const leafTex = createFicusLeafTexture(THREE);
     const leafMat = new THREE.MeshStandardMaterial({
       map: leafTex,
-      transparent: true,
       alphaTest: 0.32,
       roughness: 0.24,
       metalness: 0.05,
@@ -2193,7 +2217,6 @@ export function build(ctx) {
     );
     // Overhead fascia strictly in x = [-125.55, -124.87] (cleanly East of G601 rear wall -126.0!)
     urFascia.position.set(-125.21, urEaveY + urFasciaH * 0.5, urCz);
-    urFascia.userData.noMerge = true;
     group.add(urFascia);
 
     // Flanking matte-black obsidian piers strictly inside x = [-125.60, -125.18]
@@ -2201,8 +2224,7 @@ export function build(ctx) {
     addBox(0.42, urEaveY - fy, 1.38, sephoraBlackMat, urFrontX - 0.21, (fy + urEaveY) * 0.5, urZMin + 0.69);
 
     // Recessed showcase ceiling & floor plinth (strictly inside x = [-125.60, -125.18]!)
-    const urCeilMesh = addBox(0.42, 0.08, urW - 2.6, sephoraCeilWhiteMat, urFrontX - 0.21, urEaveY - 0.04, urCz);
-    urCeilMesh.userData.noMerge = true;
+    addBox(0.42, 0.08, urW - 2.6, sephoraCeilWhiteMat, urFrontX - 0.21, urEaveY - 0.04, urCz);
     addBox(0.42, 0.16, urW - 2.6, champagneMarbleMat, urFrontX - 0.21, fy + 0.08, urCz);
     addBox(0.42, 0.03, urW - 2.8, trofferGlowMat, urFrontX - 0.21, fy + 0.02, urCz);
 
@@ -2292,8 +2314,7 @@ export function build(ctx) {
     urNorthBack.rotation.set(0, Math.PI * 0.5, 0);
     urNorthBack.position.set(urBackX, (fy + urEaveY) * 0.5, 12.43);
     group.add(urNorthBack);
-    const urCorniceLed = addBox(0.16, 0.05, 8.6, trofferGlowMat, urFrontX - 0.14, urEaveY - 0.06, 16.4);
-    urCorniceLed.userData.noMerge = true;
+    addBox(0.16, 0.05, 8.6, trofferGlowMat, urFrontX - 0.14, urEaveY - 0.06, 16.4);
   }
 
   // ==========================================================================
@@ -2321,8 +2342,7 @@ export function build(ctx) {
     const revH = realCeilY - cofferY; // 0.055m
     const revCy = cofferY + revH * 0.5;
     addBox(cofW, revH, 0.04, whitePlasterMat, cofCx, revCy, cofZMin);
-    const revWest = addBox(0.04, revH, cofD, whitePlasterMat, cofXMin, revCy, cofCz);
-    revWest.userData.noMerge = true;
+    addBox(0.04, revH, cofD, whitePlasterMat, cofXMin, revCy, cofCz);
     addBox(0.04, revH, cofD, whitePlasterMat, cofXMax, revCy, cofCz);
 
     // 4B. Continuous Recessed White Aluminum Egg-Crate Ventilation Grille along Sephora (z in [20.10, 21.58], y = 11.31m >= 11.28m!)
@@ -2450,6 +2470,13 @@ export function build(ctx) {
     urbanRevivoGlow.castShadow = false;
     group.add(urbanRevivoGlow);
   }
+
+  // Intern every material across POV-14 for cross-module deduplication & Vertex-PBR batching
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (Array.isArray(o.material)) o.material = o.material.map(internMaterial);
+    else if (o.material) o.material = internMaterial(o.material);
+  });
 
   return { group };
 }

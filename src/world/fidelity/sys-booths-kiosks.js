@@ -12,6 +12,7 @@
 //  - 3F TGV Banpresto overlap tgvG (3F-04)
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
 
 export function build(ctx) {
   const { THREE, FLOORS, interactables, group } = ctx;
@@ -45,42 +46,42 @@ export function build(ctx) {
         g.fillText(sub, cw / 2, ch * 0.77, cw - 24);
       }
     });
-    return new THREE.MeshBasicMaterial({ map: tex });
+    return internMaterial(new THREE.MeshBasicMaterial({ map: tex }));
   }
 
   // --------------------------------------------------------------------------
-  // Shared PBR Materials & Reusable Geometries (batchStaticMeshesByMaterial)
+  // Shared PBR Materials & Reusable Geometries (interned globally for batching)
   // --------------------------------------------------------------------------
   const M = {
-    matteBlack: new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.48, metalness: 0.25 }),
-    charcoal: new THREE.MeshStandardMaterial({ color: '#2b2e35', roughness: 0.55, metalness: 0.18 }),
-    satinWhite: new THREE.MeshStandardMaterial({ color: '#f3f2ee', roughness: 0.36, metalness: 0.06 }),
-    glossWhite: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.16, metalness: 0.08 }),
-    creamPlaster: new THREE.MeshStandardMaterial({ color: '#e6e2d8', roughness: 0.62, metalness: 0.04 }),
-    warmOak: new THREE.MeshStandardMaterial({ color: '#b58d5e', roughness: 0.52, metalness: 0.05 }),
-    darkWalnut: new THREE.MeshStandardMaterial({ color: '#4a3222', roughness: 0.56, metalness: 0.06 }),
-    espressoWood: new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.44, metalness: 0.12 }),
-    brassGold: new THREE.MeshStandardMaterial({ color: '#cfa648', roughness: 0.28, metalness: 0.82 }),
-    chrome: new THREE.MeshStandardMaterial({ color: '#d4dae2', roughness: 0.18, metalness: 0.88 }),
-    brushedSteel: new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.32, metalness: 0.76 }),
-    glassClear: new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.34 }),
-    terracotta: new THREE.MeshStandardMaterial({ color: '#b94a3e', roughness: 0.54, metalness: 0.06 }),
-    myTukarOrange: new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.4, metalness: 0.1 }),
-    uobBlue: new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.38, metalness: 0.12 }),
-    amBankRed: new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.36, metalness: 0.12 }),
-    amBankYellow: new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.36, metalness: 0.1 }),
-    foliageGreen: new THREE.MeshStandardMaterial({ color: '#2f6f3e', roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide }),
-    foliageBright: new THREE.MeshStandardMaterial({ color: '#478d4e', roughness: 0.66, metalness: 0.02, side: THREE.DoubleSide }),
-    turfGreen: new THREE.MeshStandardMaterial({ color: '#4f8a2a', roughness: 0.92, metalness: 0.0 }),
-    lavender: new THREE.MeshStandardMaterial({ color: '#7c72b8', roughness: 0.48, metalness: 0.06 }),
-    burgundy: new THREE.MeshStandardMaterial({ color: '#5b1e2d', roughness: 0.5, metalness: 0.1 }),
-    pastelBlue: new THREE.MeshStandardMaterial({ color: '#93c5fd', roughness: 0.44, metalness: 0.06 }),
-    pastelPink: new THREE.MeshStandardMaterial({ color: '#f9a8d4', roughness: 0.44, metalness: 0.06 }),
-    hourglassCoral: new THREE.MeshStandardMaterial({ color: '#d94e34', roughness: 0.34, metalness: 0.12 }),
-    warmLed: new THREE.MeshBasicMaterial({ color: '#fff3c4' }),
-    coolLed: new THREE.MeshBasicMaterial({ color: '#e0f2fe' }),
-    carpetDark: new THREE.MeshStandardMaterial({ color: '#272a30', roughness: 0.92, metalness: 0.0 }),
-    hazardYellow: new THREE.MeshBasicMaterial({ color: '#eab308' })
+    matteBlack: internMaterial(new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.48, metalness: 0.25 })),
+    charcoal: internMaterial(new THREE.MeshStandardMaterial({ color: '#2b2e35', roughness: 0.55, metalness: 0.18 })),
+    satinWhite: internMaterial(new THREE.MeshStandardMaterial({ color: '#f3f2ee', roughness: 0.36, metalness: 0.06 })),
+    glossWhite: internMaterial(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.16, metalness: 0.08 })),
+    creamPlaster: internMaterial(new THREE.MeshStandardMaterial({ color: '#e6e2d8', roughness: 0.62, metalness: 0.04 })),
+    warmOak: internMaterial(new THREE.MeshStandardMaterial({ color: '#b58d5e', roughness: 0.52, metalness: 0.05 })),
+    darkWalnut: internMaterial(new THREE.MeshStandardMaterial({ color: '#4a3222', roughness: 0.56, metalness: 0.06 })),
+    espressoWood: internMaterial(new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.44, metalness: 0.12 })),
+    brassGold: internMaterial(new THREE.MeshStandardMaterial({ color: '#cfa648', roughness: 0.28, metalness: 0.82 })),
+    chrome: internMaterial(new THREE.MeshStandardMaterial({ color: '#d4dae2', roughness: 0.18, metalness: 0.88 })),
+    brushedSteel: internMaterial(new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.32, metalness: 0.76 })),
+    glassClear: internMaterial(new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.34 })),
+    terracotta: internMaterial(new THREE.MeshStandardMaterial({ color: '#b94a3e', roughness: 0.54, metalness: 0.06 })),
+    myTukarOrange: internMaterial(new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.4, metalness: 0.1 })),
+    uobBlue: internMaterial(new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.38, metalness: 0.12 })),
+    amBankRed: internMaterial(new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.36, metalness: 0.12 })),
+    amBankYellow: internMaterial(new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.36, metalness: 0.1 })),
+    foliageGreen: internMaterial(new THREE.MeshStandardMaterial({ color: '#2f6f3e', roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide })),
+    foliageBright: internMaterial(new THREE.MeshStandardMaterial({ color: '#478d4e', roughness: 0.66, metalness: 0.02, side: THREE.DoubleSide })),
+    turfGreen: internMaterial(new THREE.MeshStandardMaterial({ color: '#4f8a2a', roughness: 0.92, metalness: 0.0 })),
+    lavender: internMaterial(new THREE.MeshStandardMaterial({ color: '#7c72b8', roughness: 0.48, metalness: 0.06 })),
+    burgundy: internMaterial(new THREE.MeshStandardMaterial({ color: '#5b1e2d', roughness: 0.5, metalness: 0.1 })),
+    pastelBlue: internMaterial(new THREE.MeshStandardMaterial({ color: '#93c5fd', roughness: 0.44, metalness: 0.06 })),
+    pastelPink: internMaterial(new THREE.MeshStandardMaterial({ color: '#f9a8d4', roughness: 0.44, metalness: 0.06 })),
+    hourglassCoral: internMaterial(new THREE.MeshStandardMaterial({ color: '#d94e34', roughness: 0.34, metalness: 0.12 })),
+    warmLed: internMaterial(new THREE.MeshBasicMaterial({ color: '#fff3c4' })),
+    coolLed: internMaterial(new THREE.MeshBasicMaterial({ color: '#e0f2fe' })),
+    carpetDark: internMaterial(new THREE.MeshStandardMaterial({ color: '#272a30', roughness: 0.92, metalness: 0.0 })),
+    hazardYellow: internMaterial(new THREE.MeshBasicMaterial({ color: '#eab308' }))
   };
 
   // Shared reusable geometries (zero low-poly dodecahedron blobs!)
@@ -148,7 +149,7 @@ export function build(ctx) {
         g.fillText(lb, w / 2, 117 + idx * 28);
       });
     });
-    const scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
+    const scrMat = internMaterial(new THREE.MeshBasicMaterial({ map: scrTex }));
     tg.add(mesh(new THREE.PlaneGeometry(0.62, 1.44), scrMat, 0, 1.24, 0.085));
     tg.add(mesh(new THREE.PlaneGeometry(0.62, 1.44), scrMat, 0, 1.24, -0.085, 0, Math.PI, 0));
     group.add(tg);

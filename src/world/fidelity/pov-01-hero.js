@@ -25,6 +25,11 @@
 //     tropical trees (incl. reddish-bronze crown, zero Play-Doh spheres!)
 // ============================================================================
 
+import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { batchMovingSubtree } from '../../engine/chunkCompiler.js';
+import { scaleDimsForTier } from '../../engine/textureEngine.js';
+
 export function build(ctx) {
   const { THREE, group } = ctx;
   const animatedObjects = [];
@@ -32,26 +37,41 @@ export function build(ctx) {
   // --------------------------------------------------------------------------
   // CANVAS2D TEXTURE HELPER (always { willReadFrequently: true } -> 0 warnings)
   // --------------------------------------------------------------------------
-  function makeTex(w, h, drawFn, { repeatX = 1, repeatY = 1, linear = false } = {}) {
+  function makeTex(w, h, drawFn, { repeatX = 1, repeatY = 1, linear = false, isSignage = false } = {}) {
+    const [rw, rh] = scaleDimsForTier(w, h, { isSignage });
     const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
+    c.width = rw;
+    c.height = rh;
     const g = c.getContext('2d', { willReadFrequently: true });
-    drawFn(g, w, h);
+    if (rw !== w || rh !== h) {
+      g.save();
+      g.scale(rw / w, rh / h);
+      drawFn(g, w, h);
+      g.restore();
+    } else {
+      drawFn(g, w, h);
+    }
     const tex = new THREE.CanvasTexture(c);
     if (!linear && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
-    if (repeatX !== 1 || repeatY !== 1) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
+    if (isSignage) {
+      tex.userData = { ...(tex.userData || {}), isSignage: true };
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 8;
+    } else {
+      tex.anisotropy = 2;
+      if (repeatX !== 1 || repeatY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
     }
     tex.needsUpdate = true;
     return tex;
   }
 
   function addStatic(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, parent = group) {
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.Mesh(geo, Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat));
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     if (sx !== 1 || sy !== 1 || sz !== 1) m.scale.set(sx, sy, sz);
@@ -100,7 +120,13 @@ export function build(ctx) {
   }
 
   // 2. Natural Multi-Octave fBm Malaysian Afternoon Clouds & Pale Blue Sky Breaks (ZERO circular spots!)
-  const cloudSkyTex = makeTex(512, 256, (g, w, h) => {
+  const cloudSkyTex = (() => {
+    const c = document.createElement('canvas');
+    const w = 512;
+    const h = 256;
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
     // Fast deterministic 2D smooth value-noise + 5-octave directional fBm for organic wispy cumulus strata
     const hash2 = (ix, iy) => {
       let n = (ix * 374761393 + iy * 668265263) ^ 1442695041;
@@ -172,7 +198,12 @@ export function build(ctx) {
       }
     }
     g.putImageData(img, 0, 0);
-  });
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 2;
+    tex.needsUpdate = true;
+    return tex;
+  })();
 
   // 3. Furrowed Dark Rough Tropical Tree-Bark Texture (256x256 — immune to color pooling!)
   const barkTex = makeTex(256, 256, (g, w, h) => {
@@ -347,9 +378,9 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = 'rgba(24, 10, 8, 0.58)';
     g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('1  U T A M A', w * 0.5 + 4, h * 0.39 + 4);
+    fitFillText(g, '1  U T A M A', w * 0.5 + 4, h * 0.39 + 4, w * 0.84);
     g.font = '800 38px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('S H O P P I N G   C E N T R E', w * 0.5 + 3, h * 0.72 + 3);
+    fitFillText(g, 'S H O P P I N G   C E N T R E', w * 0.5 + 3, h * 0.72 + 3, w * 0.84);
 
     const goldGrad = g.createLinearGradient(0, h * 0.18, 0, h * 0.85);
     goldGrad.addColorStop(0, '#f3dfb2');
@@ -357,13 +388,17 @@ export function build(ctx) {
     goldGrad.addColorStop(1, '#a88342');
     g.fillStyle = goldGrad;
     g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('1  U T A M A', w * 0.5, h * 0.39);
+    fitFillText(g, '1  U T A M A', w * 0.5, h * 0.39, w * 0.84);
     g.font = '800 38px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('S H O P P I N G   C E N T R E', w * 0.5, h * 0.72);
-  });
+    fitFillText(g, 'S H O P P I N G   C E N T R E', w * 0.5, h * 0.72, w * 0.84);
+  }, { isSignage: true });
 
-  // 10. Iconic 1 Utama E Hero Pylon Texture (1024x2048 — Exact 5-Logo Stack!)
-  const heroPylonTex = makeTex(1024, 2048, (g, w, h) => {
+  // 10. Iconic 1 Utama E Hero Pylon Texture (512x1024 crisp aspect-matched signage — -75% VRAM!)
+  const heroPylonTex = makeTex(512, 1024, (g, _pw, _ph) => {
+    const w = 1024;
+    const h = 2048;
+    g.save();
+    g.scale(0.5, 0.5);
     const bg = g.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#dde1e5');
     bg.addColorStop(0.45, '#d2d7dc');
@@ -427,9 +462,9 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.font = '900 84px "Inter", "Montserrat", Arial, sans-serif';
     g.fillStyle = 'rgba(35, 20, 24, 0.22)';
-    g.fillText('1   U T A M A', cx + 4, 588 + 5);
+    fitFillText(g, '1   U T A M A', cx + 4, 588 + 5, w * 0.80);
     g.fillStyle = '#cf2433';
-    g.fillText('1   U T A M A', cx, 588);
+    fitFillText(g, '1   U T A M A', cx, 588, w * 0.80);
     g.restore();
 
     // Logo 3: 'DISTRICT 지구K' (large coral-pink K)
@@ -438,15 +473,15 @@ export function build(ctx) {
     g.textAlign = 'left';
     g.font = '900 62px "Inter", "Montserrat", Arial, sans-serif';
     g.fillStyle = '#20262e';
-    g.fillText('DISTRICT', cx - 224, 882);
+    fitFillText(g, 'DISTRICT', cx - 224, 882, 460);
     g.font = '900 82px "Malgun Gothic", "Noto Sans KR", Arial, sans-serif';
     g.fillStyle = '#20262e';
-    g.fillText('지구', cx - 218, 992);
+    fitFillText(g, '지구', cx - 218, 992, 180);
     g.font = '900 228px "Inter", "Montserrat", Arial, sans-serif';
     g.fillStyle = 'rgba(40, 22, 30, 0.16)';
-    g.fillText('K', cx - 42 + 5, 1022 + 6);
+    fitFillText(g, 'K', cx - 42 + 5, 1022 + 6, 220);
     g.fillStyle = '#e85b75';
-    g.fillText('K', cx - 42, 1022);
+    fitFillText(g, 'K', cx - 42, 1022, 220);
     g.restore();
 
     // Logo 4: Orange Swirl 'WINDLAB INDOOR SKYDIVING'
@@ -472,10 +507,10 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#1f252c';
     g.font = '900 72px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('WINDLAB', cx - 126, 1372);
+    fitFillText(g, 'WINDLAB', cx - 126, 1372, 420);
     g.fillStyle = '#475569';
     g.font = '700 24px "Inter", "Montserrat", Arial, sans-serif';
-    g.fillText('I N D O O R   S K Y D I V I N G', cx - 122, 1424);
+    fitFillText(g, 'I N D O O R   S K Y D I V I N G', cx - 122, 1424, 420);
     g.restore();
 
     // Logo 5: Bold Dark Italic 'FLOWRIDER® surf the waves'
@@ -484,14 +519,15 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#1f252c';
     g.font = 'italic 900 78px "Inter", "Arial Black", Arial, sans-serif';
-    g.fillText('FLOWRIDER', cx - 10, 1724);
+    fitFillText(g, 'FLOWRIDER', cx - 10, 1724, 540);
     g.font = '700 26px Arial, sans-serif';
-    g.fillText('®', cx + 228, 1702);
+    fitFillText(g, '®', cx + 228, 1702, 44);
     g.fillStyle = '#3f4852';
     g.font = '700 32px "Inter", Arial, sans-serif';
-    g.fillText('s u r f   t h e   w a v e s', cx - 4, 1788);
+    fitFillText(g, 's u r f   t h e   w a v e s', cx - 4, 1788, 560);
     g.restore();
-  });
+    g.restore();
+  }, { isSignage: true });
 
   // 11. Vertical 'SUNWAY INTERNATIONAL SCHOOLS OPEN DAY' Billboard (512x1024)
   const sunwayTex = makeTex(512, 1024, (g, w, h) => {
@@ -505,10 +541,10 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#0e2d5c';
     g.font = '900 72px "Inter", Arial, sans-serif';
-    g.fillText('SUNWAY', 26, 114);
+    fitFillText(g, 'SUNWAY', 26, 114, 340);
     g.fillStyle = '#1e3a5f';
     g.font = '800 24px "Inter", Arial, sans-serif';
-    g.fillText('INTERNATIONAL SCHOOLS', 28, 174);
+    fitFillText(g, 'INTERNATIONAL SCHOOLS', 28, 174, 344);
 
     // Sunway heraldic crest shield
     const sx = 426;
@@ -557,12 +593,12 @@ export function build(ctx) {
     g.textBaseline = 'middle';
     g.fillStyle = '#fde047';
     g.font = '900 84px "Inter", "Arial Black", Arial, sans-serif';
-    g.fillText('OPEN DAY', w * 0.5, 366);
+    fitFillText(g, 'OPEN DAY', w * 0.5, 366, w * 0.84);
     g.fillStyle = '#ffffff';
     g.font = '900 66px "Inter", Arial, sans-serif';
-    g.fillText('19 APRIL', w * 0.5, 504);
+    fitFillText(g, '19 APRIL', w * 0.5, 504, w * 0.84);
     g.font = '800 44px "Inter", Arial, sans-serif';
-    g.fillText('10AM - 3PM', w * 0.5, 616);
+    fitFillText(g, '10AM - 3PM', w * 0.5, 616, w * 0.84);
     g.fillStyle = 'rgba(255,255,255,0.28)';
     g.fillRect(92, 682, w - 184, 4);
 
@@ -570,11 +606,11 @@ export function build(ctx) {
     g.fillRect(0, 738, w, h - 738);
     g.fillStyle = '#112a4d';
     g.font = '900 54px "Inter", Arial, sans-serif';
-    g.fillText('PROGRAMME', w * 0.5, 822);
-    g.fillText('TALKS', w * 0.5, 898);
+    fitFillText(g, 'PROGRAMME', w * 0.5, 822, w * 0.84);
+    fitFillText(g, 'TALKS', w * 0.5, 898, w * 0.84);
     g.fillStyle = '#dc1e2a';
     g.fillRect(0, h - 54, w, 54);
-  });
+  }, { isSignage: true });
 
   // 12. MRT Kajang Line Siemens Inspiro 4-Car Train Side Livery Texture (1024x256)
   const mrtCoachTex = makeTex(1024, 256, (g, w, h) => {
@@ -663,7 +699,7 @@ export function build(ctx) {
     g.font = '900 18px monospace';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('KAJANG LINE', w * 0.5, 80);
+    fitFillText(g, 'KAJANG LINE', w * 0.5, 80, w - 310);
 
     // RapidKL MRT badge
     g.fillStyle = '#ef4444';
@@ -792,10 +828,14 @@ export function build(ctx) {
     g.fill();
   });
 
-  // 17. Lebuh Bandar Utama Sunlit Intersection Asphalt Texture (1024x1024)
+  // 17. Lebuh Bandar Utama Sunlit Intersection Asphalt Texture (512x512 — -75% VRAM!)
   //     Rich macro asphalt grain, curved tire-wear tracks, weathered yellow box
   //     junction & crisp soft-edged viaduct cast shadow!
-  const intersectionTex = makeTex(1024, 1024, (g, w, h) => {
+  const intersectionTex = makeTex(512, 512, (g, _pw, _ph) => {
+    const w = 1024;
+    const h = 1024;
+    g.save();
+    g.scale(0.5, 0.5);
     g.fillStyle = '#8b8e90';
     g.fillRect(0, 0, w, h);
 
@@ -907,6 +947,7 @@ export function build(ctx) {
     g.lineTo(0, 610);
     g.closePath();
     g.fill();
+    g.restore();
   });
 
   // 18. Seamless Weathered Highway Asphalt Texture (512x512 — extending crisp lane markings past piers!)
@@ -1092,8 +1133,8 @@ export function build(ctx) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '800 30px "Inter", Arial, sans-serif';
-    g.fillText('NORTH  E  →', w * 0.5, h * 0.5);
-  });
+    fitFillText(g, 'NORTH  E  →', w * 0.5, h * 0.5, w * 0.84);
+  }, { isSignage: true });
 
   // --------------------------------------------------------------------------
   // SHARED CALIBRATED STANDARD PBR MATERIALS (Lean Draw-Call Pool!)
@@ -1638,6 +1679,7 @@ export function build(ctx) {
         }
       }
     }
+    batchMovingSubtree(mrtTrainGroup);
     animatedObjects.push(mrtTrainGroup);
   }
 

@@ -64,7 +64,7 @@ function paintCelebrityFitnessFascia(ctx, w, h, store, _prof, ctxE) {
   ctx.font = '600 18px "Montserrat", "Inter", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('EZ216A • PUSAT GIMNASIUM', 32, 18);
+  fitFillText(ctx, 'EZ216A • PUSAT GIMNASIUM', 32, 18, Math.max(180, w - 280));
 
   // "TRIBE LEADERS" pill top-right
   ctx.fillStyle = 'rgba(168,85,247,0.24)';
@@ -77,7 +77,7 @@ function paintCelebrityFitnessFascia(ctx, w, h, store, _prof, ctxE) {
   ctx.font = '700 15px "Montserrat", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('TRIBE LEADERS', w - 131, 31);
+  fitFillText(ctx, 'TRIBE LEADERS', w - 131, 31, 180);
 
   // Glowing 5-point star emblem
   const starX = w * 0.22;
@@ -102,32 +102,39 @@ function paintCelebrityFitnessFascia(ctx, w, h, store, _prof, ctxE) {
   // Bold white CELEBRITY + glowing purple FITNESS
   const isSpin = (store.name || '').toUpperCase().includes('SPIN');
   const textX = starX + 66;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.font = '900 60px "Montserrat", "Arial Black", sans-serif';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText('CELEBRITY', textX, h * 0.50);
-
-  const celebW = ctx.measureText('CELEBRITY ').width;
-  ctx.fillStyle = '#c084fc';
-  ctx.fillText('FITNESS', textX + celebW, h * 0.50);
+  const availW = Math.max(180, w - textX - 28);
+  const paintTitle = (c, purpleCol) => {
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    let px = 60;
+    c.font = `900 ${px}px "Montserrat", "Arial Black", sans-serif`;
+    let celebW = c.measureText('CELEBRITY ').width;
+    let fitW = c.measureText('FITNESS').width;
+    if (celebW + fitW > availW && celebW + fitW > 0) {
+      px = Math.max(22, Math.floor(px * (availW / (celebW + fitW))));
+      c.font = `900 ${px}px "Montserrat", "Arial Black", sans-serif`;
+      celebW = c.measureText('CELEBRITY ').width;
+      fitW = c.measureText('FITNESS').width;
+    }
+    c.fillStyle = '#ffffff';
+    fitFillText(c, 'CELEBRITY', textX, h * 0.50, celebW + 4);
+    c.fillStyle = purpleCol;
+    fitFillText(c, 'FITNESS', textX + celebW, h * 0.50, fitW + 4);
+  };
+  paintTitle(ctx, '#c084fc');
 
   ctx.font = '600 20px "Montserrat", sans-serif';
   ctx.fillStyle = '#d4d4d8';
-  ctx.fillText(
+  fitFillText(
+    ctx,
     isSpin ? 'PELOTON CYCLING • FLOATING YOGA • RECOVERY' : 'SALTAR TRAMPOLINE • DANCE • FREE WEIGHTS',
     textX,
-    h * 0.78
+    h * 0.78,
+    availW
   );
 
   if (ctxE) {
-    ctxE.textAlign = 'left';
-    ctxE.textBaseline = 'middle';
-    ctxE.font = '900 60px "Montserrat", "Arial Black", sans-serif';
-    ctxE.fillStyle = '#ffffff';
-    ctxE.fillText('CELEBRITY', textX, h * 0.50);
-    ctxE.fillStyle = '#d8b4fe';
-    ctxE.fillText('FITNESS', textX + celebW, h * 0.50);
+    paintTitle(ctxE, '#d8b4fe');
   }
   return true;
 }
@@ -180,14 +187,14 @@ function paintCelebrityFitnessBackwall(ctx, w, h) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#18181b';
   ctx.font = '900 44px "Montserrat", "Arial Black", sans-serif';
-  ctx.fillText('TRIBE LEADERS', wallX + wallW * 0.5, 228);
+  fitFillText(ctx, 'TRIBE LEADERS', wallX + wallW * 0.5, 228, wallW - 36);
 
   ctx.fillStyle = '#7e22ce';
   ctx.fillRect(wallX + 76, 266, wallW - 152, 8);
 
   ctx.fillStyle = '#3f3f46';
   ctx.font = '800 28px "Montserrat", sans-serif';
-  ctx.fillText('START TRAINING TODAY', wallX + wallW * 0.5, 316);
+  fitFillText(ctx, 'START TRAINING TODAY', wallX + wallW * 0.5, 316, wallW - 36);
 
   // Subtle purple floor-edge light glow
   ctx.fillStyle = 'rgba(168,85,247,0.45)';
@@ -211,34 +218,35 @@ function paintXzqtFascia(ctx, w, h, store, _prof, ctxE) {
   ctx.font = '600 17px "Montserrat", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(`${store.lot || 'OV301'} • 3F THE OVAL`, 34, 22);
+  fitFillText(ctx, `${store.lot || 'OV301'} • 3F THE OVAL`, 34, 22, Math.max(160, w - 230));
 
   // Bold white wide-tracked XZQT
+  const xzqtMaxW = Math.max(200, w - 230);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 84px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('X  Z  Q  T', w * 0.45, h * 0.48);
+  fitFillText(ctx, 'X  Z  Q  T', w * 0.45, h * 0.48, xzqtMaxW);
 
   ctx.fillStyle = '#d4d4d8';
   ctx.font = 'italic 500 24px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Where Design Matters...   •   Calligaris   •   Natuzzi', w * 0.45, h * 0.80);
+  fitFillText(ctx, 'Where Design Matters...   •   Calligaris   •   Natuzzi', w * 0.45, h * 0.80, xzqtMaxW);
 
   // Red SALE banner tag on right edge (seen in Oval 3F audit)
   ctx.fillStyle = '#dc2626';
   ctx.fillRect(w - 178, 18, 146, h - 36);
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 34px "Montserrat", sans-serif';
-  ctx.fillText('SALE', w - 105, h * 0.46);
+  fitFillText(ctx, 'SALE', w - 105, h * 0.46, 134);
   ctx.font = '700 15px "Montserrat", sans-serif';
-  ctx.fillText('DESIGNER LIVING', w - 105, h * 0.72);
+  fitFillText(ctx, 'DESIGNER LIVING', w - 105, h * 0.72, 134);
 
   if (ctxE) {
     ctxE.textAlign = 'center';
     ctxE.textBaseline = 'middle';
     ctxE.fillStyle = '#ffffff';
     ctxE.font = '700 84px "Cormorant Garamond", Georgia, serif';
-    ctxE.fillText('X  Z  Q  T', w * 0.45, h * 0.48);
+    fitFillText(ctxE, 'X  Z  Q  T', w * 0.45, h * 0.48, xzqtMaxW);
     ctxE.fillStyle = '#ef4444';
     ctxE.fillRect(w - 178, 18, 146, h - 36);
   }
@@ -260,24 +268,24 @@ function paintStanzoFascia(ctx, w, h, _store, _prof, ctxE) {
   ctx.font = '600 17px "Montserrat", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('OV501 • 5F THE OVAL', 34, 20);
+  fitFillText(ctx, 'OV501 • 5F THE OVAL', 34, 20, Math.max(160, w * 0.45));
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.font = '300 86px "Montserrat", "Helvetica Neue", sans-serif';
-  ctx.fillText('s   t   a   n   z   o', w * 0.5, h * 0.52);
+  fitFillText(ctx, 's   t   a   n   z   o', w * 0.5, h * 0.52, w * 0.88);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '500 19px "Montserrat", sans-serif';
-  ctx.fillText('CONTEMPORARY GERMAN & ITALIAN INTERIORS', w * 0.5, h * 0.84);
+  fitFillText(ctx, 'CONTEMPORARY GERMAN & ITALIAN INTERIORS', w * 0.5, h * 0.84, w * 0.88);
 
   if (ctxE) {
     ctxE.textAlign = 'center';
     ctxE.textBaseline = 'middle';
     ctxE.fillStyle = '#ffffff';
     ctxE.font = '300 86px "Montserrat", "Helvetica Neue", sans-serif';
-    ctxE.fillText('s   t   a   n   z   o', w * 0.5, h * 0.52);
+    fitFillText(ctxE, 's   t   a   n   z   o', w * 0.5, h * 0.52, w * 0.88);
   }
   return true;
 }
@@ -395,13 +403,14 @@ function paintGscFascia(ctx, w, h, store, _prof, ctxE) {
   ctx.font = '900 38px "Montserrat", "Arial Black", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('GSC', 130, h * 0.52);
+  fitFillText(ctx, 'GSC', 130, h * 0.52, 82);
 
   const isPrest = (store.lot || '').includes('PREST');
+  const gscTitleMaxW = Math.max(180, w - 266);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#fef08a';
   ctx.font = '900 50px "Montserrat", "Arial Black", sans-serif';
-  ctx.fillText(isPrest ? 'GSC PRESTIGE & PLAY' : 'GSC CINEMAS  •  15 HALLS', 206, h * 0.42);
+  fitFillText(ctx, isPrest ? 'GSC PRESTIGE & PLAY' : 'GSC CINEMAS  •  15 HALLS', 206, h * 0.42, gscTitleMaxW);
 
   // Format pills
   const pills = isPrest
@@ -411,6 +420,7 @@ function paintGscFascia(ctx, w, h, store, _prof, ctxE) {
   ctx.font = '800 18px "Montserrat", sans-serif';
   for (const p of pills) {
     const pw = ctx.measureText(p).width + 26;
+    if (px + pw > w - 52) break;
     ctx.fillStyle = '#27272a';
     drawRoundedRect(ctx, px, h * 0.63, pw, 32, 8);
     ctx.fill();
@@ -419,7 +429,7 @@ function paintGscFascia(ctx, w, h, store, _prof, ctxE) {
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    ctx.fillText(p, px + pw * 0.5, h * 0.63 + 17);
+    fitFillText(ctx, p, px + pw * 0.5, h * 0.63 + 17, pw - 14);
     px += pw + 12;
   }
 
@@ -432,7 +442,7 @@ function paintGscFascia(ctx, w, h, store, _prof, ctxE) {
     ctxE.textBaseline = 'middle';
     ctxE.fillStyle = '#fde047';
     ctxE.font = '900 50px "Montserrat", "Arial Black", sans-serif';
-    ctxE.fillText(isPrest ? 'GSC PRESTIGE & PLAY' : 'GSC CINEMAS  •  15 HALLS', 206, h * 0.42);
+    fitFillText(ctxE, isPrest ? 'GSC PRESTIGE & PLAY' : 'GSC CINEMAS  •  15 HALLS', 206, h * 0.42, gscTitleMaxW);
   }
   return true;
 }
@@ -460,10 +470,10 @@ function paintXzqtBackwall(ctx, w, h) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 68px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('X  Z  Q  T', w * 0.5, 195);
+  fitFillText(ctx, 'X  Z  Q  T', w * 0.5, 195, w - 160);
   ctx.fillStyle = '#fde68a';
   ctx.font = '600 22px "Montserrat", sans-serif';
-  ctx.fillText('CALLIGARIS  •  NATUZZI  •  ITALIAN DESIGNER LIVING', w * 0.5, 252);
+  fitFillText(ctx, 'CALLIGARIS  •  NATUZZI  •  ITALIAN DESIGNER LIVING', w * 0.5, 252, w - 160);
 
   // Designer low-profile sofa silhouette & marble floor strip
   ctx.fillStyle = '#d6d3d1';
@@ -560,10 +570,10 @@ export const kioskSignPainters = {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#facc15';
     ctx.font = '900 44px "Montserrat", sans-serif';
-    ctx.fillText('newsplus', w * 0.5, h * 0.40);
+    fitFillText(ctx, 'newsplus', w * 0.5, h * 0.40, w - 44);
     ctx.fillStyle = '#f8fafc';
     ctx.font = '600 18px "Montserrat", sans-serif';
-    ctx.fillText('CINEMA SNACKS • POPCORN • BEVERAGES • EK5', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'CINEMA SNACKS • POPCORN • BEVERAGES • EK5', w * 0.5, h * 0.76, w - 44);
     return true;
   },
   'k-gsc-epop': (ctx, w, h) => {
@@ -576,10 +586,10 @@ export const kioskSignPainters = {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#fde047';
     ctx.font = '900 34px "Montserrat", sans-serif';
-    ctx.fillText('GSC e-TICKETING', w * 0.5, h * 0.38);
+    fitFillText(ctx, 'GSC e-TICKETING', w * 0.5, h * 0.38, w - 36);
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '700 17px "Montserrat", sans-serif';
-    ctx.fillText('BIG 4K  •  4DX  •  SCREENX  •  PLAY PARK', w * 0.5, h * 0.74);
+    fitFillText(ctx, 'BIG 4K  •  4DX  •  SCREENX  •  PLAY PARK', w * 0.5, h * 0.74, w - 36);
     return true;
   }
 };

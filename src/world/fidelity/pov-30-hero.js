@@ -16,12 +16,30 @@
 //   - ZERO onFloorChange pop-in, ZERO corridor wall cells, ZERO MeshPhysicalMaterial!
 // ============================================================================
 
-function makeCanvasTexture(THREE, width, height, drawFn, { repeatX = 1, repeatY = 1, wrapRepeat = false } = {}) {
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { compileStaticBatch } from '../../engine/chunkCompiler.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
+
+function makeCanvasTexture(THREE, width, height, drawFn, { repeatX = 1, repeatY = 1, wrapRepeat = false, isSignage = false } = {}) {
+  if (typeof document === 'undefined') {
+    const data = new Uint8Array([220, 216, 210, 255]);
+    const fallback = new THREE.DataTexture(data, 1, 1);
+    fallback.needsUpdate = true;
+    return fallback;
+  }
+  const s = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((width * s) / 8) * 8);
+  const rh = Math.max(64, Math.round((height * s) / 8) * 8);
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.save();
+  if (rw !== width || rh !== height) {
+    ctx.scale(rw / width, rh / height);
+  }
   drawFn(ctx, width, height);
+  ctx.restore();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   if (wrapRepeat || repeatX !== 1 || repeatY !== 1) {
@@ -142,7 +160,7 @@ function createDarkTaupeDiamondCeilingTextures(THREE) {
 
       // Recessed dark shadow-gap channels flanking each white LED strip
       ctx.strokeStyle = '#151311';
-      ctx.lineWidth = 44;
+      ctx.lineWidth = Math.max(12, w * 0.043);
       for (const [x0, y0, x1, y1] of [
         [-w * 0.5, 0, w * 0.5, h],
         [w * 0.5, 0, w * 1.5, h],
@@ -158,7 +176,7 @@ function createDarkTaupeDiamondCeilingTextures(THREE) {
 
     // Razor-sharp crisp pure-white linear LED geometric diamond tubes (NO blurry fog washout!)
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = isEmissive ? 18 : 20;
+    ctx.lineWidth = isEmissive ? Math.max(6, w * 0.0176) : Math.max(7, w * 0.0195);
     for (const [x0, y0, x1, y1] of [
       [-w * 0.5, 0, w * 0.5, h],
       [w * 0.5, 0, w * 1.5, h],
@@ -172,6 +190,8 @@ function createDarkTaupeDiamondCeilingTextures(THREE) {
     }
 
     // Crisp recessed warm pinhole downlights centered in each diamond coffer
+    const dlOuterR = Math.max(6, w * 0.0156);
+    const dlInnerR = Math.max(4, w * 0.0098);
     for (const [dx, dy] of [
       [w * 0.5, h * 0.5],
       [0, 0], [w, 0], [0, h], [w, h]
@@ -179,20 +199,20 @@ function createDarkTaupeDiamondCeilingTextures(THREE) {
       if (!isEmissive) {
         ctx.fillStyle = '#1a1816';
         ctx.beginPath();
-        ctx.arc(dx, dy, 16, 0, Math.PI * 2);
+        ctx.arc(dx, dy, dlOuterR, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.fillStyle = isEmissive ? '#ffefc8' : '#fffdf4';
       ctx.beginPath();
-      ctx.arc(dx, dy, 10, 0, Math.PI * 2);
+      ctx.arc(dx, dy, dlInnerR, 0, Math.PI * 2);
       ctx.fill();
     }
   };
 
   // ShapeGeometry UVs are in world meters -> repeat = 1 / 5.4m (~5.4m per diamond bay!)
   const rep = 0.185;
-  const map = makeCanvasTexture(THREE, 1024, 1024, (c, w, h) => draw(c, w, h, false), { repeatX: rep, repeatY: rep, wrapRepeat: true });
-  const emissiveMap = makeCanvasTexture(THREE, 1024, 1024, (c, w, h) => draw(c, w, h, true), { repeatX: rep, repeatY: rep, wrapRepeat: true });
+  const map = makeCanvasTexture(THREE, 512, 512, (c, w, h) => draw(c, w, h, false), { repeatX: rep, repeatY: rep, wrapRepeat: true });
+  const emissiveMap = makeCanvasTexture(THREE, 512, 512, (c, w, h) => draw(c, w, h, true), { repeatX: rep, repeatY: rep, wrapRepeat: true });
   return { map, emissiveMap };
 }
 
@@ -254,7 +274,7 @@ export function build(ctx) {
 
   // ---- Shared Calibrated PBR Materials (ZERO MeshPhysicalMaterial / transmission!) ----
   const milkPair = createBacklitMilkDiffuserTextures(THREE);
-  const backlitMilkFasciaMat = new THREE.MeshStandardMaterial({
+  const backlitMilkFasciaMat = internMaterial(new THREE.MeshStandardMaterial({
     map: milkPair.map,
     emissive: '#ffffff',
     emissiveMap: milkPair.emissiveMap,
@@ -262,25 +282,25 @@ export function build(ctx) {
     roughness: 0.28,
     metalness: 0.04,
     side: THREE.DoubleSide
-  });
+  }));
 
-  const warmTaupeBalconyMat = new THREE.MeshStandardMaterial({
+  const warmTaupeBalconyMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#9b958c', // Deepened matte warm-stone 1F & 2F Oval balcony fascia (eliminates whiteout!)
     roughness: 0.76,
     metalness: 0.04,
     envMapIntensity: 0.16,
     side: THREE.DoubleSide
-  });
+  }));
 
-  const darkBronzeTrimMat = new THREE.MeshStandardMaterial({
+  const darkBronzeTrimMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#20242c',
     roughness: 0.38,
     metalness: 0.68,
     side: THREE.DoubleSide
-  });
+  }));
 
   const diamondTex = createDarkTaupeDiamondCeilingTextures(THREE);
-  const diamondCeilMat = new THREE.MeshStandardMaterial({
+  const diamondCeilMat = internMaterial(new THREE.MeshStandardMaterial({
     map: diamondTex.map,
     emissive: '#ffffff',
     emissiveMap: diamondTex.emissiveMap,
@@ -289,7 +309,7 @@ export function build(ctx) {
     metalness: 0.04,
     envMapIntensity: 0.14,
     side: THREE.DoubleSide
-  });
+  }));
 
   // ==========================================================================
   // 1. SINGLE UNBROKEN 360° OVAL DARK-TAUPE GEOMETRIC DIAMOND LED CEILING (1F & 2F)
@@ -391,6 +411,14 @@ export function build(ctx) {
       const botRevealGeo = buildEllipticalBandGeo(THREE, ov.cx, ov.cz, rxRim - 0.02, rzRim - 0.02, fy - 1.38, fy - 1.30, 64, 1);
       atriumShell.add(new THREE.Mesh(topRevealGeo, darkBronzeTrimMat), new THREE.Mesh(botRevealGeo, darkBronzeTrimMat));
     }
+  }
+
+  // Locally compile persistent atriumShell meshes (collapsing 13 -> ~4 indexed draw calls while keeping noMerge persistence!)
+  atriumShell.userData.noMerge = false;
+  compileStaticBatch(atriumShell, { enableVertexPbr: true, freezeMatrices: true, pruneEmptyGroups: true });
+  atriumShell.userData.noMerge = true;
+  for (let i = 0; i < atriumShell.children.length; i++) {
+    atriumShell.children[i].userData.noMerge = true;
   }
 
   return { group: root };

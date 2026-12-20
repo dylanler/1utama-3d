@@ -5,6 +5,9 @@
 // Olive-Bronze Treetop Adventure Platforms & Crisp Backlit Green 'TREETOP ADVENTURE' Sign.
 // Locked Camera: { floor: 1, x: 47.0, z: 14.8, yaw: 0.6, pitch: 0.03 }
 
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale, scaleDimsForTier } from '../../engine/textureEngine.js';
+
 function makeCanvas(w, h) {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
     return null;
@@ -15,20 +18,36 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, wrap = false } = {}) {
-  const c = makeCanvas(w, h);
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, wrap = false, isSignage = false } = {}) {
+  const s = getTierTexScale();
+  const [rw, rh] = s === 1.0 ? [w, h] : scaleDimsForTier(w, h, { isSignage });
+  const c = makeCanvas(rw, rh);
   if (!c) return null;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-  if (wrap) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
+  if (rw !== w || rh !== h) {
+    ctx.save();
+    ctx.scale(rw / w, rh / h);
+    drawFn(ctx, w, h);
+    ctx.restore();
+  } else {
+    drawFn(ctx, w, h);
   }
-  tex.anisotropy = 2;
+  const tex = new THREE.CanvasTexture(c);
+  if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  if (isSignage) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  } else {
+    if (wrap) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
+    tex.anisotropy = 2;
+  }
   tex.needsUpdate = true;
   return tex;
 }
@@ -533,7 +552,7 @@ function createWelcomePlaqueTex(THREE) {
     c.fillStyle = '#fef9c3';
     c.font = '700 11px "Inter", sans-serif';
     c.fillText('THANK YOU • TERIMA KASIH', w * 0.5, h - 25);
-  }, { srgb: true });
+  }, { srgb: true, isSignage: true });
 }
 
 function createTreetopPlaqueTex(THREE) {
@@ -613,7 +632,7 @@ function createTreetopPlaqueTex(THREE) {
     c.strokeStyle = '#9ca3af';
     c.lineWidth = 6;
     c.strokeRect(3, 3, w - 6, h - 6);
-  }, { srgb: true });
+  }, { srgb: true, isSignage: true });
 }
 
 function createOrganicBarkTex(THREE) {
@@ -845,7 +864,7 @@ function createTreetopSignTex(THREE) {
     c.fillStyle = '#4ade80';
     c.fillRect(172, 224, 780, 5);
     c.restore();
-  }, { srgb: true });
+  }, { srgb: true, isSignage: true });
 }
 
 function createCoolAtriumGalleryTex(THREE) {
@@ -2073,6 +2092,8 @@ export function build(ctx) {
   group.traverse((obj) => {
     if (obj.isMesh) {
       obj.castShadow = false;
+      if (Array.isArray(obj.material)) obj.material = obj.material.map(internMaterial);
+      else if (obj.material) obj.material = internMaterial(obj.material);
     }
   });
 

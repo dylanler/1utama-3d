@@ -19,11 +19,13 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['F140B'];
 export const externalFullFacadeLots = ['F140B'];
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor = true, isSignage = false } = {}) {
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor = true, isSignage = false, logicalW = w, logicalH = h } = {}) {
   if (typeof document === 'undefined') {
     const data = new Uint8Array([220, 215, 208, 255]);
     const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
@@ -38,10 +40,20 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isColor 
     return fallback;
   }
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const scale = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((w * scale) / 8) * 8);
+  const rh = Math.max(64, Math.round((h * scale) / 8) * 8);
+  c.width = rw;
+  c.height = rh;
   const g = c.getContext('2d', { willReadFrequently: true });
-  drawFn(g, w, h);
+  if (rw !== logicalW || rh !== logicalH) {
+    g.save();
+    g.scale(rw / logicalW, rh / logicalH);
+    drawFn(g, logicalW, logicalH);
+    g.restore();
+  } else {
+    drawFn(g, logicalW, logicalH);
+  }
   const tex = new THREE.CanvasTexture(c);
   if (isColor && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = isSignage ? 8 : 2;
@@ -125,7 +137,7 @@ function pruneArchitectureBoxes(THREE, root, boxes) {
 // Procedural AAA Textures (512x512 – 1024x512, calibrated PBR contrast)
 // ----------------------------------------------------------------------------
 function createBrushedChromeTex(THREE) {
-  return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
     // Rich warm champagne-bronze/silver mirror reflections matching 1 Utama Old Wing corridor!
     const grad = g.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0.00, '#4a3d31');
@@ -163,7 +175,7 @@ function createBrushedChromeTex(THREE) {
 }
 
 function createHaloWellTex(THREE) {
-  return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
     const cx = w * 0.5, cy = h * 0.5;
     const rad = g.createRadialGradient(cx, cy, w * 0.14, cx, cy, w * 0.50);
     rad.addColorStop(0.00, '#ffffff');
@@ -191,7 +203,7 @@ function createHaloWallTex(THREE) {
 }
 
 function createWalnutFasciaTex(THREE) {
-  return makeCanvasTex(THREE, 1024, 256, (g, w, h) => {
+  return makeCanvasTex(THREE, 512, 128, (g, w, h) => {
     const base = g.createLinearGradient(0, 0, 0, h);
     base.addColorStop(0.00, '#543a27');
     base.addColorStop(0.14, '#382518');
@@ -229,11 +241,11 @@ function createWalnutFasciaTex(THREE) {
     coveSheen.addColorStop(1.0, 'rgba(255, 242, 210, 0.0)');
     g.fillStyle = coveSheen;
     g.fillRect(0, 0, w, h * 0.34);
-  });
+  }, { logicalW: 1024, logicalH: 256 });
 }
 
 function createGrazedRearWallTex(THREE) {
-  return makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 512, 256, (g, w, h) => {
     const base = g.createLinearGradient(0, 0, 0, h);
     base.addColorStop(0.00, '#3a2c20');
     base.addColorStop(0.28, '#281f18');
@@ -256,7 +268,7 @@ function createGrazedRearWallTex(THREE) {
       g.fillStyle = 'rgba(210, 176, 136, 0.05)';
       g.fillRect(x + 2, 0, 2, h);
     }
-  });
+  }, { logicalW: 1024, logicalH: 512 });
 }
 
 function createNeonQuoteTex(THREE) {
@@ -281,7 +293,7 @@ function createNeonQuoteTex(THREE) {
 }
 
 function createBacklitShelfWallTex(THREE) {
-  return makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 512, 256, (g, w, h) => {
     g.fillStyle = '#181513';
     g.fillRect(0, 0, w, h);
     const cols = 5, rows = 4, padX = 14, padY = 14;
@@ -316,11 +328,11 @@ function createBacklitShelfWallTex(THREE) {
         g.fillRect(x0 + 4, y0, cw - 8, 5);
       }
     }
-  });
+  }, { logicalW: 1024, logicalH: 512 });
 }
 
 function createLavenderLinenTex(THREE) {
-  return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0.0, '#c6bed4');
     grad.addColorStop(0.35, '#b2a9c2');
@@ -346,11 +358,11 @@ function createLavenderLinenTex(THREE) {
     for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
     g.fillStyle = 'rgba(60, 52, 74, 0.045)';
     for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1, h);
-  });
+  }, { logicalW: 512, logicalH: 512 });
 }
 
 function createDrapedFabricTex(THREE) {
-  return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0.00, '#cfc4ae');
     grad.addColorStop(0.16, '#ede6d9');
@@ -375,7 +387,7 @@ function createDrapedFabricTex(THREE) {
       g.fillStyle = 'rgba(255, 255, 255, 0.14)';
       g.fillRect(x + 4, 0, 2, h);
     }
-  });
+  }, { logicalW: 512, logicalH: 512 });
 }
 
 function createBotanicalSprigTex(THREE) {
@@ -452,7 +464,7 @@ function createMirrorGlassTex(THREE) {
 }
 
 function createWarmArtWallTex(THREE) {
-  return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
     const bg = g.createRadialGradient(w * 0.48, h * 0.34, 24, w * 0.48, h * 0.45, w * 0.65);
     bg.addColorStop(0.0, '#ebdcb8');
     bg.addColorStop(0.5, '#cbb692');
@@ -466,7 +478,7 @@ function createWarmArtWallTex(THREE) {
     g.strokeStyle = 'rgba(124, 102, 74, 0.32)';
     g.lineWidth = 3;
     g.beginPath(); g.arc(w * 0.48, h * 0.38, 96, 0, Math.PI * 2); g.stroke();
-  });
+  }, { logicalW: 512, logicalH: 512 });
 }
 
 function createMaroonWayfindingTex(THREE, line1, line2, badgeOnRight = true) {
@@ -572,7 +584,7 @@ function createAoShadowTex(THREE) {
 }
 
 function createShowroomFloorTex(THREE) {
-  return makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+  return makeCanvasTex(THREE, 256, 256, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0.0, '#d8d2c9');
     bg.addColorStop(0.5, '#e0dbd2');
@@ -587,7 +599,7 @@ function createShowroomFloorTex(THREE) {
     for (let y = 0; y < h; y += 128) {
       g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
     }
-  }, { repeatX: 3, repeatY: 2 });
+  }, { repeatX: 3, repeatY: 2, logicalW: 512, logicalH: 512 });
 }
 
 // ----------------------------------------------------------------------------
@@ -737,7 +749,8 @@ export function build(ctx) {
   }
 
   const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) => {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -981,7 +994,6 @@ export function build(ctx) {
     color: '#d8d2be',
     roughness: 0.86,
     metalness: 0.02,
-    transparent: true,
     alphaTest: 0.26,
     side: THREE.DoubleSide
   });
@@ -1427,6 +1439,16 @@ export function build(ctx) {
 
   // Subtle maroon floor promotional sticker accent near hero column (strictly flush above Reflector)
   addMesh(new THREE.PlaneGeometry(0.40, 0.20), maroonDecalMat, -114.45, fy + 0.026, 19.35, -Math.PI / 2, 0, -0.22);
+
+  // Intern every mesh material on group (including HOOGA 3D extruded channel letters)
+  group.traverse((obj) => {
+    if (!obj.isMesh) return;
+    if (Array.isArray(obj.material)) {
+      obj.material = obj.material.map(internMaterial);
+    } else if (obj.material) {
+      obj.material = internMaterial(obj.material);
+    }
+  });
 
   return { group };
 }

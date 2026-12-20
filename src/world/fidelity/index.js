@@ -1,9 +1,17 @@
 // Additive World 3D Fidelity Registry (Vite import.meta.glob)
-// Downstream modules drop isolated *.js files into src/world/fidelity/ with zero merge conflicts.
-// Optimized with cross-module material deduplication, spatial (floor x wing) cell batching,
-// dynamic floor/distance culling, and progressive non-blocking streaming.
+// Round-35 Unified Engine: routes all 38 fidelity modules through global internMaterial(),
+// indexed spatial-cell Vertex-PBR uber-batching (chunkCompiler.js), and unified O(chunks)
+// visibility culling (visibilityCuller.js) with zero un-frozen static Group overhead!
 
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { compileStaticBatch } from '../../engine/chunkCompiler.js';
+import {
+  WING_KEYS,
+  WING_X_BOUNDS,
+  classifyFloorByY,
+  classifyWingByX,
+  isCellVisible
+} from '../../engine/visibilityCuller.js';
 
 const fidelityModules = import.meta.glob(['./*.js', '!./index.js'], { eager: true });
 
@@ -45,14 +53,6 @@ export function getExternalFullFacadeLots() {
   return lots;
 }
 
-const WING_KEYS = ['ue', 'old', 'rainforest', 'oval'];
-const WING_X_BOUNDS = {
-  ue: { xMin: -198, xMax: -122 },
-  old: { xMin: -122, xMax: 6 },
-  rainforest: { xMin: 6, xMax: 62 },
-  oval: { xMin: 62, xMax: 192 }
-};
-
 // Module-level spatial hints for culling animated updaters and prioritizing initial floor streaming
 const MODULE_HINTS = {
   'zone-1ue': { xMin: -198, xMax: -122, floors: [0, 1, 2, 3, 4] },
@@ -68,26 +68,33 @@ const MODULE_HINTS = {
   'sys-booths-kiosks': { xMin: -198, xMax: 192, floors: [0, 1, 2, 3, 4, 5] },
   'sys-signage-wayfinding': { xMin: -198, xMax: 192, floors: [0, 1, 2, 3, 4, 5] },
   'sys-outdoor-views': { xMin: -280, xMax: 280, floors: [0, 1, 2, 3, 4, 5, 6], isExterior: true },
-  'sys-indoor-architecture': { xMin: -198, xMax: 192, floors: [0, 1, 2, 3, 4, 5, 6] }
+  'sys-indoor-architecture': { xMin: -198, xMax: 192, floors: [0, 1, 2, 3, 4, 5, 6] },
+  // Exact spatial bounds for POV hero modules so non-adjacent POV leftovers NEVER leak across wings/floors!
+  'pov-01-hero': { xMin: -198, xMax: -145, floors: [0, 1] },
+  'pov-02-hero': { xMin: -198, xMax: -120, floors: [0, 1], isExterior: true },
+  'pov-03-hero': { xMin: -198, xMax: -130, floors: [1] },
+  'pov-04-hero': { xMin: -198, xMax: -130, floors: [1] },
+  'pov-05-hero': { xMin: -175, xMax: -125, floors: [1, 2] },
+  'pov-09-hero': { xMin: -198, xMax: -125, floors: [3] },
+  'pov-10-hero': { xMin: -198, xMax: -125, floors: [4] },
+  'pov-13-hero': { xMin: -125, xMax: -45, floors: [1, 2] },
+  'pov-14-hero': { xMin: -125, xMax: -35, floors: [1] },
+  'pov-15-hero': { xMin: -125, xMax: -35, floors: [1] },
+  'pov-16-hero': { xMin: -125, xMax: -25, floors: [2] },
+  'pov-17-hero': { xMin: -115, xMax: -35, floors: [1, 2, 3, 4] },
+  'pov-18-hero': { xMin: -130, xMax: -55, floors: [4] },
+  'pov-19-hero': { xMin: -34, xMax: 16, floors: [0] },
+  'pov-20-hero': { xMin: -34, xMax: 16, floors: [1] },
+  'pov-21-hero': { xMin: -34, xMax: 16, floors: [2] },
+  'pov-22-hero': { xMin: -34, xMax: 16, floors: [3] },
+  'pov-23-hero': { xMin: 8, xMax: 64, floors: [0, 1, 2] },
+  'pov-24-hero': { xMin: 8, xMax: 64, floors: [1, 2, 3, 4] },
+  'pov-27-hero': { xMin: 65, xMax: 175, floors: [1] },
+  'pov-28-hero': { xMin: 40, xMax: 120, floors: [1, 2, 3] },
+  'pov-30-hero': { xMin: 100, xMax: 185, floors: [0, 1, 2, 3, 4, 5] },
+  'pov-31-hero': { xMin: 100, xMax: 185, floors: [0, 1, 2, 3, 4, 5] },
+  'pov-32-hero': { xMin: 10, xMax: 100, floors: [6] }
 };
-
-function classifyFloor(cy) {
-  if (cy < -3.0 || cy > 46.0) return 'ext';
-  if (cy < 3.0) return 0;
-  if (cy < 9.0) return 1;
-  if (cy < 15.0) return 2;
-  if (cy < 21.0) return 3;
-  if (cy < 27.0) return 4;
-  if (cy < 33.5) return 5;
-  return 6;
-}
-
-function classifyWing(cx) {
-  if (cx < -122) return 'ue';
-  if (cx < 6) return 'old';
-  if (cx < 62) return 'rainforest';
-  return 'oval';
-}
 
 function isBatchableMat(mat) {
   return (
@@ -97,50 +104,20 @@ function isBatchableMat(mat) {
   );
 }
 
-function extractCleanGeo(THREE, srcGeo, matrixWorld, start = 0, count = -1) {
-  let g = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo.clone();
-
-  const pos = g.attributes.position;
-  if (!pos) {
-    g.dispose();
-    return null;
+function canonicalizeFidelityMat(mat) {
+  if (!mat || mat.isShaderMaterial) return mat;
+  // Pure untextured translucent glass/canopies should never depth-write (unlocks clean batching & prevents z-sort artifacts!)
+  if (!mat.map && mat.transparent && (mat.opacity ?? 1.0) < 0.92 && mat.depthWrite !== false) {
+    mat.depthWrite = false;
   }
-  let norm = g.attributes.normal;
-  if (!norm) {
-    g.computeVertexNormals();
-    norm = g.attributes.normal;
-  }
-  let uv = g.attributes.uv;
-  if (!uv) {
-    uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
-  }
-
-  const totalVerts = pos.count;
-  const s = Math.max(0, start);
-  const c = count < 0 ? totalVerts - s : Math.min(count, totalVerts - s);
-  if (c <= 0) {
-    g.dispose();
-    return null;
-  }
-
-  const fullSlice = s === 0 && c === totalVerts;
-  const posArr = fullSlice ? pos.array : pos.array.slice(s * 3, (s + c) * 3);
-  const normArr = fullSlice ? norm.array : norm.array.slice(s * 3, (s + c) * 3);
-  const uvArr = fullSlice ? uv.array : uv.array.slice(s * 2, (s + c) * 2);
-
-  const cleanGeo = new THREE.BufferGeometry();
-  cleanGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-  cleanGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
-  cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
-  if (!fullSlice) g.dispose();
-  cleanGeo.applyMatrix4(matrixWorld);
-  return cleanGeo;
+  return internMaterial(mat);
 }
 
 export function buildWorldFidelityModules(ctx) {
   const { THREE, scene, FLOORS } = ctx;
   const rootGroup = new THREE.Group();
   rootGroup.name = 'WorldFidelityRoot';
+  rootGroup.matrixAutoUpdate = false;
   scene.add(rootGroup);
 
   // Spatial cell groups: 7 floors x 4 wings + 1 exterior group
@@ -160,85 +137,6 @@ export function buildWorldFidelityModules(ctx) {
   exteriorCell.matrixAutoUpdate = false;
   rootGroup.add(exteriorCell);
 
-  // Shared material deduplication pool (both untextured & identically-textured) across all 14 fidelity modules
-  const materialPool = new Map();
-  const TEX_SLOTS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'bumpMap'];
-  function canonicalizeMaterial(mat) {
-    if (!mat || mat.isShaderMaterial) return mat;
-
-    // Cap texture anisotropy across every map slot for lower bandwidth / faster sampling
-    let hasUnsupportedMaps = false;
-    for (let i = 0; i < TEX_SLOTS.length; i++) {
-      const t = mat[TEX_SLOTS[i]];
-      if (t) {
-        if (!t.userData?.isSignage && t.anisotropy > 2) t.anisotropy = 2;
-        if (i >= 2) hasUnsupportedMaps = true;
-      }
-    }
-    if (hasUnsupportedMaps) return mat;
-
-    // Convert MeshPhysicalMaterial (including any accidental transmission>0 that doubles draw calls!) to lightweight MeshStandardMaterial
-    let targetMat = mat;
-    if (mat.isMeshPhysicalMaterial && !(mat.iridescence > 0)) {
-      targetMat = new THREE.MeshStandardMaterial({
-        color: mat.color ? mat.color.clone() : 0xffffff,
-        map: mat.map || null,
-        emissiveMap: mat.emissiveMap || null,
-        roughness: mat.roughness ?? 0.5,
-        metalness: mat.metalness ?? 0.0,
-        emissive: mat.emissive ? mat.emissive.clone() : 0x000000,
-        emissiveIntensity: mat.emissiveIntensity ?? 1.0,
-        transparent: Boolean(mat.transparent || mat.transmission > 0),
-        opacity: mat.transmission > 0 ? Math.min(mat.opacity ?? 0.35, 0.35) : (mat.opacity ?? 1.0),
-        side: mat.side ?? THREE.FrontSide,
-        depthWrite: mat.transmission > 0 ? false : mat.depthWrite !== false,
-        flatShading: Boolean(mat.flatShading)
-      });
-    }
-
-    // Pure untextured translucent glass/canopies should never depth-write (prevents z-sort artifacts & unlocks cell batching!)
-    if (!targetMat.map && targetMat.transparent && (targetMat.opacity ?? 1.0) < 0.92 && targetMat.depthWrite !== false) {
-      targetMat.depthWrite = false;
-    }
-
-    const typeTag = targetMat.isMeshBasicMaterial
-      ? 'B'
-      : targetMat.isMeshLambertMaterial
-        ? 'L'
-        : targetMat.isMeshStandardMaterial
-          ? 'S'
-          : null;
-    if (!typeTag) return targetMat;
-
-    const mapId = targetMat.map ? targetMat.map.uuid : '';
-    const emMapId = targetMat.emissiveMap ? targetMat.emissiveMap.uuid : '';
-    // For untextured solid architectural trim, quantize RGB (16-step) & PBR roughness/metalness (5-step)
-    // so near-identical chrome/charcoal/white/oak/brass across all 14 modules coalesce into single draw calls!
-    const qCol = (c) => {
-      if (!c) return 'ffffff';
-      if (mapId) return c.getHexString();
-      const qr = Math.round(c.r * 15);
-      const qg = Math.round(c.g * 15);
-      const qb = Math.round(c.b * 15);
-      return `${qr}.${qg}.${qb}`;
-    };
-    const col = qCol(targetMat.color);
-    const em = qCol(targetMat.emissive);
-    const r = Math.round((targetMat.roughness ?? 0.5) * 4);
-    const m = Math.round((targetMat.metalness ?? 0.0) * 4);
-    const ei = Math.round((targetMat.emissiveIntensity ?? 1.0) * 5);
-    const op = Math.round((targetMat.opacity ?? 1.0) * 10);
-    const tm = targetMat.toneMapped === false ? 0 : 1;
-    const key = `${typeTag}|${mapId}|${emMapId}|${col}|${em}|${r}|${m}|${ei}|${targetMat.transparent ? 1 : 0}|${op}|${targetMat.side}|${targetMat.depthWrite ? 1 : 0}|${targetMat.flatShading ? 1 : 0}|${tm}`;
-
-    let pooled = materialPool.get(key);
-    if (!pooled) {
-      pooled = targetMat;
-      materialPool.set(key, pooled);
-    }
-    return pooled;
-  }
-
   const updaters = [];
   const floorHandlers = [];
   const animatedGroups = [];
@@ -253,9 +151,9 @@ export function buildWorldFidelityModules(ctx) {
     if (isExteriorMod || Math.abs(cx) > 195 || Math.abs(cz) > 36 || cy < -3.0 || cy > 46.0) {
       return exteriorCell;
     }
-    const fIdx = classifyFloor(cy);
-    if (fIdx === 'ext') return exteriorCell;
-    const wKey = classifyWing(cx);
+    const fIdx = classifyFloorByY(cy, FLOORS);
+    if (fIdx < 0 || fIdx >= floorWingCells.length) return exteriorCell;
+    const wKey = classifyWingByX(cx);
     return floorWingCells[fIdx][wKey];
   }
 
@@ -282,20 +180,9 @@ export function buildWorldFidelityModules(ctx) {
 
       moduleGroup.updateMatrixWorld(true);
 
-      // Bucket static meshes by (cell, canonicalMaterial)
-      const cellBuckets = new Map();
-      const meshesToRemove = [];
+      // Partition static meshes directly into spatial (floor, wing) cells (zero intermediate toNonIndexed copies!)
+      const staticMeshesToPartition = [];
       const leftovers = [];
-
-      function getBucket(cell, mat) {
-        const key = `${cell.name}|${mat.uuid}`;
-        let b = cellBuckets.get(key);
-        if (!b) {
-          b = { cell, material: mat, receiveShadow: false, geos: [] };
-          cellBuckets.set(key, b);
-        }
-        return b;
-      }
 
       function walk(node) {
         if (animatedSet.has(node) || node.userData?.noMerge || node.userData?.animated) {
@@ -307,85 +194,70 @@ export function buildWorldFidelityModules(ctx) {
           !node.isSkinnedMesh &&
           node.visible &&
           node.geometry &&
+          node.geometry.attributes &&
           node.geometry.attributes.position
         ) {
-          // Interior fidelity details do not need to cast sun shadows
           node.castShadow = false;
-
           if (Array.isArray(node.material)) {
-            node.material = node.material.map(canonicalizeMaterial);
+            for (let i = 0; i < node.material.length; i++) {
+              node.material[i] = canonicalizeFidelityMat(node.material[i]);
+            }
             if (node.geometry.groups && node.geometry.groups.length > 0 && node.material.every(isBatchableMat)) {
-              if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
-              tmpBox.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld);
-              tmpBox.getCenter(tmpCenter);
-              const cell = getCellForCenter(tmpCenter.x, tmpCenter.y, tmpCenter.z, Boolean(hint.isExterior));
-              let addedAny = false;
-              for (const grp of node.geometry.groups) {
-                const mat = node.material[grp.materialIndex];
-                if (!mat) continue;
-                const clean = extractCleanGeo(THREE, node.geometry, node.matrixWorld, grp.start, grp.count);
-                if (clean) {
-                  getBucket(cell, mat).geos.push(clean);
-                  addedAny = true;
-                }
-              }
-              if (addedAny) meshesToRemove.push(node);
+              staticMeshesToPartition.push(node);
             } else {
               leftovers.push(node);
             }
-          } else {
-            node.material = canonicalizeMaterial(node.material);
+          } else if (node.material) {
+            node.material = canonicalizeFidelityMat(node.material);
             if (isBatchableMat(node.material)) {
-              if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
-              tmpBox.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld);
-              tmpBox.getCenter(tmpCenter);
-              const cell = getCellForCenter(tmpCenter.x, tmpCenter.y, tmpCenter.z, Boolean(hint.isExterior));
-              const clean = extractCleanGeo(THREE, node.geometry, node.matrixWorld);
-              if (clean) {
-                getBucket(cell, node.material).geos.push(clean);
-                meshesToRemove.push(node);
-              }
+              staticMeshesToPartition.push(node);
             } else {
               leftovers.push(node);
             }
           }
+          return;
         }
-        for (let i = 0; i < node.children.length; i++) {
-          walk(node.children[i]);
+        const ch = node.children;
+        for (let i = 0; i < ch.length; i++) {
+          walk(ch[i]);
         }
       }
 
       walk(moduleGroup);
 
-      // Remove merged source meshes and dispose temporary geometries if unshared
-      for (const m of meshesToRemove) {
-        if (m.parent) m.parent.remove(m);
+      // Attach static meshes into their spatial cell (preserving exact world transform via attach())
+      const touchedCells = new Set();
+      for (let i = 0; i < staticMeshesToPartition.length; i++) {
+        const mesh = staticMeshesToPartition[i];
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        if (!mesh.geometry.boundingBox || mesh.geometry.boundingBox.isEmpty()) continue;
+        tmpBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+        tmpBox.getCenter(tmpCenter);
+        const cell = getCellForCenter(tmpCenter.x, tmpCenter.y, tmpCenter.z, Boolean(hint.isExterior));
+        cell.attach(mesh);
+        mesh.matrixAutoUpdate = false;
+        touchedCells.add(cell);
       }
 
-      // Emit merged spatial-cell meshes
-      for (const bucket of cellBuckets.values()) {
-        if (bucket.geos.length === 0) continue;
-        let mergedGeo = null;
-        if (bucket.geos.length === 1) {
-          mergedGeo = bucket.geos[0];
-        } else {
-          mergedGeo = mergeGeometries(bucket.geos, false);
-          for (const g of bucket.geos) g.dispose();
+      // If running incrementally during streaming, batch newly attached meshes in touched cells with ignoreVisibility:true
+      // (so cells temporarily hidden off-floor still compile cleanly & freeze matrices!)
+      if (!ctx.eagerAll) {
+        for (const cell of touchedCells) {
+          if (cell.children.length >= 24) {
+            compileStaticBatch(cell, {
+              enableVertexPbr: true,
+              freezeMatrices: true,
+              pruneEmptyGroups: true,
+              ignoreVisibility: true
+            });
+          }
         }
-        if (!mergedGeo) continue;
-        mergedGeo.computeBoundingSphere();
-        const mergedMesh = new THREE.Mesh(mergedGeo, bucket.material);
-        mergedMesh.receiveShadow = bucket.receiveShadow;
-        mergedMesh.castShadow = false;
-        if (bucket.material.transparent) {
-          mergedMesh.renderOrder = bucket.material.map ? 1 : 2;
-        }
-        mergedMesh.matrixAutoUpdate = false;
-        bucket.cell.add(mergedMesh);
       }
 
-      // Attach animated objects or non-batchable leftovers (lights, ShaderMaterials, InstancedMeshes)
-      const hasRemaining = animatedSet.size > 0 || leftovers.length > 0 ||
+      // Attach animated objects or non-batchable leftovers (lights, ShaderMaterials, InstancedMeshes, noMerge subtrees)
+      const hasRemaining =
+        animatedSet.size > 0 ||
+        leftovers.length > 0 ||
         moduleGroup.children.some((ch) => {
           let keep = false;
           ch.traverse((o) => {
@@ -395,15 +267,46 @@ export function buildWorldFidelityModules(ctx) {
         });
 
       if (hasRemaining) {
-        // Force castShadow = false on all remaining animated/leftover indoor props
+        // Locally batch any static non-animated subtrees (e.g. persistent noMerge atrium hero groups like POV13_CentreCourt_GF_1F_Escalator!)
+        // so they stay pinned to their exact persistent group while collapsing 50+ draw calls -> ~3-5 draw calls!
+        for (let i = 0; i < moduleGroup.children.length; i++) {
+          const ch = moduleGroup.children[i];
+          if (ch.isGroup && ch.userData?.noMerge && !ch.userData?.animated && !animatedSet.has(ch)) {
+            let subMeshes = 0;
+            ch.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) subMeshes++; });
+            if (subMeshes >= 6) {
+              const prevNoMerge = ch.userData.noMerge;
+              ch.userData.noMerge = false;
+              compileStaticBatch(ch, {
+                excludeObjects: Array.from(animatedSet),
+                enableVertexPbr: true,
+                freezeMatrices: true,
+                pruneEmptyGroups: true,
+                ignoreVisibility: true
+              });
+              ch.userData.noMerge = prevNoMerge;
+            }
+          }
+        }
+
         moduleGroup.traverse((o) => {
           if (o.isMesh || o.isInstancedMesh) {
             o.castShadow = false;
             if (Array.isArray(o.material)) {
-              o.material = o.material.map(canonicalizeMaterial);
+              for (let i = 0; i < o.material.length; i++) {
+                o.material[i] = canonicalizeFidelityMat(o.material[i]);
+              }
             } else if (o.material) {
-              o.material = canonicalizeMaterial(o.material);
+              o.material = canonicalizeFidelityMat(o.material);
             }
+          }
+        });
+        // Freeze ALL static sub-nodes inside moduleGroup (protect ONLY animatedSet objects & nodes explicitly tagged userData.animated!)
+        // Kills the remaining ~670 matrixAutoUpdate=true leak in WorldFidelityRoot!
+        moduleGroup.updateMatrixWorld(true);
+        moduleGroup.traverse((o) => {
+          if (!animatedSet.has(o) && !o.userData?.animated) {
+            o.matrixAutoUpdate = false;
           }
         });
         rootGroup.add(moduleGroup);
@@ -444,19 +347,10 @@ export function buildWorldFidelityModules(ctx) {
     }
 
     for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
-      const floorDiff = Math.abs(fIdx - floorIdx);
       const row = floorWingCells[fIdx];
-      for (const wKey of WING_KEYS) {
-        const grp = row[wKey];
-        if (floorDiff > 1) {
-          grp.visible = false;
-        } else if (cx !== null) {
-          const wb = WING_X_BOUNDS[wKey];
-          const dx = cx < wb.xMin ? wb.xMin - cx : cx > wb.xMax ? cx - wb.xMax : 0;
-          grp.visible = dx <= (floorDiff === 0 ? 58 : 14);
-        } else {
-          grp.visible = floorDiff === 0;
-        }
+      for (let w = 0; w < WING_KEYS.length; w++) {
+        const wKey = WING_KEYS[w];
+        row[wKey].visible = isCellVisible(fIdx, wKey, floorIdx, cx, 'fidelity');
       }
     }
 
@@ -504,7 +398,7 @@ export function buildWorldFidelityModules(ctx) {
   }
 
   // Progressive non-blocking streaming:
-  // Build active-floor core modules immediately; stream remaining modules 1 per frame after boot!
+  // Build active-floor core modules immediately; stream remaining modules within 14ms frame-safe slices!
   const initialFloor = typeof ctx.initialFloor === 'number' ? ctx.initialFloor : 3;
   const immediateModules = [];
   const deferredModules = [];
@@ -523,53 +417,30 @@ export function buildWorldFidelityModules(ctx) {
     }
   }
 
-  // Cross-module spatial-cell coalescing: merge meshes sharing (material, receiveShadow, renderOrder) inside each cell!
+  // Cross-module spatial-cell indexed Vertex-PBR compilation across all 29 spatial cells!
   function coalesceAllCells() {
     const allCells = [exteriorCell];
     for (let fIdx = 0; fIdx < floorWingCells.length; fIdx++) {
       const row = floorWingCells[fIdx];
-      for (const wKey of WING_KEYS) allCells.push(row[wKey]);
+      for (let w = 0; w < WING_KEYS.length; w++) allCells.push(row[WING_KEYS[w]]);
     }
-    for (const cell of allCells) {
-      if (cell.children.length < 2) continue;
-      const groups = new Map();
-      for (const ch of cell.children) {
-        if (!ch.isMesh || Array.isArray(ch.material) || !ch.material || !ch.geometry) continue;
-        const key = `${ch.material.uuid}|${ch.receiveShadow ? 1 : 0}|${ch.renderOrder || 0}`;
-        let list = groups.get(key);
-        if (!list) {
-          list = [];
-          groups.set(key, list);
-        }
-        list.push(ch);
-      }
-      for (const list of groups.values()) {
-        if (list.length < 2) continue;
-        const geos = list.map((m) => m.geometry);
-        const mergedGeo = mergeGeometries(geos, false);
-        if (!mergedGeo) continue;
-        mergedGeo.computeBoundingSphere();
-        const first = list[0];
-        const mergedMesh = new THREE.Mesh(mergedGeo, first.material);
-        mergedMesh.receiveShadow = first.receiveShadow;
-        mergedMesh.castShadow = false;
-        mergedMesh.renderOrder = first.renderOrder;
-        mergedMesh.matrixAutoUpdate = false;
-        for (const m of list) {
-          cell.remove(m);
-          m.geometry.dispose();
-        }
-        cell.add(mergedMesh);
-      }
+    for (let i = 0; i < allCells.length; i++) {
+      const cell = allCells[i];
+      if (cell.children.length === 0) continue;
+      compileStaticBatch(cell, {
+        enableVertexPbr: true,
+        freezeMatrices: true,
+        pruneEmptyGroups: true,
+        ignoreVisibility: true
+      });
     }
+    rootGroup.updateMatrixWorld(true);
   }
 
   for (const [path, mod] of immediateModules) {
     ingestModule(path, mod);
   }
-  if (deferredModules.length === 0) {
-    coalesceAllCells();
-  }
+  coalesceAllCells();
 
   let streamDone = deferredModules.length === 0;
   let resolveReady = null;
@@ -584,7 +455,6 @@ export function buildWorldFidelityModules(ctx) {
     const nowFn = typeof performance !== 'undefined' && performance.now ? () => performance.now() : () => Date.now();
     const step = () => {
       const sliceStart = nowFn();
-      // Process modules within a 14ms frame-safe budget via macrotask yield (immune to 1 Hz headless rAF throttling!)
       while (idx < deferredModules.length) {
         const [path, mod] = deferredModules[idx++];
         ingestModule(path, mod);
@@ -607,7 +477,6 @@ export function buildWorldFidelityModules(ctx) {
     setTimeout(step, 0);
   }
 
-  // Auto-kick background streaming right after current call stack yields
   if (!streamDone) {
     setTimeout(startStreaming, 16);
   }

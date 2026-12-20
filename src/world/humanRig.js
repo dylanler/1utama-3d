@@ -1,9 +1,7 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { internMaterial } from '../engine/materialRegistry.js';
 
 // ============================================================================
 // REAL2SIM TRIPLE-A MALAYSIAN SHOPPER & CULTURAL WARDROBE ENGINE
@@ -295,6 +293,7 @@ export function pickMalaysianProfile(seed = 1, forcedGender = null) {
 }
 
 let preloadedTemplates = [];
+let _preloadPromise = null;
 let rawWalkClipM = null;
 let rawWalkClipF = null;
 let rawIdleClip = null;
@@ -1660,30 +1659,30 @@ function initSharedExtras() {
   const bagBrandMats = {};
   for (const b of SHOPPING_BAG_BRANDS) {
     const tex = createBrandedBagTexture(b);
-    bagBrandMats[b] = new THREE.MeshStandardMaterial({
+    bagBrandMats[b] = internMaterial(new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: tex,
       roughness: 0.72,
       metalness: 0.04,
       envMapIntensity: 0.35
-    });
+    }));
   }
 
   const drinkBrandMats = {};
   const drinkLidMats = {
-    chagee: new THREE.MeshStandardMaterial({ color: '#8b1e33', roughness: 0.42, metalness: 0.05 }),
-    zus: new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.40, metalness: 0.05 }),
-    tealive: new THREE.MeshStandardMaterial({ color: '#e9d5ff', roughness: 0.38, metalness: 0.04 })
+    chagee: internMaterial(new THREE.MeshStandardMaterial({ color: '#8b1e33', roughness: 0.42, metalness: 0.05 })),
+    zus: internMaterial(new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.40, metalness: 0.05 })),
+    tealive: internMaterial(new THREE.MeshStandardMaterial({ color: '#e9d5ff', roughness: 0.38, metalness: 0.04 }))
   };
   for (const d of DRINK_CUP_BRANDS) {
     const tex = createDrinkCupTexture(d);
-    drinkBrandMats[d] = new THREE.MeshStandardMaterial({
+    drinkBrandMats[d] = internMaterial(new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: tex,
       roughness: 0.45,
       metalness: 0.04,
       envMapIntensity: 0.4
-    });
+    }));
   }
 
   sharedExtras = {
@@ -1691,7 +1690,7 @@ function initSharedExtras() {
     bagBodyGeo,
     bagHandlesGeo,
     bagBrandMats,
-    bagHandleMat: new THREE.MeshStandardMaterial({ color: '#2a2724', roughness: 0.75 }),
+    bagHandleMat: internMaterial(new THREE.MeshStandardMaterial({ color: '#2a2724', roughness: 0.75 })),
 
     // Iced drinks
     cupBodyGeo,
@@ -1704,32 +1703,110 @@ function initSharedExtras() {
     tudungDrapeShawlGeo: createTudungDrapeGeometry('shawl'),
     tudungDrapeBawalGeo: createTudungDrapeGeometry('bawal'),
     broochGeo: new THREE.SphereGeometry(0.010, 8, 6),
-    broochMat: new THREE.MeshStandardMaterial({ color: '#e4c268', roughness: 0.28, metalness: 0.72 }),
+    broochMat: internMaterial(new THREE.MeshStandardMaterial({ color: '#e4c268', roughness: 0.28, metalness: 0.72 })),
     tunicHemGeo: createModestTunicHemGeometry(false),
     fullSkirtGeo: createModestTunicHemGeometry(true),
     songkokGeo: createSongkokGeometry(),
-    songkokMat: new THREE.MeshStandardMaterial({ color: '#1f222a', roughness: 0.94, metalness: 0.0, envMapIntensity: 0.14 }),
+    songkokMat: internMaterial(new THREE.MeshStandardMaterial({ color: '#1f222a', roughness: 0.94, metalness: 0.0, envMapIntensity: 0.14 })),
     capGeo: createBaseballCapGeometry(),
     capMats: CAP_COLORS.map(
-      (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.18 })
+      (c) => internMaterial(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.18 }))
     ),
     dupattaGeo: createDupattaGeometry(),
 
     // Everyday PJ & Office accessories
     slingGeo: createCrossbodySlingGeometry(),
     slingMats: SLING_COLORS.map(
-      (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.68, metalness: 0.06, envMapIntensity: 0.3 })
+      (c) => internMaterial(new THREE.MeshStandardMaterial({ color: c, roughness: 0.68, metalness: 0.06, envMapIntensity: 0.3 }))
     ),
     backpackGeo: createBackpackGeometry(),
     backpackMats: BACKPACK_COLORS.map(
-      (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.25 })
+      (c) => internMaterial(new THREE.MeshStandardMaterial({ color: c, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.25 }))
     ),
     lanyardRibbonGeo,
     lanyardBadgeGeo,
 
+    // Shared procedural fallback geometries (lean merged primitives -> ~4-6 DC per fallback rig!)
+    fbTorsoAndArmsFullGeo: (() => {
+      const torso = new THREE.CylinderGeometry(0.155, 0.142, 0.44, 12);
+      torso.scale(1.05, 1.0, 0.72);
+      torso.translate(0, -0.05, 0);
+      const lArm = new THREE.CylinderGeometry(0.044, 0.032, 0.52, 8);
+      lArm.translate(0.20, -0.14, 0);
+      const rArm = new THREE.CylinderGeometry(0.044, 0.032, 0.52, 8);
+      rArm.translate(-0.20, -0.14, 0);
+      const m = mergeCleanGeos([torso, lArm, rArm]);
+      torso.dispose(); lArm.dispose(); rArm.dispose();
+      return m;
+    })(),
+    fbTorsoAndSleevesGeo: (() => {
+      const torso = new THREE.CylinderGeometry(0.155, 0.142, 0.44, 12);
+      torso.scale(1.05, 1.0, 0.72);
+      torso.translate(0, -0.05, 0);
+      const lSlv = new THREE.CylinderGeometry(0.044, 0.038, 0.28, 8);
+      lSlv.translate(0.20, -0.02, 0);
+      const rSlv = new THREE.CylinderGeometry(0.044, 0.038, 0.28, 8);
+      rSlv.translate(-0.20, -0.02, 0);
+      const m = mergeCleanGeos([torso, lSlv, rSlv]);
+      torso.dispose(); lSlv.dispose(); rSlv.dispose();
+      return m;
+    })(),
+    fbHeadAndForearmsGeo: (() => {
+      const neck = new THREE.CylinderGeometry(0.052, 0.058, 0.09, 10);
+      neck.translate(0, 0.20, 0);
+      const head = new THREE.SphereGeometry(0.092, 12, 10);
+      head.scale(0.92, 1.12, 0.98);
+      head.translate(0, 0.295, 0.012);
+      const lFore = new THREE.CylinderGeometry(0.036, 0.030, 0.25, 8);
+      lFore.translate(0.20, -0.27, 0);
+      const rFore = new THREE.CylinderGeometry(0.036, 0.030, 0.25, 8);
+      rFore.translate(-0.20, -0.27, 0);
+      const m = mergeCleanGeos([neck, head, lFore, rFore]);
+      neck.dispose(); head.dispose(); lFore.dispose(); rFore.dispose();
+      return m;
+    })(),
+    fbHeadOnlyGeo: (() => {
+      const neck = new THREE.CylinderGeometry(0.052, 0.058, 0.09, 10);
+      neck.translate(0, 0.20, 0);
+      const head = new THREE.SphereGeometry(0.092, 12, 10);
+      head.scale(0.92, 1.12, 0.98);
+      head.translate(0, 0.295, 0.012);
+      const m = mergeCleanGeos([neck, head]);
+      neck.dispose(); head.dispose();
+      return m;
+    })(),
+    fbHairCapGeo: (() => {
+      const hc = new THREE.SphereGeometry(0.098, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
+      hc.scale(0.94, 1.10, 1.02);
+      hc.translate(0, 0.088, 0.004);
+      return hc;
+    })(),
+    fbLegsPairGeo: (() => {
+      const l = new THREE.CylinderGeometry(0.072, 0.056, 0.86, 10);
+      l.translate(0.095, -0.45, 0);
+      const r = new THREE.CylinderGeometry(0.072, 0.056, 0.86, 10);
+      r.translate(-0.095, -0.45, 0);
+      const m = mergeCleanGeos([l, r]);
+      l.dispose(); r.dispose();
+      return m;
+    })(),
+    fbShoesPairGeo: (() => {
+      const l = new THREE.BoxGeometry(0.095, 0.08, 0.22);
+      l.translate(0.095, -0.90, 0.04);
+      const r = new THREE.BoxGeometry(0.095, 0.08, 0.22);
+      r.translate(-0.095, -0.90, 0.04);
+      const m = mergeCleanGeos([l, r]);
+      l.dispose(); r.dispose();
+      return m;
+    })(),
+    propRacketShaftGeo: new THREE.CylinderGeometry(0.012, 0.012, 0.38, 6),
+    propRacketHeadGeo: new THREE.CylinderGeometry(0.11, 0.11, 0.024, 12),
+    propBatGeo: new THREE.CylinderGeometry(0.03, 0.016, 0.82, 8),
+    propPhoneGeo: new THREE.BoxGeometry(0.065, 0.125, 0.012),
+
     // Ground contact shadow (positioned at y=0.026, renderOrder=4 cleanly ABOVE y+0.022 planar floor reflectors!)
     shadowGeo: new THREE.CircleGeometry(0.44, 20),
-    shadowMat: new THREE.MeshBasicMaterial({
+    shadowMat: internMaterial(new THREE.MeshBasicMaterial({
       map: createNpcShadowTexture(),
       transparent: true,
       opacity: 0.72,
@@ -1737,11 +1814,11 @@ function initSharedExtras() {
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2
-    }),
+    })),
     matteFabricTex: createMatteFabricTexture(),
-    handleMat: new THREE.MeshStandardMaterial({ color: '#1e2430', roughness: 0.65 }),
-    racketHeadMat: new THREE.MeshStandardMaterial({ color: '#723139', roughness: 0.52, metalness: 0.15 }),
-    batMat: new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.78, roughness: 0.22 }),
+    handleMat: internMaterial(new THREE.MeshStandardMaterial({ color: '#1e2430', roughness: 0.65 })),
+    racketHeadMat: internMaterial(new THREE.MeshStandardMaterial({ color: '#723139', roughness: 0.52, metalness: 0.15 })),
+    batMat: internMaterial(new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.78, roughness: 0.22 })),
 
     // Ultra-lean material, geometry & texture caches (keeps GPU draw calls & VRAM tiny!)
     matCache: new Map(),
@@ -1757,7 +1834,7 @@ function getCachedFabricMaterial(hexColor, { doubleSide = false, patternKey = nu
   const key = `fab_${patternKey || hexColor}_${doubleSide ? 'ds' : 'ss'}_${roughness}`;
   if (ex.matCache.has(key)) return ex.matCache.get(key);
   const map = patternKey ? getCulturalPatternTexture(patternKey, 2, 2) : ex.matteFabricTex;
-  const mat = new THREE.MeshStandardMaterial({
+  const mat = internMaterial(new THREE.MeshStandardMaterial({
     color: patternKey ? '#ffffff' : hexColor,
     map,
     roughness,
@@ -1766,7 +1843,7 @@ function getCachedFabricMaterial(hexColor, { doubleSide = false, patternKey = nu
     emissive: new THREE.Color('#181614'),
     emissiveIntensity: 0.08,
     side: doubleSide ? THREE.DoubleSide : THREE.FrontSide
-  });
+  }));
   ex.matCache.set(key, mat);
   return mat;
 }
@@ -1775,14 +1852,14 @@ function getCachedDupattaMaterial(baseHex, borderHex) {
   const ex = initSharedExtras();
   const key = `dup_${baseHex}_${borderHex}`;
   if (ex.matCache.has(key)) return ex.matCache.get(key);
-  const mat = new THREE.MeshStandardMaterial({
+  const mat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: createDupattaTexture(baseHex, borderHex),
     roughness: 0.62,
     metalness: 0.14,
     envMapIntensity: 0.35,
     side: THREE.DoubleSide
-  });
+  }));
   ex.matCache.set(key, mat);
   return mat;
 }
@@ -1794,18 +1871,18 @@ function getCachedLanyardMaterials(accentHex) {
   if (!ex.matCache.has(rKey)) {
     ex.matCache.set(
       rKey,
-      new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.72, metalness: 0.04, side: THREE.DoubleSide })
+      internMaterial(new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.72, metalness: 0.04, side: THREE.DoubleSide }))
     );
   }
   if (!ex.matCache.has(bKey)) {
     ex.matCache.set(
       bKey,
-      new THREE.MeshStandardMaterial({
+      internMaterial(new THREE.MeshStandardMaterial({
         color: '#ffffff',
         map: createLanyardBadgeTexture(accentHex),
         roughness: 0.36,
         metalness: 0.05
-      })
+      }))
     );
   }
   return { ribbonMat: ex.matCache.get(rKey), badgeMat: ex.matCache.get(bKey) };
@@ -1823,8 +1900,37 @@ function getCachedSkinOrHairMaterial(baseMat, tintHex, kind) {
   cloned.envMapIntensity = kind === 'skin' ? 0.22 : 0.18;
   cloned.color.set(tintHex);
   cloned.needsUpdate = true;
-  ex.matCache.set(key, cloned);
-  return cloned;
+  const interned = internMaterial(cloned);
+  ex.matCache.set(key, interned);
+  return interned;
+}
+
+function getCachedFallbackSkinMaterial(skinTint) {
+  const ex = initSharedExtras();
+  const hex = skinTint === '#ffffff' ? '#ebd0ba' : skinTint;
+  const key = `fb_skin_${hex}`;
+  if (ex.matCache.has(key)) return ex.matCache.get(key);
+  const mat = internMaterial(new THREE.MeshStandardMaterial({
+    color: hex,
+    roughness: 0.65,
+    metalness: 0.0
+  }));
+  ex.matCache.set(key, mat);
+  return mat;
+}
+
+function getCachedFallbackHairMaterial(hairTint) {
+  const ex = initSharedExtras();
+  const hex = hairTint || '#221d1a';
+  const key = `fb_hair_${hex}`;
+  if (ex.matCache.has(key)) return ex.matCache.get(key);
+  const mat = internMaterial(new THREE.MeshStandardMaterial({
+    color: hex,
+    roughness: 0.78,
+    metalness: 0.0
+  }));
+  ex.matCache.set(key, mat);
+  return mat;
 }
 
 // ============================================================================
@@ -1915,234 +2021,347 @@ function buildRetargetedClip(rawClip, clipName, qRestHips, validBoneSet) {
   return tracks.length > 0 ? new THREE.AnimationClip(clipName, rawClip.duration, tracks) : null;
 }
 
+// ============================================================================
+// ZERO-FBXLOADER BINARY ANIMATION PACK PARSER ("NANI" Contract #5: npc_anims.bin)
+// Eliminates FBXLoader + fflate (~200 kB raw / ~65 kB br) off the Three chunk!
+// ============================================================================
+
+function buildProceduralFallbackWalkClip(name = 'ProceduralWalk') {
+  const times = new Float32Array([0, 0.25, 0.5, 0.75, 1.0]);
+  const makeXQuats = (angles) => {
+    const out = new Float32Array(angles.length * 4);
+    const q = new THREE.Quaternion();
+    const axis = new THREE.Vector3(1, 0, 0);
+    for (let i = 0; i < angles.length; i++) {
+      q.setFromAxisAngle(axis, angles[i]);
+      out[i * 4] = q.x;
+      out[i * 4 + 1] = q.y;
+      out[i * 4 + 2] = q.z;
+      out[i * 4 + 3] = q.w;
+    }
+    return out;
+  };
+  return new THREE.AnimationClip(name, 1.0, [
+    new THREE.QuaternionKeyframeTrack('LeftUpLeg.quaternion', times, makeXQuats([0, 0.34, 0, -0.34, 0])),
+    new THREE.QuaternionKeyframeTrack('RightUpLeg.quaternion', times, makeXQuats([0, -0.34, 0, 0.34, 0])),
+    new THREE.QuaternionKeyframeTrack('LeftLeg.quaternion', times, makeXQuats([0.12, 0.08, 0.24, 0.42, 0.12])),
+    new THREE.QuaternionKeyframeTrack('RightLeg.quaternion', times, makeXQuats([0.24, 0.42, 0.12, 0.08, 0.24])),
+    new THREE.QuaternionKeyframeTrack('LeftArm.quaternion', times, makeXQuats([0, -0.22, 0, 0.22, 0])),
+    new THREE.QuaternionKeyframeTrack('RightArm.quaternion', times, makeXQuats([0, 0.22, 0, -0.22, 0]))
+  ]);
+}
+
+function buildProceduralFallbackIdleClip(name = 'ProceduralIdle') {
+  const times = new Float32Array([0, 2.0, 4.0]);
+  const q0 = new THREE.Quaternion();
+  const q1 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.025);
+  const vals = new Float32Array([
+    q0.x, q0.y, q0.z, q0.w,
+    q1.x, q1.y, q1.z, q1.w,
+    q0.x, q0.y, q0.z, q0.w
+  ]);
+  return new THREE.AnimationClip(name, 4.0, [
+    new THREE.QuaternionKeyframeTrack('Spine1.quaternion', times, vals)
+  ]);
+}
+
+export function parseBinaryAnimationPack(arrayBuffer) {
+  const result = { walk: null, femaleWalk: null, idle: null };
+  if (!arrayBuffer || arrayBuffer.byteLength < 16) return result;
+  const view = new DataView(arrayBuffer);
+  // Magic "NANI" (0x4E 0x41 0x4E 0x49)
+  if (
+    view.getUint8(0) !== 0x4e ||
+    view.getUint8(1) !== 0x41 ||
+    view.getUint8(2) !== 0x4e ||
+    view.getUint8(3) !== 0x49
+  ) {
+    return result;
+  }
+  const version = view.getUint32(4, true);
+  if (version !== 1) return result;
+  const clipCount = view.getUint32(8, true);
+  const jsonLen = view.getUint32(12, true);
+  if (16 + jsonLen > arrayBuffer.byteLength) return result;
+
+  const jsonBytes = new Uint8Array(arrayBuffer, 16, jsonLen);
+  const jsonText =
+    typeof TextDecoder !== 'undefined'
+      ? new TextDecoder('utf-8').decode(jsonBytes)
+      : String.fromCharCode(...jsonBytes);
+  const metaClips = JSON.parse(jsonText);
+  if (!Array.isArray(metaClips)) return result;
+
+  const payloadByteOffset = 16 + ((jsonLen + 3) & ~3);
+  const payloadFloats = new Float32Array(
+    arrayBuffer,
+    payloadByteOffset,
+    Math.floor((arrayBuffer.byteLength - payloadByteOffset) / 4)
+  );
+
+  for (let c = 0; c < Math.min(clipCount, metaClips.length); c++) {
+    const mc = metaClips[c];
+    if (!mc || !Array.isArray(mc.tracks)) continue;
+    const tracks = [];
+    for (let t = 0; t < mc.tracks.length; t++) {
+      const tr = mc.tracks[t];
+      const stride = tr.type === 'quat' ? 4 : 3;
+      const times = payloadFloats.subarray(tr.timesOffset, tr.timesOffset + tr.timesCount);
+      const values = payloadFloats.subarray(tr.valuesOffset, tr.valuesOffset + tr.timesCount * stride);
+      if (tr.type === 'quat') {
+        tracks.push(new THREE.QuaternionKeyframeTrack(tr.name, times, values));
+      } else {
+        tracks.push(new THREE.VectorKeyframeTrack(tr.name, times, values));
+      }
+    }
+    const clip = new THREE.AnimationClip(mc.name || `clip_${c}`, Number(mc.duration) || 1.0, tracks);
+    if (mc.name === 'walk') result.walk = clip;
+    else if (mc.name === 'femaleWalk') result.femaleWalk = clip;
+    else if (mc.name === 'idle') result.idle = clip;
+  }
+  return result;
+}
+
+async function loadBinaryAnimations(url = '/models/npc_anims.bin') {
+  try {
+    if (typeof fetch !== 'function') throw new Error('fetch unavailable');
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const buf = await resp.arrayBuffer();
+    const parsed = parseBinaryAnimationPack(buf);
+    return {
+      walk: parsed.walk || buildProceduralFallbackWalkClip('walk'),
+      femaleWalk: parsed.femaleWalk || parsed.walk || buildProceduralFallbackWalkClip('femaleWalk'),
+      idle: parsed.idle || buildProceduralFallbackIdleClip('idle')
+    };
+  } catch (err) {
+    console.warn('[HumanRig] Binary anim pack fallback:', err);
+    return {
+      walk: buildProceduralFallbackWalkClip('walk'),
+      femaleWalk: buildProceduralFallbackWalkClip('femaleWalk'),
+      idle: buildProceduralFallbackIdleClip('idle')
+    };
+  }
+}
+
+export function isRealisticHumansReady() {
+  return preloadedTemplates.length > 0;
+}
+
 /**
- * Preload all realistic rigged .glb human templates & motion-captured Mixamo FBX animations once at boot.
+ * Lazy-loads GLTFLoader + DRACOLoader + NANI binary animations & rigged .glb templates asynchronously
+ * AFTER Frame 0 (zero FBXLoader / fflate, zero main-thread launch stall!).
  */
 export async function preloadRealisticHumans() {
   initSharedExtras();
   if (preloadedTemplates.length > 0) return;
+  if (_preloadPromise) return _preloadPromise;
 
-  const gltfLoader = new GLTFLoader();
-  const dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath('/draco/');
-  gltfLoader.setDRACOLoader(dracoLoader);
-  const fbxLoader = new FBXLoader();
+  _preloadPromise = (async () => {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([
+      import('three/addons/loaders/GLTFLoader.js'),
+      import('three/addons/loaders/DRACOLoader.js')
+    ]);
 
-  const loadGLB = (url) =>
-    new Promise((resolve) => {
-      gltfLoader.load(
-        url,
-        (gltf) => resolve(gltf),
-        undefined,
-        (err) => {
-          console.warn('[HumanRig] Failed to load GLB:', url, err);
-          resolve(null);
-        }
-      );
-    });
+    const gltfLoader = new GLTFLoader();
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('/draco/');
+    gltfLoader.setDRACOLoader(dracoLoader);
 
-  const loadFBX = (url) =>
-    new Promise((resolve) => {
-      fbxLoader.load(
-        url,
-        (fbx) => resolve(fbx && fbx.animations && fbx.animations[0] ? fbx.animations[0] : null),
-        undefined,
-        (err) => {
-          console.warn('[HumanRig] Failed to load FBX:', url, err);
-          resolve(null);
-        }
-      );
-    });
-
-  const loadIdleJSON = (url) =>
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!data || !Array.isArray(data.tracks)) return null;
-        const tracks = data.tracks.map(
-          (t) => new THREE.QuaternionKeyframeTrack(t.name, t.times, t.values)
+    const loadGLB = (url) =>
+      new Promise((resolve) => {
+        gltfLoader.load(
+          url,
+          (gltf) => resolve(gltf),
+          undefined,
+          (err) => {
+            console.warn('[HumanRig] Failed to load GLB:', url, err);
+            resolve(null);
+          }
         );
-        return new THREE.AnimationClip(data.name || 'BreathingIdle', data.duration || 4.0, tracks);
-      })
-      .catch((err) => {
-        console.warn('[HumanRig] Failed to load idle JSON:', url, err);
-        return null;
       });
 
-  const [walkM, walkF, idleAnim, ...gltfs] = await Promise.all([
-    loadFBX('/models/anim_walking.fbx'),
-    loadFBX('/models/anim_female_walk.fbx'),
-    loadIdleJSON('/models/anim_idle.json'),
-    ...MODEL_SPECS.map((s) => loadGLB(s.url))
-  ]);
+    const [animPack, ...gltfs] = await Promise.all([
+      loadBinaryAnimations('/models/npc_anims.bin'),
+      ...MODEL_SPECS.map((s) => loadGLB(s.url))
+    ]);
 
-  rawWalkClipM = walkM;
-  rawWalkClipF = walkF || walkM;
-  rawIdleClip = idleAnim;
+    dracoLoader.dispose();
 
-  const tmpPos = new THREE.Vector3();
-  const tmpQuat = new THREE.Quaternion();
-  const tmpScale = new THREE.Vector3();
+    rawWalkClipM = animPack.walk;
+    rawWalkClipF = animPack.femaleWalk || animPack.walk;
+    rawIdleClip = animPack.idle;
 
-  for (let i = 0; i < MODEL_SPECS.length; i++) {
-    const spec = MODEL_SPECS[i];
-    const gltf = gltfs[i];
-    if (!gltf || !gltf.scene) continue;
+    const tmpPos = new THREE.Vector3();
+    const tmpQuat = new THREE.Quaternion();
+    const tmpScale = new THREE.Vector3();
 
-    const scene = gltf.scene;
-    const boneSet = new Set();
-    let qRestHips = new THREE.Quaternion();
-    const claimedMatUuids = new Set();
-    const namedBones = {};
+    for (let i = 0; i < MODEL_SPECS.length; i++) {
+      const spec = MODEL_SPECS[i];
+      const gltf = gltfs[i];
+      if (!gltf || !gltf.scene) continue;
 
-    scene.traverse((obj) => {
-      if (obj.isBone) {
-        const clean = normalizeBoneName(obj.name);
-        obj.name = clean;
-        boneSet.add(clean);
-        namedBones[clean] = obj;
-        if (clean === 'Hips') {
-          qRestHips = obj.quaternion.clone();
-        }
-      }
-      if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-        obj.frustumCulled = false;
+      const scene = gltf.scene;
+      const boneSet = new Set();
+      let qRestHips = new THREE.Quaternion();
+      const claimedMatUuids = new Set();
+      const namedBones = {};
 
-        if (obj.material && !Array.isArray(obj.material)) {
-          if (claimedMatUuids.has(obj.material.uuid)) {
-            obj.material = obj.material.clone();
+      scene.traverse((obj) => {
+        if (obj.isBone) {
+          const clean = normalizeBoneName(obj.name);
+          obj.name = clean;
+          boneSet.add(clean);
+          namedBones[clean] = obj;
+          if (clean === 'Hips') {
+            qRestHips = obj.quaternion.clone();
           }
-          claimedMatUuids.add(obj.material.uuid);
         }
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.frustumCulled = false;
 
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const m of mats) {
-          if (!m) continue;
-          const objNm = (obj.name || '').toLowerCase();
-          const matNm = (m.name || '').toLowerCase();
-          const n = `${objNm} ${matNm}`;
-          if (!n.includes('lash')) {
-            m.transparent = false;
-            m.depthWrite = true;
-            m.opacity = 1.0;
-            m.alphaTest = 0;
-          } else {
-            m.transparent = false;
-            m.alphaTest = 0.5;
-            m.depthWrite = true;
-          }
-
-          const isLashMesh = n.includes('lash');
-          const isEyeOrGlass = objNm.includes('eye') || matNm.includes('eye') || n.includes('glass');
-          const isRemyCombinedBody = spec.key === 'remy' && objNm === 'body';
-          const isSkinMesh =
-            !isRemyCombinedBody && (
-              objNm === 'wolf3d_body' ||
-              objNm === 'ch28_body' ||
-              objNm.includes('head') ||
-              objNm.includes('skin') ||
-              objNm.includes('teeth') ||
-              matNm.includes('skin')
-            );
-          const isHairMesh = objNm.includes('hair') || matNm.includes('hair');
-
-          if (isLashMesh) {
-            m.roughness = 0.8;
-            m.metalness = 0.0;
-            m.envMapIntensity = 0.15;
-          } else if (isEyeOrGlass) {
-            m.roughness = Math.min(m.roughness ?? 0.2, 0.22);
-            m.metalness = 0.05;
-            m.envMapIntensity = 0.85;
-          } else if (isRemyCombinedBody) {
-            m.roughnessMap = null;
-            m.metalnessMap = null;
-            m.roughness = 0.78;
-            m.metalness = 0.0;
-            m.envMapIntensity = 0.18;
-            m.emissive = new THREE.Color('#181614');
-            m.emissiveIntensity = 0.10;
-            if (!m.userData.origMap) m.userData.origMap = m.map;
-            m.color.set('#ffffff');
-            m.map = getRecoloredDarkClothingTexture(m.userData.origMap, MATTE_CASUAL_TOP_COLORS[0], true);
-          } else if (isSkinMesh) {
-            m.roughnessMap = null;
-            m.metalnessMap = null;
-            m.roughness = 0.64;
-            m.metalness = 0.0;
-            m.envMapIntensity = 0.22;
-            if (m.color) m.color.set('#ffffff');
-          } else if (isHairMesh) {
-            m.roughnessMap = null;
-            m.metalnessMap = null;
-            m.roughness = 0.74;
-            m.metalness = 0.0;
-            m.envMapIntensity = 0.18;
-            if (m.color) m.color.set('#ffffff');
-          } else {
-            m.roughnessMap = null;
-            m.metalnessMap = null;
-            m.roughness = 0.88;
-            m.metalness = 0.0;
-            m.envMapIntensity = 0.18;
-            m.emissive = new THREE.Color('#181614');
-            m.emissiveIntensity = 0.14;
-            if (!m.userData.origMap) m.userData.origMap = m.map;
-            if (m.userData.origMap && m.userData.origMap.image) {
-              m.color.set('#ffffff');
-              m.map = getRecoloredDarkClothingTexture(m.userData.origMap, MATTE_CASUAL_TOP_COLORS[1], false);
-            } else if (m.color && m.color.r + m.color.g + m.color.b < 1.65) {
-              m.color.lerp(new THREE.Color('#dcd4c8'), 0.65);
+          if (obj.material && !Array.isArray(obj.material)) {
+            if (claimedMatUuids.has(obj.material.uuid)) {
+              obj.material = obj.material.clone();
             }
+            claimedMatUuids.add(obj.material.uuid);
           }
-          m.needsUpdate = true;
+
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (!m) continue;
+            const objNm = (obj.name || '').toLowerCase();
+            const matNm = (m.name || '').toLowerCase();
+            const n = `${objNm} ${matNm}`;
+            if (!n.includes('lash')) {
+              m.transparent = false;
+              m.depthWrite = true;
+              m.opacity = 1.0;
+              m.alphaTest = 0;
+            } else {
+              m.transparent = false;
+              m.alphaTest = 0.5;
+              m.depthWrite = true;
+            }
+
+            const isLashMesh = n.includes('lash');
+            const isEyeOrGlass = objNm.includes('eye') || matNm.includes('eye') || n.includes('glass');
+            const isRemyCombinedBody = spec.key === 'remy' && objNm === 'body';
+            const isSkinMesh =
+              !isRemyCombinedBody && (
+                objNm === 'wolf3d_body' ||
+                objNm === 'ch28_body' ||
+                objNm.includes('head') ||
+                objNm.includes('skin') ||
+                objNm.includes('teeth') ||
+                matNm.includes('skin')
+              );
+            const isHairMesh = objNm.includes('hair') || matNm.includes('hair');
+
+            if (isLashMesh) {
+              m.roughness = 0.8;
+              m.metalness = 0.0;
+              m.envMapIntensity = 0.15;
+            } else if (isEyeOrGlass) {
+              m.roughness = Math.min(m.roughness ?? 0.2, 0.22);
+              m.metalness = 0.05;
+              m.envMapIntensity = 0.85;
+            } else if (isRemyCombinedBody) {
+              m.roughnessMap = null;
+              m.metalnessMap = null;
+              m.roughness = 0.78;
+              m.metalness = 0.0;
+              m.envMapIntensity = 0.18;
+              m.emissive = new THREE.Color('#181614');
+              m.emissiveIntensity = 0.10;
+              if (!m.userData.origMap) m.userData.origMap = m.map;
+              m.color.set('#ffffff');
+              m.map = getRecoloredDarkClothingTexture(m.userData.origMap, MATTE_CASUAL_TOP_COLORS[0], true);
+            } else if (isSkinMesh) {
+              m.roughnessMap = null;
+              m.metalnessMap = null;
+              m.roughness = 0.64;
+              m.metalness = 0.0;
+              m.envMapIntensity = 0.22;
+              if (m.color) m.color.set('#ffffff');
+            } else if (isHairMesh) {
+              m.roughnessMap = null;
+              m.metalnessMap = null;
+              m.roughness = 0.74;
+              m.metalness = 0.0;
+              m.envMapIntensity = 0.18;
+              if (m.color) m.color.set('#ffffff');
+            } else {
+              m.roughnessMap = null;
+              m.metalnessMap = null;
+              m.roughness = 0.88;
+              m.metalness = 0.0;
+              m.envMapIntensity = 0.18;
+              m.emissive = new THREE.Color('#181614');
+              m.emissiveIntensity = 0.14;
+              if (!m.userData.origMap) m.userData.origMap = m.map;
+              if (m.userData.origMap && m.userData.origMap.image) {
+                m.color.set('#ffffff');
+                m.map = getRecoloredDarkClothingTexture(m.userData.origMap, MATTE_CASUAL_TOP_COLORS[1], false);
+              } else if (m.color && m.color.r + m.color.g + m.color.b < 1.65) {
+                m.color.lerp(new THREE.Color('#dcd4c8'), 0.65);
+              }
+            }
+            m.needsUpdate = true;
+          }
         }
+      });
+
+      // Compute exact bounding height & floor offset so EVERY model stands flush at y = 0.00!
+      scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(scene);
+      const h = Math.max(0.5, box.max.y - box.min.y);
+      const normScale = spec.targetH / h;
+      const baseYOffset = -box.min.y * normScale;
+
+      // Exact bone-space meter calibration (compensates for Hips scale = 0.01 on remy/david vs 1.0 on claire!)
+      let boneToMeter = 1 / normScale;
+      const refBone = namedBones.Head || namedBones.Spine2 || namedBones.Hips;
+      if (refBone) {
+        refBone.matrixWorld.decompose(tmpPos, tmpQuat, tmpScale);
+        const boneWorldScale = Math.max(0.0005, Math.abs(tmpScale.y) * normScale);
+        boneToMeter = 1 / boneWorldScale;
       }
-    });
 
-    // Compute exact bounding height & floor offset so EVERY model stands flush at y = 0.00!
-    scene.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(scene);
-    const h = Math.max(0.5, box.max.y - box.min.y);
-    const normScale = spec.targetH / h;
-    const baseYOffset = -box.min.y * normScale;
+      // Per-model chest depth offsets relative to Spine2 (calibrated directly from GLB mesh bounds!)
+      const chestFrontZ = spec.key === 'remy' ? 0.185 : spec.key === 'david' ? 0.165 : 0.142;
+      const chestBackZ = spec.key === 'remy' ? -0.112 : spec.key === 'david' ? -0.128 : -0.078;
+      const headTopY = spec.key === 'claire' ? 0.172 : spec.key === 'remy' ? 0.195 : 0.215;
 
-    // Exact bone-space meter calibration (compensates for Hips scale = 0.01 on remy/david vs 1.0 on claire!)
-    let boneToMeter = 1 / normScale;
-    const refBone = namedBones.Head || namedBones.Spine2 || namedBones.Hips;
-    if (refBone) {
-      refBone.matrixWorld.decompose(tmpPos, tmpQuat, tmpScale);
-      const boneWorldScale = Math.max(0.0005, Math.abs(tmpScale.y) * normScale);
-      boneToMeter = 1 / boneWorldScale;
+      const walkClip = buildRetargetedClip(
+        spec.gender === 'M' ? rawWalkClipM : rawWalkClipF,
+        `walk_${spec.key}`,
+        qRestHips,
+        boneSet
+      );
+      const idleClip = buildRetargetedClip(rawIdleClip, `idle_${spec.key}`, qRestHips, boneSet);
+
+      preloadedTemplates.push({
+        ...spec,
+        scene,
+        normScale,
+        baseYOffset,
+        boneToMeter,
+        chestFrontZ,
+        chestBackZ,
+        headTopY,
+        walkClip,
+        idleClip
+      });
     }
+  })();
 
-    // Per-model chest depth offsets relative to Spine2 (calibrated directly from GLB mesh bounds!)
-    const chestFrontZ = spec.key === 'remy' ? 0.185 : spec.key === 'david' ? 0.165 : 0.142;
-    const chestBackZ = spec.key === 'remy' ? -0.112 : spec.key === 'david' ? -0.128 : -0.078;
-    const headTopY = spec.key === 'claire' ? 0.172 : spec.key === 'remy' ? 0.195 : 0.215;
-
-    const walkClip = buildRetargetedClip(
-      spec.gender === 'M' ? rawWalkClipM : rawWalkClipF,
-      `walk_${spec.key}`,
-      qRestHips,
-      boneSet
-    );
-    const idleClip = buildRetargetedClip(rawIdleClip, `idle_${spec.key}`, qRestHips, boneSet);
-
-    preloadedTemplates.push({
-      ...spec,
-      scene,
-      normScale,
-      baseYOffset,
-      boneToMeter,
-      chestFrontZ,
-      chestBackZ,
-      headTopY,
-      walkClip,
-      idleClip
-    });
+  try {
+    await _preloadPromise;
+  } finally {
+    if (preloadedTemplates.length === 0) _preloadPromise = null;
   }
 }
 
@@ -2167,8 +2386,9 @@ function getTintedMaterial(baseMat, tintHex, cacheKey, recolorMap = null, isComb
     cloned.color.set(tintHex);
   }
   cloned.needsUpdate = true;
-  ex.matCache.set(fullKey, cloned);
-  return cloned;
+  const interned = internMaterial(cloned);
+  ex.matCache.set(fullKey, interned);
+  return interned;
 }
 
 // Zero-GC scratch objects for per-frame gravity-vertical bag & iced-drink stabilization
@@ -2414,15 +2634,11 @@ function buildProceduralFallbackRig(seed, profile, { allowBag, sitting, idlePose
   footShadow.renderOrder = 4;
   g.add(footShadow);
 
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: profile.skinTint === '#ffffff' ? '#ebd0ba' : profile.skinTint,
-    roughness: 0.65,
-    metalness: 0.0
-  });
+  const skinMat = getCachedFallbackSkinMaterial(profile.skinTint);
   const topMat = getCachedFabricMaterial(profile.topHex, { patternKey: profile.topPattern, roughness: 0.86 });
   const botMat = getCachedFabricMaterial(profile.botHex, { roughness: 0.88 });
   const shoeMat = getCachedFabricMaterial(MATTE_SNEAKER_COLORS[Math.abs(seed) % MATTE_SNEAKER_COLORS.length], { roughness: 0.78 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: profile.hairTint || '#221d1a', roughness: 0.78 });
+  const hairMat = getCachedFallbackHairMaterial(profile.hairTint);
 
   const hipsBone = new THREE.Group();
   hipsBone.position.set(0, sitting ? 0.72 : 0.96, 0);
@@ -2432,42 +2648,29 @@ function buildProceduralFallbackRig(seed, profile, { allowBag, sitting, idlePose
   spine2Bone.position.set(0, 0.30, 0);
   hipsBone.add(spine2Bone);
 
-  const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.142, 0.44, 12), topMat);
-  torsoMesh.scale.set(1.05, 1.0, 0.72);
-  torsoMesh.position.set(0, -0.05, 0);
+  const torsoMesh = new THREE.Mesh(profile.hasTudung ? ex.fbTorsoAndArmsFullGeo : ex.fbTorsoAndSleevesGeo, topMat);
   torsoMesh.castShadow = true;
   torsoMesh.receiveShadow = true;
   spine2Bone.add(torsoMesh);
+
+  const skinMesh = new THREE.Mesh(profile.hasTudung ? ex.fbHeadOnlyGeo : ex.fbHeadAndForearmsGeo, skinMat);
+  skinMesh.castShadow = true;
+  spine2Bone.add(skinMesh);
 
   const headBone = new THREE.Group();
   headBone.position.set(0, 0.22, 0);
   spine2Bone.add(headBone);
 
-  const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.09, 10), skinMat);
-  neckMesh.position.set(0, -0.02, 0);
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.092, 14, 12), skinMat);
-  headMesh.scale.set(0.92, 1.12, 0.98);
-  headMesh.position.set(0, 0.075, 0.012);
-  headMesh.castShadow = true;
-  headBone.add(neckMesh, headMesh);
-
   if (!profile.hasTudung) {
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.098, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
-    hairCap.scale.set(0.94, 1.10, 1.02);
-    hairCap.position.set(0, 0.088, 0.004);
+    const hairCap = new THREE.Mesh(ex.fbHairCapGeo, hairMat);
     headBone.add(hairCap);
   }
 
-  // Arms & hands (local +Y pointing DOWN to match Mixamo LeftHand/RightHand convention!)
-  const makeLimb = (xOff, isLeft) => {
+  // Hand bone anchors (local +Y pointing DOWN to match Mixamo LeftHand/RightHand convention!)
+  const makeHandAnchor = (xOff) => {
     const arm = new THREE.Group();
     arm.position.set(xOff, 0.12, 0);
     spine2Bone.add(arm);
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.038, 0.28, 8), topMat);
-    sleeve.position.y = -0.14;
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.030, 0.25, 8), profile.hasTudung ? topMat : skinMat);
-    fore.position.y = -0.39;
-    arm.add(sleeve, fore);
     const hand = new THREE.Group();
     hand.position.set(0, -0.52, 0);
     hand.rotation.x = Math.PI; // match Mixamo hand +Y = down
@@ -2475,23 +2678,15 @@ function buildProceduralFallbackRig(seed, profile, { allowBag, sitting, idlePose
     return { arm, hand };
   };
 
-  const left = makeLimb(0.20, true);
-  const right = makeLimb(-0.20, false);
+  const left = makeHandAnchor(0.20);
+  const right = makeHandAnchor(-0.20);
 
-  const makeLeg = (xOff) => {
-    const leg = new THREE.Group();
-    leg.position.set(xOff, 0, 0);
-    hipsBone.add(leg);
-    const pant = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.86, 10), botMat);
-    pant.position.y = -0.45;
-    pant.castShadow = true;
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.08, 0.22), shoeMat);
-    shoe.position.set(0, -0.90, 0.04);
-    leg.add(pant, shoe);
-    return leg;
-  };
-  const leftLeg = makeLeg(0.095);
-  const rightLeg = makeLeg(-0.095);
+  const legsMesh = new THREE.Mesh(ex.fbLegsPairGeo, botMat);
+  legsMesh.castShadow = true;
+  const shoesMesh = new THREE.Mesh(ex.fbShoesPairGeo, shoeMat);
+  hipsBone.add(legsMesh, shoesMesh);
+  const leftLeg = hipsBone;
+  const rightLeg = hipsBone;
 
   const gravityProps = [];
   attachMalaysianCulturalWear({
@@ -2769,23 +2964,23 @@ export function createSculptedHumanRig(
     seed
   });
 
-  // Legacy sports / phone props for iconicAttractions (FlowRider, batting cage, etc.) — now properly bone-scaled!
+  // Legacy sports / phone props for iconicAttractions (FlowRider, batting cage, etc.) — shared geometries & bone-scaled!
   if (prop && rightHandBone) {
     const propG = new THREE.Group();
     propG.scale.setScalar(b2m);
     if (prop === 'racket') {
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.38, 6), ex.handleMat);
+      const shaft = new THREE.Mesh(ex.propRacketShaftGeo, ex.handleMat);
       shaft.position.set(0, 0.16, 0.05);
-      const headR = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.024, 12), ex.racketHeadMat);
+      const headR = new THREE.Mesh(ex.propRacketHeadGeo, ex.racketHeadMat);
       headR.rotation.z = Math.PI / 2;
       headR.position.set(0, 0.36, 0.05);
       propG.add(shaft, headR);
     } else if (prop === 'bat') {
-      const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.016, 0.82, 8), ex.batMat);
+      const bat = new THREE.Mesh(ex.propBatGeo, ex.batMat);
       bat.position.set(0, 0.36, 0.04);
       propG.add(bat);
     } else if (prop === 'phone') {
-      const ph = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.125, 0.012), ex.handleMat);
+      const ph = new THREE.Mesh(ex.propPhoneGeo, ex.handleMat);
       ph.position.set(0, 0.06, 0.04);
       propG.add(ph);
     }

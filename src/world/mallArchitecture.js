@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { collapseStaticMeshes } from './batchUtils.js';
+import { internMaterial } from '../engine/materialRegistry.js';
+import { compileStaticBatch } from '../engine/chunkCompiler.js';
+import { createUnifiedSignageAtlas, paintDirectIntoAtlas } from '../engine/textureEngine.js';
+import {
+  WING_KEYS as ENGINE_WING_KEYS,
+  WING_X_BOUNDS as ENGINE_WING_X_BOUNDS,
+  classifyFloorByY as engineClassifyFloorByY,
+  classifyWingByX as engineClassifyWingByX,
+  isCellVisible
+} from '../engine/visibilityCuller.js';
 import { getFidelityExternalShowcaseLots, getExternalFullFacadeLots } from './fidelity/index.js';
 import { createSculptedHumanRig } from './humanRig.js';
 import {
@@ -29,9 +37,11 @@ import {
   createPalmFrondTexture,
   getStoreBrandProfile,
   createStorefrontFasciaTexture,
+  paintStorefrontFascia,
   createStoreInteriorBackwallTexture,
   createOvalMedallionTexture,
   createBladeSignTexture,
+  paintBladeSign,
   createAtriumBannerTexture,
   createDigitalDirectoryTexture,
   createKioskSignTexture,
@@ -136,180 +146,14 @@ function createTiledRingSignTexture(srcTex, repeats = 3) {
   return out;
 }
 
-function isBatchableArchMaterial(mat) {
-  if (!mat) return false;
-  if (mat.isShaderMaterial) {
-    if (mat.uniforms?.uTime || mat.uniforms?.tDiffuse || mat.uniforms?.uBackMap) return false;
-    return true;
-  }
-  return !mat.transparent || mat.depthWrite === false;
-}
-
-function extractCleanLocalNonIndexedGeo(srcGeo, localMatrix, start = 0, count = -1) {
-  let g = srcGeo.clone();
-  if (g.index) g = g.toNonIndexed();
-  const pos = g.attributes.position;
-  if (!pos) {
-    g.dispose();
-    return null;
-  }
-  let norm = g.attributes.normal;
-  if (!norm) {
-    g.computeVertexNormals();
-    norm = g.attributes.normal;
-  }
-  let uv = g.attributes.uv;
-  if (!uv) {
-    uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
-  }
-  const totalVerts = pos.count;
-  const s = Math.max(0, start);
-  const c = count < 0 ? totalVerts - s : Math.min(count, totalVerts - s);
-  if (c <= 0) {
-    g.dispose();
-    return null;
-  }
-  const posArr = s === 0 && c === totalVerts ? pos.array.slice() : pos.array.slice(s * 3, (s + c) * 3);
-  const normArr = s === 0 && c === totalVerts ? norm.array.slice() : norm.array.slice(s * 3, (s + c) * 3);
-  const uvArr = s === 0 && c === totalVerts ? uv.array.slice() : uv.array.slice(s * 2, (s + c) * 2);
-  g.dispose();
-
-  const cleanGeo = new THREE.BufferGeometry();
-  cleanGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-  cleanGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
-  cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
-  cleanGeo.applyMatrix4(localMatrix);
-  return cleanGeo;
-}
-
 export function batchStaticMeshesByMaterial(rootGroup, excludeObjects = []) {
-  const excluded = new Set(excludeObjects.filter(Boolean));
-  rootGroup.updateMatrixWorld(true);
-  const invRootMat = new THREE.Matrix4().copy(rootGroup.matrixWorld).invert();
-  const localMat = new THREE.Matrix4();
-
-  const singleMeshes = [];
-  const multiMeshes = [];
-
-  function walk(node) {
-    if (excluded.has(node) || node.userData?.noMerge || node.userData?.animated || node.isReflector) return;
-    if (
-      node.isMesh &&
-      !node.isInstancedMesh &&
-      !node.isSkinnedMesh &&
-      node.visible &&
-      node.geometry &&
-      node.geometry.attributes.position
-    ) {
-      if (Array.isArray(node.material)) {
-        if (
-          node.geometry.groups &&
-          node.geometry.groups.length > 0 &&
-          node.material.every(isBatchableArchMaterial)
-        ) {
-          multiMeshes.push(node);
-        }
-      } else if (isBatchableArchMaterial(node.material)) {
-        singleMeshes.push(node);
-      }
-    }
-    for (let i = 0; i < node.children.length; i++) {
-      walk(node.children[i]);
-    }
-  }
-
-  walk(rootGroup);
-
-  const sliceCounts = new Map();
-  const makeKey = (mat, mesh) => `${mat.uuid}_${mesh.receiveShadow ? 1 : 0}_${mesh.castShadow ? 1 : 0}`;
-
-  for (const mesh of singleMeshes) {
-    const key = makeKey(mesh.material, mesh);
-    sliceCounts.set(key, (sliceCounts.get(key) || 0) + 1);
-  }
-  for (const mesh of multiMeshes) {
-    for (const grp of mesh.geometry.groups) {
-      const mat = mesh.material[grp.materialIndex];
-      if (!mat) continue;
-      const key = makeKey(mat, mesh);
-      sliceCounts.set(key, (sliceCounts.get(key) || 0) + 1);
-    }
-  }
-
-  const buckets = new Map();
-  const meshesToRemove = [];
-
-  function getBucket(key, mat, mesh) {
-    let b = buckets.get(key);
-    if (!b) {
-      b = {
-        material: mat,
-        receiveShadow: mesh.receiveShadow,
-        castShadow: mesh.castShadow,
-        geos: []
-      };
-      buckets.set(key, b);
-    }
-    return b;
-  }
-
-  for (const mesh of singleMeshes) {
-    const key = makeKey(mesh.material, mesh);
-    if ((sliceCounts.get(key) || 0) < 2) continue;
-    localMat.multiplyMatrices(invRootMat, mesh.matrixWorld);
-    const cleanGeo = extractCleanLocalNonIndexedGeo(mesh.geometry, localMat);
-    if (cleanGeo) {
-      getBucket(key, mesh.material, mesh).geos.push(cleanGeo);
-      meshesToRemove.push(mesh);
-    }
-  }
-
-  for (const mesh of multiMeshes) {
-    let addedAny = false;
-    localMat.multiplyMatrices(invRootMat, mesh.matrixWorld);
-    for (const grp of mesh.geometry.groups) {
-      const mat = mesh.material[grp.materialIndex];
-      if (!mat) continue;
-      const cleanGeo = extractCleanLocalNonIndexedGeo(mesh.geometry, localMat, grp.start, grp.count);
-      if (cleanGeo) {
-        const key = makeKey(mat, mesh);
-        getBucket(key, mat, mesh).geos.push(cleanGeo);
-        addedAny = true;
-      }
-    }
-    if (addedAny) {
-      meshesToRemove.push(mesh);
-    }
-  }
-
-  for (const mesh of meshesToRemove) {
-    if (mesh.parent) mesh.parent.remove(mesh);
-  }
-
-  let createdMeshes = 0;
-  for (const bucket of buckets.values()) {
-    if (bucket.geos.length === 0) continue;
-    let mergedGeo = null;
-    if (bucket.geos.length === 1) {
-      mergedGeo = bucket.geos[0];
-    } else {
-      mergedGeo = mergeGeometries(bucket.geos, false);
-      for (const g of bucket.geos) g.dispose();
-    }
-    if (!mergedGeo) continue;
-    mergedGeo.computeBoundingSphere();
-    const mergedMesh = new THREE.Mesh(mergedGeo, bucket.material);
-    mergedMesh.receiveShadow = bucket.receiveShadow;
-    mergedMesh.castShadow = bucket.castShadow;
-    if (bucket.material.transparent) {
-      mergedMesh.renderOrder = bucket.material.map ? 1 : 2;
-    }
-    mergedMesh.matrixAutoUpdate = false;
-    rootGroup.add(mergedMesh);
-    createdMeshes++;
-  }
-
-  return { removedCount: meshesToRemove.length, createdCount: createdMeshes };
+  const res = compileStaticBatch(rootGroup, {
+    excludeObjects,
+    enableVertexPbr: true,
+    freezeMatrices: true,
+    pruneEmptyGroups: true
+  });
+  return { removedCount: res.meshesBefore, createdCount: res.meshesAfter };
 }
 
 function rectPath(xMin, xMax, zMin, zMax) {
@@ -898,91 +742,36 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     envMapIntensity: 0.82
   });
 
-  // High-speed 2D Canvas Texture Atlas Packer: collapses ~1,100 per-store/blade/menu/banner/sign CanvasTextures into ~18 2048x2048 sheets!
+  // Round-35 Unified Alpha-Emissive Signage Mega-Atlas Packer (SINGLE 2048x2048 RGBA sheet: RGB=albedo, A=emissive -> -555 MB VRAM & ZERO transient canvases!)
   function createCanvasAtlasPacker({
     atlasW = 2048,
     atlasH = 2048,
-    tileW = 512,
-    tileH = 128,
+    tileW = 0,
+    tileH = 0,
     pad = 2,
     dualEmissive = false,
-    makeMaterial
+    emissiveIntensity = 0.65,
+    roughness = 0.34,
+    metalness = 0.14,
+    envMapIntensity = 0.60,
+    tag = 'arch-atlas',
+    makeMaterial = null
   }) {
-    const cols = Math.floor(atlasW / tileW);
-    const rows = Math.floor(atlasH / tileH);
-    const cap = cols * rows;
-    const pages = [];
-
-    function newPage() {
-      const cA = document.createElement('canvas');
-      cA.width = atlasW;
-      cA.height = atlasH;
-      const ctxA = cA.getContext('2d');
-      ctxA.fillStyle = '#181b22';
-      ctxA.fillRect(0, 0, atlasW, atlasH);
-      const mapTex = new THREE.CanvasTexture(cA);
-      mapTex.colorSpace = THREE.SRGBColorSpace;
-      mapTex.wrapS = THREE.ClampToEdgeWrapping;
-      mapTex.wrapT = THREE.ClampToEdgeWrapping;
-      mapTex.anisotropy = 8;
-      mapTex.userData = { ...(mapTex.userData || {}), isSignage: true };
-
-      let ctxE = null;
-      let emTex = null;
-      if (dualEmissive) {
-        const cE = document.createElement('canvas');
-        cE.width = atlasW;
-        cE.height = atlasH;
-        ctxE = cE.getContext('2d');
-        ctxE.fillStyle = '#000000';
-        ctxE.fillRect(0, 0, atlasW, atlasH);
-        emTex = new THREE.CanvasTexture(cE);
-        emTex.colorSpace = THREE.SRGBColorSpace;
-        emTex.wrapS = THREE.ClampToEdgeWrapping;
-        emTex.wrapT = THREE.ClampToEdgeWrapping;
-        emTex.anisotropy = 8;
-        emTex.userData = { ...(emTex.userData || {}), isSignage: true };
-      }
-
-      const material = makeMaterial(mapTex, emTex);
-      const page = { ctxA, ctxE, mapTex, emTex, material, count: 0 };
-      pages.push(page);
-      return page;
-    }
-
-    function add(srcMapTex, srcEmTex = null) {
-      let page = pages[pages.length - 1];
-      if (!page || page.count >= cap) page = newPage();
-      const idx = page.count++;
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const x = col * tileW + pad;
-      const y = row * tileH + pad;
-      const iw = tileW - pad * 2;
-      const ih = tileH - pad * 2;
-      const srcImgA = srcMapTex?.image;
-      if (srcImgA) {
-        page.ctxA.drawImage(srcImgA, x - 1, y - 1, iw + 2, ih + 2);
-        page.ctxA.drawImage(srcImgA, x, y, iw, ih);
-        page.mapTex.needsUpdate = true;
-      }
-      if (dualEmissive && page.ctxE && srcEmTex?.image) {
-        const srcImgE = srcEmTex.image;
-        page.ctxE.drawImage(srcImgE, x - 1, y - 1, iw + 2, ih + 2);
-        page.ctxE.drawImage(srcImgE, x, y, iw, ih);
-        page.emTex.needsUpdate = true;
-      }
-      if (srcMapTex && srcMapTex !== page.mapTex && typeof srcMapTex.dispose === 'function') srcMapTex.dispose();
-      if (srcEmTex && srcEmTex !== page.emTex && srcEmTex !== srcMapTex && typeof srcEmTex.dispose === 'function') srcEmTex.dispose();
-
-      const u0 = x / atlasW;
-      const u1 = (x + iw) / atlasW;
-      const v1 = 1.0 - y / atlasH;
-      const v0 = 1.0 - (y + ih) / atlasH;
-      return { material: page.material, u0, v0, u1, v1 };
-    }
-
-    return { add, pages };
+    return createUnifiedSignageAtlas({
+      atlasW,
+      atlasH,
+      tileW,
+      tileH,
+      pad,
+      alphaEmissive: dualEmissive,
+      emissiveIntensity,
+      roughness,
+      metalness,
+      envMapIntensity,
+      isSignage: true,
+      tag,
+      makeMaterial: dualEmissive ? null : makeMaterial
+    });
   }
 
   function remapGeoUVs(geo, rect, boxFaces = null) {
@@ -1008,65 +797,39 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     return geo;
   }
 
-  // Round-32 Bug #10 Hi-DPI Fascia Atlases: standard 1024x256 + dedicated wide-anchor 2048x256 (width >= 16m, >= 45 px/m crisp even on Lite!)
-  const makeLightFasciaMat = (mapTex, emTex) =>
-    new THREE.MeshStandardMaterial({
-      map: mapTex,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveMap: emTex,
-      emissiveIntensity: 0.36,
-      roughness: 0.38,
-      metalness: 0.08,
-      envMapIntensity: 0.60
-    });
-  const makeDarkFasciaMat = (mapTex, emTex) =>
-    new THREE.MeshStandardMaterial({
-      map: mapTex,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveMap: emTex,
-      emissiveIntensity: 0.72,
-      roughness: 0.28,
-      metalness: 0.20,
-      envMapIntensity: 0.62
-    });
+  // Round-35 Unified Shelf-Packed Alpha-Emissive Fascia Atlases (2 dynamic-width atlases instead of 4 fixed x 2 dual sheets!):
+  // Smart width-proportional tile sizing: w<=12m -> 512x128, 12<w<=26m -> 1024x128, w>26m anchors -> 1536x192!
   const fasciaLightAtlas = createCanvasAtlasPacker({
     atlasW: 2048,
     atlasH: 2048,
-    tileW: 1024,
-    tileH: 256,
+    tileW: 0,
+    tileH: 0,
     dualEmissive: true,
-    makeMaterial: makeLightFasciaMat
+    emissiveIntensity: 0.36,
+    roughness: 0.38,
+    metalness: 0.08,
+    envMapIntensity: 0.60,
+    tag: 'fascia-light'
   });
   const fasciaDarkAtlas = createCanvasAtlasPacker({
     atlasW: 2048,
     atlasH: 2048,
-    tileW: 1024,
-    tileH: 256,
+    tileW: 0,
+    tileH: 0,
     dualEmissive: true,
-    makeMaterial: makeDarkFasciaMat
-  });
-  const fasciaWideLightAtlas = createCanvasAtlasPacker({
-    atlasW: 2048,
-    atlasH: 2048,
-    tileW: 2048,
-    tileH: 256,
-    dualEmissive: true,
-    makeMaterial: makeLightFasciaMat
-  });
-  const fasciaWideDarkAtlas = createCanvasAtlasPacker({
-    atlasW: 2048,
-    atlasH: 2048,
-    tileW: 2048,
-    tileH: 256,
-    dualEmissive: true,
-    makeMaterial: makeDarkFasciaMat
+    emissiveIntensity: 0.72,
+    roughness: 0.28,
+    metalness: 0.20,
+    envMapIntensity: 0.62,
+    tag: 'fascia-dark'
   });
   const bladeSignAtlas = createCanvasAtlasPacker({
     atlasW: 2048,
     atlasH: 2048,
-    tileW: 512,
-    tileH: 256,
+    tileW: 256,
+    tileH: 128,
     dualEmissive: false,
+    tag: 'blade-sign',
     makeMaterial: (mapTex) =>
       new THREE.MeshStandardMaterial({
         map: mapTex,
@@ -1083,6 +846,7 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     tileW: 256,
     tileH: 256,
     dualEmissive: false,
+    tag: 'menu-stand',
     makeMaterial: (mapTex) => new THREE.MeshBasicMaterial({ map: mapTex })
   });
   const atriumBannerAtlas = createCanvasAtlasPacker({
@@ -1091,6 +855,7 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     tileW: 256,
     tileH: 512,
     dualEmissive: false,
+    tag: 'atrium-banner',
     makeMaterial: (mapTex) => new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.42, metalness: 0.08 })
   });
   const wayfindingAtlas = createCanvasAtlasPacker({
@@ -1099,6 +864,7 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     tileW: 1024,
     tileH: 192,
     dualEmissive: false,
+    tag: 'wayfinding',
     makeMaterial: (mapTex) => new THREE.MeshBasicMaterial({ map: mapTex })
   });
 
@@ -4984,7 +4750,6 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     // 4F South Entertainment Zone venues (Wangsa Bowl, Toy Catcher, Diva Karaoke, Cross Fire) get deep 6.95m recessed rooms strictly behind z=23.2!
     const isDeepEzVenue = floor.index === 5 && store.side === 'S' && (isWangsa || isToyCatcher || isDiva || isCrossFire);
     const intD = isDeepEzVenue ? 6.95 : isOutside ? 1.94 : isFlankWall ? 1.55 : 3.45;
-    const fasciaMaps = createStorefrontFasciaTexture(store, fasciaH);
 
     // Deterministic per-store hash for architectural variety across adjacent & stacked lots!
     let storeHash = 0;
@@ -5017,11 +4782,16 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     else if (prof.facadeType === 'minimalist-tech') surroundMat = prof.isLight ? brushedAlumMat : matteSteelMat;
     else if (!prof.isLight) surroundMat = obsidianGlossMat;
 
-    const targetFasciaAtlas =
-      store.width >= 16.0
-        ? (prof.isLight ? fasciaWideLightAtlas : fasciaWideDarkAtlas)
-        : (prof.isLight ? fasciaLightAtlas : fasciaDarkAtlas);
-    const fasciaRect = targetFasciaAtlas.add(fasciaMaps.map, fasciaMaps.emissiveMap);
+    // Round-35 Direct-Into-Atlas Alpha-Emissive Fascia Painting (ZERO transient canvases, smart width-proportional crispness!)
+    const targetFasciaAtlas = prof.isLight ? fasciaLightAtlas : fasciaDarkAtlas;
+    const fTileW = store.width > 26.0 ? 1536 : store.width > 12.0 ? 1024 : 512;
+    const fTileH = store.width > 26.0 ? 192 : 128;
+    const fasciaRect = paintDirectIntoAtlas(
+      targetFasciaAtlas,
+      fTileW,
+      fTileH,
+      (ctxA, lw, lh, ctxE) => paintStorefrontFascia(ctxA, store, lw, lh, { ctxE, fasciaHeight: fasciaH })
+    );
     const fasciaMat = fasciaRect.material;
 
     const bgHex = prof.isLight ? '#e8e4dc' : store.brandBg || '#1c2028';
@@ -10554,7 +10324,12 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     // 4. Sleek Brand-Matched Perpendicular Blade Sign (atlas-packed -> 3 textures total! Skip S212, HYPERGEAR, EZ101-IMAX & GF 1UE NW MRT Link Bridge blade worldX < -170 per #515!)
     const bladeWorldX = store.side === 'N' ? store.x - halfW + 0.08 : store.x;
     if (!isMrt && store.lot !== 'S212' && store.lot !== 'EZ101-IMAX' && !uName.includes('HYPERGEAR') && !(store.floor === 1 && store.side === 'N' && bladeWorldX < -170.0)) {
-      const bladeRect = bladeSignAtlas.add(createBladeSignTexture(store));
+      const bladeRect = paintDirectIntoAtlas(
+        bladeSignAtlas,
+        256,
+        128,
+        (ctxA, lw, lh) => paintBladeSign(ctxA, store, lw, lh)
+      );
       const bladeFace = bladeRect.material;
       const bladeTrim = prof.isLight ? brushedAlumMat : prof.facadeType === 'japanese-machiya' || prof.facadeType === 'korean-hanok' ? lightOakMat : matteSteelMat;
       const bladeMount = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.42), bladeTrim);
@@ -12857,47 +12632,13 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     });
   }
 
-  // Deduplicate identical solid-color & same-texture materials across all static meshes BEFORE batching
-  // so `batchStaticMeshesByMaterial` collapses duplicate materials across stores/kiosks into single draw calls!
-  const canonicalMatMap = new Map();
-  const canonicalizeMat = (m) => {
-    if (!m || m.isShaderMaterial || m.userData?.noMerge) return m;
-    if (m.type !== 'MeshStandardMaterial' && m.type !== 'MeshBasicMaterial') return m;
-    const key = [
-      m.type,
-      m.color ? m.color.getHexString() : '',
-      m.emissive ? m.emissive.getHexString() : '',
-      (m.emissiveIntensity ?? 1).toFixed(2),
-      (m.roughness ?? 0).toFixed(2),
-      (m.metalness ?? 0).toFixed(2),
-      (m.envMapIntensity ?? 1).toFixed(2),
-      m.transparent ? 1 : 0,
-      (m.opacity ?? 1).toFixed(2),
-      (m.alphaTest ?? 0).toFixed(2),
-      m.depthWrite ? 1 : 0,
-      m.side,
-      m.toneMapped ? 1 : 0,
-      m.wireframe ? 1 : 0,
-      m.blending,
-      m.map ? m.map.uuid : '',
-      m.emissiveMap ? m.emissiveMap.uuid : '',
-      m.normalMap ? m.normalMap.uuid : '',
-      m.roughnessMap ? m.roughnessMap.uuid : '',
-      m.alphaMap ? m.alphaMap.uuid : ''
-    ].join('|');
-    let canon = canonicalMatMap.get(key);
-    if (!canon) {
-      canonicalMatMap.set(key, m);
-      canon = m;
-    }
-    return canon;
-  };
+  // Globally intern all static materials across mallArchitecture via src/engine/materialRegistry.js
   root.traverse((obj) => {
     if (!obj.isMesh || obj.isReflector || obj.isSkinnedMesh || obj.userData?.animated) return;
     if (Array.isArray(obj.material)) {
-      for (let i = 0; i < obj.material.length; i++) obj.material[i] = canonicalizeMat(obj.material[i]);
+      for (let i = 0; i < obj.material.length; i++) obj.material[i] = internMaterial(obj.material[i]);
     } else if (obj.material) {
-      obj.material = canonicalizeMat(obj.material);
+      obj.material = internMaterial(obj.material);
     }
   });
 
@@ -12912,40 +12653,22 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
   for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
     for (const wKey of WING_KEYS) {
       const wIntGrp = wingGroups[fIdx][wKey];
+      wIntGrp.name = `ArchInterior_F${fIdx}_${wKey}`;
       batchStaticMeshesByMaterial(wIntGrp);
       wingGroupExclusion.push(wIntGrp);
     }
   }
 
   // Spatially partition static outer storefront shells & mall architecture on root into (floor, wing) cells
-  // so distant floors (|fIdx - floorIdx| > 1) and distant wings are culled while keeping tall multi-floor
-  // atrium, skylight, and exterior shell meshes always visible!
-  const WING_X_BOUNDS = {
-    ue: { xMin: -198, xMax: -122 },
-    old: { xMin: -122, xMax: 6 },
-    rainforest: { xMin: 6, xMax: 62 },
-    oval: { xMin: 62, xMax: 192 }
-  };
+  const WING_X_BOUNDS = ENGINE_WING_X_BOUNDS;
 
   function classifyShellFloor(y) {
-    let best = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < FLOORS.length; i++) {
-      const mid = FLOORS[i].y + 2.8;
-      const d = Math.abs(y - mid);
-      if (d < bestDist) {
-        bestDist = d;
-        best = i;
-      }
-    }
-    return best;
+    const f = engineClassifyFloorByY(y, FLOORS);
+    return f < 0 ? 0 : Math.min(FLOORS.length - 1, f);
   }
 
   function classifyShellWing(x) {
-    if (x < -122) return 'ue';
-    if (x < 6) return 'old';
-    if (x < 62) return 'rainforest';
-    return 'oval';
+    return engineClassifyWingByX(x);
   }
 
   const shellCells = Array.from({ length: FLOORS.length }, () => ({
@@ -13039,10 +12762,11 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
   });
   root.userData.batchStats = { meshesBefore, meshesAfter };
 
-  // Freeze matrices on static architectural meshes (protect SkinnedMesh & Bones for rigged .glb kiosk/concierge staff!)
+  // Freeze matrices on ALL static architectural Groups & Meshes (kills updateMatrixWorld leak; protect dustMotes & SkinnedMesh/Bones!)
   root.updateMatrixWorld(true);
+  root.matrixAutoUpdate = false;
   root.traverse((obj) => {
-    if (obj !== root && obj !== dustMotes && !obj.isSkinnedMesh && !obj.isBone) {
+    if (obj !== dustMotes && !obj.isSkinnedMesh && !obj.isBone && !obj.userData?.animated) {
       obj.matrixAutoUpdate = false;
     }
   });
@@ -13060,42 +12784,17 @@ export function buildMallArchitecture(scene, interactables, opts = {}) {
     if (needSpatialUpdate) {
       lastCullFloor = floorIdx;
       if (camX !== null) lastCullCamX = camX;
-      // FlowRider courtyard dual-mode: LG/GF (f<=1) sees open 3-storey curved white balconies; 1F/2F/3F (f>=2) has 100% solid walkable deck slabs with zero curved-wall intrusion!
+      // FlowRider courtyard dual-mode: LG/GF (f<=1) sees open 3-storey curved white balconies; 1F/2F/3F (f>=2) has 100% solid walkable deck slabs!
       frUpperFloorCapsGroup.visible = floorIdx >= 2;
       frBalconiesUpperGroup.visible = floorIdx <= 1;
-      // Spatial wing & floor culling for both shop interiors (wingGroups) and outer storefront/corridor shells (shellCells)
+      // Unified O(chunks) visibility culler for store interiors & outer storefront/corridor shells
       for (let fIdx = 0; fIdx < FLOORS.length; fIdx++) {
-        const floorDiff = Math.abs(fIdx - floorIdx);
         const wg = wingGroups[fIdx];
         const sc = shellCells[fIdx];
-        for (const wKey of WING_KEYS) {
-          const wb = WING_X_BOUNDS[wKey];
-          const dx =
-            camX === null
-              ? 0
-              : camX < wb.xMin
-                ? wb.xMin - camX
-                : camX > wb.xMax
-                  ? camX - wb.xMax
-                  : 0;
-          if (wg && wg[wKey]) {
-            if (floorDiff > 0) {
-              wg[wKey].visible = false;
-            } else if (camX !== null) {
-              wg[wKey].visible = dx <= 48;
-            } else {
-              wg[wKey].visible = true;
-            }
-          }
-          if (sc && sc[wKey]) {
-            if (floorDiff > 1) {
-              sc[wKey].visible = false;
-            } else if (camX !== null) {
-              sc[wKey].visible = dx <= (floorDiff === 0 ? 78 : 10);
-            } else {
-              sc[wKey].visible = true;
-            }
-          }
+        for (let w = 0; w < ENGINE_WING_KEYS.length; w++) {
+          const wKey = ENGINE_WING_KEYS[w];
+          if (wg && wg[wKey]) wg[wKey].visible = isCellVisible(fIdx, wKey, floorIdx, camX, 'interior');
+          if (sc && sc[wKey]) sc[wKey].visible = isCellVisible(fIdx, wKey, floorIdx, camX, 'shell');
         }
       }
     }

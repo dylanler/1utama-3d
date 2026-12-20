@@ -193,7 +193,7 @@ function drawLotBadge(ctx, w, h, text, darkText = false) {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
   ctx.fillStyle = darkText ? 'rgba(30, 34, 42, 0.72)' : 'rgba(255, 255, 255, 0.70)';
-  ctx.fillText(text, w - Math.round(w * 0.03), Math.round(h * 0.10));
+  fitFillText(ctx, text, w - Math.round(w * 0.03), Math.round(h * 0.10), Math.max(120, w * 0.45));
   ctx.restore();
 }
 
@@ -258,17 +258,19 @@ export const fasciaPainters = {
     ctx.arc(cx + r * 0.22, cy, r * 0.48, 0.3, Math.PI * 1.65);
     ctx.stroke();
 
+    const asicsX = cx + r * 1.55;
+    const asicsMaxW = Math.max(120, w - asicsX - w * 0.05);
     ctx.font = `italic 800 ${Math.round(h * 0.48)}px "Inter", sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#1e3a8a';
-    ctx.fillText('asics', cx + r * 1.55, cy + h * 0.02);
+    fitFillText(ctx, 'asics', asicsX, cy + h * 0.02, asicsMaxW);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'left';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#dbeafe';
-      ctxE.fillText('asics', cx + r * 1.55, cy + h * 0.02);
+      fitFillText(ctxE, 'asics', asicsX, cy + h * 0.02, asicsMaxW);
     }
     drawLotBadge(ctx, w, h, 'S302 KEDAI PAKAIAN SUKAN', true);
     return true;
@@ -282,17 +284,17 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('CONVERSE ★', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'CONVERSE ★', w * 0.5, h * 0.46, w * 0.86);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('CONVERSE ★', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'CONVERSE ★', w * 0.5, h * 0.46, w * 0.86);
     }
     ctx.font = `600 ${Math.round(h * 0.13)}px "Inter", sans-serif`;
     ctx.fillStyle = '#a1a1aa';
-    ctx.fillText('S303 BUTIK  •  NEW BALANCE', w * 0.5, h * 0.78);
+    fitFillText(ctx, 'S303 BUTIK  •  NEW BALANCE', w * 0.5, h * 0.78, w * 0.86);
     drawLotBadge(ctx, w, h, 'LOT S303');
     return true;
   },
@@ -316,13 +318,13 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('K A I S O N', w * 0.5, h * 0.50);
+    fitFillText(ctx, 'K A I S O N', w * 0.5, h * 0.50, w - 56);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#fff9f0';
-      ctxE.fillText('K A I S O N', w * 0.5, h * 0.50);
+      fitFillText(ctxE, 'K A I S O N', w * 0.5, h * 0.50, w - 56);
     }
     drawLotBadge(ctx, w, h, 'LOT S335A');
     return true;
@@ -350,17 +352,17 @@ export const fasciaPainters = {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ea580c';
-    ctx.fillText('HOTPOT KITCHEN', w * 0.25, h * 0.45);
+    fitFillText(ctx, 'HOTPOT KITCHEN', w * 0.25, h * 0.45, w * 0.70);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'left';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#fb923c';
-      ctxE.fillText('HOTPOT KITCHEN', w * 0.25, h * 0.45);
+      fitFillText(ctxE, 'HOTPOT KITCHEN', w * 0.25, h * 0.45, w * 0.70);
     }
     ctx.font = `600 ${Math.round(h * 0.13)}px "Inter", sans-serif`;
     ctx.fillStyle = '#273030';
-    ctx.fillText('SELF SERVING  •  RAINFOREST CANOPY TERRACE', w * 0.25, h * 0.74);
+    fitFillText(ctx, 'SELF SERVING  •  RAINFOREST CANOPY TERRACE', w * 0.25, h * 0.74, w * 0.70);
     drawLotBadge(ctx, w, h, 'LOT G355', true);
     return true;
   },
@@ -376,17 +378,17 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#f5d08a';
-    ctx.fillText('YUN NANS  云海肴', w * 0.5, h * 0.46);
+    fitFillText(ctx, 'YUN NANS  云海肴', w * 0.5, h * 0.46, w - 56);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#fde68a';
-      ctxE.fillText('YUN NANS  云海肴', w * 0.5, h * 0.46);
+      fitFillText(ctxE, 'YUN NANS  云海肴', w * 0.5, h * 0.46, w - 56);
     }
     ctx.font = `500 ${Math.round(h * 0.12)}px "Inter", sans-serif`;
     ctx.fillStyle = '#d6c8b0';
-    ctx.fillText('HIGHLAND YUNNAN STEAM POT CHICKEN', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'HIGHLAND YUNNAN STEAM POT CHICKEN', w * 0.5, h * 0.76, w - 56);
     drawLotBadge(ctx, w, h, 'LOT G353');
     return true;
   },
@@ -443,16 +445,16 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('BEST', w * 0.36, h * 0.49);
+    fitFillText(ctx, 'BEST', w * 0.36, h * 0.49, w * 0.24);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#1f2937';
-    ctx.fillText('DENKI', w * 0.53, h * 0.49);
+    fitFillText(ctx, 'DENKI', w * 0.53, h * 0.49, w * 0.42);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#fca5a5';
-      ctxE.fillText('BEST', w * 0.36, h * 0.49);
+      fitFillText(ctxE, 'BEST', w * 0.36, h * 0.49, w * 0.24);
     }
     drawLotBadge(ctx, w, h, 'LOT LG302', true);
     return true;
@@ -470,13 +472,13 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#d9f99d';
-    ctx.fillText('Fish & Co.', w * 0.5, h * 0.49);
+    fitFillText(ctx, 'Fish & Co.', w * 0.5, h * 0.49, w * 0.86);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#d9f99d';
-      ctxE.fillText('Fish & Co.', w * 0.5, h * 0.49);
+      fitFillText(ctxE, 'Fish & Co.', w * 0.5, h * 0.49, w * 0.86);
     }
     drawLotBadge(ctx, w, h, 'LOT LG350');
     return true;
@@ -490,19 +492,19 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('absolute ', w * 0.57, h * 0.50);
+    fitFillText(ctx, 'absolute ', w * 0.57, h * 0.50, w * 0.52);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ef4444';
-    ctx.fillText('thai', w * 0.57, h * 0.50);
+    fitFillText(ctx, 'thai', w * 0.57, h * 0.50, w * 0.38);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textBaseline = 'middle';
       ctxE.textAlign = 'right';
       ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('absolute ', w * 0.57, h * 0.50);
+      fitFillText(ctxE, 'absolute ', w * 0.57, h * 0.50, w * 0.52);
       ctxE.textAlign = 'left';
       ctxE.fillStyle = '#ef4444';
-      ctxE.fillText('thai', w * 0.57, h * 0.50);
+      fitFillText(ctxE, 'thai', w * 0.57, h * 0.50, w * 0.38);
     }
     drawLotBadge(ctx, w, h, 'LOT LG348');
     return true;
@@ -519,17 +521,17 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ef4444';
-    ctx.fillText("Nando's", w * 0.5, h * 0.48);
+    fitFillText(ctx, "Nando's", w * 0.5, h * 0.48, w * 0.80);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#ef4444';
-      ctxE.fillText("Nando's", w * 0.5, h * 0.48);
+      fitFillText(ctxE, "Nando's", w * 0.5, h * 0.48, w * 0.80);
     }
     ctx.font = `700 ${Math.round(h * 0.12)}px "Inter", sans-serif`;
     ctx.fillStyle = '#facc15';
-    ctx.fillText('PERi-PERi CHICKEN  •  1F RAINFOREST', w * 0.5, h * 0.80);
+    fitFillText(ctx, 'PERi-PERi CHICKEN  •  1F RAINFOREST', w * 0.5, h * 0.80, w * 0.80);
     return true;
   },
 
@@ -557,13 +559,13 @@ export const fasciaPainters = {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('STARBUCKS', w * 0.30, h * 0.47);
+    fitFillText(ctx, 'STARBUCKS', w * 0.30, h * 0.47, w * 0.65);
     if (ctxE) {
       ctxE.font = ctx.font;
       ctxE.textAlign = 'left';
       ctxE.textBaseline = 'middle';
       ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('STARBUCKS', w * 0.30, h * 0.47);
+      fitFillText(ctxE, 'STARBUCKS', w * 0.30, h * 0.47, w * 0.65);
     }
     drawLotBadge(ctx, w, h, 'LOT F352');
     return true;
@@ -595,10 +597,10 @@ export const backwallPainters = {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = st.fg;
-      ctx.fillText(st.name, st.x + st.w * 0.5, h * 0.31);
+      fitFillText(ctx, st.name, st.x + st.w * 0.5, h * 0.31, st.w - 16);
       ctx.font = '600 14px "Inter", sans-serif';
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText(st.sub, st.x + st.w * 0.5, h * 0.38);
+      fitFillText(ctx, st.sub, st.x + st.w * 0.5, h * 0.38, st.w - 16);
 
       if (st.name === 'MORE SEATS') {
         // Green foliage arch tunnel interior
@@ -659,10 +661,10 @@ export const backwallPainters = {
     ctx.font = 'italic 800 54px "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('GEL-KAYANO', 795, 240);
+    fitFillText(ctx, 'GEL-KAYANO', 795, 240, 340);
     ctx.font = '600 22px "Inter", sans-serif';
     ctx.fillStyle = '#bae6fd';
-    ctx.fillText('SOUND MIND, SOUND BODY', 795, 290);
+    fitFillText(ctx, 'SOUND MIND, SOUND BODY', 795, 290, 340);
     return true;
   },
 

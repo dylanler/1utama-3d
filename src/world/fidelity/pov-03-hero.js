@@ -9,14 +9,24 @@
 // Verified unobstructed POV-03 camera: { floor: 1, x: -170.90, z: -16.25, yaw: 1.5708, pitch: 0.01 }
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { scaleDimsForTier } from '../../engine/textureEngine.js';
 
 function createHiResTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
+  const [rw, rh] = scaleDimsForTier(w, h, { isSignage });
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = rw;
+  canvas.height = rh;
   const g = canvas.getContext('2d', { willReadFrequently: true });
-  drawFn(g, w, h);
+  if (rw !== w || rh !== h) {
+    g.save();
+    g.scale(rw / w, rh / h);
+    drawFn(g, w, h);
+    g.restore();
+  } else {
+    drawFn(g, w, h);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   if (isSignage) {
@@ -117,7 +127,11 @@ function mergeSimplePlaneGeos(THREE, entries) {
 // ============================================================================
 
 function makeCharcoalGraniteTexture(THREE) {
-  return createHiResTex(THREE, 1024, 1024, (g, w, h) => {
+  return createHiResTex(THREE, 512, 512, (g, _pw, _ph) => {
+    const w = 1024;
+    const h = 1024;
+    g.save();
+    g.scale(0.5, 0.5);
     const base = g.createLinearGradient(0, 0, w, 0);
     base.addColorStop(0.0, '#1f2226');
     base.addColorStop(0.18, '#2d3036');
@@ -194,11 +208,16 @@ function makeCharcoalGraniteTexture(THREE) {
       const y = Math.round(r * th) + 2;
       g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
     }
+    g.restore();
   });
 }
 
 function makeWarmCreamBridgeTileTexture(THREE) {
-  return createHiResTex(THREE, 1024, 1024, (g, w, h) => {
+  return createHiResTex(THREE, 512, 512, (g, _pw, _ph) => {
+    const w = 1024;
+    const h = 1024;
+    g.save();
+    g.scale(0.5, 0.5);
     const bg = g.createLinearGradient(0, 0, w, 0);
     bg.addColorStop(0.0, '#b5a389');
     bg.addColorStop(0.20, '#c6b59c');
@@ -254,6 +273,7 @@ function makeWarmCreamBridgeTileTexture(THREE) {
       const y = Math.round(r * th);
       g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
     }
+    g.restore();
   });
 }
 
@@ -1458,7 +1478,7 @@ export function build(ctx) {
   const Y_LOBBY_CEIL = 3.78;
 
   const addMesh = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.Mesh(geo, Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat));
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;

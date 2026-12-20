@@ -9,6 +9,8 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['S212'];
 export const externalFullFacadeLots = ['S212'];
@@ -16,11 +18,21 @@ export const externalFullFacadeLots = ['S212'];
 function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  const s = getTierTexScale();
+  const rw = Math.max(64, Math.round(w * s));
+  const rh = Math.max(64, Math.round(h * s));
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
-  drawFn(ctx, w, h);
+  if (rw !== w || rh !== h) {
+    ctx.save();
+    ctx.scale(rw / w, rh / h);
+    drawFn(ctx, w, h);
+    ctx.restore();
+  } else {
+    drawFn(ctx, w, h);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = (!isSignage && repeatX > 1) ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
@@ -37,7 +49,7 @@ function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb
 // ============================================================================
 
 function createSatinCreamTileTexture(THREE) {
-  return makeCanvasTexture(THREE, 1024, 1024, (ctx, w, h) => {
+  return makeCanvasTexture(THREE, 512, 512, (ctx, w, h) => {
     ctx.fillStyle = '#e8e2d7';
     ctx.fillRect(0, 0, w, h);
 
@@ -58,29 +70,29 @@ function createSatinCreamTileTexture(THREE) {
         g.addColorStop(0.48, '#f4efe7');
         g.addColorStop(1, tones[(idx + 2) % tones.length]);
         ctx.fillStyle = g;
-        ctx.fillRect(x0 + 2, y0 + 2, tileW - 4, tileH - 4);
+        ctx.fillRect(x0 + 1, y0 + 1, tileW - 2, tileH - 2);
 
         // Subtle honed porcelain veining
         ctx.fillStyle = 'rgba(165, 155, 140, 0.08)';
         for (let s = 0; s < 3; s++) {
-          const sy = y0 + 18 + ((r * 23 + c * 11 + s * 37) % Math.max(20, tileH - 32));
-          ctx.fillRect(x0 + 10, sy, tileW - 20, 3);
+          const sy = y0 + 9 + ((r * 23 + c * 11 + s * 37) % Math.max(10, tileH - 16));
+          ctx.fillRect(x0 + 5, sy, tileW - 10, 1.5);
         }
 
         // Crisp satin polish highlight along tile bevel
         ctx.fillStyle = 'rgba(255, 253, 248, 0.28)';
-        ctx.fillRect(x0 + 3, y0 + 3, tileW - 6, 4);
+        ctx.fillRect(x0 + 1.5, y0 + 1.5, tileW - 3, 2);
 
         ctx.strokeStyle = 'rgba(142, 134, 122, 0.38)';
-        ctx.lineWidth = 2.2;
-        ctx.strokeRect(x0 + 1, y0 + 1, tileW - 2, tileH - 2);
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(x0 + 0.5, y0 + 0.5, tileW - 1, tileH - 1);
       }
     }
   }, { repeatX: 6, repeatY: 2 });
 }
 
 function createBlondeOakBorderTexture(THREE) {
-  return makeCanvasTexture(THREE, 1024, 256, (ctx, w, h) => {
+  return makeCanvasTexture(THREE, 512, 128, (ctx, w, h) => {
     ctx.fillStyle = '#ddd0b8';
     ctx.fillRect(0, 0, w, h);
 
@@ -94,30 +106,30 @@ function createBlondeOakBorderTexture(THREE) {
       g.addColorStop(0.45, '#e7dcc8');
       g.addColorStop(1, plankColors[(p + 2) % planks]);
       ctx.fillStyle = g;
-      ctx.fillRect(0, y0 + 1, w, ph - 2);
+      ctx.fillRect(0, y0 + 0.5, w, ph - 1);
 
       ctx.strokeStyle = 'rgba(138, 114, 82, 0.16)';
-      ctx.lineWidth = 1.2;
-      for (let gLine = 0; gLine < 5; gLine++) {
-        const gy = y0 + 6 + gLine * (ph / 5.5);
+      ctx.lineWidth = 1;
+      for (let gLine = 0; gLine < 4; gLine++) {
+        const gy = y0 + 3 + gLine * (ph / 4.5);
         ctx.beginPath();
         ctx.moveTo(0, gy);
-        ctx.bezierCurveTo(w * 0.33, gy + (gLine % 2 ? 2 : -2), w * 0.66, gy - (gLine % 2 ? 2 : -2), w, gy);
+        ctx.bezierCurveTo(w * 0.33, gy + (gLine % 2 ? 1.5 : -1.5), w * 0.66, gy - (gLine % 2 ? 1.5 : -1.5), w, gy);
         ctx.stroke();
       }
 
-      const jx = ((p * 293 + 140) % (w - 160)) + 80;
+      const jx = ((p * 149 + 70) % (w - 80)) + 40;
       ctx.fillStyle = 'rgba(115, 96, 70, 0.30)';
-      ctx.fillRect(jx, y0, 2, ph);
+      ctx.fillRect(jx, y0, 1.5, ph);
 
       ctx.fillStyle = 'rgba(122, 104, 78, 0.36)';
-      ctx.fillRect(0, y0, w, 1.5);
+      ctx.fillRect(0, y0, w, 1);
     }
   }, { repeatX: 5, repeatY: 1 });
 }
 
 function createFlutedColumnOmbreTexture(THREE) {
-  return makeCanvasTexture(THREE, 1024, 512, (ctx, w, h) => {
+  return makeCanvasTexture(THREE, 512, 256, (ctx, w, h) => {
     const tierTopY = Math.round(h * 0.70);
     const tierMidY = Math.round(h * 0.80);
     const tierBotY = Math.round(h * 0.90);
@@ -743,11 +755,11 @@ function build3DChannelWord(THREE, parent, word, {
       const cx = lx + (sx + sw * 0.5) * letterW;
       const cy = (sy + sh * 0.5 - 0.5) * letterH;
 
-      const back = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, depth), casingMat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, depth), internMaterial(casingMat));
       back.position.set(cx, cy, 0);
       wordGroup.add(back);
 
-      const face = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.94, bh * 0.94, 0.018), faceMat);
+      const face = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.94, bh * 0.94, 0.018), internMaterial(faceMat));
       face.position.set(cx, cy, depth * 0.5 + 0.008);
       wordGroup.add(face);
     }
@@ -769,7 +781,8 @@ export function build(ctx) {
   group.add(heroGroup);
 
   function addStatic(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = heroGroup) {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map((item) => internMaterial(item)) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -1678,34 +1691,11 @@ export function build(ctx) {
   }
 
   // ==========================================================================
-  // 8. CALIBRATED LIGHTWEIGHT ATMOSPHERIC ACCENT LIGHTS (castShadow = false!)
+  // 8. ZERO EXTRA DYNAMIC POINTLIGHTS (R35 Shader-Budget Hygiene!)
+  //    Ambient/hemisphere + emissive soffits, downlights, Res|Toe|Run showroom
+  //    walls & Samsung LED strips provide identical bright illumination while
+  //    preventing extra NUM_POINT_LIGHTS shader recompiles across the scene!
   // ==========================================================================
-  {
-    const lightGroup = new THREE.Group();
-    lightGroup.name = 'POV22_HeroLights';
-    lightGroup.userData.noMerge = true;
-
-    const skyLight = new THREE.PointLight('#d8efff', 2.2, 18.0, 1.5);
-    skyLight.position.set(-9.5, floorY + 7.6, 1.2);
-    skyLight.castShadow = false;
-    lightGroup.add(skyLight);
-
-    const rtrStoreL = Array.isArray(ctx.STORES)
-      ? ctx.STORES.find((s) => s.lot === 'S212' && s.floor === 3)
-      : null;
-    const rtrLightX = rtrStoreL ? rtrStoreL.x + 0.74 : -5.65;
-    const rtrLight = new THREE.PointLight('#fff3dc', 1.6, 9.5, 1.6);
-    rtrLight.position.set(rtrLightX, floorY + 2.85, -10.85);
-    rtrLight.castShadow = false;
-    lightGroup.add(rtrLight);
-
-    const samLight = new THREE.PointLight('#eef6ff', 1.6, 8.5, 1.6);
-    samLight.position.set(-11.0, floorY + 2.65, 5.55);
-    samLight.castShadow = false;
-    lightGroup.add(samLight);
-
-    heroGroup.add(lightGroup);
-  }
 
   return { group };
 }

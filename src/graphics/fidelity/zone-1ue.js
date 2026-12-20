@@ -176,25 +176,26 @@ export const fasciaPainters = {
 
     // Main black-outlined white lettering
     const cx = (w - 138) * 0.5;
+    const maxMainW = Math.max(200, w - 178);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '900 72px "Inter", Arial, sans-serif';
     ctx.lineWidth = 10;
     ctx.strokeStyle = '#18181b';
-    ctx.strokeText('YGF MALATANG', cx, h * 0.43);
+    fitStrokeText(ctx, 'YGF MALATANG', cx, h * 0.43, maxMainW);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('YGF MALATANG', cx, h * 0.43);
+    fitFillText(ctx, 'YGF MALATANG', cx, h * 0.43, maxMainW);
 
     ctx.font = '700 32px "Noto Sans SC", Arial, sans-serif';
     ctx.fillStyle = '#27272a';
-    ctx.fillText('楊 國 福 麻 辣 燙  •  SIGNATURE BONE BROTH', cx, h * 0.78);
+    fitFillText(ctx, '楊 國 福 麻 辣 燙  •  SIGNATURE BONE BROTH', cx, h * 0.78, maxMainW);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = '900 72px "Inter", Arial, sans-serif';
       ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('YGF MALATANG', cx, h * 0.43);
+      fitFillText(ctxE, 'YGF MALATANG', cx, h * 0.43, maxMainW);
     }
     drawLotBadge(ctx, w - 144, store.lot, true);
     return true;
@@ -362,22 +363,23 @@ export const fasciaPainters = {
     ctx.arc(140, h * 0.48, 22, 0, Math.PI * 2);
     ctx.stroke();
 
+    const maxToastW = Math.max(240, w * 0.70);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '600 84px "Georgia", serif';
     ctx.fillStyle = '#3b2414';
-    ctx.fillText('Mil Toast House', w * 0.53, h * 0.48);
+    fitFillText(ctx, 'Mil Toast House', w * 0.53, h * 0.48, maxToastW);
 
     ctx.font = '500 22px Arial, sans-serif';
     ctx.fillStyle = '#78563c';
-    ctx.fillText('SEOUL STEAMED BRIOCHE  •  밀토스트', w * 0.53, h * 0.78);
+    fitFillText(ctx, 'SEOUL STEAMED BRIOCHE  •  밀토스트', w * 0.53, h * 0.78, maxToastW);
 
     if (ctxE) {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = '600 84px "Georgia", serif';
       ctxE.fillStyle = '#ffe9c6';
-      ctxE.fillText('Mil Toast House', w * 0.53, h * 0.48);
+      fitFillText(ctxE, 'Mil Toast House', w * 0.53, h * 0.48, maxToastW);
     }
     drawLotBadge(ctx, w, store.lot, true);
     return true;

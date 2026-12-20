@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as MallLayout from '../data/mallLayout.js';
 import { createSculptedHumanRig, pickMalaysianProfile, syncRigGravityProps } from './humanRig.js';
+import { internMaterial } from '../engine/materialRegistry.js';
 import * as CollisionSystem from '../systems/collisionSystem.js';
 
 const {
@@ -144,11 +145,21 @@ function _initFallbackObstacles() {
 }
 _initFallbackObstacles();
 
-function _resolveFallbackNpcPosition(floorIdx, x, z, radius = 0.36) {
+// Zero-GC scratch return buffers for resolveSolidNpcPosition & internal helpers (ZERO per-frame object allocations!)
+const _fbRes = { x: 0, z: 0 };
+const _cutRes = { x: 0, z: 0 };
+const _cutRes2 = { x: 0, z: 0 };
+const _solidRes = { x: 0, z: 0 };
+
+function _resolveFallbackNpcPosition(floorIdx, x, z, radius = 0.36, out = _fbRes) {
   const bucket = FALLBACK_OBSTACLES_BY_FLOOR[floorIdx];
   let rx = x;
   let rz = z;
-  if (!bucket) return { x: rx, z: rz };
+  if (!bucket) {
+    out.x = rx;
+    out.z = rz;
+    return out;
+  }
 
   for (let iter = 0; iter < 3; iter++) {
     // Circle vs AABB pushout
@@ -198,10 +209,14 @@ function _resolveFallbackNpcPosition(floorIdx, x, z, radius = 0.36) {
   // Keep strictly walkable and out of atrium voids (gentle revert check if pushed into void; honors Oval X-landing decks!)
   if (!isNpcFloorValid(floorIdx, rx, rz)) {
     if (isNpcFloorValid(floorIdx, x, z)) {
-      return { x, z };
+      out.x = x;
+      out.z = z;
+      return out;
     }
   }
-  return { x: rx, z: rz };
+  out.x = rx;
+  out.z = rz;
+  return out;
 }
 
 // Exact architectural floor cutout keep-out rects (mirrors mallArchitecture.js shape.holes + 0.55m safety margin!)
@@ -227,8 +242,12 @@ const FLOOR_VOID_CUTOUTS = [
 
 // Keep flat-walking NPCs cleanly off the crisscrossed Oval X-Stack flight shafts (x=132.8..143.2, z=-12.05/-10.35)
 // while respecting West/East getOvalEscLandingBounds(f) decks and keeping North Oval concourse 100% open!
-function _keepClearOfOvalXShafts(floorIdx, rx, rz) {
-  if (floorIdx < 0 || floorIdx > 5) return { x: rx, z: rz };
+function _keepClearOfOvalXShafts(floorIdx, rx, rz, out = _cutRes) {
+  if (floorIdx < 0 || floorIdx > 5) {
+    out.x = rx;
+    out.z = rz;
+    return out;
+  }
   const minX = 132.25;
   const maxX = 143.75;
   const minZ = -13.15;
@@ -244,21 +263,23 @@ function _keepClearOfOvalXShafts(floorIdx, rx, rz) {
       // LG has solid Oval floor South of the escalators too
       const dSouth = maxZ - rz;
       const m = Math.min(dNorth, dSouth, dWest, dEast);
-      if (m === dNorth) return { x: rx, z: minZ - 0.25 };
-      if (m === dSouth) return { x: rx, z: maxZ + 0.25 };
-      if (m === dWest) return { x: minX - 0.25, z: rz };
-      return { x: maxX + 0.25, z: rz };
+      if (m === dNorth) { out.x = rx; out.z = minZ - 0.25; return out; }
+      if (m === dSouth) { out.x = rx; out.z = maxZ + 0.25; return out; }
+      if (m === dWest) { out.x = minX - 0.25; out.z = rz; return out; }
+      out.x = maxX + 0.25; out.z = rz; return out;
     }
     // G..4F: never push South into the Oval atrium void — exit North onto concourse or onto West/East landing deck!
     const m = Math.min(dNorth, dWest, dEast);
-    if (m === dNorth) return { x: rx, z: minZ - 0.35 };
-    if (m === dWest) return { x: westSafeX, z: Math.min(rz, -10.1) };
-    return { x: eastSafeX, z: Math.min(rz, -10.1) };
+    if (m === dNorth) { out.x = rx; out.z = minZ - 0.35; return out; }
+    if (m === dWest) { out.x = westSafeX; out.z = Math.min(rz, -10.1); return out; }
+    out.x = eastSafeX; out.z = Math.min(rz, -10.1); return out;
   }
-  return { x: rx, z: rz };
+  out.x = rx;
+  out.z = rz;
+  return out;
 }
 
-function _pushOutOfCutouts(floorIdx, rx, rz) {
+function _pushOutOfCutouts(floorIdx, rx, rz, out = _cutRes) {
   let x = rx;
   let z = rz;
   for (let i = 0; i < FLOOR_VOID_CUTOUTS.length; i++) {
@@ -276,7 +297,7 @@ function _pushOutOfCutouts(floorIdx, rx, rz) {
       else z = c.minZ - 0.15;
     }
   }
-  return _keepClearOfOvalXShafts(floorIdx, x, z);
+  return _keepClearOfOvalXShafts(floorIdx, x, z, out);
 }
 
 // Protected POV sightline / showcase keep-out zones so NPCs never photobomb hero camera lenses or walk onto HOOGA podium / 3F skylight
@@ -289,7 +310,7 @@ const POV_LENS_BUBBLES = [
   { floor: 0, x: 120.8,  z: 10.5, r: 4.6 }  // POV-30 LG Oval bottom edge below rim
 ];
 
-function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
+function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36, out = _solidRes) {
   let rx = x;
   let rz = z;
   if (_externalResolveNpc) {
@@ -304,18 +325,18 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
         }
       }
     } catch {
-      const fb = _resolveFallbackNpcPosition(floorIdx, x, z, radius);
+      const fb = _resolveFallbackNpcPosition(floorIdx, x, z, radius, _fbRes);
       rx = fb.x;
       rz = fb.z;
     }
   } else {
-    const fb = _resolveFallbackNpcPosition(floorIdx, x, z, radius);
+    const fb = _resolveFallbackNpcPosition(floorIdx, x, z, radius, _fbRes);
     rx = fb.x;
     rz = fb.z;
   }
 
-  // Enforce exact architectural floor cutouts (frVoid, chessHole, pv2, pv3, Oval esc pocket, UR bridge, lift pit!)
-  const cut = _pushOutOfCutouts(floorIdx, rx, rz);
+  // Enforce exact architectural floor cutouts (frVoid, chessHole, pv2, pv3, UR bridge, lift pit, oval-x shafts!)
+  const cut = _pushOutOfCutouts(floorIdx, rx, rz, _cutRes);
   rx = cut.x;
   rz = cut.z;
 
@@ -345,7 +366,7 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
         rx = px;
         rz = pz;
       }
-      const cut2 = _pushOutOfCutouts(floorIdx, rx, rz);
+      const cut2 = _pushOutOfCutouts(floorIdx, rx, rz, _cutRes2);
       rx = cut2.x;
       rz = cut2.z;
     }
@@ -354,7 +375,7 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
   // Final mallLayout isAtriumVoid / isWalkableOnFloor guard (honors getOvalEscLandingBounds(f); ZERO floating NPCs!)
   if (!isNpcFloorValid(floorIdx, rx, rz)) {
     if (isNpcFloorValid(floorIdx, x, z)) {
-      const cutOrig = _pushOutOfCutouts(floorIdx, x, z);
+      const cutOrig = _pushOutOfCutouts(floorIdx, x, z, _cutRes2);
       if (isNpcFloorValid(floorIdx, cutOrig.x, cutOrig.z)) {
         rx = cutOrig.x;
         rz = cutOrig.z;
@@ -362,7 +383,9 @@ function resolveSolidNpcPosition(floorIdx, x, z, radius = 0.36) {
     }
   }
 
-  return { x: rx, z: rz };
+  out.x = rx;
+  out.z = rz;
+  return out;
 }
 
 // ============================================================================
@@ -541,9 +564,163 @@ function lerpAngle(current, target, alpha) {
   return current + diff * Math.min(1, alpha);
 }
 
+// ============================================================================
+// SCULPTED 2-DRAW-CALL FAR-DISTANCE INSTANCED LOD POOL (STRICTLY >= 26m .. 48m!)
+// Never rendered within < 26m of camera! Features tapered shoulders, twin arms,
+// sculpted head/hair/tudung cap, and twin striding legs + shoes in ONLY 2 DC!
+// ============================================================================
+const _lodDummyObj = new THREE.Object3D();
+const _lodColorTmp = new THREE.Color();
+
+function mergeIndexedArray(geos) {
+  let totalVerts = 0;
+  let totalIdx = 0;
+  for (let i = 0; i < geos.length; i++) {
+    totalVerts += geos[i].attributes.position.count;
+    totalIdx += geos[i].index.count;
+  }
+  const pos = new Float32Array(totalVerts * 3);
+  const norm = new Float32Array(totalVerts * 3);
+  const idx = new Uint16Array(totalIdx);
+  let vCursor = 0;
+  let iCursor = 0;
+  for (let i = 0; i < geos.length; i++) {
+    const g = geos[i];
+    const pArr = g.attributes.position.array;
+    const nArr = g.attributes.normal.array;
+    const idxArr = g.index.array;
+    pos.set(pArr, vCursor * 3);
+    norm.set(nArr, vCursor * 3);
+    for (let k = 0; k < idxArr.length; k++) {
+      idx[iCursor + k] = idxArr[k] + vCursor;
+    }
+    vCursor += g.attributes.position.count;
+    iCursor += idxArr.length;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  out.computeBoundingSphere();
+  return out;
+}
+
+function createLodSilhouetteGeometries() {
+  // Mesh 1 (Upper body: tapered torso/shoulders + twin slightly-swinging arms + neck + sculpted head/tudung/hair drape)
+  const chest = new THREE.CylinderGeometry(0.165, 0.132, 0.48, 10);
+  chest.scale(1.16, 1.0, 0.68);
+  chest.translate(0, 1.19, 0);
+
+  const shoulders = new THREE.SphereGeometry(0.145, 10, 7);
+  shoulders.scale(1.42, 0.54, 0.76);
+  shoulders.translate(0, 1.40, 0);
+
+  const armL = new THREE.CylinderGeometry(0.044, 0.034, 0.52, 7);
+  armL.rotateZ(0.09);
+  armL.rotateX(0.12);
+  armL.translate(0.215, 1.16, 0.025);
+
+  const armR = new THREE.CylinderGeometry(0.044, 0.034, 0.52, 7);
+  armR.rotateZ(-0.09);
+  armR.rotateX(-0.12);
+  armR.translate(-0.215, 1.16, -0.025);
+
+  const neck = new THREE.CylinderGeometry(0.048, 0.056, 0.10, 8);
+  neck.translate(0, 1.46, 0);
+
+  const head = new THREE.SphereGeometry(0.098, 10, 8);
+  head.scale(0.92, 1.12, 1.02);
+  head.translate(0, 1.59, 0.008);
+
+  // Subtle draped crown/tudung-or-hair contour wrapping back & shoulders cleanly
+  const crown = new THREE.SphereGeometry(0.104, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.65);
+  crown.scale(0.95, 1.12, 1.06);
+  crown.translate(0, 1.60, -0.006);
+
+  const upperParts = [chest, shoulders, armL, armR, neck, head, crown];
+  const upperGeo = mergeIndexedArray(upperParts);
+  for (const g of upperParts) g.dispose();
+
+  // Mesh 2 (Lower body: pelvis + twin striding legs + twin sneakers — clearly humanoid, never a single cylinder!)
+  const pelvis = new THREE.CylinderGeometry(0.135, 0.145, 0.18, 10);
+  pelvis.scale(1.12, 1.0, 0.72);
+  pelvis.translate(0, 0.90, 0);
+
+  const legL = new THREE.CylinderGeometry(0.068, 0.048, 0.80, 8);
+  legL.rotateX(-0.12);
+  legL.translate(0.088, 0.45, 0.055);
+
+  const legR = new THREE.CylinderGeometry(0.068, 0.048, 0.80, 8);
+  legR.rotateX(0.12);
+  legR.translate(-0.088, 0.45, -0.055);
+
+  const shoeL = new THREE.BoxGeometry(0.092, 0.075, 0.21);
+  shoeL.translate(0.088, 0.038, 0.13);
+
+  const shoeR = new THREE.BoxGeometry(0.092, 0.075, 0.21);
+  shoeR.translate(-0.088, 0.038, -0.06);
+
+  const lowerParts = [pelvis, legL, legR, shoeL, shoeR];
+  const lowerGeo = mergeIndexedArray(lowerParts);
+  for (const g of lowerParts) g.dispose();
+
+  return { upperGeo, lowerGeo };
+}
+
+// Helper: disable matrixAutoUpdate on EVERY Object3D inside an NPC hierarchy so Three.js
+// NEVER wastes 7.4ms/frame traversing 9,363 hidden NPC nodes!
+function freezeNpcMatrixAutoUpdate(group) {
+  group.matrixAutoUpdate = false;
+  group.traverse((obj) => {
+    obj.matrixAutoUpdate = false;
+  });
+  group.updateMatrix();
+  group.updateMatrixWorld(true);
+}
+
+// Explicitly refresh local + world matrices ONLY for a visible hero NPC after transform/animation updates
+function refreshVisibleNpcMatrices(group) {
+  group.updateMatrix();
+  group.traverse((obj) => {
+    if (obj !== group) obj.updateMatrix();
+  });
+  group.updateMatrixWorld(true);
+}
+
+// Color swatch helper for mid-distance instanced LOD tinting (reflects tudung/batik/indian/casual palettes!)
+const PATTERN_LOD_COLORS = {
+  batik_indigo_gold: '#29436b',
+  batik_emerald_cream: '#1e6350',
+  batik_maroon_ochre: '#732939',
+  batik_teal_white: '#1b6d72',
+  kurta_linen_sage: '#8ea289',
+  kurta_linen_terracotta: '#9d5846',
+  kurta_linen_navy: '#2c3d59',
+  kurta_linen_cream: '#dfd6c8',
+  indian_peacock_gold: '#15727b',
+  indian_magenta_gold: '#a32663',
+  indian_saffron_gold: '#cc8229',
+  indian_royal_indigo: '#3c3178',
+  pj_tropical_floral: '#c77f86',
+  pj_breton_stripe: '#d4dce6'
+};
+
+function getProfileLodColors(profile) {
+  const upperHex =
+    (profile?.hasTudung && profile.tudungHex) ||
+    (profile?.topPattern && PATTERN_LOD_COLORS[profile.topPattern]) ||
+    profile?.topHex ||
+    '#c8c0b4';
+  const lowerHex = profile?.botHex || '#3d4756';
+  return { upperHex, lowerHex };
+}
+
 export function buildCrowdSystem(scene) {
   const root = new THREE.Group();
   root.name = 'MallShoppers';
+  root.matrixAutoUpdate = false;
+  root.updateMatrix();
+  root.updateMatrixWorld(true);
   scene.add(root);
 
   const shoppers = [];
@@ -561,14 +738,13 @@ export function buildCrowdSystem(scene) {
     cultureCounts[k] = (cultureCounts[k] || 0) + 1;
   }
 
-  // Spawn patrolling shoppers with ~38–42% naturally grouped into Malaysian couples, friends & families!
+  // Spawn patrolling shoppers with ~35–40% naturally grouped into Malaysian couples, friends & families!
   for (const route of PATROL_ROUTES) {
     const floorY = FLOORS[route.floor].y;
     const isZRoute = Math.abs(route.x2 - route.x1) < 1.0;
     const routeLen = Math.hypot(route.x2 - route.x1, route.z2 - route.z1) || 1;
     const dirX = (route.x2 - route.x1) / routeLen;
     const dirZ = (route.z2 - route.z1) / routeLen;
-    // Lateral unit normal perpendicular to route direction
     const latX = -dirZ;
     const latZ = dirX;
     const allowBag = route.floor !== 6;
@@ -576,14 +752,11 @@ export function buildCrowdSystem(scene) {
 
     let c = 0;
     while (c < route.count) {
-      // Decide whether to spawn a natural Malaysian side-by-side pair (couple / friends / family)
       const canPair = !isNarrowBridge && c + 1 < route.count && routeLen >= 10 && ((idx + c) % 5 === 0 || (idx + c) % 5 === 2);
 
       if (canPair) {
         pairIdCounter++;
         const pairKind = pairIdCounter % 8;
-        // 0: Malay couple (tudung + batik/kurta), 1: Hijabi friends duo, 2 & 6: PJ/Chinese couple,
-        // 3: Indian-Malaysian couple, 4: Bandar Utama office colleagues, 5: Parent + Youth family, 7: PJ friends duo!
         let pA;
         let pB;
         let scaleB = 1.0;
@@ -605,7 +778,7 @@ export function buildCrowdSystem(scene) {
         } else if (pairKind === 5) {
           pA = pickMatchingProfile(idx + 101, pairIdCounter % 16 === 5 ? 'tudung_modest' : 'pj_smart_casual', 'F');
           pB = pickMatchingProfile(idx + 113, 'pj_smart_casual', null);
-          scaleB = 0.86; // youth/teen family member walking beside parent!
+          scaleB = 0.86;
         } else {
           pA = pickMatchingProfile(idx + 127, 'pj_smart_casual', 'F');
           pB = pickMatchingProfile(idx + 139, 'pj_smart_casual', 'F');
@@ -616,13 +789,12 @@ export function buildCrowdSystem(scene) {
         const t = (c + 0.75) / route.count;
         const laneCenter = dir === 1 ? -0.42 : 0.42;
 
-        // Side-by-side shoulder separation >= 0.96m (ZERO shoulder/bag clipping!)
         const members = [
-          { prof: pA, latOff: laneCenter - 0.48, alongLag: 0.0, scaleMul: 1.0, role: 'lead' },
-          { prof: pB, latOff: laneCenter + 0.48, alongLag: -0.14 * dir, scaleMul: scaleB, role: 'partner' }
+          { prof: pA, latOff: laneCenter - 0.48, alongLag: 0.0, scaleMul: 1.0 },
+          { prof: pB, latOff: laneCenter + 0.48, alongLag: -0.14 * dir, scaleMul: scaleB }
         ];
 
-        const pairEntries = [];
+        const pairIndices = [];
         for (const m of members) {
           idx++;
           recordCulture(m.prof);
@@ -645,21 +817,23 @@ export function buildCrowdSystem(scene) {
           rig.group.position.set(safe.x, floorY, safe.z);
           rig.group.rotation.y = initYaw;
           syncRigGravityProps(rig, 0);
+          rig.group.visible = false;
+          freezeNpcMatrixAutoUpdate(rig.group);
           root.add(rig.group);
 
+          const { upperHex, lowerHex } = getProfileLodColors(m.prof);
+          const sIdx = shoppers.length;
           const entry = {
             ...rig,
+            sIdx,
             id: idx,
             floor: route.floor,
+            floorY,
             x1,
             z1,
             x2,
             z2,
             routeLen,
-            dirX,
-            dirZ,
-            latX,
-            latZ,
             t: tInit,
             dir,
             speed: baseSpeed,
@@ -668,16 +842,23 @@ export function buildCrowdSystem(scene) {
             yaw: initYaw,
             radius: 0.36,
             pairId: pairIdCounter,
+            partnerIdx: -1,
             partner: null,
-            phase: idx * 1.7
+            phase: idx * 1.7,
+            scaleMul: m.scaleMul,
+            lodUpperColor: new THREE.Color(upperHex),
+            lodLowerColor: new THREE.Color(lowerHex),
+            isLodActive: false
           };
           shoppers.push(entry);
           shoppersByFloor[route.floor].push(entry);
-          pairEntries.push(entry);
+          pairIndices.push(sIdx);
           pairedShopperCount++;
         }
-        pairEntries[0].partner = pairEntries[1];
-        pairEntries[1].partner = pairEntries[0];
+        shoppers[pairIndices[0]].partnerIdx = pairIndices[1];
+        shoppers[pairIndices[0]].partner = shoppers[pairIndices[1]];
+        shoppers[pairIndices[1]].partnerIdx = pairIndices[0];
+        shoppers[pairIndices[1]].partner = shoppers[pairIndices[0]];
         c += 2;
       } else {
         idx++;
@@ -701,21 +882,23 @@ export function buildCrowdSystem(scene) {
         rig.group.position.set(safe.x, floorY, safe.z);
         rig.group.rotation.y = initYaw;
         syncRigGravityProps(rig, 0);
+        rig.group.visible = false;
+        freezeNpcMatrixAutoUpdate(rig.group);
         root.add(rig.group);
 
+        const { upperHex, lowerHex } = getProfileLodColors(prof);
+        const sIdx = shoppers.length;
         const entry = {
           ...rig,
+          sIdx,
           id: idx,
           floor: route.floor,
+          floorY,
           x1,
           z1,
           x2,
           z2,
           routeLen,
-          dirX,
-          dirZ,
-          latX,
-          latZ,
           t,
           dir,
           speed: 0.98 + (idx % 4) * 0.12,
@@ -724,8 +907,13 @@ export function buildCrowdSystem(scene) {
           yaw: initYaw,
           radius: 0.36,
           pairId: 0,
+          partnerIdx: -1,
           partner: null,
-          phase: idx * 1.7
+          phase: idx * 1.7,
+          scaleMul: 1.0,
+          lodUpperColor: new THREE.Color(upperHex),
+          lodLowerColor: new THREE.Color(lowerHex),
+          isLodActive: false
         };
         shoppers.push(entry);
         shoppersByFloor[route.floor].push(entry);
@@ -749,11 +937,15 @@ export function buildCrowdSystem(scene) {
       culturalProfile: prof
     });
     const safe = resolveSolidNpcPosition(av.floor, av.x, av.z, 0.48);
-    rig.group.position.set(safe.x, FLOORS[av.floor].y + (av.yOff || 0), safe.z);
+    const floorY = FLOORS[av.floor].y + (av.yOff || 0);
+    rig.group.position.set(safe.x, floorY, safe.z);
     rig.group.rotation.y = av.rotY;
     syncRigGravityProps(rig, 0);
+    rig.group.visible = false;
+    freezeNpcMatrixAutoUpdate(rig.group);
     root.add(rig.group);
 
+    const { upperHex, lowerHex } = getProfileLodColors(prof);
     const ambEntry = {
       group: rig.group,
       mixer: rig.mixer,
@@ -765,33 +957,183 @@ export function buildCrowdSystem(scene) {
       baseHeadRotY: rig.baseHeadRotY || 0,
       curX: safe.x,
       curZ: safe.z,
+      floorY,
+      yaw: av.rotY,
       radius: 0.36,
       phase: idx * 1.37,
-      floor: av.floor
+      floor: av.floor,
+      lodUpperColor: new THREE.Color(upperHex),
+      lodLowerColor: new THREE.Color(lowerHex),
+      isLodActive: false
     };
     ambientMeshes.push(ambEntry);
     ambientByFloor[av.floor].push(ambEntry);
   }
 
   // ============================================================================
-  // DEVICE-ADAPTIVE DENSITY SCALING (0.25 .. 1.0) + ACTIVE NPC POSITION PROVIDER
+  // FLAT FLOAT32ARRAY SoA BUFFERS FOR ALL PATROL SHOPPERS & AMBIENT VISITORS
+  // Zero per-frame heap allocations, cache-friendly sequential traversal!
   // ============================================================================
-  const MAX_VISIBLE_SHOPPERS_BASE = 18;
-  const MAX_VISIBLE_AMBIENT_BASE = 8;
+  const S = shoppers.length;
+  const sFloor = new Int8Array(S);
+  const sFloorY = new Float32Array(S);
+  const sX1 = new Float32Array(S);
+  const sZ1 = new Float32Array(S);
+  const sX2 = new Float32Array(S);
+  const sZ2 = new Float32Array(S);
+  const sRouteLen = new Float32Array(S);
+  const sT = new Float32Array(S);
+  const sDir = new Int8Array(S);
+  const sSpeed = new Float32Array(S);
+  const sCurX = new Float32Array(S);
+  const sCurZ = new Float32Array(S);
+  const sPrevX = new Float32Array(S);
+  const sPrevZ = new Float32Array(S);
+  const sYaw = new Float32Array(S);
+  const sDist = new Float32Array(S);
+  const sPairId = new Int32Array(S);
+  const sPartner = new Int32Array(S);
+  const sTier = new Uint8Array(S); // 0 = culled, 1 = hero (<16m), 2 = instanced LOD (16..40m)
+  const sDc = new Uint8Array(S);
+
+  const countGroupMeshes = (g) => {
+    let n = 0;
+    g.traverse((o) => {
+      if (o.isMesh && o.visible) n++;
+    });
+    return n;
+  };
+
+  for (let i = 0; i < S; i++) {
+    const s = shoppers[i];
+    sFloor[i] = s.floor;
+    sFloorY[i] = s.floorY;
+    sX1[i] = s.x1;
+    sZ1[i] = s.z1;
+    sX2[i] = s.x2;
+    sZ2[i] = s.z2;
+    sRouteLen[i] = s.routeLen || 1;
+    sT[i] = s.t;
+    sDir[i] = s.dir;
+    sSpeed[i] = s.speed;
+    sCurX[i] = s.curX;
+    sCurZ[i] = s.curZ;
+    sPrevX[i] = s.curX;
+    sPrevZ[i] = s.curZ;
+    sYaw[i] = s.yaw;
+    sPairId[i] = s.pairId;
+    sPartner[i] = s.partnerIdx;
+    sDc[i] = countGroupMeshes(s.group);
+  }
+
+  const A = ambientMeshes.length;
+  const aFloor = new Int8Array(A);
+  const aFloorY = new Float32Array(A);
+  const aCurX = new Float32Array(A);
+  const aCurZ = new Float32Array(A);
+  const aYaw = new Float32Array(A);
+  const aTier = new Uint8Array(A);
+  const aDc = new Uint8Array(A);
+  for (let i = 0; i < A; i++) {
+    const a = ambientMeshes[i];
+    aFloor[i] = a.floor;
+    aFloorY[i] = a.floorY;
+    aCurX[i] = a.curX;
+    aCurZ[i] = a.curZ;
+    aYaw[i] = a.yaw;
+    aDc[i] = countGroupMeshes(a.group);
+  }
+
+  // Per-floor flat ambient index lookup (zero allocations inside inner separation loops!)
+  const ambIdxByFloor = Array.from({ length: FLOORS.length }, (_, f) => {
+    const arr = [];
+    for (let i = 0; i < A; i++) if (aFloor[i] === f) arr.push(i);
+    return new Int32Array(arr);
+  });
+
+  // ============================================================================
+  // MID-DISTANCE 2-MESH INSTANCED LOD BATCH (16m .. 40m -> 2 DRAW CALLS TOTAL!)
+  // ============================================================================
+  const MAX_LOD_INSTANCES = 48;
+  const { upperGeo: lodUpperGeo, lowerGeo: lodLowerGeo } = createLodSilhouetteGeometries();
+  const lodMat = internMaterial(
+    new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.84,
+      metalness: 0.0,
+      envMapIntensity: 0.2
+    })
+  );
+  const lodUpperInst = new THREE.InstancedMesh(lodUpperGeo, lodMat, MAX_LOD_INSTANCES);
+  const lodLowerInst = new THREE.InstancedMesh(lodLowerGeo, lodMat, MAX_LOD_INSTANCES);
+  lodUpperInst.name = 'CrowdMidLodUpper';
+  lodLowerInst.name = 'CrowdMidLodLower';
+  lodUpperInst.count = 0;
+  lodLowerInst.count = 0;
+  lodUpperInst.castShadow = false;
+  lodLowerInst.castShadow = false;
+  lodUpperInst.receiveShadow = true;
+  lodLowerInst.receiveShadow = true;
+  lodUpperInst.frustumCulled = false;
+  lodLowerInst.frustumCulled = false;
+  lodUpperInst.matrixAutoUpdate = false;
+  lodLowerInst.matrixAutoUpdate = false;
+  lodUpperInst.updateMatrix();
+  lodLowerInst.updateMatrix();
+  lodUpperInst.updateMatrixWorld(true);
+  lodLowerInst.updateMatrixWorld(true);
+  // Pre-allocate instanceColor buffers once so per-frame setColorAt allocates ZERO memory!
+  for (let i = 0; i < MAX_LOD_INSTANCES; i++) {
+    lodUpperInst.setColorAt(i, _lodColorTmp.set('#ffffff'));
+    lodLowerInst.setColorAt(i, _lodColorTmp.set('#3d4756'));
+  }
+  // Remove unused heroShadowInst — per-rig contact shadows live cleanly on hero rigs & instanced shadow below LOD pool!
+  root.add(lodUpperInst, lodLowerInst);
+
+  // ============================================================================
+  // DEVICE-ADAPTIVE DENSITY SCALING + STRICT >= 26m FAR-LOD BOUNDARY
+  //   Tier 1 (< 26m):   FULL animated skeletal Malaysian shoppers (ZERO LOD pegs < 26m!)
+  //   Tier 2 (26..48m): Sculpted humanoid far-corridor instanced silhouettes (2 DC total @ 30 Hz!)
+  //   Tier 3 (> 48m / off-floor / behind camera): Culled cleanly (0 DC, 0 matrix multiplies!)
+  // ============================================================================
+  const HERO_DIST = 26.0;
+  const HERO_DIST_SQ = HERO_DIST * HERO_DIST;
+  const MAX_HERO_DC_BASE = 72; // Allows 8-10 full Malaysian hero shoppers (< 26m) at 60 FPS!
+  const MAX_HERO_SHOPPERS_BASE = 10;
+  const MAX_HERO_AMBIENT_BASE = 4;
+  const MAX_VISIBLE_SHOPPERS_BASE = 24;
+  const MAX_VISIBLE_AMBIENT_BASE = 10;
   let densityScale = 1.0;
+  let maxHeroDc = MAX_HERO_DC_BASE;
+  let maxHeroShoppers = MAX_HERO_SHOPPERS_BASE;
+  let maxHeroAmbient = MAX_HERO_AMBIENT_BASE;
   let maxVisibleShoppers = MAX_VISIBLE_SHOPPERS_BASE;
   let maxVisibleAmbient = MAX_VISIBLE_AMBIENT_BASE;
-  let visibilityRangeShopper = 38;
-  let visibilityRangeAmbient = 40;
+  let visibilityRangeShopper = 48;
+  let visibilityRangeAmbient = 48;
 
   function setDensityScale(scale) {
     const num = Number(scale);
     if (!Number.isFinite(num)) return densityScale;
     densityScale = THREE.MathUtils.clamp(num, 0.25, 1.0);
-    maxVisibleShoppers = Math.max(4, Math.round(MAX_VISIBLE_SHOPPERS_BASE * densityScale));
-    maxVisibleAmbient = Math.max(2, Math.round(MAX_VISIBLE_AMBIENT_BASE * densityScale));
-    visibilityRangeShopper = Math.round(22 + 16 * densityScale);
-    visibilityRangeAmbient = Math.round(24 + 16 * densityScale);
+    // High/Ultra (>=0.85): 10 hero shoppers; Balanced (~0.6): 6; Lite (~0.35): 4!
+    if (densityScale >= 0.85) {
+      maxHeroShoppers = 10;
+      maxHeroAmbient = 4;
+      maxHeroDc = 72;
+    } else if (densityScale >= 0.55) {
+      maxHeroShoppers = 6;
+      maxHeroAmbient = 3;
+      maxHeroDc = 52;
+    } else {
+      maxHeroShoppers = 4;
+      maxHeroAmbient = 2;
+      maxHeroDc = 36;
+    }
+    maxVisibleShoppers = Math.max(8, Math.round(MAX_VISIBLE_SHOPPERS_BASE * densityScale));
+    maxVisibleAmbient = Math.max(3, Math.round(MAX_VISIBLE_AMBIENT_BASE * densityScale));
+    visibilityRangeShopper = Math.round(32 + 16 * densityScale);
+    visibilityRangeAmbient = Math.round(32 + 16 * densityScale);
     return densityScale;
   }
 
@@ -826,90 +1168,245 @@ export function buildCrowdSystem(scene) {
       out.push(item);
     };
 
-    const sList = floorIdx !== null && shoppersByFloor[floorIdx] ? shoppersByFloor[floorIdx] : shoppers;
-    for (let i = 0; i < sList.length; i++) {
-      const s = sList[i];
-      if (!s.group.visible) continue;
-      pushItem(s.curX, s.curZ, s.radius, s.floor);
+    for (let i = 0; i < S; i++) {
+      if (floorIdx !== null && sFloor[i] !== floorIdx) continue;
+      if (sTier[i] === 0 && !shoppers[i].group.visible) continue;
+      pushItem(sCurX[i], sCurZ[i], 0.36, sFloor[i]);
     }
-    const aList = floorIdx !== null && ambientByFloor[floorIdx] ? ambientByFloor[floorIdx] : ambientMeshes;
-    for (let i = 0; i < aList.length; i++) {
-      const a = aList[i];
-      if (!a.group.visible) continue;
-      pushItem(a.curX, a.curZ, a.radius, a.floor);
+    for (let i = 0; i < A; i++) {
+      if (floorIdx !== null && aFloor[i] !== floorIdx) continue;
+      if (aTier[i] === 0 && !ambientMeshes[i].group.visible) continue;
+      pushItem(aCurX[i], aCurZ[i], 0.36, aFloor[i]);
     }
     return out;
   }
 
   // ============================================================================
-  // PER-FRAME UPDATE: SOCIAL PATROLS + SOLID COLLISION + PERSONAL-SPACE STEERING
+  // ZERO-ALLOCATION PER-FRAME UPDATE: SoA PATROLS + 3-TIER LOD + SOLID COLLISION
   // ============================================================================
   const NPC_MIN_SEP = 0.90;       // >= 0.85m strict NPC-vs-NPC personal space separation!
   const NPC_SOLID_RADIUS = 0.48;  // 0.36m body radius + 0.12m static-collider safety margin (ZERO overlaps!)
   const PLAYER_MIN_SEP = 0.96;    // >= 0.95m NPC-vs-Player solid personal space!
   const PLAYER_STEER_RANGE = 2.0; // smooth courteous sidestep radius around player
-  const _activeFloorShoppers = [];
+  const _activeIdx = new Int32Array(S);
+  const _lodShopperIdx = new Int32Array(S);
+  const _lodAmbientIdx = new Int32Array(A);
+  const _candShopperIdx = new Int32Array(S);
+  const _candShopperD2 = new Float32Array(S);
+  const _candAmbientIdx = new Int32Array(A);
+  const _candAmbientD2 = new Float32Array(A);
 
+  let prevCamX = 0;
+  let prevCamZ = 0;
+  let lookDirX = 0;
+  let lookDirZ = 0;
+  let hasLookDir = false;
   let animFrame = 0;
-  function update(dt, elapsed, camPos, playerFloor = 1) {
+  let lastHeroCount = 0;
+  let lastLodCount = 0;
+
+  function update(dt, elapsed, camPos, playerFloor = 1, camForward = null) {
     animFrame++;
     const safeDt = Math.min(dt, 0.05);
-    const cx = camPos ? camPos.x : 0;
-    const cz = camPos ? camPos.z : 0;
+    const hasCam = Boolean(camPos);
+    const cx = hasCam ? camPos.x : 0;
+    const cz = hasCam ? camPos.z : 0;
 
-    let visibleShoppers = 0;
-    _activeFloorShoppers.length = 0;
-
-    // Pass 1: Advance nominal routes, visibility culling (keeping social pairs coherent!), and player steering
-    for (let i = 0; i < shoppers.length; i++) {
-      const s = shoppers[i];
-      const dist = s.routeLen || 1;
-      s.t += (s.dir * s.speed * safeDt) / dist;
-      if (s.t >= 1) {
-        s.t = 1;
-        s.dir = -1;
-      } else if (s.t <= 0) {
-        s.t = 0;
-        s.dir = 1;
+    // Optional frustum forward direction (explicit camForward vector or inferred smooth camera travel direction)
+    if (camForward && (camForward.x !== 0 || camForward.z !== 0)) {
+      const fl = Math.hypot(camForward.x, camForward.z) || 1;
+      lookDirX = camForward.x / fl;
+      lookDirZ = camForward.z / fl;
+      hasLookDir = true;
+    } else if (hasCam) {
+      const cdx = cx - prevCamX;
+      const cdz = cz - prevCamZ;
+      const cd2 = cdx * cdx + cdz * cdz;
+      if (cd2 > 0.0025 && cd2 < 25.0) {
+        const cd = Math.sqrt(cd2);
+        lookDirX = cdx / cd;
+        lookDirZ = cdz / cd;
+        hasLookDir = true;
+      } else if (cd2 >= 25.0) {
+        hasLookDir = false;
       }
+      prevCamX = cx;
+      prevCamZ = cz;
+    } else {
+      hasLookDir = false;
+    }
 
-      const nomX = THREE.MathUtils.lerp(s.x1, s.x2, s.t);
-      const nomZ = THREE.MathUtils.lerp(s.z1, s.z2, s.t);
+    const rangeS = visibilityRangeShopper;
+    const rangeSSq = rangeS * rangeS;
+    const rangeAdjS = Math.min(20, rangeS * 0.6);
+    const rangeAdjSSq = rangeAdjS * rangeAdjS;
+    const blend = Math.min(1, safeDt * 4.8);
+    const updateLodMatrices = (animFrame & 1) === 1; // 30 Hz instanced LOD updates!
+    const offscreenSlice = animFrame & 7; // 8-way time-sliced collision check for culled off-floor walkers (zero overlap + ~8x faster!)
 
-      // Visibility & distance budget check (never pop/vanish close to player — solid avoidance keeps >= 0.96m clear!)
-      let manhattan = 12;
-      if (camPos) {
-        const dx = s.curX - cx;
-        const dz = s.curZ - cz;
-        manhattan = Math.abs(dx) + Math.abs(dz);
-        const floorDiff = Math.abs(s.floor - playerFloor);
-        const withinRange =
-          manhattan <= visibilityRangeShopper &&
-          (floorDiff === 0 || (floorDiff === 1 && manhattan <= Math.min(18, visibilityRangeShopper * 0.6)));
-        const partnerVis = Boolean(s.partner && s.partner.group.visible);
-        const canShow = withinRange && (visibleShoppers < maxVisibleShoppers || (partnerVis && visibleShoppers <= maxVisibleShoppers));
-        s.group.visible = canShow;
-        if (!canShow) {
-          // Even off-screen shoppers resolve cleanly against static colliders (+0.12m margin -> 0/347 overlaps!)
-          const safeOff = resolveSolidNpcPosition(s.floor, nomX, nomZ, NPC_SOLID_RADIUS);
-          s.curX = safeOff.x;
-          s.curZ = safeOff.z;
-          s.group.position.x = safeOff.x;
-          s.group.position.z = safeOff.z;
-          continue;
+    let candShopperCount = 0;
+
+    // Pass 1A: Advance SoA patrol state & gather in-range shopper candidates (nearest get Hero LOD!)
+    for (let i = 0; i < S; i++) {
+      let t = sT[i] + (sDir[i] * sSpeed[i] * safeDt) / sRouteLen[i];
+      if (t >= 1) {
+        t = 1;
+        sDir[i] = -1;
+      } else if (t <= 0) {
+        t = 0;
+        sDir[i] = 1;
+      }
+      sT[i] = t;
+
+      const fl = sFloor[i];
+      const nomX = sX1[i] + (sX2[i] - sX1[i]) * t;
+      const nomZ = sZ1[i] + (sZ2[i] - sZ1[i]) * t;
+
+      let inView = !hasCam;
+      let d2 = 100.0;
+      if (hasCam) {
+        const floorDiff = Math.abs(fl - playerFloor);
+        if (floorDiff <= 1) {
+          const dx = sCurX[i] - cx;
+          const dz = sCurZ[i] - cz;
+          d2 = dx * dx + dz * dz;
+          const maxSq = floorDiff === 0 ? rangeSSq : rangeAdjSSq;
+          if (d2 <= maxSq) {
+            if (hasLookDir && d2 > 64.0) {
+              const dot = dx * lookDirX + dz * lookDirZ;
+              if (dot >= -Math.sqrt(d2) * 0.25) inView = true;
+            } else {
+              inView = true;
+            }
+          }
         }
-        visibleShoppers++;
       }
 
-      // Smoothly move curX/curZ toward nominal target (allows graceful lateral sidestepping around obstacles & player!)
-      const prevX = s.curX;
-      const prevZ = s.curZ;
-      const blend = Math.min(1, safeDt * 4.8);
-      let nextX = THREE.MathUtils.lerp(s.curX, nomX, blend);
-      let nextZ = THREE.MathUtils.lerp(s.curZ, nomZ, blend);
+      if (!inView) {
+        const sObj = shoppers[i];
+        sTier[i] = 0;
+        if (sObj.group.visible) sObj.group.visible = false;
+        sObj.isLodActive = false;
+        // All nominal patrol routes are pre-verified 0-hit; time-sliced solid resolve keeps off-screen state exact at 1/8 CPU cost!
+        if ((i & 7) === offscreenSlice) {
+          const safeOff = resolveSolidNpcPosition(fl, nomX, nomZ, NPC_SOLID_RADIUS);
+          sCurX[i] = safeOff.x;
+          sCurZ[i] = safeOff.z;
+          sObj.curX = safeOff.x;
+          sObj.curZ = safeOff.z;
+        } else {
+          sCurX[i] = nomX;
+          sCurZ[i] = nomZ;
+          sObj.curX = nomX;
+          sObj.curZ = nomZ;
+        }
+        continue;
+      }
+
+      _candShopperIdx[candShopperCount] = i;
+      _candShopperD2[candShopperCount] = d2;
+      candShopperCount++;
+    }
+
+    // Insertion-sort tiny in-range candidate list by distance squared so closest shoppers ALWAYS get Hero LOD!
+    for (let k = 1; k < candShopperCount; k++) {
+      const idxVal = _candShopperIdx[k];
+      const d2Val = _candShopperD2[k];
+      let j = k - 1;
+      while (j >= 0 && _candShopperD2[j] > d2Val) {
+        _candShopperIdx[j + 1] = _candShopperIdx[j];
+        _candShopperD2[j + 1] = _candShopperD2[j];
+        j--;
+      }
+      _candShopperIdx[j + 1] = idxVal;
+      _candShopperD2[j + 1] = d2Val;
+    }
+
+    let heroShopperCount = 0;
+    let heroDcUsed = 0;
+    let totalVisShoppers = 0;
+    let activeCount = 0;
+    let lodShopperCount = 0;
+
+    // Pass 1B: Assign 3-tier LOD:
+    //   • Strictly < 26m: FULL Hero skeletal Malaysian shoppers ONLY (if over hero cap < 26m, cull cleanly — NEVER show far-LOD pegs < 26m!)
+    //   • Strictly >= 26m .. 48m: Sculpted humanoid 2-DC Instanced LOD silhouettes (30 Hz)!
+    for (let k = 0; k < candShopperCount; k++) {
+      const i = _candShopperIdx[k];
+      const d2 = _candShopperD2[k];
+      const fl = sFloor[i];
+      const sObj = shoppers[i];
+      const t = sT[i];
+      const nomX = sX1[i] + (sX2[i] - sX1[i]) * t;
+      const nomZ = sZ1[i] + (sZ2[i] - sZ1[i]) * t;
+
+      let tier = 0;
+      const dcCost = sDc[i];
+      if (d2 < HERO_DIST_SQ) {
+        if (heroShopperCount < maxHeroShoppers && (heroShopperCount === 0 || heroDcUsed + dcCost <= maxHeroDc)) {
+          tier = 1;
+          heroShopperCount++;
+          heroDcUsed += dcCost;
+          totalVisShoppers++;
+        }
+      } else if (totalVisShoppers < maxVisibleShoppers) {
+        tier = 2;
+        totalVisShoppers++;
+      }
+
+      sTier[i] = tier;
+      sDist[i] = Math.sqrt(d2);
+
+      if (tier === 0) {
+        if (sObj.group.visible) sObj.group.visible = false;
+        sObj.isLodActive = false;
+        sCurX[i] = nomX;
+        sCurZ[i] = nomZ;
+        sObj.curX = nomX;
+        sObj.curZ = nomZ;
+        continue;
+      }
+
+      if (tier === 2) {
+        if (sObj.group.visible) sObj.group.visible = false;
+        sObj.isLodActive = true;
+        const prevX = sCurX[i];
+        const prevZ = sCurZ[i];
+        // Update mid-distance solid collision at 30 Hz (matching instanced LOD upload rate!)
+        if (updateLodMatrices) {
+          const safeMid = resolveSolidNpcPosition(fl, nomX, nomZ, NPC_SOLID_RADIUS);
+          sCurX[i] = safeMid.x;
+          sCurZ[i] = safeMid.z;
+          sObj.curX = safeMid.x;
+          sObj.curZ = safeMid.z;
+          const mvX = safeMid.x - prevX;
+          const mvZ = safeMid.z - prevZ;
+          if (mvX * mvX + mvZ * mvZ > 0.0001) {
+            sYaw[i] = Math.atan2(mvX, mvZ);
+          } else {
+            sYaw[i] = Math.atan2((sX2[i] - sX1[i]) * sDir[i], (sZ2[i] - sZ1[i]) * sDir[i]);
+          }
+        } else {
+          sCurX[i] = nomX;
+          sCurZ[i] = nomZ;
+          sObj.curX = nomX;
+          sObj.curZ = nomZ;
+        }
+        _lodShopperIdx[lodShopperCount++] = i;
+        continue;
+      }
+
+      // Tier 1 (< 16m): Full Hero Skeletal Animated Shopper
+      sObj.isLodActive = false;
+      if (!sObj.group.visible) sObj.group.visible = true;
+
+      const prevX = sCurX[i];
+      const prevZ = sCurZ[i];
+      let nextX = prevX + (nomX - prevX) * blend;
+      let nextZ = prevZ + (nomZ - prevZ) * blend;
 
       // Polite NPC-vs-Player smooth sidestep & hard personal-space pushout (>= 0.96m) on same floor
-      if (camPos && s.floor === playerFloor) {
+      if (hasCam && fl === playerFloor) {
         const pdx = nextX - cx;
         const pdz = nextZ - cz;
         const pd2 = pdx * pdx + pdz * pdz;
@@ -920,7 +1417,6 @@ export function buildCrowdSystem(scene) {
             nextX += (pdx / pd) * push;
             nextZ += (pdz / pd) * push;
           } else {
-            // Gentle lateral courtesy veer away from player
             const steerWeight = (1 - (pd - PLAYER_MIN_SEP) / (PLAYER_STEER_RANGE - PLAYER_MIN_SEP)) * safeDt * 1.15;
             nextX += (pdx / pd) * steerWeight;
             nextZ += (pdz / pd) * steerWeight;
@@ -928,192 +1424,369 @@ export function buildCrowdSystem(scene) {
         }
       }
 
-      s.curX = nextX;
-      s.curZ = nextZ;
-      s._prevX = prevX;
-      s._prevZ = prevZ;
-      s._manhattan = manhattan;
-      _activeFloorShoppers.push(s);
+      sPrevX[i] = prevX;
+      sPrevZ[i] = prevZ;
+      sCurX[i] = nextX;
+      sCurZ[i] = nextZ;
+      _activeIdx[activeCount++] = i;
     }
 
-    // Pass 2: Smooth NPC-vs-NPC personal-space separation (>= 0.90m) + Solid-Mass Architectural Pushout
-    const activeCount = _activeFloorShoppers.length;
-    for (let i = 0; i < activeCount; i++) {
-      const a = _activeFloorShoppers[i];
+    // Pass 2: Hero NPC-vs-NPC personal-space separation (>= 0.90m) + Solid-Mass Architectural Pushout
+    for (let ai = 0; ai < activeCount; ai++) {
+      const i = _activeIdx[ai];
+      const flA = sFloor[i];
+      const pairA = sPairId[i];
 
-      // Separate from other active visible walkers on the same floor
-      for (let j = i + 1; j < activeCount; j++) {
-        const b = _activeFloorShoppers[j];
-        if (a.floor !== b.floor) continue;
-        const dx = b.curX - a.curX;
-        const dz = b.curZ - a.curZ;
+      for (let aj = ai + 1; aj < activeCount; aj++) {
+        const j = _activeIdx[aj];
+        if (flA !== sFloor[j]) continue;
+        const dx = sCurX[j] - sCurX[i];
+        const dz = sCurZ[j] - sCurZ[i];
         const d2 = dx * dx + dz * dz;
-        const minSep = a.pairId > 0 && a.pairId === b.pairId ? 0.88 : NPC_MIN_SEP;
+        const minSep = pairA > 0 && pairA === sPairId[j] ? 0.88 : NPC_MIN_SEP;
         if (d2 < minSep * minSep) {
           const d = Math.sqrt(d2) || 0.001;
           const overlap = (minSep - d) * 0.52;
           const nx = dx / d;
           const nz = dz / d;
-          a.curX -= nx * overlap;
-          a.curZ -= nz * overlap;
-          b.curX += nx * overlap;
-          b.curZ += nz * overlap;
+          sCurX[i] -= nx * overlap;
+          sCurZ[i] -= nz * overlap;
+          sCurX[j] += nx * overlap;
+          sCurZ[j] += nz * overlap;
         }
       }
 
-      // Separate walkers cleanly from grounded ambient visitors on the same floor (>= 0.90m)
-      const floorAmb = ambientByFloor[a.floor];
-      if (floorAmb) {
-        for (let k = 0; k < floorAmb.length; k++) {
-          const av = floorAmb[k];
-          const dx = a.curX - av.curX;
-          const dz = a.curZ - av.curZ;
+      // Separate cleanly from grounded ambient visitors on the same floor (>= 0.90m)
+      const flAmb = ambIdxByFloor[flA];
+      if (flAmb) {
+        for (let k = 0; k < flAmb.length; k++) {
+          const ak = flAmb[k];
+          const dx = sCurX[i] - aCurX[ak];
+          const dz = sCurZ[i] - aCurZ[ak];
           const d2 = dx * dx + dz * dz;
-          const minSep = 0.90;
-          if (d2 < minSep * minSep) {
+          if (d2 < NPC_MIN_SEP * NPC_MIN_SEP) {
             const d = Math.sqrt(d2) || 0.001;
-            const push = minSep - d;
-            a.curX += (dx / d) * push;
-            a.curZ += (dz / d) * push;
+            const push = NPC_MIN_SEP - d;
+            sCurX[i] += (dx / d) * push;
+            sCurZ[i] += (dz / d) * push;
           }
         }
       }
 
-      // Solid-mass architectural collision resolution (+0.12m margin against columns, kiosks, planters, walls, escalators, lifts!)
-      const resolved = resolveSolidNpcPosition(a.floor, a.curX, a.curZ, NPC_SOLID_RADIUS);
-      a.curX = resolved.x;
-      a.curZ = resolved.z;
+      const resolved = resolveSolidNpcPosition(flA, sCurX[i], sCurZ[i], NPC_SOLID_RADIUS);
+      sCurX[i] = resolved.x;
+      sCurZ[i] = resolved.z;
     }
 
-    // Pass 2b: Final post-obstacle NPC-vs-NPC separation (>= 0.90m) + player separation (>= 0.96m) + orient & animate
-    for (let i = 0; i < activeCount; i++) {
-      const a = _activeFloorShoppers[i];
+    // Pass 2b: Final post-obstacle separation + orient + skeletal animation + explicit dirty-only matrix update
+    for (let ai = 0; ai < activeCount; ai++) {
+      const i = _activeIdx[ai];
+      const flA = sFloor[i];
 
-      for (let j = i + 1; j < activeCount; j++) {
-        const b = _activeFloorShoppers[j];
-        if (a.floor !== b.floor) continue;
-        const dx = b.curX - a.curX;
-        const dz = b.curZ - a.curZ;
+      for (let aj = ai + 1; aj < activeCount; aj++) {
+        const j = _activeIdx[aj];
+        if (flA !== sFloor[j]) continue;
+        const dx = sCurX[j] - sCurX[i];
+        const dz = sCurZ[j] - sCurZ[i];
         const d2 = dx * dx + dz * dz;
         if (d2 < NPC_MIN_SEP * NPC_MIN_SEP) {
           const d = Math.sqrt(d2) || 0.001;
           const push = (NPC_MIN_SEP - d) * 0.52;
           const nx = dx / d;
           const nz = dz / d;
-          const rA = resolveSolidNpcPosition(a.floor, a.curX - nx * push, a.curZ - nz * push, NPC_SOLID_RADIUS);
-          const rB = resolveSolidNpcPosition(b.floor, b.curX + nx * push, b.curZ + nz * push, NPC_SOLID_RADIUS);
-          a.curX = rA.x;
-          a.curZ = rA.z;
-          b.curX = rB.x;
-          b.curZ = rB.z;
+          const rA = resolveSolidNpcPosition(flA, sCurX[i] - nx * push, sCurZ[i] - nz * push, NPC_SOLID_RADIUS);
+          sCurX[i] = rA.x;
+          sCurZ[i] = rA.z;
+          const rB = resolveSolidNpcPosition(flA, sCurX[j] + nx * push, sCurZ[j] + nz * push, NPC_SOLID_RADIUS);
+          sCurX[j] = rB.x;
+          sCurZ[j] = rB.z;
         }
       }
 
-      // Separate cleanly from ambient visitors post-resolution too
-      const floorAmb = ambientByFloor[a.floor];
-      if (floorAmb) {
-        for (let k = 0; k < floorAmb.length; k++) {
-          const av = floorAmb[k];
-          const dx = a.curX - av.curX;
-          const dz = a.curZ - av.curZ;
+      const flAmb = ambIdxByFloor[flA];
+      if (flAmb) {
+        for (let k = 0; k < flAmb.length; k++) {
+          const ak = flAmb[k];
+          const dx = sCurX[i] - aCurX[ak];
+          const dz = sCurZ[i] - aCurZ[ak];
           const d2 = dx * dx + dz * dz;
           if (d2 < NPC_MIN_SEP * NPC_MIN_SEP) {
             const d = Math.sqrt(d2) || 0.001;
             const push = NPC_MIN_SEP - d;
-            const rA = resolveSolidNpcPosition(a.floor, a.curX + (dx / d) * push, a.curZ + (dz / d) * push, NPC_SOLID_RADIUS);
-            a.curX = rA.x;
-            a.curZ = rA.z;
+            const rA = resolveSolidNpcPosition(flA, sCurX[i] + (dx / d) * push, sCurZ[i] + (dz / d) * push, NPC_SOLID_RADIUS);
+            sCurX[i] = rA.x;
+            sCurZ[i] = rA.z;
           }
         }
       }
 
-      // Re-verify player personal space after architectural pushout
-      if (camPos && a.floor === playerFloor) {
-        const pdx = a.curX - cx;
-        const pdz = a.curZ - cz;
+      if (hasCam && flA === playerFloor) {
+        const pdx = sCurX[i] - cx;
+        const pdz = sCurZ[i] - cz;
         const pd2 = pdx * pdx + pdz * pdz;
         if (pd2 < PLAYER_MIN_SEP * PLAYER_MIN_SEP) {
           const pd = Math.sqrt(pd2) || 0.001;
           const rP = resolveSolidNpcPosition(
-            a.floor,
+            flA,
             cx + (pdx / pd) * PLAYER_MIN_SEP,
             cz + (pdz / pd) * PLAYER_MIN_SEP,
             NPC_SOLID_RADIUS
           );
-          a.curX = rP.x;
-          a.curZ = rP.z;
+          sCurX[i] = rP.x;
+          sCurZ[i] = rP.z;
         }
       }
 
-      a.group.position.x = a.curX;
-      a.group.position.z = a.curZ;
+      const a = shoppers[i];
+      a.curX = sCurX[i];
+      a.curZ = sCurZ[i];
+      a.group.position.x = sCurX[i];
+      a.group.position.z = sCurZ[i];
 
-      // Smoothly orient NPC along actual movement vector (fluid curving around columns & player!)
-      const mvX = a.curX - a._prevX;
-      const mvZ = a.curZ - a._prevZ;
-      const nominalYaw = Math.atan2((a.x2 - a.x1) * a.dir, (a.z2 - a.z1) * a.dir);
+      const mvX = sCurX[i] - sPrevX[i];
+      const mvZ = sCurZ[i] - sPrevZ[i];
+      const nominalYaw = Math.atan2((sX2[i] - sX1[i]) * sDir[i], (sZ2[i] - sZ1[i]) * sDir[i]);
       const targetYaw = mvX * mvX + mvZ * mvZ > 0.00015 ? Math.atan2(mvX, mvZ) : nominalYaw;
-      a.yaw = lerpAngle(a.yaw, targetYaw, safeDt * 7.5);
-      a.group.rotation.y = a.yaw;
+      sYaw[i] = lerpAngle(sYaw[i], targetYaw, safeDt * 7.5);
+      a.yaw = sYaw[i];
+      a.group.rotation.y = sYaw[i];
 
       if (a.mixer) {
-        const manh = a._manhattan ?? 12;
-        const stride = manh <= 16 ? 1 : manh <= 26 ? 2 : 3;
+        const stride = sDist[i] <= 12 ? 1 : 2;
         if (stride === 1 || (animFrame + i) % stride === 0) {
-          a.mixer.update(safeDt * stride * (a.speed * 0.88));
+          a.mixer.update(safeDt * stride * (sSpeed[i] * 0.88));
         }
       }
-      // Keep carried shopping bags hanging plumb downward under gravity & drinks upright!
+      // Explicitly update ONLY this visible hero NPC's matrices (0 hidden nodes traversed!) + gravity props!
+      refreshVisibleNpcMatrices(a.group);
       syncRigGravityProps(a, elapsed);
-    }
-
-    // Pass 3: Grounded ambient visitors (throttled idle breathing animations + density cap!)
-    if (camPos) {
-      let visibleAmb = 0;
-      for (let i = 0; i < ambientMeshes.length; i++) {
-        const av = ambientMeshes[i];
-        const manhattan = Math.abs(av.curX - cx) + Math.abs(av.curZ - cz);
-        const floorDiff = Math.abs(av.floor - playerFloor);
-        const withinRange =
-          manhattan <= visibilityRangeAmbient &&
-          (floorDiff === 0 || (floorDiff === 1 && manhattan <= Math.min(18, visibilityRangeAmbient * 0.55)));
-        const isVis = withinRange && visibleAmb < maxVisibleAmbient;
-        av.group.visible = isVis;
-        if (isVis) {
-          visibleAmb++;
-          if (av.mixer) {
-            const stride = manhattan <= 16 ? 1 : 2;
-            if (stride === 1 || (animFrame + i) % stride === 0) {
-              av.mixer.update(safeDt * stride);
-              syncRigGravityProps(av, elapsed);
-            }
+      if (a.gravityProps && a.gravityProps.length > 0) {
+        for (let g = 0; g < a.gravityProps.length; g++) {
+          const node = a.gravityProps[g].node;
+          if (node) {
+            node.updateMatrix();
+            node.updateMatrixWorld(true);
           }
         }
       }
     }
+
+    // Pass 3: Grounded ambient visitors (distance-sorted 3-tier LOD + explicit dirty-only matrix updates!)
+    let heroAmbCount = 0;
+    let totalVisAmb = 0;
+    let lodAmbCount = 0;
+    let candAmbCount = 0;
+    if (hasCam) {
+      const rangeA = visibilityRangeAmbient;
+      const rangeASq = rangeA * rangeA;
+      const rangeAdjA = Math.min(20, rangeA * 0.55);
+      const rangeAdjASq = rangeAdjA * rangeAdjA;
+      for (let i = 0; i < A; i++) {
+        const av = ambientMeshes[i];
+        const floorDiff = Math.abs(aFloor[i] - playerFloor);
+        if (floorDiff > 1) {
+          aTier[i] = 0;
+          if (av.group.visible) av.group.visible = false;
+          av.isLodActive = false;
+          continue;
+        }
+        const dx = aCurX[i] - cx;
+        const dz = aCurZ[i] - cz;
+        const d2 = dx * dx + dz * dz;
+        const maxSq = floorDiff === 0 ? rangeASq : rangeAdjASq;
+        let inView = d2 <= maxSq;
+        if (inView && hasLookDir && d2 > 64.0) {
+          const dot = dx * lookDirX + dz * lookDirZ;
+          if (dot < -Math.sqrt(d2) * 0.25) inView = false;
+        }
+        if (!inView) {
+          aTier[i] = 0;
+          if (av.group.visible) av.group.visible = false;
+          av.isLodActive = false;
+          continue;
+        }
+        _candAmbientIdx[candAmbCount] = i;
+        _candAmbientD2[candAmbCount] = d2;
+        candAmbCount++;
+      }
+
+      for (let k = 1; k < candAmbCount; k++) {
+        const idxVal = _candAmbientIdx[k];
+        const d2Val = _candAmbientD2[k];
+        let j = k - 1;
+        while (j >= 0 && _candAmbientD2[j] > d2Val) {
+          _candAmbientIdx[j + 1] = _candAmbientIdx[j];
+          _candAmbientD2[j + 1] = _candAmbientD2[j];
+          j--;
+        }
+        _candAmbientIdx[j + 1] = idxVal;
+        _candAmbientD2[j + 1] = d2Val;
+      }
+
+      for (let k = 0; k < candAmbCount; k++) {
+        const i = _candAmbientIdx[k];
+        const d2 = _candAmbientD2[k];
+        const av = ambientMeshes[i];
+        let tier = 0;
+        const dcCost = aDc[i];
+        if (d2 < HERO_DIST_SQ) {
+          // NEVER demote a close-range (< 26m) ambient shopper into a far-distance LOD silhouette!
+          if (heroAmbCount < maxHeroAmbient && (heroAmbCount === 0 || heroDcUsed + dcCost <= maxHeroDc)) {
+            tier = 1;
+            heroAmbCount++;
+            heroDcUsed += dcCost;
+            totalVisAmb++;
+          }
+        } else if (totalVisAmb < maxVisibleAmbient) {
+          tier = 2;
+          totalVisAmb++;
+        }
+        aTier[i] = tier;
+
+        if (tier === 1) {
+          av.isLodActive = false;
+          if (!av.group.visible) {
+            av.group.visible = true;
+            refreshVisibleNpcMatrices(av.group);
+          }
+          if (av.mixer) {
+            const stride = d2 <= 144.0 ? 1 : 2;
+            if (stride === 1 || (animFrame + i) % stride === 0) {
+              av.mixer.update(safeDt * stride);
+              refreshVisibleNpcMatrices(av.group);
+              syncRigGravityProps(av, elapsed);
+              if (av.gravityProps && av.gravityProps.length > 0) {
+                for (let g = 0; g < av.gravityProps.length; g++) {
+                  const node = av.gravityProps[g].node;
+                  if (node) {
+                    node.updateMatrix();
+                    node.updateMatrixWorld(true);
+                  }
+                }
+              }
+            }
+          }
+        } else if (tier === 2) {
+          if (av.group.visible) av.group.visible = false;
+          av.isLodActive = true;
+          _lodAmbientIdx[lodAmbCount++] = i;
+        } else {
+          if (av.group.visible) av.group.visible = false;
+          av.isLodActive = false;
+        }
+      }
+    }
+
+    // Pass 4: Pack mid-distance Tier-2 shoppers & ambient visitors into the 2-draw-call InstancedMesh pool (30 Hz!)
+    const totalLodTarget = Math.min(MAX_LOD_INSTANCES, lodShopperCount + lodAmbCount);
+    if (updateLodMatrices || totalLodTarget !== lodUpperInst.count) {
+      let cursor = 0;
+      for (let li = 0; li < lodShopperCount && cursor < MAX_LOD_INSTANCES; li++) {
+        const i = _lodShopperIdx[li];
+        const sObj = shoppers[i];
+        const bob = Math.abs(Math.sin(elapsed * 4.4 + sObj.phase)) * 0.032;
+        _lodDummyObj.position.set(sCurX[i], sFloorY[i] + bob, sCurZ[i]);
+        _lodDummyObj.rotation.set(0, sYaw[i], 0);
+        const sc = sObj.scaleMul || 1.0;
+        _lodDummyObj.scale.set(sc, sc, sc);
+        _lodDummyObj.updateMatrix();
+        lodUpperInst.setMatrixAt(cursor, _lodDummyObj.matrix);
+        lodLowerInst.setMatrixAt(cursor, _lodDummyObj.matrix);
+        lodUpperInst.setColorAt(cursor, sObj.lodUpperColor);
+        lodLowerInst.setColorAt(cursor, sObj.lodLowerColor);
+        cursor++;
+      }
+      for (let li = 0; li < lodAmbCount && cursor < MAX_LOD_INSTANCES; li++) {
+        const i = _lodAmbientIdx[li];
+        const aObj = ambientMeshes[i];
+        _lodDummyObj.position.set(aCurX[i], aFloorY[i], aCurZ[i]);
+        _lodDummyObj.rotation.set(0, aYaw[i], 0);
+        _lodDummyObj.scale.set(1, 1, 1);
+        _lodDummyObj.updateMatrix();
+        lodUpperInst.setMatrixAt(cursor, _lodDummyObj.matrix);
+        lodLowerInst.setMatrixAt(cursor, _lodDummyObj.matrix);
+        lodUpperInst.setColorAt(cursor, aObj.lodUpperColor);
+        lodLowerInst.setColorAt(cursor, aObj.lodLowerColor);
+        cursor++;
+      }
+      lodUpperInst.count = cursor;
+      lodLowerInst.count = cursor;
+      lodUpperInst.visible = cursor > 0;
+      lodLowerInst.visible = cursor > 0;
+      if (cursor > 0) {
+        lodUpperInst.instanceMatrix.needsUpdate = true;
+        lodLowerInst.instanceMatrix.needsUpdate = true;
+        if (lodUpperInst.instanceColor) lodUpperInst.instanceColor.needsUpdate = true;
+        if (lodLowerInst.instanceColor) lodLowerInst.instanceColor.needsUpdate = true;
+      }
+    }
+
+    lastHeroCount = heroShopperCount + heroAmbCount;
+    lastLodCount = lodUpperInst.count;
   }
 
   // Prevents ANY NPC from photobombing close to the lens during QA inspection!
   function enforceCameraClearance(camPos, minDist = 4.6) {
+    const cx = camPos.x;
+    const cy = camPos.y;
+    const cz = camPos.z;
+    const minD2 = minDist * minDist;
+    const maxD2 = 42.0 * 42.0;
     let visS = 0;
-    for (const s of shoppers) {
-      const d = s.group.position.distanceTo(camPos);
-      const ok = d >= minDist && d <= 42 && visS < maxVisibleShoppers;
+    for (let i = 0; i < S; i++) {
+      const s = shoppers[i];
+      const dx = sCurX[i] - cx;
+      const dy = sFloorY[i] - cy;
+      const dz = sCurZ[i] - cz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      const ok = d2 >= minD2 && d2 <= maxD2 && visS < maxHeroShoppers;
       s.group.visible = ok;
-      if (ok) visS++;
+      sTier[i] = ok ? 1 : 0;
+      if (ok) {
+        s.group.position.set(sCurX[i], sFloorY[i], sCurZ[i]);
+        refreshVisibleNpcMatrices(s.group);
+        visS++;
+      }
     }
     let visA = 0;
-    for (const av of ambientMeshes) {
-      const d = av.group.position.distanceTo(camPos);
-      const ok = d >= minDist && d <= 42 && visA < maxVisibleAmbient;
+    for (let i = 0; i < A; i++) {
+      const av = ambientMeshes[i];
+      const dx = aCurX[i] - cx;
+      const dy = aFloorY[i] - cy;
+      const dz = aCurZ[i] - cz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      const ok = d2 >= minD2 && d2 <= maxD2 && visA < maxHeroAmbient;
       av.group.visible = ok;
-      if (ok) visA++;
+      aTier[i] = ok ? 1 : 0;
+      if (ok) {
+        refreshVisibleNpcMatrices(av.group);
+        visA++;
+      }
     }
+    lodUpperInst.count = 0;
+    lodLowerInst.count = 0;
+    lodUpperInst.visible = false;
+    lodLowerInst.visible = false;
   }
 
   function restoreVisibility() {
-    for (const s of shoppers) s.group.visible = true;
-    for (const av of ambientMeshes) av.group.visible = true;
+    for (let i = 0; i < S; i++) {
+      const s = shoppers[i];
+      s.group.visible = true;
+      s.group.position.set(sCurX[i], sFloorY[i], sCurZ[i]);
+      sTier[i] = 1;
+      refreshVisibleNpcMatrices(s.group);
+    }
+    for (let i = 0; i < A; i++) {
+      const av = ambientMeshes[i];
+      av.group.visible = true;
+      aTier[i] = 1;
+      refreshVisibleNpcMatrices(av.group);
+    }
+    lodUpperInst.count = 0;
+    lodLowerInst.count = 0;
+    lodUpperInst.visible = false;
+    lodLowerInst.visible = false;
   }
 
   function getCrowdStats() {
@@ -1160,8 +1833,13 @@ export function buildCrowdSystem(scene) {
       slingOrBackpackCount,
       cultureCounts: { ...cultureCounts },
       densityScale,
+      maxHeroShoppers,
+      maxHeroAmbient,
       maxVisibleShoppers,
       maxVisibleAmbient,
+      lastHeroCount,
+      lastLodCount,
+      soaBuffersActive: true,
       usingExternalCollisionSystem: Boolean(_externalResolveNpc)
     };
   }

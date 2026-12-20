@@ -12,7 +12,7 @@ const isOldWing1Fto3F = (store) => {
   return w.includes('old wing');
 };
 
-import { fitFillText } from '../textFit.js';
+import { fitFillText, fitStrokeText } from '../textFit.js';
 
 export const brandStyleOverrides = [
   {
@@ -258,11 +258,12 @@ export const fasciaPainters = {
 
     // Main Harvey Norman navy serif wordmark
     const cx = pierW + (w - pierW) * 0.5;
+    const hnMaxW = Math.max(200, (w - pierW) * 0.88);
     ctx.font = '800 84px Georgia, "Times New Roman", serif';
     ctx.fillStyle = '#1b355c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Harvey Norman', cx, h * 0.44);
+    fitFillText(ctx, 'Harvey Norman', cx, h * 0.44, hnMaxW);
 
     // Signature wavy crimson-red brushstroke underline
     const uW = Math.min(540, (w - pierW) * 0.68);
@@ -281,7 +282,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#3b6ea5';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('Harvey Norman', cx, h * 0.44);
+      fitFillText(ctxE, 'Harvey Norman', cx, h * 0.44, hnMaxW);
       ctxE.strokeStyle = '#ef4444';
       ctxE.lineWidth = 11;
       ctxE.lineCap = 'round';
@@ -682,13 +683,13 @@ export const fasciaPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('THE NAIL SHOP', split * 0.5, h * 0.50);
+    fitFillText(ctx, 'THE NAIL SHOP', split * 0.5, h * 0.50, split * 0.86);
 
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(split, 0, w - split, h);
     ctx.font = '900 58px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#1e3a8a';
-    ctx.fillText('SOXWORLD', split + (w - split) * 0.5, h * 0.50);
+    fitFillText(ctx, 'SOXWORLD', split + (w - split) * 0.5, h * 0.50, (w - split) * 0.86);
     drawMicroLotLabel(ctx, 'S126A KEDAI STOKING', split + 18, 10, '#64748b');
 
     if (ctxE) {
@@ -696,10 +697,10 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ffffff';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('THE NAIL SHOP', split * 0.5, h * 0.50);
+      fitFillText(ctxE, 'THE NAIL SHOP', split * 0.5, h * 0.50, split * 0.86);
       ctxE.fillStyle = '#2563eb';
       ctxE.font = '900 58px "Inter", Arial, sans-serif';
-      ctxE.fillText('SOXWORLD', split + (w - split) * 0.5, h * 0.50);
+      fitFillText(ctxE, 'SOXWORLD', split + (w - split) * 0.5, h * 0.50, (w - split) * 0.86);
     }
     return true;
   },
@@ -715,13 +716,13 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = '#ef4444';
     ctx.lineWidth = 5;
-    ctx.strokeText("GAMER'S HIDEOUT", split * 0.5, h * 0.50);
+    fitStrokeText(ctx, "GAMER'S HIDEOUT", split * 0.5, h * 0.50, split * 0.86);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText("GAMER'S HIDEOUT", split * 0.5, h * 0.50);
+    fitFillText(ctx, "GAMER'S HIDEOUT", split * 0.5, h * 0.50, split * 0.86);
 
     ctx.font = 'italic 700 48px Georgia, serif';
     ctx.fillStyle = '#bae6fd';
-    ctx.fillText('Crystal Corner', split + (w - split) * 0.5, h * 0.50);
+    fitFillText(ctx, 'Crystal Corner', split + (w - split) * 0.5, h * 0.50, (w - split) * 0.86);
 
     if (ctxE) {
       ctxE.font = '900 48px "Arial Black", Impact, sans-serif';
@@ -729,12 +730,12 @@ export const fasciaPainters = {
       ctxE.textBaseline = 'middle';
       ctxE.strokeStyle = '#ef4444';
       ctxE.lineWidth = 6;
-      ctxE.strokeText("GAMER'S HIDEOUT", split * 0.5, h * 0.50);
+      fitStrokeText(ctxE, "GAMER'S HIDEOUT", split * 0.5, h * 0.50, split * 0.86);
       ctxE.fillStyle = '#fca5a5';
-      ctxE.fillText("GAMER'S HIDEOUT", split * 0.5, h * 0.50);
+      fitFillText(ctxE, "GAMER'S HIDEOUT", split * 0.5, h * 0.50, split * 0.86);
       ctxE.font = 'italic 700 48px Georgia, serif';
       ctxE.fillStyle = '#7dd3fc';
-      ctxE.fillText('Crystal Corner', split + (w - split) * 0.5, h * 0.50);
+      fitFillText(ctxE, 'Crystal Corner', split + (w - split) * 0.5, h * 0.50, (w - split) * 0.86);
     }
     return true;
   },

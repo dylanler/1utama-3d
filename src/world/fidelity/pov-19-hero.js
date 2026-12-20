@@ -27,6 +27,8 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['LG210', 'LG211A'];
 
@@ -38,10 +40,22 @@ function makeCanvasTexture(THREE, w, h, drawFn, opts = {}) {
     return tex;
   }
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  const s = getTierTexScale();
+  const rw = Math.max(64, Math.round(w * s));
+  const rh = Math.max(64, Math.round(h * s));
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (ctx) drawFn(ctx, w, h);
+  if (ctx) {
+    if (rw !== w || rh !== h) {
+      ctx.save();
+      ctx.scale(rw / w, rh / h);
+      drawFn(ctx, w, h);
+      ctx.restore();
+    } else {
+      drawFn(ctx, w, h);
+    }
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   if (opts.isSignage) {
@@ -103,7 +117,7 @@ function createArchedBroadleafGeo(THREE, len = 0.30, maxW = 0.135, riseH = 0.22,
 // ============================================================================
 
 function makeWarmPorcelainFloorTexture(THREE) {
-  return makeCanvasTexture(THREE, 1024, 1024, (c, w, h) => {
+  return makeCanvasTexture(THREE, 512, 512, (c, w, h) => {
     c.fillStyle = '#a29278';
     c.fillRect(0, 0, w, h);
 
@@ -123,20 +137,20 @@ function makeWarmPorcelainFloorTexture(THREE) {
         grad.addColorStop(0, palette[idx]);
         grad.addColorStop(1, palette[(idx + 2) % palette.length]);
         c.fillStyle = grad;
-        c.fillRect(tx + 3, ty + 3, cw - 6, rh - 6);
+        c.fillRect(tx + 1.5, ty + 1.5, cw - 3, rh - 3);
 
         c.fillStyle = 'rgba(255, 250, 238, 0.30)';
-        c.fillRect(tx + 3, ty + 3, cw - 6, 2);
+        c.fillRect(tx + 1.5, ty + 1.5, cw - 3, 1.5);
         c.fillStyle = 'rgba(130, 114, 90, 0.24)';
-        c.fillRect(tx + 3, ty + rh - 5, cw - 6, 2);
+        c.fillRect(tx + 1.5, ty + rh - 3, cw - 3, 1.5);
       }
     }
 
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 450; i++) {
       const px = (i * 397) % w;
       const py = (i * 751) % h;
       c.fillStyle = i % 2 === 0 ? 'rgba(255,248,234,0.12)' : 'rgba(148,132,108,0.12)';
-      c.fillRect(px, py, 3, 2);
+      c.fillRect(px, py, 2, 1.5);
     }
   }, { repeatX: 10.0, repeatY: 4.6 });
 }
@@ -863,7 +877,8 @@ export function build(ctx) {
   group.add(root);
 
   function addMesh(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = root) {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map((item) => internMaterial(item)) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -1284,7 +1299,7 @@ export function build(ctx) {
     // With rotY = +PI/2: local +Z (mat index 4) faces East (+X), local -Z (mat index 5) faces West (-X)!
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(signW, signH, signD),
-      [signEdgeMat, signEdgeMat, signEdgeMat, signEdgeMat, eastFaceMat, westFaceMat]
+      [signEdgeMat, signEdgeMat, signEdgeMat, signEdgeMat, eastFaceMat, westFaceMat].map((m) => internMaterial(m))
     );
     board.position.set(sx, sy, sz);
     board.rotation.set(0, Math.PI / 2, 0);

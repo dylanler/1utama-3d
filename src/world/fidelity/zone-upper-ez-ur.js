@@ -5,6 +5,7 @@
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
 
 let _uzTexIdx = 0;
 function makeCanvasTexture(THREE, width, height, drawFn, key = null) {
@@ -95,6 +96,7 @@ export function build(ctx) {
     const celebGroup = new THREE.Group();
     celebGroup.position.set(-8.0, Y3F, 0);
     const celebPulseMat = new THREE.MeshBasicMaterial({ color: '#a855f7' });
+    celebPulseMat.userData = { animated: true, noIntern: true };
     const pulseGeo = new THREE.BoxGeometry(34.0, 0.06, 0.06);
     for (const bz of [-9.75, 9.75]) {
       const strip = new THREE.Mesh(pulseGeo, celebPulseMat);
@@ -240,6 +242,7 @@ export function build(ctx) {
 
     // Animated cosmic LED strip strictly INDOORS along indoor bowling lane front edge (z = 24.4 > 23.2!)
     const cosmicMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+    cosmicMat.userData = { animated: true, noIntern: true };
     const cosmicStrip = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.05, 0.05), cosmicMat);
     cosmicStrip.position.set(36.0, 0.06, 24.4);
     bowlAdd.add(cosmicStrip);
@@ -578,6 +581,16 @@ export function build(ctx) {
     group.add(ascaroAdd);
   }
 
+  // Globally intern all static materials across this module for cross-module batching & minimal shaders
+  group.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    if (Array.isArray(obj.material)) {
+      for (let i = 0; i < obj.material.length; i++) obj.material[i] = internMaterial(obj.material[i]);
+    } else {
+      obj.material = internMaterial(obj.material);
+    }
+  });
+
   // Collect animated material/group references cleanly
   const celebPulseGroup = group.children.find((ch) => ch.userData && ch.userData.pulseMat);
   const bowlCosmicGroup = group.children.find((ch) => ch.userData && ch.userData.cosmicMat);
@@ -602,9 +615,11 @@ export function build(ctx) {
         }
         if (divaChandelierGroup) {
           divaChandelierGroup.userData.chandelier.rotation.y = elapsed * 0.25;
+          divaChandelierGroup.userData.chandelier.updateMatrixWorld(true);
         }
         if (cfSpinGroup) {
           cfSpinGroup.userData.spinRing.rotation.z = elapsed * 1.4;
+          cfSpinGroup.userData.spinRing.updateMatrixWorld(true);
         }
       } else if (activeFloor === 6) {
         for (let i = 0; i < butterflies.length; i++) {
@@ -620,6 +635,7 @@ export function build(ctx) {
           const flap = Math.sin(elapsed * 14.0 + u.phase) * 0.65;
           u.wL.rotation.z = flap;
           u.wR.rotation.z = -flap;
+          bf.updateMatrixWorld(true);
         }
         if (padelRallyBall) {
           const phase = (elapsed * 0.75) % 2.0;
@@ -629,6 +645,7 @@ export function build(ctx) {
             1.15 + Math.sin(ping * Math.PI) * 1.65,
             -21.5 + Math.sin(elapsed * 1.2) * 1.8
           );
+          padelRallyBall.updateMatrixWorld(true);
         }
       }
     }

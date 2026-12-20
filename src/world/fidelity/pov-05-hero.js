@@ -24,15 +24,30 @@
 // Cleanly suppress duplicate mallArchitecture.js interior shelving inside GF South
 // perimeter bays dressed by Giant Chess Courtyard (keeping wide walkable concourse 100% open!)
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale, scaleDimsForTier } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['G610-G613', 'G602-G609'];
 
 function makeCanvasTexture(THREE, width, height, drawFn, repeatX = 1, repeatY = 1, isSignage = false) {
+  if (typeof document === 'undefined') return null;
+  // Resolve active tier scale cleanly (Ultra/High 1.0, Balanced 0.75, Lite 0.5)
+  const tierScale = getTierTexScale();
+  const [rw, rh] = tierScale < 1.0
+    ? scaleDimsForTier(width, height, { isSignage })
+    : [width, height];
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  drawFn(ctx, width, height);
+  if (rw !== width || rh !== height) {
+    ctx.save();
+    ctx.scale(rw / width, rh / height);
+    drawFn(ctx, width, height);
+    ctx.restore();
+  } else {
+    drawFn(ctx, width, height);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   if (isSignage) {
@@ -50,6 +65,7 @@ function makeCanvasTexture(THREE, width, height, drawFn, repeatX = 1, repeatY = 
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.anisotropy = 2;
   }
+  tex.needsUpdate = true;
   return tex;
 }
 
@@ -488,7 +504,8 @@ export function build(ctx) {
   const y1F = FLOORS && FLOORS[2] ? FLOORS[2].y : 12.0;
 
   function placeMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, renderOrder = 0) {
-    const m = new THREE.Mesh(geo, mat);
+    const resolvedMat = Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, resolvedMat);
     m.position.set(x, y, z);
     if (rx !== 0 || ry !== 0 || rz !== 0) m.rotation.set(rx, ry, rz);
     if (renderOrder !== 0) m.renderOrder = renderOrder;
@@ -496,86 +513,86 @@ export function build(ctx) {
     return m;
   }
 
-  // ---- Shared Calibrated PBR Materials (ZERO MeshPhysicalMaterial / transmission!) ----
-  const concreteDeckMat = new THREE.MeshStandardMaterial({
+  // ---- Shared Calibrated PBR Materials (interned via materialRegistry, ZERO MeshPhysicalMaterial!) ----
+  const concreteDeckMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createCourtyardConcreteTexture(THREE),
     color: '#d4d3ce',
     roughness: 0.86,
     metalness: 0.02,
     envMapIntensity: 0.14
-  });
+  }));
 
-  const graniteBorderMat = new THREE.MeshStandardMaterial({
+  const graniteBorderMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#52565c',
     roughness: 0.68,
     metalness: 0.14
-  });
+  }));
 
-  const roughCurbMat = new THREE.MeshStandardMaterial({
+  const roughCurbMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createRoughCurbTexture(THREE),
     color: '#9c9c96',
     roughness: 0.90,
     metalness: 0.04,
     envMapIntensity: 0.14
-  });
+  }));
 
-  const whitePierMat = new THREE.MeshStandardMaterial({
+  const whitePierMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createFormworkConcreteTexture(THREE),
     color: '#f2f3f0',
     roughness: 0.62,
     metalness: 0.04,
     envMapIntensity: 0.28
-  });
+  }));
 
-  const shadedConcreteMat = new THREE.MeshStandardMaterial({
+  const shadedConcreteMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#6e6a64',
     roughness: 0.88,
     metalness: 0.02,
     envMapIntensity: 0.12
-  });
+  }));
 
-  const stairTreadMat = new THREE.MeshStandardMaterial({
+  const stairTreadMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#5c5852',
     roughness: 0.84,
     metalness: 0.04,
     envMapIntensity: 0.14
-  });
+  }));
 
-  const stairNosingMat = new THREE.MeshStandardMaterial({
+  const stairNosingMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#25282e',
     roughness: 0.42,
     metalness: 0.56
-  });
+  }));
 
-  const matteBlackCladMat = new THREE.MeshStandardMaterial({
+  const matteBlackCladMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#14171c',
     roughness: 0.72,
     metalness: 0.16,
     envMapIntensity: 0.34
-  });
+  }));
 
-  const brushedSteelMat = new THREE.MeshStandardMaterial({
+  const brushedSteelMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#d4dce4',
     roughness: 0.22,
     metalness: 0.88,
     envMapIntensity: 0.95
-  });
+  }));
 
-  const darkSteelBeamMat = new THREE.MeshStandardMaterial({
+  const darkSteelBeamMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#252c36',
     roughness: 0.32,
     metalness: 0.80,
     envMapIntensity: 0.78
-  });
+  }));
 
-  const silverFlangeMat = new THREE.MeshStandardMaterial({
+  const silverFlangeMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#c2ccd6',
     roughness: 0.26,
     metalness: 0.84,
     envMapIntensity: 0.90
-  });
+  }));
 
-  const temperedGlassMat = new THREE.MeshStandardMaterial({
+  const temperedGlassMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#d6eef4',
     transparent: true,
     opacity: 0.26,
@@ -584,9 +601,9 @@ export function build(ctx) {
     envMapIntensity: 0.92,
     side: THREE.DoubleSide,
     depthWrite: false
-  });
+  }));
 
-  const curtainGlassMat = new THREE.MeshStandardMaterial({
+  const curtainGlassMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#c8e4f2',
     transparent: true,
     opacity: 0.20,
@@ -595,88 +612,88 @@ export function build(ctx) {
     envMapIntensity: 0.95,
     side: THREE.DoubleSide,
     depthWrite: false
-  });
+  }));
 
-  const lightwellDropMat = new THREE.MeshStandardMaterial({
+  const lightwellDropMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createLightwellDropTexture(THREE),
     roughness: 0.62,
     metalness: 0.10,
     envMapIntensity: 0.32
-  });
+  }));
 
   const taiErTex = createTaiErSignTextures(THREE);
-  const taiErSignMat = new THREE.MeshStandardMaterial({
+  const taiErSignMat = internMaterial(new THREE.MeshStandardMaterial({
     map: taiErTex.map,
     emissive: '#ffffff',
     emissiveMap: taiErTex.emissiveMap,
     emissiveIntensity: 1.52, // Crisp glowing white/gold/white channel letters!
     roughness: 0.36,
     metalness: 0.10
-  });
+  }));
 
   const taiErIntTex = createTaiErDiningInteriorTextures(THREE);
-  const taiErInteriorMat = new THREE.MeshStandardMaterial({
+  const taiErInteriorMat = internMaterial(new THREE.MeshStandardMaterial({
     map: taiErIntTex.map,
     emissive: '#ffffff',
     emissiveMap: taiErIntTex.emissiveMap,
     emissiveIntensity: 0.95,
     roughness: 0.54,
     metalness: 0.06
-  });
+  }));
 
   const extDepthTex = createCurtainExteriorDepthTextures(THREE);
-  const extDepthMat = new THREE.MeshStandardMaterial({
+  const extDepthMat = internMaterial(new THREE.MeshStandardMaterial({
     map: extDepthTex.map,
     emissive: '#ffffff',
     emissiveMap: extDepthTex.emissiveMap,
     emissiveIntensity: 0.76, // Bright diffuse Malaysian tropical afternoon exterior!
     roughness: 0.68,
     metalness: 0.02
-  });
+  }));
 
-  const passageBackMat = new THREE.MeshStandardMaterial({
+  const passageBackMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createPassageBackdropTexture(THREE),
     emissive: '#8fa0b2',
     emissiveIntensity: 0.26,
     roughness: 0.72,
     metalness: 0.05
-  });
+  }));
 
-  const warmTimberMat = new THREE.MeshStandardMaterial({
+  const warmTimberMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#b57b38',
     roughness: 0.62,
     metalness: 0.04
-  });
+  }));
 
-  const warmPendantGlowMat = new THREE.MeshStandardMaterial({
+  const warmPendantGlowMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#fff4d2',
     emissive: '#fbbf24',
     emissiveIntensity: 1.48,
     roughness: 0.24,
     metalness: 0.0
-  });
+  }));
 
-  const skylightCoveLedMat = new THREE.MeshStandardMaterial({
+  const skylightCoveLedMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#f8fcff',
     emissive: '#e8f4ff',
     emissiveIntensity: 1.18,
     roughness: 0.28,
     metalness: 0.0
-  });
+  }));
 
-  const softOvalShadowMat = new THREE.MeshBasicMaterial({
+  const softOvalShadowMat = internMaterial(new THREE.MeshBasicMaterial({
     map: createSoftOvalShadowTexture(THREE),
     transparent: true,
     opacity: 0.50,
     depthWrite: false
-  });
+  }));
 
-  const skylightWashMat = new THREE.MeshBasicMaterial({
+  const skylightWashMat = internMaterial(new THREE.MeshBasicMaterial({
     map: createSkylightWashShadowTexture(THREE),
     transparent: true,
     opacity: 0.62,
     depthWrite: false
-  });
+  }));
 
   // ==========================================================================
   // 1. OPEN 360°-WALKABLE MATTE ARCHITECTURAL CONCRETE COURTYARD DECK (y=6.029)

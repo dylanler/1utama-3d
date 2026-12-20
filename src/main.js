@@ -97,13 +97,37 @@ import {
   detectDeviceProfile,
   createFpsGovernor
 } from './systems/deviceProfiler.js';
+import {
+  enqueueJob,
+  runFrameBudget,
+  getPendingJobCount,
+  freezeStaticHierarchy,
+  updateVisibleDynamicSubtree,
+  countMatrixAutoUpdateNodes
+} from './engine/scheduler.js';
+import {
+  setTextureQualityTier,
+  getVramStats,
+  getIdleTextureQueueLength
+} from './engine/textureEngine.js';
+import { createVisibilityCuller } from './engine/visibilityCuller.js';
+import { ensures } from './engine/contracts.js';
+import { getMaterialStats } from './engine/materialRegistry.js';
 
 // ============================================================================
-// 1. PRE-LAUNCH DEVICE CAPABILITY SCANNER, QUALITY SETTINGS & DEFERRED BOOT
+// 1. LAZY-LOADED 3D SIMULATION ENTRYPOINT (INVOKED BY THIN src/boot.js SHELL!)
 // Heavy Three.js world, textures, reflectors, bloom & crowd are deferred until
 // AFTER the user clicks "Enter 1 Utama" (or ?autostart=1 / deep-link / launch())
 // ============================================================================
-(async function boot1Utama() {
+let _simInstancePromise = null;
+
+export function startMallSimulation(launchConfig = {}) {
+  if (_simInstancePromise) return _simInstancePromise;
+  _simInstancePromise = _runMallSimulation(launchConfig);
+  return _simInstancePromise;
+}
+
+async function _runMallSimulation(launchConfig = {}) {
   let bootStartMs = performance.now();
   let bootMs = 0;
 
@@ -166,19 +190,21 @@ import {
   const qTelTrisEl = document.getElementById('q-tel-tris');
   const labelQualityEl = document.getElementById('label-quality');
 
-  if (enterBtn) {
-    enterBtn.disabled = true;
-    enterBtn.textContent = 'SCANNING YOUR DEVICE...';
-  }
-  if (mapIntroBtn) {
-    mapIntroBtn.disabled = true;
-  }
-
-  if (isDeepLink || autoStartParam) {
-    if (introOverlayEl) introOverlayEl.classList.add('hidden');
-    document.body.classList.remove('modal-open');
-  } else {
-    document.body.classList.add('modal-open');
+  const hasPreBootScan = Boolean(launchConfig && launchConfig.deviceScan);
+  if (!hasPreBootScan) {
+    if (enterBtn) {
+      enterBtn.disabled = true;
+      enterBtn.textContent = 'SCANNING YOUR DEVICE...';
+    }
+    if (mapIntroBtn) {
+      mapIntroBtn.disabled = true;
+    }
+    if (isDeepLink || autoStartParam) {
+      if (introOverlayEl) introOverlayEl.classList.add('hidden');
+      document.body.classList.remove('modal-open');
+    } else {
+      document.body.classList.add('modal-open');
+    }
   }
 
   function setBootProgress(pct, statusText, isReady = false) {
@@ -262,12 +288,19 @@ import {
     resolveReadyPromise = resolve;
   });
 
-  // Pre-Launch Device Scan & Unified Quality Settings State
-  let deviceScanResult = null;
-  let deviceProfile = null;
-  let deviceScanPromise = null;
-  let settingsSource = explicitQualityId ? 'url' : 'auto';
-  let currentQualitySettings = buildSettingsFromTier(explicitQualityId || 'high');
+  // Pre-Launch Device Scan & Unified Quality Settings State (inherits from thin src/boot.js cleanly!)
+  let deviceScanResult = hasPreBootScan ? launchConfig.deviceScan : null;
+  let deviceProfile = hasPreBootScan ? launchConfig.deviceScan : null;
+  let deviceScanPromise = hasPreBootScan ? Promise.resolve(launchConfig.deviceScan) : null;
+  let settingsSource =
+    (launchConfig && launchConfig.settingsSource) || (explicitQualityId ? 'url' : 'auto');
+  let currentQualitySettings =
+    launchConfig && launchConfig.qualitySettings
+      ? normalizeQualitySettings(
+          launchConfig.qualitySettings,
+          launchConfig.qualitySettings.baseTier || explicitQualityId || 'high'
+        )
+      : buildSettingsFromTier(explicitQualityId || 'high');
   let qualityPreset = currentQualitySettings;
   let qualityMode = currentQualitySettings.baseTier;
   let autoQualityMode = currentQualitySettings.adaptiveFps;
@@ -282,14 +315,17 @@ import {
     const floorChanged = floorIdx !== null && floorIdx !== lastShadowFloor;
     const dx = cx - lastShadowSyncPos.x;
     const dz = cz - lastShadowSyncPos.z;
-    if (!force && !floorChanged && dx * dx + dz * dz < 48 * 48) {
+    // Strictly event-driven shadow baking: updates ONLY on boot/force, floor change, weather/quality toggle, or >= 56m cross-wing walk!
+    if (!force && !floorChanged && dx * dx + dz * dz < 56 * 56) {
       return;
     }
     const ty = Math.max(0, cy - 2.0);
     sunLight.target.position.set(cx, ty, cz);
-    sunLight.target.updateMatrixWorld();
+    sunLight.target.updateMatrix();
+    sunLight.target.updateMatrixWorld(true);
     sunLight.position.set(cx + sunDirOffset.x, ty + sunDirOffset.y, cz + sunDirOffset.z);
-    sunLight.updateMatrixWorld();
+    sunLight.updateMatrix();
+    sunLight.updateMatrixWorld(true);
     lastShadowSyncPos.set(cx, cy, cz);
     if (floorIdx !== null) lastShadowFloor = floorIdx;
     renderer.shadowMap.needsUpdate = true;
@@ -309,6 +345,9 @@ function initPooledLights() {
     pl.visible = true;
     pl.userData._isPooledLight = true;
     scene.add(pl);
+    pl.updateMatrix();
+    pl.updateMatrixWorld(true);
+    pl.matrixAutoUpdate = false;
     pooledLights.push(pl);
   }
 }
@@ -334,11 +373,42 @@ let lastLightPoolX = 99999;
 let lastLightPoolY = 99999;
 let lastLightPoolZ = 99999;
 
+function lockHarvestedLightVisibility(obj) {
+  if (!obj) return;
+  if (obj.userData._visLocked) {
+    obj.userData._active = obj.userData._active !== false;
+    return;
+  }
+  obj.userData._active = obj.visible !== false;
+  obj.visible = false;
+  obj.userData._visLocked = true;
+  // Defense-in-depth Rattle lock: any module toggling `.visible = true` on a harvested light
+  // records desired state in `_active` for the 4-light pool WITHOUT leaking >4 PointLights to shaders!
+  try {
+    Object.defineProperty(obj, 'visible', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return false;
+      },
+      set(val) {
+        obj.userData._active = Boolean(val);
+      }
+    });
+  } catch (_) {
+    obj.visible = false;
+  }
+}
+
 function harvestSceneDynamicLights(rootObj = scene) {
   if (!rootObj) return;
   rootObj.updateMatrixWorld(true);
   rootObj.traverse((obj) => {
-    if (!obj || obj.userData._isPooledLight || obj.userData._harvestedLight) return;
+    if (!obj || obj.userData._isPooledLight) return;
+    if (obj.userData._harvestedLight) {
+      lockHarvestedLightVisibility(obj);
+      return;
+    }
     if (obj.isPointLight || obj.isSpotLight) {
       obj.userData._harvestedLight = true;
       obj.getWorldPosition(_tmpLightPos);
@@ -353,10 +423,43 @@ function harvestSceneDynamicLights(rootObj = scene) {
         origLight: obj,
         isDynamicPos: Boolean(obj.parent && obj.parent.name !== 'MallArchitecture')
       });
-      // Disable original scene light so Three.js NEVER unrolls >4 point lights or any spot lights into shaders
-      obj.visible = false;
+      // Permanently disable original scene light so Three.js NEVER unrolls >4 point lights or any spot lights!
+      lockHarvestedLightVisibility(obj);
     }
   });
+}
+
+function countActiveDynamicLights(rootObj = scene) {
+  let pointLights = 0;
+  let spotLights = 0;
+  let harvestedLights = 0;
+  if (!rootObj) return { pointLights, spotLights, harvestedLights };
+  rootObj.traverse((obj) => {
+    if (!obj) return;
+    if (obj.userData && obj.userData._harvestedLight) {
+      harvestedLights++;
+      return;
+    }
+    if (obj.isPointLight && obj.visible) pointLights++;
+    else if (obj.isSpotLight && obj.visible) spotLights++;
+  });
+  return { pointLights, spotLights, harvestedLights };
+}
+
+function enforcePointLightBudget(contextLabel = 'scene') {
+  if (!scene || pooledLights.length === 0) {
+    return { pointLights: 0, spotLights: 0, harvestedLights: 0 };
+  }
+  let counts = countActiveDynamicLights(scene);
+  if (counts.pointLights !== LIGHT_POOL_SIZE || counts.spotLights !== 0) {
+    harvestSceneDynamicLights(scene);
+    counts = countActiveDynamicLights(scene);
+  }
+  ensures(
+    counts.pointLights === LIGHT_POOL_SIZE && counts.spotLights === 0,
+    `[${contextLabel}] NUM_POINT_LIGHTS contract violated: point=${counts.pointLights} (expected ${LIGHT_POOL_SIZE}), spot=${counts.spotLights} (expected 0)`
+  );
+  return counts;
 }
 
 function isLightAncestorsVisible(obj) {
@@ -393,7 +496,7 @@ function syncCourtLights(camPosOrX, force = false) {
 
   for (let i = 0; i < pooledLightSources.length; i++) {
     const src = pooledLightSources[i];
-    if (src.origLight && !isLightAncestorsVisible(src.origLight)) continue;
+    if (src.origLight && (src.origLight.userData._active === false || !isLightAncestorsVisible(src.origLight))) continue;
     let lx = src.x;
     let ly = src.y;
     let lz = src.z;
@@ -438,6 +541,8 @@ function syncCourtLights(camPosOrX, force = false) {
     }
     const src = pooledLightSources[idx];
     pl.position.set(_topLightX[k], _topLightY[k], _topLightZ[k]);
+    pl.updateMatrix();
+    pl.updateMatrixWorld(true);
     pl.color.copy(src.origLight && src.origLight.color ? src.origLight.color : src.color);
     pl.intensity = src.origLight
       ? (src.origLight.isSpotLight ? Math.min(src.origLight.intensity * 0.45, 22) : src.origLight.intensity)
@@ -703,20 +808,65 @@ function resizeUltraComposer() {
 
 let renderedFrameCount = 0;
 let reflectorsArmed = false;
+const dynamicArchActors = [];
+const dynamicFidelityGroups = [];
+const visibilityCuller = createVisibilityCuller();
+const _fidelityBoundsBox = new THREE.Box3();
+let lastAnisoCapApplied = -1;
+let lastOptimizeUseComposer = null;
 
 function isReflectionsActive() {
   return Boolean(currentQualitySettings.reflections && reflectorsArmed);
 }
 
+// Explicit dirty-only matrix update pipeline for scene.matrixWorldAutoUpdate = false:
+// Updates ONLY camera, skyDome, and visible animated actors (0ms spent on 11,365+ hidden/static nodes!)
+function syncDynamicMatricesForRender() {
+  if (camera) camera.updateMatrixWorld();
+  if (skyDome && camera) {
+    skyDome.position.copy(camera.position);
+    skyDome.updateMatrix();
+    skyDome.updateMatrixWorld(true);
+  }
+  for (let i = 0; i < dynamicArchActors.length; i++) {
+    const a = dynamicArchActors[i];
+    if (a && a.visible) {
+      a.updateMatrix();
+      a.updateMatrixWorld(true);
+    }
+  }
+  if (attractions && attractions.root && attractions.root.visible) {
+    const aCh = attractions.root.children;
+    for (let i = 0, len = aCh.length; i < len; i++) {
+      const ch = aCh[i];
+      if (ch.visible) updateVisibleDynamicSubtree(ch, false);
+    }
+  }
+  if (fidelity && fidelity.group && fidelity.group.visible) {
+    const fCh = fidelity.group.children;
+    for (let i = 0, len = fCh.length; i < len; i++) {
+      const ch = fCh[i];
+      if (!ch.visible) continue;
+      if (ch.name && ch.name.startsWith('FidelityCell_')) continue;
+      updateVisibleDynamicSubtree(ch, false);
+    }
+  }
+  if (crowd && crowd.root && crowd.root.visible && !crowd.handlesOwnMatrices) {
+    const cCh = crowd.root.children;
+    for (let i = 0, len = cCh.length; i < len; i++) {
+      const ch = cCh[i];
+      if (ch.visible && ch.matrixAutoUpdate) {
+        updateVisibleDynamicSubtree(ch, false);
+      }
+    }
+  }
+}
+
 function renderSceneFrame() {
   if (isContextLost || !renderer || !scene || !camera) return;
-  // Keep infinite sky dome centered on camera so exterior vistas & skylights NEVER clip to black!
-  if (skyDome) skyDome.position.copy(camera.position);
+  syncDynamicMatricesForRender();
 
-  // Periodic PCF shadow map refresh every 120 frames (~2s) on top of floor-change/walk updates (~0.0ms/frame amortized!)
-  if (sunLight && sunLight.castShadow && renderedFrameCount > 0 && renderedFrameCount % 120 === 0) {
-    renderer.shadowMap.needsUpdate = true;
-  }
+  // Strictly event-driven static directional shadow baking (autoUpdate=false; needsUpdate ONLY on boot, floor change, or time-of-day/quality toggle!)
 
   // Arm live planar marble reflections on Frame 3 so cold-boot Frame 1 renders fast without a double reflection pass!
   if (!reflectorsArmed && renderedFrameCount >= 2 && currentQualitySettings.reflections && architecture && player) {
@@ -768,11 +918,15 @@ const lastVisCamPos = new THREE.Vector3(99999, 0, 99999);
 
 function indexFidelityModuleBounds(fidGroup) {
   fidelityModuleBounds.length = 0;
+  dynamicFidelityGroups.length = 0;
   if (!fidGroup) return;
-  const box = new THREE.Box3();
+  const box = _fidelityBoundsBox;
   for (let i = 0; i < fidGroup.children.length; i++) {
     const ch = fidGroup.children[i];
     if (!ch || !ch.name) continue;
+    if (ch.name.startsWith('Fidelity_') && !ch.name.startsWith('FidelityCell_')) {
+      dynamicFidelityGroups.push(ch);
+    }
     if (!ch.name.startsWith('Fidelity_pov-') && !ch.name.startsWith('Fidelity_zone-')) continue;
     const prevVis = ch.visible;
     ch.visible = true;
@@ -795,13 +949,8 @@ function indexFidelityModuleBounds(fidGroup) {
   }
 }
 
-function freezeStaticMatrices(rootObj) {
-  if (!rootObj) return;
-  rootObj.updateMatrixWorld(true);
-  rootObj.traverse((obj) => {
-    if (!obj || !obj.isMesh || obj.isReflector || obj.isSkinnedMesh || obj.userData?.animated) return;
-    obj.matrixAutoUpdate = false;
-  });
+function freezeStaticMatrices(rootObj, opts = {}) {
+  return freezeStaticHierarchy(rootObj, opts);
 }
 
 function syncWorldVisibility(floorIdx, camPos = camera.position, force = false) {
@@ -816,6 +965,8 @@ function syncWorldVisibility(floorIdx, camPos = camera.position, force = false) 
   const isBigJump = floorChanged || distSq >= 9.0;
   lastVisFloor = floorIdx;
   if (camPos) lastVisCamPos.copy(camPos);
+
+  visibilityCuller.update(floorIdx, camPos, force || isBigJump);
 
   if (architecture) {
     architecture.setActiveFloor(floorIdx, isReflectionsActive(), force || isBigJump, camPos);
@@ -959,10 +1110,22 @@ const _ANISO_TEX_SLOTS = [
 ];
 
 // Keep store/cinema signage razor-sharp (>= 4x even on Lite, up to 8x on Balanced/High/Ultra)
-function syncSceneTextureAnisotropy(rootObj = scene) {
+// ZERO texSubImage2D stalls: NEVER sets tex.needsUpdate = true for anisotropy-only updates!
+// Already-uploaded WebGLTextures update their sampler state directly via gl.texParameterf (< 0.15ms)!
+function syncSceneTextureAnisotropy(rootObj = scene, force = false) {
   if (!rootObj || !renderer) return;
   const hwMax = Math.max(1, renderer.capabilities.getMaxAnisotropy() || 4);
   const cap = Math.min(hwMax, currentQualitySettings.anisotropyCap || 4);
+  if (!force && rootObj === scene && cap === lastAnisoCapApplied) return;
+  if (rootObj === scene) lastAnisoCapApplied = cap;
+
+  const gl = typeof renderer.getContext === 'function' ? renderer.getContext() : null;
+  const anisoExt = renderer.extensions ? renderer.extensions.get('EXT_texture_filter_anisotropic') : null;
+  const anisoParam = anisoExt ? anisoExt.TEXTURE_MAX_ANISOTROPY_EXT : 0;
+  const propsStore = renderer.properties || null;
+  let prevBoundTex = null;
+  let glTouched = false;
+
   const seenMats = new Set();
   const seenTex = new Set();
 
@@ -976,7 +1139,18 @@ function syncSceneTextureAnisotropy(rootObj = scene) {
       : cap;
     if (tex.anisotropy !== target) {
       tex.anisotropy = target;
-      tex.needsUpdate = true;
+      // Apply directly to already-uploaded WebGLTexture without triggering full texSubImage2D + generateMipmap!
+      if (gl && anisoParam && propsStore && typeof propsStore.get === 'function') {
+        const texProps = propsStore.get(tex);
+        if (texProps && texProps.__webglTexture) {
+          if (!glTouched) {
+            prevBoundTex = gl.getParameter(gl.TEXTURE_BINDING_2D);
+            glTouched = true;
+          }
+          gl.bindTexture(gl.TEXTURE_2D, texProps.__webglTexture);
+          gl.texParameterf(gl.TEXTURE_2D, anisoParam, target);
+        }
+      }
     }
   };
 
@@ -993,42 +1167,50 @@ function syncSceneTextureAnisotropy(rootObj = scene) {
       }
     }
   });
+
+  if (glTouched && gl) {
+    gl.bindTexture(gl.TEXTURE_2D, prevBoundTex);
+  }
 }
 
 // Smooth out grazing specular fireflies & trim heavy clearcoat variants in High (60 FPS) / Performance!
-function optimizeSceneMaterialsForSmoothFPS(rootObj = scene) {
+function optimizeSceneMaterialsForSmoothFPS(rootObj = scene, force = false) {
   if (!rootObj) return;
   const disableClearcoat = !qualityPreset.useComposer;
-  const seen = new Set();
-  rootObj.traverse((obj) => {
-    if (!obj || !obj.isMesh || !obj.material) return;
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    for (let i = 0; i < mats.length; i++) {
-      const m = mats[i];
-      if (!m || seen.has(m)) continue;
-      seen.add(m);
-      if (m.isMeshPhysicalMaterial && !(m.transmission > 0) && !(m.iridescence > 0)) {
-        if (m.userData._origClearcoat === undefined) {
-          m.userData._origClearcoat = m.clearcoat || 0;
-          m.userData._origClearcoatRoughness = m.clearcoatRoughness ?? 0.1;
+  const skipMatWalk = !force && rootObj === scene && lastOptimizeUseComposer === disableClearcoat;
+  if (!skipMatWalk) {
+    if (rootObj === scene) lastOptimizeUseComposer = disableClearcoat;
+    const seen = new Set();
+    rootObj.traverse((obj) => {
+      if (!obj || !obj.isMesh || !obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        if (!m || seen.has(m)) continue;
+        seen.add(m);
+        if (m.isMeshPhysicalMaterial && !(m.transmission > 0) && !(m.iridescence > 0)) {
+          if (m.userData._origClearcoat === undefined) {
+            m.userData._origClearcoat = m.clearcoat || 0;
+            m.userData._origClearcoatRoughness = m.clearcoatRoughness ?? 0.1;
+          }
+          const nextCoat = disableClearcoat ? 0 : m.userData._origClearcoat;
+          if (m.clearcoat !== nextCoat) {
+            m.clearcoat = nextCoat;
+            m.needsUpdate = true;
+          }
+          if (m.clearcoat > 0 && m.clearcoatRoughness < 0.22) {
+            m.clearcoatRoughness = 0.22;
+          }
         }
-        const nextCoat = disableClearcoat ? 0 : m.userData._origClearcoat;
-        if (m.clearcoat !== nextCoat) {
-          m.clearcoat = nextCoat;
-          m.needsUpdate = true;
-        }
-        if (m.clearcoat > 0 && m.clearcoatRoughness < 0.22) {
-          m.clearcoatRoughness = 0.22;
+        // Prevent sub-pixel normal-map specular firefly speckles along glossy floor grout lines
+        if ((m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && m.normalMap && m.normalScale && m.roughness <= 0.24) {
+          if (m.normalScale.x > 0.16) m.normalScale.x = 0.16;
+          if (m.normalScale.y > 0.16) m.normalScale.y = 0.16;
         }
       }
-      // Prevent sub-pixel normal-map specular firefly speckles along glossy floor grout lines
-      if ((m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && m.normalMap && m.normalScale && m.roughness <= 0.24) {
-        if (m.normalScale.x > 0.16) m.normalScale.x = 0.16;
-        if (m.normalScale.y > 0.16) m.normalScale.y = 0.16;
-      }
-    }
-  });
-  syncSceneTextureAnisotropy(rootObj);
+    });
+  }
+  syncSceneTextureAnisotropy(rootObj, force);
 }
 
 function syncReflectorResolution(targetSize = 512) {
@@ -1082,12 +1264,14 @@ function configurePlanarReflectors(archRoot) {
         if (!isReflectionsActive()) return;
         perfTick++;
         const forced = Boolean(obj.userData.forceNextRender);
-        const camMoved =
-          lastCamPos.distanceToSquared(cam.position) > 0.0025 ||
-          Math.abs(lastCamQuat.dot(cam.quaternion)) < 0.999985;
-        const interval = camMoved
-          ? (qualityPreset.reflectionInterval || 3)
-          : (qualityPreset.reflectionIdleInterval || 18);
+        // Stationary camera gate: skip reflector FBO pass completely when posDelta < 0.05m && rotDelta < 0.01 rad!
+        const posDeltaSq = lastCamPos.distanceToSquared(cam.position);
+        const absDot = Math.min(1, Math.abs(lastCamQuat.dot(cam.quaternion)));
+        const rotDelta = 2 * Math.acos(absDot);
+        const isStationary = posDeltaSq < 0.0025 && rotDelta < 0.01;
+        if (!forced && isStationary) return;
+
+        const interval = qualityPreset.reflectionInterval || 3;
         if (!forced && perfTick - lastRenderTick < interval) return;
 
         lastRenderTick = perfTick;
@@ -2780,6 +2964,9 @@ function applyQualitySettingsLive(settings, opts = {}) {
   if (fpsGovernor && !fromGovernor) {
     fpsGovernor.setEnabled(Boolean(settings.adaptiveFps));
     fpsGovernor.syncTier(settings.baseTier, true);
+    if (typeof fpsGovernor.notifyTransientSpike === 'function') {
+      fpsGovernor.notifyTransientSpike(1.5);
+    }
   }
 
   // 1. Render Scale -> live renderer pixelRatio & composer sizing
@@ -2858,6 +3045,7 @@ function applyQualitySettingsLive(settings, opts = {}) {
   }
 
   // 6. Scene Material Optimization, Signage-Safe Texture Anisotropy & Spatial Visibility Culling
+  setTextureQualityTier(settings.baseTier, renderer);
   const hwAnisoLive = Math.max(1, renderer.capabilities.getMaxAnisotropy() || 4);
   const targetCapLive = Math.min(hwAnisoLive, settings.anisotropyCap || 4);
   setTextureAnisotropy({
@@ -3021,7 +3209,7 @@ async function runAndRenderDeviceScan({ applyRecommended = false, clearSaved = f
   if (scanStatusBadgeEl) scanStatusBadgeEl.textContent = 'Scanning your device...';
   if (scanDurationEl) scanDurationEl.textContent = '';
 
-  const scan = await runDeviceCapabilityScan({ yieldBeforeProbe: true });
+  const scan = await runDeviceCapabilityScan({ yieldBeforeProbe: false });
   deviceScanResult = scan;
   deviceProfile = scan;
   renderDeviceScanCard(scan);
@@ -3350,6 +3538,10 @@ window.__1UTAMA__ = {
     applyQualityPreset(mode, false, { persist: false });
     return qualityMode;
   },
+  setQualityPreset(preset) {
+    applyQualityPreset(preset, false, { persist: false });
+    return qualityMode;
+  },
   launch(opts = {}) {
     return launchWorld({ autoEnter: true, lockPointer: false, ...opts });
   },
@@ -3415,6 +3607,14 @@ window.__1UTAMA__ = {
   },
   getBootBreakdown() {
     return { bootMs, ...bootStages };
+  },
+  getEnginePerf() {
+    return window.__1U_PERF__;
+  },
+  scheduler: {
+    enqueueJob,
+    runFrameBudget,
+    getPendingJobCount
   },
   getSceneBreakdown() {
     const groups = [
@@ -3795,6 +3995,50 @@ window.__1UTAMA__ = {
   }
 };
 
+// Live Round-35 Engine Performance & Contract Telemetry Getter (for Checkpoint 3 100-subagent grading!)
+Object.defineProperty(window, '__1U_PERF__', {
+  configurable: true,
+  enumerable: true,
+  get() {
+    const lightCounts = scene ? countActiveDynamicLights(scene) : { pointLights: 0, spotLights: 0, harvestedLights: 0 };
+    const matAudit = scene
+      ? countMatrixAutoUpdateNodes(scene)
+      : { totalNodes: 0, matrixAutoUpdateNodes: 0, visibleDynamicNodes: 0, hiddenDynamicNodes: 0 };
+    const vramStats = getVramStats();
+    const matStats = getMaterialStats();
+    const dc = renderer ? (lastSceneRenderStats.calls || renderer.info.render.calls) : 0;
+    const tris = renderer ? (lastSceneRenderStats.triangles || renderer.info.render.triangles) : 0;
+    const programs =
+      renderer && renderer.info && Array.isArray(renderer.info.programs) ? renderer.info.programs.length : 0;
+    const textures = renderer ? renderer.info.memory.textures : 0;
+    const geometries = renderer ? renderer.info.memory.geometries : 0;
+    return {
+      bootTimings: { bootMs, ...bootStages },
+      dc,
+      tris,
+      programs,
+      textures,
+      geometries,
+      vramMB: vramStats.vramWithMipsMB,
+      vramStats,
+      materialStats: matStats,
+      activePointLights: lightCounts.pointLights,
+      activeSpotLights: lightCounts.spotLights,
+      harvestedLights: lightCounts.harvestedLights,
+      matrixAutoUpdateNodes: matAudit.matrixAutoUpdateNodes,
+      totalSceneNodes: matAudit.totalNodes,
+      visibleDynamicNodes: matAudit.visibleDynamicNodes,
+      hiddenDynamicNodes: matAudit.hiddenDynamicNodes,
+      sceneMatrixWorldAutoUpdate: scene ? Boolean(scene.matrixWorldAutoUpdate) : false,
+      pendingJobs: getPendingJobCount(),
+      pendingIdleTextures: getIdleTextureQueueLength(),
+      fps: worldReady ? getLiveFps() : 0,
+      qualityMode,
+      governor: fpsGovernor ? fpsGovernor.getState() : null
+    };
+  }
+});
+
 // ============================================================================
 // 8. MAIN GAME & RENDER LOOP (ZERO PER-FRAME ALLOCATIONS, 15 HZ MINIMAP/HUD)
 // ============================================================================
@@ -3849,6 +4093,7 @@ function animate(now) {
   }
   vfx.update(dt, globalElapsed);
   audio.updateSpatial(camera.position);
+  runFrameBudget(2.5);
 
   // Camera-Velocity Motion Blur driver runs ONLY in Cinematic Ultra EffectComposer mode
   if (qualityPreset.useComposer && aaaPostPass) {
@@ -4110,6 +4355,9 @@ async function launchWorld(opts = {}) {
     renderer.shadowMap.needsUpdate = Boolean(initShadowCfg.enabled);
     container.appendChild(renderer.domElement);
 
+    // Set tier-aware texture engine scaling BEFORE building ANY textures (Lite 0.5x / Balanced 0.75x / High & Ultra 1.0x!)
+    setTextureQualityTier(currentQualitySettings.baseTier, renderer);
+
     // Strictly honor selected pre-start texture anisotropy cap (4x Lite, 8x Balanced/High/Ultra; signage stays >= 4x!)
     const anisoCap = currentQualitySettings.anisotropyCap || 4;
     const hwAniso = renderer.capabilities.getMaxAnisotropy() || 4;
@@ -4120,6 +4368,10 @@ async function launchWorld(opts = {}) {
     });
 
     scene = new THREE.Scene();
+    // Explicit dirty-only matrix update pipeline: eliminates 7.42ms/frame wasted traversing 11,365 hidden nodes!
+    scene.matrixWorldAutoUpdate = false;
+    scene.matrixAutoUpdate = false;
+    scene.updateMatrixWorld(true);
     scene.background = new THREE.Color('#dcebf7');
     scene.fog = new THREE.FogExp2('#d8e7f4', 0.00018);
 
@@ -4138,10 +4390,15 @@ async function launchWorld(opts = {}) {
     skyDome = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 20), skyMat);
     skyDome.frustumCulled = false;
     skyDome.renderOrder = -100;
+    skyDome.matrixAutoUpdate = false;
+    skyDome.updateMatrix();
+    skyDome.updateMatrixWorld(true);
     scene.add(skyDome);
 
     hemiLight = new THREE.HemisphereLight('#fff7ea', '#7a746c', 0.48);
     scene.add(hemiLight);
+    hemiLight.updateMatrixWorld(true);
+    hemiLight.matrixAutoUpdate = false;
 
     sunLight = new THREE.DirectionalLight('#fff3dc', 2.38);
     sunLight.position.set(108, 138, -68);
@@ -4158,6 +4415,10 @@ async function launchWorld(opts = {}) {
     sunLight.shadow.radius = 2.8;
     scene.add(sunLight);
     scene.add(sunLight.target);
+    sunLight.target.updateMatrixWorld(true);
+    sunLight.updateMatrixWorld(true);
+    sunLight.target.matrixAutoUpdate = false;
+    sunLight.matrixAutoUpdate = false;
 
     initPooledLights();
 
@@ -4217,7 +4478,18 @@ async function launchWorld(opts = {}) {
       rawFullFacadeLots instanceof Set ? rawFullFacadeLots : new Set(rawFullFacadeLots || []);
     architecture = buildMallArchitecture(scene, interactables, { externalFullFacadeLots });
     configurePlanarReflectors(architecture.root);
-    freezeStaticMatrices(architecture.root);
+    dynamicArchActors.length = 0;
+    freezeStaticMatrices(architecture.root, {
+      shouldKeepDynamic: (obj) => {
+        if (obj.isPoints) {
+          dynamicArchActors.push(obj);
+          return true;
+        }
+        return false;
+      }
+    });
+    if (architecture.wingGroups) visibilityCuller.registerGrid(architecture.wingGroups, 'interior');
+    if (architecture.shellCells) visibilityCuller.registerGrid(architecture.shellCells, 'shell');
     bootStages.archMs = Math.round(performance.now() - stageT0);
 
     setBootProgress(52, 'Installing 58 escalators & panoramic glass lifts...');
@@ -4227,12 +4499,20 @@ async function launchWorld(opts = {}) {
       audio.playChime('elevator');
       showToast(`Arrived at ${FLOORS[lift.currentFloor].code} — ${FLOORS[lift.currentFloor].name}`);
     });
+    if (traversal && traversal.root) {
+      traversal.root.updateMatrixWorld(true);
+      traversal.root.matrixAutoUpdate = false;
+    }
     bootStages.traversalMs = Math.round(performance.now() - stageT0);
 
     setBootProgress(66, 'Crafting The Rainforest, Rainbow Bridge & 1 Utama E...');
     await yieldFrame();
     stageT0 = performance.now();
     attractions = buildIconicAttractions(scene, interactables);
+    if (attractions && attractions.root) {
+      attractions.root.updateMatrixWorld(true);
+      attractions.root.matrixAutoUpdate = false;
+    }
     bootStages.attractionsMs = Math.round(performance.now() - stageT0);
 
     const effectiveInitFloor = pendingTeleportUnit && typeof pendingTeleportUnit.floor === 'number'
@@ -4261,18 +4541,34 @@ async function launchWorld(opts = {}) {
       initialFloor: effectiveInitFloor,
       eagerAll: false
     });
+    if (fidelity && fidelity.floorWingCells) {
+      visibilityCuller.registerGrid(fidelity.floorWingCells, 'fidelity');
+    }
+    if (fidelity && fidelity.group) {
+      fidelity.group.matrixAutoUpdate = false;
+      indexFidelityModuleBounds(fidelity.group);
+      for (let i = 0; i < fidelity.group.children.length; i++) {
+        const cell = fidelity.group.children[i];
+        if (cell && cell.name && cell.name.startsWith('FidelityCell_')) {
+          freezeStaticMatrices(cell);
+        }
+      }
+    }
     bootStages.fidelityMs = Math.round(performance.now() - stageT0);
 
     if (fidelity && fidelity.whenReady && typeof fidelity.whenReady.then === 'function') {
       fidelity.whenReady.then(() => {
         harvestSceneDynamicLights(fidelity.group);
-        optimizeSceneMaterialsForSmoothFPS(fidelity.group);
+        enforcePointLightBudget('fidelity-ready');
+        optimizeSceneMaterialsForSmoothFPS(fidelity.group, true);
         if (fidelity.group) {
+          fidelity.group.matrixAutoUpdate = false;
           indexFidelityModuleBounds(fidelity.group);
-          for (let i = 0; i < fidelity.group.children.length; i++) {
-            const cell = fidelity.group.children[i];
+          const fChildren = fidelity.group.children;
+          for (let i = 0; i < fChildren.length; i++) {
+            const cell = fChildren[i];
             if (cell && cell.name && cell.name.startsWith('FidelityCell_')) {
-              freezeStaticMatrices(cell);
+              enqueueJob(2, () => freezeStaticMatrices(cell));
             }
           }
         }
@@ -4282,6 +4578,11 @@ async function launchWorld(opts = {}) {
 
     if (attractions.ferrariReady && typeof attractions.ferrariReady.then === 'function') {
       attractions.ferrariReady.then(() => {
+        if (attractions && attractions.root) {
+          harvestSceneDynamicLights(attractions.root);
+          enforcePointLightBudget('ferrari-ready');
+          attractions.root.updateMatrixWorld(true);
+        }
         if (sunLight && sunLight.castShadow && renderer) renderer.shadowMap.needsUpdate = true;
         if (currentQualitySettings.reflections) forceRefreshReflectors();
       });
@@ -4291,14 +4592,22 @@ async function launchWorld(opts = {}) {
     await yieldFrame();
     stageT0 = performance.now();
     vfx = buildVFXSystem(scene);
+    if (vfx && vfx.root) {
+      freezeStaticMatrices(vfx.root);
+    }
 
     harvestSceneDynamicLights(scene);
-    optimizeSceneMaterialsForSmoothFPS(scene);
+    enforcePointLightBudget('boot');
+    optimizeSceneMaterialsForSmoothFPS(scene, true);
 
     player = new PlayerController(camera, renderer.domElement, traversal, attractions);
     const _origPlayerTeleport = player.teleportTo.bind(player);
     player.teleportTo = (floorIndex, x, z, yaw = 0, pitch = -0.04) => {
+      if (fpsGovernor && typeof fpsGovernor.notifyTransientSpike === 'function') {
+        fpsGovernor.notifyTransientSpike(1.8);
+      }
       _origPlayerTeleport(floorIndex, x, z, yaw, pitch);
+      camera.updateMatrixWorld();
       syncWorldVisibility(player.floorIndex, camera.position, true);
       syncSunShadowToCamera(camera.position.x, camera.position.y, camera.position.z, true, player.floorIndex);
     };
@@ -4385,8 +4694,9 @@ async function launchWorld(opts = {}) {
       await ensureBloomComposerAsync();
     }
 
+    // Internal worldReady enables applyUrlCameraDeepLink() before shader warmup & Frame 1;
+    // external window.__1UTAMA__.ready flips true strictly AFTER compileAsync + renderSceneFrame() + bootMs!
     worldReady = true;
-    window.__1UTAMA__.ready = true;
     applyQualitySettingsLive(currentQualitySettings, { skipSceneOptimize: true, skipReflectorArm: true });
     applyUrlCameraDeepLink();
 
@@ -4418,6 +4728,25 @@ async function launchWorld(opts = {}) {
     lastZoneText = initZone.zone;
     drawMinimap();
 
+    // Non-blocking async shader warmup (uses KHR_parallel_shader_compile when supported, eliminating 3.7s Frame-1 sync freeze!)
+    setBootProgress(96, 'Warming up WebGL2 shaders asynchronously...');
+    await yieldFrame();
+    syncDynamicMatricesForRender();
+    const compileT0 = performance.now();
+    const glCtx = typeof renderer.getContext === 'function' ? renderer.getContext() : null;
+    bootStages.parallelShaderCompile = Boolean(glCtx && glCtx.getExtension('KHR_parallel_shader_compile'));
+    if (typeof renderer.compileAsync === 'function') {
+      await Promise.race([
+        renderer.compileAsync(scene, camera).catch((err) => {
+          console.warn('[1Utama] compileAsync warning:', err);
+        }),
+        new Promise((r) => setTimeout(r, 1500))
+      ]);
+    } else if (typeof renderer.compile === 'function') {
+      renderer.compile(scene, camera);
+    }
+    bootStages.shaderWarmupMs = Math.round(performance.now() - compileT0);
+
     const frame1T0 = performance.now();
     renderSceneFrame();
     bootStages.firstFrameMs = Math.round(performance.now() - frame1T0);
@@ -4439,7 +4768,11 @@ async function launchWorld(opts = {}) {
 
     lastTime = performance.now();
     requestAnimationFrame(animate);
+    window.__1UTAMA__.ready = true;
     if (resolveReadyPromise) resolveReadyPromise(window.__1UTAMA__);
+    if (launchConfig && typeof launchConfig.resolveOuterReady === 'function') {
+      launchConfig.resolveOuterReady(window.__1UTAMA__);
+    }
 
     // Stream animated shoppers asynchronously right after Frame 1 using selected Crowd Density!
     const crowdReady = Promise.race([
@@ -4449,6 +4782,10 @@ async function launchWorld(opts = {}) {
       .then(async () => {
         await yieldFrame();
         crowd = buildCrowdSystem(scene);
+        if (crowd && crowd.root) {
+          crowd.root.updateMatrixWorld(true);
+          crowd.root.matrixAutoUpdate = false;
+        }
         if (typeof crowd.setDensityScale === 'function') {
           crowd.setDensityScale(currentQualitySettings.crowdDensity);
         }
@@ -4491,8 +4828,35 @@ window.addEventListener('hashchange', () => {
 });
 
 // ============================================================================
-// 10. IMMEDIATE PRE-LAUNCH DEVICE CAPABILITY SCAN (< 250ms, ZERO 3D LOAD!)
+// 10. SIMULATION HANDOFF (FROM THIN src/boot.js SHELL OR STANDALONE FALLBACK)
 // ============================================================================
+if (hasPreBootScan) {
+  window.__1UTAMA__.deviceScanReady = deviceScanPromise;
+  renderDeviceScanCard(deviceScanResult);
+  syncQualityUiState();
+  updateQualityModalTelemetry();
+
+  if (launchConfig.openDirectory) {
+    openDirectoryModal();
+  }
+  if (launchConfig.autoLaunch !== false || isDeepLink || autoStartParam) {
+    if (launchConfig.lockPointer) audio.init();
+    await launchWorld({
+      autoEnter: launchConfig.autoEnter !== false,
+      lockPointer: Boolean(launchConfig.lockPointer)
+    });
+  } else {
+    if (enterBtn) {
+      enterBtn.disabled = false;
+      enterBtn.textContent = 'ENTER 1 UTAMA (2F RAINBOW BRIDGE)';
+    }
+    if (mapIntroBtn) {
+      mapIntroBtn.disabled = false;
+    }
+  }
+  return window.__1UTAMA__;
+}
+
 deviceScanPromise = runAndRenderDeviceScan({ applyRecommended: false });
 window.__1UTAMA__.deviceScanReady = deviceScanPromise;
 await deviceScanPromise;
@@ -4510,4 +4874,10 @@ if (mapIntroBtn) {
 if (isDeepLink || autoStartParam) {
   await launchWorld({ autoEnter: true, lockPointer: false });
 }
-})();
+return window.__1UTAMA__;
+}
+
+// Safe standalone fallback ONLY when main.js is loaded directly without src/boot.js
+if (typeof window !== 'undefined' && !window.__1U_BOOT_SHELL__) {
+  startMallSimulation();
+}

@@ -21,6 +21,8 @@
 // Disjoint file ownership: src/world/fidelity/pov-04-hero.js ONLY.
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { scaleDimsForTier } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['G627'];
 export const externalFullFacadeLots = ['G627'];
@@ -51,11 +53,21 @@ export function build(ctx) {
   }
 
   function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, linear = false, isSignage = false } = {}) {
+    const [rw, rh] = scaleDimsForTier(w, h, { isSignage });
     const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = rw;
+    canvas.height = rh;
     const g = canvas.getContext('2d', { willReadFrequently: true });
-    if (g) drawFn(g, w, h);
+    if (g) {
+      if (rw !== w || rh !== h) {
+        g.save();
+        g.scale(rw / w, rh / h);
+        drawFn(g, w, h);
+        g.restore();
+      } else {
+        drawFn(g, w, h);
+      }
+    }
     const tex = new THREE.CanvasTexture(canvas);
     if (srgb && !linear && THREE.SRGBColorSpace) {
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -78,7 +90,7 @@ export function build(ctx) {
   }
 
   function addMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, opts = null) {
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.Mesh(geo, Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat));
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -101,11 +113,11 @@ export function build(ctx) {
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
   });
-  const aoDiscMat = new THREE.MeshBasicMaterial({
+  const aoDiscMat = internMaterial(new THREE.MeshBasicMaterial({
     map: aoDiscTex,
     transparent: true,
     depthWrite: false
-  });
+  }));
   const aoDiscGeo = new THREE.PlaneGeometry(1, 1);
 
   function addContactShadow(parent, x, y, z, sx, sz) {
@@ -113,7 +125,6 @@ export function build(ctx) {
     m.position.set(x, y, z);
     m.rotation.set(-Math.PI / 2, 0, 0);
     m.scale.set(sx, sz, 1);
-    m.userData.noMerge = true;
     m.renderOrder = 4;
     parent.add(m);
     return m;
@@ -184,7 +195,11 @@ export function build(ctx) {
   //    seamless diamond tiles running right up to the Pasar Eatai hoarding wall (z = 6.65)!
   // =========================================================================
   {
-    const tileTex = makeCanvasTex(1024, 1024, (g, w, h) => {
+    const tileTex = makeCanvasTex(512, 512, (g, _pw, _ph) => {
+      const w = 1024;
+      const h = 1024;
+      g.save();
+      g.scale(0.5, 0.5);
       g.fillStyle = '#efe2c7';
       g.fillRect(0, 0, w, h);
 
@@ -239,6 +254,7 @@ export function build(ctx) {
           g.restore();
         }
       }
+      g.restore();
     }, { repeatX: 1, repeatY: 1 });
     tileTex.wrapS = THREE.RepeatWrapping;
     tileTex.wrapT = THREE.RepeatWrapping;
@@ -371,30 +387,30 @@ export function build(ctx) {
     }
   }
 
-  const fasciaSouthMat = new THREE.MeshStandardMaterial({
+  const fasciaSouthMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'full'), { isSignage: true }),
     emissive: '#ffffff',
-    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'full'), { isSignage: true }),
+    emissiveMap: makeCanvasTex(512, 128, (g, _pw, _ph) => { g.save(); g.scale(0.5, 0.5); paintMixueFascia(g, 1024, 256, true, 'full'); g.restore(); }, { isSignage: true }),
     emissiveIntensity: 0.88,
     roughness: 0.16,
     metalness: 0.12
-  });
-  const fasciaCanopyEastMat = new THREE.MeshStandardMaterial({
+  }));
+  const fasciaCanopyEastMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'canopy-east'), { isSignage: true }),
     emissive: '#ffffff',
-    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'canopy-east'), { isSignage: true }),
+    emissiveMap: makeCanvasTex(512, 128, (g, _pw, _ph) => { g.save(); g.scale(0.5, 0.5); paintMixueFascia(g, 1024, 256, true, 'canopy-east'); g.restore(); }, { isSignage: true }),
     emissiveIntensity: 0.90,
     roughness: 0.16,
     metalness: 0.12
-  });
-  const fasciaCanopyWestMat = new THREE.MeshStandardMaterial({
+  }));
+  const fasciaCanopyWestMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, false, 'canopy-west'), { isSignage: true }),
     emissive: '#ffffff',
-    emissiveMap: makeCanvasTex(1024, 256, (g, w, h) => paintMixueFascia(g, w, h, true, 'canopy-west'), { isSignage: true }),
+    emissiveMap: makeCanvasTex(512, 128, (g, _pw, _ph) => { g.save(); g.scale(0.5, 0.5); paintMixueFascia(g, 1024, 256, true, 'canopy-west'); g.restore(); }, { isSignage: true }),
     emissiveIntensity: 0.82,
     roughness: 0.18,
     metalness: 0.12
-  });
+  }));
 
   const menuData = [
     { title: 'ICE CREAM & SUNDAE', bg1: '#0369a1', bg2: '#0284c7', bg3: '#06b6d4', items: [['SOFT SERVE', 'RM 2.00', '#fef08a'], ['BOBA SUNDAE', 'RM 5.00', '#fca5a5'], ['STRAWBERRY', 'RM 5.00', '#f9a8d4']] },
@@ -737,8 +753,8 @@ export function build(ctx) {
       addMesh(tg, sTvScreenGeo, menuTvMats[i], 0, 0, 0.03);
     }
 
-    // Wall-base AO strip along Mixue frontage
-    addMesh(mixueG, new THREE.PlaneGeometry(lotW, 0.48), wallAoMat, 0, 0.042, 1.12, -Math.PI / 2, 0, 0, { noMerge: true, renderOrder: 4 });
+    // Wall-base AO strip along Mixue frontage (batched cleanly via depthWrite:false transparent bucket!)
+    addMesh(mixueG, new THREE.PlaneGeometry(lotW, 0.48), wallAoMat, 0, 0.042, 1.12, -Math.PI / 2, 0, 0, { renderOrder: 4 });
   }
 
   // =========================================================================
@@ -1523,7 +1539,12 @@ export function build(ctx) {
       g.fillStyle = '#202226'; g.fillRect(0, h - 28, w, 28);
     }
 
-    const pasarDiffTex = makeCanvasTex(2048, 1024, (g, w, h) => paintPasarEataiWall(g, w, h, false), { isSignage: true });
+    const pasarDiffTex = makeCanvasTex(1024, 512, (g, _pw, _ph) => {
+      g.save();
+      g.scale(0.5, 0.5);
+      paintPasarEataiWall(g, 2048, 1024, false);
+      g.restore();
+    }, { isSignage: true });
     const pasarEmTex = makeCanvasTex(512, 256, (g, w, h) => paintPasarEataiWall(g, w, h, true), { isSignage: true });
     const pasarMat = new THREE.MeshStandardMaterial({
       map: pasarDiffTex,
@@ -1563,8 +1584,8 @@ export function build(ctx) {
       peCz
     );
     addMesh(root, new THREE.BoxGeometry(peW + 0.04, 0.13, 0.43), darkSkirtMat, peCx, 0.065, peCz);
-    // Floor contact AO strip along South concourse side of Pasar Eatai
-    addMesh(root, new THREE.PlaneGeometry(peW, 0.54), wallAoMat, peCx, 0.025, 6.92, -Math.PI / 2, 0, 0, { noMerge: true, renderOrder: 4 });
+    // Floor contact AO strip along South concourse side of Pasar Eatai (batched via depthWrite:false bucket!)
+    addMesh(root, new THREE.PlaneGeometry(peW, 0.54), wallAoMat, peCx, 0.025, 6.92, -Math.PI / 2, 0, 0, { renderOrder: 4 });
 
     // 6 Recessed warm ceiling wall-wash downlight pucks grazing Pasar Eatai from overhead (y = 4.80)
     const spotPuckGeo = new THREE.CylinderGeometry(0.056, 0.062, 0.026, 10);

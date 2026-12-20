@@ -12,6 +12,7 @@
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
 
 const WING_META = {
   ue: {
@@ -469,69 +470,69 @@ export function build(ctx) {
   if (!Array.isArray(ESCALATOR_BANKS) || !Array.isArray(FLOORS)) return;
 
   // ==========================================================================
-  // SHARED PBR MATERIALS (Batched by material into minimal draw calls!)
+  // SHARED PBR MATERIALS (Interned globally via materialRegistry for zero duplicate shaders!)
   // ==========================================================================
-  const brushedStainlessMat = new THREE.MeshStandardMaterial({
+  const brushedStainlessMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#c2cbd4',
     roughness: 0.24,
     metalness: 0.86,
     envMapIntensity: 1.25
-  });
-  const satinSilverCladMat = new THREE.MeshStandardMaterial({
+  }));
+  const satinSilverCladMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#9ba3ad',
     roughness: 0.30,
     metalness: 0.78,
     envMapIntensity: 1.15
-  });
-  const charcoalMetalMat = new THREE.MeshStandardMaterial({
+  }));
+  const charcoalMetalMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#23262c',
     roughness: 0.38,
     metalness: 0.62
-  });
-  const warmOakMat = new THREE.MeshStandardMaterial({
+  }));
+  const warmOakMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#8f643e',
     roughness: 0.46,
     metalness: 0.08
-  });
-  const brassMedallionMat = new THREE.MeshStandardMaterial({
+  }));
+  const brassMedallionMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#c6a46c',
     roughness: 0.28,
     metalness: 0.82
-  });
-  const rfSageGreenMat = new THREE.MeshStandardMaterial({
+  }));
+  const rfSageGreenMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#2e5b43',
     roughness: 0.30,
     metalness: 0.22
-  });
-  const burgundyTrimMat = new THREE.MeshStandardMaterial({
+  }));
+  const burgundyTrimMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#7c1d24',
     roughness: 0.28,
     metalness: 0.24
-  });
-  const yellowSafetyMat = new THREE.MeshStandardMaterial({
+  }));
+  const yellowSafetyMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#facc15',
     roughness: 0.36,
     metalness: 0.10
-  });
-  const redSafetyLineMat = new THREE.MeshStandardMaterial({
+  }));
+  const redSafetyLineMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#dc2626',
     roughness: 0.36,
     metalness: 0.12
-  });
-  const darkMatFloorMat = new THREE.MeshStandardMaterial({
+  }));
+  const darkMatFloorMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#2b2e34',
     roughness: 0.88,
     metalness: 0.04
-  });
+  }));
 
   // Emissive accent materials (kept strictly below bloom blowout threshold)
-  const warmRailLedMat = new THREE.MeshStandardMaterial({
+  const warmRailLedMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#fef3c7',
     emissive: '#fcd34d',
     emissiveIntensity: 0.72,
     roughness: 0.25,
     metalness: 0.05
-  });
+  }));
   const goldSkirtLedMat = new THREE.MeshStandardMaterial({
     color: '#fde68a',
     emissive: '#f59e0b',
@@ -539,52 +540,53 @@ export function build(ctx) {
     roughness: 0.25,
     metalness: 0.05
   });
-  const tgvRedLedMat = new THREE.MeshStandardMaterial({
+  goldSkirtLedMat.userData = { animated: true };
+  const tgvRedLedMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#fecaca',
     emissive: '#ef4444',
     emissiveIntensity: 0.78,
     roughness: 0.25,
     metalness: 0.05
-  });
-  const soffitDownlightMat = new THREE.MeshStandardMaterial({
+  }));
+  const soffitDownlightMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#fffbeb',
     emissive: '#fde68a',
     emissiveIntensity: 0.95,
     roughness: 0.2,
     metalness: 0.05
-  });
+  }));
 
   // Textured materials (illuminated white-slatted ribbed underside + green directional & WINDLAB side graphics!)
   const ovalSoffitTex = createOvalWhiteRibbedSoffitTextures(THREE);
-  const ovalWhiteRibSoffitMat = new THREE.MeshStandardMaterial({
+  const ovalWhiteRibSoffitMat = internMaterial(new THREE.MeshStandardMaterial({
     map: ovalSoffitTex.albedo,
     emissive: '#fffdf7',
     emissiveMap: ovalSoffitTex.emissive,
     emissiveIntensity: 0.72,
     roughness: 0.30,
     metalness: 0.16
-  });
-  const ovalWhiteSlatMat = new THREE.MeshStandardMaterial({
+  }));
+  const ovalWhiteSlatMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#f8fafc',
     emissive: '#f1f5f9',
     emissiveIntensity: 0.38,
     roughness: 0.32,
     metalness: 0.18
-  });
-  const ovalGreenDirMat = new THREE.MeshStandardMaterial({
+  }));
+  const ovalGreenDirMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createOvalGreenDirWrapTexture(THREE),
     emissive: '#15803d',
     emissiveIntensity: 0.18,
     roughness: 0.30,
     metalness: 0.18
-  });
-  const ovalWindlabMat = new THREE.MeshStandardMaterial({
+  }));
+  const ovalWindlabMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createOvalWindlabWrapTexture(THREE),
     emissive: '#22c55e',
     emissiveIntensity: 0.22,
     roughness: 0.28,
     metalness: 0.20
-  });
+  }));
 
   const tgvSoffitTex = createTgvDiamondSoffitTextures(THREE);
   const tgvDiamondSoffitMat = new THREE.MeshStandardMaterial({
@@ -595,70 +597,71 @@ export function build(ctx) {
     roughness: 0.42,
     metalness: 0.44
   });
+  tgvDiamondSoffitMat.userData = { animated: true };
 
-  const tgvNewelWrapMat = new THREE.MeshStandardMaterial({
+  const tgvNewelWrapMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createTgvNewelWrapTexture(THREE, false),
     emissive: '#fee2e2',
     emissiveIntensity: 0.24,
     roughness: 0.22,
     metalness: 0.16
-  });
-  const tgvNewelCrimsonMat = new THREE.MeshStandardMaterial({
+  }));
+  const tgvNewelCrimsonMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createTgvNewelWrapTexture(THREE, true),
     emissive: '#ef4444',
     emissiveIntensity: 0.65,
     roughness: 0.22,
     metalness: 0.14
-  });
+  }));
 
-  const imaxGlassDecalMat = new THREE.MeshStandardMaterial({
+  const imaxGlassDecalMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createImaxGlassDecalTexture(THREE),
     emissive: '#dc2626',
     emissiveIntensity: 0.48,
     roughness: 0.22,
     metalness: 0.18
-  });
+  }));
 
-  const yellowSafetyDecalMat = new THREE.MeshStandardMaterial({
+  const yellowSafetyDecalMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createSafetyDecalTexture(THREE, false),
     roughness: 0.34,
     metalness: 0.08
-  });
+  }));
 
-  const rfSafetyDecalMat = new THREE.MeshStandardMaterial({
+  const rfSafetyDecalMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createSafetyDecalTexture(THREE, true),
     roughness: 0.34,
     metalness: 0.08
-  });
+  }));
 
-  const pinchGuardMat = new THREE.MeshStandardMaterial({
+  const pinchGuardMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createPinchGuardTexture(THREE),
     roughness: 0.34,
     metalness: 0.08,
     side: THREE.DoubleSide
-  });
+  }));
 
-  const binWasteLabelMat = new THREE.MeshStandardMaterial({
+  const binWasteLabelMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createBinLabelTexture(THREE, false),
     roughness: 0.4,
     metalness: 0.1
-  });
-  const binRecycleLabelMat = new THREE.MeshStandardMaterial({
+  }));
+  const binRecycleLabelMat = internMaterial(new THREE.MeshStandardMaterial({
     map: createBinLabelTexture(THREE, true),
     roughness: 0.4,
     metalness: 0.1
-  });
+  }));
 
   // Cached per-wing bollard & directional well-plaque materials
   const bollardMatCache = new Map();
   function getBollardFaceMat(wing) {
     let m = bollardMatCache.get(wing);
     if (!m) {
-      m = new THREE.MeshStandardMaterial({
+      m = internMaterial(new THREE.MeshStandardMaterial({
         map: createBollardFaceTexture(THREE, wing),
         roughness: 0.32,
         metalness: 0.18
-      });
+      }));
       bollardMatCache.set(wing, m);
     }
     return m;
@@ -668,11 +671,11 @@ export function build(ctx) {
   function getWellPlaqueMat(arrow) {
     let m = plaqueMatCache.get(arrow);
     if (!m) {
-      m = new THREE.MeshStandardMaterial({
+      m = internMaterial(new THREE.MeshStandardMaterial({
         map: createWellPlaqueTexture(THREE, arrow),
         roughness: 0.34,
         metalness: 0.14
-      });
+      }));
       plaqueMatCache.set(arrow, m);
     }
     return m;

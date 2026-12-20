@@ -13,6 +13,8 @@
 // ============================================================================
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { batchMovingSubtree } from '../../engine/chunkCompiler.js';
 
 const FLOOR_CODES = ['LG', 'G', '1', '2', '3', '4', 'UR'];
 const FLOOR_BADGES = ['LG', 'GF', '1F', '2F', '3F', '4F', 'UR'];
@@ -475,95 +477,95 @@ export function build(ctx) {
     return mesh;
   };
 
-  // Shared PBR Materials
-  const calacattaMat = new THREE.MeshStandardMaterial({
+  // Shared PBR Materials (interned globally via materialRegistry)
+  const calacattaMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeCalacattaMarbleTex(THREE),
     roughness: 0.24,
     metalness: 0.05,
     envMapIntensity: 0.9
-  });
-  const neroMarbleMat = new THREE.MeshStandardMaterial({
+  }));
+  const neroMarbleMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeNeroMarbleTex(THREE),
     roughness: 0.2,
     metalness: 0.08,
     envMapIntensity: 1.0
-  });
-  const mosaicFloorMat = new THREE.MeshStandardMaterial({
+  }));
+  const mosaicFloorMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeCheckeredMosaicTex(THREE),
     roughness: 0.28,
     metalness: 0.04,
     envMapIntensity: 0.7
-  });
-  const oliveGoldGlassMat = new THREE.MeshStandardMaterial({
+  }));
+  const oliveGoldGlassMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeOliveGoldGlassTex(THREE),
     roughness: 0.14,
     metalness: 0.12,
     envMapIntensity: 1.2
-  });
-  const limeOliveInnerMat = new THREE.MeshStandardMaterial({
+  }));
+  const limeOliveInnerMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#b5b854',
     roughness: 0.3,
     metalness: 0.06,
     envMapIntensity: 0.7
-  });
-  const flutedOakMat = new THREE.MeshStandardMaterial({
+  }));
+  const flutedOakMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeFlutedOakTex(THREE),
     roughness: 0.45,
     metalness: 0.05
-  });
-  const terracottaMat = new THREE.MeshStandardMaterial({
+  }));
+  const terracottaMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#b3452c',
     roughness: 0.36,
     metalness: 0.06
-  });
-  const ivoryMarbleMat = new THREE.MeshStandardMaterial({
+  }));
+  const ivoryMarbleMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#ebe4d5',
     roughness: 0.26,
     metalness: 0.05
-  });
-  const stainlessMat = new THREE.MeshStandardMaterial({
+  }));
+  const stainlessMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#cfd6df',
     roughness: 0.22,
     metalness: 0.88,
     envMapIntensity: 1.15
-  });
-  const darkBezelMat = new THREE.MeshStandardMaterial({
+  }));
+  const darkBezelMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#181a20',
     roughness: 0.32,
     metalness: 0.55
-  });
-  const brushedGoldMat = new THREE.MeshStandardMaterial({
+  }));
+  const brushedGoldMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#cca648',
     roughness: 0.24,
     metalness: 0.86,
     envMapIntensity: 1.15
-  });
-  const warmLedStripMat = new THREE.MeshBasicMaterial({
+  }));
+  const warmLedStripMat = internMaterial(new THREE.MeshBasicMaterial({
     color: new THREE.Color(1.12, 0.98, 0.74)
-  });
-  const keluarMat = new THREE.MeshBasicMaterial({
+  }));
+  const keluarMat = internMaterial(new THREE.MeshBasicMaterial({
     map: makeKeluarSignTex(THREE)
-  });
-  const hallCallBothMat = new THREE.MeshStandardMaterial({
+  }));
+  const hallCallBothMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeHallCallTex(THREE, { hasUp: true, hasDown: true }),
     roughness: 0.26,
     metalness: 0.72
-  });
-  const hallCallUpMat = new THREE.MeshStandardMaterial({
+  }));
+  const hallCallUpMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeHallCallTex(THREE, { hasUp: true, hasDown: false }),
     roughness: 0.26,
     metalness: 0.72
-  });
-  const hallCallDownMat = new THREE.MeshStandardMaterial({
+  }));
+  const hallCallDownMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeHallCallTex(THREE, { hasUp: false, hasDown: true }),
     roughness: 0.26,
     metalness: 0.72
-  });
-  const cabFloorInlayMat = new THREE.MeshStandardMaterial({
+  }));
+  const cabFloorInlayMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeCabFloorMedallionTex(THREE),
     roughness: 0.3,
     metalness: 0.06
-  });
+  }));
 
   // Shared Geometries
   const ledHousingGeo = new THREE.BoxGeometry(0.05, 0.21, 0.56);
@@ -742,14 +744,14 @@ export function build(ctx) {
     const gfCenterSpineGeo = new THREE.BoxGeometry(0.14, 3.45, 0.56);
     const gfSlimJambGeo = new THREE.BoxGeometry(0.10, 3.15, 0.14);
     const gfSlimHeaderGeo = new THREE.BoxGeometry(0.10, 0.22, 2.72);
-    const gfTransomGlassMat = new THREE.MeshStandardMaterial({
+    const gfTransomGlassMat = internMaterial(new THREE.MeshStandardMaterial({
       color: '#e8f4fc',
       roughness: 0.08,
       metalness: 0.14,
       transparent: true,
       opacity: 0.18,
       depthWrite: false
-    });
+    }));
 
     for (let f = 0; f <= 6; f++) {
       const fy = FLOORS[f].y;
@@ -768,18 +770,18 @@ export function build(ctx) {
           addStatic(trim);
         }
 
-        const numMat = new THREE.MeshBasicMaterial({
+        const numMat = internMaterial(new THREE.MeshBasicMaterial({
           map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#c8a248' }),
           transparent: true
-        });
+        }));
         const numMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), numMat);
         numMesh.position.set(doorX + 0.125, fy + 2.48, 0);
         numMesh.rotation.y = Math.PI / 2;
         addStatic(numMesh);
 
-        const dirMat = new THREE.MeshBasicMaterial({
+        const dirMat = internMaterial(new THREE.MeshBasicMaterial({
           map: makeWingDirectoryPlaqueTex(THREE, 'OVAL PANORAMIC LIFTS', '#8e9638', OVAL_ROWS, f)
-        });
+        }));
         const dirFrame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.92, 0.48), brushedGoldMat);
         dirFrame.position.set(doorX + 0.122, fy + 1.48, 0);
         const dirFace = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.86), dirMat);
@@ -867,19 +869,19 @@ export function build(ctx) {
       }
 
       // Large Metallic Gold Floor Numeral centered on Calacatta pier (photo-matched to GF Oval lobby!)
-      const numMat = new THREE.MeshBasicMaterial({
+      const numMat = internMaterial(new THREE.MeshBasicMaterial({
         map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#c8a248' }),
         transparent: true
-      });
+      }));
       const numMesh = new THREE.Mesh(numeralPlaneGeo, numMat);
       numMesh.position.set(doorX + 0.166, fy + 2.52, 0);
       numMesh.rotation.y = Math.PI / 2;
       addStatic(numMesh);
 
       // Central Framed Oval Lift Directory Plaque centered on Calacatta pier below the gold floor numeral
-      const dirMat = new THREE.MeshBasicMaterial({
+      const dirMat = internMaterial(new THREE.MeshBasicMaterial({
         map: makeWingDirectoryPlaqueTex(THREE, 'OVAL PANORAMIC LIFTS', '#8e9638', OVAL_ROWS, f)
-      });
+      }));
       const dirFrame = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.08, 0.74), brushedGoldMat);
       dirFrame.position.set(doorX + 0.168, fy + 1.48, 0);
       const dirFace = new THREE.Mesh(dirPlaqueGeo, dirMat);
@@ -962,18 +964,18 @@ export function build(ctx) {
       addStatic(entab);
 
       // Floor numeral badge centered on South pilaster top (shared bronze-gold architectural plaque style)
-      const numMat = new THREE.MeshBasicMaterial({
+      const numMat = internMaterial(new THREE.MeshBasicMaterial({
         map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#fef3c7', bg: '#2c2620', outline: '#c6a24b' })
-      });
+      }));
       const numMesh = new THREE.Mesh(numPlaneGeo, numMat);
       numMesh.position.set(doorX - 0.21, fy + 2.55, -1.72);
       numMesh.rotation.y = -Math.PI / 2;
       addStatic(numMesh);
 
       // Rainforest – Secret Garden Directory Plaque on North pilaster
-      const dirMat = new THREE.MeshBasicMaterial({
+      const dirMat = internMaterial(new THREE.MeshBasicMaterial({
         map: makeWingDirectoryPlaqueTex(THREE, 'RAINFOREST • GARDEN', '#2e5b43', RF_ROWS, f)
-      });
+      }));
       const dirFrame = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.08, 0.74), brushedGoldMat);
       dirFrame.position.set(doorX - 0.19, fy + 1.56, -1.72);
       const dirFace = new THREE.Mesh(dirPlaqueGeo, dirMat);
@@ -1027,17 +1029,17 @@ export function build(ctx) {
       hdr.position.set(doorX - 0.04, fy + 3.54, zC);
       addStatic(hdr);
 
-      const numMat = new THREE.MeshBasicMaterial({
+      const numMat = internMaterial(new THREE.MeshBasicMaterial({
         map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#fef3c7', bg: '#2c2620', outline: '#c6a24b' })
-      });
+      }));
       const numMesh = new THREE.Mesh(numPlaneGeo, numMat);
       numMesh.position.set(doorX - 0.19, fy + 2.54, zC - 1.68);
       numMesh.rotation.y = -Math.PI / 2;
       addStatic(numMesh);
 
-      const dirMat = new THREE.MeshBasicMaterial({
+      const dirMat = internMaterial(new THREE.MeshBasicMaterial({
         map: makeWingDirectoryPlaqueTex(THREE, 'CENTRE COURT LIFT', '#9b3b2e', OW_ROWS, f)
-      });
+      }));
       const dirFrame = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.08, 0.74), stainlessMat);
       dirFrame.position.set(doorX - 0.18, fy + 1.56, zC - 1.68);
       const dirFace = new THREE.Mesh(dirPlaqueGeo, dirMat);
@@ -1100,10 +1102,10 @@ export function build(ctx) {
       innerAccent.position.set(doorX + 0.155, fy + 1.48, zC - 1.78);
       addStatic(innerAccent);
 
-      const numMat = new THREE.MeshBasicMaterial({
+      const numMat = internMaterial(new THREE.MeshBasicMaterial({
         map: makeFloorNumeralTex(THREE, FLOOR_CODES[f], { fg: '#3f4238' }),
         transparent: true
-      });
+      }));
       const numMesh = new THREE.Mesh(numPlaneGeo, numMat);
       numMesh.position.set(doorX + 0.18, fy + 2.18, zC - 1.78);
       numMesh.rotation.y = Math.PI / 2;
@@ -1144,25 +1146,28 @@ export function build(ctx) {
           ? OW_ROWS
           : UE_ROWS;
 
+    const cabOverlay = new THREE.Group();
+    cabOverlay.name = `ElevCabFidelity_${lift.id}`;
+
     // 1. High-Res Car Operating Panel (COP) Faceplate + Live Red Dot-Matrix Floor Display
     const copX = -lift.cabWidth * 0.44 + 0.056;
     const copZ = -(cabBubbleR - 0.22);
-    const copFaceMat = new THREE.MeshStandardMaterial({
+    const copFaceMat = internMaterial(new THREE.MeshStandardMaterial({
       map: makeCabCopFaceplateTex(THREE, 0, 6),
       roughness: 0.25,
       metalness: 0.75
-    });
+    }));
     const copFace = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 1.22), copFaceMat);
     copFace.position.set(copX, 1.32, copZ);
     copFace.rotation.y = Math.PI / 2;
     copFace.castShadow = false;
-    cabGroup.add(copFace);
+    cabOverlay.add(copFace);
 
     if (led) {
       const copLed = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.095), led.mat);
       copLed.position.set(copX + 0.005, 1.78, copZ);
       copLed.rotation.y = Math.PI / 2;
-      cabGroup.add(copLed);
+      cabOverlay.add(copLed);
 
       // 2. Interior Overhead Transom Live LED Floor Indicator above the sliding cab doors
       const transHousing = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.46), darkBezelMat);
@@ -1170,26 +1175,26 @@ export function build(ctx) {
       const transLed = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.13), led.mat);
       transLed.position.set(-lift.cabWidth * 0.45 + 0.083, 2.74, 0);
       transLed.rotation.y = Math.PI / 2;
-      cabGroup.add(transHousing, transLed);
+      cabOverlay.add(transHousing, transLed);
     }
 
     // 3. Framed Capacity & Floor Directory Plaque on opposite straight side wall (+Z)
-    const plaqueMat = new THREE.MeshBasicMaterial({
+    const plaqueMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeCabCapacityPlaqueTex(THREE, lift.name, rows)
-    });
+    }));
     const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.02), brushedGoldMat);
     plaqueFrame.position.set(-0.66, 1.52, cabBubbleR - 0.072);
     const plaqueFace = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.52), plaqueMat);
     plaqueFace.position.set(-0.66, 1.52, cabBubbleR - 0.084);
     plaqueFace.rotation.y = Math.PI;
-    cabGroup.add(plaqueFrame, plaqueFace);
+    cabOverlay.add(plaqueFrame, plaqueFace);
 
     // 4. Bespoke Bronze-and-Stone Geometric Floor Medallion Inlay
     const inlaySize = Math.min(lift.cabWidth, lift.cabDepth) * 0.68;
     const floorInlay = new THREE.Mesh(new THREE.PlaneGeometry(inlaySize, inlaySize), cabFloorInlayMat);
     floorInlay.rotation.x = -Math.PI / 2;
     floorInlay.position.set(-0.08, 0.064, 0);
-    cabGroup.add(floorInlay);
+    cabOverlay.add(floorInlay);
 
     // 5. Brushed-Gold Curved Handrail Standoff Brackets (anchoring innerRail cleanly to perimeter)
     for (const ang of [-Math.PI * 0.45, -Math.PI * 0.16, Math.PI * 0.16, Math.PI * 0.45]) {
@@ -1198,13 +1203,17 @@ export function build(ctx) {
       bracket.rotation.z = Math.PI / 2;
       bracket.rotation.y = -ang;
       bracket.position.set(cabArcX + Math.cos(ang) * rMid, 0.98, Math.sin(ang) * rMid);
-      cabGroup.add(bracket);
+      cabOverlay.add(bracket);
     }
 
     // 6. Tactile Brushed-Steel Doorway Threshold Sill Strip
     const sillStrip = new THREE.Mesh(sillStripGeo, stainlessMat);
     sillStrip.position.set(-lift.cabWidth * 0.47, 0.064, 0);
-    cabGroup.add(sillStrip);
+    cabOverlay.add(sillStrip);
+
+    // Batch all 13 interior fidelity sub-meshes inside cabOverlay cleanly (7 metal/bezel -> 1 VPBR + 2 LED -> 1)!
+    batchMovingSubtree(cabOverlay);
+    cabGroup.add(cabOverlay);
   }
 
   // Sync live red dot-matrix LED indicators only when floor or travel direction changes

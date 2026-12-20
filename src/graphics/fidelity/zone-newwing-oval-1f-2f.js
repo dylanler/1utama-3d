@@ -1,5 +1,6 @@
 // Stage 3 Fidelity Graphics Module: New Wing & The Oval Atrium (1F & 2F)
 // Photo-matched fascia, backwall, and kiosk sign painters from the 2025 1 Utama walkthrough.
+import { fitFillText } from '../textFit.js';
 
 function paintLotTag(ctx, w, h, lot, sub, lightBg = false) {
   ctx.save();
@@ -7,15 +8,13 @@ function paintLotTag(ctx, w, h, lot, sub, lightBg = false) {
   ctx.fillStyle = lightBg ? 'rgba(24,24,27,0.58)' : 'rgba(255,255,255,0.62)';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(lot || '', 26, 18);
+  fitFillText(ctx, lot || '', 26, 18, Math.max(120, w * 0.40));
   if (sub) {
     ctx.textAlign = 'right';
-    ctx.fillText(sub, w - 26, 18);
+    fitFillText(ctx, sub, w - 26, 18, Math.max(140, w * 0.46));
   }
   ctx.restore();
 }
-
-import { fitFillText } from '../textFit.js';
 
 export const brandStyleOverrides = [
   {
@@ -249,7 +248,7 @@ export const fasciaPainters = {
       c.font = '900 94px "Inter", "Helvetica Neue", Arial, sans-serif';
       c.textAlign = 'left';
       c.textBaseline = 'middle';
-      c.fillText('DECATHLON', ox + 58, oy + 4);
+      fitFillText(c, 'DECATHLON', ox + 58, oy + 4, Math.max(180, w - (ox + 58) - 28));
       c.restore();
     };
 
@@ -304,11 +303,11 @@ export const fasciaPainters = {
       c.textBaseline = 'middle';
       c.textAlign = 'center';
       c.font = '600 96px "Didot", "Bodoni MT", "Times New Roman", serif';
-      c.fillText('PARKSON', -220, h * 0.52);
+      fitFillText(c, 'PARKSON', -220, h * 0.52, 460);
       c.font = 'italic 400 78px "Georgia", "Times New Roman", serif';
-      c.fillText('Elite', 135, h * 0.52);
+      fitFillText(c, 'Elite', 135, h * 0.52, 200);
       c.font = '600 84px "Noto Serif SC", "Songti SC", serif';
-      c.fillText('百盛', 345, h * 0.52);
+      fitFillText(c, '百盛', 345, h * 0.52, 190);
       c.restore();
     };
 
@@ -332,14 +331,14 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.fillStyle = mainCol;
       c.font = '400 66px "Inter", "Helvetica Neue", Arial, sans-serif';
-      c.fillText('sometime', w * 0.18, h * 0.52);
+      fitFillText(c, 'sometime', w * 0.18, h * 0.52, w * 0.30);
 
       c.fillStyle = goldCol;
       c.font = '700 80px "Times New Roman", Georgia, serif';
-      c.fillText('PADINI', w * 0.58, h * 0.44);
+      fitFillText(c, 'PADINI', w * 0.58, h * 0.44, w * 0.40);
       c.fillStyle = mainCol;
       c.font = '500 32px "Inter", Arial, sans-serif';
-      c.fillText('CONCEPT STORE', w * 0.78, h * 0.58);
+      fitFillText(c, 'CONCEPT STORE', w * 0.78, h * 0.58, w * 0.38);
       c.restore();
     };
     draw(ctx, '#ffffff', '#f3d58d');
@@ -375,7 +374,7 @@ export const fasciaPainters = {
       c.fillStyle = white;
       c.textAlign = 'left';
       c.font = '800 54px "Inter", Arial, sans-serif';
-      c.fillText('STARBUCKS', w * 0.19, h * 0.52);
+      fitFillText(c, 'STARBUCKS', w * 0.19, h * 0.52, w * 0.29);
 
       // Shake Shack neon green burger icon + crisp white wordmark
       const bx = w * 0.58;
@@ -391,7 +390,7 @@ export const fasciaPainters = {
 
       c.fillStyle = white;
       c.font = '800 56px "Inter", Arial, sans-serif';
-      c.fillText('SHAKE SHACK', w * 0.64, h * 0.52);
+      fitFillText(c, 'SHAKE SHACK', w * 0.64, h * 0.52, w * 0.33);
       c.restore();
     };
     drawText(ctx, '#ffffff', '#4ade80');
@@ -426,7 +425,7 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '700 68px "Georgia", "Times New Roman", serif';
-    ctx.fillText('Bath & Body Works', w * 0.5, h * 0.52);
+    fitFillText(ctx, 'Bath & Body Works', w * 0.5, h * 0.52, pw - 24);
 
     if (ctxE) {
       ctxE.fillStyle = '#dbeafe';
@@ -435,7 +434,7 @@ export const fasciaPainters = {
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = '700 68px "Georgia", "Times New Roman", serif';
-      ctxE.fillText('Bath & Body Works', w * 0.5, h * 0.52);
+      fitFillText(ctxE, 'Bath & Body Works', w * 0.5, h * 0.52, pw - 24);
     }
     return true;
   },
@@ -457,10 +456,10 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.fillStyle = white;
       c.font = '800 84px "Inter", Arial, sans-serif';
-      c.fillText('TAN YU   探魚', w * 0.5, h * 0.44);
+      fitFillText(c, 'TAN YU   探魚', w * 0.5, h * 0.44, w * 0.86);
       c.fillStyle = orange;
       c.font = '600 26px "Inter", Arial, sans-serif';
-      c.fillText('CHONGQING CHARCOAL GRILLED FISH  •  脆皮烤鱼', w * 0.5, h * 0.76);
+      fitFillText(c, 'CHONGQING CHARCOAL GRILLED FISH  •  脆皮烤鱼', w * 0.5, h * 0.76, w * 0.88);
       c.restore();
     };
     draw(ctx, '#ffffff', '#fb923c');
@@ -497,7 +496,7 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '600 84px "Didot", "Times New Roman", serif';
-      c.fillText('S W A R O V S K I', w * 0.5, h * 0.52);
+      fitFillText(c, 'S W A R O V S K I', w * 0.5, h * 0.52, w * 0.88);
       c.restore();
     };
     draw(ctx, '#ffffff');
@@ -517,7 +516,7 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '500 54px "Georgia", serif';
-    ctx.fillText('buttonscarves', w * 0.25, h * 0.52);
+    fitFillText(ctx, 'buttonscarves', w * 0.25, h * 0.52, w * 0.44);
 
     // Right: Dyson
     const drawDyson = (c, col, glow) => {
@@ -528,7 +527,7 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '700 88px "Inter", "Helvetica Neue", Arial, sans-serif';
-      c.fillText('dyson', w * 0.75, h * 0.50);
+      fitFillText(c, 'dyson', w * 0.75, h * 0.50, w * 0.44);
       c.restore();
     };
     drawDyson(ctx, '#ffffff', '#a855f7');
@@ -546,10 +545,10 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.fillStyle = white;
       c.font = '500 82px "Inter", "Helvetica Neue", Arial, sans-serif';
-      c.fillText('shu uemura', w * 0.44, h * 0.52);
+      fitFillText(c, 'shu uemura', w * 0.44, h * 0.52, w * 0.52);
       c.fillStyle = pink;
       c.font = '600 28px "Inter", Arial, sans-serif';
-      c.fillText('tokyo makeup atelier', w * 0.82, h * 0.54);
+      fitFillText(c, 'tokyo makeup atelier', w * 0.82, h * 0.54, w * 0.30);
       c.restore();
     };
     draw(ctx, '#ffffff', '#f472b6');
@@ -773,24 +772,25 @@ export const fasciaPainters = {
       c.font = '900 86px "Inter", "Helvetica Neue", Arial, sans-serif';
       c.textAlign = 'left';
       c.textBaseline = 'middle';
-      c.fillText('NIKE', w * 0.34, h * 0.52);
+      fitFillText(c, 'NIKE', w * 0.34, h * 0.52, Math.max(120, splitX - w * 0.34 - 16));
       c.restore();
     };
     drawNike(ctx, '#ffffff');
     if (ctxE) drawNike(ctxE, '#ffffff');
 
     // Bata red script on right
+    const bataMaxW = Math.max(80, (w - splitX) * 0.86);
     ctx.fillStyle = '#dc2626';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'italic 900 76px "Georgia", serif';
-    ctx.fillText('Bata', splitX + (w - splitX) * 0.5, h * 0.52);
+    fitFillText(ctx, 'Bata', splitX + (w - splitX) * 0.5, h * 0.52, bataMaxW);
     if (ctxE) {
       ctxE.fillStyle = '#ef4444';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
       ctxE.font = 'italic 900 76px "Georgia", serif';
-      ctxE.fillText('Bata', splitX + (w - splitX) * 0.5, h * 0.52);
+      fitFillText(ctxE, 'Bata', splitX + (w - splitX) * 0.5, h * 0.52, bataMaxW);
     }
     return true;
   },
@@ -805,10 +805,10 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '700 88px "Inter", "Helvetica Neue", Arial, sans-serif';
-      c.fillText('machines', w * 0.48, h * 0.50);
+      fitFillText(c, 'machines', w * 0.48, h * 0.50, w * 0.46);
       c.font = '500 22px "Inter", Arial, sans-serif';
       c.fillStyle = 'rgba(226,232,240,0.82)';
-      c.fillText('Apple Premium Partner', w * 0.80, h * 0.54);
+      fitFillText(c, 'Apple Premium Partner', w * 0.80, h * 0.54, w * 0.34);
       c.restore();
     };
     draw(ctx, '#ffffff');
@@ -834,9 +834,9 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '900 94px "Inter", "Arial Black", sans-serif';
-      c.fillText('JD', w * 0.34, h * 0.44);
+      fitFillText(c, 'JD', w * 0.34, h * 0.44, w * 0.24);
       c.font = '800 50px "Inter", Arial, sans-serif';
-      c.fillText('KING OF TRAINERS', w * 0.65, h * 0.45);
+      fitFillText(c, 'KING OF TRAINERS', w * 0.65, h * 0.45, w * 0.58);
       c.restore();
     };
     draw(ctx, '#ffffff');
@@ -854,7 +854,7 @@ export const fasciaPainters = {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = '700 96px "Inter", "Helvetica Neue", Arial, sans-serif';
-      c.fillText('oppo', w * 0.5, h * 0.52);
+      fitFillText(c, 'oppo', w * 0.5, h * 0.52, w * 0.80);
       c.restore();
     };
     draw(ctx, '#ffffff');
@@ -876,7 +876,7 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 84px "Georgia", "Times New Roman", serif';
-    ctx.fillText('PHỞ VIETZ', w * 0.5, h * 0.52);
+    fitFillText(ctx, 'PHỞ VIETZ', w * 0.5, h * 0.52, w - 84);
     if (ctxE) {
       ctxE.fillStyle = 'rgba(229, 207, 72, 0.28)';
       ctxE.fillRect(0, 0, w, h);
@@ -1110,10 +1110,10 @@ export const kioskSignPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '700 44px "Georgia", serif';
-    ctx.fillText('A V E D A', w * 0.5, h * 0.42);
+    fitFillText(ctx, 'A V E D A', w * 0.5, h * 0.42, w * 0.88);
     ctx.font = '500 18px "Inter", Arial, sans-serif';
     ctx.fillStyle = '#d6d3d1';
-    ctx.fillText('LOT FK3C  •  KNOW WHAT WE’RE MADE OF', w * 0.5, h * 0.76);
+    fitFillText(ctx, 'LOT FK3C  •  KNOW WHAT WE’RE MADE OF', w * 0.5, h * 0.76, w * 0.88);
     return true;
   },
 
@@ -1127,11 +1127,11 @@ export const kioskSignPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 38px "Inter", Arial, sans-serif';
-    ctx.fillText('Nateskin.', w * 0.26, h * 0.52);
+    fitFillText(ctx, 'Nateskin.', w * 0.26, h * 0.52, w * 0.46);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 40px "Inter", Arial, sans-serif';
-    ctx.fillText('✦ LUMI', w * 0.76, h * 0.52);
+    fitFillText(ctx, '✦ LUMI', w * 0.76, h * 0.52, w * 0.42);
     return true;
   },
 
@@ -1145,10 +1145,10 @@ export const kioskSignPainters = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '700 34px "Inter", Arial, sans-serif';
-    ctx.fillText('ALTHOUGH', w * 0.5, h * 0.40);
+    fitFillText(ctx, 'ALTHOUGH', w * 0.5, h * 0.40, w - 40);
     ctx.fillStyle = '#f9a8d4';
     ctx.font = '600 20px "Inter", Arial, sans-serif';
-    ctx.fillText('PATISSERIE  •  1F HIGHSTREET', w * 0.5, h * 0.74);
+    fitFillText(ctx, 'PATISSERIE  •  1F HIGHSTREET', w * 0.5, h * 0.74, w - 40);
     return true;
   }
 };

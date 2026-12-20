@@ -22,6 +22,9 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { compileStaticBatch } from '../../engine/chunkCompiler.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export function build(ctx) {
   const { THREE, group, FLOORS } = ctx;
@@ -48,12 +51,20 @@ export function build(ctx) {
       fallback.needsUpdate = true;
       return fallback;
     }
+    const s = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+    const rw = Math.max(64, Math.round((w * s) / 8) * 8);
+    const rh = Math.max(64, Math.round((h * s) / 8) * 8);
     const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = rw;
+    canvas.height = rh;
     const c = canvas.getContext('2d', { willReadFrequently: true });
     if (!c) return null;
+    c.save();
+    if (rw !== w || rh !== h) {
+      c.scale(rw / w, rh / h);
+    }
     drawFn(c, w, h);
+    c.restore();
     const tex = new THREE.CanvasTexture(canvas);
     if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = !isSignage && repeatX > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
@@ -1022,68 +1033,24 @@ export function build(ctx) {
   // ==========================================================================
   // INTERNAL PURE-THREE STATIC GEOMETRY BATCHER (~20 draw calls, <8k tris!)
   // ==========================================================================
-  staticStage.updateMatrixWorld(true);
-  const matBuckets = new Map();
-  const tmpPos = new THREE.Vector3();
-  const tmpNorm = new THREE.Vector3();
-  const tmpNormMat = new THREE.Matrix3();
-
+  // ==========================================================================
+  // FINAL INDEXED COMPILE INTO PERSISTENT CATHEDRAL GROUP (Vertex-PBR + indexed!)
+  // ==========================================================================
   staticStage.traverse((node) => {
-    if (!node.isMesh || !node.geometry || !node.material || Array.isArray(node.material)) return;
-    const src = node.geometry;
-    const posAttr = src.attributes.position;
-    if (!posAttr) return;
-
-    const g = src.index ? src.toNonIndexed() : src;
-    const pA = g.attributes.position;
-    if (!g.attributes.normal) g.computeVertexNormals();
-    const nA = g.attributes.normal;
-    const uA = g.attributes.uv;
-    const count = pA.count;
-
-    const key = node.material.uuid;
-    let bucket = matBuckets.get(key);
-    if (!bucket) {
-      bucket = { material: node.material, pos: [], norm: [], uv: [] };
-      matBuckets.set(key, bucket);
+    if (!node.isMesh || !node.material) return;
+    node.material = Array.isArray(node.material)
+      ? node.material.map((m) => internMaterial(m))
+      : internMaterial(node.material);
+    if (node.material && !Array.isArray(node.material) && node.material.transparent) {
+      node.renderOrder = node.material.map ? 1 : 2;
     }
-
-    const mw = node.matrixWorld;
-    tmpNormMat.getNormalMatrix(mw);
-
-    for (let i = 0; i < count; i++) {
-      tmpPos.fromBufferAttribute(pA, i).applyMatrix4(mw);
-      bucket.pos.push(tmpPos.x, tmpPos.y, tmpPos.z);
-
-      tmpNorm.fromBufferAttribute(nA, i).applyMatrix3(tmpNormMat).normalize();
-      bucket.norm.push(tmpNorm.x, tmpNorm.y, tmpNorm.z);
-
-      if (uA) {
-        bucket.uv.push(uA.getX(i), uA.getY(i));
-      } else {
-        bucket.uv.push(0, 0);
-      }
-    }
-
-    if (g !== src) g.dispose();
   });
-
-  for (const bucket of matBuckets.values()) {
-    if (bucket.pos.length === 0) continue;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(bucket.pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(bucket.norm, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(bucket.uv, 2));
-    geo.computeBoundingBox();
-    geo.computeBoundingSphere();
-    const merged = new THREE.Mesh(geo, bucket.material);
-    merged.castShadow = false;
-    merged.receiveShadow = false;
-    merged.userData.noMerge = true;
-    if (bucket.material.transparent) {
-      merged.renderOrder = bucket.material.map ? 1 : 2;
-    }
-    cathedralGrp.add(merged);
+  compileStaticBatch(staticStage, { enableVertexPbr: true, freezeMatrices: true, pruneEmptyGroups: true });
+  while (staticStage.children.length > 0) {
+    const ch = staticStage.children[0];
+    staticStage.remove(ch);
+    ch.userData.noMerge = true;
+    cathedralGrp.add(ch);
   }
 
   group.add(cathedralGrp);

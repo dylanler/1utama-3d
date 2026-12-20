@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLOORS, ESCALATOR_BANKS, ELEVATORS } from '../data/mallLayout.js';
 import {
   createEscalatorStepTexture,
   createEscalatorStepNormalMap,
   createImaxEscalatorTexture,
-  createEscalatorStandHereTexture,
-  fitFillText
+  createEscalatorStandHereTexture
 } from '../graphics/proceduralTextures.js';
+import { fitFillText } from '../graphics/textFit.js';
+import { internMaterial } from '../engine/materialRegistry.js';
+import { compileStaticBatch, batchMovingSubtree } from '../engine/chunkCompiler.js';
 
 function tagSignageTexture(tex) {
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -18,107 +19,25 @@ function tagSignageTexture(tex) {
   return tex;
 }
 
-function batchGroupLocal(group, excludeObjects = []) {
-  const excluded = new Set(excludeObjects.filter(Boolean));
-  group.updateWorldMatrix(true, true);
-  const invGroupWorld = group.matrixWorld.clone().invert();
-  const buckets = new Map();
-  const meshesToRemove = [];
-
-  function walk(node) {
-    if (excluded.has(node) || node.userData?.noMerge || node.userData?.animated) return;
-    if (
-      node.isMesh &&
-      !node.isInstancedMesh &&
-      !node.isSkinnedMesh &&
-      node.visible &&
-      node.geometry &&
-      node.geometry.attributes.position &&
-      !Array.isArray(node.material) &&
-      node.material &&
-      !node.material.isShaderMaterial
-    ) {
-      let g = node.geometry.clone();
-      if (g.index) g = g.toNonIndexed();
-      const pos = g.attributes.position;
-      if (pos && pos.count > 0) {
-        let norm = g.attributes.normal;
-        if (!norm) {
-          g.computeVertexNormals();
-          norm = g.attributes.normal;
-        }
-        let uv = g.attributes.uv;
-        if (!uv) {
-          uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
-        }
-        const cleanGeo = new THREE.BufferGeometry();
-        cleanGeo.setAttribute('position', new THREE.BufferAttribute(pos.array.slice(), 3));
-        cleanGeo.setAttribute('normal', new THREE.BufferAttribute(norm.array.slice(), 3));
-        cleanGeo.setAttribute('uv', new THREE.BufferAttribute(uv.array.slice(), 2));
-        g.dispose();
-
-        const relMat = new THREE.Matrix4().multiplyMatrices(invGroupWorld, node.matrixWorld);
-        cleanGeo.applyMatrix4(relMat);
-
-        const key = `${node.material.uuid}_${node.receiveShadow ? 1 : 0}_${node.castShadow ? 1 : 0}_${node.renderOrder || 0}`;
-        let b = buckets.get(key);
-        if (!b) {
-          b = {
-            material: node.material,
-            receiveShadow: node.receiveShadow,
-            castShadow: node.castShadow,
-            renderOrder: node.renderOrder || 0,
-            geos: []
-          };
-          buckets.set(key, b);
-        }
-        b.geos.push(cleanGeo);
-        meshesToRemove.push(node);
-      } else {
-        g.dispose();
+function internSubtreeMaterials(rootObj) {
+  rootObj.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    if (Array.isArray(node.material)) {
+      for (let i = 0; i < node.material.length; i++) {
+        node.material[i] = internMaterial(node.material[i]);
       }
-    }
-    for (let i = 0; i < node.children.length; i++) {
-      walk(node.children[i]);
-    }
-  }
-
-  walk(group);
-
-  for (const mesh of meshesToRemove) {
-    if (mesh.parent) mesh.parent.remove(mesh);
-  }
-
-  // Prune empty non-excluded intermediate wrapper groups left behind after merging
-  function pruneEmpty(node) {
-    for (let i = node.children.length - 1; i >= 0; i--) {
-      const ch = node.children[i];
-      if (excluded.has(ch) || ch.userData?.noMerge || ch.userData?.animated) continue;
-      if (ch.isGroup) {
-        pruneEmpty(ch);
-        if (ch.children.length === 0) node.remove(ch);
-      }
-    }
-  }
-  pruneEmpty(group);
-
-  for (const b of buckets.values()) {
-    if (b.geos.length === 0) continue;
-    let mergedGeo = null;
-    if (b.geos.length === 1) {
-      mergedGeo = b.geos[0];
     } else {
-      mergedGeo = mergeGeometries(b.geos, false);
-      for (const g of b.geos) g.dispose();
+      node.material = internMaterial(node.material);
     }
-    if (!mergedGeo) continue;
-    mergedGeo.computeBoundingSphere();
-    const mergedMesh = new THREE.Mesh(mergedGeo, b.material);
-    mergedMesh.receiveShadow = b.receiveShadow;
-    mergedMesh.castShadow = b.castShadow;
-    if (b.renderOrder) mergedMesh.renderOrder = b.renderOrder;
-    group.add(mergedMesh);
-  }
+  });
+}
+
+function freezeStaticSubtree(rootObj, movingSet = null) {
+  rootObj.updateMatrixWorld(true);
+  rootObj.traverse((node) => {
+    if (movingSet && movingSet.has(node)) return;
+    node.matrixAutoUpdate = false;
+  });
 }
 
 export function buildTraversalSystems(scene, interactables, onLiftArrived) {
@@ -937,9 +856,11 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     });
   }
 
-  // Batch static geometry (INCLUDING transparent glass balustrades/newels!) locally inside each escalator zone
+  // Compile static geometry (indexed + vertex-PBR + interned materials!) locally inside each escalator zone
   for (const ez of escZoneGroups) {
-    batchGroupLocal(ez.group);
+    internSubtreeMaterials(ez.group);
+    compileStaticBatch(ez.group, { ignoreVisibility: true, repackStandaloneCanvases: true });
+    freezeStaticSubtree(ez.group);
   }
 
   let escPhase = 0;
@@ -995,43 +916,26 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     color: '#dce3ec',
     roughness: 0.18,
     metalness: 0.88,
-    envMapIntensity: 1.15
+    envMapIntensity: 1.0
   });
   const liftFrameMat = new THREE.MeshStandardMaterial({
     color: '#9aa7b8',
     roughness: 0.24,
     metalness: 0.86,
-    envMapIntensity: 1.12
+    envMapIntensity: 1.0
   });
-  // Crisp low-iron architectural Fresnel glass for cab bubble & curved hoistway (clear warm cab legibility + grazing Fresnel sheen!)
-  const liftBubbleGlassMat = new THREE.MeshPhysicalMaterial({
+  // Crisp low-iron architectural glass for cab bubble & curved hoistway (unified Standard transparent glass -> 1 shared glass draw call!)
+  const liftBubbleGlassMat = new THREE.MeshStandardMaterial({
     color: '#eef8fb',
     transparent: true,
-    opacity: 0.22,
-    ior: 1.52,
-    reflectivity: 0.94,
-    roughness: 0.03,
-    metalness: 0.06,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.95,
+    opacity: 0.20,
+    roughness: 0.04,
+    metalness: 0.08,
+    envMapIntensity: 1.85,
     side: THREE.DoubleSide,
     depthWrite: false
   });
-  const shaftGlassMat = new THREE.MeshPhysicalMaterial({
-    color: '#e6f4f8',
-    transparent: true,
-    opacity: 0.16,
-    ior: 1.52,
-    reflectivity: 0.94,
-    roughness: 0.03,
-    metalness: 0.05,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.75,
-    side: THREE.DoubleSide,
-    depthWrite: false
-  });
+  const shaftGlassMat = liftBubbleGlassMat;
   // Balanced warm champagne architectural accents (strictly below bloomPass threshold 1.24 -> ZERO blown-out white star-blobs!)
   const liftGlowRingMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.16, 0.96, 0.62) });
   const liftCyanAccentMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.20, 0.99, 0.62) });
@@ -1043,41 +947,41 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     emissiveIntensity: 0.85,
     roughness: 0.28,
     metalness: 0.04,
-    envMapIntensity: 0.55,
-    side: THREE.DoubleSide
+    envMapIntensity: 1.0,
+    side: THREE.FrontSide
   });
   const cabMarbleFloorMat = new THREE.MeshStandardMaterial({
     color: '#d6ccbc',
     roughness: 0.34,
     metalness: 0.04,
-    envMapIntensity: 0.72
+    envMapIntensity: 1.0
   });
   const cabCeilingSoffitMat = new THREE.MeshStandardMaterial({
     color: '#e9e0d2',
     roughness: 0.42,
     metalness: 0.16,
-    envMapIntensity: 0.72
+    envMapIntensity: 1.0
   });
   const cabDownlightBezelMat = new THREE.MeshStandardMaterial({
     color: '#3a342c',
     roughness: 0.28,
     metalness: 0.78,
-    envMapIntensity: 0.95
+    envMapIntensity: 1.0
   });
-  const cabGoldRailMat = new THREE.MeshStandardMaterial({ color: '#d4af45', roughness: 0.22, metalness: 0.88, envMapIntensity: 1.20 });
-  const hoistCableMat = new THREE.MeshStandardMaterial({ color: '#8d99a8', roughness: 0.26, metalness: 0.90 });
+  const cabGoldRailMat = new THREE.MeshStandardMaterial({ color: '#d4af45', roughness: 0.22, metalness: 0.88, envMapIntensity: 1.0 });
+  const hoistCableMat = new THREE.MeshStandardMaterial({ color: '#8d99a8', roughness: 0.26, metalness: 0.90, envMapIntensity: 1.0 });
   // Sleek dark-granite counterweight slabs + gunmetal structural frame riding opposite the cab!
   const cwGraniteMat = new THREE.MeshStandardMaterial({
     color: '#252a32',
     roughness: 0.32,
     metalness: 0.24,
-    envMapIntensity: 0.92
+    envMapIntensity: 1.0
   });
   const cwFrameSteelMat = new THREE.MeshStandardMaterial({
     color: '#4c5664',
     roughness: 0.26,
     metalness: 0.86,
-    envMapIntensity: 1.15
+    envMapIntensity: 1.0
   });
   // Old Wing Speckled Grey-and-Black Polished Granite Lift Portal Surround (#057) + Recessed Brushed-Stainless & 1UE Champagne-Bronze Lift Doors (#123)!
   const oldWingGraniteTex = (() => {
@@ -1112,13 +1016,13 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     color: '#c8d2dc',
     roughness: 0.24,
     metalness: 0.86,
-    envMapIntensity: 1.35
+    envMapIntensity: 1.0
   });
   const champagneBronzeDoorMat = new THREE.MeshStandardMaterial({
     color: '#b89b72',
     roughness: 0.25,
     metalness: 0.80,
-    envMapIntensity: 1.38
+    envMapIntensity: 1.0
   });
 
   function computeCounterweightY(lift, cabY) {
@@ -1647,7 +1551,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     );
     const bubbleMesh = new THREE.Mesh(bubbleGeo, liftBubbleGlassMat);
     bubbleMesh.position.set(cabArcX, 1.46, 0);
-    bubbleMesh.renderOrder = 1;
+    bubbleMesh.renderOrder = 2;
     cabGroup.add(bubbleMesh);
 
     // Framed Wing-Matched Center-Parting Automatic Sliding Cab Doors (tuck cleanly inside shaftRadius when open — zero protrusion outside shaft!)
@@ -1655,7 +1559,7 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       const dg = new THREE.Group();
       dg.position.set(-cfg.cabWidth * 0.48, 1.38, zInit);
       const pane = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.66, cfg.cabDepth * 0.26), liftDoorPaneMat);
-      if (liftDoorPaneMat === liftBubbleGlassMat) pane.renderOrder = 1;
+      if (liftDoorPaneMat === liftBubbleGlassMat) pane.renderOrder = 2;
       const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, cfg.cabDepth * 0.27), liftDoorStileMat);
       topRail.position.y = 1.30;
       const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, cfg.cabDepth * 0.27), liftDoorStileMat);
@@ -1667,21 +1571,29 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     };
     const leftDoor = makeSlidingDoor(-cfg.cabDepth * 0.13);
     const rightDoor = makeSlidingDoor(cfg.cabDepth * 0.13);
-    leftDoor.userData.noMerge = true;
-    rightDoor.userData.noMerge = true;
     cabGroup.add(leftDoor, rightDoor);
-    cabGroup.userData.noMerge = true;
-    counterweightGroup.userData.noMerge = true;
 
     liftZoneGroup.add(cabGroup);
 
-    // Locally batch static sub-meshes inside each moving counterweight, sliding door leaf, panoramic cab & shaft hoistway!
-    // Excludes moving cabGroup & counterweightGroup so they glide smoothly while slashing ~280+ shaft & glass draw calls!
-    batchGroupLocal(counterweightGroup);
-    batchGroupLocal(leftDoor);
-    batchGroupLocal(rightDoor);
-    batchGroupLocal(cabGroup, [leftDoor, rightDoor]);
-    batchGroupLocal(liftZoneGroup, [cabGroup, counterweightGroup]);
+    // Intern all lift materials globally, then locally batch static parts INSIDE moving counterweight, doors & panoramic cab!
+    // Collapses all 5 lifts from ~478 DC -> <= 20 DC (-96%!) while keeping cabs, doors & counterweights 100% rideable & animated!
+    internSubtreeMaterials(liftZoneGroup);
+    batchMovingSubtree(counterweightGroup);
+    batchMovingSubtree(leftDoor);
+    batchMovingSubtree(rightDoor);
+    leftDoor.userData.noMerge = true;
+    rightDoor.userData.noMerge = true;
+    batchMovingSubtree(cabGroup, [leftDoor, rightDoor]);
+    cabGroup.userData.noMerge = true;
+    counterweightGroup.userData.noMerge = true;
+    compileStaticBatch(liftZoneGroup, { excludeObjects: [cabGroup, counterweightGroup], ignoreVisibility: true, repackStandaloneCanvases: true });
+
+    // Freeze static lift hoistway matrices; moving actors update matrices explicitly inside update() only when moving!
+    freezeStaticSubtree(liftZoneGroup);
+    cabGroup.updateMatrix();
+    cabGroup.updateMatrixWorld(true);
+    counterweightGroup.updateMatrix();
+    counterweightGroup.updateMatrixWorld(true);
 
     const liftZone = {
       group: liftZoneGroup,
@@ -1746,7 +1658,14 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
       const vis = dx <= (lz.isOpenAtrium ? 86 : 72) && inFloorRange;
       lz.group.visible = vis;
       if (lz.cabLight) {
-        lz.cabLight.visible = vis && dx <= 52;
+        const wantActive = vis && dx <= 52;
+        lz.cabLight.userData._active = wantActive;
+        // KILL Smoking Gun #1 (5.6s POV-27 shader recompile freeze): NEVER flip .visible=true on a light harvested into the 4-light pool!
+        if (!lz.cabLight.userData._harvestedLight) {
+          lz.cabLight.visible = wantActive;
+        } else {
+          lz.cabLight.visible = false;
+        }
       }
     }
 
@@ -1778,29 +1697,37 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     return true;
   }
 
+  // Zero-alloc reusable conveyor hit object (reused on every query — zero per-frame GC churn!)
+  const _conveyorHit = { esc: null, t: 0, rampY: 0, vx: 0 };
+
   function getEscalatorConveyor(px, py, pz) {
-    let bestHit = null;
+    let bestEsc = null;
+    let bestT = 0;
+    let bestRampY = 0;
     let bestYDiff = Infinity;
-    for (const esc of escalatorData) {
+    for (let i = 0; i < escalatorData.length; i++) {
+      const esc = escalatorData[i];
       const zHalf = esc.wing === 'oval-x' ? esc.width * 0.56 : esc.width * 0.78;
       if (Math.abs(pz - esc.z) > zHalf) continue;
-      const xLo = Math.min(esc.xStart, esc.xEnd) - 1.45;
-      const xHi = Math.max(esc.xStart, esc.xEnd) + 1.45;
+      const xLo = (esc.xStart < esc.xEnd ? esc.xStart : esc.xEnd) - 1.45;
+      const xHi = (esc.xStart > esc.xEnd ? esc.xStart : esc.xEnd) + 1.45;
       if (px < xLo || px > xHi) continue;
       const t = THREE.MathUtils.clamp((px - esc.xStart) / esc.dx, 0, 1);
       const rampY = esc.y0 + t * esc.dy;
       const yDiff = Math.abs(py - rampY);
       if (yDiff < 1.85 && yDiff < bestYDiff) {
         bestYDiff = yDiff;
-        bestHit = {
-          esc,
-          t,
-          rampY,
-          vx: esc.direction * Math.sign(esc.dx) * 2.65
-        };
+        bestEsc = esc;
+        bestT = t;
+        bestRampY = rampY;
       }
     }
-    return bestHit;
+    if (!bestEsc) return null;
+    _conveyorHit.esc = bestEsc;
+    _conveyorHit.t = bestT;
+    _conveyorHit.rampY = bestRampY;
+    _conveyorHit.vx = bestEsc.direction * (bestEsc.dx >= 0 ? 1 : -1) * 2.65;
+    return _conveyorHit;
   }
 
   function getActiveElevatorUnderPlayer(px, py, pz) {
@@ -1833,6 +1760,12 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     const slide = lift.cabDepth * 0.245;
     lift.leftDoor.position.z = -lift.cabDepth * 0.13 - slide;
     lift.rightDoor.position.z = lift.cabDepth * 0.13 + slide;
+    lift.leftDoor.updateMatrix();
+    lift.rightDoor.updateMatrix();
+    lift.cabGroup.updateMatrix();
+    lift.cabGroup.updateMatrixWorld(true);
+    lift.counterweightGroup.updateMatrix();
+    lift.counterweightGroup.updateMatrixWorld(true);
     if (player) {
       player.floorIndex = clamped;
       player.footPos.set(lift.x + lift.doorDir * 0.45, lift.currentY, lift.z);
@@ -1857,6 +1790,8 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
     // Update Panoramic Glass Elevators
     for (const lift of elevatorInstances) {
       if (lift.zone && !lift.zone.group.visible && lift.state === 'open') continue;
+      const prevY = lift.cabGroup.position.y;
+      const prevDoor = lift.doorOpenAmount;
       const targetY = FLOORS[lift.targetFloor].y;
 
       if (lift.state === 'closing') {
@@ -1900,13 +1835,33 @@ export function buildTraversalSystems(scene, interactables, onLiftArrived) {
         }
       }
 
-      lift.cabGroup.position.y = lift.currentY;
-      lift.counterweightGroup.position.y = computeCounterweightY(lift, lift.currentY);
-      const slide = lift.doorOpenAmount * (lift.cabDepth * 0.245);
-      lift.leftDoor.position.z = -lift.cabDepth * 0.13 - slide;
-      lift.rightDoor.position.z = lift.cabDepth * 0.13 + slide;
+      const cabMoved = lift.currentY !== prevY;
+      const doorsMoved = lift.doorOpenAmount !== prevDoor;
+      if (cabMoved || doorsMoved) {
+        if (doorsMoved) {
+          const slide = lift.doorOpenAmount * (lift.cabDepth * 0.245);
+          lift.leftDoor.position.z = -lift.cabDepth * 0.13 - slide;
+          lift.rightDoor.position.z = lift.cabDepth * 0.13 + slide;
+          lift.leftDoor.updateMatrix();
+          lift.rightDoor.updateMatrix();
+        }
+        if (cabMoved) {
+          lift.cabGroup.position.y = lift.currentY;
+          lift.counterweightGroup.position.y = computeCounterweightY(lift, lift.currentY);
+          lift.counterweightGroup.updateMatrix();
+          lift.counterweightGroup.updateMatrixWorld(true);
+        }
+        lift.cabGroup.updateMatrix();
+        lift.cabGroup.updateMatrixWorld(true);
+      }
     }
   }
+
+  // Freeze root & instanced steps (instSteps matrices are written directly to instanceMatrix)
+  root.updateMatrixWorld(true);
+  root.matrixAutoUpdate = false;
+  instSteps.matrixAutoUpdate = false;
+  instStepTrims.matrixAutoUpdate = false;
 
   return {
     root,

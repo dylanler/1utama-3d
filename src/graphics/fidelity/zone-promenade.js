@@ -275,7 +275,7 @@ export const fasciaPainters = {
     ctx.fillRect(w * 0.76, 0, w * 0.24, h);
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 40px "Georgia", serif';
-    ctx.fillText('Gong cha', w * 0.88, h * 0.42);
+    fitFillText(ctx, 'Gong cha', w * 0.88, h * 0.42, w * 0.21);
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(w * 0.85, h * 0.60, 62, 34);
     ctx.fillStyle = '#ffffff';
@@ -288,7 +288,7 @@ export const fasciaPainters = {
       ctxE.textBaseline = 'middle';
       ctxE.fillText('PUTIEN', w * 0.44, h * 0.48);
       ctxE.font = '700 40px "Georgia", serif';
-      ctxE.fillText('Gong cha', w * 0.88, h * 0.42);
+      fitFillText(ctxE, 'Gong cha', w * 0.88, h * 0.42, w * 0.21);
     }
     return true;
   },
@@ -446,7 +446,7 @@ export const fasciaPainters = {
     ctx.fillRect(w * 0.56, 20, w * 0.42, h - 40);
     ctx.fillStyle = '#1e293b';
     ctx.font = '800 54px "Montserrat", "Inter", sans-serif';
-    ctx.fillText('INSIDE SCOOP', w * 0.77, h * 0.50);
+    fitFillText(ctx, 'INSIDE SCOOP', w * 0.77, h * 0.50, w * 0.38);
     if (ctxE) {
       ctxE.fillStyle = '#3b82f6';
       ctxE.font = '900 84px "Montserrat", "Inter", sans-serif';

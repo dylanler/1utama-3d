@@ -30,30 +30,13 @@ import {
   createCobblestonePaverTexture
 } from '../../graphics/fidelity/sys-outdoor-views.js';
 
+import { internMaterial } from '../../engine/materialRegistry.js';
+
 export function build(ctx) {
   const { THREE, group } = ctx;
   const animatedObjects = [];
   const beacons = [];
   let poolWaterMesh = null;
-
-  // Local high-res CanvasTexture helper (no getImageData -> zero willReadFrequently warnings!)
-  function makeCrispTex(w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const g = c.getContext('2d');
-    drawFn(g, w, h);
-    const tex = new THREE.CanvasTexture(c);
-    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
-    if (repeatX !== 1 || repeatY !== 1) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
-    }
-    tex.needsUpdate = true;
-    return tex;
-  }
 
   // ==========================================================================
   // SHARED PBR MATERIALS (Auto-batched by batchStaticMeshesByMaterial!)
@@ -671,6 +654,7 @@ export function build(ctx) {
       roughness: 0.14,
       metalness: 0.28
     });
+    poolWaterMat.userData = { animated: true, noIntern: true };
     poolWaterMesh = new THREE.Mesh(new THREE.PlaneGeometry(25.8, 8.4), poolWaterMat);
     poolWaterMesh.rotation.x = -Math.PI * 0.5;
     poolWaterMesh.position.set(owhX + 6.0, poolY + 0.28, -62.5);
@@ -717,7 +701,9 @@ export function build(ctx) {
     ];
     const beaconGeo = new THREE.SphereGeometry(0.65, 8, 8);
     for (const [bx, by, bz] of beaconCoords) {
-      const bm = new THREE.Mesh(beaconGeo, beaconRedMat.clone());
+      const bMat = beaconRedMat.clone();
+      bMat.userData = { animated: true, noIntern: true };
+      const bm = new THREE.Mesh(beaconGeo, bMat);
       bm.position.set(bx, by, bz);
       bm.userData.noMerge = true;
       group.add(bm);
@@ -840,6 +826,16 @@ export function build(ctx) {
       addMesh(new THREE.BoxGeometry(0.14, 0.08, 2.68), bronzeArchMat, 14.3, UR_Y + 1.56, wz);
     }
   }
+
+  // Globally intern all static materials across this module for cross-module batching & minimal shaders
+  group.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    if (Array.isArray(obj.material)) {
+      for (let i = 0; i < obj.material.length; i++) obj.material[i] = internMaterial(obj.material[i]);
+    } else {
+      obj.material = internMaterial(obj.material);
+    }
+  });
 
   function update(_dt, elapsed) {
     if (poolWaterMesh && poolWaterMesh.material) {

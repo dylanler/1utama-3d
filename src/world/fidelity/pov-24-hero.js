@@ -4,18 +4,37 @@
 // Strictly additive & disjoint: zero edits to any other file; all meshes z <= 16.95 (100% behind POV-25 camera z=17.45)
 // and strictly clear of walkable bridge corridor x in [36.44, 39.56] below y = 21.70m.
 
-function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, clamp = false } = {}) {
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale, scaleDimsForTier } from '../../engine/textureEngine.js';
+
+function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, clamp = false, isSignage = false } = {}) {
+  const s = getTierTexScale();
+  const [rw, rh] = s === 1.0 ? [w, h] : scaleDimsForTier(w, h, { isSignage });
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  drawFn(ctx, w, h);
+  if (rw !== w || rh !== h) {
+    ctx.save();
+    ctx.scale(rw / w, rh / h);
+    drawFn(ctx, w, h);
+    ctx.restore();
+  } else {
+    drawFn(ctx, w, h);
+  }
   const tex = new THREE.CanvasTexture(canvas);
-  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = 2;
+  if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  if (isSignage) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    tex.userData = { ...(tex.userData || {}), isSignage: true };
+  } else {
+    tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 2;
+  }
   tex.needsUpdate = true;
   return tex;
 }
@@ -627,7 +646,7 @@ export function build(ctx) {
         drawCrispFoodDistrictText(c, w, h, 18);
         drawCrispFoodDistrictText(c, w, h, 0);
       },
-      { clamp: true }
+      { clamp: true, isSignage: true }
     );
     const fdPlateEmissiveTex = makeCanvasTexture(
       THREE,
@@ -638,7 +657,7 @@ export function build(ctx) {
         c.fillRect(0, 0, w, h);
         drawCrispFoodDistrictText(c, w, h, 10);
       },
-      { clamp: true }
+      { clamp: true, isSignage: true }
     );
     const fdPlateMat = new THREE.MeshStandardMaterial({
       map: fdPlateTex,
@@ -1555,9 +1574,13 @@ export function build(ctx) {
     }
   }
 
-  // Ensure castShadow = false on all fidelity meshes for 60+ FPS
+  // Ensure castShadow = false & globally intern all materials for minimal draw calls at 60+ FPS
   heroRoot.traverse((obj) => {
-    if (obj.isMesh) obj.castShadow = false;
+    if (obj.isMesh) {
+      obj.castShadow = false;
+      if (Array.isArray(obj.material)) obj.material = obj.material.map(internMaterial);
+      else if (obj.material) obj.material = internMaterial(obj.material);
+    }
   });
 
   // Persistent across ALL floors (Round-30: zero onFloorChange sky pop-in!)

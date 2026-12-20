@@ -8,6 +8,8 @@
 // Strictly disjoint file ownership: src/world/fidelity/pov-10-hero.js
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['T602'];
 
@@ -26,11 +28,23 @@ export function build(ctx) {
       return dt;
     }
     const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
+    const s = getTierTexScale();
+    const rw = Math.max(64, Math.round(w * s));
+    const rh = Math.max(64, Math.round(h * s));
+    c.width = rw;
+    c.height = rh;
     const g = c.getContext('2d', { willReadFrequently: true });
-    if (alpha) g.clearRect(0, 0, w, h);
-    drawFn(g, w, h);
+    if (g) {
+      if (alpha) g.clearRect(0, 0, rw, rh);
+      if (rw !== w || rh !== h) {
+        g.save();
+        g.scale(rw / w, rh / h);
+        drawFn(g, w, h);
+        g.restore();
+      } else {
+        drawFn(g, w, h);
+      }
+    }
     const tex = new THREE.CanvasTexture(c);
     if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     if (isSignage) {
@@ -59,7 +73,8 @@ export function build(ctx) {
   }
 
   function placeMesh(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map((item) => internMaterial(item)) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -385,7 +400,7 @@ export function build(ctx) {
   // 4. SEAMLESS SATIN-GLOSS DEEP VIOLET-INDIGO TERRAZZO GALLERY FLOOR +
   //    BRUSHED-STEEL THRESHOLD TRANSITION STRIP AT x = -149.2 (TR-06 FIX!)
   // =========================================================================
-  const floorTex = makeTex(1024, 512, (g, w, h) => {
+  const floorTex = makeTex(512, 256, (g, w, h) => {
     // PlaneGeometry(lenX, widthZ) rotated -PI/2:
     // Canvas y = 0 (v = 1) -> North glass (-Z, z = -19.45); Canvas y = h (v = 0) -> South arch wall (+Z, z = -13.00)!
     const bg = g.createLinearGradient(0, 0, 0, h);
@@ -419,10 +434,10 @@ export function build(ctx) {
 
     // Ultra-fine subtle seamless terrazzo stone micro-aggregate (ZERO vertical stripes or polka dots!)
     const rand = seededRand(424242);
-    for (let i = 0; i < 8500; i++) {
+    for (let i = 0; i < 3200; i++) {
       const x = rand() * w;
       const y = rand() * h;
-      const sz = 1 + rand() * 1.6;
+      const sz = 0.8 + rand() * 1.1;
       const pick = rand();
       if (pick < 0.35) g.fillStyle = 'rgba(218, 204, 245, 0.055)';
       else if (pick < 0.72) g.fillStyle = 'rgba(30, 16, 62, 0.065)';
@@ -431,7 +446,7 @@ export function build(ctx) {
     }
     g.strokeStyle = 'rgba(28, 16, 54, 0.07)';
     g.lineWidth = 1;
-    for (let x = 128; x < w; x += 128) {
+    for (let x = 64; x < w; x += 64) {
       g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
     }
   }, { repeatX: 4, repeatY: 1 });
@@ -478,7 +493,7 @@ export function build(ctx) {
   //    WALL + THIN BLACK RIBS + SINGLE MID-SEAM RIB + WARM FLOOR COVE UPLIGHT
   //    + CONTINUOUS BLACK TRACK SPOTLIGHTS (x = -155.58 .. -180.00)
   // =========================================================================
-  const vaultDiffuseTex = makeTex(1024, 512, (g, w, h) => {
+  const vaultDiffuseTex = makeTex(512, 256, (g, w, h) => {
     const vg = g.createLinearGradient(0, h, 0, 0);
     vg.addColorStop(0.00, '#f8e6c8'); // radiant warm cream-amber directly above recessed floor LED cove
     vg.addColorStop(0.07, '#e5cba4');
@@ -495,7 +510,7 @@ export function build(ctx) {
     const bayW = w / numBays;
     for (let i = 0; i < numBays; i++) {
       const cx = (i + 0.5) * bayW;
-      const rad = g.createRadialGradient(cx, h * 0.88, 6, cx, h * 0.60, bayW * 1.25);
+      const rad = g.createRadialGradient(cx, h * 0.88, 3, cx, h * 0.60, bayW * 1.25);
       rad.addColorStop(0.00, 'rgba(255, 228, 178, 0.28)');
       rad.addColorStop(0.48, 'rgba(248, 212, 160, 0.13)');
       rad.addColorStop(1.00, 'rgba(248, 212, 160, 0.0)');
@@ -509,13 +524,13 @@ export function build(ctx) {
     g.fillRect(0, 0, w, h * 0.34);
 
     const rand = seededRand(77733);
-    for (let i = 0; i < 3200; i++) {
+    for (let i = 0; i < 1400; i++) {
       g.fillStyle = rand() > 0.5 ? 'rgba(255,250,242,0.03)' : 'rgba(25,25,30,0.032)';
-      g.fillRect(rand() * w, rand() * h, 2, 2);
+      g.fillRect(rand() * w, rand() * h, 1.5, 1.5);
     }
   });
 
-  const vaultEmissiveTex = makeTex(512, 512, (g, w, h) => {
+  const vaultEmissiveTex = makeTex(256, 256, (g, w, h) => {
     const eg = g.createLinearGradient(0, h, 0, 0);
     eg.addColorStop(0.00, '#ffe4b8');
     eg.addColorStop(0.08, '#edc68c');
@@ -1641,15 +1656,15 @@ export function build(ctx) {
     for (let x = 64; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
   });
 
-  const pjSkyTex = makeTex(1024, 512, (g, w, h) => {
+  const pjSkyTex = makeTex(512, 256, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0.00, '#c8dff5'); sky.addColorStop(0.28, '#e6f0f8');
     sky.addColorStop(0.58, '#edf2f7'); sky.addColorStop(1.00, '#9cb5a4');
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
     const rand = seededRand(6061);
     for (let i = 0; i < 20; i++) {
-      const cx = rand() * w, cy = rand() * h * 0.44, cw = 90 + rand() * 190, ch = 22 + rand() * 44;
-      const cl = g.createRadialGradient(cx, cy, 8, cx, cy, cw * 0.55);
+      const cx = rand() * w, cy = rand() * h * 0.44, cw = 45 + rand() * 95, ch = 11 + rand() * 22;
+      const cl = g.createRadialGradient(cx, cy, 4, cx, cy, cw * 0.55);
       cl.addColorStop(0, 'rgba(255, 255, 255, 0.72)'); cl.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
       g.fillStyle = cl; g.fillRect(cx - cw, cy - ch, cw * 2, ch * 2);
     }

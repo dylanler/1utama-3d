@@ -5,16 +5,25 @@
 // ============================================================================
 
 import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['G320'];
 
 function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true, alpha = false, isSignage = false } = {}) {
   if (typeof document === 'undefined') return null;
+  const s = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((w * s) / 8) * 8);
+  const rh = Math.max(64, Math.round((h * s) / 8) * 8);
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = rw;
+  c.height = rh;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
+  ctx.save();
+  if (rw !== w || rh !== h) {
+    ctx.scale(rw / w, rh / h);
+  }
   if (!alpha) {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, w, h);
@@ -22,6 +31,7 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = t
     ctx.clearRect(0, 0, w, h);
   }
   drawFn(ctx, w, h);
+  ctx.restore();
   const tex = new THREE.CanvasTexture(c);
   if (srgb && THREE.SRGBColorSpace) {
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -47,7 +57,7 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = t
 // ============================================================================
 
 function createHoneyIvoryMarbleTex(THREE, repeatX, repeatY) {
-  return makeCanvasTex(THREE, 1024, 512, (ctx, w, h) => {
+  return makeCanvasTex(THREE, 512, 256, (ctx, w, h) => {
     const baseGrad = ctx.createLinearGradient(0, 0, w, h);
     baseGrad.addColorStop(0, '#f3ead9');
     baseGrad.addColorStop(0.5, '#ede0c8');
@@ -71,7 +81,7 @@ function createHoneyIvoryMarbleTex(THREE, repeatX, repeatY) {
         ctx.fillRect(c * tw, r * th, tw, th);
         const cx = (c + 0.32 + ((r * 7 + c * 11) % 5) * 0.08) * tw;
         const cy = (r + 0.38 + ((r * 5 + c * 3) % 4) * 0.07) * th;
-        const bloom = ctx.createRadialGradient(cx, cy, 8, cx, cy, tw * 0.62);
+        const bloom = ctx.createRadialGradient(cx, cy, 4, cx, cy, tw * 0.62);
         bloom.addColorStop(0, 'rgba(214, 190, 152, 0.24)');
         bloom.addColorStop(0.6, 'rgba(232, 214, 184, 0.10)');
         bloom.addColorStop(1, 'rgba(232, 214, 184, 0)');
@@ -84,28 +94,28 @@ function createHoneyIvoryMarbleTex(THREE, repeatX, repeatY) {
       const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
       return s - Math.floor(s);
     };
-    for (let v = 0; v < 26; v++) {
+    for (let v = 0; v < 22; v++) {
       const y0 = seedVal(v * 3 + 1) * h;
-      const y1 = y0 + (seedVal(v * 3 + 2) - 0.5) * 190;
-      const y2 = y1 + (seedVal(v * 3 + 3) - 0.5) * 180;
-      const y3 = y0 + (seedVal(v * 3 + 4) - 0.5) * 110;
+      const y1 = y0 + (seedVal(v * 3 + 2) - 0.5) * 95;
+      const y2 = y1 + (seedVal(v * 3 + 3) - 0.5) * 90;
+      const y3 = y0 + (seedVal(v * 3 + 4) - 0.5) * 55;
       ctx.strokeStyle = v % 3 === 0 ? 'rgba(186, 158, 118, 0.17)' : 'rgba(202, 178, 142, 0.14)';
-      ctx.lineWidth = 4 + seedVal(v + 40) * 9;
+      ctx.lineWidth = 2 + seedVal(v + 40) * 4.5;
       ctx.beginPath();
       ctx.moveTo(0, y0);
       ctx.bezierCurveTo(w * 0.33, y1, w * 0.66, y2, w, y3);
       ctx.stroke();
 
       ctx.strokeStyle = v % 4 === 0 ? 'rgba(154, 126, 90, 0.22)' : 'rgba(255, 250, 240, 0.28)';
-      ctx.lineWidth = 1.0 + seedVal(v + 80) * 1.4;
+      ctx.lineWidth = 0.8 + seedVal(v + 80) * 0.9;
       ctx.beginPath();
-      ctx.moveTo(0, y0 + 2);
-      ctx.bezierCurveTo(w * 0.35, y1 - 4, w * 0.64, y2 + 5, w, y3 - 2);
+      ctx.moveTo(0, y0 + 1);
+      ctx.bezierCurveTo(w * 0.35, y1 - 2, w * 0.64, y2 + 2.5, w, y3 - 1);
       ctx.stroke();
     }
 
     ctx.strokeStyle = 'rgba(164, 144, 115, 0.34)';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.4;
     for (let c = 1; c < cols; c++) {
       ctx.beginPath();
       ctx.moveTo(c * tw, 0);
@@ -2219,11 +2229,20 @@ export function build(ctx) {
     aoGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
     aoGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
     aoGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
-    const aoMesh = new THREE.Mesh(aoGeo, contactShadowMat);
+    const aoMesh = new THREE.Mesh(aoGeo, internMaterial(contactShadowMat));
     aoMesh.renderOrder = 4;
-    aoMesh.userData.noMerge = true;
+    aoMesh.castShadow = false;
+    aoMesh.receiveShadow = false;
     group.add(aoMesh);
   }
+
+  // Intern all materials across POV-32 meshes for global shader & Vertex-PBR deduplication
+  group.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    node.material = Array.isArray(node.material)
+      ? node.material.map((m) => internMaterial(m))
+      : internMaterial(node.material);
+  });
 
   return { group };
 }

@@ -20,16 +20,30 @@
 // Verified Unobstructed POV-09 Camera: { floor: 3, x: -167.2, z: -15.95, yaw: 1.5708, pitch: 0.015 }
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['S611'];
 
 function makeCanvasTexture(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false } = {}) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const s = getTierTexScale();
+  const rw = Math.max(64, Math.round(w * s));
+  const rh = Math.max(64, Math.round(h * s));
+  c.width = rw;
+  c.height = rh;
   const g = c.getContext('2d', { willReadFrequently: true });
-  if (alpha) g.clearRect(0, 0, w, h);
-  drawFn(g, w, h);
+  if (g) {
+    if (alpha) g.clearRect(0, 0, rw, rh);
+    if (rw !== w || rh !== h) {
+      g.save();
+      g.scale(rw / w, rh / h);
+      drawFn(g, w, h);
+      g.restore();
+    } else {
+      drawFn(g, w, h);
+    }
+  }
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   if (isSignage) {
@@ -242,7 +256,8 @@ export function build(ctx) {
   group.add(root);
 
   const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, renderOrder = 0, noMerge = false) => {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map((item) => internMaterial(item)) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     if (renderOrder) m.renderOrder = renderOrder;
@@ -439,7 +454,7 @@ export function build(ctx) {
   //    at y = 18.016 (strictly below 18.022 live planar Reflector -> 0 Z-fighting!)
   // =========================================================================
   {
-    const floorTex = makeCanvasTexture(THREE, 1024, 1024, (g, w, h) => {
+    const floorTex = makeCanvasTexture(THREE, 512, 512, (g, w, h) => {
       g.fillStyle = '#b4a793';
       g.fillRect(0, 0, w, h);
       const cols = 4;
@@ -452,18 +467,18 @@ export function build(ctx) {
           const x0 = c * tw;
           const y0 = r * th;
           g.fillStyle = creams[(r * 5 + c * 3) % creams.length];
-          g.fillRect(x0 + 2, y0 + 2, tw - 4, th - 4);
+          g.fillRect(x0 + 1, y0 + 1, tw - 2, th - 2);
           const vg = g.createLinearGradient(x0, y0, x0 + tw, y0 + th);
           vg.addColorStop(0, 'rgba(255,252,244,0.14)');
           vg.addColorStop(0.5, 'rgba(176,158,134,0.08)');
           vg.addColorStop(1, 'rgba(244,236,222,0.12)');
           g.fillStyle = vg;
-          g.fillRect(x0 + 2, y0 + 2, tw - 4, th - 4);
+          g.fillRect(x0 + 1, y0 + 1, tw - 2, th - 2);
           g.strokeStyle = 'rgba(156,142,122,0.24)';
-          g.lineWidth = 1.6;
+          g.lineWidth = 1.2;
           g.beginPath();
-          g.moveTo(x0 + 18 + ((r * 37 + c * 53) % 40), y0 + 12);
-          g.bezierCurveTo(x0 + tw * 0.4, y0 + th * 0.36, x0 + tw * 0.65, y0 + th * 0.62, x0 + tw - 16, y0 + th - 14 - ((r * 29 + c * 19) % 32));
+          g.moveTo(x0 + 9 + ((r * 19 + c * 27) % 20), y0 + 6);
+          g.bezierCurveTo(x0 + tw * 0.4, y0 + th * 0.36, x0 + tw * 0.65, y0 + th * 0.62, x0 + tw - 8, y0 + th - 7 - ((r * 15 + c * 11) % 16));
           g.stroke();
         }
       }
@@ -473,7 +488,7 @@ export function build(ctx) {
         ['#c56a24', '#395574', '#9e2a27', '#c56a24'],
         ['#9e2a27', '#cc762a', '#395574', '#9e2a27']
       ];
-      const dRad = 18;
+      const dRad = 9;
       for (let r = 0; r <= rows; r++) {
         for (let c = 0; c <= cols; c++) {
           const cx = c * tw;
@@ -482,7 +497,7 @@ export function build(ctx) {
           g.translate(cx, cy);
           g.rotate(Math.PI * 0.25);
           g.fillStyle = '#8f8474';
-          g.fillRect(-dRad - 2, -dRad - 2, (dRad + 2) * 2, (dRad + 2) * 2);
+          g.fillRect(-dRad - 1, -dRad - 1, (dRad + 1) * 2, (dRad + 1) * 2);
           g.fillStyle = diamondCols[r % rows][c % cols];
           g.fillRect(-dRad, -dRad, dRad * 2, dRad * 2);
           g.fillStyle = 'rgba(255,255,255,0.16)';
@@ -556,8 +571,8 @@ export function build(ctx) {
     add(root, new THREE.BoxGeometry(0.32, 0.07, 6.2), baseboardMat, -182.00, y2F + 0.048, -16.10, 0, 0, -0.18);
 
     // Crisp perspective-matched specular reflection of glowing 'PJPAC' + left lightbox on foreground cream marble!
-    const pjpacReflTex = makeCanvasTexture(THREE, 1024, 256, (g, w, h) => {
-      const halo = g.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.46);
+    const pjpacReflTex = makeCanvasTexture(THREE, 512, 128, (g, w, h) => {
+      const halo = g.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.46);
       halo.addColorStop(0.0, 'rgba(255, 253, 242, 0.26)');
       halo.addColorStop(0.7, 'rgba(255, 248, 228, 0.08)');
       halo.addColorStop(1.0, 'rgba(255, 248, 228, 0.0)');
@@ -565,17 +580,17 @@ export function build(ctx) {
       g.fillRect(0, 0, w, h);
       g.save();
       g.shadowColor = 'rgba(255, 254, 246, 0.96)';
-      g.shadowBlur = 7;
+      g.shadowBlur = 4;
       g.fillStyle = 'rgba(255, 255, 252, 0.96)';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '900 176px "Arial Black", "Inter", Arial, sans-serif';
+      g.font = '900 88px "Arial Black", "Inter", Arial, sans-serif';
       const letters = ['P', 'J', 'P', 'A', 'C'];
       const xs = [0.10, 0.30, 0.50, 0.70, 0.90];
-      for (let i = 0; i < letters.length; i++) g.fillText(letters[i], w * xs[i], h * 0.52);
+      for (let i = 0; i < letters.length; i++) fitFillText(g, letters[i], w * xs[i], h * 0.52, w * 0.16);
       g.shadowBlur = 0;
       g.fillStyle = '#ffffff';
-      for (let i = 0; i < letters.length; i++) g.fillText(letters[i], w * xs[i], h * 0.52);
+      for (let i = 0; i < letters.length; i++) fitFillText(g, letters[i], w * xs[i], h * 0.52, w * 0.16);
       g.restore();
     }, { alpha: true });
     const pjpacReflMat = new THREE.MeshBasicMaterial({
@@ -1691,7 +1706,7 @@ export function build(ctx) {
     const owhSoffitAoMat = new THREE.MeshStandardMaterial({ color: '#4b5563', roughness: 0.65, metalness: 0.18 });
     const owhTrimSilverMat = new THREE.MeshStandardMaterial({ color: '#9aa4b0', roughness: 0.32, metalness: 0.56 });
 
-    const owhGlazeTex = makeCanvasTexture(THREE, 1024, 512, (g, w, h) => {
+    const owhGlazeTex = makeCanvasTexture(THREE, 512, 256, (g, w, h) => {
       const gg = g.createLinearGradient(0, 0, 0, h);
       gg.addColorStop(0.0, '#6288a8');
       gg.addColorStop(0.28, '#42607a');
@@ -1699,19 +1714,19 @@ export function build(ctx) {
       gg.addColorStop(1.0, '#3b5368');
       g.fillStyle = gg; g.fillRect(0, 0, w, h);
       for (let col = 0; col < 8; col++) {
-        const bx = col * 128;
+        const bx = col * 64;
         g.fillStyle = (col % 3 === 1) ? 'rgba(246, 236, 214, 0.24)' : 'rgba(18, 28, 38, 0.26)';
-        g.fillRect(bx + 10, 44, 108, h - 88);
+        g.fillRect(bx + 5, 22, 54, h - 44);
         g.fillStyle = 'rgba(205, 222, 236, 0.14)';
-        for (let by = 52; by < 168; by += 14) g.fillRect(bx + 14, by, 100, 4);
+        for (let by = 26; by < 84; by += 7) g.fillRect(bx + 7, by, 50, 2);
       }
       g.fillStyle = 'rgba(225, 242, 255, 0.26)';
       g.beginPath(); g.moveTo(0, h * 0.14); g.lineTo(w, 0); g.lineTo(w, h * 0.24); g.lineTo(0, h * 0.42); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(12, 18, 26, 0.42)'; g.fillRect(0, 0, w, 36);
-      g.strokeStyle = '#1b2430'; g.lineWidth = 5;
-      for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-      g.lineWidth = 4;
-      for (let y = 128; y < h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      g.fillStyle = 'rgba(12, 18, 26, 0.42)'; g.fillRect(0, 0, w, 18);
+      g.strokeStyle = '#1b2430'; g.lineWidth = 2.5;
+      for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      g.lineWidth = 2;
+      for (let y = 64; y < h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     }, { repeatX: 3.5, repeatY: 1 });
     const owhGlazeMat = new THREE.MeshStandardMaterial({
       map: owhGlazeTex,

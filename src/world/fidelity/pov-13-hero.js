@@ -24,6 +24,8 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { scaleDimsForTier } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['G108-G109', 'G106B'];
 
@@ -36,11 +38,19 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
     repeatY = 1,
     isSignage = false
   } = opts;
+  const [rw, rh] = scaleDimsForTier(w, h, { isSignage });
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = rw;
+  c.height = rh;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  drawFn(ctx, w, h);
+  if (rw !== w || rh !== h) {
+    ctx.save();
+    ctx.scale(rw / w, rh / h);
+    drawFn(ctx, w, h);
+    ctx.restore();
+  } else {
+    drawFn(ctx, w, h);
+  }
   const tex = new THREE.CanvasTexture(c);
   if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = wrapS;
@@ -709,7 +719,7 @@ function createBacklitLedApparelMaps(THREE) {
   };
 
   const map = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, false), { srgb: true, isSignage: true });
-  const emissiveMap = makeCanvasTex(THREE, 1024, 512, (c, w, h) => paintScreen(c, w, h, true), { srgb: false, isSignage: true });
+  const emissiveMap = makeCanvasTex(THREE, 512, 256, (c, _pw, _ph) => { c.save(); c.scale(0.5, 0.5); paintScreen(c, 1024, 512, true); c.restore(); }, { srgb: false, isSignage: true });
   return { map, emissiveMap };
 }
 
@@ -1477,7 +1487,7 @@ export function build(ctx) {
   {
     const escGrp = new THREE.Group();
     escGrp.name = 'POV13_CentreCourt_GF_1F_Escalator';
-    escGrp.userData.noMerge = true;
+    // Static GF-only escalator (maxY=11.92m < 12.00m): batches cleanly into F1_old chunk (drops 55 DC -> ~2 DC!)
 
     const pToe = new THREE.Vector3(-73.70, floorY + 0.22, -13.80);
     const pTop = new THREE.Vector3(-84.20, floor1FY, -13.40);
@@ -1810,6 +1820,13 @@ export function build(ctx) {
       group.add(vent);
     }
   }
+
+  // Intern every material across POV-13 so untextured PBR & shared textures merge cleanly via chunkCompiler
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (Array.isArray(o.material)) o.material = o.material.map(internMaterial);
+    else if (o.material) o.material = internMaterial(o.material);
+  });
 
   return { group };
 }

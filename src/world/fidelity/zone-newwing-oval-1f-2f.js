@@ -23,6 +23,7 @@
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
 
 let _ovTexIdx = 0;
 function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, key = null, isSignage = false } = {}) {
@@ -319,6 +320,7 @@ export function build(ctx) {
     roughness: 0.25,
     metalness: 0.05
   });
+  orangeGlowMat.userData = { animated: true, noIntern: true };
   const yellowStoolMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.42, metalness: 0.05 });
   const goldTrimMat = new THREE.MeshStandardMaterial({ color: '#d4a843', roughness: 0.32, metalness: 0.68 });
   const greenNeonMat = new THREE.MeshStandardMaterial({
@@ -528,6 +530,7 @@ export function build(ctx) {
       emissiveIntensity: 0.68,
       roughness: 0.18
     });
+    decScreenMat.userData = { animated: true, noIntern: true };
     const decWall = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.60), decScreenMat);
     decWall.position.set(decX + decHalfW - 3.8, Y1F + 1.92, -22.42);
     group.add(decWall);
@@ -549,6 +552,7 @@ export function build(ctx) {
       roughness: 0.20,
       metalness: 0.45
     });
+    mosaicMat.userData = { animated: true, noIntern: true };
     const pilasterGeo = new THREE.BoxGeometry(0.76, 3.84, 1.25);
     for (const pz of [-11.5, 11.5]) {
       const p1 = new THREE.Mesh(pilasterGeo, mosaicMat);
@@ -861,6 +865,16 @@ export function build(ctx) {
   }
 
   // (Removed duplicate 2L LiHO TEA, AVEDA & LUMI booths — single-owner kiosks handled cleanly in data/core!)
+
+  // Globally intern all static materials across this module for cross-module batching & minimal shaders
+  group.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    if (Array.isArray(obj.material)) {
+      for (let i = 0; i < obj.material.length; i++) obj.material[i] = internMaterial(obj.material[i]);
+    } else {
+      obj.material = internMaterial(obj.material);
+    }
+  });
 
   function update(dt, elapsed) {
     for (let i = 0; i < animatedHandles.length; i++) {

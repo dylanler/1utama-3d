@@ -4,25 +4,31 @@
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale, getTierAnisotropy } from '../../engine/textureEngine.js';
 
 let _owTexIdx = 0;
 function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isSignage = false, key = null } = {}) {
   const k = key || `ow13f_${w}x${h}_${++_owTexIdx}`;
-  const tex = createFidelityCanvasTexture(THREE, k, w, h, drawFn, { repeatX, repeatY });
+  const tex = createFidelityCanvasTexture(THREE, k, w, h, drawFn, { repeatX, repeatY, isSignage });
   if (isSignage && tex) {
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.anisotropy = 8;
+    tex.anisotropy = getTierAnisotropy(undefined, true);
     tex.userData = { ...(tex.userData || {}), isSignage: true };
   }
   return tex;
 }
 
 function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isSignage = false } = {}) {
+  const s = Math.max(0.5, getTierTexScale());
+  const cw = Math.max(64, Math.round(w * s));
+  const ch = Math.max(64, Math.round(h * s));
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = cw;
+  c.height = ch;
   const g = c.getContext('2d');
+  if (cw !== w || ch !== h) g.scale(cw / w, ch / h);
   drawFn(g, w, h);
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -30,11 +36,11 @@ function makeCrispTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, isSignage
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
-    tex.anisotropy = 4;
+    tex.anisotropy = getTierAnisotropy(undefined, false);
   } else {
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.anisotropy = isSignage ? 8 : 4;
+    tex.anisotropy = getTierAnisotropy(undefined, isSignage);
   }
   if (isSignage) {
     tex.userData = { ...(tex.userData || {}), isSignage: true };
@@ -125,30 +131,30 @@ export function build(ctx) {
     return addStatic(m);
   };
 
-  // ---- Shared Materials (minimizes draw calls via batchStaticMeshesByMaterial!) ----
-  const satinWhiteMat = new THREE.MeshStandardMaterial({ color: '#f4f2ec', roughness: 0.38, metalness: 0.06 });
-  const warmOakMat = new THREE.MeshStandardMaterial({ color: '#b48a5a', roughness: 0.52, metalness: 0.04 });
-  const darkWalnutMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.55, metalness: 0.06 });
-  const charcoalMat = new THREE.MeshStandardMaterial({ color: '#222428', roughness: 0.42, metalness: 0.25 });
-  const stainlessMat = new THREE.MeshStandardMaterial({ color: '#cfd4da', roughness: 0.22, metalness: 0.86 });
-  const foliageMat = new THREE.MeshStandardMaterial({ color: '#2d6a36', roughness: 0.78, metalness: 0.02 });
-  const mintLatticeMat = new THREE.MeshStandardMaterial({ color: '#a7d7c5', roughness: 0.46, metalness: 0.05 });
-  const fireLineRedMat = new THREE.MeshBasicMaterial({ color: '#b91c1c' });
-  const goldTrimMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.28, metalness: 0.78 });
-  const maroonBladeMat = new THREE.MeshStandardMaterial({ color: '#7c2228', roughness: 0.38, metalness: 0.12 });
-  const magentaNeonMat = new THREE.MeshBasicMaterial({ color: '#e11d90' });
-  const yellowLegoMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.32, metalness: 0.08 });
-  const clearGlassMat = new THREE.MeshStandardMaterial({
+  // ---- Shared Materials (interned globally for zero shader duplication!) ----
+  const satinWhiteMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f4f2ec', roughness: 0.38, metalness: 0.06 }));
+  const warmOakMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#b48a5a', roughness: 0.52, metalness: 0.04 }));
+  const darkWalnutMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.55, metalness: 0.06 }));
+  const charcoalMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#222428', roughness: 0.42, metalness: 0.25 }));
+  const stainlessMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#cfd4da', roughness: 0.22, metalness: 0.86 }));
+  const foliageMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#2d6a36', roughness: 0.78, metalness: 0.02 }));
+  const mintLatticeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#a7d7c5', roughness: 0.46, metalness: 0.05 }));
+  const fireLineRedMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#b91c1c' }));
+  const goldTrimMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.28, metalness: 0.78 }));
+  const maroonBladeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#7c2228', roughness: 0.38, metalness: 0.12 }));
+  const magentaNeonMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#e11d90' }));
+  const yellowLegoMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.32, metalness: 0.08 }));
+  const clearGlassMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#e0f2fe',
     roughness: 0.12,
     metalness: 0.1,
     transparent: true,
     opacity: 0.35
-  });
-  const warmLedMat = new THREE.MeshBasicMaterial({ color: '#fff3c4' });
-  const blueLedMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
-  const redGlowMat = new THREE.MeshBasicMaterial({ color: '#ff521b' });
-  const purpleGlowMat = new THREE.MeshBasicMaterial({ color: '#a855f7' });
+  }));
+  const warmLedMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#fff3c4' }));
+  const blueLedMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
+  const redGlowMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#ff521b' }));
+  const purpleGlowMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#a855f7' }));
 
   // ---- Shared Geometries ----
   const benchBaseGeo = new THREE.BoxGeometry(3.8, 0.44, 0.82);
@@ -164,11 +170,11 @@ export function build(ctx) {
   //    - Built-in white terrazzo planter-benches with walnut slats
   //    (Floating ONESHOP cylinders & duplicate hanging signs removed!)
   // ==========================================================================
-  const eggCrateMat = new THREE.MeshStandardMaterial({
+  const eggCrateMat = internMaterial(new THREE.MeshStandardMaterial({
     map: makeEggCrateTex(THREE),
     roughness: 0.55,
     metalness: 0.05
-  });
+  }));
 
   const louverGeo = new THREE.PlaneGeometry(92.0, 1.35);
   const fireLineGeo = new THREE.PlaneGeometry(48.0, 0.045);
@@ -207,9 +213,9 @@ export function build(ctx) {
     const fy = 12.0;
 
     // 2A. NITORI JAPAN (F101, x=-125.8, z=-15.8) — Vertical digital lifestyle screen + teal blade sign
-    const nitoriScrMat = new THREE.MeshBasicMaterial({
+    const nitoriScrMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 512, '#008375', 'NITORI', 'JAPAN HOME FURNISHINGS', '#ffffff', '#ccfbf1')
-    });
+    }));
     const nitoriFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.85, 1.45), charcoalMat);
     nitoriFrame.position.set(-124.2, fy + 1.55, -10.8);
     addStatic(nitoriFrame);
@@ -218,9 +224,9 @@ export function build(ctx) {
     nitoriScr.rotation.y = Math.PI / 2;
     addStatic(nitoriScr);
 
-    const nitoriBladeMat = new THREE.MeshBasicMaterial({
+    const nitoriBladeMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 96, '#008375', 'NITORI ニトリ', 'LOT F101', '#ffffff', '#5eead4')
-    });
+    }));
     const nitoriBlade = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 0.12), [
       satinWhiteMat,
       satinWhiteMat,
@@ -253,36 +259,15 @@ export function build(ctx) {
           g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
         }
       });
-      const veinedMarbleMat = new THREE.MeshStandardMaterial({ map: veinedMarbleTex, roughness: 0.20, metalness: 0.06 });
-
-      const aeonPortalTex = makeCrispTex(THREE, 512, 160, (g, w, h) => {
-        g.fillStyle = '#f5f2ec';
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#b41b72';
-        g.fillRect(0, h - 10, w, 10);
-        g.fillStyle = '#b41b72';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.font = '900 94px "Inter", Arial, sans-serif';
-        fitFillText(g, 'ÆON', w * 0.5, h * 0.48, w * 0.84);
-      }, { isSignage: true });
-      const aeonPortalMat = new THREE.MeshStandardMaterial({
-        map: aeonPortalTex,
-        emissive: '#e11d90',
-        emissiveMap: aeonPortalTex,
-        emissiveIntensity: 0.58,
-        roughness: 0.22
-      });
-      const aeonAcrylicMat = new THREE.MeshStandardMaterial({
+      const veinedMarbleMat = internMaterial(new THREE.MeshStandardMaterial({ map: veinedMarbleTex, roughness: 0.20, metalness: 0.06 }));
+      const aeonAcrylicMat = internMaterial(new THREE.MeshStandardMaterial({
         color: '#e0f2fe',
         roughness: 0.10,
         metalness: 0.14,
         transparent: true,
         opacity: 0.34,
         depthWrite: false
-      });
-      const luggageCols = ['#1e3a8a', '#be123c', '#334155', '#d97706', '#0f766e'];
-      const luggageMats = luggageCols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.22 }));
+      }));
 
       // Primary East F125 & F125B AEON Portals at x=-29.2, z=±15.8
       // (Marble piers capped strictly under eaveY = 16.00m; redundant duplicate header box removed so canonical Hi-DPI ÆON fascia in mallArchitecture.js is 0% obstructed!)
@@ -317,15 +302,15 @@ export function build(ctx) {
     {
       // 1) Prominent foreground brushed-chrome column at (-113.8, 12.0, 14.2) -> left-center foreground of POV-15 (clear of BUG-02!)
       const colX = -113.8, colZ = 14.2;
-      const chromeColMat = new THREE.MeshStandardMaterial({
+      const chromeColMat = internMaterial(new THREE.MeshStandardMaterial({
         color: '#e2e7ee',
         roughness: 0.20,
         metalness: 0.62,
         emissive: '#363c46',
         emissiveIntensity: 0.26
-      });
-      const glossWhiteSleeveMat = new THREE.MeshStandardMaterial({ color: '#f6f5f2', roughness: 0.18, metalness: 0.06 });
-      const brightHaloMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+      }));
+      const glossWhiteSleeveMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f6f5f2', roughness: 0.18, metalness: 0.06 }));
+      const brightHaloMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#ffffff' }));
 
       const upperChrome = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 5.35, 28), chromeColMat);
       upperChrome.position.set(colX, fy + 2.675, colZ);
@@ -353,11 +338,11 @@ export function build(ctx) {
       //    Sculpted Black Steel Four-Poster Bed in Soft Lavender-Grey Linens + Warm Backlit Hygge Shelving + Glowing Neon Script Quote!
       const hx = -115.8;
       const bedZ = 24.0;
-      const bedFrameMat = new THREE.MeshStandardMaterial({ color: '#17181c', roughness: 0.36, metalness: 0.65 });
-      const lavenderLinenMat = new THREE.MeshStandardMaterial({ color: '#b8b1c9', roughness: 0.78, metalness: 0.02 });
-      const softGreyThrowMat = new THREE.MeshStandardMaterial({ color: '#dcd8e6', roughness: 0.80, metalness: 0.02 });
-      const pillowWhiteMat = new THREE.MeshStandardMaterial({ color: '#f8f6f2', roughness: 0.75, metalness: 0.02 });
-      const hyggeWarmGlowMat = new THREE.MeshBasicMaterial({ color: '#ffebb3' });
+      const bedFrameMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#17181c', roughness: 0.36, metalness: 0.65 }));
+      const lavenderLinenMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#b8b1c9', roughness: 0.78, metalness: 0.02 }));
+      const softGreyThrowMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#dcd8e6', roughness: 0.80, metalness: 0.02 }));
+      const pillowWhiteMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f8f6f2', roughness: 0.75, metalness: 0.02 }));
+      const hyggeWarmGlowMat = internMaterial(new THREE.MeshBasicMaterial({ color: '#ffebb3' }));
 
       // Four-poster black steel canopy frame (posts + top perimeter canopy rails + headboard)
       const bedW = 1.92, bedL = 2.08, postH = 2.05;
@@ -407,24 +392,24 @@ export function build(ctx) {
       }
 
       // Glowing Warm-White Neon Script Quote on upper HOOGA backwall ("Finding Hygge Every Single Moment")
-      const neonQuoteTex = makeCrispTex(THREE, 1024, 192, (g, w, h) => {
+      const neonQuoteTex = makeCrispTex(THREE, 768, 160, (g, w, h) => {
         g.fillStyle = '#2d2621';
         g.fillRect(0, 0, w, h);
         g.shadowColor = '#fde68a';
-        g.shadowBlur = 18;
+        g.shadowBlur = 14;
         g.fillStyle = '#fffbeb';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = 'italic 700 54px Georgia, serif';
+        g.font = 'italic 700 42px Georgia, serif';
         fitFillText(g, 'Finding Hygge Every Single Moment', w * 0.5, h * 0.52, w * 0.84);
       }, { isSignage: true });
-      const neonQuoteMat = new THREE.MeshStandardMaterial({
+      const neonQuoteMat = internMaterial(new THREE.MeshStandardMaterial({
         map: neonQuoteTex,
         emissive: '#fef3c7',
         emissiveMap: neonQuoteTex,
         emissiveIntensity: 1.05,
         roughness: 0.25
-      });
+      }));
       const neonQuoteMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.88), neonQuoteMat);
       neonQuoteMesh.position.set(hx, fy + 2.68, 25.05);
       neonQuoteMesh.rotation.y = Math.PI;
@@ -453,9 +438,9 @@ export function build(ctx) {
     const mqDesk = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.02, 2.4), charcoalMat);
     mqDesk.position.set(-131.85, fy + 0.51, 12.6);
     addStatic(mqDesk);
-    const mqScreenMat = new THREE.MeshBasicMaterial({
+    const mqScreenMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 160, '#1e1b4b', '60:00', 'MISSION Q • BRIEFING', '#f43f5e', '#c084fc')
-    });
+    }));
     const mqScreen = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 1.55), [
       mqScreenMat,
       mqScreenMat,
@@ -466,9 +451,9 @@ export function build(ctx) {
     ]);
     mqScreen.position.set(-131.55, fy + 1.85, 12.6);
     addStatic(mqScreen);
-    const mqBladeMat = new THREE.MeshBasicMaterial({
+    const mqBladeMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 96, '#18181b', 'MISSION Q', 'ESCAPE ROOM • F625', '#ffffff', '#a855f7')
-    });
+    }));
     const mqBlade = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.44, 0.10), [
       charcoalMat,
       charcoalMat,
@@ -493,9 +478,9 @@ export function build(ctx) {
     const fy = 18.0;
 
     // 3A. HARVEY NORMAN (S101, x=-125.8, z=-15.8) — Dark charcoal pier, oak HP counter & purple Electrolux pillar
-    const hnPierMat = new THREE.MeshBasicMaterial({
+    const hnPierMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 192, 512, '#272625', 'ELECTRICAL', 'COMPUTERS • FURNITURE • BEDDING', '#ffffff', '#ef4444')
-    });
+    }));
     const hnPier = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.94, 1.35), [
       hnPierMat,
       charcoalMat,
@@ -513,15 +498,15 @@ export function build(ctx) {
     addStatic(hpDesk);
     const elecPillar = new THREE.Mesh(
       new THREE.BoxGeometry(0.85, 3.4, 0.85),
-      new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.35 })
+      internMaterial(new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.35 }))
     );
     elecPillar.position.set(-124.6, fy + 1.7, -18.4);
     addStatic(elecPillar);
 
     // 3B. POPULAR BOOKSTORE (S116, x=-64.0, w=18.2 [-73.1..-54.9], z=-22.2) — Maroon blade sign & bestseller display tables
-    const popBladeMat = new THREE.MeshBasicMaterial({
+    const popBladeMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 96, '#b91c1c', 'POPULAR 大众书局', 'LOT S116', '#ffffff', '#fecaca')
-    });
+    }));
     const popBlade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.46, 1.55), [
       popBladeMat,
       popBladeMat,
@@ -544,7 +529,7 @@ export function build(ctx) {
       const gx = -108.6 + i * 0.88;
       const gBase = new THREE.Mesh(
         new THREE.BoxGeometry(0.68, 1.72, 0.62),
-        new THREE.MeshStandardMaterial({ color: gachaCols[i], roughness: 0.34 })
+        internMaterial(new THREE.MeshStandardMaterial({ color: gachaCols[i], roughness: 0.34 }))
       );
       gBase.position.set(gx, fy + 0.86, 20.75);
       addStatic(gBase);
@@ -552,7 +537,7 @@ export function build(ctx) {
       gGlass.position.set(gx, fy + 1.24, 20.75);
       addStatic(gGlass);
     }
-    const greenPillarMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.36 });
+    const greenPillarMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.36 }));
     for (const px of [-113.6, -96.95]) {
       const p = new THREE.Mesh(new THREE.BoxGeometry(0.52, 3.40, 0.42), greenPillarMat);
       p.position.set(px, fy + 1.70, 21.82);
@@ -560,9 +545,9 @@ export function build(ctx) {
     }
 
     // 3D. GINTELL (S142, x=-119.8, w=10.8 [-125.2..-114.4], z=22.2) — Spider-Man massage chair window lightbox flush inside storefront bay
-    const spideyMat = new THREE.MeshBasicMaterial({
+    const spideyMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 256, '#991b1b', 'SPIDER-MAN', 'GINTELL MASSAGE CHAIR', '#facc15', '#ffffff')
-    });
+    }));
     const spideyBox = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.14), [
       charcoalMat,
       charcoalMat,
@@ -585,9 +570,9 @@ export function build(ctx) {
     //  canonical S108A LE CREUSET overhead fascia renders cleanly from mallArchitecture.js!)
 
     // 3G. AEON 2F (S125/S125B, x=-29.2, z=±15.8) — Authentic AEON Home & Living fascia arch (eliminates duplicate LEGO signage on 2F!)
-    const aeon2fArchMat = new THREE.MeshBasicMaterial({
+    const aeon2fArchMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 512, 128, '#fdf8fa', 'ÆON HOME & LIVING', 'LEVEL 2 • FIRST AVENUE LINK', '#b41b72', '#c0268d')
-    });
+    }));
     const aeon2fHeader = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 5.2), [
       aeon2fArchMat,
       aeon2fArchMat,
@@ -636,9 +621,9 @@ export function build(ctx) {
     }
 
     // 3K. Silver-Framed "The SECRET GARDEN" Directory Easels tucked cleanly flush against perimeter bays (zero mid-corridor NPC phasing!)
-    const sgEaselMat = new THREE.MeshBasicMaterial({
+    const sgEaselMat = internMaterial(new THREE.MeshBasicMaterial({
       map: makeBannerTex(THREE, 256, 384, '#f4f7f2', 'SECRET GARDEN', 'UPPER ROOF • 1 UTAMA', '#166534', '#86efac')
-    });
+    }));
     for (const [ex, ez] of [
       [-96.0, 20.95],
       [-62.0, -20.95]
@@ -693,15 +678,21 @@ export function build(ctx) {
         const s = 0.88 + 0.22 * Math.sin(elapsed * 2.6 + i * 0.9);
         tgvStarMeshes[i].scale.setScalar(s);
         tgvStarMeshes[i].rotation.y = elapsed * 0.8 + i;
+        tgvStarMeshes[i].updateMatrix();
+        tgvStarMeshes[i].updateMatrixWorld(true);
       }
       // Subtle cascading rotation on Salon du Chocolat's 3 chocolate fountains
       for (let i = 0; i < chocoFlowMeshes.length; i++) {
         chocoFlowMeshes[i].rotation.y = elapsed * (0.9 + i * 0.15);
+        chocoFlowMeshes[i].updateMatrix();
+        chocoFlowMeshes[i].updateMatrixWorld(true);
       }
       // Subtle pulse on Mission Q laser bar
       if (missionQLaserMesh) {
         const p = 0.75 + 0.25 * Math.sin(elapsed * 3.5);
         missionQLaserMesh.scale.set(1, p, 1);
+        missionQLaserMesh.updateMatrix();
+        missionQLaserMesh.updateMatrixWorld(true);
       }
     }
   };

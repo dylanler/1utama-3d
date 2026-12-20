@@ -19,6 +19,8 @@
 // ============================================================================
 
 import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['G330', 'G332-G336', 'G340'];
 export const externalFullFacadeLots = ['G330', 'G332-G336', 'G340'];
@@ -40,10 +42,17 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
     return fallback;
   }
 
+  const s = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((w * s) / 8) * 8);
+  const rh = Math.max(64, Math.round((h * s) / 8) * 8);
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = rw;
+  canvas.height = rh;
   const c = canvas.getContext('2d', { willReadFrequently: true });
+  c.save();
+  if (rw !== w || rh !== h) {
+    c.scale(rw / w, rh / h);
+  }
   if (!transparent) {
     c.fillStyle = '#18181b';
     c.fillRect(0, 0, w, h);
@@ -51,6 +60,7 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
     c.clearRect(0, 0, w, h);
   }
   drawFn(c, w, h);
+  c.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   if (srgb && THREE.SRGBColorSpace) {
@@ -911,6 +921,11 @@ export function build(ctx) {
   const ceilY = gfY + 5.33; // Strictly >= gfY + 5.28m (cleanly 2.5cm below 1F slab underside 11.355m, 0 overlap!)
 
   const addStatic = (mesh, parent = group) => {
+    if (mesh.material) {
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map((m) => internMaterial(m))
+        : internMaterial(mesh.material);
+    }
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     parent.add(mesh);
@@ -925,8 +940,8 @@ export function build(ctx) {
   // 1. HIGH-RES PROCEDURAL TEXTURES & CALIBRATED BLOOM-SAFE PBR MATERIALS
   // ==========================================================================
 
-  // 1A. Velvety Satin-Gloss Dark Espresso-Walnut Floor Runner (1024x512)
-  const satinWalnutTex = makeCanvasTex(THREE, 1024, 512, (c, w, h) => {
+  // 1A. Velvety Satin-Gloss Dark Espresso-Walnut Floor Runner (512x256)
+  const satinWalnutTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
     const baseGrad = c.createLinearGradient(0, 0, 0, h);
     baseGrad.addColorStop(0.0, '#3a2516');
     baseGrad.addColorStop(0.5, '#2d1c10');
@@ -941,18 +956,18 @@ export function build(ctx) {
       const py = i * ph;
       c.fillStyle = tones[i % tones.length];
       c.fillRect(0, py, w, ph);
-      for (let g = 0; g < 14; g++) {
-        const gy = py + ((g + 0.5) / 14) * ph;
+      for (let g = 0; g < 10; g++) {
+        const gy = py + ((g + 0.5) / 10) * ph;
         c.strokeStyle = g % 3 === 0 ? 'rgba(14, 7, 3, 0.18)' : 'rgba(92, 62, 36, 0.09)';
-        c.lineWidth = 1.2 + (g % 2) * 0.7;
+        c.lineWidth = 0.8 + (g % 2) * 0.5;
         c.beginPath();
         c.moveTo(0, gy);
-        const amp = 1.6 + (i % 3);
+        const amp = 1.0 + (i % 3) * 0.6;
         c.bezierCurveTo(w * 0.33, gy + amp, w * 0.66, gy - amp, w, gy);
         c.stroke();
       }
       c.fillStyle = 'rgba(12, 6, 2, 0.26)';
-      c.fillRect(0, py, w, 1.0);
+      c.fillRect(0, py, w, 0.8);
     }
     const sheen = c.createLinearGradient(0, 0, w, h);
     sheen.addColorStop(0.0, 'rgba(225, 192, 150, 0.09)');
@@ -962,8 +977,8 @@ export function build(ctx) {
     c.fillRect(0, 0, w, h);
   }, { repeatX: 2.0, repeatY: 1.6, wrap: true });
 
-  // 1B. Silky Smooth Brushed Dark Champagne-Titanium Metal Cladding (1024x512)
-  const titaniumColorTex = makeCanvasTex(THREE, 1024, 512, (c, w, h) => {
+  // 1B. Silky Smooth Brushed Dark Champagne-Titanium Metal Cladding (512x256)
+  const titaniumColorTex = makeCanvasTex(THREE, 512, 256, (c, w, h) => {
     for (let x = 0; x < w; x += 2) {
       const a = (x / w) * Math.PI * 2;
       const specA = Math.pow(0.5 + 0.5 * Math.cos(a - 0.8), 2.2);
@@ -983,17 +998,17 @@ export function build(ctx) {
     c.fillStyle = vGrad;
     c.fillRect(0, 0, w, h);
 
-    for (let y = 0; y < h; y += 3) {
+    for (let y = 0; y < h; y += 2) {
       const a = 0.014 + hashRand(y * 1.9) * 0.022;
-      c.fillStyle = y % 6 === 0 ? `rgba(255,248,236,${a.toFixed(3)})` : `rgba(20,16,12,${a.toFixed(3)})`;
+      c.fillStyle = y % 4 === 0 ? `rgba(255,248,236,${a.toFixed(3)})` : `rgba(20,16,12,${a.toFixed(3)})`;
       c.fillRect(0, y, w, 1);
     }
     for (let p = 0; p < 4; p++) {
       const px = Math.round((p / 4) * w);
       c.fillStyle = 'rgba(24, 18, 12, 0.14)';
-      c.fillRect(px, 0, 1.5, h);
+      c.fillRect(px, 0, 1, h);
       c.fillStyle = 'rgba(235, 224, 200, 0.08)';
-      c.fillRect(px + 1.5, 0, 1, h);
+      c.fillRect(px + 1, 0, 1, h);
     }
   }, { wrap: true });
 
@@ -1712,11 +1727,12 @@ export function build(ctx) {
     }
 
     // Creamy travertine glaze strip along the North boutique promenade directly fronting Chanel/M&S/ALDO (115.4..141.0)!
-    const northGlaze = new THREE.Mesh(new THREE.PlaneGeometry(34.0, 5.4), travertineGlazeMat);
+    const northGlaze = new THREE.Mesh(new THREE.PlaneGeometry(34.0, 5.4), internMaterial(travertineGlazeMat));
     northGlaze.rotation.set(-Math.PI / 2, 0, 0);
     northGlaze.position.set(128.0, gfY + 0.0265, -19.2);
     northGlaze.renderOrder = 3;
-    northGlaze.userData.noMerge = true;
+    northGlaze.castShadow = false;
+    northGlaze.receiveShadow = false;
     group.add(northGlaze);
 
     for (const [px, pz, rw] of [
@@ -1778,11 +1794,12 @@ export function build(ctx) {
       colAoQuads.push({ x: cx, y: gfY + 0.0315, z: cz, w: (r + 0.36) * 2, d: (r + 0.36) * 2 });
 
       if (reflAngle !== null) {
-        const reflMesh = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.1, 2.35), colReflMat);
+        const reflMesh = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.1, 2.35), internMaterial(colReflMat));
         reflMesh.rotation.set(-Math.PI / 2, 0, reflAngle);
         reflMesh.position.set(cx - Math.sin(reflAngle) * 1.48, gfY + 0.0294, cz - Math.cos(reflAngle) * 1.48);
         reflMesh.renderOrder = 3;
-        reflMesh.userData.noMerge = true;
+        reflMesh.castShadow = false;
+        reflMesh.receiveShadow = false;
         group.add(reflMesh);
       }
     };
@@ -2502,21 +2519,24 @@ export function build(ctx) {
   // 8. BATCHED CONTACT AO SHADOWS & FLOOR SPOTLIGHT POOLS
   // ==========================================================================
   if (colAoQuads.length > 0) {
-    const colAoMesh = new THREE.Mesh(buildBatchedGroundQuads(THREE, colAoQuads), colAoMat);
+    const colAoMesh = new THREE.Mesh(buildBatchedGroundQuads(THREE, colAoQuads), internMaterial(colAoMat));
     colAoMesh.renderOrder = 4;
-    colAoMesh.userData.noMerge = true;
+    colAoMesh.castShadow = false;
+    colAoMesh.receiveShadow = false;
     group.add(colAoMesh);
   }
   if (wallAoQuads.length > 0) {
-    const wallAoMesh = new THREE.Mesh(buildBatchedGroundQuads(THREE, wallAoQuads), wallAoMat);
+    const wallAoMesh = new THREE.Mesh(buildBatchedGroundQuads(THREE, wallAoQuads), internMaterial(wallAoMat));
     wallAoMesh.renderOrder = 4;
-    wallAoMesh.userData.noMerge = true;
+    wallAoMesh.castShadow = false;
+    wallAoMesh.receiveShadow = false;
     group.add(wallAoMesh);
   }
   if (floorPoolQuads.length > 0) {
-    const poolMesh = new THREE.Mesh(buildBatchedGroundQuads(THREE, floorPoolQuads), floorPoolMat);
+    const poolMesh = new THREE.Mesh(buildBatchedGroundQuads(THREE, floorPoolQuads), internMaterial(floorPoolMat));
     poolMesh.renderOrder = 3;
-    poolMesh.userData.noMerge = true;
+    poolMesh.castShadow = false;
+    poolMesh.receiveShadow = false;
     group.add(poolMesh);
   }
 

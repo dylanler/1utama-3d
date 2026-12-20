@@ -4,6 +4,7 @@
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
 
 export const externalShowcaseLots = ['G314'];
 
@@ -85,33 +86,33 @@ export function build(ctx) {
   const lgY = FLOORS[0]?.y ?? 0.0;
   const gfY = FLOORS[1]?.y ?? 6.0;
 
-  // ===================== SHARED MATERIALS =====================
-  const matteWhiteMat = new THREE.MeshStandardMaterial({ color: '#f4f4f2', roughness: 0.35, metalness: 0.04 });
-  const glossWhiteMat = new THREE.MeshPhysicalMaterial({ color: '#f8f8f6', roughness: 0.14, metalness: 0.05, clearcoat: 0.85 });
-  const glossBlackMat = new THREE.MeshPhysicalMaterial({ color: '#141518', roughness: 0.16, metalness: 0.12, clearcoat: 0.85 });
-  const matteBlackMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.55, metalness: 0.25 });
-  const brushedChromeMat = new THREE.MeshStandardMaterial({ color: '#c4cad2', roughness: 0.22, metalness: 0.85 });
-  const brushedGoldMat = new THREE.MeshStandardMaterial({ color: '#c5a552', roughness: 0.28, metalness: 0.78 });
-  const warmOakMat = new THREE.MeshStandardMaterial({ color: '#b89464', roughness: 0.58, metalness: 0.05 });
-  const darkTimberMat = new THREE.MeshStandardMaterial({ color: '#4c3422', roughness: 0.65, metalness: 0.04 });
-  const periwinkleRingMat = new THREE.MeshStandardMaterial({ color: '#4c525c', roughness: 0.52, metalness: 0.10 });
-  const creamFlutedMat = new THREE.MeshStandardMaterial({ color: '#e8dfc8', roughness: 0.58, metalness: 0.04 });
-  const foliageMat = new THREE.MeshStandardMaterial({ color: '#2d6a3e', roughness: 0.72, metalness: 0.02 });
-  const foliageLightMat = new THREE.MeshStandardMaterial({ color: '#409152', roughness: 0.70, metalness: 0.02 });
-  const warmLedMat = new THREE.MeshStandardMaterial({ color: '#fffbeb', emissive: '#fef3c7', emissiveIntensity: 1.35, roughness: 0.2 });
-  const coolLedMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', emissive: '#ffffff', emissiveIntensity: 1.45, roughness: 0.2 });
-  const globePendantMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff9ed', emissiveIntensity: 1.5, roughness: 0.18 });
-  const crimsonMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.32, metalness: 0.08 });
-  const orangeSafetyMat = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.42, metalness: 0.05 });
-  const blushPinkMat = new THREE.MeshStandardMaterial({ color: '#f9a8d4', roughness: 0.36, metalness: 0.05 });
-  const glassVitrineMat = new THREE.MeshStandardMaterial({
+  // ===================== SHARED MATERIALS (Interned via global registry) =====================
+  const matteWhiteMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f4f4f2', roughness: 0.35, metalness: 0.04 }));
+  const glossWhiteMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f8f8f6', roughness: 0.14, metalness: 0.08 }));
+  const glossBlackMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.16, metalness: 0.18 }));
+  const matteBlackMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.55, metalness: 0.25 }));
+  const brushedChromeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#c4cad2', roughness: 0.22, metalness: 0.85 }));
+  const brushedGoldMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#c5a552', roughness: 0.28, metalness: 0.78 }));
+  const warmOakMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#b89464', roughness: 0.58, metalness: 0.05 }));
+  const darkTimberMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#4c3422', roughness: 0.65, metalness: 0.04 }));
+  const periwinkleRingMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#4c525c', roughness: 0.52, metalness: 0.10 }));
+  const creamFlutedMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#e8dfc8', roughness: 0.58, metalness: 0.04 }));
+  const foliageMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#2d6a3e', roughness: 0.72, metalness: 0.02 }));
+  const foliageLightMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#409152', roughness: 0.70, metalness: 0.02 }));
+  const warmLedMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#fffbeb', emissive: '#fef3c7', emissiveIntensity: 1.35, roughness: 0.2 }));
+  const coolLedMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f8fafc', emissive: '#ffffff', emissiveIntensity: 1.45, roughness: 0.2 }));
+  const globePendantMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff9ed', emissiveIntensity: 1.5, roughness: 0.18 }));
+  const crimsonMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.32, metalness: 0.08 }));
+  const orangeSafetyMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.42, metalness: 0.05 }));
+  const blushPinkMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f9a8d4', roughness: 0.36, metalness: 0.05 }));
+  const glassVitrineMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#e8f1f8',
     roughness: 0.08,
     metalness: 0.16,
     transparent: true,
     opacity: 0.28,
     depthWrite: false
-  });
+  }));
 
   // Shared Geometries
   const sphereGlobeGeo = new THREE.SphereGeometry(0.24, 14, 12);
@@ -226,6 +227,7 @@ export function build(ctx) {
     emissiveIntensity: 0.72,
     roughness: 0.15
   });
+  totemScreenMat.userData = { animated: true, noIntern: true };
   const lgTotem = new THREE.Group();
   lgTotem.position.set(71.2, lgY, 15.2);
   const totemBody = new THREE.Mesh(new THREE.BoxGeometry(0.86, 2.28, 0.24), brushedChromeMat);
@@ -1711,9 +1713,10 @@ export function build(ctx) {
   const denzaCar = new THREE.Group();
   denzaCar.position.set(dzX + 0.45, gfY, 25.5);
   denzaCar.rotation.y = Math.PI + 0.22; // angled toward GF Oval concourse!
-  const carPaintMat = new THREE.MeshPhysicalMaterial({ color: '#161c2e', roughness: 0.12, metalness: 0.55, clearcoat: 0.95 });
-  const carGlassMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.08, metalness: 0.25, clearcoat: 0.9 });
+  const carPaintMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#161c2e', roughness: 0.12, metalness: 0.62 }));
+  const carGlassMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.08, metalness: 0.35 }));
   const drlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 1.8 });
+  drlMat.userData = { animated: true, noIntern: true };
 
   // Lower MPV body
   const mpvBody = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.86, 4.85), carPaintMat);
@@ -1788,12 +1791,23 @@ export function build(ctx) {
     c.fillStyle = '#dbeafe';
     fitFillText(c, '1 UTAMA ECO REFILL', w * 0.5, 330, w * 0.84);
   }, { isSignage: true });
+  const tapFaceMat = internMaterial(new THREE.MeshStandardMaterial({ map: tapTex, roughness: 0.25 }));
   const tapStand = new THREE.Mesh(
     new THREE.BoxGeometry(0.76, 1.38, 0.14),
-    [brushedChromeMat, brushedChromeMat, brushedChromeMat, brushedChromeMat, new THREE.MeshStandardMaterial({ map: tapTex, roughness: 0.25 }), new THREE.MeshStandardMaterial({ map: tapTex, roughness: 0.25 })]
+    [brushedChromeMat, brushedChromeMat, brushedChromeMat, brushedChromeMat, tapFaceMat, tapFaceMat]
   );
   tapStand.position.set(119.5, gfY + 0.69, 15.0);
   addStatic(tapStand);
+
+  // Globally intern all remaining static materials in this module for minimal shader variants & draw calls
+  group.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    if (Array.isArray(obj.material)) {
+      for (let i = 0; i < obj.material.length; i++) obj.material[i] = internMaterial(obj.material[i]);
+    } else {
+      obj.material = internMaterial(obj.material);
+    }
+  });
 
   return {
     group,

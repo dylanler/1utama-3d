@@ -5,6 +5,7 @@
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
 
 // Round-33 Phase 3 (#642/#648): Own lot S343 fully so legacy beige wooden `outside` fascia/shell never bleeds over POV-25 Food District Greenery Arch!
 export const externalFullFacadeLots = ['S343'];
@@ -1362,22 +1363,31 @@ export function build(ctx) {
     group.add(totemPost, totemBoard);
   }
 
-  // Ensure castShadow = false on all decorative meshes for optimal GPU frame budget
+  // Ensure castShadow = false and intern all static materials across the module
   group.traverse((obj) => {
-    if (obj.isMesh) {
-      obj.castShadow = false;
+    if (!obj.isMesh) return;
+    obj.castShadow = false;
+    if (obj.material) {
+      if (Array.isArray(obj.material)) {
+        for (let i = 0; i < obj.material.length; i++) obj.material[i] = internMaterial(obj.material[i]);
+      } else {
+        obj.material = internMaterial(obj.material);
+      }
     }
   });
 
   function update(dt, elapsed) {
-    // 1. Gently rotate Hotpot Kitchen GF concourse ceiling fans
+    // 1. Gently rotate Hotpot Kitchen GF concourse ceiling fans (explicit matrix update for scene.matrixWorldAutoUpdate=false!)
     for (let i = 0; i < ceilingFans.length; i++) {
-      ceilingFans[i].rotation.y += dt * (1.85 + i * 0.12);
+      const fan = ceilingFans[i];
+      fan.rotation.y += dt * (1.85 + i * 0.12);
+      fan.updateMatrixWorld(true);
     }
     // 2. Subtle harmonic water bobbing for Koi pond lily pads
     for (let i = 0; i < lilyPads.length; i++) {
       const lp = lilyPads[i];
       lp.mesh.position.y = lp.baseY + Math.sin(elapsed * 1.45 + lp.phase) * 0.009;
+      lp.mesh.updateMatrixWorld(true);
     }
     // 3. Rising micro-bubble column inside LG Giant Arapaima Aquarium
     for (let i = 0; i < aqBubbles.length; i++) {
@@ -1386,6 +1396,7 @@ export function build(ctx) {
       b.mesh.position.y = 0.78 + prog * 3.25;
       b.mesh.position.x = b.baseX + Math.sin(elapsed * 2.2 + i) * 0.045;
       b.mesh.position.z = b.baseZ + Math.cos(elapsed * 1.9 + i) * 0.045;
+      b.mesh.updateMatrixWorld(true);
     }
   }
 

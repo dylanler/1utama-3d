@@ -90,12 +90,28 @@ const KIOSK_OVERHANG = 0.15; // Mandatory 0.15m counter overhang margin per spec
 const ESC_HEADROOM_MIN = 2.10; // Human clearance beneath ascending escalator trusses (m)
 const ESC_TRUSS_DEPTH = 0.67; // Truss underside offset below tread ramp (traversalSystems.js)
 
+// SoA Primitive Type Tags & Category Bits (Round-35 Data-Oriented TypedArray Kernel)
+const PRIM_AABB = 0;
+const PRIM_CYL = 1;
+const PRIM_OBB = 2;
+const PRIM_ELLIPSE = 3;
+
+const CAT_NAMES = ['columns', 'kiosks', 'furniture', 'attractions', 'voids', 'walls', 'escalators', 'elevators', 'npcs'];
+const CAT_ID = {
+  columns: 0,
+  kiosks: 1,
+  furniture: 2,
+  attractions: 3,
+  voids: 4,
+  walls: 5,
+  escalators: 6,
+  elevators: 7,
+  npcs: 8
+};
+const FLAG_PROM_2F_ESC_WELL = 1;
+
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
-}
-
-function cellKey(cx, cz) {
-  return ((cx + 512) << 11) | (cz + 512);
 }
 
 // ----------------------------------------------------------------------------
@@ -243,64 +259,9 @@ const BW2_UZ = BW2_DZ / BW2_LEN;
 const BW2_NX = -BW2_UZ;
 const BW2_NZ = BW2_UX;
 
-// Returns closest point on a walkable axis-aligned strip [xMin, xMax] x [zMin, zMax]
-function closestPointInBox(px, pz, xMin, xMax, zMin, zMax, out) {
-  out.x = clamp(px, xMin, xMax);
-  out.z = clamp(pz, zMin, zMax);
-  const dx = px - out.x;
-  const dz = pz - out.z;
-  return dx * dx + dz * dz;
-}
-
-// Returns closest point on a walkable oriented boardwalk segment (x1,z1)->(x2,z2) with side half-width `hw`
-function closestPointInStrip(px, pz, x1, z1, ux, uz, nx, nz, len, hw, out) {
-  const vx = px - x1;
-  const vz = pz - z1;
-  const along = clamp(vx * ux + vz * uz, 0, len);
-  const perp = clamp(vx * nx + vz * nz, -hw, hw);
-  out.x = x1 + ux * along + nx * perp;
-  out.z = z1 + uz * along + nz * perp;
-  const dx = px - out.x;
-  const dz = pz - out.z;
-  return dx * dx + dz * dz;
-}
-
-// Returns closest point OUTSIDE ellipse (cx, cz, ax, az) (distance 0 if already outside)
-function closestPointOutsideEllipse(px, pz, cx, cz, ax, az, out) {
-  const dx = px - cx;
-  const dz = pz - cz;
-  const nx = dx / ax;
-  const nz = dz / az;
-  const q2 = nx * nx + nz * nz;
-  if (q2 >= 1.0) {
-    out.x = px;
-    out.z = pz;
-    return 0;
-  }
-  if (q2 > 1e-10) {
-    const invQ = 1.0 / Math.sqrt(q2);
-    out.x = cx + dx * invQ;
-    out.z = cz + dz * invQ;
-  } else {
-    out.x = cx;
-    out.z = cz + az;
-  }
-  const rx = px - out.x;
-  const rz = pz - out.z;
-  return rx * rx + rz * rz;
-}
-
-// 2F Rainbow Suspension Bridge flared deck half-width (matches iconicAttractions.js)
-function rainbowBridgeHalfWidth(z) {
-  const t = Math.max(0, (Math.abs(z) / 13.4 - 0.58) / 0.42);
-  return 1.56 + t * t * 0.36;
-}
-
-// Scratch objects reused inside analytical void constraints (zero per-frame GC!)
-const _candA = { x: 0, z: 0 };
-const _candB = { x: 0, z: 0 };
-const _candC = { x: 0, z: 0 };
-const _candD = { x: 0, z: 0 };
+// Pre-cached immutable bounds tables per floor (zero per-call object/array allocations in resolveEllipticalVoids!)
+const OVAL_LIFT_BRIDGE_BY_FLOOR = FLOORS.map((_, f) => getOvalLiftBridgeBounds(f));
+const OVAL_ESC_LANDINGS_BY_FLOOR = FLOORS.map((_, f) => getOvalEscLandingBounds(f));
 
 function resolveEllipticalVoids(floorIdx, st, r, activeEscalator = null) {
   if (floorIdx < 1 || floorIdx > 6) return false;
@@ -312,126 +273,186 @@ function resolveEllipticalVoids(floorIdx, st, r, activeEscalator = null) {
 
   if (floorIdx === 1) {
     // GF: Solid concourse outside Koi Pond + 3 walkable dark-Merbau timber boardwalks!
-    const d0 = closestPointOutsideEllipse(st.x, st.z, 38.0, 0.0, rxRF + r, rzRF + r, _candA);
-    if (d0 > 0) {
-      const m1 = Math.max(0.25, 1.35 - Math.min(r, 0.36));
-      const m2 = Math.max(0.25, 1.25 - Math.min(r, 0.36));
-      const m3 = Math.max(0.25, 1.25 - Math.min(r, 0.36));
-      const d1 = closestPointInBox(st.x, st.z, 19.2, 37.6, -0.6 - m1, -0.6 + m1, _candB);
-      if (d1 > 0) {
-        const d2 = closestPointInStrip(st.x, st.z, BW2_X1, BW2_Z1, BW2_UX, BW2_UZ, BW2_NX, BW2_NZ, BW2_LEN - r * 0.5, m2, _candC);
-        if (d2 > 0) {
-          const d3 = closestPointInBox(st.x, st.z, 37.2 - m3, 37.2 + m3, -13.6, 13.6, _candD);
-          if (d3 > 0) {
-            // Outside all walkable regions — project onto closest valid rim/boardwalk edge
-            let bestX = _candA.x;
-            let bestZ = _candA.z;
-            let bestD = d0;
-            if (d1 < bestD) { bestD = d1; bestX = _candB.x; bestZ = _candB.z; }
-            if (d2 < bestD) { bestD = d2; bestX = _candC.x; bestZ = _candC.z; }
-            if (d3 < bestD) { bestX = _candD.x; bestZ = _candD.z; }
-            st.x = bestX;
-            st.z = bestZ;
-            hit = true;
+    // Fast AABB reject + inline zero-call ellipse math (ZERO HeapNumber boxing in V8!)
+    const rfx = rxRF + r;
+    const rfz = rzRF + r;
+    const px = st.x;
+    const pz = st.z;
+    if (px > 38.0 - rfx && px < 38.0 + rfx && pz > -rfz && pz < rfz) {
+      const dx = px - 38.0;
+      const nx = dx / rfx;
+      const nz = pz / rfz;
+      const q2 = nx * nx + nz * nz;
+      if (q2 < 1.0) {
+        let bestX, bestZ;
+        if (q2 > 1e-10) {
+          const invQ = 1.0 / Math.sqrt(q2);
+          bestX = 38.0 + dx * invQ;
+          bestZ = pz * invQ;
+        } else {
+          bestX = 38.0;
+          bestZ = rfz;
+        }
+        const r0x = px - bestX;
+        const r0z = pz - bestZ;
+        let bestD = r0x * r0x + r0z * r0z;
+
+        const m1 = Math.max(0.25, 1.35 - Math.min(r, 0.36));
+        const b1x = clamp(px, 19.2, 37.6);
+        const b1z = clamp(pz, -0.6 - m1, -0.6 + m1);
+        const d1 = (px - b1x) * (px - b1x) + (pz - b1z) * (pz - b1z);
+        if (d1 > 0) {
+          const m2 = Math.max(0.25, 1.25 - Math.min(r, 0.36));
+          const vx = px - BW2_X1;
+          const vz = pz - BW2_Z1;
+          const along = clamp(vx * BW2_UX + vz * BW2_UZ, 0, BW2_LEN - r * 0.5);
+          const perp = clamp(vx * BW2_NX + vz * BW2_NZ, -m2, m2);
+          const b2x = BW2_X1 + BW2_UX * along + BW2_NX * perp;
+          const b2z = BW2_Z1 + BW2_UZ * along + BW2_NZ * perp;
+          const d2 = (px - b2x) * (px - b2x) + (pz - b2z) * (pz - b2z);
+          if (d2 > 0) {
+            const m3 = Math.max(0.25, 1.25 - Math.min(r, 0.36));
+            const b3x = clamp(px, 37.2 - m3, 37.2 + m3);
+            const b3z = clamp(pz, -13.6, 13.6);
+            const d3 = (px - b3x) * (px - b3x) + (pz - b3z) * (pz - b3z);
+            if (d3 > 0) {
+              if (d1 < bestD) { bestD = d1; bestX = b1x; bestZ = b1z; }
+              if (d2 < bestD) { bestD = d2; bestX = b2x; bestZ = b2z; }
+              if (d3 < bestD) { bestX = b3x; bestZ = b3z; }
+              st.x = bestX;
+              st.z = bestZ;
+              hit = true;
+            }
           }
         }
       }
     }
   } else if (floorIdx === 3) {
     // 2F: Open Rainforest atrium void + walkable Rainbow Suspension Bridge (x=38 ± flared handrail)!
-    const d0 = closestPointOutsideEllipse(st.x, st.z, 38.0, 0.0, rxRF + r, rzRF + r, _candA);
-    if (d0 > 0) {
-      const halfW = Math.max(0.42, rainbowBridgeHalfWidth(st.z) - Math.min(r, 0.36));
-      const dBridge = closestPointInBox(st.x, st.z, 38.0 - halfW, 38.0 + halfW, -13.8, 13.8, _candB);
-      if (dBridge > 0) {
-        if (dBridge < d0) {
-          st.x = _candB.x;
-          st.z = _candB.z;
+    const rfx = rxRF + r;
+    const rfz = rzRF + r;
+    const px = st.x;
+    const pz = st.z;
+    if (px > 38.0 - rfx && px < 38.0 + rfx && pz > -rfz && pz < rfz) {
+      const dx = px - 38.0;
+      const nx = dx / rfx;
+      const nz = pz / rfz;
+      const q2 = nx * nx + nz * nz;
+      if (q2 < 1.0) {
+        let eX, eZ;
+        if (q2 > 1e-10) {
+          const invQ = 1.0 / Math.sqrt(q2);
+          eX = 38.0 + dx * invQ;
+          eZ = pz * invQ;
         } else {
-          st.x = _candA.x;
-          st.z = _candA.z;
+          eX = 38.0;
+          eZ = rfz;
         }
-        hit = true;
+        const d0 = (px - eX) * (px - eX) + (pz - eZ) * (pz - eZ);
+        const absZ = pz < 0 ? -pz : pz;
+        const bt = Math.max(0, (absZ / 13.4 - 0.58) / 0.42);
+        const halfW = Math.max(0.42, 1.56 + bt * bt * 0.36 - Math.min(r, 0.36));
+        const bx = clamp(px, 38.0 - halfW, 38.0 + halfW);
+        const bz = clamp(pz, -13.8, 13.8);
+        const dBridge = (px - bx) * (px - bx) + (pz - bz) * (pz - bz);
+        if (dBridge > 0) {
+          if (dBridge < d0) {
+            st.x = bx;
+            st.z = bz;
+          } else {
+            st.x = eX;
+            st.z = eZ;
+          }
+          hit = true;
+        }
       }
     }
   } else {
     // 1F, 3F, 4F, UR: Solid elliptical glass balustrade around open Rainforest void
-    if (pushCircleEllipse(st, 38.0, 0.0, rxRF, rzRF, r)) {
-      hit = true;
+    const rfx = rxRF + r;
+    const rfz = rzRF + r;
+    if (st.x > 38.0 - rfx && st.x < 38.0 + rfx && st.z > -rfz && st.z < rfz) {
+      if (pushCircleEllipse(st, 38.0, 0.0, rxRF, rzRF, r)) {
+        hit = true;
+      }
     }
   }
 
   // 2. THE OVAL ELLIPTICAL ATRIUM VOID + EAST OVAL LIFT BRIDGE (G..UR) + NORTH OVAL X-ESCALATOR LANDING DECKS (G..4F)
-  const ridingOvalX = Boolean(
+  const ridingOvalX =
     floorIdx >= 1 &&
     floorIdx <= 5 &&
-    activeEscalator &&
+    activeEscalator !== null &&
     activeEscalator.wing === 'oval-x' &&
     st.x >= 132.2 &&
     st.x <= 143.8 &&
-    Math.abs(st.z - activeEscalator.z) <= 0.78
-  );
+    Math.abs(st.z - activeEscalator.z) <= 0.78;
   if (!ridingOvalX) {
     const ov = BOUNDS.ovalVoid;
-    const dOval = closestPointOutsideEllipse(st.x, st.z, ov.cx, ov.cz, ov.rx + r, ov.rz + r, _candA);
-    if (dOval > 0) {
-      let bestX = _candA.x;
-      let bestZ = _candA.z;
-      let bestD = dOval;
-      let insideDeck = false;
-
-      // 2a. East Panoramic Lift Bridge (G..4F: xMin=154.0; UR: retracted xMin=157.4!)
-      const lb = getOvalLiftBridgeBounds(floorIdx);
-      if (lb) {
-        const dBridge = closestPointInBox(
-          st.x,
-          st.z,
-          lb.xMin + r,
-          lb.xMax + 1.2,
-          lb.zMin + r,
-          lb.zMax - r,
-          _candB
-        );
-        if (dBridge === 0) {
-          insideDeck = true;
-        } else if (dBridge < bestD) {
-          bestD = dBridge;
-          bestX = _candB.x;
-          bestZ = _candB.z;
+    const ovx = ov.rx + r;
+    const ovz = ov.rz + r;
+    const px = st.x;
+    const pz = st.z;
+    if (px > ov.cx - ovx && px < ov.cx + ovx && pz > ov.cz - ovz && pz < ov.cz + ovz) {
+      const dx = px - ov.cx;
+      const dz = pz - ov.cz;
+      const nx = dx / ovx;
+      const nz = dz / ovz;
+      const q2 = nx * nx + nz * nz;
+      if (q2 < 1.0) {
+        let bestX, bestZ;
+        if (q2 > 1e-10) {
+          const invQ = 1.0 / Math.sqrt(q2);
+          bestX = ov.cx + dx * invQ;
+          bestZ = ov.cz + dz * invQ;
+        } else {
+          bestX = ov.cx;
+          bestZ = ov.cz + ovz;
         }
-      }
+        let bestD = (px - bestX) * (px - bestX) + (pz - bestZ) * (pz - bestZ);
+        let insideDeck = false;
 
-      // 2b. North Oval X-Escalator Cantilevered Landing Decks (G..4F: West [129.6..132.9] & East [143.1..146.4])
-      if (!insideDeck) {
-        const escLandings = getOvalEscLandingBounds(floorIdx);
-        if (escLandings && escLandings.length > 0) {
-          for (let li = 0; li < escLandings.length; li++) {
-            const land = escLandings[li];
-            const dLand = closestPointInBox(
-              st.x,
-              st.z,
-              land.xMin + r,
-              land.xMax - r,
-              land.zMin - 1.2, // North joins solid concourse seamlessly outside ellipse
-              land.zMax - r,
-              _candC
-            );
-            if (dLand === 0) {
-              insideDeck = true;
-              break;
-            } else if (dLand < bestD) {
-              bestD = dLand;
-              bestX = _candC.x;
-              bestZ = _candC.z;
+        // 2a. East Panoramic Lift Bridge (G..4F: xMin=154.0; UR: retracted xMin=157.4 — pre-cached, 0 allocs!)
+        const lb = OVAL_LIFT_BRIDGE_BY_FLOOR[floorIdx];
+        if (lb) {
+          const bx = clamp(px, lb.xMin + r, lb.xMax + 1.2);
+          const bz = clamp(pz, lb.zMin + r, lb.zMax - r);
+          const dBridge = (px - bx) * (px - bx) + (pz - bz) * (pz - bz);
+          if (dBridge === 0) {
+            insideDeck = true;
+          } else if (dBridge < bestD) {
+            bestD = dBridge;
+            bestX = bx;
+            bestZ = bz;
+          }
+        }
+
+        // 2b. North Oval X-Escalator Cantilevered Landing Decks (G..4F: West [129.6..132.9] & East [143.1..146.4] — pre-cached, 0 allocs!)
+        if (!insideDeck) {
+          const escLandings = OVAL_ESC_LANDINGS_BY_FLOOR[floorIdx];
+          if (escLandings && escLandings.length > 0) {
+            for (let li = 0; li < escLandings.length; li++) {
+              const land = escLandings[li];
+              const lx = clamp(px, land.xMin + r, land.xMax - r);
+              const lz = clamp(pz, land.zMin - 1.2, land.zMax - r);
+              const dLand = (px - lx) * (px - lx) + (pz - lz) * (pz - lz);
+              if (dLand === 0) {
+                insideDeck = true;
+                break;
+              } else if (dLand < bestD) {
+                bestD = dLand;
+                bestX = lx;
+                bestZ = lz;
+              }
             }
           }
         }
-      }
 
-      if (!insideDeck) {
-        st.x = bestX;
-        st.z = bestZ;
-        hit = true;
+        if (!insideDeck) {
+          st.x = bestX;
+          st.z = bestZ;
+          hit = true;
+        }
       }
     }
   }
@@ -633,10 +654,12 @@ function resolveEscalators(floorIdx, escFloorData, st, r, activeEscalator, isNpc
 //     with doorOpenAmount >= 0.55!
 //   • Smooth cab interior containment & doorway threshold entry/exit for BOTH doorDirs!
 // ----------------------------------------------------------------------------
-function resolveElevators(floorIdx, st, prevX, prevZ, r, traversal, isNpc, flags) {
+function resolveElevators(floorIdx, st, prevPosArr, r, traversal, isNpc, flags) {
   let hit = false;
   const floorY = FLOORS[floorIdx]?.y ?? 0;
   const instances = traversal?.elevatorInstances || null;
+  const prevX = prevPosArr[0];
+  const prevZ = prevPosArr[1];
 
   for (let i = 0; i < ELEVATORS.length; i++) {
     const lift = ELEVATORS[i];
@@ -760,13 +783,35 @@ function resolveElevators(floorIdx, st, prevX, prevZ, r, traversal, isNpc, flags
 
 // ----------------------------------------------------------------------------
 // Per-Floor Spatial Registry Builder (All 7 Floors, 100% Ground-Truth Geometry)
+// Compiles every floor's colliders into cache-local TypedArray SoA tables +
+// dense uniform 4.0m 2D Spatial Hash Grid (`Int32Array` cellStarts/cellCounts/cellIndices)
+// for O(1) constant-time lookups and ZERO per-query heap allocations!
 // ----------------------------------------------------------------------------
 function buildCollisionRegistry() {
   const floors = FLOORS.map((fl) => ({
     index: fl.index,
     code: fl.code,
     colliders: [],
-    grid: new Map(),
+    // Dense 4.0m uniform grid & SoA TypedArray tables (populated by compileFloorSoA)
+    count: 0,
+    typeArr: null,
+    catArr: null,
+    flagArr: null,
+    stamps: null,
+    p0: null, // AABB:minX | CYL:x | OBB:x  | ELLIPSE:cx
+    p1: null, // AABB:maxX | CYL:z | OBB:z  | ELLIPSE:cz
+    p2: null, // AABB:minZ | CYL:r | OBB:hx | ELLIPSE:rx
+    p3: null, // AABB:maxZ | CYL:0 | OBB:hz | ELLIPSE:rz
+    p4: null, // OBB:cos
+    p5: null, // OBB:sin
+    gridMinCX: 0,
+    gridMinCZ: 0,
+    gridW: 0,
+    gridH: 0,
+    gridCellsUsed: 0,
+    cellStarts: null,
+    cellCounts: null,
+    cellIndices: null,
     counts: {
       columns: 0,
       kiosks: 0,
@@ -777,59 +822,13 @@ function buildCollisionRegistry() {
     }
   }));
 
-  function insertToGrid(floorData, c) {
-    let minX, maxX, minZ, maxZ;
-    if (c.type === 'aabb') {
-      minX = c.minX;
-      maxX = c.maxX;
-      minZ = c.minZ;
-      maxZ = c.maxZ;
-    } else if (c.type === 'cyl') {
-      minX = c.x - c.r;
-      maxX = c.x + c.r;
-      minZ = c.z - c.r;
-      maxZ = c.z + c.r;
-    } else if (c.type === 'ellipse') {
-      minX = c.cx - c.rx;
-      maxX = c.cx + c.rx;
-      minZ = c.cz - c.rz;
-      maxZ = c.cz + c.rz;
-    } else {
-      // OBB bounding extents
-      const ax = Math.abs(c.cos) * c.hx + Math.abs(c.sin) * c.hz;
-      const az = Math.abs(c.sin) * c.hx + Math.abs(c.cos) * c.hz;
-      minX = c.x - ax;
-      maxX = c.x + ax;
-      minZ = c.z - az;
-      maxZ = c.z + az;
-    }
-
-    const cx0 = Math.floor(minX * INV_CELL);
-    const cx1 = Math.floor(maxX * INV_CELL);
-    const cz0 = Math.floor(minZ * INV_CELL);
-    const cz1 = Math.floor(maxZ * INV_CELL);
-    for (let cx = cx0; cx <= cx1; cx++) {
-      for (let cz = cz0; cz <= cz1; cz++) {
-        const k = cellKey(cx, cz);
-        let bucket = floorData.grid.get(k);
-        if (!bucket) {
-          bucket = [];
-          floorData.grid.set(k, bucket);
-        }
-        bucket.push(c);
-      }
-    }
-  }
-
   function addCollider(f, c) {
     const fl = floors[f];
     if (!fl) return;
-    c._stamp = 0;
     fl.colliders.push(c);
     if (fl.counts[c.category] !== undefined) {
       fl.counts[c.category]++;
     }
-    insertToGrid(fl, c);
   }
 
   function addAABB(f, minX, maxX, minZ, maxZ, category, tag) {
@@ -1618,6 +1617,210 @@ function buildCollisionRegistry() {
     addBox(6, px, pz, w, d, 'furniture', tag);
   }
 
+  // Compile every floor's colliders into flat SoA TypedArrays + dense O(1) 4.0m Uniform Grid!
+  // Uses Float64Array for exact IEEE-754 bit-for-bit parity with JS numbers + compact Float32Array
+  // SoA mirror [type, x0, z0, x1, z1, r] for telemetry/contract inspection.
+  for (let f = 0; f < floors.length; f++) {
+    const fl = floors[f];
+    const list = fl.colliders;
+    const n = list.length;
+    fl.count = n;
+
+    const typeArr = new Uint8Array(n);
+    const catArr = new Uint8Array(n);
+    const flagArr = new Uint8Array(n);
+    const stamps = new Int32Array(n);
+    const p0 = new Float64Array(n);
+    const p1 = new Float64Array(n);
+    const p2 = new Float64Array(n);
+    const p3 = new Float64Array(n);
+    const p4 = new Float64Array(n);
+    const p5 = new Float64Array(n);
+    const soa32 = new Float32Array(n * 6); // [type, x0, z0, x1, z1, r]
+
+    const cMinX = new Int32Array(n);
+    const cMaxX = new Int32Array(n);
+    const cMinZ = new Int32Array(n);
+    const cMaxZ = new Int32Array(n);
+
+    let gMinCX = 0x3fffffff;
+    let gMaxCX = -0x3fffffff;
+    let gMinCZ = 0x3fffffff;
+    let gMaxCZ = -0x3fffffff;
+
+    for (let i = 0; i < n; i++) {
+      const c = list[i];
+      catArr[i] = CAT_ID[c.category] !== undefined ? CAT_ID[c.category] : 5;
+      flagArr[i] = c.tag === 'promenade-2f-esc-well' ? FLAG_PROM_2F_ESC_WELL : 0;
+
+      let minX, maxX, minZ, maxZ;
+      const base6 = i * 6;
+      if (c.type === 'aabb') {
+        typeArr[i] = PRIM_AABB;
+        p0[i] = c.minX;
+        p1[i] = c.maxX;
+        p2[i] = c.minZ;
+        p3[i] = c.maxZ;
+        minX = c.minX;
+        maxX = c.maxX;
+        minZ = c.minZ;
+        maxZ = c.maxZ;
+        soa32[base6] = PRIM_AABB;
+        soa32[base6 + 1] = c.minX;
+        soa32[base6 + 2] = c.minZ;
+        soa32[base6 + 3] = c.maxX;
+        soa32[base6 + 4] = c.maxZ;
+        soa32[base6 + 5] = 0;
+      } else if (c.type === 'cyl') {
+        typeArr[i] = PRIM_CYL;
+        p0[i] = c.x;
+        p1[i] = c.z;
+        p2[i] = c.r;
+        minX = c.x - c.r;
+        maxX = c.x + c.r;
+        minZ = c.z - c.r;
+        maxZ = c.z + c.r;
+        soa32[base6] = PRIM_CYL;
+        soa32[base6 + 1] = c.x;
+        soa32[base6 + 2] = c.z;
+        soa32[base6 + 3] = c.x;
+        soa32[base6 + 4] = c.z;
+        soa32[base6 + 5] = c.r;
+      } else if (c.type === 'ellipse') {
+        typeArr[i] = PRIM_ELLIPSE;
+        p0[i] = c.cx;
+        p1[i] = c.cz;
+        p2[i] = c.rx;
+        p3[i] = c.rz;
+        minX = c.cx - c.rx;
+        maxX = c.cx + c.rx;
+        minZ = c.cz - c.rz;
+        maxZ = c.cz + c.rz;
+        soa32[base6] = PRIM_ELLIPSE;
+        soa32[base6 + 1] = c.cx;
+        soa32[base6 + 2] = c.cz;
+        soa32[base6 + 3] = c.rx;
+        soa32[base6 + 4] = c.rz;
+        soa32[base6 + 5] = Math.max(c.rx, c.rz);
+      } else {
+        typeArr[i] = PRIM_OBB;
+        p0[i] = c.x;
+        p1[i] = c.z;
+        p2[i] = c.hx;
+        p3[i] = c.hz;
+        p4[i] = c.cos;
+        p5[i] = c.sin;
+        const ax = Math.abs(c.cos) * c.hx + Math.abs(c.sin) * c.hz;
+        const az = Math.abs(c.sin) * c.hx + Math.abs(c.cos) * c.hz;
+        minX = c.x - ax;
+        maxX = c.x + ax;
+        minZ = c.z - az;
+        maxZ = c.z + az;
+        soa32[base6] = PRIM_OBB;
+        soa32[base6 + 1] = c.x;
+        soa32[base6 + 2] = c.z;
+        soa32[base6 + 3] = c.hx;
+        soa32[base6 + 4] = c.hz;
+        soa32[base6 + 5] = Math.hypot(c.hx, c.hz);
+      }
+
+      const cx0 = Math.floor(minX * INV_CELL);
+      const cx1 = Math.floor(maxX * INV_CELL);
+      const cz0 = Math.floor(minZ * INV_CELL);
+      const cz1 = Math.floor(maxZ * INV_CELL);
+      cMinX[i] = cx0;
+      cMaxX[i] = cx1;
+      cMinZ[i] = cz0;
+      cMaxZ[i] = cz1;
+      if (cx0 < gMinCX) gMinCX = cx0;
+      if (cx1 > gMaxCX) gMaxCX = cx1;
+      if (cz0 < gMinCZ) gMinCZ = cz0;
+      if (cz1 > gMaxCZ) gMaxCZ = cz1;
+    }
+
+    fl.typeArr = typeArr;
+    fl.catArr = catArr;
+    fl.flagArr = flagArr;
+    fl.stamps = stamps;
+    fl.p0 = p0;
+    fl.p1 = p1;
+    fl.p2 = p2;
+    fl.p3 = p3;
+    fl.p4 = p4;
+    fl.p5 = p5;
+    fl.soa32 = soa32;
+
+    if (n === 0) {
+      fl.gridMinCX = 0;
+      fl.gridMinCZ = 0;
+      fl.gridW = 0;
+      fl.gridH = 0;
+      fl.gridCellsUsed = 0;
+      fl.cellStarts = new Int32Array(0);
+      fl.cellCounts = new Int32Array(0);
+      fl.cellIndices = new Int32Array(0);
+      continue;
+    }
+
+    const gridW = gMaxCX - gMinCX + 1;
+    const gridH = gMaxCZ - gMinCZ + 1;
+    const numCells = gridW * gridH;
+    const cellCounts = new Int32Array(numCells);
+
+    // Pass 1: count entries per dense 4.0m cell
+    for (let i = 0; i < n; i++) {
+      const x0 = cMinX[i] - gMinCX;
+      const x1 = cMaxX[i] - gMinCX;
+      const z0 = cMinZ[i] - gMinCZ;
+      const z1 = cMaxZ[i] - gMinCZ;
+      for (let gx = x0; gx <= x1; gx++) {
+        const rowOff = gx * gridH;
+        for (let gz = z0; gz <= z1; gz++) {
+          cellCounts[rowOff + gz]++;
+        }
+      }
+    }
+
+    // Pass 2: prefix sum -> O(1) cellStarts + total index buffer size
+    const cellStarts = new Int32Array(numCells);
+    let totalRefs = 0;
+    let usedCells = 0;
+    for (let cell = 0; cell < numCells; cell++) {
+      const cnt = cellCounts[cell];
+      cellStarts[cell] = totalRefs;
+      if (cnt > 0) {
+        usedCells++;
+        totalRefs += cnt;
+      }
+    }
+
+    // Pass 3: scatter collider indices in exact registration order (100% deterministic parity!)
+    const cellIndices = new Int32Array(totalRefs);
+    const writeCursor = new Int32Array(cellStarts);
+    for (let i = 0; i < n; i++) {
+      const x0 = cMinX[i] - gMinCX;
+      const x1 = cMaxX[i] - gMinCX;
+      const z0 = cMinZ[i] - gMinCZ;
+      const z1 = cMaxZ[i] - gMinCZ;
+      for (let gx = x0; gx <= x1; gx++) {
+        const rowOff = gx * gridH;
+        for (let gz = z0; gz <= z1; gz++) {
+          const cell = rowOff + gz;
+          cellIndices[writeCursor[cell]++] = i;
+        }
+      }
+    }
+
+    fl.gridMinCX = gMinCX;
+    fl.gridMinCZ = gMinCZ;
+    fl.gridW = gridW;
+    fl.gridH = gridH;
+    fl.gridCellsUsed = usedCells;
+    fl.cellStarts = cellStarts;
+    fl.cellCounts = cellCounts;
+    fl.cellIndices = cellIndices;
+  }
+
   return floors;
 }
 
@@ -1630,61 +1833,123 @@ export function createCollisionSystem() {
 
   let queryStamp = 0;
 
-  // Reusable scratch state (zero per-call heap allocations in hot loop)
-  const _st = { x: 0, z: 0 };
+  // Reusable scratch state & zero-GC result containers (zero per-call heap allocations in hot loop!)
+  // Initialize float fields to non-Smi doubles (0.5 -> 0.0) so V8 stores unboxed doubles in-object (0 HeapNumbers!)
+  const _st = { x: 0.5, z: 0.5 };
+  _st.x = 0.0;
+  _st.z = 0.0;
   const _flags = {
     blockedByEscalatorTruss: false,
     blockedByElevatorDoor: false,
     insideElevator: null
   };
+  const _hitCatsScratch = [];
+  const _playerOut = {
+    x: 0.5,
+    z: 0.5,
+    collided: false,
+    hitCategories: _hitCatsScratch,
+    blockedByEscalatorTruss: false,
+    blockedByElevatorDoor: false,
+    insideElevator: null
+  };
+  _playerOut.x = 0.0;
+  _playerOut.z = 0.0;
+  const _npcOut = { x: 0.5, z: 0.5, collided: false };
+  _npcOut.x = 0.0;
+  _npcOut.z = 0.0;
+  const _safeOut = { x: 0.5, z: 0.5, nudged: false };
+  _safeOut.x = 0.0;
+  _safeOut.z = 0.0;
+  const _safePrev = { x: 0.5, z: 0.5 };
+  const _safeNext = { x: 0.5, z: 0.5 };
+  const _inspectProbe = { x: 0.5, z: 0.5 };
+  const _prevStep = new Float64Array(2);
 
-  function resolveStaticGrid(floorIdx, st, r, hitCategories = null, activeEscalator = null) {
+  // Zero-alloc O(1) dense uniform 4.0m 2D Spatial Hash Grid + SoA primitive resolver
+  // Returns hit category bitmask (0 = no hit, bit (1<<catId) set for each hit category)
+  function resolveStaticGridMask(floorIdx, st, r, trackMask, activeEscalator = null) {
     const fl = floors[floorIdx];
-    if (!fl) return false;
+    if (!fl || fl.count === 0) return 0;
 
     const pad = r + 0.12;
-    const cx0 = Math.floor((st.x - pad) * INV_CELL);
-    const cx1 = Math.floor((st.x + pad) * INV_CELL);
-    const cz0 = Math.floor((st.z - pad) * INV_CELL);
-    const cz1 = Math.floor((st.z + pad) * INV_CELL);
+    let gx0 = Math.floor((st.x - pad) * INV_CELL) - fl.gridMinCX;
+    let gx1 = Math.floor((st.x + pad) * INV_CELL) - fl.gridMinCX;
+    let gz0 = Math.floor((st.z - pad) * INV_CELL) - fl.gridMinCZ;
+    let gz1 = Math.floor((st.z + pad) * INV_CELL) - fl.gridMinCZ;
 
-    const riding2FPromEsc = Boolean(
+    const gridW = fl.gridW;
+    const gridH = fl.gridH;
+    if (gx1 < 0 || gx0 >= gridW || gz1 < 0 || gz0 >= gridH) return 0;
+    if (gx0 < 0) gx0 = 0;
+    if (gx1 >= gridW) gx1 = gridW - 1;
+    if (gz0 < 0) gz0 = 0;
+    if (gz1 >= gridH) gz1 = gridH - 1;
+
+    const skip2FPromWell =
       floorIdx === 3 &&
-      activeEscalator &&
-      (activeEscalator.id === 'pr-up-2' || activeEscalator.id === 'pr-dn-2')
-    );
+      activeEscalator !== null &&
+      (activeEscalator.id === 'pr-up-2' || activeEscalator.id === 'pr-dn-2');
 
     queryStamp = (queryStamp + 1) & 0x3fffffff;
     if (queryStamp === 0) {
-      for (let i = 0; i < floors.length; i++) {
-        const list = floors[i].colliders;
-        for (let j = 0; j < list.length; j++) list[j]._stamp = 0;
+      for (let fi = 0; fi < floors.length; fi++) {
+        if (floors[fi].stamps) floors[fi].stamps.fill(0);
       }
       queryStamp = 1;
     }
     const stamp = queryStamp;
-    let collided = false;
 
-    for (let cx = cx0; cx <= cx1; cx++) {
-      for (let cz = cz0; cz <= cz1; cz++) {
-        const bucket = fl.grid.get(cellKey(cx, cz));
-        if (!bucket) continue;
-        for (let i = 0; i < bucket.length; i++) {
-          const c = bucket[i];
-          if (c._stamp === stamp) continue;
-          c._stamp = stamp;
-          if (riding2FPromEsc && c.tag === 'promenade-2f-esc-well') continue;
-          if (resolvePrimitive(st, c, r)) {
-            collided = true;
-            if (hitCategories && !hitCategories.includes(c.category)) {
-              hitCategories.push(c.category);
-            }
+    const cellStarts = fl.cellStarts;
+    const cellCounts = fl.cellCounts;
+    const cellIndices = fl.cellIndices;
+    const stamps = fl.stamps;
+    const typeArr = fl.typeArr;
+    const catArr = fl.catArr;
+    const flagArr = fl.flagArr;
+    const p0 = fl.p0;
+    const p1 = fl.p1;
+    const p2 = fl.p2;
+    const p3 = fl.p3;
+    const p4 = fl.p4;
+    const p5 = fl.p5;
+
+    let hitMask = 0;
+
+    for (let gx = gx0; gx <= gx1; gx++) {
+      const rowOff = gx * gridH;
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const cell = rowOff + gz;
+        const cnt = cellCounts[cell];
+        if (cnt === 0) continue;
+        const start = cellStarts[cell];
+        const end = start + cnt;
+        for (let k = start; k < end; k++) {
+          const idx = cellIndices[k];
+          if (stamps[idx] === stamp) continue;
+          stamps[idx] = stamp;
+          if (skip2FPromWell && (flagArr[idx] & FLAG_PROM_2F_ESC_WELL) !== 0) continue;
+
+          const t = typeArr[idx];
+          let didHit = false;
+          if (t === PRIM_AABB) {
+            didHit = pushCircleAABB(st, p0[idx], p1[idx], p2[idx], p3[idx], r);
+          } else if (t === PRIM_CYL) {
+            didHit = pushCircleCylinder(st, p0[idx], p1[idx], p2[idx], r);
+          } else if (t === PRIM_OBB) {
+            didHit = pushCircleOBB(st, p0[idx], p1[idx], p2[idx], p3[idx], p4[idx], p5[idx], r);
+          } else {
+            didHit = pushCircleEllipse(st, p0[idx], p1[idx], p2[idx], p3[idx], r);
+          }
+
+          if (didHit) {
+            hitMask |= trackMask ? (1 << catArr[idx]) : 1;
           }
         }
       }
     }
 
-    return collided;
+    return hitMask;
   }
 
   function resolveNpcSoftSolid(
@@ -1783,6 +2048,7 @@ export function createCollisionSystem() {
     activeEscalator = null,
     npcPositions = null
   ) {
+    // Use Float64Array _st2 so V8 never allocates HeapNumbers when passing stepPrevX/Z across calls!
     const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
     const pX = prevPos ? prevPos.x : nextPos.x;
     const pZ = prevPos ? prevPos.z : nextPos.z;
@@ -1791,7 +2057,8 @@ export function createCollisionSystem() {
 
     const totalDx = nX - pX;
     const totalDz = nZ - pZ;
-    const moveDist = Math.hypot(totalDx, totalDz);
+    // Use Math.sqrt(dx*dx + dz*dz) instead of Math.hypot (zero variadic arg boxing in V8!)
+    const moveDist = Math.sqrt(totalDx * totalDx + totalDz * totalDz);
     const moveDirX = moveDist > 1e-6 ? totalDx / moveDist : 0;
     const moveDirZ = moveDist > 1e-6 ? totalDz / moveDist : 0;
 
@@ -1807,37 +2074,42 @@ export function createCollisionSystem() {
     _flags.insideElevator = null;
 
     let collided = false;
-    const hitCategories = [];
+    let catMask = 0;
+    const stepDx = totalDx / steps;
+    const stepDz = totalDz / steps;
+    const hasNpcs = npcPositions !== null && npcPositions !== undefined && npcPositions.length > 0;
 
     for (let s = 1; s <= steps; s++) {
-      const stepPrevX = _st.x;
-      const stepPrevZ = _st.z;
-      _st.x += totalDx / steps;
-      _st.z += totalDz / steps;
+      _prevStep[0] = _st.x;
+      _prevStep[1] = _st.z;
+      _st.x += stepDx;
+      _st.z += stepDz;
 
       // 3-iteration solid-mass solver for clean multi-wall & corner sliding
       for (let iter = 0; iter < 3; iter++) {
         let iterHit = false;
 
-        if (resolveStaticGrid(fIdx, _st, playerRadius, hitCategories, activeEscalator)) {
+        const staticMask = resolveStaticGridMask(fIdx, _st, playerRadius, true, activeEscalator);
+        if (staticMask !== 0) {
           iterHit = true;
+          catMask |= staticMask;
         }
         if (resolveEllipticalVoids(fIdx, _st, playerRadius, activeEscalator)) {
           iterHit = true;
-          if (!hitCategories.includes('voids')) hitCategories.push('voids');
+          catMask |= (1 << 4); // voids
         }
         if (resolveEscalators(fIdx, escFloorData, _st, playerRadius, activeEscalator, false, _flags)) {
           iterHit = true;
-          if (!hitCategories.includes('escalators')) hitCategories.push('escalators');
+          catMask |= (1 << 6); // escalators
         }
-        if (resolveElevators(fIdx, _st, stepPrevX, stepPrevZ, playerRadius, traversal, false, _flags)) {
+        if (resolveElevators(fIdx, _st, _prevStep, playerRadius, traversal, false, _flags)) {
           iterHit = true;
-          if (!hitCategories.includes('elevators')) hitCategories.push('elevators');
+          catMask |= (1 << 7); // elevators
         }
-        if (npcPositions && npcPositions.length > 0) {
+        if (hasNpcs) {
           if (resolveNpcSoftSolid(fIdx, _st, playerRadius, npcPositions, moveDirX, moveDirZ, stepLen)) {
             iterHit = true;
-            if (!hitCategories.includes('npcs')) hitCategories.push('npcs');
+            catMask |= (1 << 8); // npcs
           }
         }
 
@@ -1846,61 +2118,114 @@ export function createCollisionSystem() {
       }
     }
 
-    return {
-      x: _st.x,
-      z: _st.z,
-      collided,
-      hitCategories,
-      blockedByEscalatorTruss: _flags.blockedByEscalatorTruss,
-      blockedByElevatorDoor: _flags.blockedByElevatorDoor,
-      insideElevator: _flags.insideElevator
-    };
+    _hitCatsScratch.length = 0;
+    if (catMask !== 0) {
+      for (let ci = 0; ci < CAT_NAMES.length; ci++) {
+        if ((catMask & (1 << ci)) !== 0) _hitCatsScratch.push(CAT_NAMES[ci]);
+      }
+    }
+
+    _playerOut.x = _st.x;
+    _playerOut.z = _st.z;
+    _playerOut.collided = collided;
+    _playerOut.blockedByEscalatorTruss = _flags.blockedByEscalatorTruss;
+    _playerOut.blockedByElevatorDoor = _flags.blockedByElevatorDoor;
+    _playerOut.insideElevator = _flags.insideElevator;
+    return _playerOut;
   }
 
   /**
    * Fast per-floor solid-mass pushout exported for `@malaysian-npcs` (`crowdSystem.js`)
    * Ensures NPCs NEVER walk through columns, kiosks, planters, walls, voids, escalators, or lift shafts!
+   * Zero per-call heap allocations (returns reusable `_npcOut` struct — caller reads `.x, .z, .collided` immediately).
    */
   function resolveNpcPosition(floorIdx, x, z, radius = 0.34) {
     const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
     _st.x = x;
     _st.z = z;
+    _prevStep[0] = x;
+    _prevStep[1] = z;
     let collided = false;
 
     for (let iter = 0; iter < 2; iter++) {
       let iterHit = false;
-      if (resolveStaticGrid(fIdx, _st, radius, null)) iterHit = true;
-      if (resolveEllipticalVoids(fIdx, _st, radius)) iterHit = true;
+      if (resolveStaticGridMask(fIdx, _st, radius, false, null) !== 0) iterHit = true;
+      if (resolveEllipticalVoids(fIdx, _st, radius, null)) iterHit = true;
       if (resolveEscalators(fIdx, escFloorData, _st, radius, null, true, null)) iterHit = true;
-      if (resolveElevators(fIdx, _st, x, z, radius, null, true, null)) iterHit = true;
+      if (resolveElevators(fIdx, _st, _prevStep, radius, null, true, null)) iterHit = true;
       if (iterHit) collided = true;
       else break;
     }
 
-    return { x: _st.x, z: _st.z, collided };
+    _npcOut.x = _st.x;
+    _npcOut.z = _st.z;
+    _npcOut.collided = collided;
+    return _npcOut;
   }
 
   /**
    * Diagnostic inspector: lists every collider intersecting (x, z) with given radius.
-   * Useful for automated floor audits & QA checks.
+   * Uses the dense 4.0m spatial grid for O(1) lookup (falls back cleanly across all analytical constraints).
    */
   function inspectPoint(floorIdx, x, z, radius = 0.42, traversal = null) {
     const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
     const fl = floors[fIdx];
     const hits = [];
-    const probe = { x, z };
+    const probe = _inspectProbe;
 
-    for (let i = 0; i < fl.colliders.length; i++) {
-      const c = fl.colliders[i];
-      probe.x = x;
-      probe.z = z;
-      if (resolvePrimitive(probe, c, radius)) {
-        hits.push({
-          category: c.category,
-          tag: c.tag,
-          type: c.type,
-          pushDist: Math.hypot(probe.x - x, probe.z - z)
-        });
+    if (fl && fl.count > 0) {
+      const pad = radius + 0.12;
+      let gx0 = Math.floor((x - pad) * INV_CELL) - fl.gridMinCX;
+      let gx1 = Math.floor((x + pad) * INV_CELL) - fl.gridMinCX;
+      let gz0 = Math.floor((z - pad) * INV_CELL) - fl.gridMinCZ;
+      let gz1 = Math.floor((z + pad) * INV_CELL) - fl.gridMinCZ;
+
+      if (gx1 >= 0 && gx0 < fl.gridW && gz1 >= 0 && gz0 < fl.gridH) {
+        if (gx0 < 0) gx0 = 0;
+        if (gx1 >= fl.gridW) gx1 = fl.gridW - 1;
+        if (gz0 < 0) gz0 = 0;
+        if (gz1 >= fl.gridH) gz1 = fl.gridH - 1;
+
+        queryStamp = (queryStamp + 1) & 0x3fffffff;
+        if (queryStamp === 0) {
+          for (let fi = 0; fi < floors.length; fi++) {
+            if (floors[fi].stamps) floors[fi].stamps.fill(0);
+          }
+          queryStamp = 1;
+        }
+        const stamp = queryStamp;
+        const cellStarts = fl.cellStarts;
+        const cellCounts = fl.cellCounts;
+        const cellIndices = fl.cellIndices;
+        const stamps = fl.stamps;
+        const list = fl.colliders;
+
+        for (let gx = gx0; gx <= gx1; gx++) {
+          const rowOff = gx * fl.gridH;
+          for (let gz = gz0; gz <= gz1; gz++) {
+            const cell = rowOff + gz;
+            const cnt = cellCounts[cell];
+            if (cnt === 0) continue;
+            const start = cellStarts[cell];
+            const end = start + cnt;
+            for (let k = start; k < end; k++) {
+              const idx = cellIndices[k];
+              if (stamps[idx] === stamp) continue;
+              stamps[idx] = stamp;
+              const c = list[idx];
+              probe.x = x;
+              probe.z = z;
+              if (resolvePrimitive(probe, c, radius)) {
+                hits.push({
+                  category: c.category,
+                  tag: c.tag,
+                  type: c.type,
+                  pushDist: Math.hypot(probe.x - x, probe.z - z)
+                });
+              }
+            }
+          }
+        }
       }
     }
 
@@ -1928,7 +2253,9 @@ export function createCollisionSystem() {
 
     probe.x = x;
     probe.z = z;
-    if (resolveElevators(fIdx, probe, x, z, radius, traversal, false, null)) {
+    _prevStep[0] = x;
+    _prevStep[1] = z;
+    if (resolveElevators(fIdx, probe, _prevStep, radius, traversal, false, null)) {
       hits.push({
         category: 'elevators',
         tag: 'elevator-shaft',
@@ -1947,31 +2274,30 @@ export function createCollisionSystem() {
    */
   function findSafeWalkablePoint(floorIdx, x, z, radius = 0.42, traversal = null) {
     const fIdx = clamp(floorIdx | 0, 0, FLOORS.length - 1);
-    const initial = resolvePlayerMovement(
-      fIdx,
-      { x, z },
-      { x, z },
-      radius,
-      traversal,
-      null,
-      null
-    );
+    _safePrev.x = x;
+    _safePrev.z = z;
+    _safeNext.x = x;
+    _safeNext.z = z;
+    const initial = resolvePlayerMovement(fIdx, _safePrev, _safeNext, radius, traversal, null, null);
     if (!initial.collided) {
-      return { x, z, nudged: false };
+      _safeOut.x = x;
+      _safeOut.z = z;
+      _safeOut.nudged = false;
+      return { x: _safeOut.x, z: _safeOut.z, nudged: false };
     }
 
+    // Save initial pushout coords BEFORE re-invoking resolvePlayerMovement (which reuses _playerOut!)
+    const initX = initial.x;
+    const initZ = initial.z;
+
     // Check if the direct pushout point is now completely clear
-    const verify = resolvePlayerMovement(
-      fIdx,
-      { x: initial.x, z: initial.z },
-      { x: initial.x, z: initial.z },
-      radius,
-      traversal,
-      null,
-      null
-    );
+    _safePrev.x = initX;
+    _safePrev.z = initZ;
+    _safeNext.x = initX;
+    _safeNext.z = initZ;
+    const verify = resolvePlayerMovement(fIdx, _safePrev, _safeNext, radius, traversal, null, null);
     if (!verify.collided) {
-      return { x: initial.x, z: initial.z, nudged: true };
+      return { x: initX, z: initZ, nudged: true };
     }
 
     // Small radial spiral fallback (up to 3.2m) for deeply-embedded teleport targets
@@ -1980,14 +2306,18 @@ export function createCollisionSystem() {
         const ang = (a / 12) * Math.PI * 2;
         const tx = x + Math.cos(ang) * dist;
         const tz = z + Math.sin(ang) * dist;
-        const check = resolvePlayerMovement(fIdx, { x: tx, z: tz }, { x: tx, z: tz }, radius, traversal, null, null);
+        _safePrev.x = tx;
+        _safePrev.z = tz;
+        _safeNext.x = tx;
+        _safeNext.z = tz;
+        const check = resolvePlayerMovement(fIdx, _safePrev, _safeNext, radius, traversal, null, null);
         if (!check.collided) {
           return { x: tx, z: tz, nudged: true };
         }
       }
     }
 
-    return { x: initial.x, z: initial.z, nudged: true };
+    return { x: initX, z: initZ, nudged: true };
   }
 
   /**
@@ -2007,12 +2337,13 @@ export function createCollisionSystem() {
 
     for (let f = 0; f < floors.length; f++) {
       const fl = floors[f];
-      const count = fl.colliders.length;
+      const count = fl.count;
       totalStatic += count;
       perFloor[f] = {
         code: fl.code,
         total: count,
-        gridCells: fl.grid.size,
+        gridCells: fl.gridCellsUsed,
+        gridDims: `${fl.gridW}x${fl.gridH}`,
         escalatorsLower: escFloorData[f].lower.length,
         escalatorsUpper: escFloorData[f].upperWells.length,
         ...fl.counts
@@ -2027,6 +2358,7 @@ export function createCollisionSystem() {
       totalKiosksRegistered: KIOSKS.length,
       totalEscalators: ESCALATOR_BANKS.length,
       totalElevators: ELEVATORS.length,
+      spatialBackend: 'soa-uniform-4m-grid',
       byCategory,
       perFloor
     };

@@ -24,6 +24,8 @@
 // ============================================================================
 
 import { fitFillText, fitStrokeText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['EZ101-IMAX'];
 
@@ -33,7 +35,9 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
     repeatY = 1,
     linear = false,
     clamp = true,
-    isSignage = false
+    isSignage = false,
+    logicalW = w,
+    logicalH = h
   } = opts;
 
   if (typeof document === 'undefined' || !document.createElement) {
@@ -51,10 +55,22 @@ function makeCanvasTex(THREE, w, h, drawFn, opts = {}) {
   }
 
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  const scale = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((w * scale) / 8) * 8);
+  const rh = Math.max(64, Math.round((h * scale) / 8) * 8);
+  canvas.width = rw;
+  canvas.height = rh;
   const g = canvas.getContext('2d', { willReadFrequently: true });
-  if (g) drawFn(g, w, h);
+  if (g) {
+    if (rw !== logicalW || rh !== logicalH) {
+      g.save();
+      g.scale(rw / logicalW, rh / logicalH);
+      drawFn(g, logicalW, logicalH);
+      g.restore();
+    } else {
+      drawFn(g, logicalW, logicalH);
+    }
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   if (!linear && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -446,7 +462,8 @@ export function build(ctx) {
   const floorY = fy + 0.036;
 
   const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = group) => {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx !== 0 || ry !== 0 || rz !== 0) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -517,7 +534,7 @@ export function build(ctx) {
     const logoU = (logoCenterX - (wallCenterX - wallW * 0.5)) / wallW;
     const imaxU = (-112.55 - (wallCenterX - wallW * 0.5)) / wallW;
 
-    const wallBackTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    const wallBackTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, 0);
       bg.addColorStop(0.0, '#4a453f');
       bg.addColorStop(0.22, '#625659');
@@ -558,9 +575,9 @@ export function build(ctx) {
         g.fillStyle = 'rgba(255, 232, 236, 0.08)';
         g.fillRect(x + 4, 0, 4, h);
       }
-    });
+    }, { logicalW: 1024, logicalH: 512 });
 
-    const wallBackEmissiveTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
+    const wallBackEmissiveTex = makeCanvasTex(THREE, 256, 128, (g, w, h) => {
       g.fillStyle = '#030102';
       g.fillRect(0, 0, w, h);
       const rg = g.createRadialGradient(w * logoU, h * 0.46, 10, w * logoU, h * 0.46, w * 0.28);
@@ -575,7 +592,7 @@ export function build(ctx) {
       yg.addColorStop(1.0, 'rgba(0,0,0,0)');
       g.fillStyle = yg;
       g.fillRect(0, 0, w, h);
-    });
+    }, { logicalW: 512, logicalH: 256 });
 
     const wallBackMat = new THREE.MeshStandardMaterial({
       map: wallBackTex,
@@ -682,7 +699,7 @@ export function build(ctx) {
     }
 
     // Dark Brushed Antique-Bronze Baseboard flush along North wall bottom
-    const bronzeBaseTex = makeCanvasTex(THREE, 1024, 128, (g, w, h) => {
+    const bronzeBaseTex = makeCanvasTex(THREE, 512, 64, (g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, 0);
       bg.addColorStop(0.0, '#1e1611');
       bg.addColorStop(0.24, '#2d2018');
@@ -714,7 +731,7 @@ export function build(ctx) {
       g.fillRect(0, 5, w, 3);
       g.fillStyle = 'rgba(6, 2, 2, 0.62)';
       g.fillRect(0, h - 12, w, 12);
-    });
+    }, { logicalW: 1024, logicalH: 128 });
     const bronzeBaseMat = new THREE.MeshStandardMaterial({
       map: bronzeBaseTex,
       emissive: '#620610',
@@ -780,7 +797,7 @@ export function build(ctx) {
 
     const haloW = 8.80;
     const haloH = 3.85;
-    const haloTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    const haloTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
       g.clearRect(0, 0, w, h);
 
       const aura = g.createRadialGradient(w * 0.48, h * 0.50, 18, w * 0.48, h * 0.50, w * 0.46);
@@ -834,7 +851,7 @@ export function build(ctx) {
         starScale: 1.03
       });
       g.restore();
-    }, { isSignage: true });
+    }, { isSignage: true, logicalW: 1024, logicalH: 512 });
 
     tgvHaloMat = new THREE.MeshStandardMaterial({
       map: haloTex,
@@ -846,6 +863,7 @@ export function build(ctx) {
       roughness: 0.4,
       metalness: 0.0
     });
+    tgvHaloMat.userData = { animated: true, noIntern: true };
     const haloPlane = addMesh(new THREE.PlaneGeometry(haloW, haloH), tgvHaloMat, logoCenterX, logoCenterY, fluteFrontZ + 0.012);
     haloPlane.renderOrder = 2;
     haloPlane.userData.noMerge = true;
@@ -982,7 +1000,7 @@ export function build(ctx) {
 
     const soffitDepth = 1.80;
     const soffitZ = -20.65;
-    const soffitAlbedoTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+    const soffitAlbedoTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
       const base = g.createLinearGradient(0, 0, w, 0);
       base.addColorStop(0.0, '#6a625e');
       base.addColorStop(0.24, '#84767a');
@@ -1006,9 +1024,9 @@ export function build(ctx) {
       yl.addColorStop(1.0, 'rgba(150, 110, 30, 0.0)');
       g.fillStyle = yl;
       g.fillRect(0, 0, w, h);
-    });
+    }, { logicalW: 1024, logicalH: 512 });
 
-    const soffitEmissiveTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
+    const soffitEmissiveTex = makeCanvasTex(THREE, 256, 128, (g, w, h) => {
       g.fillStyle = '#070305';
       g.fillRect(0, 0, w, h);
       const rg = g.createRadialGradient(w * 0.48, h * 0.84, 12, w * 0.48, h * 0.62, w * 0.40);
@@ -1018,7 +1036,7 @@ export function build(ctx) {
       rg.addColorStop(1.0, '#080305');
       g.fillStyle = rg;
       g.fillRect(0, 0, w, h);
-    });
+    }, { logicalW: 512, logicalH: 256 });
 
     const soffitMat = new THREE.MeshStandardMaterial({
       map: soffitAlbedoTex,
@@ -1072,8 +1090,8 @@ export function build(ctx) {
     const makeFiligreePanelTex = (baseHex, highlightHex, crimsonTintAlpha) =>
       makeCanvasTex(
         THREE,
-        1024,
-        1024,
+        512,
+        512,
         (g, w, h) => {
           const mg = g.createLinearGradient(0, 0, w, h);
           mg.addColorStop(0.0, baseHex);
@@ -1172,7 +1190,7 @@ export function build(ctx) {
           g.lineWidth = 3;
           g.strokeRect(24, 24, w - 48, h - 48);
         },
-        { repeatX: 4, repeatY: 4, clamp: false }
+        { repeatX: 4, repeatY: 4, clamp: false, logicalW: 1024, logicalH: 1024 }
       );
 
     const laserSideMat = new THREE.MeshStandardMaterial({
@@ -1389,7 +1407,7 @@ export function build(ctx) {
   // ==========================================================================
   {
     const makeBalustradeTexture = (isLeftCrimson) =>
-      makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+      makeCanvasTex(THREE, 512, 256, (g, w, h) => {
         if (isLeftCrimson) {
           const bg = g.createLinearGradient(0, 0, w, h);
           bg.addColorStop(0.0, '#c8041c');
@@ -1462,7 +1480,7 @@ export function build(ctx) {
           });
           g.restore();
         }
-      }, { isSignage: true });
+      }, { isSignage: true, logicalW: 1024, logicalH: 512 });
 
     const leftGlassTex = makeBalustradeTexture(true);
     const rightGlassTex = makeBalustradeTexture(false);
@@ -1636,7 +1654,7 @@ export function build(ctx) {
     addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 12), soilMat, potX, floorY + 0.66, potZ);
 
     // Shaded 512x512 fenestrated Monstera deliciosa leaf texture w/ opaque destination-out notches
-    const monsteraTex = makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+    const monsteraTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       const lg = g.createLinearGradient(w * 0.08, h * 0.22, w * 0.92, h * 0.82);
       lg.addColorStop(0.0, '#3e6620');
@@ -1707,7 +1725,7 @@ export function build(ctx) {
         g.fill();
       }
       g.restore();
-    });
+    }, { logicalW: 512, logicalH: 512 });
 
     const monsteraMat = new THREE.MeshStandardMaterial({
       map: monsteraTex,
@@ -1786,7 +1804,7 @@ export function build(ctx) {
       { w: 0.082, col: '#111013', gloss: 0.32 }
     ];
 
-    const floorAlbedoTex = makeCanvasTex(THREE, 1024, 1024, (g, w, h) => {
+    const floorAlbedoTex = makeCanvasTex(THREE, 512, 512, (g, w, h) => {
       g.fillStyle = '#111013';
       g.fillRect(0, 0, w, h);
 
@@ -1835,9 +1853,9 @@ export function build(ctx) {
       wallAo.addColorStop(1.0, 'rgba(4, 1, 2, 0.0)');
       g.fillStyle = wallAo;
       g.fillRect(0, 0, w, 30);
-    });
+    }, { logicalW: 1024, logicalH: 1024 });
 
-    const floorEmissiveTex = makeCanvasTex(THREE, 512, 512, (g, w, h) => {
+    const floorEmissiveTex = makeCanvasTex(THREE, 256, 256, (g, w, h) => {
       g.fillStyle = '#020102';
       g.fillRect(0, 0, w, h);
       let curX = 0;
@@ -1856,7 +1874,7 @@ export function build(ctx) {
         }
         curX += sw;
       }
-    });
+    }, { logicalW: 512, logicalH: 512 });
 
     // Calibrated envMapIntensity: 0.45 keeps stripes dark & glossy even at grazing ROAM-10 angles!
     const foyerFloorMat = new THREE.MeshStandardMaterial({
@@ -1897,7 +1915,13 @@ export function build(ctx) {
   function onFloorChange(floorIdx) {
     const active = floorIdx === 4;
     for (let i = 0; i < foyerLights.length; i++) {
-      foyerLights[i].visible = active;
+      const l = foyerLights[i];
+      if (l.userData && l.userData._harvestedLight) {
+        l.userData._active = active;
+        l.visible = false;
+      } else {
+        l.visible = active;
+      }
     }
   }
 
@@ -1908,7 +1932,7 @@ export function build(ctx) {
     }
     for (let i = 0; i < foyerLights.length; i++) {
       const l = foyerLights[i];
-      if (!l.visible) continue;
+      if (!l.visible && !(l.userData && l.userData._harvestedLight && l.userData._active)) continue;
       const base = l.userData.baseIntensity || 4.0;
       l.intensity = base * (1.0 + Math.sin(elapsed * 1.85 + i * 0.7) * 0.05);
     }

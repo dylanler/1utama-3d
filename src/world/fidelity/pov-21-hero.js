@@ -18,6 +18,8 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['F217B'];
 export const externalFullFacadeLots = ['F217B'];
@@ -30,10 +32,22 @@ function makeTexture(THREE, w, h, drawFn, repeatX = 1, repeatY = 1, isSignage = 
     return tex;
   }
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  const s = getTierTexScale();
+  const rw = Math.max(64, Math.round(w * s));
+  const rh = Math.max(64, Math.round(h * s));
+  canvas.width = rw;
+  canvas.height = rh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (ctx) drawFn(ctx, w, h);
+  if (ctx) {
+    if (rw !== w || rh !== h) {
+      ctx.save();
+      ctx.scale(rw / w, rh / h);
+      drawFn(ctx, w, h);
+      ctx.restore();
+    } else {
+      drawFn(ctx, w, h);
+    }
+  }
   const tex = new THREE.CanvasTexture(canvas);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   if (isSignage) {
@@ -77,7 +91,8 @@ export function build(ctx) {
   group.add(root);
 
   function addM(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = root, renderOrder = 0) {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map((item) => internMaterial(item)) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -427,7 +442,7 @@ export function build(ctx) {
   ];
 
   // 8. Satin-Reflective Warm Elongated Running-Bond Porcelain Floor Texture (0 emissive -> zero whiteout!)
-  const satinPorcelainTex = makeTexture(THREE, 1024, 1024, (c, w, h) => {
+  const satinPorcelainTex = makeTexture(THREE, 512, 512, (c, w, h) => {
     c.fillStyle = '#d6cec0';
     c.fillRect(0, 0, w, h);
 
@@ -443,16 +458,16 @@ export function build(ctx) {
         const gg = 207 + delta;
         const bb = 195 + delta;
         c.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
-        c.fillRect(col * cW + xOff + 2, r * rH + 2, cW - 4, rH - 4);
+        c.fillRect(col * cW + xOff + 1, r * rH + 1, cW - 2, rH - 2);
       }
       c.fillStyle = 'rgba(138, 129, 114, 0.68)';
-      c.fillRect(0, r * rH, w, 2.4);
+      c.fillRect(0, r * rH, w, 1.5);
     }
     c.fillStyle = 'rgba(142, 133, 118, 0.55)';
     for (let r = 0; r < rows; r++) {
       const xOff = (r % 2) * (cW * 0.5);
       for (let col = 0; col <= cols; col++) {
-        c.fillRect(col * cW + xOff, r * rH, 2.2, rH);
+        c.fillRect(col * cW + xOff, r * rH, 1.4, rH);
       }
     }
 
@@ -716,7 +731,7 @@ export function build(ctx) {
     // With rotY = +PI/2: local +Z (mat index 4) faces East (+X, seen in POV-21), local -Z (mat index 5) faces West (-X)!
     const signBoard = new THREE.Mesh(
       new THREE.BoxGeometry(sw, sh, sd),
-      [revealSilverMat, revealSilverMat, revealSilverMat, revealSilverMat, prom1FSignEastMat, prom1FSignWestMat]
+      [revealSilverMat, revealSilverMat, revealSilverMat, revealSilverMat, prom1FSignEastMat, prom1FSignWestMat].map((m) => internMaterial(m))
     );
     signBoard.position.set(sx, sy, sz);
     signBoard.rotation.set(0, Math.PI / 2, 0);
@@ -797,7 +812,7 @@ export function build(ctx) {
     // 3. Glossy matte-black backlit 'TANGOO' projecting blade overhead at divX (x = -7.97, z = -8.90)
     const lbMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.16, 0.56, 1.02),
-      [tangooSignMat, tangooSignMat, matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat]
+      [tangooSignMat, tangooSignMat, matteBlackMat, matteBlackMat, matteBlackMat, matteBlackMat].map((m) => internMaterial(m))
     );
     lbMesh.position.set(divX, y1F + 3.55, -8.90);
     lbMesh.castShadow = false;
@@ -1034,7 +1049,7 @@ export function build(ctx) {
       addM(new THREE.BoxGeometry(0.20, 0.020, 0.60), revealSilverMat, stX, y1F + 0.085, stZ);
       const stBoard = new THREE.Mesh(
         new THREE.BoxGeometry(0.075, 1.44, 0.58),
-        [standeeMat, standeeMat, revealSilverMat, revealSilverMat, revealSilverMat, revealSilverMat]
+        [standeeMat, standeeMat, revealSilverMat, revealSilverMat, revealSilverMat, revealSilverMat].map((m) => internMaterial(m))
       );
       stBoard.position.set(stX, y1F + 0.81, stZ);
       stBoard.castShadow = false;

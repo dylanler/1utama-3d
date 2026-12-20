@@ -20,6 +20,8 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['F120', 'F121'];
 export const externalFullFacadeLots = ['F120', 'F121'];
@@ -53,7 +55,7 @@ function fbm(x, y) {
   return val;
 }
 
-function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false } = {}) {
+function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = false, isSignage = false, logicalW = w, logicalH = h } = {}) {
   if (typeof document === 'undefined') {
     const data = new Uint8Array(16).fill(255);
     const dt = new THREE.DataTexture(data, 2, 2, THREE.RGBAFormat);
@@ -67,11 +69,21 @@ function makeCanvasTex(THREE, w, h, drawFn, { repeatX = 1, repeatY = 1, alpha = 
     return dt;
   }
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const scale = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((w * scale) / 8) * 8);
+  const rh = Math.max(64, Math.round((h * scale) / 8) * 8);
+  c.width = rw;
+  c.height = rh;
   const g = c.getContext('2d', { willReadFrequently: true });
-  if (alpha) g.clearRect(0, 0, w, h);
-  drawFn(g, w, h);
+  if (alpha) g.clearRect(0, 0, rw, rh);
+  if (rw !== logicalW || rh !== logicalH) {
+    g.save();
+    g.scale(rw / logicalW, rh / logicalH);
+    drawFn(g, logicalW, logicalH);
+    g.restore();
+  } else {
+    drawFn(g, logicalW, logicalH);
+  }
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = isSignage ? 8 : 2;
@@ -108,17 +120,17 @@ export function build(ctx) {
   heroGroup.name = 'POV16_AEON_BoostJuice_Hero';
   group.add(heroGroup);
 
-  // Separate non-merged group strictly for floor contact shadows (renderOrder=4 above Reflector=2)
+  // Separate group for floor contact shadows (renderOrder=4 above Reflector=2; batched into 1 draw call!)
   const aoShadowGroup = new THREE.Group();
   aoShadowGroup.name = 'POV16_ContactShadows';
-  aoShadowGroup.userData.noMerge = true;
   heroGroup.add(aoShadowGroup);
 
   const defaultParent = heroGroup;
 
   // Safe mesh helper (NEVER Object.assign on Three.js position/rotation!)
   const addMesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = defaultParent) => {
-    const m = new THREE.Mesh(geo, mat);
+    const internedMat = Array.isArray(mat) ? mat.map(internMaterial) : internMaterial(mat);
+    const m = new THREE.Mesh(geo, internedMat);
     m.position.set(x, y, z);
     if (rx || ry || rz) m.rotation.set(rx, ry, rz);
     m.castShadow = false;
@@ -141,12 +153,12 @@ export function build(ctx) {
     g.fillRect(0, 0, w, h);
   }, { alpha: true });
 
-  const aoMat = new THREE.MeshBasicMaterial({
+  const aoMat = internMaterial(new THREE.MeshBasicMaterial({
     map: aoTex,
     transparent: true,
     opacity: 0.72,
     depthWrite: false
-  });
+  }));
   const aoPlaneGeo = new THREE.PlaneGeometry(1, 1);
 
   const addContactShadow = (x, z, sx, sz) => {
@@ -155,7 +167,6 @@ export function build(ctx) {
     m.position.set(x, fy + 0.027, z);
     m.scale.set(sx, sz, 1);
     m.renderOrder = 4;
-    m.userData.noMerge = true;
     aoShadowGroup.add(m);
     return m;
   };
@@ -789,8 +800,8 @@ export function build(ctx) {
     fitFillText(g, '1 UTAMA SHOPPING CENTRE • LEVEL 1', w * 0.5, 462, Math.floor(w * 0.82));
   }, { isSignage: true });
 
-  // 1L. Vertically Ribbed Polycarbonate Suitcase Texture (256x256)
-  const makeSuitcaseTex = (baseHex, hiHex, darkHex) => makeCanvasTex(THREE, 256, 256, (g, w, h) => {
+  // 1L. Vertically Ribbed Polycarbonate Suitcase Texture (128x128, drawn in 256x256 logical space)
+  const makeSuitcaseTex = (baseHex, hiHex, darkHex) => makeCanvasTex(THREE, 128, 128, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, h);
     gr.addColorStop(0.0, hiHex);
     gr.addColorStop(0.45, baseHex);
@@ -810,10 +821,10 @@ export function build(ctx) {
     g.fillRect(w * 0.36, 44, w * 0.28, 16);
     g.fillStyle = '#1e293b';
     g.fillRect(w * 0.40, 49, w * 0.20, 6);
-  });
+  }, { logicalW: 256, logicalH: 256 });
 
-  // 1M. Sunlit AEON Department Store Interior Depth Panorama (1024x512 — fitFillText!)
-  const aeonInteriorTex = makeCanvasTex(THREE, 1024, 512, (g, w, h) => {
+  // 1M. Sunlit AEON Department Store Interior Depth Panorama (512x256, logical 1024x512 — fitFillText!)
+  const aeonInteriorTex = makeCanvasTex(THREE, 512, 256, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0.0, '#f4ecde');
     bg.addColorStop(0.20, '#efe5d4');
@@ -888,7 +899,7 @@ export function build(ctx) {
     flAO.addColorStop(1, 'rgba(28, 22, 18, 0)');
     g.fillStyle = flAO;
     g.fillRect(0, 428, w, 28);
-  });
+  }, { logicalW: 1024, logicalH: 512 });
 
   // 1N. Illuminated AEON Promo Stand Texture (256x512 — fitFillText & isSignage!)
   const aeonPromoTex = makeCanvasTex(THREE, 256, 512, (g, w, h) => {
@@ -1666,6 +1677,16 @@ export function build(ctx) {
       addMesh(microSprGeo, M.brushedSilver, px + 0.65, ceilY - 0.004, -17.80);
     }
   }
+
+  // Intern all remaining materials on heroGroup
+  heroGroup.traverse((obj) => {
+    if (!obj.isMesh) return;
+    if (Array.isArray(obj.material)) {
+      obj.material = obj.material.map(internMaterial);
+    } else if (obj.material) {
+      obj.material = internMaterial(obj.material);
+    }
+  });
 
   return { group };
 }

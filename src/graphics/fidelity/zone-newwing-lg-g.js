@@ -4,22 +4,41 @@
 // ============================================================================
 import { fitFillText } from '../textFit.js';
 
-function drawSpacedText(ctx, text, cx, cy, tracking = 0) {
+function drawSpacedText(ctx, text, cx, cy, tracking = 0, maxW = 0) {
+  const str = String(text ?? '');
+  if (!str) return;
   if (!tracking) {
-    ctx.fillText(text, cx, cy);
+    fitFillText(ctx, str, cx, cy, maxW > 0 ? maxW : undefined);
     return;
   }
-  const chars = Array.from(text);
-  const widths = chars.map((c) => ctx.measureText(c).width);
-  const totalW = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
+  const origFont = ctx.font;
+  const chars = Array.from(str);
+  const measureAll = (tr) => {
+    const widths = chars.map((c) => ctx.measureText(c).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + tr * Math.max(0, chars.length - 1);
+    return { widths, totalW };
+  };
+  let effTracking = tracking;
+  let { widths, totalW } = measureAll(effTracking);
+  if (maxW > 0 && totalW > maxW) {
+    const ratio = maxW / totalW;
+    effTracking = tracking * ratio;
+    const m = origFont.match(/(\d+(?:\.\d+)?)px/);
+    if (m) {
+      const scaledPx = Math.max(9, Math.floor(parseFloat(m[1]) * ratio));
+      ctx.font = origFont.replace(/(\d+(?:\.\d+)?)px/, `${scaledPx}px`);
+      ({ widths, totalW } = measureAll(effTracking));
+    }
+  }
   let x = cx - totalW * 0.5;
   const prevAlign = ctx.textAlign;
   ctx.textAlign = 'left';
   for (let i = 0; i < chars.length; i++) {
-    ctx.fillText(chars[i], x, cy);
-    x += widths[i] + tracking;
+    fitFillText(ctx, chars[i], x, cy, widths[i] + 2);
+    x += widths[i] + effTracking;
   }
   ctx.textAlign = prevAlign;
+  ctx.font = origFont;
 }
 
 function drawMicroLot(ctx, w, text, color = 'rgba(255,255,255,0.68)', align = 'right') {
@@ -28,7 +47,7 @@ function drawMicroLot(ctx, w, text, color = 'rgba(255,255,255,0.68)', align = 'r
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = 'top';
-  ctx.fillText(text, align === 'right' ? w - 26 : 26, 16);
+  fitFillText(ctx, text, align === 'right' ? w - 26 : 26, 16, Math.max(120, w * 0.42));
   ctx.restore();
 }
 
@@ -89,14 +108,14 @@ export const fasciaPainters = {
     ctx.font = '800 32px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('JG', cx - 255, h * 0.48);
+    fitFillText(ctx, 'JG', cx - 255, h * 0.48, 60);
 
     ctx.font = '800 72px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#ffffff';
-    drawSpacedText(ctx, 'JAYA GROCER', cx + 22, h * 0.44, 6);
+    drawSpacedText(ctx, 'JAYA GROCER', cx + 22, h * 0.44, 6, w * 0.72);
     ctx.font = '600 22px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#e5e0d8';
-    drawSpacedText(ctx, 'FRESH PRODUCE  •  GOURMET MARKET  •  BAKERY', cx + 22, h * 0.78, 3);
+    drawSpacedText(ctx, 'FRESH PRODUCE  •  GOURMET MARKET  •  BAKERY', cx + 22, h * 0.78, 3, w * 0.76);
     ctx.restore();
 
     if (ctxE) {
@@ -105,7 +124,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ffffff';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'JAYA GROCER', cx + 22, h * 0.44, 6);
+      drawSpacedText(ctxE, 'JAYA GROCER', cx + 22, h * 0.44, 6, w * 0.72);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'LG309 PASAR RAYA');
@@ -210,33 +229,29 @@ export const fasciaPainters = {
     ctx.fillRect(0, h - 6, w, 6);
 
     const cx = w * 0.5;
-    ctx.save();
-    ctx.font = '700 74px "Helvetica Neue", Arial, sans-serif';
-    ctx.textBaseline = 'middle';
-    const wAbs = ctx.measureText('absolute ').width;
-    const wThai = ctx.measureText('thai').width;
-    const startX = cx - (wAbs + wThai) * 0.5;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('absolute ', startX, h * 0.52);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillText('thai', startX + wAbs, h * 0.52);
-    ctx.restore();
-
-    if (ctxE) {
-      ctxE.save();
-      ctxE.font = '700 74px "Helvetica Neue", Arial, sans-serif';
-      ctxE.textBaseline = 'middle';
-      ctxE.textAlign = 'left';
-      const wAbsE = ctxE.measureText('absolute ').width;
-      const wThaiE = ctxE.measureText('thai').width;
-      const startXE = cx - (wAbsE + wThaiE) * 0.5;
-      ctxE.fillStyle = '#ffffff';
-      ctxE.fillText('absolute ', startXE, h * 0.52);
-      ctxE.fillStyle = '#ef4444';
-      ctxE.fillText('thai', startXE + wAbsE, h * 0.52);
-      ctxE.restore();
-    }
+    const drawAbsThai = (c) => {
+      c.save();
+      c.font = '700 74px "Helvetica Neue", Arial, sans-serif';
+      c.textBaseline = 'middle';
+      c.textAlign = 'left';
+      const maxTotal = w * 0.86;
+      let wAbs = c.measureText('absolute ').width;
+      let wThai = c.measureText('thai').width;
+      if (wAbs + wThai > maxTotal && wAbs + wThai > 0) {
+        const px = Math.max(24, Math.floor(74 * (maxTotal / (wAbs + wThai))));
+        c.font = `700 ${px}px "Helvetica Neue", Arial, sans-serif`;
+        wAbs = c.measureText('absolute ').width;
+        wThai = c.measureText('thai').width;
+      }
+      const startX = cx - (wAbs + wThai) * 0.5;
+      c.fillStyle = '#ffffff';
+      fitFillText(c, 'absolute ', startX, h * 0.52, wAbs + 4);
+      c.fillStyle = '#ef4444';
+      fitFillText(c, 'thai', startX + wAbs, h * 0.52, wThai + 4);
+      c.restore();
+    };
+    drawAbsThai(ctx);
+    if (ctxE) drawAbsThai(ctxE);
     drawMicroLot(ctx, w, 'RESTORAN  LG348', 'rgba(255,255,255,0.6)', 'left');
     return true;
   },
@@ -296,10 +311,10 @@ export const fasciaPainters = {
     ctx.fillStyle = '#fff1f2';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Secret Recipe', cx, h * 0.46);
+    fitFillText(ctx, 'Secret Recipe', cx, h * 0.46, w * 0.86);
     ctx.font = '600 20px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#fecdd3';
-    drawSpacedText(ctx, 'CAKES & CAFÉ  •  SINCE 1997', cx, h * 0.80, 5);
+    drawSpacedText(ctx, 'CAKES & CAFÉ  •  SINCE 1997', cx, h * 0.80, 5, w * 0.86);
     ctx.restore();
 
     if (ctxE) {
@@ -308,7 +323,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ffe4e6';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('Secret Recipe', cx, h * 0.46);
+      fitFillText(ctxE, 'Secret Recipe', cx, h * 0.46, w * 0.86);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'LG353-355 KAFE');
@@ -413,10 +428,10 @@ export const fasciaPainters = {
     ctx.fillStyle = '#fef3c7';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'KyoChon 1991', cx, h * 0.46, 5);
+    drawSpacedText(ctx, 'KyoChon 1991', cx, h * 0.46, 5, w * 0.86);
     ctx.font = '600 19px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#f59e0b';
-    drawSpacedText(ctx, 'KOREAN SOY GARLIC & RED PEPPER CHICKEN', cx, h * 0.80, 4);
+    drawSpacedText(ctx, 'KOREAN SOY GARLIC & RED PEPPER CHICKEN', cx, h * 0.80, 4, w * 0.88);
     ctx.restore();
 
     if (ctxE) {
@@ -425,7 +440,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#fde68a';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'KyoChon 1991', cx, h * 0.46, 5);
+      drawSpacedText(ctxE, 'KyoChon 1991', cx, h * 0.46, 5, w * 0.86);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'LG311 RESTORAN');
@@ -482,7 +497,7 @@ export const fasciaPainters = {
     ctx.fillStyle = '#c8102e';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Tim Hortons', cx, h * 0.50);
+    fitFillText(ctx, 'Tim Hortons', cx, h * 0.50, w * 0.86);
     ctx.restore();
 
     if (ctxE) {
@@ -491,7 +506,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ef4444';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('Tim Hortons', cx, h * 0.50);
+      fitFillText(ctxE, 'Tim Hortons', cx, h * 0.50, w * 0.86);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'LG357 KAFE', 'rgba(75,55,35,0.72)');
@@ -517,10 +532,10 @@ export const fasciaPainters = {
     ctx.fillStyle = '#bef264';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Fish & Co.', cx, h * 0.45);
+    fitFillText(ctx, 'Fish & Co.', cx, h * 0.45, w * 0.86);
     ctx.font = '600 20px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#e5e7eb';
-    drawSpacedText(ctx, 'seafood in a pan', cx, h * 0.80, 4);
+    drawSpacedText(ctx, 'seafood in a pan', cx, h * 0.80, 4, w * 0.84);
     ctx.restore();
 
     if (ctxE) {
@@ -529,7 +544,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#d9f99d';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('Fish & Co.', cx, h * 0.45);
+      fitFillText(ctxE, 'Fish & Co.', cx, h * 0.45, w * 0.86);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'LG350 RESTORAN');
@@ -591,11 +606,11 @@ export const fasciaPainters = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1e293b';
     ctx.font = '700 80px "Helvetica Neue", Arial, sans-serif';
-    drawSpacedText(ctx, 'PARKSON', -215, h * 0.56, 8);
+    drawSpacedText(ctx, 'PARKSON', -215, h * 0.56, 8, 460);
     ctx.font = 'italic 600 80px Georgia, serif';
-    ctx.fillText('Elite', 125, h * 0.56);
+    fitFillText(ctx, 'Elite', 125, h * 0.56, 200);
     ctx.font = '700 72px "Noto Serif SC", Georgia, serif';
-    ctx.fillText('百盛', 310, h * 0.56);
+    fitFillText(ctx, '百盛', 310, h * 0.56, 180);
     ctx.restore();
 
     if (ctxE) {
@@ -734,7 +749,7 @@ export const fasciaPainters = {
     ctx.fillStyle = '#dc2626';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('H&M', cx, h * 0.52);
+    fitFillText(ctx, 'H&M', cx, h * 0.52, w * 0.80);
     ctx.restore();
 
     if (ctxE) {
@@ -743,7 +758,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ef4444';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('H&M', cx, h * 0.52);
+      fitFillText(ctxE, 'H&M', cx, h * 0.52, w * 0.80);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'G303 BUTIK', 'rgba(24,24,27,0.58)');
@@ -796,7 +811,7 @@ export const fasciaPainters = {
     ctx.fillStyle = '#d4af37';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'POLO RALPH LAUREN', cx, h * 0.52, 10);
+    drawSpacedText(ctx, 'POLO RALPH LAUREN', cx, h * 0.52, 10, w - 56);
     ctx.restore();
 
     if (ctxE) {
@@ -805,7 +820,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#eab308';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'POLO RALPH LAUREN', cx, h * 0.52, 10);
+      drawSpacedText(ctxE, 'POLO RALPH LAUREN', cx, h * 0.52, 10, w - 56);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'G307 BUTIK', 'rgba(212,175,55,0.75)');
@@ -969,10 +984,10 @@ export const fasciaPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'DENZA', cx + 18, h * 0.45, 18);
+    drawSpacedText(ctx, 'DENZA', cx + 18, h * 0.45, 18, w * 0.72);
     ctx.font = '500 18px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = '#cbd5e1';
-    drawSpacedText(ctx, 'SIME DARBY BEYOND AUTO  •  PUSAT PAMERAN KERETA', cx + 18, h * 0.80, 3);
+    drawSpacedText(ctx, 'SIME DARBY BEYOND AUTO  •  PUSAT PAMERAN KERETA', cx + 18, h * 0.80, 3, w * 0.84);
     ctx.restore();
 
     if (ctxE) {
@@ -981,7 +996,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ffffff';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'DENZA', cx + 18, h * 0.45, 18);
+      drawSpacedText(ctxE, 'DENZA', cx + 18, h * 0.45, 18, w * 0.72);
       ctxE.restore();
     }
     return true;
@@ -1007,7 +1022,7 @@ export const fasciaPainters = {
     ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,0.35)';
     ctx.shadowBlur = 6;
-    drawSpacedText(ctx, 'TSL | 謝瑞麟', cx, h * 0.52, 8);
+    drawSpacedText(ctx, 'TSL | 謝瑞麟', cx, h * 0.52, 8, w * 0.86);
     ctx.restore();
 
     if (ctxE) {
@@ -1016,7 +1031,7 @@ export const fasciaPainters = {
       ctxE.fillStyle = '#ffffff';
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      drawSpacedText(ctxE, 'TSL | 謝瑞麟', cx, h * 0.52, 8);
+      drawSpacedText(ctxE, 'TSL | 謝瑞麟', cx, h * 0.52, 8, w * 0.86);
       ctxE.restore();
     }
     drawMicroLot(ctx, w, 'G315 KEDAI EMAS', 'rgba(24,24,27,0.60)');
@@ -1046,7 +1061,7 @@ export const backwallPainters = {
       ctx.fillStyle = s.col;
       ctx.fillRect(s.x - 10, 78, 200, 4);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(s.label, s.x + 90, 62);
+      fitFillText(ctx, s.label, s.x + 90, 62, 186);
     }
     // Illuminated gourmet shelving bays
     for (let bx = 28; bx < w - 28; bx += 248) {
@@ -1073,7 +1088,7 @@ export const backwallPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 40px "Helvetica Neue", Arial, sans-serif';
     ctx.textAlign = 'center';
-    drawSpacedText(ctx, 'MONTIGO  ACE  BOTTLE', w * 0.5, 58, 8);
+    drawSpacedText(ctx, 'MONTIGO  ACE  BOTTLE', w * 0.5, 58, 8, w - 80);
     const palette = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#6366f1', '#ec4899', '#1e293b'];
     for (let row = 0; row < 4; row++) {
       const y = 132 + row * 88;
@@ -1118,7 +1133,7 @@ export const backwallPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'italic 700 30px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('TH', 930, 232);
+    fitFillText(ctx, 'TH', 930, 232, 76);
     return true;
   },
 
@@ -1136,7 +1151,7 @@ export const backwallPainters = {
     ctx.font = '700 84px Didot, "Times New Roman", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('ZARA', 306, 256);
+    fitFillText(ctx, 'ZARA', 306, 256, 380);
 
     // Minimalist recessed wardrobe niches on right
     ctx.fillStyle = '#e7e5de';
@@ -1162,7 +1177,7 @@ export const backwallPainters = {
     ctx.fillStyle = '#1e293b';
     ctx.font = '700 32px "Helvetica Neue", Arial, sans-serif';
     ctx.textAlign = 'center';
-    drawSpacedText(ctx, 'DENZA  D9', 430, 245, 8);
+    drawSpacedText(ctx, 'DENZA  D9', 430, 245, 8, 280);
     // Silver ceiling slat projection strip at top
     for (let x = 0; x < w; x += 24) {
       ctx.fillStyle = x % 48 === 0 ? '#cbd5e1' : '#e2e8f0';
@@ -1191,7 +1206,7 @@ export const backwallPainters = {
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 34px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SK-II', 330, 152);
+    fitFillText(ctx, 'SK-II', 330, 152, 220);
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(236, 178, 188, 172);
 
@@ -1199,7 +1214,7 @@ export const backwallPainters = {
     ctx.fillRect(580, 110, 240, 260);
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 38px Didot, Georgia, serif';
-    ctx.fillText('DIOR', 700, 154);
+    fitFillText(ctx, 'DIOR', 700, 154, 220);
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(606, 180, 188, 170);
     return true;

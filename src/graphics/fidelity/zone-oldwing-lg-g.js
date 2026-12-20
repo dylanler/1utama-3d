@@ -370,7 +370,7 @@ export const fasciaPainters = {
     ctx.font = `italic 900 ${Math.round(h * 0.34)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('SKECHERS', mid * 0.5, h * 0.53);
+    fitFillText(ctx, 'SKECHERS', mid * 0.5, h * 0.53, mid * 0.84);
 
     // Right half: FOOT LOCKER matte charcoal + bright orange-red 3D letters
     ctx.fillStyle = '#1e2024';
@@ -378,7 +378,7 @@ export const fasciaPainters = {
     ctx.fillStyle = '#e84c22';
     ctx.fillRect(mid, h - 10, mid, 10);
     ctx.font = `900 ${Math.round(h * 0.33)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('Foot Locker', mid + mid * 0.5, h * 0.53);
+    fitFillText(ctx, 'Foot Locker', mid + mid * 0.5, h * 0.53, mid * 0.84);
 
     if (ctxE) {
       ctxE.fillStyle = '#2563eb';
@@ -389,10 +389,10 @@ export const fasciaPainters = {
       ctxE.font = `italic 900 ${Math.round(h * 0.34)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('SKECHERS', mid * 0.5, h * 0.53);
+      fitFillText(ctxE, 'SKECHERS', mid * 0.5, h * 0.53, mid * 0.84);
       ctxE.fillStyle = '#ff5a2c';
       ctxE.font = `900 ${Math.round(h * 0.33)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
-      ctxE.fillText('Foot Locker', mid + mid * 0.5, h * 0.53);
+      fitFillText(ctxE, 'Foot Locker', mid + mid * 0.5, h * 0.53, mid * 0.84);
     }
     return true;
   },
@@ -516,7 +516,7 @@ export const fasciaPainters = {
     ctx.font = `900 ${Math.round(h * 0.28)}px "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CỘNG CÀ PHÊ', mid * 0.5, h * 0.48);
+    fitFillText(ctx, 'CỘNG CÀ PHÊ', mid * 0.5, h * 0.48, mid - 72);
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(mid * 0.22, h * 0.66, mid * 0.56, 6);
 
@@ -524,7 +524,7 @@ export const fasciaPainters = {
     ctx.fillRect(mid, 0, w - mid, h);
     ctx.fillStyle = '#38bdf8';
     ctx.font = `800 ${Math.round(h * 0.30)}px "Montserrat", sans-serif`;
-    ctx.fillText('GIGI COFFEE', mid + (w - mid) * 0.5, h * 0.52);
+    fitFillText(ctx, 'GIGI COFFEE', mid + (w - mid) * 0.5, h * 0.52, (w - mid) * 0.86);
 
     if (ctxE) {
       ctxE.fillStyle = '#f0e48c';
@@ -533,7 +533,7 @@ export const fasciaPainters = {
       ctxE.font = `800 ${Math.round(h * 0.30)}px "Montserrat", sans-serif`;
       ctxE.textAlign = 'center';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('GIGI COFFEE', mid + (w - mid) * 0.5, h * 0.52);
+      fitFillText(ctxE, 'GIGI COFFEE', mid + (w - mid) * 0.5, h * 0.52, (w - mid) * 0.86);
     }
     return true;
   },
@@ -611,13 +611,14 @@ export const fasciaPainters = {
     ctx.lineTo(bx, by + br * 0.52);
     ctx.closePath();
     ctx.fill();
+    const mbMaxW = Math.max(180, w - (bx + br + 44));
     ctx.fillStyle = '#111827';
     ctx.font = `900 ${Math.round(h * 0.42)}px "Plus Jakarta Sans", "Montserrat", sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Maybank', bx + br + 22, h * 0.48);
+    fitFillText(ctx, 'Maybank', bx + br + 22, h * 0.48, mbMaxW);
     ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('ATM • CDM • BRANCH  |  LOT LG109A', bx + br + 24, h * 0.78);
+    fitFillText(ctx, 'ATM • CDM • BRANCH  |  LOT LG109A', bx + br + 24, h * 0.78, mbMaxW);
     if (ctxE) {
       ctxE.fillStyle = '#eab308';
       ctxE.fillRect(0, 0, w, h);
@@ -644,19 +645,20 @@ export const fasciaPainters = {
     ctx.lineTo(cx, cy);
     ctx.closePath();
     ctx.fill();
+    const cimbMaxW = Math.max(180, w - (cx + 76));
     ctx.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CIMB BANK', cx + 52, h * 0.48);
+    fitFillText(ctx, 'CIMB BANK', cx + 52, h * 0.48, cimbMaxW);
     ctx.fillStyle = '#fecdd3';
     ctx.font = `700 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('24-HOUR ATM • SELF-SERVICE BANKING  |  LG110', cx + 54, h * 0.78);
+    fitFillText(ctx, '24-HOUR ATM • SELF-SERVICE BANKING  |  LG110', cx + 54, h * 0.78, cimbMaxW);
     if (ctxE) {
       ctxE.fillStyle = '#ffffff';
       ctxE.font = `900 ${Math.round(h * 0.40)}px "Montserrat", "Plus Jakarta Sans", sans-serif`;
       ctxE.textAlign = 'left';
       ctxE.textBaseline = 'middle';
-      ctxE.fillText('CIMB BANK', cx + 52, h * 0.48);
+      fitFillText(ctxE, 'CIMB BANK', cx + 52, h * 0.48, cimbMaxW);
     }
     return true;
   },
@@ -774,14 +776,15 @@ export const fasciaPainters = {
     const cy = h * 0.48;
     ctx.fillRect(cx - 10, cy - 28, 20, 56);
     ctx.fillRect(cx - 28, cy - 10, 56, 20);
+    const carMaxW = Math.max(180, w - (cx + 68));
     ctx.fillStyle = '#15803d';
     ctx.font = `900 ${Math.round(h * 0.36)}px "Montserrat", sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('CARiNG PHARMACY', cx + 44, h * 0.46);
+    fitFillText(ctx, 'CARiNG PHARMACY', cx + 44, h * 0.46, carMaxW);
     ctx.fillStyle = '#475569';
     ctx.font = `600 ${Math.round(h * 0.14)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('LICENSED PHARMACISTS • LOT LG121', cx + 46, h * 0.76);
+    fitFillText(ctx, 'LICENSED PHARMACISTS • LOT LG121', cx + 46, h * 0.76, carMaxW);
     if (ctxE) {
       ctxE.fillStyle = '#22c55e';
       ctxE.fillRect(cx - 10, cy - 28, 20, 56);

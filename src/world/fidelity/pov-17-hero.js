@@ -21,15 +21,24 @@
 // ============================================================================
 
 import { fitFillText } from '../../graphics/textFit.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { compileStaticBatch } from '../../engine/chunkCompiler.js';
+import { getTierTexScale } from '../../engine/textureEngine.js';
 
 export const externalShowcaseLots = ['S120A'];
 export const externalFullFacadeLots = ['S120A'];
 
-function makeCanvas(w, h) {
+function makeCanvas(w, h, { logicalW = w, logicalH = h, isSignage = false } = {}) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const scale = isSignage ? Math.max(0.5, getTierTexScale()) : getTierTexScale();
+  const rw = Math.max(64, Math.round((w * scale) / 8) * 8);
+  const rh = Math.max(64, Math.round((h * scale) / 8) * 8);
+  c.width = rw;
+  c.height = rh;
   const g = c.getContext('2d', { willReadFrequently: true });
+  if (rw !== logicalW || rh !== logicalH) {
+    g.scale(rw / logicalW, rh / logicalH);
+  }
   return { c, g };
 }
 
@@ -69,9 +78,9 @@ function finalizeTex(THREE, canvas, { repeatX = 1, repeatY = 1, anisotropy = 2, 
 // 1. HIGH-RES PROCEDURAL CANVAS2D ARTWORK FACTORIES
 // ----------------------------------------------------------------------------
 
-// Saturated Cathedral Jewel-Tone Stained-Glass Compass-Rose Oculus (1024x1024)
+// Saturated Cathedral Jewel-Tone Stained-Glass Compass-Rose Oculus (512x512, logical 1024x1024)
 function createCompassRoseOculusTex(THREE) {
-  const { c, g } = makeCanvas(1024, 1024);
+  const { c, g } = makeCanvas(512, 512, { logicalW: 1024, logicalH: 1024, isSignage: true });
   const cx = 512;
   const cy = 512;
   g.clearRect(0, 0, 1024, 1024);
@@ -265,7 +274,7 @@ function createCompassRoseOculusTex(THREE) {
 }
 
 function createArchedGableGlassTex(THREE) {
-  const { c, g } = makeCanvas(512, 512);
+  const { c, g } = makeCanvas(256, 256, { logicalW: 512, logicalH: 512 });
   // Saturated cool aqua-turquoise daylight curtain glass w/ strong upper vault AO vignette
   const grad = g.createLinearGradient(0, 0, 0, 512);
   grad.addColorStop(0.0, '#4a8e99');
@@ -299,11 +308,11 @@ function createArchedGableGlassTex(THREE) {
   return finalizeTex(THREE, c);
 }
 
-// Photorealistic 1024x2048 'Treetop Adventure' Rope-Course Vertical Banner
+// Photorealistic 512x1024 (logical 1024x2048) 'Treetop Adventure' Rope-Course Vertical Banner
 // Photographic depth-of-field layering, foreground occluding braided ropes,
 // dynamic 3/4 shaded climber silhouette & organic sunlit Manila cargo net!
 function createTreetopAdventureBannerTex(THREE) {
-  const { c, g } = makeCanvas(1024, 2048);
+  const { c, g } = makeCanvas(512, 1024, { logicalW: 1024, logicalH: 2048, isSignage: true });
 
   // Helper: rich braided sunlit Manila rope with shadow, twisted fiber & highlight
   const drawBraidedRope = (x0, y0, cx1, cy1, x1, y1, thick, shadowAlpha = 0.62) => {
@@ -753,7 +762,7 @@ function createTreetopAdventureBannerTex(THREE) {
 
 // Mirror-Brushed Anisotropic Stainless-Steel Chrome Reflection Texture
 function createBrushedChromeColTex(THREE) {
-  const { c, g } = makeCanvas(512, 512);
+  const { c, g } = makeCanvas(256, 256, { logicalW: 512, logicalH: 512 });
   const refl = g.createLinearGradient(0, 0, 512, 0);
   refl.addColorStop(0.00, '#505a68');
   refl.addColorStop(0.10, '#e6edf5');
@@ -784,7 +793,7 @@ function createBrushedChromeColTex(THREE) {
 }
 
 function createVarnishedOakTex(THREE) {
-  const { c, g } = makeCanvas(512, 128);
+  const { c, g } = makeCanvas(256, 64, { logicalW: 512, logicalH: 128 });
   const base = g.createLinearGradient(0, 0, 0, 128);
   base.addColorStop(0.0, '#c68a4c');
   base.addColorStop(0.35, '#a0632f');
@@ -861,7 +870,7 @@ function createDiamondColumnWrapTex(THREE) {
 }
 
 function createWifiPortalSignTex(THREE) {
-  const { c, g } = makeCanvas(512, 192);
+  const { c, g } = makeCanvas(512, 192, { isSignage: true });
   g.fillStyle = '#0e1116';
   g.fillRect(0, 0, 512, 192);
 
@@ -898,7 +907,7 @@ function createWifiPortalSignTex(THREE) {
 }
 
 function createWondermamaSignTex(THREE) {
-  const { c, g } = makeCanvas(1024, 256);
+  const { c, g } = makeCanvas(1024, 256, { isSignage: true });
   g.fillStyle = '#090e17';
   g.fillRect(0, 0, 1024, 256);
   g.fillStyle = '#0e7490';
@@ -964,7 +973,7 @@ function createWondermamaInteriorTex(THREE) {
 }
 
 function createAeonStyleFasciaTex(THREE) {
-  const { c, g } = makeCanvas(1024, 192);
+  const { c, g } = makeCanvas(1024, 192, { isSignage: true });
   const bg = g.createLinearGradient(0, 0, 0, 192);
   bg.addColorStop(0.0, '#b91c1c');
   bg.addColorStop(0.5, '#991b1b');
@@ -2031,6 +2040,26 @@ export function build(ctx) {
       }
     }
   }
+
+  // Globally intern all materials & pre-batch atriumUnclipped internally!
+  // Keeps atriumUnclipped unclipped across floors (noMerge=true on container) while
+  // crushing its 48 unmerged vault/gable/mullion/banner meshes down to <= 6 indexed draws!
+  group.traverse((obj) => {
+    if (!obj.isMesh) return;
+    if (Array.isArray(obj.material)) {
+      obj.material = obj.material.map(internMaterial);
+    } else if (obj.material) {
+      obj.material = internMaterial(obj.material);
+    }
+  });
+  atriumUnclipped.userData.noMerge = false;
+  compileStaticBatch(atriumUnclipped, {
+    enableVertexPbr: true,
+    freezeMatrices: true,
+    pruneEmptyGroups: true,
+    ignoreVisibility: true
+  });
+  atriumUnclipped.userData.noMerge = true;
 
   return { group };
 }

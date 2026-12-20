@@ -9,21 +9,26 @@
 // and duplicate column sleeves/wraps were purged to prevent clashes & Z-fighting.
 // ============================================================================
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
 
 export function build(ctx) {
   const { THREE, FLOORS, BOUNDS, group } = ctx;
 
-  // 1. Old Wing Centre Court Vaulted End-Wall Compass-Rose Stained-Glass Oculus (512x512 radiant leaded glass!)
-  const oculusTex = createFidelityCanvasTexture(THREE, 'sys-arch-oculus-v2', 512, 512, (g, w, h) => {
+  // 1. Old Wing Centre Court Vaulted End-Wall Compass-Rose Stained-Glass Oculus (256x256 compact leaded glass!)
+  const oculusTex = createFidelityCanvasTexture(THREE, 'sys-arch-oculus-v2', 256, 256, (g, w, h) => {
     const cx = w * 0.5;
     const cy = h * 0.5;
     g.clearRect(0, 0, w, h);
+    g.save();
+    g.scale(w / 512, h / 512);
+    const scx = 256;
+    const scy = 256;
     g.beginPath();
-    g.arc(cx, cy, 246, 0, Math.PI * 2);
+    g.arc(scx, scy, 246, 0, Math.PI * 2);
     g.fillStyle = '#f3efe6';
     g.fill();
     g.beginPath();
-    g.arc(cx, cy, 228, 0, Math.PI * 2);
+    g.arc(scx, scy, 228, 0, Math.PI * 2);
     g.fillStyle = '#1d4ed8';
     g.fill();
     // Outer stained-glass turquoise/cobalt petal ring
@@ -32,8 +37,8 @@ export function build(ctx) {
       const a0 = (i / 16) * Math.PI * 2;
       const a1 = ((i + 1) / 16) * Math.PI * 2;
       g.beginPath();
-      g.moveTo(cx, cy);
-      g.arc(cx, cy, 226, a0, a1);
+      g.moveTo(scx, scy);
+      g.arc(scx, scy, 226, a0, a1);
       g.closePath();
       g.fillStyle = outerCols[i % outerCols.length];
       g.fill();
@@ -48,9 +53,9 @@ export function build(ctx) {
       const a1 = ((i + 0.5) / 8) * Math.PI * 2;
       const a2 = ((i + 1) / 8) * Math.PI * 2;
       g.beginPath();
-      g.moveTo(cx, cy);
-      g.lineTo(cx + Math.cos(a0) * 218, cy + Math.sin(a0) * 218);
-      g.lineTo(cx + Math.cos(a1) * 116, cy + Math.sin(a1) * 116);
+      g.moveTo(scx, scy);
+      g.lineTo(scx + Math.cos(a0) * 218, scy + Math.sin(a0) * 218);
+      g.lineTo(scx + Math.cos(a1) * 116, scy + Math.sin(a1) * 116);
       g.closePath();
       g.fillStyle = segColors[i % segColors.length];
       g.fill();
@@ -59,33 +64,34 @@ export function build(ctx) {
       g.stroke();
 
       g.beginPath();
-      g.moveTo(cx, cy);
-      g.lineTo(cx + Math.cos(a1) * 116, cy + Math.sin(a1) * 116);
-      g.lineTo(cx + Math.cos(a2) * 218, cy + Math.sin(a2) * 218);
+      g.moveTo(scx, scy);
+      g.lineTo(scx + Math.cos(a1) * 116, scy + Math.sin(a1) * 116);
+      g.lineTo(scx + Math.cos(a2) * 218, scy + Math.sin(a2) * 218);
       g.closePath();
       g.fillStyle = '#fef9c3';
       g.fill();
       g.stroke();
     }
     g.beginPath();
-    g.arc(cx, cy, 56, 0, Math.PI * 2);
+    g.arc(scx, scy, 56, 0, Math.PI * 2);
     g.fillStyle = '#fbbf24';
     g.fill();
     g.strokeStyle = '#7c2d12';
     g.lineWidth = 6;
     g.stroke();
     g.beginPath();
-    g.arc(cx, cy, 26, 0, Math.PI * 2);
+    g.arc(scx, scy, 26, 0, Math.PI * 2);
     g.fillStyle = '#fef3c7';
     g.fill();
     g.strokeStyle = '#1f2937';
     g.lineWidth = 5;
     g.beginPath();
-    g.arc(cx, cy, 142, 0, Math.PI * 2);
+    g.arc(scx, scy, 142, 0, Math.PI * 2);
     g.stroke();
     g.beginPath();
-    g.arc(cx, cy, 226, 0, Math.PI * 2);
+    g.arc(scx, scy, 226, 0, Math.PI * 2);
     g.stroke();
+    g.restore();
   });
 
   // 1C. 1F Highstreet Ribbed Cream-Beige Linear Acoustic Ceiling Panel Texture (POV-28!)
@@ -425,6 +431,16 @@ export function build(ctx) {
     const ueGFY = FLOORS[1].y;
     addSlattedBench(-169.0, ueGFY, -11.0, 0, walnutWoodMat);
   }
+
+  // Globally intern all static materials across this module for cross-module batching & minimal shaders
+  group.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    if (Array.isArray(obj.material)) {
+      for (let i = 0; i < obj.material.length; i++) obj.material[i] = internMaterial(obj.material[i]);
+    } else {
+      obj.material = internMaterial(obj.material);
+    }
+  });
 
   return {
     group,

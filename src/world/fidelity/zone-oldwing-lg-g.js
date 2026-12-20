@@ -2,6 +2,8 @@
 // Photo-matched to 2025 1 Utama Walkthrough (seg-07 & seg-08, 01:43:10–01:55:27)
 
 import { createFidelityCanvasTexture } from '../../graphics/fidelity/index.js';
+import { internMaterial } from '../../engine/materialRegistry.js';
+import { batchMovingSubtree } from '../../engine/chunkCompiler.js';
 
 let _owLggTexSeq = 0;
 function createCanvasTex(THREE, w, h, drawFn, key) {
@@ -15,95 +17,98 @@ export function build(ctx) {
   const pulseMats = [];
 
   // ============================================================================
-  // SHARED PBR MATERIALS (collapsed cleanly by batchStaticMeshesByMaterial!)
+  // SHARED PBR MATERIALS (interned globally; animated pulse mats tagged cleanly!)
   // ============================================================================
-  const chromeMat = new THREE.MeshStandardMaterial({ color: '#cfd6de', roughness: 0.22, metalness: 0.86 });
-  const darkCharcoalMat = new THREE.MeshStandardMaterial({ color: '#1b1d21', roughness: 0.48, metalness: 0.24 });
-  const terracottaMat = new THREE.MeshStandardMaterial({ color: '#b85d38', roughness: 0.45, metalness: 0.12 });
-  const terracottaStripeMat = new THREE.MeshStandardMaterial({ color: '#a83c32', roughness: 0.26, metalness: 0.08 });
-  const matteWhiteMat = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.42, metalness: 0.06 });
-  const warmOakMat = new THREE.MeshStandardMaterial({ color: '#7d5636', roughness: 0.56, metalness: 0.08 });
-  const espressoWoodMat = new THREE.MeshStandardMaterial({ color: '#3b2416', roughness: 0.58, metalness: 0.08 });
-  const brassGoldMat = new THREE.MeshStandardMaterial({ color: '#c8a64c', roughness: 0.30, metalness: 0.72 });
-  const creamMarbleMat = new THREE.MeshStandardMaterial({ color: '#ece6da', roughness: 0.22, metalness: 0.06 });
-  const nadejeNavyMat = new THREE.MeshStandardMaterial({ color: '#22306a', roughness: 0.42, metalness: 0.14 });
-  const crimsonVelvetMat = new THREE.MeshStandardMaterial({ color: '#8c1d24', roughness: 0.82, metalness: 0.04 });
-  const uniqloRedMat = new THREE.MeshStandardMaterial({
+  const chromeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#cfd6de', roughness: 0.22, metalness: 0.86 }));
+  const darkCharcoalMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#1b1d21', roughness: 0.48, metalness: 0.24 }));
+  const terracottaMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#b85d38', roughness: 0.45, metalness: 0.12 }));
+  const terracottaStripeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#a83c32', roughness: 0.26, metalness: 0.08 }));
+  const matteWhiteMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.42, metalness: 0.06 }));
+  const warmOakMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#7d5636', roughness: 0.56, metalness: 0.08 }));
+  const espressoWoodMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#3b2416', roughness: 0.58, metalness: 0.08 }));
+  const brassGoldMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#c8a64c', roughness: 0.30, metalness: 0.72 }));
+  const creamMarbleMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#ece6da', roughness: 0.22, metalness: 0.06 }));
+  const nadejeNavyMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#22306a', roughness: 0.42, metalness: 0.14 }));
+  const crimsonVelvetMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#8c1d24', roughness: 0.82, metalness: 0.04 }));
+  const uniqloRedMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#dc2626',
     emissive: '#b91c1c',
     emissiveIntensity: 0.55,
     roughness: 0.28
-  });
-  const aeonMagentaMat = new THREE.MeshStandardMaterial({
+  }));
+  const aeonMagentaMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#b83b7a',
     emissive: '#9d174d',
     emissiveIntensity: 0.42,
     roughness: 0.32
-  });
+  }));
   const skechersBlueLedMat = new THREE.MeshStandardMaterial({
     color: '#2b44e0',
     emissive: '#3b82f6',
     emissiveIntensity: 1.15,
     roughness: 0.25
   });
-  const footLockerOrangeMat = new THREE.MeshStandardMaterial({
+  skechersBlueLedMat.userData = { animated: true };
+  const footLockerOrangeMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#e84c22',
     emissive: '#ea580c',
     emissiveIntensity: 0.85,
     roughness: 0.32
-  });
-  const maybankYellowMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.10 });
-  const cimbRedMat = new THREE.MeshStandardMaterial({ color: '#be123c', roughness: 0.34, metalness: 0.12 });
+  }));
+  const maybankYellowMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.34, metalness: 0.10 }));
+  const cimbRedMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#be123c', roughness: 0.34, metalness: 0.12 }));
   const allItBlueLedMat = new THREE.MeshStandardMaterial({
     color: '#38bdf8',
     emissive: '#0284c7',
     emissiveIntensity: 1.2,
     roughness: 0.24
   });
-  const gokuYellowMat = new THREE.MeshStandardMaterial({ color: '#d4d925', roughness: 0.34, metalness: 0.08 });
+  allItBlueLedMat.userData = { animated: true };
+  const gokuYellowMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#d4d925', roughness: 0.34, metalness: 0.08 }));
   const gokuLimeGlowMat = new THREE.MeshStandardMaterial({
     color: '#84cc16',
     emissive: '#65a30d',
     emissiveIntensity: 0.95,
     roughness: 0.22
   });
-  const famousOrangeMat = new THREE.MeshStandardMaterial({ color: '#d97c36', roughness: 0.42, metalness: 0.08 });
-  const warmAmberGlowMat = new THREE.MeshStandardMaterial({
+  gokuLimeGlowMat.userData = { animated: true };
+  const famousOrangeMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#d97c36', roughness: 0.42, metalness: 0.08 }));
+  const warmAmberGlowMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#fef08a',
     emissive: '#f59e0b',
     emissiveIntensity: 0.95,
     roughness: 0.26
-  });
-  const caringGreenGlowMat = new THREE.MeshStandardMaterial({
+  }));
+  const caringGreenGlowMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#22c55e',
     emissive: '#16a34a',
     emissiveIntensity: 1.1,
     roughness: 0.24
-  });
-  const lanternRedMat = new THREE.MeshStandardMaterial({
+  }));
+  const lanternRedMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#dc2626',
     emissive: '#b91c1c',
     emissiveIntensity: 0.85,
     roughness: 0.40
-  });
-  const lanternAmberMat = new THREE.MeshStandardMaterial({
+  }));
+  const lanternAmberMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#f59e0b',
     emissive: '#d97706',
     emissiveIntensity: 0.90,
     roughness: 0.38
-  });
-  const glassVitrineMat = new THREE.MeshPhysicalMaterial({
+  }));
+  const glassVitrineMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#eef6ff',
     roughness: 0.08,
     metalness: 0.05,
     transparent: true,
     opacity: 0.36
-  });
-  const eggCrateMat = new THREE.MeshStandardMaterial({
+  }));
+  const eggCrateMat = internMaterial(new THREE.MeshStandardMaterial({
     color: '#e6e4df',
     roughness: 0.65,
     metalness: 0.15
-  });
+  }));
   const tapeHazardTex = createCanvasTex(THREE, 256, 64, (c, w, h) => {
     c.fillStyle = '#facc15';
     c.fillRect(0, 0, w, h);
@@ -121,7 +126,7 @@ export function build(ctx) {
   tapeHazardTex.wrapS = THREE.RepeatWrapping;
   tapeHazardTex.wrapT = THREE.RepeatWrapping;
   tapeHazardTex.repeat.set(6, 1);
-  const hazardTapeMat = new THREE.MeshStandardMaterial({ map: tapeHazardTex, roughness: 0.55 });
+  const hazardTapeMat = internMaterial(new THREE.MeshStandardMaterial({ map: tapeHazardTex, roughness: 0.55 }));
 
   pulseMats.push(
     { mat: skechersBlueLedMat, base: 1.15, amp: 0.28, speed: 2.2, phase: 0 },
@@ -230,7 +235,7 @@ export function build(ctx) {
       const crate = new THREE.Mesh(crateGeo, warmOakMat);
       crate.position.set(cx, 0.36, 21.45);
       group.add(crate);
-      const fMat = new THREE.MeshStandardMaterial({ color: fruitCols[i], roughness: 0.45 });
+      const fMat = internMaterial(new THREE.MeshStandardMaterial({ color: fruitCols[i], roughness: 0.45 }));
       for (let f = -1; f <= 1; f++) {
         const fruit = new THREE.Mesh(fruitGeo, fMat);
         fruit.position.set(cx + f * 0.28, 0.78, 21.45);
@@ -244,12 +249,12 @@ export function build(ctx) {
   {
     const atmBodyGeo = new THREE.BoxGeometry(0.76, 1.72, 0.56);
     const atmScreenGeo = new THREE.BoxGeometry(0.46, 0.36, 0.04);
-    const atmScreenMat = new THREE.MeshStandardMaterial({
+    const atmScreenMat = internMaterial(new THREE.MeshStandardMaterial({
       color: '#bae6fd',
       emissive: '#38bdf8',
       emissiveIntensity: 0.85,
       roughness: 0.20
-    });
+    }));
     const bankConfigs = [
       { cx: -82.14, mat: maybankYellowMat, count: 3 },
       { cx: -72.62, mat: cimbRedMat, count: 3 }
@@ -316,6 +321,7 @@ export function build(ctx) {
       const botCap = new THREE.Mesh(lanternCapGeo, brassGoldMat);
       botCap.position.y = -0.88;
       lg.add(cord, body, topCap, botCap);
+      batchMovingSubtree(lg);
       group.add(lg);
       animatedObjects.push(lg);
       swayingLanterns.push({ group: lg, phase: i * 0.85 });
@@ -346,7 +352,7 @@ export function build(ctx) {
     const caseBaseGeo = new THREE.BoxGeometry(2.8, 0.86, 0.68);
     const caseGlassGeo = new THREE.BoxGeometry(2.74, 0.56, 0.62);
     const breadGeo = new THREE.SphereGeometry(0.12, 8, 6);
-    const breadMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.52 });
+    const breadMat = internMaterial(new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.52 }));
     for (const bx of [-62.15, -52.73]) {
       const base = new THREE.Mesh(caseBaseGeo, warmOakMat);
       base.position.set(bx, 0.43, 21.45);
@@ -433,7 +439,7 @@ export function build(ctx) {
       c.font = '700 13px "Plus Jakarta Sans", sans-serif';
       c.fillText('OLD WING', w * 0.5, 214);
     });
-    const pylonFaceMat = new THREE.MeshStandardMaterial({ map: pylonTex, roughness: 0.35 });
+    const pylonFaceMat = internMaterial(new THREE.MeshStandardMaterial({ map: pylonTex, roughness: 0.35 }));
     // Relocated cleanly clear of GF Old Wing AEON & West escalator entry aprons (Locked Contract #696!)
     const pylonGeo = new THREE.BoxGeometry(0.42, 1.42, 0.16);
     for (const [px, pz] of [[-50.5, -9.2], [-50.5, 9.2], [-104.5, 0.0]]) {
@@ -468,13 +474,13 @@ export function build(ctx) {
       c.font = '700 15px "Plus Jakarta Sans", sans-serif';
       c.fillText('TAP FOR WAYFINDING', w * 0.5, h - 36);
     });
-    const totemScreenMat = new THREE.MeshStandardMaterial({
+    const totemScreenMat = internMaterial(new THREE.MeshStandardMaterial({
       map: totemTex,
       emissive: '#ffffff',
       emissiveMap: totemTex,
       emissiveIntensity: 0.45,
       roughness: 0.18
-    });
+    }));
     const totem = new THREE.Mesh(
       new THREE.BoxGeometry(0.18, 2.10, 0.88),
       [totemScreenMat, totemScreenMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat, darkCharcoalMat]
@@ -499,6 +505,8 @@ export function build(ctx) {
       for (let i = 0; i < swayingLanterns.length; i++) {
         const l = swayingLanterns[i];
         l.group.rotation.z = Math.sin(elapsed * 1.15 + l.phase) * 0.045;
+        l.group.updateMatrix();
+        l.group.updateMatrixWorld(true);
       }
       for (let i = 0; i < pulseMats.length; i++) {
         const p = pulseMats[i];
